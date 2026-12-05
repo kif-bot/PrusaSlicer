@@ -5,7 +5,6 @@
 
 #include "admesh/stl.h"
 
-#include <cassert>
 #include <optional>
 #include <vector>
 #include "boost/nowide/cstdio.hpp"
@@ -118,44 +117,6 @@ static bool its_write_stl_binary(
     return close_written_file(fp, file);
 }
 
-/**
- * @brief Counts the edge-connected parts of a repaired admesh mesh.
- *
- * The neighbor index of admesh links two facets sharing an edge regardless of the orientation of
- * that edge, so the count does not depend on the winding of the facets. admesh counts the parts
- * only as a side effect of stl_fix_normal_directions(), which gives up on meshes whose facets
- * cannot be oriented consistently (non-orientable or damaged meshes) before counting.
- *
- * The traversal is sequential and only writes into its own local state.
- */
-static int count_edge_connected_parts(const stl_file& stl)
-{
-    const size_t facet_count = stl.stats.number_of_facets;
-    assert(stl.neighbors_start.size() >= facet_count);
-    std::vector<bool> visited(facet_count, false);
-    std::vector<int> stack;
-    int part_count = 0;
-    for (size_t seed = 0; seed < facet_count; ++seed) {
-        if (visited[seed]) {
-            continue;
-        }
-        ++part_count;
-        visited[seed] = true;
-        stack.push_back(static_cast<int>(seed));
-        while (!stack.empty()) {
-            const int facet = stack.back();
-            stack.pop_back();
-            for (const int neighbor : stl.neighbors_start[facet].neighbor) {
-                if (neighbor >= 0 && !visited[neighbor]) {
-                    visited[neighbor] = true;
-                    stack.push_back(neighbor);
-                }
-            }
-        }
-    }
-    return part_count;
-}
-
 static tl::expected<TriangleMesh, std::string> read_stl_file(const char* input_file, bool repair)
 {
     stl_file stl;
@@ -186,11 +147,13 @@ static tl::expected<TriangleMesh, std::string> read_stl_file(const char* input_f
         stl.stats.backwards_edges
     };
 
-    // The neighbor index of admesh is built by the repair.
-    stats.number_of_parts = repair ? count_edge_connected_parts(stl) : stl.stats.number_of_parts;
-
     indexed_triangle_set its;
     stl_generate_shared_vertices(&stl, its);
+    // The vertices are only shared after the repair. The parts are counted the same way as for meshes
+    // from any other source, independently of the orientation of the facets.
+    stats.number_of_parts = repair ?
+        int(Algorithms::TriangleMesh::its_number_of_patches(its)) :
+        stl.stats.number_of_parts;
     return TriangleMesh{std::move(its), std::move(stats)};
 }
 

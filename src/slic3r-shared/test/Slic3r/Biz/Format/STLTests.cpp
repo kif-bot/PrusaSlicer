@@ -188,6 +188,34 @@ std::vector<Triangle> translated(std::vector<Triangle> triangles, const Vertex& 
 }
 
 /**
+ * @brief Two tetrahedra sharing the edge from (0, 0, 0) to (0, 0, 10) and nothing else, with the
+ * facets oriented outwards. The first two facets of each tetrahedron contain the shared edge. In
+ * the first tetrahedron, facet 0 runs along the edge upwards and facet 1 downwards, the second
+ * tetrahedron is mirrored, so there it is the other way around.
+ */
+std::array<std::vector<Triangle>, 2> tetrahedra_sharing_edge()
+{
+    const Vertex bottom{0.f, 0.f, 0.f};
+    const Vertex top{0.f, 0.f, 10.f};
+    std::array<std::vector<Triangle>, 2> tetrahedra;
+    for (int i = 0; i < 2; ++i) {
+        const bool mirrored = i == 1;
+        const float x       = mirrored ? -10.f : 10.f;
+        const Vertex front{x, -3.f, 5.f};
+        const Vertex back{x, 3.f, 5.f};
+        const auto facet = [mirrored](const Vertex& a, const Vertex& b, const Vertex& c)
+        { return mirrored ? Triangle{a, c, b} : Triangle{a, b, c}; };
+        tetrahedra[i] = {
+            facet(bottom, top, back),
+            facet(top, bottom, front),
+            facet(bottom, back, front),
+            facet(top, front, back),
+        };
+    }
+    return tetrahedra;
+}
+
+/**
  * @brief Concatenates the triangles of two meshes into one mesh.
  */
 std::vector<Triangle> joined(std::vector<Triangle> first, const std::vector<Triangle>& second)
@@ -341,6 +369,42 @@ TEST_CASE("STL import counts the parts independently of the facet winding", "[st
     REQUIRE(mesh);
     CHECK_FALSE(mesh->stats().manifold());
     CHECK(mesh->stats().number_of_parts == expected_parts);
+}
+
+TEST_CASE("STL import separates shells touching along an edge for any facet order", "[stl]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path                               = temp_dir.path() / "mesh.stl";
+    const std::array<std::vector<Triangle>, 2> tetrahedra = tetrahedra_sharing_edge();
+    const std::vector<Triangle>& first                    = tetrahedra[0];
+    const std::vector<Triangle>& second                   = tetrahedra[1];
+
+    SECTION("one tetrahedron after the other")
+    {
+        write_binary_stl(stl_path, joined(first, second));
+    }
+    SECTION("facets running along the shared edge in opposite directions next to each other")
+    {
+        write_binary_stl(
+            stl_path,
+            {first[0], second[0], first[1], second[1], first[2], second[2], first[3], second[3]}
+        );
+    }
+    SECTION("facets running along the shared edge in the same direction next to each other")
+    {
+        write_binary_stl(
+            stl_path,
+            {first[0], second[1], first[1], second[0], second[3], first[2], first[3], second[2]}
+        );
+    }
+
+    const auto mesh = Biz::load_stl(stl_path.string());
+    REQUIRE(mesh);
+    CHECK(mesh->stats().number_of_parts == 2);
+    CHECK(mesh->stats().manifold());
+    CHECK(mesh->stats().repaired_errors.facets_reversed == 0);
+    // Each tetrahedron has the volume of 100 mm^3, none of them was turned inside out.
+    CHECK(std::abs(mesh->stats().volume - 200.f) < 1e-3f);
 }
 
 TEST_CASE("STL import of a non-manifold mesh does not print to the standard output", "[stl]")
