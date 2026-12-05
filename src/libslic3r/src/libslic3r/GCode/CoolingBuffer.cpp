@@ -1337,6 +1337,8 @@ std::string CoolingBuffer::apply_layer_cooldown(
             // doesn't track. Force re-emission to restore the correct fan speed.
             m_fan_speed = -1;
             change_extruder_set_fan();
+            // It may have changed the feed rate as well, the next F must not be removed as a duplicate.
+            current_feedrate = 0;
         } else if (line->type & (CoolingLine::TYPE_EXTRUDE_END | CoolingLine::TYPE_TOOLCHANGE_TIME)) {
             // Just remove this comment.
         } else if (line->type & (CoolingLine::TYPE_ADJUSTABLE | CoolingLine::TYPE_ADJUSTABLE_EMPTY | CoolingLine::TYPE_EXTERNAL_PERIMETER | CoolingLine::TYPE_FIRST_INTERNAL_PERIMETER | CoolingLine::TYPE_WIPE | CoolingLine::TYPE_HAS_F)) {
