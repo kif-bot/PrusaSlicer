@@ -383,6 +383,8 @@ bool DesktopApp::OnInit()
             platform_services.main_thread_dispatcher()
         )
     );
+    platform_services.app_instance_message_handler()
+        .add_listener<Biz::Platform::IAppInstanceMessageContentListener>(this);
 
     m_thumbnail_image_generator = std::make_shared<Plater::ThumbnailImageGenerator>();
 
@@ -917,6 +919,15 @@ void DesktopApp::open_files(std::vector<fs::path> paths)
             App::Render::ModuleType::Plater
         );
     }
+}
+
+void DesktopApp::on_open_models(const std::vector<fs::path>& paths)
+{
+    // Raised also when nothing can be opened, so that the user sees the notification why.
+    if (const std::function<void()>& raise_app = m_project_interactor->raise_app_fn()) {
+        raise_app();
+    }
+    open_files(paths);
 }
 
 void DesktopApp::handle_app_instance_message(const std::string& message)

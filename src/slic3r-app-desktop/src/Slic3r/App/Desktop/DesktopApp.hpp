@@ -13,6 +13,7 @@
 #include <Slic3r/App/Init.hpp>
 
 #include <Slic3r/Biz/ProjectInteractor.hpp>
+#include <Slic3r/Biz/Platform/IAppInstanceMessageContentListener.hpp>
 #include <Slic3r/Biz/Preset/IO/BundlePaths.hpp>
 #include <Slic3r/App/LoadingRenderModule.hpp>
 #include <Slic3r/App/Navigator.hpp>
@@ -40,7 +41,7 @@ class TestDialogs;
 class ModalHook;
 }
 
-class DesktopApp : public wxApp
+class DesktopApp : public wxApp, public Biz::Platform::IAppInstanceMessageContentListener
 {
 public:
     bool OnInit() override;
@@ -72,6 +73,11 @@ public:
     void MacOpenFiles(const wxArrayString& file_names) override;
     void MacOpenURL(const wxString& url) override;
 #endif /* __APPLE */
+
+    /**
+     * @brief Files forwarded by another instance, see AppInstance::instance_check().
+     */
+    void on_open_models(const std::vector<boost::filesystem::path>& paths) override;
 
 private:
     void init_translations();

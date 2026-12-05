@@ -25,7 +25,15 @@ std::string get_init_params_in_string(int argc, char** argv)
 {
     std::string result;
     for (int i = 1; i < argc; ++i) {
-        const std::string token = argv[i];
+        std::string token = argv[i];
+        // The other instance may run in another working directory.
+        boost::system::error_code ec;
+        if (boost::filesystem::exists(token, ec)) {
+            const boost::filesystem::path absolute = boost::filesystem::absolute(token, ec);
+            if (!ec) {
+                token = absolute.string();
+            }
+        }
         // We do now want escape_strings_cstyle that quotes strings
         // It would not be possible to use inside json
         result += Biz::Algorithms::escape_string_cstyle(token);

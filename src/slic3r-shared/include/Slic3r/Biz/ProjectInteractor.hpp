@@ -604,14 +604,6 @@ public:
     /**
      * @brief Callback from AppInstanceMessageHandler.
      */
-    void on_open_models(const std::vector<boost::filesystem::path>& paths) override
-    {
-        m_file_opening_interactor.open(paths, {.as_geometry = true});
-    }
-
-    /**
-     * @brief Callback from AppInstanceMessageHandler.
-     */
     void on_download_models(const std::vector<std::string>& message) override;
 
     void download_model_from_printables_tab(FileDownloader::FileDownloaderMultiTicket data);
