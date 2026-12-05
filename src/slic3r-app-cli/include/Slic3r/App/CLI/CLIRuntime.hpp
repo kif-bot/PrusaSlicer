@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
 #include "Slic3r/Domain/SelectionId.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 
@@ -36,8 +37,13 @@ private:
     std::string m_input_3mf_filename;
 };
 
+/**
+ * @brief Waits for the export of a slicing result: for its export job to finish, or for the result
+ * to fail to be prepared for the export, when no export job is started.
+ */
 struct ExportFinishedJobManagerStatusListener final :
-    public Biz::Platform::JobManager::IJobManagerStatusChangedListener
+    public Biz::Platform::JobManager::IJobManagerStatusChangedListener,
+    public Biz::ResultExport::IResultExportFailedListener
 {
     bool export_finished{false};
     std::optional<std::string> export_error;
@@ -45,6 +51,8 @@ struct ExportFinishedJobManagerStatusListener final :
     void on_job_manager_status_changed(
         const Biz::Platform::JobManager::JobManagerStatus& job_manager_status
     ) override;
+
+    void on_result_export_failed(const std::string& message) override;
 };
 
 struct ProjectLoadResultListener final : public Biz::IProjectsChangedListener

@@ -31,6 +31,42 @@ TEST_CASE("CLI fails when the G-code cannot be written", "[cli]")
     CHECK_FALSE(fs::exists(gcode_path));
 }
 
+TEST_CASE("CLI fails when the slicing result cannot be prepared for export", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "print.gcode";
+
+    // The result is written into a temporary file first. A regular file in place of the temporary
+    // folder makes creating it fail for any user. No export job is started then.
+    const fs::path temp_file = temp_dir.path() / "not-a-folder";
+    {
+        boost::nowide::ofstream file(temp_file.string());
+        file << "not a folder";
+    }
+    REQUIRE(fs::is_regular_file(temp_file));
+    struct ScopedTempDirOverride
+    {
+        explicit ScopedTempDirOverride(const fs::path& path)
+        {
+            Slic3r::set_temp_dir(path);
+        }
+
+        ~ScopedTempDirOverride()
+        {
+            Slic3r::set_temp_dir({});
+        }
+    } temp_dir_override{temp_file};
+
+    App::InitParams slice_params = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files.push_back(cube_stl_path.string());
+    slice_params.action.export_gcode = true;
+    slice_params.misc.output         = gcode_path.string();
+
+    CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
 TEST_CASE("CLI fails when a model export fails", "[cli]")
 {
     const ScopedTempDir temp_dir;

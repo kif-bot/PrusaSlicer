@@ -64,6 +64,7 @@ using Slic3r::Biz::Format::ProjectFileConstants::PRESET_METADATA;
 using Slic3r::Biz::Platform::PlatformServices;
 using Slic3r::Biz::Platform::JobManager::IJobManagerStatusChangedListener;
 using Slic3r::Biz::Preset::IO::BundlePaths;
+using Slic3r::Biz::ResultExport::IResultExportFailedListener;
 using Slic3r::Biz::Slicing::SlicingInteractor;
 using Slic3r::Domain::BedInstance;
 using Slic3r::Domain::ConfigContainer;
@@ -344,6 +345,10 @@ slice_and_export_selected_bed(CLIRuntime& runtime, const std::optional<std::stri
     platform_services.job_manager().add_listener<IJobManagerStatusChangedListener>(
         &export_finished_listener
     );
+    // No export job is started when the result cannot be prepared for the export.
+    project_interactor.result_export_interactor().add_listener<IResultExportFailedListener>(
+        &export_finished_listener
+    );
 
     ExportNameParser::ExportNameData name_data;
     try {
@@ -375,6 +380,9 @@ slice_and_export_selected_bed(CLIRuntime& runtime, const std::optional<std::stri
     runtime.wait_until([&export_finished_listener]()
                        { return export_finished_listener.export_finished; });
     platform_services.job_manager().remove_listener<IJobManagerStatusChangedListener>(
+        &export_finished_listener
+    );
+    project_interactor.result_export_interactor().remove_listener<IResultExportFailedListener>(
         &export_finished_listener
     );
 
