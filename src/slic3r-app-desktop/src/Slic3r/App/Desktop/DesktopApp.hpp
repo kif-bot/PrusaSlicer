@@ -27,6 +27,10 @@
 
 #include <wx/weakref.h>
 
+#include <boost/filesystem/path.hpp>
+
+#include <vector>
+
 namespace Slic3r::App::Desktop {
 class MainFrame;
 class IMouse3DBackend;
@@ -62,6 +66,10 @@ public:
 #endif
 
 #ifdef __APPLE__
+    /**
+     * @brief Files opened in Finder, by "Open With" or by another application.
+     */
+    void MacOpenFiles(const wxArrayString& file_names) override;
     void MacOpenURL(const wxString& url) override;
 #endif /* __APPLE */
 
@@ -78,6 +86,12 @@ private:
     void finish_init();
 
     void on_preset_updater_forced_state(bool has_forced);
+
+    /**
+     * @brief Opens files from outside the application: given on the command line, by the
+     * operating system or by another instance. Until finish_init() is done, they are kept.
+     */
+    void open_files(std::vector<boost::filesystem::path> paths);
 
     std::unique_ptr<wxGLContext> m_gl_context; // do NOT change order of this attribute
     std::unique_ptr<Biz::ProjectInteractor> m_project_interactor;
@@ -104,6 +118,9 @@ private:
     Biz::Preset::IO::BundlePaths m_bundle_paths;
     wxWeakRef<SplashScreen> m_splash_screen;
     bool m_init_completed{false};
+    bool m_ready_to_open_files{false};
+    std::vector<boost::filesystem::path>
+        m_files_to_open; ///< Received before finish_init() was done.
 };
 
 } // namespace Slic3r::App::Desktop
