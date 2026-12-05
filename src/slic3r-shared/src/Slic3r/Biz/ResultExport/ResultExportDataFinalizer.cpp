@@ -12,6 +12,10 @@
 #include <boost/system/error_code.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
+#include <cstdio>
+#include <stdexcept>
+#include <utility>
+
 namespace Slic3r::Biz::ResultExport {
 
 ResultExportDataFinalizer::ResultExportDataFinalizer(Platform::IMainThreadDispatcher& dispatcher)
@@ -36,6 +40,19 @@ struct FileGuard {
     ~FileGuard() { if (file) std::fclose(file); }
 };
 
+// Closes the written file of the guard. Throws if any write into the file or the final flush on
+// close failed: the stdio functions set the error indicator of the stream when a buffered write
+// fails, fclose() reports a failure of the final flush.
+void close_written_file(FileGuard& guard, const boost::filesystem::path& path)
+{
+    FILE* file              = std::exchange(guard.file, nullptr);
+    const bool write_failed = std::ferror(file) != 0;
+    const bool close_failed = std::fclose(file) != 0;
+    if (write_failed || close_failed) {
+        throw std::runtime_error("Failed to write file: " + path.string());
+    }
+}
+
 void from_ascii_to_binary_wrapper(const libpgcode::LineView& input, const boost::filesystem::path& target_path) 
 {
     FileGuard src_guard {std::tmpfile()};
@@ -52,7 +69,10 @@ void from_ascii_to_binary_wrapper(const libpgcode::LineView& input, const boost:
     if (written_size != data_size) {
         throw std::runtime_error("Failed to write to temporary input file");
     }
-    std::fflush(src_guard.file);
+    // The binarizer reads the input back, it would read a truncated input if the flush failed.
+    if (std::fflush(src_guard.file) != 0) {
+        throw std::runtime_error("Failed to write to temporary input file");
+    }
     std::rewind(src_guard.file); // Reset file pointer for reading by from_ascii_to_binary()
 
     bgcode::binarize::BinarizerConfig binarizer_config{
@@ -71,7 +91,8 @@ void from_ascii_to_binary_wrapper(const libpgcode::LineView& input, const boost:
     const bgcode::core::EResult res = bgcode::convert::from_ascii_to_binary(*src_guard.file, *dst_guard.file, binarizer_config);
     if (res != bgcode::core::EResult::Success) {
         throw std::runtime_error(std::string(bgcode::core::translate_result(res)));
-    } 
+    }
+    close_written_file(dst_guard, target_path);
 }
 
 void write_lineview_to_path(const libpgcode::LineView& input, const boost::filesystem::path& target_path)
@@ -89,6 +110,7 @@ void write_lineview_to_path(const libpgcode::LineView& input, const boost::files
     if (written_size != data_size) {
         throw std::runtime_error("Failed to write to temporary input file");
     }
+    close_written_file(file_guard, target_path);
 }
 
 void process_line_view(const libpgcode::LineView& input, const boost::filesystem::path& result_path, bool binary)
