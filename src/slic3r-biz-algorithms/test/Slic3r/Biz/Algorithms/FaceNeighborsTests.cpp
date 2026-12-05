@@ -411,3 +411,31 @@ TEST_CASE(
         CHECK(split_partition(mesh, order).size() == 1);
     }
 }
+
+TEST_CASE(
+    "Repair on import pairs the facets around an edge independently of their order",
+    "[its][face_neighbors][admesh]"
+)
+{
+    const FacetList mesh = tetrahedra_around_edge({0.f, 180.f});
+    for (const std::vector<size_t>& order : sample_orders(mesh.facets.size())) {
+        std::vector<stl_facet> facets;
+        for (const size_t facet : order) {
+            stl_facet stl_facet{};
+            for (int i = 0; i < 3; ++i) {
+                stl_facet.vertex[i] = mesh.vertices[mesh.facets[facet][i]];
+            }
+            stl_facet.normal =
+                (stl_facet.vertex[1] - stl_facet.vertex[0])
+                    .cross(stl_facet.vertex[2] - stl_facet.vertex[0])
+                    .normalized();
+            facets.push_back(stl_facet);
+        }
+        const Domain::TriangleMesh repaired = TriMesh::construct(std::move(facets), true);
+        CHECK(repaired.stats().number_of_parts == 2);
+        CHECK(repaired.stats().open_edges == 0);
+        // No tetrahedron was turned inside out by the repair.
+        CHECK_THAT(repaired.stats().volume, Catch::Matchers::WithinRel(200.f, 1e-4f));
+        CHECK(TriMesh::split(repaired).size() == 2);
+    }
+}

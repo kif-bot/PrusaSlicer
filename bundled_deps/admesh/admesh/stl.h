@@ -27,6 +27,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include <functional>
 #include <vector>
 #include <Slic3r/Domain/Types.hpp>
 
@@ -173,7 +174,20 @@ extern void stl_stats_out(stl_file *stl, FILE *file, char *input_file);
 extern bool stl_print_neighbors(stl_file *stl, char *file);
 extern bool stl_write_ascii(stl_file *stl, const char *file, const char *label);
 extern bool stl_write_binary(stl_file *stl, const char *file, const char *label);
-extern void stl_check_facets_exact(stl_file *stl);
+// A facet sharing an edge with other facets, as seen from the edge directed from its lexicographically
+// lower end point to the higher one.
+struct stl_edge_facet {
+	// The vertex of the facet, which does not lie on the edge.
+	stl_vertex opposite_vertex;
+	// The facet runs along the edge from the higher end point to the lower one.
+	bool       reversed;
+};
+// Pairs the facets sharing an edge, which is shared by more than two facets: sets partners[i] to the index
+// of the facet paired with facets[i], or to -1. The pairing has to be symmetric.
+typedef std::function<void(const stl_vertex &lower, const stl_vertex &higher, const std::vector<stl_edge_facet> &facets, std::vector<int> &partners)> stl_shared_edge_pairing;
+// Builds the neighbors list of facets sharing exactly equal edges. The facets of an edge shared by more than
+// two facets are paired by pair_shared_edge, or in the order of the facets if pair_shared_edge is empty.
+extern void stl_check_facets_exact(stl_file *stl, const stl_shared_edge_pairing &pair_shared_edge = stl_shared_edge_pairing());
 extern void stl_check_facets_nearby(stl_file *stl, float tolerance);
 extern void stl_remove_unconnected_facets(stl_file *stl);
 extern void stl_write_vertex(stl_file *stl, int facet, int vertex);

@@ -104,6 +104,25 @@ TriangleMeshStats calculate_stats(const indexed_triangle_set& its)
 
 // #define SLIC3R_TRACE_REPAIR
 
+/**
+ * @brief Pairs the facets around an edge shared by more than two facets for admesh with the same rule
+ * as its_face_neighbors(), so that the repair (orientation of the facets, shared vertices) and the face
+ * neighbors of the repaired mesh do not depend on the order of the facets.
+ */
+static void pair_stl_shared_edge(
+    const stl_vertex& lower,
+    const stl_vertex& higher,
+    const std::vector<stl_edge_facet>& facets,
+    std::vector<int>& partners
+)
+{
+    boost::container::small_vector<EdgeFacet, 8> edge_facets;
+    for (const stl_edge_facet& facet : facets) {
+        edge_facets.push_back({facet.opposite_vertex, facet.reversed});
+    }
+    pair_edge_facets(lower, higher, edge_facets, partners);
+}
+
 void trianglemesh_repair_on_import(stl_file &stl)
 {
     // admesh fails when repairing empty meshes
@@ -117,7 +136,7 @@ void trianglemesh_repair_on_import(stl_file &stl)
     SPDLOG_TRACE("\tstl_check_faces_exact");
 #endif /* SLIC3R_TRACE_REPAIR */
     assert(stl_validate(&stl));
-    stl_check_facets_exact(&stl);
+    stl_check_facets_exact(&stl, pair_stl_shared_edge);
     assert(stl_validate(&stl));
     stl.stats.facets_w_1_bad_edge = (stl.stats.connected_facets_2_edge - stl.stats.connected_facets_3_edge);
     stl.stats.facets_w_2_bad_edge = (stl.stats.connected_facets_1_edge - stl.stats.connected_facets_2_edge);
@@ -201,7 +220,7 @@ void trianglemesh_repair_on_import(stl_file &stl)
 
     //FIXME The admesh repair function may break the face connectivity, rather refresh it here as the slicing code relies on it.
     if (auto nr_degenerated = stl.stats.degenerate_facets; stl.stats.number_of_facets > 0 && nr_degenerated > 0)
-        stl_check_facets_exact(&stl);
+        stl_check_facets_exact(&stl, pair_stl_shared_edge);
 
     SPDLOG_DEBUG("TriangleMesh::repair() finished");
 }
