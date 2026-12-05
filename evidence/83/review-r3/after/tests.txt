@@ -1,0 +1,13 @@
+== slic3r-shared-tests
+0    OBJ export writes a mesh that can be loaded back                                 All tests passed (3 assertions in 1 test case)
+0    OBJ export reports a failure to write into an opened file                        All tests passed (1 assertion in 1 test case)
+0    PresetBundle caching fails without the footprint of the preset folders           All tests passed (3 assertions in 1 test case)
+0    Result export finalizer writes the G-code                                        All tests passed (3 assertions in 1 test case)
+0    Result export finalizer reports a failure to flush the G-code                    All tests passed (4 assertions in 1 test case)
+0    [stl]                                                                            All tests passed (43 assertions in 4 test cases)
+== slic3r-app-cli-tests
+0    CLI fails when writing the exported model fails                                  All tests passed (2 assertions in 1 test case)
+0    CLI fails when the footprint of the preset cache cannot be calculated            All tests passed (4 assertions in 1 test case)
+0    CLI saves the configuration                                                      All tests passed (3 assertions in 1 test case)
+0    CLI fails when the configuration cannot be saved                                 All tests passed (2 assertions in 1 test case)
+0    CLI fails when the slicing result cannot be prepared for export                  All tests passed (3 assertions in 1 test case)

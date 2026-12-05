@@ -1,0 +1,70 @@
+# OBJ export into an output that fails on write (symbolic link to /dev/full)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-obj -o out/write-failure.obj models/cube20.stl
+File exported to out/write-failure.obj
+exit code: 0
+
+# OBJ export (control)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-obj -o out/cube.obj models/cube20.stl
+File exported to out/cube.obj
+exit code: 0
+
+$ test -s out/cube.obj && echo written
+written
+
+# preset cache generation with a symbolic link pointing to itself in an unused user preset folder
+$ prusa-slicer --datadir dd-cache --loglevel 1 --generate-preset-cache
+Preset cache generated: dd-cache/cache/bundle_cache
+exit code: 0
+
+$ ls dd-cache/cache/bundle_cache
+dd-cache/cache/bundle_cache
+
+# preset cache generation (control)
+$ prusa-slicer --datadir dd-cache2 --loglevel 1 --generate-preset-cache
+Preset cache generated: dd-cache2/cache/bundle_cache
+exit code: 0
+
+$ ls dd-cache2/cache/bundle_cache
+dd-cache2/cache/bundle_cache
+
+# configuration save into an output that fails on write (symbolic link to /dev/full)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --save out/config-write-failure.json
+exit code: 0
+
+# configuration save (control)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --save out/config.json
+exit code: 0
+
+$ test -s out/config.json && echo written
+written
+
+# G-code export with a temporary folder that cannot be written
+$ TMPDIR=tmp-readonly prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-gcode -o out/cube-tmp.gcode models/cube20.stl
+(did not finish within 120 s, killed)
+exit code: 124
+
+$ ls out/cube-tmp.gcode
+cannot access 'out/cube-tmp.gcode': No such file or directory
+
+# plugin key generation with the public key written into /dev/full
+$ prusa-slicer plugin keygen -p /dev/full -P out/private.pem
+Private key written to out/private.pem
+Public key written to /dev/full
+exit code: 0
+
+# plugin key generation (control)
+$ prusa-slicer plugin keygen -p out/public.pem -P out/private2.pem
+Private key written to out/private2.pem
+Public key written to out/public.pem
+exit code: 0
+
+# 3MF export into an output that fails on write (symbolic link to /dev/full; checked, unchanged)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-3mf -o out/write-failure.3mf models/cube20.stl
+File export to out/write-failure.3mf failed
+exit code: 1
+
+# successful slicing (control)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-gcode -o out/cube.gcode models/cube20.stl
+Slicing result exported to out/cube.gcode
+exit code: 0
+

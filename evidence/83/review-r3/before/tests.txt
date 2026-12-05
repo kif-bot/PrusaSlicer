@@ -1,0 +1,23 @@
+== slic3r-shared-tests
+0    OBJ export writes a mesh that can be loaded back                                 All tests passed (3 assertions in 1 test case)
+42   OBJ export reports a failure to write into an opened file                        test cases: 1 | 1 failed
+        src/slic3r-shared/test/Slic3r/Biz/Format/OBJTests.cpp:37: failed: !(Biz::store_obj(full_device.string(), Biz::Algorithms::TriangleMesh::make_cube(10., 10., 10.))) for: !true
+42   PresetBundle caching fails without the footprint of the preset folders           test cases: 1 | 1 failed
+        src/slic3r-shared/test/Slic3r/Biz/Preset/IO/PresetLoaderTests.cpp:210: failed: !(IO::serialize_bundle(cache_path.string(), bundle, {bundle_dir.string()}, slicer_version)) for: !true
+        src/slic3r-shared/test/Slic3r/Biz/Preset/IO/PresetLoaderTests.cpp:218: failed: cache_content.str() == previous_cache for: ""
+0    Result export finalizer writes the G-code                                        All tests passed (3 assertions in 1 test case)
+42   Result export finalizer reports a failure to flush the G-code                    test cases: 1 | 1 failed
+        src/slic3r-shared/test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp:174: failed: !(result.source_path.has_value()) for: !true
+        src/slic3r-shared/test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp:175: failed: result.error.has_value() for: false
+0    [stl]                                                                            All tests passed (43 assertions in 4 test cases)
+== slic3r-app-cli-tests
+42   CLI fails when writing the exported model fails                                  test cases: 1 | 1 failed
+        src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:131: failed: App::CLI::run(export_params) == 1 for: 0 == 1
+42   CLI fails when the footprint of the preset cache cannot be calculated            test cases: 1 | 1 failed
+        src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:236: failed: App::CLI::run(cache_params) == 1 for: 0 == 1
+        src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:238: failed: !(fs::exists(cache_path)) for: !true
+0    CLI saves the configuration                                                      All tests passed (3 assertions in 1 test case)
+42   CLI fails when the configuration cannot be saved                                 test cases: 1 | 1 failed
+        src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:305: failed: App::CLI::run(save_params) == 1 for: 0 == 1
+124  CLI fails when the slicing result cannot be prepared for export                  did not finish within 180 s (killed)
+        src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:34: failed: fatal error condition with message: 'SIGTERM - Termination request signal'; expression was: {Unknown expression after the reported line}
