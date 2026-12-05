@@ -1,0 +1,16 @@
+### BEFORE algorithms
+-------------------------------------------------------------------------------
+close_zip_writer reports a failure to close the written file
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ZipArchiveTests.cpp:437
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ZipArchiveTests.cpp:449: FAILED:
+  CHECK( zip.m_last_error == MZ_ZIP_FILE_CLOSE_FAILED )
+with expansion:
+  0 == 21
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 5 passed | 1 failed
+

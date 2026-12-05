@@ -1,0 +1,10 @@
+### AFTER algorithms
+Filters: "close_zip_writer reports a failure to close the written file"
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+### AFTER shared
+Filters: "Zipper::finalize closes the archive file","Zipper destroyed without finalize still writes a complete archive","Result export finalizer reports a failure to flush the G-code"
+===============================================================================
+All tests passed (12 assertions in 3 test cases)
+

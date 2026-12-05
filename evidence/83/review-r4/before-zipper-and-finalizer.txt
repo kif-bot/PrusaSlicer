@@ -1,0 +1,31 @@
+### BEFORE shared
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Zipper::finalize closes the archive file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp:36
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp:50: FAILED:
+  CHECK_FALSE( is_open_by_this_process(path) )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+Result export finalizer reports a failure to flush the G-code
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp:133
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp:177: FAILED:
+  CHECK( fs::is_empty(temp_dir.path()) )
+with expansion:
+  false
+
+===============================================================================
+test cases: 2 | 2 failed
+assertions: 8 | 6 passed | 2 failed
+
