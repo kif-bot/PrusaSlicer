@@ -1,0 +1,9 @@
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-gcode -o out/missing-dir/cube.gcode models/cube20.stl
+[error] [Assert.cpp:36] Assertion failed at PrintHostLocal.cpp:33: bool Slic3r::Biz::PrintHost::PrintHostLocal::move_file(const boost::filesystem::path&, const boost::filesystem::path&, std::string&) const:
+    ASSERT(fs::exists(dest.parent_path(), ec) && !ec);
+
+Stack trace:
+
+(process killed by signal 6)
+exit code: 134
+

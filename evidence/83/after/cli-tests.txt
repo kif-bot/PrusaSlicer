@@ -1,0 +1,59 @@
+$ slic3r-app-cli-tests "CLI fails when the G-code cannot be written"
+Failed to export file to<tmp>/missing-dir/cube_0.2mm_PLA_MK3.9MMU3_16m.gcode. Path does not exists: <tmp>/missing-dir
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails when a model export fails"
+File export to <tmp>/missing-dir/cube.stl failed
+File export to <tmp>/missing-dir/cube.obj failed
+File export to <tmp>/missing-dir/cube.3mf failed
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails to export SLA slices for an FFF printer"
+Error: Cannot export SLA slices for an FFF configuration.
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails to show model info without an input file"
+Cannot show info for empty projects.
+===============================================================================
+All tests passed (1 assertion in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails to query the profiles of an unknown printer"
+query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
+Or the request can be wrong.
+===============================================================================
+All tests passed (1 assertion in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails when the queried printer models cannot be written"
+Cannot write the output for your request into <tmp>/missing-dir/printers.json
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails for objects scaled outside the print volume instead of freezing"
+All objects are outside of the print volume.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI does not export G-code for an SLA printer"
+Error: Cannot export G-code for an SLA configuration.
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit code: 0
+

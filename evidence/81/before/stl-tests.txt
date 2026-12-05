@@ -1,0 +1,59 @@
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+STL import counts the parts of a non-orientable mesh
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:239
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:256: FAILED:
+  CHECK( mesh->stats().number_of_parts == 1 )
+with expansion:
+  0 == 1
+
+facet (10)/ first facet
+  vertex 0/10  0.00000000E+00  0.00000000E+00  0.00000000E+00
+  vertex 1/10  0.00000000E+00  2.00000000E+01  0.00000000E+00
+  vertex 2/10  1.00000000E+01  2.00000000E+01  0.00000000E+00
+facet (11)/ second facet
+  vertex 0/11  0.00000000E+00  0.00000000E+00  0.00000000E+00
+  vertex 1/11  1.00000000E+01  2.00000000E+01 -1.00000005E-03
+  vertex 2/11  2.00000000E+01  2.00000000E+01  0.00000000E+00
+facet (11)/ first facet
+  vertex 0/11  0.00000000E+00  0.00000000E+00  0.00000000E+00
+  vertex 1/11  1.00000000E+01  2.00000000E+01 -1.00000005E-03
+  vertex 2/11  2.00000000E+01  2.00000000E+01  0.00000000E+00
+facet (10)/ second facet
+  vertex 0/10  0.00000000E+00  0.00000000E+00  0.00000000E+00
+  vertex 1/10  0.00000000E+00  2.00000000E+01  0.00000000E+00
+  vertex 2/10  1.00000000E+01  2.00000000E+01  0.00000000E+00
+-------------------------------------------------------------------------------
+STL import counts the parts of a non-orientable mesh
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:239
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:256: FAILED:
+  CHECK( mesh->stats().number_of_parts == 1 )
+with expansion:
+  0 == 1
+
+-------------------------------------------------------------------------------
+STL import of a non-manifold mesh does not print to the standard output
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:259
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:270: FAILED:
+  CHECK( captured_stdout.empty() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  2 | 2 failed
+assertions: 11 | 8 passed | 3 failed
+
+exit code: 42

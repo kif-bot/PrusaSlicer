@@ -1,0 +1,33 @@
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --scale 100 --export-gcode -o out/huge.gcode models/cube20.stl
+All objects are outside of the print volume.
+exit code: 0
+
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-3mf -o out/missing-dir/cube.3mf models/cube20.stl
+File export to out/missing-dir/cube.3mf failed
+exit code: 0
+
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-stl -o out/missing-dir/cube.stl models/cube20.stl
+File export to out/missing-dir/cube.stl failed
+exit code: 0
+
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-sla -o out/cube.sl1 models/cube20.stl
+Error: Cannot export SLA slices for an FFF configuration.
+exit code: 0
+
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --info
+Cannot show info for empty projects.
+exit code: 0
+
+$ prusa-slicer --datadir dd --loglevel 1 --query-print-tool-filament-profiles --printer-profile "No Such Printer"
+query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
+Or the request can be wrong.
+exit code: 0
+
+$ prusa-slicer --datadir dd --loglevel 1 --query-printer-models -o out/missing-dir/printers.json
+Output for your request is written into out/missing-dir/printers.json
+exit code: 0
+
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-gcode -o out/cube.gcode models/cube20.stl
+Slicing result exported to out/cube.gcode
+exit code: 0
+

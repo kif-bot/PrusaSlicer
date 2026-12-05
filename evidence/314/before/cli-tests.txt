@@ -1,0 +1,221 @@
+$ slic3r-app-cli-tests "CLI fails when the G-code cannot be written"
+Assertion failed at PrintHostLocal.cpp:33: bool Slic3r::Biz::PrintHost::PrintHostLocal::move_file(const boost::filesystem::path&, const boost::filesystem::path&, std::string&) const:
+    ASSERT(fs::exists(dest.parent_path(), ec) && !ec);
+
+Stack trace:
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails when the G-code cannot be written
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:17
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:17: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+(process killed by signal 6)
+exit code: 134
+
+$ slic3r-app-cli-tests "CLI fails when a model export fails"
+File export to <tmp>/missing-dir/cube.stl failed
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails when a model export fails
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:32
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:58: FAILED:
+  CHECK( App::CLI::run(export_params) == 1 )
+with expansion:
+  0 == 1
+
+File export to <tmp>/missing-dir/cube.obj failed
+-------------------------------------------------------------------------------
+CLI fails when a model export fails
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:32
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:58: FAILED:
+  CHECK( App::CLI::run(export_params) == 1 )
+with expansion:
+  0 == 1
+
+File export to <tmp>/missing-dir/cube.3mf failed
+-------------------------------------------------------------------------------
+CLI fails when a model export fails
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:32
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:58: FAILED:
+  CHECK( App::CLI::run(export_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 3 passed | 3 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails to export SLA slices for an FFF printer"
+Error: Cannot export SLA slices for an FFF configuration.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails to export SLA slices for an FFF printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:62
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:72: FAILED:
+  CHECK( App::CLI::run(slice_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails to show model info without an input file"
+Cannot show info for empty projects.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails to show model info without an input file
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:76
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:81: FAILED:
+  CHECK( App::CLI::run(info_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails to query the profiles of an unknown printer"
+query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
+Or the request can be wrong.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails to query the profiles of an unknown printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:84
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:90: FAILED:
+  CHECK( App::CLI::run(query_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails when the queried printer models cannot be written"
+Output for your request is written into <tmp>/missing-dir/printers.json
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails when the queried printer models cannot be written
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:93
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:102: FAILED:
+  CHECK( App::CLI::run(query_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails for objects scaled outside the print volume instead of freezing"
+All objects are outside of the print volume.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails for objects scaled outside the print volume instead of freezing
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:78
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:90: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI does not export G-code for an SLA printer"
+Error: Cannot export G-code for an SLA configuration.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI does not export G-code for an SLA printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:211
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:222: FAILED:
+  CHECK( App::CLI::run(slice_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
+exit code: 42
+
