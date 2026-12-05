@@ -328,25 +328,35 @@ TEST_CASE("Preset Evaluator keeps the default of an empty extruder offset of a p
     using namespace Slic3r::Domain::Preset;
     using namespace Slic3r::Biz::Preset;
 
-    // The extruder offset has a value per tool, an empty list has no value to repeat.
-    const auto [loader, replaced] =
-        load_test_profiles("extruder_offset: '0x0'", "extruder_offset: []");
-    REQUIRE(replaced > 0);
+    // The extruder offset has a value per tool, an empty list has no value to repeat. The YAML
+    // loader reads "extruder_offset: []" as an empty list of the first sequence type, Bools.
+    const auto [loader, replaced] = load_test_profiles("", "");
+    PresetCollection presets{loader.presets()};
+    std::size_t emptied{0};
+    for (RootPresetNode& printer : presets.at(PresetKind::FdmPrinter)) {
+        for (PresetNode& variant : printer.variants) {
+            if (variant.name == "Prusa CORE One") {
+                variant.values["extruder_offset"] = Bools{};
+                ++emptied;
+            }
+        }
+    }
+    REQUIRE(emptied == 1);
 
     VendorInfo vendor_info;
-    PresetEvaluator eval(loader.presets(), vendor_info);
+    PresetEvaluator eval(presets, vendor_info);
 
-    const auto printer_presets = eval.evaluate(coreone_hw_config);
-    REQUIRE_FALSE(printer_presets.empty());
-    for (const auto& printer_preset : printer_presets) {
-        const auto& printer_values{
-            std::get<Slic3r::Domain::PrinterSettings>(printer_preset.preset.values)
-        };
-        CHECK(
-            printer_values.find("extruder_offset").item->get<std::vector<Slic3r::Domain::Vec2d>>()
-            == std::vector{Slic3r::Domain::Vec2d{0, 0}}
-        );
-    }
+    PresetEvaluator::EvaluatedPrinterPresets printer_presets;
+    REQUIRE_NOTHROW(printer_presets = eval.evaluate(coreone_hw_config));
+    REQUIRE(printer_presets.size() == 1);
+    const auto& printer_values{
+        std::get<Slic3r::Domain::PrinterSettings>(printer_presets.front().preset.values)
+    };
+    CHECK(
+        printer_values.find("extruder_offset").item->get<std::vector<Slic3r::Domain::Vec2d>>()
+        == std::vector{Slic3r::Domain::Vec2d{0, 0}}
+    );
+    CHECK_FALSE(printer_presets.front().prints.empty());
 }
 
 TEST_CASE("Preset Evaluator offers no print of a bundle without some kind of presets", "[preset]")
