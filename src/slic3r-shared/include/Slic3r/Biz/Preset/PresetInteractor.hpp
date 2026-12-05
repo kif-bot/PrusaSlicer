@@ -1200,6 +1200,21 @@ private:
     PresetsSwitchStates m_unsaved_changes;
     SelectedPresetIds m_unsaved_changes_selected_ids;
 
+    /**
+     * @brief The preset lists to refresh after saving presets. Presets saved together (e.g. a
+     * print preset with its tool print presets) share one deferred refresh, which starts with
+     * the list of the topmost saved kind (printer, print, tool print, material), as refreshing a
+     * list refreshes the lists below it.
+     */
+    struct SavedPresetsRefresh
+    {
+        Domain::Preset::PresetKind kind;
+        // The saved preset of this kind was a runtime preset, the saved one has to be selected.
+        bool reselect_saved;
+    };
+
+    std::optional<SavedPresetsRefresh> m_saved_presets_refresh;
+
     bool m_use_hw_config_short_name{true};
 };
 } // namespace Slic3r::Biz::Preset

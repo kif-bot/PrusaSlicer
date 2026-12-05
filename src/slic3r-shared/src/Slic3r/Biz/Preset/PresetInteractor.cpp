@@ -28,6 +28,7 @@
 
 #include <vector>
 #include <string>
+#include <utility>
 #include <boost/algorithm/string.hpp>
 #include <boost/filesystem/path.hpp>
 #include <Slic3r/Log.hpp>
@@ -781,16 +782,49 @@ void PresetInteractor::save_user_preset_internal(
         delete_preset(kind, id_to_delete);
     }
 
+    // The bag keeps only the last of the refreshes added below, so they refresh the lists of
+    // all the presets saved together.
+    const auto refresh_order = [](Domain::Preset::PresetKind preset_kind)
+    {
+        using Domain::Preset::PresetKind;
+        switch (preset_kind) {
+        case PresetKind::FdmPrinter:
+        case PresetKind::SlaPrinter:
+            return 0;
+        case PresetKind::FdmPrint:
+        case PresetKind::SlaPrint:
+            return 1;
+        case PresetKind::FdmToolPrint:
+        case PresetKind::SlaToolPrint:
+            return 2;
+        default:
+            return 3;
+        }
+    };
+    if (!m_saved_presets_refresh
+        || refresh_order(kind) < refresh_order(m_saved_presets_refresh->kind))
+    {
+        m_saved_presets_refresh = SavedPresetsRefresh{
+            .kind           = kind,
+            .reselect_saved = source_origin == Domain::Preset::PresetOrigin::Runtime
+        };
+    }
 
     bag.add(
-        [=, this, &selected_preset, vendor_id = ids.vendor_id]
+        [this, &selected_preset, vendor_id = ids.vendor_id]
         {
+            const std::optional<SavedPresetsRefresh> refresh{
+                std::exchange(m_saved_presets_refresh, std::nullopt)
+            };
+            if (!refresh) {
+                return;
+            }
             reload_vendor_presets(vendor_id);
 
-            const bool is_runtime = source_origin == Domain::Preset::PresetOrigin::Runtime;
+            const bool is_runtime = refresh->reselect_saved;
 
             InvokeLaterBag inner_bag;
-            switch (kind) {
+            switch (refresh->kind) {
             case Domain::Preset::PresetKind::FdmPrinter:
             case Domain::Preset::PresetKind::SlaPrinter:
                 fill_printer_presets(false, inner_bag);
@@ -815,10 +849,9 @@ void PresetInteractor::save_user_preset_internal(
 
             case Domain::Preset::PresetKind::FdmToolPrint:
             case Domain::Preset::PresetKind::SlaToolPrint:
-                // Saving the print preset together with the tool print presets leaves only this
-                // invocation in the bag. The saved print preset is not offered any more if none
-                // of the tool print presets applies to it (e.g. to its layer height), then
-                // another print preset has to be selected.
+                // The selected print preset is not offered any more if none of the tool print
+                // presets applies to it (e.g. to its layer height), then another print preset
+                // has to be selected.
                 if (std::ranges::any_of(
                         get_print_presets(selected_preset.hw_config.id, selected_preset.printer.id),
                         [&selected_preset](const auto& print)
@@ -841,7 +874,8 @@ void PresetInteractor::save_user_preset_internal(
             // config boxes cached by all the interactors are dangling now, not only the ones of
             // the saved preset kind.
             refresh_original_config_boxes(selected_preset);
-        }, "save_user_preset_internal"
+        },
+        "save_user_preset_internal"
     );
 }
 

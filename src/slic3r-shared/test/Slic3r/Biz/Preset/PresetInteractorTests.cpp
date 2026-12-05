@@ -524,6 +524,15 @@ TEST_CASE_METHOD(
         CHECK(selected_preset.print.name != "print_test");
         CHECK(selected_layer_height != layer_height);
     }
+    // The print preset selector shows the selected print preset.
+    const auto& print_presets = preset_interactor.print_presets();
+    REQUIRE(print_presets.selected_index() < print_presets.items().size());
+    CHECK(print_presets.items().at(print_presets.selected_index()).id == selected_preset.print.id);
+    bool saved_print_listed{false};
+    for (size_t i = 0; i < print_presets.items().size(); ++i) {
+        saved_print_listed = saved_print_listed || print_presets.items().at(i).name == "print_test";
+    }
+    CHECK(saved_print_listed == has_tool_print_presets);
     REQUIRE(selected_preset.tools.size() == tool_count);
     REQUIRE(preset_interactor.tool_presets().size() == tool_count);
     for (size_t i = 0; i < tool_count; ++i) {
