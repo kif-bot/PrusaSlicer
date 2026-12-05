@@ -474,6 +474,71 @@ TEST_CASE("Legacy per filament enum is converted by name for every filament", "[
     }
 }
 
+namespace {
+// Loads test_fdm.ini with the value of @p key replaced by @p value.
+Domain::ConfigPack load_test_fdm_ini_with(const std::string& key, const std::string& value)
+{
+    boost::nowide::ifstream input((fs::path(TEST_DATA_DIR) / "test_fdm.ini").string());
+    REQUIRE(bool(input));
+    std::string ini;
+    bool value_found{false};
+    for (std::string line; std::getline(input, line);) {
+        if (line.starts_with(key + " =")) {
+            line        = key + " = " + value;
+            value_found = true;
+        }
+        ini += line + "\n";
+    }
+    REQUIRE(value_found);
+
+    TempFile tmp_file;
+    {
+        boost::nowide::ofstream output(tmp_file.get_path());
+        output << ini;
+    }
+    return Biz::load_config_from_legacy_file(tmp_file.get_path());
+}
+} // namespace
+
+TEST_CASE("Legacy empty per filament override is not used", "[config]")
+{
+    // A per filament override is read for every filament, an empty list has no value of any.
+    const Domain::ConfigPack cfg{load_test_fdm_ini_with("filament_retract_length", "")};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    REQUIRE(fdm.filament.size() == 5);
+    for (const Domain::FilamentSettings& filament : fdm.filament) {
+        CHECK_FALSE(filament.overrides.get("retract_length"));
+    }
+}
+
+TEST_CASE("Legacy extruder offset has a value per extruder", "[config]")
+{
+    const Domain::ConfigPack cfg{load_test_fdm_ini_with(
+        "extruder_offset",
+        GENERATE(
+            std::string{},
+            std::string{"1x2"},
+            std::string{"1x2,3x4"},
+            std::string{"1x2,3x4,5x6,7x8,9x10,11x12"}
+        )
+    )};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    REQUIRE(fdm.tool.size() == 5);
+    const auto& extruder_offset{
+        fdm.printer.items.opt("extruder_offset").get<std::vector<Domain::Vec2d>>()
+    };
+    // Missing values repeat the given ones, an empty value keeps the default.
+    CHECK(extruder_offset.size() == 5);
+}
+
+TEST_CASE("Legacy empty nozzle diameter describes one extruder", "[config]")
+{
+    const Domain::ConfigPack cfg{load_test_fdm_ini_with("nozzle_diameter", "")};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    CHECK(fdm.tool.size() == 1);
+    CHECK(fdm.filament.size() == 1);
+}
+
 TEST_CASE("Legacy FDM 3MF roundtrip", "[config]")
 {
     for (const std::string& filename : std::vector<std::string>{"fdm_roundtrip1.3mf", "fdm_roundtrip2.3mf"}) {

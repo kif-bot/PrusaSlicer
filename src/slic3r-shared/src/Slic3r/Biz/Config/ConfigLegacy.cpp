@@ -276,6 +276,12 @@ static Slic3rLegacy::DynamicPrintConfig load_legacy_config_from_legacy_file(cons
 
 static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::ConfigItem& item, int filament_id = -1)
 {
+    // An item with tool parity repeats its values for every tool, an empty vector has none.
+    if (item.def().require_tool_parity
+        && opt->is_vector()
+        && static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->empty())
+        return false;
+
     if (opt->type() == Slic3rLegacy::coBool && item.holds_alternative<bool>())
         item.set(opt->getBool());
     else if (opt->type() == Slic3rLegacy::coInt && item.holds_alternative<int>())
@@ -416,10 +422,13 @@ static bool convert_new_to_old(const Domain::ConfigItem& item, Slic3rLegacy::Con
     }
     else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumVectorWrapper>()) {
         const auto& strs = item.get<EnumVectorWrapper>().get_strings();
+        if (strs.empty()) {
+            // The old option keeps its default value, it cannot be empty.
+            return false;
+        }
         std::string serialized;
         for (const auto& str_serialized : strs)
             serialized += std::string(str_serialized) + ",";
-        ASSERT(! serialized.empty());
         serialized.pop_back();
         static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->deserialize(serialized);
     }
@@ -525,7 +534,10 @@ static void fill_config_box_from_legacy(
             if (legacy.printer_technology_str == "FFF")
                 if (filament_id == -1
                     || !opt->is_vector()
-                    || static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->is_nil(filament_id))
+                    // An empty vector has no value of any filament, is_nil() would read one.
+                    || static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->empty()
+                    || static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)
+                           ->is_nil(filament_id))
                     continue;
             if (legacy.printer_technology_str == "SLA") {
                 ASSERT(filament_id == -1);
@@ -632,7 +644,10 @@ void convert_legacy_extrusion_width_options(Slic3rLegacy::DynamicPrintConfig& co
 
 static int get_extruder_num(const Slic3rLegacy::DynamicPrintConfig& cfg)
 {
-    return cfg.has("nozzle_diameter") ? int(cfg.option<Slic3rLegacy::ConfigOptionFloats>("nozzle_diameter")->size()) : 1;
+    // An empty value describes no extruder, there is one at least.
+    return cfg.has("nozzle_diameter") ?
+        std::max(1, int(cfg.option<Slic3rLegacy::ConfigOptionFloats>("nozzle_diameter")->size())) :
+        1;
 }
 
 static void split_raft_first_layer_params(Slic3rLegacy::DynamicPrintConfig& cfg)
@@ -691,6 +706,13 @@ ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig&
             }
 
             fill_config_box_from_legacy(cfg, out.printer, legacy_data);
+            for (ConfigItem& item : out.printer.items.all_items()) {
+                if (item.def().require_tool_parity) {
+                    // Not empty, convert_old_to_new() keeps the default value instead of an empty one.
+                    const bool fitted = Domain::fit_to_tool_count(item, extruder_num);
+                    ASSERT(fitted);
+                }
+            }
             fill_config_box_from_legacy(cfg, out.print, legacy_data);
 
             for (int i = 0; i < extruder_num; ++i) {
