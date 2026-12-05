@@ -1,0 +1,26 @@
+after: epic/1-config-panic-errors 43c1fefdfd
+
+$ build/src/slic3r-shared/slic3r-shared-tests "3MF with malformed volume or layer range settings is loaded with an issue"
+Filters: "3MF with malformed volume or layer range settings is loaded with an issue"
+===============================================================================
+All tests passed (84 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loading a project configuration checks its consistency"
+Filters: "Loading a project configuration checks its consistency"
+===============================================================================
+All tests passed (12 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with inconsistent tools is rejected"
+Filters: "HwPrinterConfig json with inconsistent tools is rejected"
+===============================================================================
+All tests passed (12 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with addresses counted from 1 is loaded"
+Filters: "HwPrinterConfig json with addresses counted from 1 is loaded"
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+exit status: 0
+

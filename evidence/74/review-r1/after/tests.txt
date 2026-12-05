@@ -1,0 +1,8 @@
+after: epic/1-config-panic-errors 43c1fefdfd
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Print and tool print presets can be saved with a custom layer height"
+Filters: "Print and tool print presets can be saved with a custom layer height"
+===============================================================================
+All tests passed (68 assertions in 1 test case)
+exit status: 0
+

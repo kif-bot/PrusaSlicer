@@ -1,0 +1,39 @@
+before: epic/1-config-panic-errors 60372f2c36 + the new tests
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Print and tool print presets can be saved with a custom layer height"
+Filters: "Print and tool print presets can be saved with a custom layer height"
+-------------------------------------------------------------------------------
+Print and tool print presets can be saved with a custom layer height
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:455
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:530: FAILED:
+  CHECK( print_presets.items().at(print_presets.selected_index()).id == selected_preset.print.id )
+with expansion:
+  "NaHmyj5mTtC6Yb4eeZPQyQ"
+  ==
+  "4b506d29-0e77-490d-9490-cbfbf7ae6de2"
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:535: FAILED:
+  CHECK( saved_print_listed == has_tool_print_presets )
+with expansion:
+  false == true
+-------------------------------------------------------------------------------
+Print and tool print presets can be saved with a custom layer height
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:455
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:530: FAILED:
+  CHECK( print_presets.items().at(print_presets.selected_index()).id == selected_preset.print.id )
+with expansion:
+  "keQU5JiMTF6bCkJEhO74FQ"
+  ==
+  "d60e7025-557e-48cd-9520-c3c7ba0c35f9"
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:535: FAILED:
+  CHECK( saved_print_listed == has_tool_print_presets )
+with expansion:
+  false == true
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 68 | 64 passed | 4 failed
+exit status: 42
+

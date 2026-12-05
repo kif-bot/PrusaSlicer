@@ -1,0 +1,26 @@
+after: epic/1-config-panic-errors 43c1fefdfd
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Preset Evaluator keeps the default of an empty extruder offset of a profile"
+Filters: "Preset Evaluator keeps the default of an empty extruder offset of a profile"
+===============================================================================
+All tests passed (12 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Preset Evaluator offers no print of a bundle without some kind of presets"
+Filters: "Preset Evaluator offers no print of a bundle without some kind of presets"
+===============================================================================
+All tests passed (17 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loading an empty extruder offset reports an issue"
+Filters: "Loading an empty extruder offset reports an issue"
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loaded extruder offset has a value per tool"
+Filters: "Loaded extruder offset has a value per tool"
+===============================================================================
+All tests passed (15 assertions in 1 test case)
+exit status: 0
+

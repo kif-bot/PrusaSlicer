@@ -20,3 +20,6 @@ A profile with an enum value unknown to the application (e.g. written for a newe
 - after: the value is logged as an error with its location in the profile and the item keeps its default.
 
 ![Tests before/after](tests-before-after.png)
+
+## Review round 1 of PR #455
+See [review-r1](review-r1/README.md).

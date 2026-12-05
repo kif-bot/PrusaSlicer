@@ -1,0 +1,77 @@
+before: epic/1-config-panic-errors 60372f2c36 + the new tests
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Legacy extruder offset has a value per extruder"
+Filters: "Legacy extruder offset has a value per extruder"
+-------------------------------------------------------------------------------
+Legacy extruder offset has a value per extruder
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:514
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:531: FAILED:
+  CHECK( extruder_offset.size() == 5 )
+with expansion:
+  0 == 5
+-------------------------------------------------------------------------------
+Legacy extruder offset has a value per extruder
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:514
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:531: FAILED:
+  CHECK( extruder_offset.size() == 5 )
+with expansion:
+  1 == 5
+-------------------------------------------------------------------------------
+Legacy extruder offset has a value per extruder
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:514
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:531: FAILED:
+  CHECK( extruder_offset.size() == 5 )
+with expansion:
+  2 == 5
+-------------------------------------------------------------------------------
+Legacy extruder offset has a value per extruder
+[...]
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 16 | 12 passed | 4 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Legacy empty nozzle diameter describes one extruder"
+Filters: "Legacy empty nozzle diameter describes one extruder"
+-------------------------------------------------------------------------------
+Legacy empty nozzle diameter describes one extruder
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:534
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:538: FAILED:
+  CHECK( fdm.tool.size() == 1 )
+with expansion:
+  0 == 1
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:539: FAILED:
+  CHECK( fdm.filament.size() == 1 )
+with expansion:
+  0 == 1
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+exit status: 42
+
+# build with -D_GLIBCXX_ASSERTIONS
+$ build-assertions/src/slic3r-shared/slic3r-shared-tests "Legacy empty per filament override is not used"
+/usr/include/c++/15/bits/stl_vector.h:1282: constexpr std::vector<_Tp, _Alloc>::const_reference std::vector<_Tp, _Alloc>::operator[](size_type) const [with _Tp = double; _Alloc = std::allocator<double>; const_reference = const double&; size_type = long unsigned int]: Assertion '__n < this->size()' failed.
+Filters: "Legacy empty per filament override is not used"
+-------------------------------------------------------------------------------
+Legacy empty per filament override is not used
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:503
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:503: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+exit status: 134
+

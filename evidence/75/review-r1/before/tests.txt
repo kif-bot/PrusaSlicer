@@ -1,0 +1,111 @@
+before: epic/1-config-panic-errors 60372f2c36 + the new tests
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Preset Evaluator keeps the default of an empty extruder offset of a profile"
+Filters: "Preset Evaluator keeps the default of an empty extruder offset of a profile"
+-------------------------------------------------------------------------------
+Preset Evaluator keeps the default of an empty extruder offset of a profile
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:326
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:326: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGFPE - Floating point error signal
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 8 passed | 1 failed
+exit status: 136
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Preset Evaluator offers no print of a bundle without some kind of presets"
+Filters: "Preset Evaluator offers no print of a bundle without some kind of presets"
+-------------------------------------------------------------------------------
+Preset Evaluator offers no print of a bundle without some kind of presets
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:362
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:383: FAILED:
+  REQUIRE_NOTHROW( printer_presets = eval.evaluate(coreone_hw_config) )
+due to unexpected exception with messages:
+  preset-tool-
+  [:0:0] Assertion failed at PresetEvaluator.cpp:620: Slic3r::Biz::Preset::
+  PresetEvaluator::EvaluatedPrinterPresets Slic3r::Biz::Preset::
+  PresetEvaluator::evaluate(const HwPrinterConfig&, bool) const:
+      ASSERT(hw_config.technology == Domain::PrinterTechnology::SLA || (tool_it
+  != m_presets.end() && tool_names_it != m_preset_ids.end()));
+Stack trace: [...]
+-------------------------------------------------------------------------------
+Preset Evaluator offers no print of a bundle without some kind of presets
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:362
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:383: FAILED:
+  REQUIRE_NOTHROW( printer_presets = eval.evaluate(coreone_hw_config) )
+due to unexpected exception with messages:
+  preset-filament-
+  [:0:0] Assertion failed at PresetEvaluator.cpp:680: Slic3r::Biz::Preset::
+  PresetEvaluator::EvaluatedPrinterPresets Slic3r::Biz::Preset::
+  PresetEvaluator::evaluate(const HwPrinterConfig&, bool) const:
+      ASSERT(mats_it != m_presets.end() && mat_names_it != m_preset_ids.end());
+Stack trace: [...]
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 13 | 11 passed | 2 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loading an empty extruder offset reports an issue"
+Filters: "Loading an empty extruder offset reports an issue"
+-------------------------------------------------------------------------------
+Loading an empty extruder offset reports an issue
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:543
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:555: FAILED:
+  CHECK( result_config.printer.items.opt("extruder_offset").get<std::vector<Vec2d>>() == std::vector{Vec2d{0, 0}} )
+with expansion:
+  {  }
+  ==
+  { 0
+  0 }
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:559: FAILED:
+  CHECK( get_issue(result->issues, FDMConfigLocation::Printer, "extruder_offset") == ItemParsingIssueType::InvalidFormat )
+with expansion:
+  {?} == 0
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 1 passed | 2 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loaded extruder offset has a value per tool"
+Filters: "Loaded extruder offset has a value per tool"
+-------------------------------------------------------------------------------
+Loaded extruder offset has a value per tool
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:565
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:595: FAILED:
+  REQUIRE( value.size() == 3 )
+with expansion:
+  1 == 3
+-------------------------------------------------------------------------------
+Loaded extruder offset has a value per tool
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:565
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:595: FAILED:
+  REQUIRE( value.size() == 3 )
+with expansion:
+  2 == 3
+-------------------------------------------------------------------------------
+Loaded extruder offset has a value per tool
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:565
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:595: FAILED:
+  REQUIRE( value.size() == 3 )
+with expansion:
+  4 == 3
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 3 passed | 3 failed
+exit status: 42
+

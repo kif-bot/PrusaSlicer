@@ -1,0 +1,115 @@
+before: epic/1-config-panic-errors 60372f2c36 + the new tests
+
+$ build/src/slic3r-shared/slic3r-shared-tests "3MF with malformed volume or layer range settings is loaded with an issue"
+Filters: "3MF with malformed volume or layer range settings is loaded with an issue"
+Assertion failed at ConfigLoad.cpp:190: Slic3r::Biz::Config::BoxIssues Slic3r::Biz::Config::load_box(const nlohmann::json_abi_v3_12_0::ordered_json&, Slic3r::Domain::ConfigBox&):
+    ASSERT(json.is_object());
+Stack trace: [...]
+# 1 Slic3r::Biz::Config::load_box(nlohmann::json_abi_v3_12_0::basic_json<nlohmann::json_abi_v3_12_0::ordered_map, std::vector, std::string, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector<unsigned char>, void> const&, Slic3r::Domain::ConfigBox&) [clone .cold]
+      at slic3r-shared-tests:?
+# 2 (anonymous namespace)::VolumeSerialization::load_volume(nlohmann::json_abi_v3_12_0::basic_json<nlohmann::json_abi_v3_12_0::ordered_map, std::vector, std::string, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector<unsigned char>, void> const&, std::unordered_map<Slic3r::PathId, std::vector<Slic3r::Domain::ModelVolume*>, std::hash<Slic3r::PathId>, std::equal_to<Slic3r::PathId>> const&, Slic3r::Read3mfIssues&)
+      at slic3r-shared-tests:?
+# 3 (anonymous namespace)::ObjectsSerialization::load_objects(nlohmann::json_abi_v3_12_0::basic_json<nlohmann::json_abi_v3_12_0::ordered_map, std::vector, std::string, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector<unsigned char>, void> const&, std::string_view, Slic3r::ModelMap const&, Slic3r::Read3mfIssues&) [clone .constprop.0]
+      at slic3r-shared-tests:?
+# 4 (anonymous namespace)::ProjectFileSerialization::load(nlohmann::json_abi_v3_12_0::basic_json<nlohmann::json_abi_v3_12_0::ordered_map, std::vector, std::string, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector<unsigned char>, void> const&, Slic3r::ModelMap const&, Slic3r::Domain::ProjectMetadata&, std::vector<Slic3r::Loaded3MF::ConfigContainerData>&, Slic3r::Read3mfIssues&) [clone .lto_priv.0]
+      at slic3r-shared-tests:?
+# 5 Slic3r::load_3mf(std::string const&)
+      at slic3r-shared-tests:?
+# 6 CATCH2_INTERNAL_TEST_22()
+      at slic3r-shared-tests:?
+# 7 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 8 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 9 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+#10 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+#11 Catch::Session::run()
+      at slic3r-shared-tests:?
+#12 main
+      at slic3r-shared-tests:?
+-------------------------------------------------------------------------------
+3MF with malformed volume or layer range settings is loaded with an issue
+[...]
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 17 | 16 passed | 1 failed
+exit status: 134
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loading a project configuration checks its consistency"
+Filters: "Loading a project configuration checks its consistency"
+-------------------------------------------------------------------------------
+Loading a project configuration checks its consistency
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:628
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:657: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  more tool print presets than tools
+-------------------------------------------------------------------------------
+Loading a project configuration checks its consistency
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:628
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:657: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  more materials than slots
+-------------------------------------------------------------------------------
+Loading a project configuration checks its consistency
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:628
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:656: FAILED:
+  REQUIRE_NOTHROW( result = load_preset_and_config(project_config) )
+[...]
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 6 passed | 4 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with inconsistent tools is rejected"
+Filters: "HwPrinterConfig json with inconsistent tools is rejected"
+-------------------------------------------------------------------------------
+HwPrinterConfig json with inconsistent tools is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:96
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:103: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  tool address over the tool count
+  SIGSEGV - Segmentation violation signal
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+exit status: 139
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with addresses counted from 1 is loaded"
+Filters: "HwPrinterConfig json with addresses counted from 1 is loaded"
+-------------------------------------------------------------------------------
+HwPrinterConfig json with addresses counted from 1 is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:135
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:159: FAILED:
+  CHECK( result->feeders.contains(address) )
+with expansion:
+  false
+with message:
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:159: FAILED:
+  CHECK( result->feeders.contains(address) )
+with expansion:
+  false
+with message:
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 13 | 11 passed | 2 failed
+exit status: 42
+

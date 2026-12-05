@@ -1,0 +1,21 @@
+after: epic/1-config-panic-errors 43c1fefdfd
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Legacy extruder offset has a value per extruder"
+Filters: "Legacy extruder offset has a value per extruder"
+===============================================================================
+All tests passed (16 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Legacy empty nozzle diameter describes one extruder"
+Filters: "Legacy empty nozzle diameter describes one extruder"
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+exit status: 0
+
+# build with -D_GLIBCXX_ASSERTIONS
+$ build-assertions/src/slic3r-shared/slic3r-shared-tests "Legacy empty per filament override is not used"
+Filters: "Legacy empty per filament override is not used"
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+exit status: 0
+
