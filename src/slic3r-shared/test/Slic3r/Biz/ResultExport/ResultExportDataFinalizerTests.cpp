@@ -173,5 +173,7 @@ TEST_CASE("Result export finalizer reports a failure to flush the G-code", "[Res
 
     CHECK_FALSE(result.source_path.has_value());
     CHECK(result.error.has_value());
+    // The partially written result does not stay in the temporary folder.
+    CHECK(fs::is_empty(temp_dir.path()));
 }
 #endif

@@ -3,12 +3,14 @@
 #include "Slic3r/Assert.hpp"
 #include "Slic3r/Biz/ResultExport/SLA/SL1.hpp"
 #include "Slic3r/Directories.hpp"
+#include "Slic3r/Log.hpp"
 
 #include <LibBGCode/convert/convert.hpp>
 #include <jthread/JThread.hpp>
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <boost/uuid/random_generator.hpp>
+#include <boost/filesystem/operations.hpp>
 #include <boost/system/error_code.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
@@ -167,6 +169,13 @@ void ResultExportDataFinalizer::finalize(PhysicalPrinter::PhysicalPrinterConfig&
         }
         catch (const std::exception& e)
         {
+            // Do not leave a partially written result in the temporary folder: nobody would ever
+            // use or delete it. A failure to remove it must not hide the original error.
+            boost::system::error_code ec;
+            boost::filesystem::remove(data.source_path, ec);
+            if (ec) {
+                SPDLOG_WARN("Cannot remove the temporary file {}: {}", data.source_path.string(), ec.message());
+            }
             dispatch_fail(e.what());
             return;
         }
