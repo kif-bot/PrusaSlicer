@@ -4,6 +4,7 @@
 #include "Slic3r/Log.hpp"
 
 #include <charconv>
+#include <limits>
 #include <ranges>
 
 namespace Slic3r::Domain::Preset {
@@ -12,13 +13,16 @@ tl::expected<Address, std::string> to_address(const std::string& input)
 {
     Address address;
     for (const auto& slot : std::views::split(input, '.')) {
+        const char* const last{std::to_address(slot.end())};
         int slot_v;
-        auto result =
-            std::from_chars(std::to_address(slot.begin()), std::to_address(slot.end()), slot_v, 10);
-        if (result.ec != std::errc()) {
+        auto result = std::from_chars(std::to_address(slot.begin()), last, slot_v, 10);
+        if (result.ec != std::errc() || result.ptr != last) {
             return tl::unexpected{"Failed to parse a number!"};
         }
-        address.push_back(slot_v);
+        if (slot_v < 0 || slot_v > std::numeric_limits<uint8_t>::max()) {
+            return tl::unexpected{"A number is out of range!"};
+        }
+        address.push_back(static_cast<uint8_t>(slot_v));
     }
 
     if (address.empty()) {
@@ -301,6 +305,58 @@ std::string suggest_name(const HwPrinterConfig& cfg, const VendorData& vendor_da
     }
 
     return ss.str();
+}
+
+namespace {
+std::string to_string(const Address& address)
+{
+    std::string result;
+    for (const uint8_t component : address) {
+        if (!result.empty()) {
+            result += '.';
+        }
+        result += std::to_string(component);
+    }
+    return result;
+}
+} // namespace
+
+std::optional<std::string> get_consistency_issue(const HwPrinterConfig& hw_config)
+{
+    if (hw_config.tools.size() != hw_config.tool_count) {
+        return "The number of tools does not match the tool count.";
+    }
+    if (hw_config.technology == PrinterTechnology::FFF) {
+        if (hw_config.tools.empty()) {
+            return "An FFF printer has no tool.";
+        }
+        for (const HwToolConfig& tool : hw_config.tools) {
+            if (!get_feature<double>(tool.features, "nozzle_diameter")) {
+                return "A tool has no nozzle diameter.";
+            }
+        }
+    }
+    for (const auto& [address, feeder] : hw_config.feeders) {
+        const std::string feeder_name{"The feeder at \"" + to_string(address) + "\""};
+        if (feeder.slot_count < 1 || feeder.slot_count > MAX_FEEDER_SLOT_COUNT) {
+            return feeder_name
+                + " has "
+                + std::to_string(feeder.slot_count)
+                + " slots, a feeder has 1 to "
+                + std::to_string(MAX_FEEDER_SLOT_COUNT)
+                + " slots.";
+        }
+        if (address.empty() || address.front() >= hw_config.tool_count) {
+            return feeder_name + " is not attached to a tool.";
+        }
+        if (address.size() > 1) {
+            const auto parent{hw_config.feeders.find(Address{address.begin(), address.end() - 1})};
+            if (parent == hw_config.feeders.end() || address.back() >= parent->second.slot_count) {
+                return feeder_name + " is not attached to a slot of a feeder.";
+            }
+        }
+    }
+    return std::nullopt;
 }
 
 size_t HwPrinterConfig::material_slot_count() const
