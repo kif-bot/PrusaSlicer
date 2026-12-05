@@ -1,0 +1,214 @@
+#include "Slic3r/Biz/Format/STL.hpp"
+#include "Slic3r/Domain/TriangleMesh.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <array>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <boost/filesystem.hpp>
+
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+
+using namespace Slic3r;
+
+namespace fs = boost::filesystem;
+
+namespace {
+
+using Vertex   = std::array<float, 3>;
+using Triangle = std::array<Vertex, 3>;
+
+/**
+ * @brief Writes the triangles into a binary STL file as they are, without any vertex sharing.
+ */
+void write_binary_stl(const fs::path& path, const std::vector<Triangle>& triangles)
+{
+    std::ofstream stream(path.string(), std::ios::binary);
+    const std::string header(80, ' ');
+    stream.write(header.data(), header.size());
+
+    const auto write_u32 = [&stream](const std::uint32_t value)
+    {
+        const std::array<char, 4> bytes{
+            static_cast<char>(value & 0xff),
+            static_cast<char>((value >> 8) & 0xff),
+            static_cast<char>((value >> 16) & 0xff),
+            static_cast<char>((value >> 24) & 0xff)
+        };
+        stream.write(bytes.data(), bytes.size());
+    };
+    const auto write_float = [&write_u32](const float value)
+    {
+        std::uint32_t bits = 0;
+        std::memcpy(&bits, &value, sizeof(bits));
+        write_u32(bits);
+    };
+
+    write_u32(static_cast<std::uint32_t>(triangles.size()));
+    for (const Triangle& triangle : triangles) {
+        // The normal is recalculated on import.
+        for (int i = 0; i < 3; ++i) {
+            write_float(0.f);
+        }
+        for (const Vertex& vertex : triangle) {
+            for (const float coordinate : vertex) {
+                write_float(coordinate);
+            }
+        }
+        const std::array<char, 2> attribute_byte_count{0, 0};
+        stream.write(attribute_byte_count.data(), attribute_byte_count.size());
+    }
+}
+
+/**
+ * @brief Triangulated surface of a size x size x size cube, without its bottom face.
+ */
+std::vector<Triangle> open_cube_without_bottom(const float size)
+{
+    const auto vertex = [size](const int x, const int y, const int z)
+    { return Vertex{x * size, y * size, z * size}; };
+
+    const std::array<std::array<Vertex, 4>, 5> quads{{
+        {vertex(0, 0, 1), vertex(1, 0, 1), vertex(1, 1, 1), vertex(0, 1, 1)},
+        {vertex(0, 0, 0), vertex(1, 0, 0), vertex(1, 0, 1), vertex(0, 0, 1)},
+        {vertex(0, 1, 0), vertex(0, 1, 1), vertex(1, 1, 1), vertex(1, 1, 0)},
+        {vertex(0, 0, 0), vertex(0, 0, 1), vertex(0, 1, 1), vertex(0, 1, 0)},
+        {vertex(1, 0, 0), vertex(1, 1, 0), vertex(1, 1, 1), vertex(1, 0, 1)},
+    }};
+
+    std::vector<Triangle> triangles;
+    for (const std::array<Vertex, 4>& quad : quads) {
+        triangles.push_back({quad[0], quad[1], quad[2]});
+        triangles.push_back({quad[0], quad[2], quad[3]});
+    }
+    return triangles;
+}
+
+/**
+ * @brief A 20 mm cube with a damaged bottom face: one of its triangles is replaced by
+ * overlapping triangles with a sliver, which leaves the mesh non-manifold and non-orientable.
+ */
+std::vector<Triangle> cube_with_sliver_in_bottom_face()
+{
+    std::vector<Triangle> triangles = open_cube_without_bottom(20.f);
+
+    const Vertex corner_a{0.f, 0.f, 0.f};
+    const Vertex corner_b{0.f, 20.f, 0.f};
+    const Vertex corner_c{20.f, 20.f, 0.f};
+    const Vertex corner_d{20.f, 0.f, 0.f};
+    const Vertex middle{10.f, 20.f, 0.f};
+    const Vertex middle_below{10.f, 20.f, -1e-3f};
+
+    triangles.push_back({corner_a, corner_b, middle});
+    triangles.push_back({corner_a, middle_below, corner_c});
+    triangles.push_back({corner_a, corner_c, corner_d});
+    triangles.push_back({middle, middle_below, corner_b});
+    triangles.push_back({middle_below, middle, corner_c});
+    return triangles;
+}
+
+/**
+ * @brief Redirects the process standard output into a temporary file for the lifetime of the
+ * object, so that output printed with printf() by C code is captured as well.
+ */
+class ScopedStdoutCapture final
+{
+public:
+    explicit ScopedStdoutCapture(fs::path capture_path) : m_capture_path(std::move(capture_path))
+    {
+        std::FILE* capture_file = std::fopen(m_capture_path.string().c_str(), "wb");
+        REQUIRE(capture_file != nullptr);
+
+        std::fflush(stdout);
+        m_saved_stdout       = dup(fileno(stdout));
+        const int redirected = dup2(fileno(capture_file), fileno(stdout));
+        std::fclose(capture_file);
+        REQUIRE(m_saved_stdout >= 0);
+        REQUIRE(redirected >= 0);
+    }
+
+    ~ScopedStdoutCapture()
+    {
+        restore();
+    }
+
+    ScopedStdoutCapture(const ScopedStdoutCapture&)            = delete;
+    ScopedStdoutCapture& operator=(const ScopedStdoutCapture&) = delete;
+
+    std::string finish()
+    {
+        restore();
+        std::ifstream stream(m_capture_path.string(), std::ios::binary);
+        return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+    }
+
+private:
+    void restore()
+    {
+        if (m_saved_stdout < 0) {
+            return;
+        }
+        std::fflush(stdout);
+        dup2(m_saved_stdout, fileno(stdout));
+        close(m_saved_stdout);
+        m_saved_stdout = -1;
+    }
+
+    fs::path m_capture_path;
+    int m_saved_stdout{-1};
+};
+
+class ScopedTempDir final
+{
+public:
+    ScopedTempDir() :
+        m_path(fs::temp_directory_path() / fs::unique_path("slic3r-stl-test-%%%%-%%%%"))
+    {
+        fs::create_directories(m_path);
+    }
+
+    ~ScopedTempDir()
+    {
+        boost::system::error_code ec;
+        fs::remove_all(m_path, ec);
+    }
+
+    ScopedTempDir(const ScopedTempDir&)            = delete;
+    ScopedTempDir& operator=(const ScopedTempDir&) = delete;
+
+    const fs::path& path() const
+    {
+        return m_path;
+    }
+
+private:
+    fs::path m_path;
+};
+
+} // namespace
+
+TEST_CASE("STL import of a non-manifold mesh does not print to the standard output", "[stl]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path = temp_dir.path() / "mesh.stl";
+    write_binary_stl(stl_path, cube_with_sliver_in_bottom_face());
+
+    ScopedStdoutCapture capture(temp_dir.path() / "stdout.txt");
+    const auto mesh                   = Biz::load_stl(stl_path.string());
+    const std::string captured_stdout = capture.finish();
+
+    REQUIRE(mesh);
+    CHECK(captured_stdout.empty());
+}
