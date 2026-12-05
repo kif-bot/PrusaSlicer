@@ -80,6 +80,7 @@ public:
     void on_geometry_only_imported() override;
 
     // File open
+    void on_unsupported_files_skipped(const std::vector<boost::filesystem::path>& files) override;
     void on_archive_files_skipped(std::size_t count) override;
     void on_archive_open_failed(const std::string& message) override;
     void on_archive_postponed(

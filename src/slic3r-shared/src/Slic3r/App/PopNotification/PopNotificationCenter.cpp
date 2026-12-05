@@ -1321,6 +1321,34 @@ void PopNotificationCenter::on_geometry_only_imported()
     );
 }
 
+void PopNotificationCenter::on_unsupported_files_skipped(
+    const std::vector<boost::filesystem::path>& files
+)
+{
+    std::string names;
+    for (const boost::filesystem::path& file : files) {
+        names += (names.empty() ? "" : "\n") + file.filename().string();
+    }
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::UnsupportedFilesSkipped,
+            PopNotificationLevel::Warning,
+            0s,
+            PopNotificationLayoutHeaderText{
+                // TRN Notification header: files given on the command line or by the operating
+                // system were not opened. The file names follow.
+                _L_PLURAL_u8(
+                    "This file can't be opened, its type is not supported:",
+                    "These files can't be opened, their type is not supported:",
+                    static_cast<int>(files.size())
+                ),
+                names
+            }
+        },
+        never_equal_matcher
+    );
+}
+
 void PopNotificationCenter::on_archive_files_skipped(std::size_t count)
 {
     upsert_notification(

@@ -116,6 +116,26 @@ using ArchiveSelectionDone = std::function<void(std::optional<ArchiveSelection>)
 std::string sanitized_file_name(const std::string& entry_name);
 
 /**
+ * @brief Files split by whether FileOpeningInteractor::open() can open them.
+ */
+struct OpenableFiles
+{
+    std::vector<boost::filesystem::path> openable; ///< Models, projects and archives.
+    std::vector<boost::filesystem::path> unsupported; ///< E.g. G-code, other files and directories.
+};
+
+/**
+ * @brief Splits files by their extension, case-insensitively, keeping their order.
+ */
+OpenableFiles split_openable_files(std::vector<boost::filesystem::path> paths);
+
+/**
+ * @brief Files given on the command line, made absolute; prusaslicer:// URLs are left out.
+ */
+std::vector<boost::filesystem::path>
+paths_from_command_line(const std::vector<std::string>& input_files);
+
+/**
  * @brief Outcomes worth telling the user, any number of listeners.
  */
 class IFileOpenEventListener
@@ -123,6 +143,10 @@ class IFileOpenEventListener
 public:
     virtual ~IFileOpenEventListener() = default;
 
+    /**
+     * @brief Files handed over from outside the application which can't be opened.
+     */
+    virtual void on_unsupported_files_skipped(const std::vector<boost::filesystem::path>& files) {}
     virtual void on_archive_files_skipped(std::size_t count) {}
     virtual void on_archive_open_failed(const std::string& message) {}
     /**
@@ -159,6 +183,17 @@ public:
         OpenFilesOptions options = {},
         FileLoadDoneFn on_done   = {}
     );
+
+    /**
+     * @brief Opens files handed over from outside the application: given on the command line,
+     * by the operating system or by another instance.
+     *
+     * Unsupported files are skipped and reported to the listeners, the rest opens like a drop,
+     * except that a project takes over the selected project when it is empty.
+     *
+     * @return The files which are opened, empty when none can be.
+     */
+    std::vector<boost::filesystem::path> open_external(std::vector<boost::filesystem::path> paths);
 
     /**
      * @brief Lets the user choose files when an archive contains more than one, without it all are opened.

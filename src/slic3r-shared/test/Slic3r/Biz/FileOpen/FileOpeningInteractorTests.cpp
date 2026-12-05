@@ -41,6 +41,12 @@ struct FakeEventListener : IFileOpenEventListener
     std::size_t skipped = 0;
     std::vector<std::string> failures;
     std::vector<std::vector<fs::path>> postponed;
+    std::vector<fs::path> unsupported;
+
+    void on_unsupported_files_skipped(const std::vector<fs::path>& files) override
+    {
+        unsupported.insert(unsupported.end(), files.begin(), files.end());
+    }
 
     void on_archive_files_skipped(std::size_t count) override
     {
@@ -369,4 +375,121 @@ TEST_CASE_METHOD(FileOpeningInteractorFixture, "FileOpeningInteractor reports an
     CHECK(selected_objects().empty());
     CHECK(events.failures.size() == 1);
     CHECK(extraction_count() == 0);
+}
+
+TEST_CASE("split_openable_files keeps the files open() can open", "[FileOpen]")
+{
+    const OpenableFiles files = split_openable_files({
+        "a.stl",
+        "B.STL",
+        "c.3mf",
+        "D.3MF",
+        "e.obj",
+        "f.Step",
+        "g.stp",
+        "h.svg",
+        "i.zip",
+        "print.gcode",
+        "print.bgcode",
+        "notes.txt",
+        "directory",
+    });
+    CHECK(
+        files.openable
+        == std::vector<fs::path>{
+            "a.stl",
+            "B.STL",
+            "c.3mf",
+            "D.3MF",
+            "e.obj",
+            "f.Step",
+            "g.stp",
+            "h.svg",
+            "i.zip",
+        }
+    );
+    CHECK(
+        files.unsupported
+        == std::vector<fs::path>{
+            "print.gcode",
+            "print.bgcode",
+            "notes.txt",
+            "directory",
+        }
+    );
+}
+
+TEST_CASE("paths_from_command_line makes paths absolute and leaves URLs out", "[FileOpen]")
+{
+    const fs::path absolute           = fs::current_path() / "absolute.3mf";
+    const std::vector<fs::path> paths = paths_from_command_line({
+        "model.stl",
+        "prusaslicer://open?file=https%3A%2F%2Fexample.com%2Fmodel.stl",
+        "PrusaSlicer://login?code=1",
+        absolute.string(),
+    });
+    CHECK(paths == std::vector<fs::path>{fs::current_path() / "model.stl", absolute});
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external skips unsupported files",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const fs::path gcode = temp.path() / "print.gcode";
+    write_file(gcode, "G28\n");
+
+    SECTION("and opens the rest")
+    {
+        const fs::path stl = stl_file("PART.STL");
+        CHECK(opener().open_external({gcode, stl}) == std::vector<fs::path>{stl});
+        CHECK(events.unsupported == std::vector<fs::path>{gcode});
+        REQUIRE(wait_until([&] { return selected_objects().size() == 1; }));
+        CHECK(fs::path(selected_objects().front()->input_file) == stl);
+    }
+    SECTION("nothing to open")
+    {
+        CHECK(opener().open_external({gcode}).empty());
+        CHECK(events.unsupported == std::vector<fs::path>{gcode});
+        CHECK(workbench.projects().size() == 1);
+        CHECK(project_interactor->selected_project_is_empty());
+    }
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external opens a project in place of the empty one",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const fs::path file = project_file("project.3mf");
+    CHECK(opener().open_external({file}) == std::vector<fs::path>{file});
+    REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+    CHECK(workbench.projects().size() == 1);
+    CHECK(events.unsupported.empty());
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external adds models to the selected project",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    opener().open_external({stl_file("part.stl")});
+    REQUIRE(wait_until([&] { return selected_objects().size() == 1; }));
+
+    SECTION("models")
+    {
+        opener().open_external({stl_file("part2.stl")});
+        REQUIRE(wait_until([&] { return selected_objects().size() == 2; }));
+        CHECK(workbench.projects().size() == 1);
+    }
+    SECTION("a project keeps the selected one")
+    {
+        const fs::path file = project_file("project.3mf");
+        opener().open_external({file});
+        REQUIRE(wait_until([&] { return workbench.projects().size() == 2; }));
+        CHECK(selected_project().loaded_file_path() == file);
+    }
 }

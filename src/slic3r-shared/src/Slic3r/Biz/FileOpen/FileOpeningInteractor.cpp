@@ -492,6 +492,53 @@ void remove_stale_extractions(std::chrono::hours max_age, const fs::path& root)
     }
 }
 
+OpenableFiles split_openable_files(std::vector<fs::path> paths)
+{
+    OpenableFiles files;
+    for (fs::path& path : paths) {
+        const std::string name = path.string();
+        if (FileLoadingLogic::is_supported_file(name) || FileLoadingLogic::is_archive_file(name)) {
+            files.openable.push_back(std::move(path));
+        } else {
+            files.unsupported.push_back(std::move(path));
+        }
+    }
+    return files;
+}
+
+std::vector<fs::path> paths_from_command_line(const std::vector<std::string>& input_files)
+{
+    std::vector<fs::path> paths;
+    for (const std::string& input : input_files) {
+        if (boost::algorithm::istarts_with(input, "prusaslicer://")) {
+            continue;
+        }
+        boost::system::error_code ec;
+        fs::path path = fs::absolute(fs::path(input), ec);
+        paths.push_back(ec ? fs::path(input) : std::move(path));
+    }
+    return paths;
+}
+
+std::vector<fs::path> FileOpeningInteractor::open_external(std::vector<fs::path> paths)
+{
+    OpenableFiles files = split_openable_files(std::move(paths));
+    if (!files.unsupported.empty()) {
+        for (const fs::path& path : files.unsupported) {
+            SPDLOG_WARN("File type is not supported, not opening {}", path.string());
+        }
+        invoke_listeners<IFileOpenEventListener>(
+            [&files](IFileOpenEventListener* l)
+            { l->on_unsupported_files_skipped(files.unsupported); }
+        );
+    }
+    if (!files.openable.empty()) {
+        // A new project only replaces an empty one, models still go to the selected project then.
+        open(files.openable, {.new_project = m_project_interactor.selected_project_is_empty()});
+    }
+    return std::move(files.openable);
+}
+
 void FileOpeningInteractor::open(
     std::vector<fs::path> paths,
     OpenFilesOptions options,
