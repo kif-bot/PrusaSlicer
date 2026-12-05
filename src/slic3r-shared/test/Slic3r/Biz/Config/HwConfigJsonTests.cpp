@@ -1,11 +1,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 #include "Slic3r/Biz/Config/HwConfigJson.hpp" // IWYU pragma: keep
 #include <iostream>
 #include <magic_enum/magic_enum.hpp>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
+#include <vector>
 
 using nlohmann::ordered_json;
 using Slic3r::Domain::PrinterTechnology;
@@ -214,35 +216,199 @@ TEST_CASE("HwPrinterConfig json with malformed nodes is rejected", "[HwPrinterCo
     CHECK_FALSE(result->has_value());
 }
 
-TEST_CASE("HwPrinterConfig json with addresses counted from 1 is loaded", "[HwPrinterConfigRoundtrip]")
+namespace {
+struct WrittenHwConfig
 {
-    const HwPrinterConfig config{make_fff_config()};
-    const ordered_json json = config;
+    // Version of the writer and the first application version which wrote it.
+    std::string writer;
+    std::string json;
+};
 
-    // Files written before the addresses were counted from 0.
-    ordered_json legacy_json = json;
-    ordered_json& legacy_tools = legacy_json.at("tools");
-    legacy_tools = ordered_json::object();
-    for (const auto& [key, value] : json.at("tools").items()) {
-        const auto address{Slic3r::Domain::Preset::to_address(key)};
-        REQUIRE(address.has_value());
-        std::string legacy_key;
-        for (const auto component : *address) {
-            legacy_key += (legacy_key.empty() ? "" : ".") + std::to_string(component + 1);
-        }
-        legacy_tools[legacy_key] = value;
-    }
+// An MK4S with an MMU3 as written by every version of the writer of the hardware configuration
+// (HwConfigJson.cpp), with the materials of the first and fourth slot.
+const std::vector<WrittenHwConfig> WRITTEN_HW_CONFIGS{
+    {"2025-07: separate feeders and materials, model objects",
+     R"({
+        "id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch", "name": "MK4S MMU3",
+        "technology": "FFF", "model": {"base_model": "MK4", "model": "MK4S"}, "tool_count": 1,
+        "features": {},
+        "tools": [{"id": "nozzle04", "features": {"nozzle_diameter": 0.4}}],
+        "feeders": {"0": {"id": "mmu3", "slot_count": 5, "type": "MMU",
+            "model": {"base_model": "MMU3", "model": "MMU3"}, "features": {}}},
+        "materials": null,
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+    {"2025-08: tools keyed by address, material objects",
+     R"({
+        "id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch",
+        "repo_id": "prusa-research-fff", "name": "MK4S MMU3", "technology": "FFF",
+        "model": "MK4S", "base_model": "MK4", "tool_count": 1, "features": {},
+        "tools": {
+            "0": {"type": "print_head", "id": "nozzle04", "features": {"nozzle_diameter": 0.4},
+                "feeder": {"id": "mmu3", "slot_count": 5, "type": "MMU", "model": "MMU3",
+                    "base_model": "MMU3", "features": {}},
+                "material": {"id": "pla", "type": "PLA", "features": {},
+                    "material_color": "#FF8000"}},
+            "3": {"material": {"id": "petg", "type": "PETG", "features": {}}}
+        },
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+    {"2025-08: repo_version and tool names (3.0.0-alpha0)",
+     R"({
+        "id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch",
+        "repo_id": "prusa-research-fff", "repo_version": "1.0.0", "name": "MK4S MMU3",
+        "technology": "FFF", "model": "MK4S", "base_model": "MK4", "tool_count": 1,
+        "features": {},
+        "tools": {
+            "0": {"type": "print_head", "id": "nozzle04", "name": "0.4 nozzle",
+                "features": {"nozzle_diameter": 0.4},
+                "feeder": {"id": "mmu3", "slot_count": 5, "type": "MMU", "model": "MMU3",
+                    "base_model": "MMU3", "features": {}},
+                "material": {"id": "pla", "type": "PLA", "features": {},
+                    "material_color": "#FF8000"}},
+            "3": {"material": {"id": "petg", "type": "PETG", "features": {}}}
+        },
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+    {"2025-09: tools and materials counted from 1, feeders from 0 (3.0.0-alpha2)",
+     R"({
+        "config_id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch",
+        "repo_id": "prusa-research-fff", "repo_version": "1.0.0", "config_name": "MK4S MMU3",
+        "technology": "FFF", "model": "MK4S", "base_model": "MK4", "tool_count": 1,
+        "features": {},
+        "tools": {
+            "1": {"type": "print_head", "id": "nozzle04", "name": "0.4 nozzle",
+                "features": {"nozzle_diameter": 0.4},
+                "slicer_material": {"id": "pla", "type": "PLA",
+                    "features": {"material_color": "#FF8000"}},
+                "material": {"brand": "Prusament"}},
+            "0": {"feeder": {"id": "mmu3", "slot_count": 5, "type": "MMU", "model": "MMU3",
+                "base_model": "MMU3", "features": {}}},
+            "4": {"slicer_material": {"id": "petg", "type": "PETG", "features": {}},
+                "material": {}}
+        },
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+    {"2026-03: all addresses counted from 0",
+     R"({
+        "config_id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch",
+        "repo_id": "prusa-research-fff", "repo_version": "1.0.0", "config_name": "MK4S MMU3",
+        "technology": "FFF", "model": "MK4S", "base_model": "MK4", "tool_count": 1,
+        "features": {},
+        "tools": {
+            "0": {"type": "print_head", "id": "nozzle04", "name": "0.4 nozzle",
+                "features": {"nozzle_diameter": 0.4},
+                "feeder": {"id": "mmu3", "slot_count": 5, "type": "MMU", "model": "MMU3",
+                    "base_model": "MMU3", "features": {}},
+                "slicer_material": {"id": "pla", "type": "PLA",
+                    "features": {"material_color": "#FF8000"}},
+                "material": {"brand": "Prusament"}},
+            "3": {"slicer_material": {"id": "petg", "type": "PETG", "features": {}},
+                "material": {}}
+        },
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+    {"2026-03: lower case enums, materials keyed by slot address (3.0.0-alpha7)",
+     R"({
+        "config_id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch",
+        "repo_id": "prusa-research-fff", "repo_version": "1.0.0", "config_name": "MK4S MMU3",
+        "technology": "fff", "model": "MK4S", "base_model": "MK4", "tool_count": 1,
+        "features": {},
+        "tools": {
+            "0": {"type": "print_head", "id": "nozzle04", "name": "0.4 nozzle",
+                "features": {"nozzle_diameter": 0.4},
+                "feeder": {"id": "mmu3", "slot_count": 5, "type": "mmu", "model": "MMU3",
+                    "base_model": "MMU3", "features": {}}},
+            "0.0": {"slicer_material": {"id": "pla", "type": "PLA",
+                    "features": {"material_color": "#FF8000"}},
+                "material": {"brand": "Prusament"}},
+            "0.3": {"slicer_material": {"id": "petg", "type": "PETG", "features": {}},
+                "material": {}}
+        },
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+    {"2026-04: config_short_name (3.0.0-alpha8)",
+     R"({
+        "config_id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch",
+        "repo_id": "prusa-research-fff", "repo_version": "1.0.0", "config_name": "MK4S MMU3",
+        "config_short_name": "MK4S MMU3", "technology": "fff", "model": "MK4S",
+        "base_model": "MK4", "tool_count": 1, "features": {},
+        "tools": {
+            "0": {"type": "print_head", "id": "nozzle04", "name": "0.4 nozzle",
+                "features": {"nozzle_diameter": 0.4},
+                "feeder": {"id": "mmu3", "slot_count": 5, "type": "mmu", "model": "MMU3",
+                    "base_model": "MMU3", "features": {}}},
+            "0.0": {"slicer_material": {"id": "pla", "type": "PLA",
+                    "features": {"material_color": "#FF8000"}},
+                "material": {"brand": "Prusament"}},
+            "0.3": {"slicer_material": {"id": "petg", "type": "PETG", "features": {}},
+                "material": {}}
+        },
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+    {"2026-06: material_package_instance (3.0.0-alpha9, current)",
+     R"({
+        "config_id": "cfg", "printer_id": "MK4S", "vendor_id": "PrusaResearch",
+        "repo_id": "prusa-research-fff", "repo_version": "1.0.0", "config_name": "MK4S MMU3",
+        "config_short_name": "MK4S MMU3", "technology": "fff", "model": "MK4S",
+        "base_model": "MK4", "tool_count": 1, "features": {},
+        "tools": {
+            "0": {"type": "print_head", "id": "nozzle04", "name": "0.4 nozzle",
+                "features": {"nozzle_diameter": 0.4},
+                "feeder": {"id": "mmu3", "slot_count": 5, "type": "mmu", "model": "MMU3",
+                    "base_model": "MMU3", "features": {}}},
+            "0.0": {"slicer_material": {"id": "pla", "type": "PLA",
+                    "features": {"material_color": "#FF8000"}},
+                "material_package_instance": {"package": {"material": {"brand": "Prusament"}}}},
+            "0.3": {"slicer_material": {"id": "petg", "type": "PETG", "features": {}},
+                "material_package_instance": {}}
+        },
+        "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {}}
+    })"},
+};
+} // namespace
 
-    const auto result{load_hw_config(legacy_json)};
+TEST_CASE("HwPrinterConfig json written by any version is loaded", "[HwPrinterConfigRoundtrip]")
+{
+    const WrittenHwConfig& written{GENERATE(from_range(WRITTEN_HW_CONFIGS))};
+    INFO(written.writer);
+
+    const auto result{load_hw_config(ordered_json::parse(written.json))};
     INFO((result.has_value() ? "" : result.error()));
     REQUIRE(result.has_value());
-    REQUIRE(result->feeders.size() == config.feeders.size());
-    for (const auto& [address, feeder] : config.feeders) {
-        CHECK(result->feeders.contains(address));
+
+    CHECK(result->id == "cfg");
+    CHECK(result->name == "MK4S MMU3");
+    CHECK(result->short_name == "MK4S MMU3");
+    CHECK(result->technology == PrinterTechnology::FFF);
+    CHECK(result->model == Slic3r::Domain::Preset::HwModel{"MK4S", "MK4"});
+    REQUIRE(result->tools.size() == 1);
+    CHECK(result->tools[0].id == "nozzle04");
+    CHECK(result->tools[0].features.at("nozzle_diameter") == FeatureValue{0.4});
+    REQUIRE(result->feeders.size() == 1);
+    REQUIRE(result->feeders.contains({0}));
+    const HwFeederConfig& feeder{result->feeders.at({0})};
+    CHECK(feeder.id == "mmu3");
+    CHECK(feeder.type == FeederType::MMU);
+    CHECK(feeder.slot_count == 5);
+    CHECK(feeder.model == Slic3r::Domain::Preset::HwModel{"MMU3", "MMU3"});
+    CHECK(result->material_slot_count() == 5);
+    CHECK(result->sheet.id == "satin");
+
+    if (written.writer.starts_with("2025-07")) {
+        // The materials were not written yet.
+        CHECK(result->materials.empty());
+        return;
     }
-    REQUIRE(result->materials.size() == config.materials.size());
-    for (const auto& [address, material] : config.materials) {
-        CHECK(result->materials.contains(address));
+    REQUIRE(result->materials.size() == 2);
+    REQUIRE(result->materials.contains({0, 0}));
+    REQUIRE(result->materials.contains({0, 3}));
+    const MaterialConfig& pla{result->materials.at({0, 0})};
+    CHECK(pla.id == "pla");
+    CHECK(pla.type == "PLA");
+    CHECK(pla.features.at("material_color") == FeatureValue{"#FF8000"});
+    if (!written.writer.starts_with("2025-08")) {
+        CHECK(pla.features.at("$.brand") == FeatureValue{"Prusament"});
     }
-    CHECK(result->material_slot_count() == config.material_slot_count());
+    CHECK(result->materials.at({0, 3}).id == "petg");
 }

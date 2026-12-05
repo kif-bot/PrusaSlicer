@@ -26,7 +26,7 @@ namespace Slic3r::Biz::Config {
 std::optional<std::string> get_hw_config_issue(const Domain::Preset::HwPrinterConfig& hw_config);
 
 /**
- * @brief Loads a hardware configuration.
+ * @brief Loads a hardware configuration written by this or an earlier version of the application.
  *
  * Never throws for malformed input, the configuration is checked by get_hw_config_issue().
  */
