@@ -215,7 +215,7 @@ bool its_write_obj(const indexed_triangle_set &its, const char *file)
     	fprintf(fp, "v %f %f %f\n", its.vertices[i](0), its.vertices[i](1), its.vertices[i](2));
   	for (size_t i = 0; i < its.indices.size(); ++ i)
     	fprintf(fp, "f %d %d %d\n", its.indices[i][0]+1, its.indices[i][1]+1, its.indices[i][2]+1);
-  	return close_written_file(fp, file);
+	return close_written_file(fp, file);
 }
 
 bool its_write_obj(const indexed_triangle_set& its, const std::vector<obj_color> &color, const char* file)
