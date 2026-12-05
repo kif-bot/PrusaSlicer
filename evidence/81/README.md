@@ -28,3 +28,6 @@ The STL files used are in `models/` (generated, public domain): `cube_with_slive
 Unit tests (`slic3r-shared-tests "[stl]"`, new `Format/STLTests.cpp`): 3 failed assertions on the base commit, all pass on the PR head.
 
 ![tests before/after](tests-before-after.png)
+
+## Review round 2
+See [review-r2/](review-r2/README.md) for the findings of the first PR review and their fixes.

@@ -1,0 +1,41 @@
+# slicing without an input file
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-gcode -o out/
+Cannot slice empty projects.
+exit code: 1
+
+# slicing an input file that cannot be loaded
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-gcode -o out/ models/invalid.stl
+Error: Unable to load STL file.
+Cannot slice empty projects.
+exit code: 1
+
+# STL export into an output that fails on write (symbolic link to /dev/full)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-stl -o out/write-failure.stl models/cube20.stl
+File export to out/write-failure.stl failed
+exit code: 1
+
+# preset cache generation with a directory in place of the cache file
+$ prusa-slicer --datadir dd-cache --loglevel 1 --generate-preset-cache
+Failed to generate preset cache: cannot write dd-cache/cache/bundle_cache
+exit code: 1
+
+# configuration schema export into a missing folder
+$ prusa-slicer --datadir dd --loglevel 1 --export-config-schema out/missing/schema.json
+Cannot write the configuration schema into out/missing/schema.json
+exit code: 1
+
+$ ls out/missing/schema.json
+cannot access 'out/missing/schema.json': No such file or directory
+
+# configuration schema export (control)
+$ prusa-slicer --datadir dd --loglevel 1 --export-config-schema out/schema.json
+exit code: 0
+
+$ test -s out/schema.json && echo written
+written
+
+# successful slicing (control)
+$ prusa-slicer --datadir dd --loglevel 1 --printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4" --export-gcode -o out/cube.gcode models/cube20.stl
+Slicing result exported to out/cube.gcode
+exit code: 0
+

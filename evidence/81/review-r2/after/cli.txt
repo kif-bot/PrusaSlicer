@@ -1,0 +1,82 @@
+# Moebius strip, triangle 12 reversed (1 part)
+$ prusa-slicer --datadir dd --loglevel 1 --info models/moebius_reversed12.stl
+[moebius_reversed12.stl]
+size_x = 43.000000
+size_y = 44.242641
+size_z = 6.000000
+min_x = -20.000000
+min_y = -22.121321
+min_z = 0.000000
+max_x = 23.000000
+max_y = 22.121321
+max_z = 6.000000
+number_of_facets = 48
+manifold = no
+open_edges = 54
+facets_reversed = 90
+backwards_edges = 6
+number_of_parts =  1
+volume = 3859.187256
+exit code: 0
+
+# the same strip and a separate cube with a sliver (2 parts)
+$ prusa-slicer --datadir dd --loglevel 1 --info models/moebius_reversed12_and_cube_with_sliver.stl
+[moebius_reversed12_and_cube_with_sliver.stl]
+size_x = 140.000000
+size_y = 44.242641
+size_z = 20.000999
+min_x = -20.000000
+min_y = -22.121321
+min_z = 0.000000
+max_x = 120.000000
+max_y = 22.121321
+max_z = 20.000999
+number_of_facets = 63
+manifold = no
+open_edges = 59
+edges_fixed = 2
+facets_reversed = 90
+backwards_edges = 8
+number_of_parts =  2
+volume = 11859.530273
+exit code: 0
+
+# Moebius strip (1 part)
+$ prusa-slicer --datadir dd --loglevel 1 --info models/moebius.stl
+[moebius.stl]
+size_x = 43.000000
+size_y = 44.242641
+size_z = 6.000000
+min_x = -20.000000
+min_y = -22.121321
+min_z = 0.000000
+max_x = 23.000000
+max_y = 22.121321
+max_z = 6.000000
+number_of_facets = 48
+manifold = no
+open_edges = 50
+facets_reversed = 92
+backwards_edges = 2
+number_of_parts =  1
+volume = 4009.604248
+exit code: 0
+
+# cube (control, 1 part)
+$ prusa-slicer --datadir dd --loglevel 1 --info models/cube20.stl
+[cube20.stl]
+size_x = 20.000000
+size_y = 20.000000
+size_z = 20.000000
+min_x = 0.000000
+min_y = 0.000000
+min_z = 0.000000
+max_x = 20.000000
+max_y = 20.000000
+max_z = 20.000000
+number_of_facets = 12
+manifold = yes
+number_of_parts =  1
+volume = 7999.000488
+exit code: 0
+

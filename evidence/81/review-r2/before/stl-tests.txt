@@ -1,0 +1,33 @@
+$ slic3r-shared-tests "STL import counts the parts independently of the facet winding"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+STL import counts the parts independently of the facet winding
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:292
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:330: FAILED:
+  CHECK( mesh->stats().number_of_parts == expected_parts )
+with expansion:
+  3 == 1
+
+-------------------------------------------------------------------------------
+STL import counts the parts independently of the facet winding
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:292
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:330: FAILED:
+  CHECK( mesh->stats().number_of_parts == expected_parts )
+with expansion:
+  4 == 2
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 7 passed | 2 failed
+
+exit code: 42

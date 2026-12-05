@@ -1,0 +1,5 @@
+$ slic3r-shared-tests "STL import counts the parts independently of the facet winding"
+===============================================================================
+All tests passed (9 assertions in 1 test case)
+
+exit code: 0

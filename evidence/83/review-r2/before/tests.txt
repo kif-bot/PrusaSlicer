@@ -1,0 +1,159 @@
+
+$ slic3r-shared-tests "STL export reports a failure to write into an opened file"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+STL export reports a failure to write into an opened file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:347
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:374: FAILED:
+  CHECK_FALSE( Biz::store_stl(full_device.string(), *mesh, binary, "mesh") )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+STL export reports a failure to write into an opened file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:347
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:374: FAILED:
+  CHECK_FALSE( Biz::store_stl(full_device.string(), *mesh, binary, "mesh") )
+with expansion:
+  !true
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 4 passed | 2 failed
+
+exit code: 42
+
+$ slic3r-shared-tests "PresetBundle caching reports a failure to write the cache file"
+No test cases matched '"PresetBundle caching reports a failure to write the cache file"'
+===============================================================================
+No tests ran
+
+exit code: 2
+
+$ slic3r-app-cli-tests "CLI fails to slice without a loaded input file"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails to slice without a loaded input file
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:110
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:129: FAILED:
+  CHECK( App::CLI::run(slice_params) == 1 )
+with expansion:
+  0 == 1
+
+Error: Unable to load STL file.
+-------------------------------------------------------------------------------
+CLI fails to slice without a loaded input file
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:110
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:129: FAILED:
+  CHECK( App::CLI::run(slice_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails when writing the exported STL fails"
+File exported to <tmp>/exported.stl
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails when writing the exported STL fails
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:64
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:85: FAILED:
+  CHECK( App::CLI::run(export_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails when the preset cache cannot be written"
+Preset cache generated: <tmp>/cache/bundle_cache
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails when the preset cache cannot be written
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:133
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:154: FAILED:
+  CHECK( App::CLI::run(cache_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+
+exit code: 42
+
+$ slic3r-app-cli-tests "CLI fails when the configuration schema cannot be written"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails when the configuration schema cannot be written
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:158
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:181: FAILED:
+  CHECK( App::CLI::run(schema_params) == 1 )
+with expansion:
+  0 == 1
+
+-------------------------------------------------------------------------------
+CLI fails when the configuration schema cannot be written
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:158
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIExitCodeTests.cpp:181: FAILED:
+  CHECK( App::CLI::run(schema_params) == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+exit code: 42
+

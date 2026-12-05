@@ -1,0 +1,44 @@
+
+$ slic3r-shared-tests "STL export reports a failure to write into an opened file"
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-shared-tests "PresetBundle caching reports a failure to write the cache file"
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails to slice without a loaded input file"
+Cannot slice empty projects.
+Error: Unable to load STL file.
+Cannot slice empty projects.
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails when writing the exported STL fails"
+File export to <tmp>/exported.stl failed
+===============================================================================
+All tests passed (1 assertion in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails when the preset cache cannot be written"
+Failed to generate preset cache: cannot write <tmp>/cache/bundle_cache
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+
+exit code: 0
+
+$ slic3r-app-cli-tests "CLI fails when the configuration schema cannot be written"
+Cannot write the configuration schema into <tmp>/missing-dir/schema.json
+Cannot write the configuration schema into /dev/full
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit code: 0
+
