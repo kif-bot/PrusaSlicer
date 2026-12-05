@@ -1,6 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <limits>
 #include <numeric>
+#include <optional>
+#include <ostream>
 #include <sstream>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
@@ -414,4 +420,396 @@ TEST_CASE(
             tool_change.position_at_tool_change.y() == tool_change.previous_layer_last_extrusion.y()
         );
     }
+}
+
+namespace {
+
+/**
+ * @brief A G-code line which breaks the motion invariant checked by check_tool_change_motion().
+ */
+struct MotionViolation
+{
+    std::size_t line_number;
+    std::string line;
+    std::string reason;
+};
+
+std::ostream& operator<<(std::ostream& stream, const MotionViolation& violation)
+{
+    return stream
+        << "line "
+        << violation.line_number
+        << " \""
+        << violation.line
+        << "\": "
+        << violation.reason;
+}
+
+/**
+ * @brief Checks the invariant of the G-code after every tool change and around the wipe tower.
+ *
+ * A tool change is opaque: a tool changer may park the head, lower the bed or move Z, and the
+ * custom tool change G-code may leave any feed rate active. After it, the position and the feed
+ * rate are unknown until the G-code sets them explicitly again.
+ *
+ * - An extrusion happens only at an explicitly emitted absolute Z, i.e. Z is emitted again after
+ *   every tool change before the new tool extrudes.
+ * - The travel after a tool change happens at an explicitly emitted Z at least the travel lift
+ *   above the Z of the tool change, as any other lifted travel over the print. The initial tool
+ *   selection is not a tool change.
+ * - The travel from the wipe tower to the next extrusion reaches the travel lift above the last
+ *   extrusion, unless it is short.
+ * - An XY move runs at a feed rate chosen for it: either its own F, or the F of a previous XY move.
+ *   The feed rate is unknown after a tool change. A feed rate set by a retraction, a de-retraction
+ *   or a Z move is inherited by an XY move only if it is the travel feed rate, the G-code
+ *   generator drops the F of a move when it is the same as the current one.
+ */
+std::vector<MotionViolation> check_tool_change_motion(
+    const std::string& gcode,
+    const double travel_feed_rate,
+    const double tool_change_lift,
+    const double travel_lift
+)
+{
+    enum class FeedRate
+    {
+        unknown,
+        set_for_xy,
+        set_for_other_axis
+    };
+
+    std::vector<MotionViolation> violations;
+    GCodeReader parser;
+    std::size_t line_number{0};
+    std::optional<double> z;
+    std::optional<double> tool_change_z;
+    bool has_tool{false};
+    bool is_after_tool_change{false};
+    FeedRate feed_rate{FeedRate::unknown};
+    double feed_rate_value{0.};
+    std::optional<double> extrusion_z;
+    bool is_after_wipe_tower{false};
+    double travel_from_wipe_tower{0.};
+    double max_z_after_wipe_tower{0.};
+    // A travel this short may stay at the height of the print.
+    constexpr double short_travel{10.};
+
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            ++line_number;
+            const std::string_view cmd{line.cmd()};
+
+            if (cmd == "M83" || cmd == "M82") {
+                self.set_use_relative_e_distances(cmd == "M83");
+                return;
+            }
+
+            if (line.raw().find("; CP TOOLCHANGE END") != std::string_view::npos) {
+                is_after_wipe_tower    = true;
+                travel_from_wipe_tower = 0.;
+                max_z_after_wipe_tower = z.value_or(0.);
+                return;
+            }
+
+            if (cmd.size() > 1
+                && cmd.front() == 'T'
+                && std::isdigit(static_cast<unsigned char>(cmd[1])))
+            {
+                tool_change_z        = z;
+                z                    = std::nullopt;
+                is_after_tool_change = has_tool;
+                has_tool             = true;
+                feed_rate            = FeedRate::unknown;
+                return;
+            }
+
+            if (!line.cmd_is("G1")) {
+                return;
+            }
+
+            const bool moves_xy{line.dist_XY(self) > 0.f};
+            if (moves_xy && line.extruding(self) && !z) {
+                violations.push_back({line_number, line.raw(), "extrusion at an unknown Z"});
+            }
+            if (moves_xy && is_after_tool_change) {
+                // If the new tool extrudes first, it did not travel anywhere.
+                is_after_tool_change = false;
+                if (!line.extruding(self)
+                    && tool_change_lift > 0.
+                    && tool_change_z
+                    && (!z || *z < *tool_change_z + tool_change_lift - EPSILON))
+                {
+                    violations.push_back(
+                        {line_number,
+                         line.raw(),
+                         "travel after a tool change below the lift height"}
+                    );
+                }
+            }
+            const bool is_travel_feed_rate{
+                feed_rate == FeedRate::set_for_other_axis
+                && is_approx(feed_rate_value, travel_feed_rate)
+            };
+            if (moves_xy
+                && !line.has_f()
+                && feed_rate != FeedRate::set_for_xy
+                && !is_travel_feed_rate)
+            {
+                violations.push_back(
+                    {line_number,
+                     line.raw(),
+                     feed_rate == FeedRate::unknown ?
+                         "XY move at an unknown feed rate" :
+                         "XY move at the feed rate of a retraction or a Z move"}
+                );
+            }
+
+            if (is_after_wipe_tower && moves_xy && line.extruding(self)) {
+                // A ramping travel reaches the lift height only in its middle.
+                is_after_wipe_tower = false;
+                if (travel_lift > 0.
+                    && extrusion_z
+                    && travel_from_wipe_tower > short_travel
+                    && max_z_after_wipe_tower < *extrusion_z + travel_lift - EPSILON)
+                {
+                    violations.push_back(
+                        {line_number,
+                         line.raw(),
+                         "travel from the wipe tower below the lift height"}
+                    );
+                }
+            } else if (is_after_wipe_tower && moves_xy) {
+                travel_from_wipe_tower += line.dist_XY(self);
+            }
+
+            if (line.has_z()) {
+                z = line.z();
+            }
+            if (is_after_wipe_tower && z) {
+                max_z_after_wipe_tower = std::max(max_z_after_wipe_tower, *z);
+            }
+            if (moves_xy && line.extruding(self) && z) {
+                extrusion_z = z;
+            }
+            if (line.has_f()) {
+                const bool is_xy_feed_rate{
+                    line.has_x() || line.has_y() || (!line.has_e() && !line.has_z())
+                };
+                feed_rate = is_xy_feed_rate ? FeedRate::set_for_xy : FeedRate::set_for_other_axis;
+                feed_rate_value = line.f();
+            }
+        }
+    );
+
+    return violations;
+}
+
+void require_safe_tool_change_motion(const TestConfig& config)
+{
+    const std::string gcode{slice_two_cubes_with_different_extruders(config)};
+    const double travel_feed_rate{config.print.items.opt("travel_speed").get<double>() * 60.};
+    const double travel_lift{
+        config.print.items.opt("travel_ramping_lift").get<bool>() ?
+            config.print.items.opt("travel_max_lift").get<double>() :
+            config.print.items.opt("retract_lift").get<double>()
+    };
+    // A tool changer lifts the travel after a tool change, the single extruder stays where it is.
+    const double tool_change_lift{
+        config.printer.items.opt("single_extruder_multi_material").get<bool>() ? 0. : travel_lift
+    };
+    const std::vector<MotionViolation> violations{
+        check_tool_change_motion(gcode, travel_feed_rate, tool_change_lift, travel_lift)
+    };
+    constexpr std::size_t reported_violations{20};
+    for (std::size_t index = 0; index < std::min(violations.size(), reported_violations); ++index) {
+        UNSCOPED_INFO(violations[index]);
+    }
+    CHECK(violations.empty());
+}
+
+TestConfig tool_changer_config(const bool wipe_tower)
+{
+    TestConfig config{2};
+
+    config.print.items.opt("wipe_tower").set(wipe_tower);
+    config.print.items.opt("support_material_extruder").set(0);
+    config.print.items.opt("support_material_interface_extruder").set(0);
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("travel_speed").set(250.);
+    config.print.items.opt("retract_speed").set(35.);
+    config.print.items.opt("deretract_speed").set(25.);
+    config.printer.items.opt("toolchange_gcode")
+        .set("T[next_extruder] ; " + std::string{tool_change_marker});
+
+    return config;
+}
+
+} // namespace
+
+TEST_CASE("Tool change leaves the G-code at a known Z and feed rate", "[Multi][ToolChangeMotion]")
+{
+    SECTION("tool changer without a wipe tower")
+    {
+        require_safe_tool_change_motion(tool_changer_config(false));
+    }
+
+    SECTION("tool changer with a wipe tower")
+    {
+        require_safe_tool_change_motion(tool_changer_config(true));
+    }
+
+    SECTION("tool changer with a travel lift without a wipe tower")
+    {
+        TestConfig config{tool_changer_config(false)};
+        config.print.items.opt("retract_lift").set(0.6);
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("tool changer with a travel lift and a wipe tower")
+    {
+        TestConfig config{tool_changer_config(true)};
+        config.print.items.opt("retract_lift").set(0.6);
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("tool changer with a ramping travel lift and a wipe tower")
+    {
+        TestConfig config{tool_changer_config(true)};
+        config.print.items.opt("travel_ramping_lift").set(true);
+        config.print.items.opt("travel_max_lift").set(1.5);
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("tool changer with a ramping travel lift without a wipe tower")
+    {
+        TestConfig config{tool_changer_config(false)};
+        config.print.items.opt("travel_ramping_lift").set(true);
+        config.print.items.opt("travel_max_lift").set(1.5);
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("single extruder multi material with a ramping travel lift")
+    {
+        TestConfig config{tool_changer_config(true)};
+        config.printer.items.opt("single_extruder_multi_material").set(true);
+        config.print.items.opt("travel_ramping_lift").set(true);
+        config.print.items.opt("travel_max_lift").set(1.5);
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("tool changer with a wipe tower and a slow Z travel speed")
+    {
+        TestConfig config{tool_changer_config(true)};
+        config.print.items.opt("travel_speed_z").set(10.);
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("tool changer with a wipe tower and multi-tool ramming")
+    {
+        TestConfig config{tool_changer_config(true)};
+        for (auto& filament_settings : config.filament) {
+            filament_settings.items.opt("filament_multitool_ramming").set(true);
+        }
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("single extruder multi material without cooling moves")
+    {
+        TestConfig config{tool_changer_config(true)};
+        config.printer.items.opt("single_extruder_multi_material").set(true);
+        config.printer.items.opt("cooling_tube_length").set(0.);
+        config.printer.items.opt("cooling_tube_retraction").set(0.);
+        for (auto& filament_settings : config.filament) {
+            filament_settings.items.opt("filament_cooling_moves").set(0);
+        }
+        require_safe_tool_change_motion(config);
+    }
+
+    SECTION("single extruder multi material with cooling moves")
+    {
+        TestConfig config{tool_changer_config(true)};
+        config.printer.items.opt("single_extruder_multi_material").set(true);
+        require_safe_tool_change_motion(config);
+    }
+}
+
+TEST_CASE(
+    "Wipe tower extruder without object extrusions stays at the wipe tower",
+    "[Multi][ToolChangeMotion]"
+)
+{
+    // The objects are printed by the first two extruders, the third one prints only the wipe tower.
+    TestConfig config{3};
+    config.print.items.opt("wipe_tower").set(true);
+    config.print.items.opt("wipe_tower_extruder").set(3);
+    config.print.items.opt("support_material_extruder").set(0);
+    config.print.items.opt("support_material_interface_extruder").set(0);
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.printer.items.opt("toolchange_gcode")
+        .set("T[next_extruder] ; " + std::string{tool_change_marker});
+
+    const std::string gcode{slice_two_cubes_with_different_extruders(config)};
+
+    constexpr int wipe_tower_tool{2};
+    // Bounding box of the extrusions of the wipe tower extruder, i.e. of the wipe tower.
+    Vec2d extrusions_min{Vec2d::Constant(std::numeric_limits<double>::max())};
+    Vec2d extrusions_max{Vec2d::Constant(std::numeric_limits<double>::lowest())};
+    std::vector<std::pair<std::size_t, Vec2d>> wipe_tower_tool_moves;
+
+    GCodeReader parser;
+    int tool{-1};
+    std::size_t line_number{0};
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            ++line_number;
+            const std::string_view cmd{line.cmd()};
+            if (cmd == "M83" || cmd == "M82") {
+                self.set_use_relative_e_distances(cmd == "M83");
+            } else if (cmd.size() > 1
+                       && cmd.front() == 'T'
+                       && std::isdigit(static_cast<unsigned char>(cmd[1])))
+            {
+                tool = std::atoi(cmd.data() + 1);
+            } else if (tool == wipe_tower_tool && line.cmd_is("G1") && line.dist_XY(self) > 0.f) {
+                const Vec2d destination{line.new_X(self), line.new_Y(self)};
+                if (line.extruding(self)) {
+                    for (const Vec2d& point : {Vec2d{self.x(), self.y()}, destination}) {
+                        extrusions_min = extrusions_min.cwiseMin(point);
+                        extrusions_max = extrusions_max.cwiseMax(point);
+                    }
+                }
+                wipe_tower_tool_moves.emplace_back(line_number, destination);
+            }
+        }
+    );
+
+    REQUIRE(extrusions_min.x() <= extrusions_max.x());
+    constexpr double margin{2.};
+    std::vector<std::size_t> moves_off_wipe_tower;
+    for (const auto& [move_line_number, destination] : wipe_tower_tool_moves) {
+        if ((destination.array() < extrusions_min.array() - margin).any()
+            || (destination.array() > extrusions_max.array() + margin).any())
+        {
+            UNSCOPED_INFO(
+                "line "
+                << move_line_number
+                << " moves T"
+                << wipe_tower_tool
+                << " off the wipe tower to "
+                << destination.x()
+                << ", "
+                << destination.y()
+            );
+            moves_off_wipe_tower.push_back(move_line_number);
+        }
+    }
+    CHECK(moves_off_wipe_tower.empty());
 }
