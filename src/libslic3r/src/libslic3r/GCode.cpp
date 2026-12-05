@@ -3607,6 +3607,42 @@ void GCodeGenerator::GCodeOutputStream::write_format(const char* format, ...)
     va_end(args);
 }
 
+/**
+ * @brief Height of a lifted travel above the given Z, zero if a travel at that Z is not lifted.
+ */
+static double get_travel_lift(
+    const Biz::Slicing::ExtrudeConfig& config,
+    const unsigned int extruder_id,
+    const double z
+)
+{
+    const double upper_limit{config.retract_lift_below.at(extruder_id)};
+    const double lower_limit{config.retract_lift_above.at(extruder_id)};
+    if ((lower_limit > 0 && z < lower_limit) || (upper_limit > 0 && z > upper_limit)) {
+        return 0.;
+    }
+
+    return config.travel_ramping_lift.at(extruder_id) ?
+        config.travel_max_lift.at(extruder_id) :
+        config.retract_lift.at(extruder_id);
+}
+
+std::string GCodeGenerator::lift_to_travel_height(
+    const double z,
+    const Biz::Slicing::ExtrudeConfig& config,
+    const std::string_view comment
+)
+{
+    // Travels are lifted only when they are retracted.
+    const unsigned int extruder_id{m_writer.extruder()->id()};
+    const double lift{get_travel_lift(config, extruder_id, z)};
+    if (lift <= 0. || config.retract_length.at(extruder_id) <= 0.) {
+        return {};
+    }
+
+    return m_writer.travel_to_z_force(z + lift, comment);
+}
+
 std::string GCodeGenerator::travel_to_first_position(
     const Vec3crd& point,
     const double from_z,
@@ -3625,17 +3661,7 @@ std::string GCodeGenerator::travel_to_first_position(
             from, point, role, "travel to first layer point", insert_gcode, config, EnforceFirstZ::True
         );
     } else {
-        double lift{
-            config.travel_ramping_lift.at(m_writer.extruder()->id()) ?
-                config.travel_max_lift.at(m_writer.extruder()->id()) :
-                config.retract_lift.at(m_writer.extruder()->id())
-        };
-        const double upper_limit = config.retract_lift_below.at(m_writer.extruder()->id());
-        const double lower_limit = config.retract_lift_above.at(m_writer.extruder()->id());
-        if ((lower_limit > 0 && gcode_point.z() < lower_limit) ||
-            (upper_limit > 0 && gcode_point.z() > upper_limit)) {
-            lift = 0.0;
-        }
+        const double lift{get_travel_lift(config, m_writer.extruder()->id(), gcode_point.z())};
 
         if (config.retract_length.at(m_writer.extruder()->id()) > 0 && !this->last_position) {
             if (!this->last_position || config.retract_before_travel.at(m_writer.extruder()->id()) < (this->point_to_gcode(*this->last_position) - gcode_point.head<2>()).norm()) {
@@ -3708,7 +3734,10 @@ std::string GCodeGenerator::_extrude(
         const std::string comment{"move to print after unknown position"};
         gcode += this->retract_and_wipe(config.retract_speed, config.travel_speed);
         gcode += m_writer.multiple_extruders ? "" : this->label_change_instance();
-        gcode += this->m_writer.travel_to_xy(this->point_to_gcode(path.front().point), comment);
+        gcode += this->lift_to_travel_height(z, config, comment);
+        // The writer does not know the XY position either, a move it considers redundant may be needed.
+        gcode +=
+            this->m_writer.travel_to_xy_force(this->point_to_gcode(path.front().point), comment);
         gcode += this->m_writer.travel_to_z_force(z, comment);
     } else if ( this->last_position != path.front().point) {
         std::string comment = "move to first ";

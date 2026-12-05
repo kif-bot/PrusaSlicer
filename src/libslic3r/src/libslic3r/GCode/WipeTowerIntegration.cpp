@@ -92,7 +92,12 @@ std::string WipeTowerIntegration::append_tcr(
                     from, to, ExtrusionRole::Mixed, comment, [](){return "";}, extrude_config
                 );
             } else {
-                gcode += gcodegen.writer().travel_to_xy(gcodegen.point_to_gcode(xy_point), comment);
+                // The position is unknown, e.g. after a tool change.
+                gcode += gcodegen.lift_to_travel_height(current_z, extrude_config, comment);
+                gcode += gcodegen.writer().travel_to_xy_force(
+                    gcodegen.point_to_gcode(xy_point),
+                    comment
+                );
                 gcode += gcodegen.writer().travel_to_z_force(z, comment);
             }
         }
@@ -161,11 +166,22 @@ std::string WipeTowerIntegration::append_tcr(
             toolchange_return_position = spread_start;
         }
 
+        const double tool_change_z{gcodegen.writer().get_position().z()};
         // The tool change G-code is unescaped below.
         gcodegen.m_custom_gcode_unescaped = true;
         toolchange_gcode_str =
             gcodegen.set_extruder(new_extruder_id, tcr.print_z, config, toolchange_return_position); // TODO: toolchange_z vs print_z
         gcodegen.m_custom_gcode_unescaped = false;
+
+        // A tool changer may leave the new tool at the height of the print. The wipe tower G-code travels
+        // to the purge start at the travel height then, the de-retraction restores the layer Z.
+        if (!tcr.priming && !config.get<bool>("single_extruder_multi_material")) {
+            toolchange_gcode_str += gcodegen.lift_to_travel_height(
+                tool_change_z,
+                travel_config,
+                "lift after tool change"
+            );
+        }
         if (config.get<bool>("wipe_tower")) {
             GCodeWriter& writer = gcodegen.writer();
 

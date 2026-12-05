@@ -378,6 +378,18 @@ private:
         const Biz::Slicing::ExtrudeConfig& config
     );
 
+    /**
+     * @brief Moves the print head to the height of a lifted travel above the given Z.
+     *
+     * Used before a travel from an unknown position, e.g. after a tool change, which may leave the
+     * print head at the height of the print. Emits nothing if travels at that Z are not lifted.
+     */
+    std::string lift_to_travel_height(
+        const double z,
+        const Biz::Slicing::ExtrudeConfig& config,
+        const std::string_view comment
+    );
+
     bool needs_retraction(
         const Polyline& travel,
         const Biz::Slicing::ExtrudeConfig& config,
