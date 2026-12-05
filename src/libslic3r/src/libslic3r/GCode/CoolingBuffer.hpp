@@ -39,7 +39,11 @@ public:
 
 private:
 	CoolingBuffer& operator=(const CoolingBuffer&) = delete;
-    std::vector<PerExtruderAdjustments> parse_layer_gcode(const std::string &gcode, std::array<float, 5> &current_pos) const;
+    std::vector<PerExtruderAdjustments> parse_layer_gcode(
+        const std::string& gcode,
+        std::array<float, 5>& current_pos,
+        std::array<bool, 3>& unknown_xyz
+    ) const;
     float       calculate_layer_slowdown(std::vector<PerExtruderAdjustments> &per_extruder_adjustments);
     // Apply slow down over G-code lines stored in per_extruder_adjustments, enable fan if needed.
     // Returns the adjusted G-code.
@@ -58,6 +62,8 @@ private:
         X = 0, Y, Z, E, F, I, J, K, R, Count
     };
     std::array<float, 5>        m_current_pos;
+    // The X, Y and Z axes, whose position is not known, e.g. after a tool change.
+    std::array<bool, 3>         m_unknown_xyz{};
     // Current known fan speed or -1 if not known yet.
     int                         m_fan_speed;
     // Cached from GCodeWriter.

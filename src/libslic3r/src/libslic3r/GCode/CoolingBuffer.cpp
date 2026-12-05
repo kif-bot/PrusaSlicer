@@ -68,6 +68,7 @@ void CoolingBuffer::reset(const Vec3d &position)
     m_current_pos[AxisIdx::Z] = float(position.z());
     m_current_pos[AxisIdx::E] = 0.f;
     m_current_pos[AxisIdx::F] = float(m_config.travel_speed);
+    m_unknown_xyz.fill(false);
     m_fan_speed = -1;
 }
 
@@ -146,6 +147,8 @@ struct CoolingLine
         TYPE_FIRST_INTERNAL_PERIMETER = 1 << 20,
         TYPE_TOOLCHANGE_TIME          = 1 << 21,
         TYPE_TOOLCHANGE_END           = 1 << 22,
+        // The line sets the X, Y or Z axis, whose position is unknown, e.g. after a tool change.
+        TYPE_RESTORES_POSITION        = 1 << 23,
     };
 
     CoolingLine(unsigned int type, size_t  line_start, size_t  line_end) :
@@ -579,7 +582,7 @@ std::string CoolingBuffer::process_layer(std::string &&gcode, size_t layer_id, b
     if (flush) {
         // This is either an object layer or the very last print layer. Calculate cool down over the collected support layers
         // and one object layer.
-        std::vector<PerExtruderAdjustments> per_extruder_adjustments = this->parse_layer_gcode(m_gcode, m_current_pos);
+        std::vector<PerExtruderAdjustments> per_extruder_adjustments = this->parse_layer_gcode(m_gcode, m_current_pos, m_unknown_xyz);
         float layer_time_stretched = this->calculate_layer_slowdown(per_extruder_adjustments);
         out = this->apply_layer_cooldown(m_gcode, layer_id, layer_time_stretched, per_extruder_adjustments);
         m_gcode.clear();
@@ -599,7 +602,11 @@ static std::string get_extrusion_axis(const Biz::Slicing::CoolingBufferConfig& c
 
 // Parse the layer G-code for the moves, which could be adjusted.
 // Return the list of parsed lines, bucketed by an extruder.
-std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::string &gcode, std::array<float, 5> &current_pos) const
+std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(
+    const std::string& gcode,
+    std::array<float, 5>& current_pos,
+    std::array<bool, 3>& unknown_xyz
+) const
 {
     std::vector<PerExtruderAdjustments> per_extruder_adjustments(m_extruder_ids.size());
     std::vector<size_t>                 map_extruder_to_per_extruder_adjustment(m_num_extruders, 0);
@@ -669,7 +676,12 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::
                 if (axis != size_t(-1)) {
                     //auto [pend, ec] = 
                         fast_float::from_chars(&*(++ c), sline.data() + sline.size(), new_pos[axis]);
-                    if (axis == AxisIdx::F) {
+                    if (axis <= AxisIdx::Z) {
+                        if (unknown_xyz[axis]) {
+                            line.type |= CoolingLine::TYPE_RESTORES_POSITION;
+                            unknown_xyz[axis] = false;
+                        }
+                    } else if (axis == AxisIdx::F) {
                         // Convert mm/min to mm/sec.
                         new_pos[AxisIdx::F] /= 60.f;
                         if ((line.type & CoolingLine::TYPE_G92) == 0)
@@ -902,6 +914,8 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::
             line.type |= CoolingLine::TYPE_RESET_FAN_SPEED;
         } else if (boost::starts_with(sline, TOOLCHANGE_END_TAG)) {
             line.type = CoolingLine::TYPE_TOOLCHANGE_END;
+            // The tool change may have moved the print head anywhere.
+            unknown_xyz.fill(true);
         }
 
         if (line.type != 0)
@@ -1345,7 +1359,15 @@ std::string CoolingBuffer::apply_layer_cooldown(
 
             if (new_feedrate == current_feedrate) {
                 // No need to change the F value.
-                if ((line->type & (CoolingLine::TYPE_ADJUSTABLE | CoolingLine::TYPE_ADJUSTABLE_EMPTY | CoolingLine::TYPE_EXTERNAL_PERIMETER | CoolingLine::TYPE_FIRST_INTERNAL_PERIMETER | CoolingLine::TYPE_WIPE)) || line->length() == 0.)
+                // A move to the position the cooling buffer believes the print head is at is kept if it restores
+                // a position the cooling buffer does not know, e.g. the layer Z after a tool change.
+                if ((line->type
+                     & (CoolingLine::TYPE_ADJUSTABLE
+                        | CoolingLine::TYPE_ADJUSTABLE_EMPTY
+                        | CoolingLine::TYPE_EXTERNAL_PERIMETER
+                        | CoolingLine::TYPE_FIRST_INTERNAL_PERIMETER
+                        | CoolingLine::TYPE_WIPE))
+                    || (line->length() == 0. && (line->type & CoolingLine::TYPE_RESTORES_POSITION) == 0))
                     // Feedrate does not change and this line does not move the print head. Skip the complete G-code line including the G-code comment.
                     end = line_end;
                 else
