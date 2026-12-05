@@ -79,8 +79,9 @@ bool write_file(std::string_view path, std::string_view data)
         return false;
     }
     auto written = fwrite(data.data(), 1, data.size(), fp);
-    fclose(fp);
-    return written == data.size();
+    // fclose() writes the rest of the buffered data and reports a failure to do so.
+    const bool closed = fclose(fp) == 0;
+    return written == data.size() && closed;
 }
 
 using VarMap = std::map<std::string, std::string>;
