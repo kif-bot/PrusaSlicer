@@ -155,6 +155,32 @@ TEST_CASE("CLI fails when the preset cache cannot be written", "[cli]")
     CHECK(fs::is_directory(cache_path));
 }
 
+TEST_CASE("CLI fails when the configuration schema cannot be written", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+
+    fs::path schema_path;
+    SECTION("the file cannot be created")
+    {
+        schema_path = temp_dir.path() / "missing-dir" / "schema.json";
+    }
+    SECTION("writing into the created file fails")
+    {
+        // The output can be opened, but every write into /dev/full fails with ENOSPC.
+        boost::system::error_code ec;
+        if (!fs::exists("/dev/full", ec)) {
+            SKIP("This platform has no /dev/full device.");
+        }
+        schema_path = "/dev/full";
+    }
+
+    App::InitParams schema_params;
+    schema_params.action.dump_json_model      = true;
+    schema_params.misc.config_model_json_file = schema_path.string();
+
+    CHECK(App::CLI::run(schema_params) == EXIT_FAILURE);
+}
+
 TEST_CASE("CLI fails to query the profiles of an unknown printer", "[cli]")
 {
     App::InitParams query_params;

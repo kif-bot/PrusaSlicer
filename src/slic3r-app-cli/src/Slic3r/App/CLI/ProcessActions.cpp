@@ -644,9 +644,18 @@ static bool perform_model_info(CLIRuntime& runtime, const std::vector<SelectionI
 /**
  * @brief Dumps the configuration model (--dump-json-model) into a JSON file.
  */
-static void perform_config_model_dump(const MiscParams& misc)
+static bool perform_config_model_dump(const MiscParams& misc)
 {
-    dump_config_model(misc.config_model_json_file.value_or("config-model.json"));
+    const std::string json_path = misc.config_model_json_file.value_or("config-model.json");
+    if (!dump_config_model(json_path)) {
+        boost::nowide::cerr
+            << "Cannot write the configuration schema into "
+            << json_path
+            << std::endl;
+        return false;
+    }
+
+    return true;
 }
 
 /**
@@ -863,7 +872,9 @@ bool process_actions(
     }
 
     if (action.dump_json_model) {
-        perform_config_model_dump(misc);
+        if (!perform_config_model_dump(misc)) {
+            return false;
+        }
     }
 
     if (action.generate_preset_cache) {

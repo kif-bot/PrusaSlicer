@@ -338,7 +338,7 @@ void fill_overrides(const ConfigBox& source, ConfigBox& print, ConfigBox* tool_p
 
 namespace Slic3r::App {
 
-void dump_config_model(const std::string& json_path)
+bool dump_config_model(const std::string& json_path)
 {
     Domain::ConfigBoxDefs defs;
     for (auto& box : std::vector<std::reference_wrapper<Domain::ConfigBox>>{
@@ -376,6 +376,8 @@ void dump_config_model(const std::string& json_path)
     boost::nowide::ofstream ofs(json_path, std::ios::out | std::ios::binary);
     ofs << j;
     ofs.close();
+    // Covers both a failure to open the file and a failure to write or flush it.
+    return !ofs.fail();
 }
 
 } // namespace Slic3r::App
