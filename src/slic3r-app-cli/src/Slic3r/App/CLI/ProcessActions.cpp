@@ -721,14 +721,22 @@ static bool perform_configuration_save(CLIRuntime& runtime, const MiscParams& mi
 
     boost::nowide::ofstream config_file;
     config_file.open(config_save_path, std::ios::out | std::ios::trunc);
-    if (config_file.is_open()) {
-        config_file << config_json.dump() << std::endl;
-        config_file.close();
-    } else {
+    if (!config_file.is_open()) {
         boost::nowide::cerr
             << "Cannot open file "
             << config_save_path
             << " for writing"
+            << std::endl;
+        return false;
+    }
+
+    config_file << config_json.dump() << std::endl;
+    config_file.close();
+    // Covers a failure to write the configuration and to flush it on close.
+    if (!config_file) {
+        boost::nowide::cerr
+            << "Cannot write the configuration into "
+            << config_save_path
             << std::endl;
         return false;
     }

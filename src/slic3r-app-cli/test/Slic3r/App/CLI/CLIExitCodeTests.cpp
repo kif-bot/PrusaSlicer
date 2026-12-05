@@ -229,6 +229,46 @@ TEST_CASE("CLI fails when the configuration schema cannot be written", "[cli]")
     CHECK(App::CLI::run(schema_params) == EXIT_FAILURE);
 }
 
+TEST_CASE("CLI saves the configuration", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path config_path = temp_dir.path() / "config.json";
+
+    App::InitParams save_params           = make_params(resolved_profile_sets().front());
+    save_params.action.configuration_save = true;
+    save_params.misc.output               = config_path.string();
+
+    CHECK(App::CLI::run(save_params) == EXIT_SUCCESS);
+    REQUIRE(fs::is_regular_file(config_path));
+    CHECK(fs::file_size(config_path) > 0);
+}
+
+TEST_CASE("CLI fails when the configuration cannot be saved", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+
+    fs::path config_path;
+    SECTION("the file cannot be created")
+    {
+        config_path = temp_dir.path() / "missing-dir" / "config.json";
+    }
+    SECTION("writing into the created file fails")
+    {
+        // The output can be opened, but every write into /dev/full fails with ENOSPC.
+        boost::system::error_code ec;
+        if (!fs::exists("/dev/full", ec)) {
+            SKIP("This platform has no /dev/full device.");
+        }
+        config_path = "/dev/full";
+    }
+
+    App::InitParams save_params           = make_params(resolved_profile_sets().front());
+    save_params.action.configuration_save = true;
+    save_params.misc.output               = config_path.string();
+
+    CHECK(App::CLI::run(save_params) == EXIT_FAILURE);
+}
+
 TEST_CASE("CLI fails to query the profiles of an unknown printer", "[cli]")
 {
     App::InitParams query_params;
