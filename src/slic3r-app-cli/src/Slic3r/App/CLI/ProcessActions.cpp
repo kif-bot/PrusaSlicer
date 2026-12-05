@@ -878,6 +878,12 @@ bool process_actions(
     }
 
     if (action.slice || action.export_gcode || action.export_sla) {
+        // No input file was given, or none of them could be loaded.
+        if (project_ids.empty()) {
+            boost::nowide::cerr << "Cannot slice empty projects." << std::endl;
+            return false;
+        }
+
         Biz::ProjectInteractor& project_interactor = runtime.project_interactor();
         Biz::Platform::IMainThreadDispatcher& dispatcher = runtime.dispatcher();
 

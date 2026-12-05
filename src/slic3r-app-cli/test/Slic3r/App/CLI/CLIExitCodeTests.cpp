@@ -8,6 +8,7 @@
 #include <cstdlib>
 
 #include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 
 using namespace Slic3r;
 using namespace Slic3r::App::CLI::Test;
@@ -79,6 +80,29 @@ TEST_CASE("CLI fails to show model info without an input file", "[cli]")
     info_params.action.model_info = true;
 
     CHECK(App::CLI::run(info_params) == EXIT_FAILURE);
+}
+
+TEST_CASE("CLI fails to slice without a loaded input file", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+
+    App::InitParams slice_params     = make_params(resolved_profile_sets().front());
+    slice_params.action.export_gcode = true;
+    slice_params.misc.output         = temp_dir.path().string();
+
+    SECTION("no input file") {}
+    SECTION("an input file that cannot be loaded")
+    {
+        const fs::path invalid_stl_path = temp_dir.path() / "invalid.stl";
+        {
+            boost::nowide::ofstream invalid_stl(invalid_stl_path.string());
+            invalid_stl << "not an STL file";
+        }
+        slice_params.input.input_files.push_back(invalid_stl_path.string());
+    }
+
+    CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+    CHECK(count_gcode_files(temp_dir.path()) == 0);
 }
 
 TEST_CASE("CLI fails to query the profiles of an unknown printer", "[cli]")
