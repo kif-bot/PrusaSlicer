@@ -228,7 +228,7 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
     }
 }
 
-void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id)
+void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id, const bool allow_rotations)
 {
     ProjectInteractor& project_interactor{runtime.project_interactor()};
     const ConfigContainer& config_container{project_interactor.selected_config_container()};
@@ -254,12 +254,14 @@ void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id)
 
     bool arrange_finished{false};
     ArrangeInteractor& arrange_interactor{project_interactor.arrange_interactor()};
-    arrange_interactor.arrange(project_interactor.selected_project_id(),
-                               beds,
-                               config_container.id().id,
-                               instances,
-                               Arrange::Settings{.scaled_offset = scaled_offset},
-                               [&arrange_finished]() { arrange_finished = true; });
+    arrange_interactor.arrange(
+        project_interactor.selected_project_id(),
+        beds,
+        config_container.id().id,
+        instances,
+        Arrange::Settings{.scaled_offset = scaled_offset, .allow_rotations = allow_rotations},
+        [&arrange_finished]() { arrange_finished = true; }
+    );
 
     runtime.wait_until([&arrange_finished]() { return arrange_finished; });
 }
@@ -271,6 +273,7 @@ void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id)
 static void apply_merge(
     CLIRuntime& runtime,
     const bool rearrange_after_merge,
+    const bool allow_rotations,
     std::vector<SelectionId>& project_ids
 )
 {
@@ -294,7 +297,7 @@ static void apply_merge(
     // Rearrange instances unless --dont-arrange is supplied.
     if (rearrange_after_merge) {
         project_interactor.select_project(merged_project_id);
-        arrange_and_wait(runtime, merged_project_id);
+        arrange_and_wait(runtime, merged_project_id, allow_rotations);
     }
 
     project_ids.resize(1);
@@ -306,6 +309,7 @@ static void apply_merge(
 static void apply_duplicate(
     CLIRuntime& runtime,
     const uint32_t duplicate_count,
+    const bool allow_rotations,
     const std::vector<SelectionId>& project_ids
 )
 {
@@ -320,7 +324,7 @@ static void apply_duplicate(
         scene_interactor.set_object_selection(all_instances_selection);
         scene_interactor.set_selected_objects_instance_count(static_cast<int>(duplicate_count));
 
-        arrange_and_wait(runtime, project_id);
+        arrange_and_wait(runtime, project_id, allow_rotations);
     }
 }
 
@@ -677,13 +681,14 @@ bool process_transform(
 )
 {
     const TransformParams& transform = init_params.transform;
+    const bool allow_rotations       = transform.arrange_rotations.value_or(false);
 
     if (transform.merge.has_value() && transform.merge.value() && !project_ids.empty()) {
-        apply_merge(runtime, !transform.dont_arrange.value_or(false), project_ids);
+        apply_merge(runtime, !transform.dont_arrange.value_or(false), allow_rotations, project_ids);
     }
 
     if (transform.duplicate.has_value()) {
-        apply_duplicate(runtime, transform.duplicate.value(), project_ids);
+        apply_duplicate(runtime, transform.duplicate.value(), allow_rotations, project_ids);
     }
 
     if (transform.duplicate_grid.has_value()) {

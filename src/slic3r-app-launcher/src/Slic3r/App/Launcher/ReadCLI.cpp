@@ -179,6 +179,12 @@ void add_transform_options(CLI::App& app, App::InitParams& params)
     )
         ->type_name("X,Y");
 
+    app.add_flag(
+        "--arrange-rotations",
+        params.transform.arrange_rotations,
+        "Let the arrange rotate the models to fit more of them on a bed (slower)."
+    );
+
     add_vec2d_option(
         app,
         "--center",

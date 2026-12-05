@@ -965,7 +965,7 @@ static bool perform_slicing_exports(
         // honored when printing (they will be only centered, unless --dont-arrange
         // is supplied).
         if (!transform.dont_arrange.has_value() || !transform.dont_arrange.value()) {
-            arrange_and_wait(runtime, project_id);
+            arrange_and_wait(runtime, project_id, transform.arrange_rotations.value_or(false));
             if (transform.center.has_value()) {
                 center_selected_project_beds_around_point(runtime, transform.center.value());
             }

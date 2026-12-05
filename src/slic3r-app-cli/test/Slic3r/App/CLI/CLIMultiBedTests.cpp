@@ -399,3 +399,34 @@ TEST_CASE("CLI centers the objects of every bed on their bed", "[cli][timeout]")
         == std::vector<std::string>{"print_bed1.gcode", "print_bed2.gcode"}
     );
 }
+
+TEST_CASE("CLI arrange rotates the objects with --arrange-rotations", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    const Domain::BoundingBox2d bed   = bed_bounding_box(profile_set);
+    const fs::path output_dir         = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    // A thin bar longer than the bed fits only diagonally.
+    const double bar_length = 1.1 * std::max(bed.max.x() - bed.min.x(), bed.max.y() - bed.min.y());
+    App::InitParams slice_params   = make_params(profile_set);
+    slice_params.input.input_files = {
+        write_box_stl(temp_dir.path(), "bar.stl", Vec3d{bar_length, 5., 2.}).string()
+    };
+    slice_params.action.export_gcode = true;
+    slice_params.misc.output         = (output_dir / "print.gcode").string();
+
+    SECTION("Without rotations, the bar does not fit")
+    {
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("With rotations, the bar is rotated onto the bed")
+    {
+        slice_params.transform.arrange_rotations = true;
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+}

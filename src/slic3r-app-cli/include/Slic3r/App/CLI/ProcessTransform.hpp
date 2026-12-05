@@ -33,8 +33,9 @@ center_selected_project_beds_around_point(CLIRuntime& runtime, const Domain::Vec
  * ArrangeInteractor and waits for the asynchronous arrangement to finish.
  *
  * Instances that do not fit on the existing beds are arranged onto new beds.
+ * @param allow_rotations Let the arrange rotate the instances (--arrange-rotations).
  */
-void arrange_and_wait(CLIRuntime& runtime, Domain::SelectionId project_id);
+void arrange_and_wait(CLIRuntime& runtime, Domain::SelectionId project_id, bool allow_rotations);
 
 bool process_transform(
     CLIRuntime& runtime,

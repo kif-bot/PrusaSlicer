@@ -128,6 +128,8 @@ struct InputParams
 struct TransformParams
 {
     std::optional<Domain::Vec2d> align_xy;
+    /** Lets the arrange rotate the objects, like the "Rotations" toggle of the arrange dialog. */
+    std::optional<bool> arrange_rotations;
     std::optional<Domain::Vec2d> center;
     std::optional<double> cut_z;
     std::optional<bool> dont_arrange;
