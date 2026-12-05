@@ -735,18 +735,16 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
                 materials.emplace_back(std::move(variants));
             }
 
-            // For FFF add only prints with tools filled
-            const bool drop_prints_wo_tools =
-                hw_config.technology != Domain::PrinterTechnology::FFF || hw_config.tool_count > 1;
-            if (!drop_prints_wo_tools
-                || std::ranges::all_of(tools, [](const auto& t) { return !t.empty(); }))
-            {
+            // For FFF add only prints with tools filled. A tool without tool print presets
+            // happens e.g. for a print preset whose layer height none of the tool print presets
+            // supports, and such a print preset cannot be selected.
+            if (std::ranges::none_of(tools, [](const auto& t) { return t.empty(); })) {
                 ep.prints.emplace_back(
                     std::move(evaluated_print_preset),
                     std::move(tools),
                     std::move(materials)
                 );
-            } else if (drop_prints_wo_tools) {
+            } else {
                 SPDLOG_WARN(
                     "Print preset {} for printer {} was removed as it has at least one tool without tool print presets",
                     evaluated_print_preset.name,

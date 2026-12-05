@@ -815,7 +815,20 @@ void PresetInteractor::save_user_preset_internal(
 
             case Domain::Preset::PresetKind::FdmToolPrint:
             case Domain::Preset::PresetKind::SlaToolPrint:
-                fill_tools_presets(selected_preset, false, inner_bag);
+                // Saving the print preset together with the tool print presets leaves only this
+                // invocation in the bag. The saved print preset is not offered any more if none
+                // of the tool print presets applies to it (e.g. to its layer height), then
+                // another print preset has to be selected.
+                if (std::ranges::any_of(
+                        get_print_presets(selected_preset.hw_config.id, selected_preset.printer.id),
+                        [&selected_preset](const auto& print)
+                        { return print.first.get().id == selected_preset.print.id; }
+                    ))
+                {
+                    fill_tools_presets(selected_preset, false, inner_bag);
+                } else {
+                    fill_print_presets(selected_preset, false, inner_bag);
+                }
                 break;
 
             case Domain::Preset::PresetKind::FdmMaterial:

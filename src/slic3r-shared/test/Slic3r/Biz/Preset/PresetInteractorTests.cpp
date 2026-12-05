@@ -1,6 +1,7 @@
 #include <optional>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <boost/filesystem/path.hpp>
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
@@ -428,4 +429,104 @@ TEST_CASE_METHOD(LoadedProjectInteractorFixture, "Switching to an SLA printer cl
     // SLA printers have no sheets, so nothing may stay selected (a view created now reads it).
     CHECK(preset_interactor.sheet_items().items().size() == 0);
     CHECK(preset_interactor.sheet_items().selected_index() == Slic3r::Domain::INVALID_ID);
+}
+
+struct MultiToolProjectInteractorFixture : BaseProjectInteractorFixture
+{
+    // A bundle with the presets of the multi tool printers.
+    const Slic3r::Biz::Preset::IO::BundlePaths bundle_paths{
+        Slic3r::Biz::Preset::IO::BundlePaths::
+            make_test_runtime(Tests::get_datadir() / "hw_config_connect")
+    };
+
+    MultiToolProjectInteractorFixture()
+    {
+        auto& preset_interactor = project_interactor.preset_interactor();
+        preset_interactor.set_use_hw_config_short_name(false);
+        preset_interactor.load_preset_bundle(bundle_paths);
+    }
+
+    ~MultiToolProjectInteractorFixture() override
+    {
+        fs::remove_all(bundle_paths.user_bundle_path);
+    }
+};
+
+TEST_CASE_METHOD(
+    MultiToolProjectInteractorFixture,
+    "Print and tool print presets can be saved with a custom layer height",
+    "[PresetInteractor][preset]"
+)
+{
+    using Slic3r::Domain::Preset::PresetKind;
+
+    // The tool print presets of these printers apply to selected layer heights only.
+    const std::string printer_name = GENERATE(
+        std::string{"Prusa XL 0.4"},
+        std::string{"Prusa XL 2T "},
+        std::string{"Prusa CORE One INDX 4T "}
+    );
+    INFO(printer_name);
+
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto* printer     = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [&printer_name](const auto& item) { return item.name.starts_with(printer_name); }
+    );
+    REQUIRE(printer != nullptr);
+    preset_interactor.select_printer_config(printer->hw_printer_config_id);
+    const size_t tool_count = preset_interactor.selected_printer_preset().tools.size();
+
+    std::vector<std::string> tool_names;
+    for (size_t i = 0; i < tool_count; ++i) {
+        tool_names.push_back("tool" + std::to_string(i + 1) + "_test");
+    }
+    preset_dialog_manager.new_name             = "print_test";
+    preset_dialog_manager.new_print_tool_names = {
+        {PresetKind::FdmPrint, {"print_test"}},
+        {PresetKind::FdmToolPrint, tool_names},
+    };
+
+    double layer_height{};
+    bool has_tool_print_presets{};
+    SECTION("layer height with tool print presets")
+    {
+        layer_height           = 0.15;
+        has_tool_print_presets = true;
+    }
+    SECTION("layer height without tool print presets")
+    {
+        layer_height           = 0.17;
+        has_tool_print_presets = false;
+    }
+    preset_interactor.set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Print,
+        0,
+        "layer_height",
+        [layer_height](auto& item) { item.set(layer_height); }
+    );
+    preset_interactor.save_user_tool_print_presets();
+
+    const auto names = preset_interactor.get_all_vendor_preset_names(PresetKind::FdmPrint);
+    CHECK(std::ranges::any_of(names, [](const auto& name) { return name.name == "print_test"; }));
+
+    const auto& selected_preset = preset_interactor.selected_printer_preset();
+    const double selected_layer_height =
+        std::get<Slic3r::Domain::PrintSettings>(selected_preset.print.values)
+            .items.opt("layer_height")
+            .get<double>();
+    if (has_tool_print_presets) {
+        CHECK(selected_preset.print.name == "print_test");
+        CHECK(selected_layer_height == layer_height);
+    } else {
+        // The saved print preset is not offered, as no tool print preset applies to it.
+        CHECK(selected_preset.print.name != "print_test");
+        CHECK(selected_layer_height != layer_height);
+    }
+    REQUIRE(selected_preset.tools.size() == tool_count);
+    REQUIRE(preset_interactor.tool_presets().size() == tool_count);
+    for (size_t i = 0; i < tool_count; ++i) {
+        CHECK(preset_interactor.tool_presets().at(i).items().size() > 0);
+    }
 }
