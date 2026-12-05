@@ -34,6 +34,7 @@
 #include "Slic3r/Semver.hpp"
 #include "Slic3r/Version.hpp"
 
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <algorithm>
@@ -42,6 +43,7 @@
 #include <sstream>
 #include <string>
 #include <future>
+#include <optional>
 #include <atomic>
 
 #include <boost/algorithm/string.hpp>
@@ -423,10 +425,10 @@ bool has_full_config_from_profiles(const InitParams& init_params)
                 && !input.printer_profile_preset->empty()));
 }
 
-bool process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params)
+std::optional<int> process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params)
 {
     if (!has_profile_sharing_action(init_params)) {
-        return false;
+        return std::nullopt;
     }
 
     const Bundle& preset_bundle = runtime.project_interactor().workbench().preset_bundle();
@@ -446,19 +448,19 @@ bool process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params
                     << std::endl
                     << "Or the request can be wrong."
                     << std::endl;
-                return true;
+                return EXIT_FAILURE;
             }
         } else {
             boost::nowide::cerr
                 << "query-print-tool-filament-profiles error: This action requires set 'printer-profile' option"
                 << std::endl;
-            return true;
+            return EXIT_FAILURE;
         }
     }
 
     if (ret.empty()) {
         boost::nowide::cerr << "Wrong request" << std::endl;
-        return true;
+        return EXIT_FAILURE;
     }
 
     // use --output when available
@@ -481,13 +483,20 @@ bool process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params
         c.open(file, std::ios::out | std::ios::trunc);
         c << ret << std::endl;
         c.close();
+        if (!c) {
+            boost::nowide::cerr
+                << "Cannot write the output for your request into "
+                << file
+                << std::endl;
+            return EXIT_FAILURE;
+        }
 
         boost::nowide::cout << "Output for your request is written into " << file << std::endl;
     } else {
         boost::nowide::cout << ret;
     }
 
-    return true;
+    return EXIT_SUCCESS;
 }
 
 bool process_plugin_subcommand(CLIRuntime& runtime, InitParams& init_params)
@@ -644,7 +653,7 @@ static void perform_config_model_dump(const MiscParams& misc)
  * @brief Generates the binary preset bundle cache (--generate-preset-cache) in
  * data_dir()/cache/bundle_cache.
  */
-static void perform_preset_cache_generation(CLIRuntime& runtime)
+static bool perform_preset_cache_generation(CLIRuntime& runtime)
 {
     try {
         // Strip build metadata from Slic3r::VERSION so that build server builds produce a cache
@@ -664,7 +673,10 @@ static void perform_preset_cache_generation(CLIRuntime& runtime)
         boost::nowide::cout << "Preset cache generated: " << cache_file << std::endl;
     } catch (const std::exception& ex) {
         boost::nowide::cerr << "Failed to generate preset cache: " << ex.what() << std::endl;
+        return false;
     }
+
+    return true;
 }
 
 /**
@@ -839,7 +851,7 @@ bool process_actions(
 
     if (action.model_info) {
         if (!perform_model_info(runtime, project_ids)) {
-            return true;
+            return false;
         }
     }
 
@@ -848,7 +860,9 @@ bool process_actions(
     }
 
     if (action.generate_preset_cache) {
-        perform_preset_cache_generation(runtime);
+        if (!perform_preset_cache_generation(runtime)) {
+            return false;
+        }
     }
 
     if (action.configuration_save) {
@@ -859,7 +873,7 @@ bool process_actions(
 
     if (action.export_stl || action.export_obj || action.export_3mf) {
         if (!perform_model_exports(runtime, init_params, project_ids)) {
-            return true;
+            return false;
         }
     }
 
@@ -913,7 +927,7 @@ bool process_actions(
         }
 
         if (!perform_slicing_exports(runtime, init_params, project_ids)) {
-            return true;
+            return false;
         }
     }
 

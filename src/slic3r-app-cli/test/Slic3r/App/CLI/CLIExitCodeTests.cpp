@@ -1,0 +1,104 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "CLITestUtils.hpp"
+
+#include "Slic3r/App/CLI/CLIApp.hpp"
+#include "Slic3r/App/Init.hpp"
+
+#include <cstdlib>
+
+#include <boost/filesystem.hpp>
+
+using namespace Slic3r;
+using namespace Slic3r::App::CLI::Test;
+
+namespace fs = boost::filesystem;
+
+TEST_CASE("CLI fails when the G-code cannot be written", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "missing-dir" / "print.gcode";
+
+    App::InitParams slice_params = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files.push_back(cube_stl_path.string());
+    slice_params.action.export_gcode = true;
+    slice_params.misc.output         = gcode_path.string();
+
+    CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE("CLI fails when a model export fails", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+
+    App::InitParams export_params = make_params(resolved_profile_sets().front());
+    export_params.input.input_files.push_back(cube_stl_path.string());
+
+    fs::path output_path;
+    SECTION("STL")
+    {
+        export_params.action.export_stl = true;
+        output_path                     = temp_dir.path() / "missing-dir" / "cube.stl";
+    }
+    SECTION("OBJ")
+    {
+        export_params.action.export_obj = true;
+        output_path                     = temp_dir.path() / "missing-dir" / "cube.obj";
+    }
+    SECTION("3MF")
+    {
+        export_params.action.export_3mf = true;
+        output_path                     = temp_dir.path() / "missing-dir" / "cube.3mf";
+    }
+    export_params.misc.output = output_path.string();
+
+    CHECK(App::CLI::run(export_params) == EXIT_FAILURE);
+    CHECK_FALSE(fs::exists(output_path));
+}
+
+TEST_CASE("CLI fails to export SLA slices for an FFF printer", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+
+    App::InitParams slice_params = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files.push_back(cube_stl_path.string());
+    slice_params.action.export_sla = true;
+    slice_params.misc.output       = temp_dir.path().string();
+
+    CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+    CHECK(find_sla_archives(temp_dir.path()).empty());
+}
+
+TEST_CASE("CLI fails to show model info without an input file", "[cli]")
+{
+    App::InitParams info_params   = make_params(resolved_profile_sets().front());
+    info_params.action.model_info = true;
+
+    CHECK(App::CLI::run(info_params) == EXIT_FAILURE);
+}
+
+TEST_CASE("CLI fails to query the profiles of an unknown printer", "[cli]")
+{
+    App::InitParams query_params;
+    query_params.action.query_print_tool_filament_profiles = true;
+    query_params.input.printer_profile_preset              = "No Such Printer";
+
+    CHECK(App::CLI::run(query_params) == EXIT_FAILURE);
+}
+
+TEST_CASE("CLI fails when the queried printer models cannot be written", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_path = temp_dir.path() / "missing-dir" / "printers.json";
+
+    App::InitParams query_params;
+    query_params.action.query_printer_models = true;
+    query_params.misc.output                 = output_path.string();
+
+    CHECK(App::CLI::run(query_params) == EXIT_FAILURE);
+    CHECK_FALSE(fs::exists(output_path));
+}

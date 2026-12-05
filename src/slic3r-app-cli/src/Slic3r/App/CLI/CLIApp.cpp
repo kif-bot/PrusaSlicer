@@ -10,6 +10,7 @@
 #include "Slic3r/Domain/SelectionId.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <boost/filesystem/exception.hpp>
 #include <boost/nowide/iostream.hpp>
 
@@ -219,8 +220,8 @@ int run(InitParams& init_params)
         }
     }
 
-    if (process_profiles_sharing(runtime, init_params)) {
-        return EXIT_SUCCESS;
+    if (const std::optional<int> exit_code = process_profiles_sharing(runtime, init_params)) {
+        return exit_code.value();
     }
     if (process_plugin_subcommand(runtime, init_params)) {
         return EXIT_SUCCESS;
