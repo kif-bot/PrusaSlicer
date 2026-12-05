@@ -663,12 +663,19 @@ static bool perform_preset_cache_generation(CLIRuntime& runtime)
 
         const std::string cache_file =
             fs::path(fs::path(Slic3r::data_dir()) / "cache" / "bundle_cache").string();
-        Preset::IO::serialize_bundle(
+        const bool serialized = Preset::IO::serialize_bundle(
             cache_file,
             runtime.project_interactor().workbench().preset_bundle(),
             BundlePaths::make_standard_runtime(),
             semver.to_string()
         );
+        if (!serialized) {
+            boost::nowide::cerr
+                << "Failed to generate preset cache: cannot write "
+                << cache_file
+                << std::endl;
+            return false;
+        }
 
         boost::nowide::cout << "Preset cache generated: " << cache_file << std::endl;
     } catch (const std::exception& ex) {

@@ -4,6 +4,7 @@
 
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/Init.hpp"
+#include "Slic3r/Directories.hpp"
 
 #include <cstdlib>
 
@@ -127,6 +128,31 @@ TEST_CASE("CLI fails to slice without a loaded input file", "[cli]")
 
     CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
     CHECK(count_gcode_files(temp_dir.path()) == 0);
+}
+
+TEST_CASE("CLI fails when the preset cache cannot be written", "[cli]")
+{
+    // A directory in place of the cache file makes opening the cache file fail.
+    const fs::path cache_path = fs::path(Slic3r::data_dir()) / "cache" / "bundle_cache";
+    REQUIRE_FALSE(fs::exists(cache_path));
+    fs::create_directories(cache_path);
+
+    struct RemoveCachePath
+    {
+        const fs::path& path;
+
+        ~RemoveCachePath()
+        {
+            boost::system::error_code ec;
+            fs::remove_all(path, ec);
+        }
+    } remove_cache_path{cache_path};
+
+    App::InitParams cache_params;
+    cache_params.action.generate_preset_cache = true;
+
+    CHECK(App::CLI::run(cache_params) == EXIT_FAILURE);
+    CHECK(fs::is_directory(cache_path));
 }
 
 TEST_CASE("CLI fails to query the profiles of an unknown printer", "[cli]")

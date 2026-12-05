@@ -136,3 +136,43 @@ TEST_CASE("PresetBundle caching - invalidation", "[preset]")
     slicer_version = "1.2.3-alpha2";
     REQUIRE(deser() == std::nullopt);    
 }
+
+TEST_CASE("PresetBundle caching reports a failure to write the cache file", "[preset]")
+{
+    using namespace Slic3r::Biz::Preset;
+    using namespace Slic3r::Domain::Preset;
+    namespace fs = boost::filesystem;
+
+    const Bundle bundle;
+    Tests::TestTempDir temp_dir;
+    const std::string bundle_dir = (temp_dir.path() / "bundle").string();
+    fs::create_directory(bundle_dir);
+    const std::string slicer_version = "1.2.3-alpha1";
+
+    CHECK(
+        IO::serialize_bundle(
+            (temp_dir.path() / "cache").string(),
+            bundle,
+            {bundle_dir},
+            slicer_version
+        )
+    );
+
+    SECTION("the cache file cannot be opened")
+    {
+        const fs::path cache_path = temp_dir.path() / "directory";
+        fs::create_directory(cache_path);
+        CHECK_FALSE(
+            IO::serialize_bundle(cache_path.string(), bundle, {bundle_dir}, slicer_version)
+        );
+    }
+    SECTION("writing into the opened cache file fails")
+    {
+        // Writing into /dev/full fails with ENOSPC, after the file was opened successfully.
+        boost::system::error_code ec;
+        if (!fs::exists("/dev/full", ec)) {
+            SKIP("This platform has no /dev/full device.");
+        }
+        CHECK_FALSE(IO::serialize_bundle("/dev/full", bundle, {bundle_dir}, slicer_version));
+    }
+}

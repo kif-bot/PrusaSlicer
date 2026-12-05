@@ -241,7 +241,7 @@ static size_t get_cache_footprint(const BundlePaths& bundle_paths, const std::st
     return combine_hashes(hash, std::hash<int>{}(cache_epoch));
 }
 
-void serialize_bundle(const std::string& filename, const Domain::Preset::Bundle& bundle,
+bool serialize_bundle(const std::string& filename, const Domain::Preset::Bundle& bundle,
     const BundlePaths& bundle_paths, const std::string& slicer_version)
 {
     SPDLOG_DEBUG("Saving currently loaded bundle into cache file...");
@@ -252,17 +252,29 @@ void serialize_bundle(const std::string& filename, const Domain::Preset::Bundle&
         SPDLOG_ERROR("Unable to create bundle cache directory.");
     }
     boost::nowide::ofstream os(filename, std::ios::binary);
-    if (os) {
-        try {
-            os << get_cache_footprint(bundle_paths, slicer_version);
-        } catch (const std::runtime_error&) {
-            SPDLOG_ERROR("Unable to calculate current bundle hash.");
-        }
+    if (! os) {
+        SPDLOG_ERROR("Unable to create bundle cache file.");
+        return false;
+    }
+    try {
+        os << get_cache_footprint(bundle_paths, slicer_version);
+    } catch (const std::runtime_error&) {
+        SPDLOG_ERROR("Unable to calculate current bundle hash.");
+    }
+    try {
         cereal::BinaryOutputArchive archive(os);
         archive(bundle);
-        SPDLOG_DEBUG("Loaded bundle cached successfully.");
-    } else
-        SPDLOG_ERROR("Unable to create bundle cache file.");
+    } catch (const cereal::Exception& ex) {
+        SPDLOG_ERROR("Unable to write bundle cache file: {}", ex.what());
+        return false;
+    }
+    os.close();
+    if (! os) {
+        SPDLOG_ERROR("Unable to write bundle cache file.");
+        return false;
+    }
+    SPDLOG_DEBUG("Loaded bundle cached successfully.");
+    return true;
 }
 
 std::optional<Domain::Preset::Bundle> deserialize_bundle(const std::string& filename,

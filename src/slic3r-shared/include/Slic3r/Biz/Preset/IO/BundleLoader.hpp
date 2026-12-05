@@ -9,7 +9,12 @@ Domain::Preset::Bundle load_bundle(const BundlePaths& bundle_paths);
 
 void save_bundle_configs(const Domain::Preset::Bundle& bundle, const std::string& config_path);
 
-void serialize_bundle(
+/**
+ * @brief Writes the bundle into a binary cache file.
+ * @return false if the cache file could not be written. The caller decides whether that is an
+ * error; the cache is only an optimization of the preset loading.
+ */
+bool serialize_bundle(
     const std::string& filename,
     const Domain::Preset::Bundle& bundle,
     const BundlePaths& bundle_paths,
