@@ -11,6 +11,7 @@
 #include "Slic3r/App/Lua/PluginCliOpsLicenses.hpp"
 #include "Slic3r/Biz/Platform/Termination.hpp"
 
+#include <cstdlib>
 #include <iostream>
 #include <algorithm>
 #include <cctype>
@@ -219,7 +220,7 @@ void fail_error(std::string_view msg)
 {
     console_error(msg);
     Biz::Platform::close();
-    std::exit(127);
+    std::exit(EXIT_FAILURE);
 }
 
 [[nodiscard]] std::string json_escape(std::string_view in)
