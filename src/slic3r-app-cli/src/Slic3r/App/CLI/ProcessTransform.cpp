@@ -9,6 +9,7 @@
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Arrange/Settings.hpp"
+#include "Slic3r/Biz/ResultExport/BedExport.hpp"
 #include "Slic3r/Biz/Utils/CutUtils.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -22,7 +23,9 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 using namespace Slic3r;
@@ -33,6 +36,7 @@ using Slic3r::App::TransformParams;
 using Slic3r::Biz::Scene::ObjectSelection;
 using Slic3r::Biz::Scene::SceneInteractor;
 using Slic3r::Biz::Scene::SelectionMode;
+using Slic3r::Domain::BedInstance;
 using Slic3r::Domain::BoundingBox3d;
 using Slic3r::Domain::ConfigContainer;
 using Slic3r::Domain::ConfigPack;
@@ -176,6 +180,52 @@ void center_selected_project_around_point(CLIRuntime& runtime, const Vec2d& cent
         project,
         Vec3d{center_shift.x(), center_shift.y(), 0.}
     );
+}
+
+void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d& center_point)
+{
+    ProjectInteractor& project_interactor = runtime.project_interactor();
+    SceneInteractor& scene_interactor     = project_interactor.scene_interactor();
+
+    const std::vector<std::reference_wrapper<const BedInstance>> beds =
+        ResultExport::occupied_beds(project_interactor.selected_config_container());
+    if (beds.size() <= 1) {
+        center_selected_project_around_point(runtime, center_point);
+        return;
+    }
+
+    // Collect the moves first, moving the instances updates the instance lists of the beds.
+    const Vec2d first_bed_offset =
+        Algorithms::Point::to_2d(beds.front().get().transformation.get_offset());
+    std::vector<std::pair<ObjectSelection, Vec3d>> bed_moves;
+    for (const BedInstance& bed : beds) {
+        ObjectSelection bed_selection{SelectionMode::Instance, {}};
+        BoundingBox3d instances_bounding_box;
+        for (const ModelInstance* model_instance : bed.model_instances) {
+            const ModelObject& model_object = *model_instance->get_object();
+            bed_selection.elements.push_back({model_object.id().id, model_instance->id().id});
+            instances_bounding_box = Algorithms::BoundingBox::merge(
+                instances_bounding_box,
+                Algorithms::ModelObject::instance_bounding_box(model_object, *model_instance, false)
+            );
+        }
+
+        const Vec2d bed_center_point = center_point
+            + Algorithms::Point::to_2d(bed.transformation.get_offset())
+            - first_bed_offset;
+        const Vec2d center_shift = bed_center_point
+            - Algorithms::Point::to_2d(Algorithms::BoundingBox::center(instances_bounding_box));
+        bed_moves
+            .emplace_back(std::move(bed_selection), Vec3d{center_shift.x(), center_shift.y(), 0.});
+    }
+
+    for (const auto& [bed_selection, translation_vector] : bed_moves) {
+        scene_interactor.set_object_selection(bed_selection);
+
+        Transform3d translation_transform{Transform3d::Identity()};
+        translation_transform.translate(translation_vector);
+        scene_interactor.transform_selection(translation_transform.matrix(), false);
+    }
 }
 
 void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id)
@@ -360,7 +410,7 @@ static void apply_center(
     for (const SelectionId project_id : project_ids) {
         project_interactor.select_project(project_id);
 
-        center_selected_project_around_point(runtime, center_point);
+        center_selected_project_beds_around_point(runtime, center_point);
 
         // We are interested in the Z span only, therefore, it is enough to measure
         // the bounding box of the 1st instance only.

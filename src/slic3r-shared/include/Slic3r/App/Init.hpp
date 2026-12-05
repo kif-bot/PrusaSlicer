@@ -157,6 +157,8 @@ struct MiscParams
     std::optional<std::string> datadir;
     std::optional<LogLevel> loglevel;
     std::optional<std::string> output;
+    /** 1-based numbers of the beds to slice. Every bed holding an object is sliced when empty. */
+    std::vector<uint32_t> beds;
     std::optional<std::string> config_model_json_file;
 
     std::optional<bool> delete_after_load;

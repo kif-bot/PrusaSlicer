@@ -64,12 +64,28 @@ boost::filesystem::path write_cube_stl(
     double cube_size_mm
 );
 
+/**
+ * @brief Writes a box of the given size with its minimum corner at @p origin into a binary STL
+ * file and returns its path.
+ */
+boost::filesystem::path write_box_stl(
+    const boost::filesystem::path& directory,
+    const std::string& file_name,
+    const Domain::Vec3d& size,
+    const Domain::Vec3d& origin = Domain::Vec3d::Zero()
+);
+
 InitParams make_params(const TestProfileSet& profile_set);
 
 /**
  * @brief Counts the regular files with a .gcode or .bgcode extension in the directory.
  */
 std::size_t count_gcode_files(const boost::filesystem::path& directory);
+
+/**
+ * @brief Lists the file names of the regular files in the directory, sorted.
+ */
+std::vector<std::string> list_file_names(const boost::filesystem::path& directory);
 
 /**
  * @brief Lists the regular files with a .sl1 or .sl1s extension in the directory.

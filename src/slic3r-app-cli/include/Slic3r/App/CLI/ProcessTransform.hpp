@@ -19,8 +19,20 @@ class CLIRuntime;
 void center_selected_project_around_point(CLIRuntime& runtime, const Domain::Vec2d& center_point);
 
 /**
+ * @brief Moves the instances of every occupied bed of the selected project so that the center of
+ * their common bounding box lies at @p center_point shifted by the offset of their bed from the
+ * first occupied bed (XY only, Z is kept).
+ *
+ * With at most one occupied bed, this is center_selected_project_around_point().
+ */
+void
+center_selected_project_beds_around_point(CLIRuntime& runtime, const Domain::Vec2d& center_point);
+
+/**
  * @brief Arranges all instances of the given project on its beds through the
  * ArrangeInteractor and waits for the asynchronous arrangement to finish.
+ *
+ * Instances that do not fit on the existing beds are arranged onto new beds.
  */
 void arrange_and_wait(CLIRuntime& runtime, Domain::SelectionId project_id);
 

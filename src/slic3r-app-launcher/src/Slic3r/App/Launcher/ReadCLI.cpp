@@ -183,7 +183,8 @@ void add_transform_options(CLI::App& app, App::InitParams& params)
         app,
         "--center",
         params.transform.center,
-        "Center the print around the given center."
+        "Center the print around the given center. With several beds, the objects of every bed are "
+        "centered on their bed."
     )
         ->type_name("X,Y");
 
@@ -216,7 +217,8 @@ void add_transform_options(CLI::App& app, App::InitParams& params)
     app.add_flag(
         "--merge,-m",
         params.transform.merge,
-        "Arrange the supplied models in a plate and merge them in a single model in order to perform actions once."
+        "Arrange the supplied models in a plate and merge them in a single model in order to perform actions once. "
+        "Models that do not fit on one bed are arranged onto further beds."
     );
 
     auto update_rotation = [&params](size_t index, double value)
@@ -278,6 +280,16 @@ void add_transform_options(CLI::App& app, App::InitParams& params)
 void add_misc_options(CLI::App& app, App::InitParams& params)
 {
     app.option_defaults()->group("Other options");
+
+    app.add_option(
+           "--bed",
+           params.misc.beds,
+           "Slice only the given beds (1-based numbers, comma-separated). By default, every bed "
+           "holding an object is sliced. With a single bed given, --output is used as it is."
+    )
+        ->type_name("N[,M...]")
+        ->delimiter(',')
+        ->check(CLI::PositiveNumber);
 
     // TODO: --config-compatibility is not implemented yet.
 
@@ -365,7 +377,9 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
     app.add_option(
            "--output,-o",
            params.misc.output,
-           "The file where the output will be written (if not specified, it will be based on the input file)."
+           "The file where the output will be written (if not specified, it will be based on the input file). "
+           "When several beds are sliced, one file per bed is written and the bed number is appended "
+           "to the file name, e.g. out_bed2.gcode, unless the output filename format uses [bed_number]."
     )
         ->type_name("ABCD");
 
@@ -410,7 +424,7 @@ void add_action_options(CLI::App& app, App::InitParams& params)
     app.add_flag(
         "--export-gcode,--gcode,-g",
         params.action.export_gcode,
-        "Slice the model and export toolpaths as G-code."
+        "Slice the model and export toolpaths as G-code, one file per bed holding an object."
     );
 
     app.add_flag("--export-obj", params.action.export_obj, "Export the model(s) as OBJ.");
@@ -418,7 +432,7 @@ void add_action_options(CLI::App& app, App::InitParams& params)
     app.add_flag(
         "--export-sla,--sla",
         params.action.export_sla,
-        "Slice the model and export SLA printing layers as PNG."
+        "Slice the model and export SLA printing layers as PNG, one archive per bed holding an object."
     );
 
     app.add_flag("--export-stl", params.action.export_stl, "Export the model(s) as STL.");
