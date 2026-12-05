@@ -1,0 +1,60 @@
+Filters: "CLI exports one G-code per bed when merged objects do not fit one bed","CLI exports one G-code per bed of a multi-bed 3MF project","CLI exports one SLA archive per bed when merged objects do not fit one bed","CLI fails for an object outside of every bed with --dont-arrange"
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+-------------------------------------------------------------------------------
+CLI exports one G-code per bed when merged objects do not fit one bed
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:72
+...............................................................................
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:86: FAILED:
+  CHECK( list_file_names(output_dir) == std::vector<std::string>{"print_bed1.gcode", "print_bed2.gcode"} )
+with expansion:
+  { "print.gcode" }
+  ==
+  { "print_bed1.gcode", "print_bed2.gcode" }
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/two_beds_0.2mm_PLA_MK4ISMMU3_57m.gcode
+-------------------------------------------------------------------------------
+CLI exports one G-code per bed of a multi-bed 3MF project
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:89
+...............................................................................
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:112: FAILED:
+  REQUIRE( file_names.size() == 2 )
+with expansion:
+  1 == 2
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.sl1
+-------------------------------------------------------------------------------
+CLI exports one SLA archive per bed when merged objects do not fit one bed
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:118
+...............................................................................
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:132: FAILED:
+  REQUIRE( list_file_names(output_dir) == std::vector<std::string>{"print_bed1.sl1", "print_bed2.sl1"} )
+with expansion:
+  { "print.sl1" }
+  ==
+  { "print_bed1.sl1", "print_bed2.sl1" }
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+-------------------------------------------------------------------------------
+CLI fails for an object outside of every bed with --dont-arrange
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:141
+...............................................................................
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:173: FAILED:
+  CHECK( App::CLI::run(slice_params) == 1 )
+with expansion:
+  0 == 1
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:174: FAILED:
+  CHECK( list_file_names(output_dir).empty() )
+with expansion:
+  false
+===============================================================================
+test cases:  4 | 4 failed
+assertions: 13 | 8 passed | 5 failed

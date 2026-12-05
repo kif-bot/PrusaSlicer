@@ -1,0 +1,69 @@
+## 1. --merge: four 200x90 mm plates, two fit on one MK4 bed
+$ prusa-slicer <MK4 profiles> --merge --export-gcode -o out/merge.gcode models/plate_200x90.stl models/plate_200x90.stl models/plate_200x90.stl models/plate_200x90.stl
+Slicing result exported to out/merge.gcode
+exit code: 0
+$ ls out
+merge.gcode
+  merge.gcode: 2 object(s)
+
+## 2. Multi-bed 3MF project (the same four plates saved as a project)
+$ prusa-slicer <MK4 profiles> --merge --export-3mf -o project.3mf models/plate_200x90.stl models/plate_200x90.stl models/plate_200x90.stl models/plate_200x90.stl
+File exported to project.3mf
+exit code: 0
+$ prusa-slicer --export-gcode -o out/ project.3mf
+Slicing result exported to out/project_0.2mm_PLA_MK4_1h58m.gcode
+exit code: 0
+$ ls out
+project_0.2mm_PLA_MK4_1h58m.gcode
+  project_0.2mm_PLA_MK4_1h58m.gcode: 2 object(s)
+
+## 3. --bed: select beds of the project
+$ prusa-slicer --export-gcode --bed 2 -o out/second.gcode project.3mf
+The following argument was not expected: --bed
+Run with --help for more information.
+exit code: 109
+$ ls out
+$ prusa-slicer --export-gcode --bed 3 -o out/third.gcode project.3mf
+The following argument was not expected: --bed
+Run with --help for more information.
+exit code: 109
+$ ls out
+
+## 4. --output-filename-format with {bed_number}
+$ prusa-slicer --export-gcode --output-filename-format plate{bed_number}.gcode -o out/ project.3mf
+Failed to parse output filename: Parsing error at line 1: Not a variable name
+plate{bed_number}.gcode
+      ^
+
+Slicing result exported to out/project.bgcode
+exit code: 0
+$ ls out
+project.bgcode
+
+## 5. --dont-arrange: one cube on the bed, one far right of it
+$ prusa-slicer <MK4 profiles> --merge --dont-arrange --export-gcode -o out/manual.gcode models/cube_inside.stl models/cube_outside.stl
+Slicing result exported to out/manual.gcode
+exit code: 0
+$ ls out
+manual.gcode
+  manual.gcode: 1 object(s)
+
+## 6. A 280x5 mm bar fits on the 250x210 mm bed only diagonally
+$ prusa-slicer <MK4 profiles> --export-gcode -o out/bar.gcode models/bar_280x5.stl
+All objects are outside of the print volume.
+exit code: 1
+$ ls out
+$ prusa-slicer <MK4 profiles> --arrange-rotations --export-gcode -o out/bar.gcode models/bar_280x5.stl
+The following argument was not expected: --arrange-rotations
+Run with --help for more information.
+exit code: 109
+$ ls out
+
+## 7. Two inputs without --merge into one --output file
+$ prusa-slicer <MK4 profiles> --export-gcode -o out/both.gcode models/cube_a.stl models/cube_b.stl
+Slicing result exported to out/both.gcode
+Slicing result exported to out/both.gcode
+exit code: 0
+$ ls out
+both.gcode
+  both.gcode: 1 object(s)

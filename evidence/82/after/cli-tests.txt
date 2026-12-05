@@ -1,0 +1,60 @@
+Filters: "*bed*","*Bed*","*several inputs*","*--arrange-rotations*","*filename format*"
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/two_beds_0.2mm_PLA_MK3.5_1h2m_bed1.gcode
+Slicing result exported to <tmp>/out/two_beds_0.2mm_PLA_MK3.5_1h2m_bed2.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.sl1
+Slicing result exported to <tmp>/out/print_bed2.sl1
+File exported to <tmp>/cube.3mf
+Some objects are not completely on a bed and would not be printed: outside.stl.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Bed 3 does not exist, the project has 2 bed(s).
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed3.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Bed 2 is empty.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part1.gcode
+Slicing result exported to <tmp>/out/part2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part_bed1.gcode
+Slicing result exported to <tmp>/out/part_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part0.gcode
+Bed 2: The output file <tmp>/out/part0.gcode was already written by this command, it is not overwritten.
+Export of bed(s) 2 failed.
+Several beds would be exported into the same file <tmp>/out/print.gcode. Nothing was exported.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+All objects are outside of the print volume.
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+===============================================================================
+All tests passed (80 assertions in 11 test cases)
+Filters: [ResultExport]
+===============================================================================
+All tests passed (27 assertions in 6 test cases)
+
