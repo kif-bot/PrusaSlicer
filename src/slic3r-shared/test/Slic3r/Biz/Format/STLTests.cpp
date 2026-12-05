@@ -157,6 +157,39 @@ std::vector<Triangle> moebius_strip()
 }
 
 /**
+ * @brief Reverses the winding of the triangle with the given index.
+ */
+std::vector<Triangle> with_reversed_triangle(std::vector<Triangle> triangles, const size_t index)
+{
+    std::swap(triangles[index][1], triangles[index][2]);
+    return triangles;
+}
+
+/**
+ * @brief Moves the triangles by the given offset.
+ */
+std::vector<Triangle> translated(std::vector<Triangle> triangles, const Vertex& offset)
+{
+    for (Triangle& triangle : triangles) {
+        for (Vertex& vertex : triangle) {
+            for (int i = 0; i < 3; ++i) {
+                vertex[i] += offset[i];
+            }
+        }
+    }
+    return triangles;
+}
+
+/**
+ * @brief Concatenates the triangles of two meshes into one mesh.
+ */
+std::vector<Triangle> joined(std::vector<Triangle> first, const std::vector<Triangle>& second)
+{
+    first.insert(first.end(), second.begin(), second.end());
+    return first;
+}
+
+/**
  * @brief Redirects the process standard output into a temporary file for the lifetime of the
  * object, so that output printed with printf() by C code is captured as well.
  */
@@ -254,6 +287,47 @@ TEST_CASE("STL import counts the parts of a non-orientable mesh", "[stl]")
     REQUIRE(mesh);
     CHECK_FALSE(mesh->stats().manifold());
     CHECK(mesh->stats().number_of_parts == 1);
+}
+
+TEST_CASE("STL import counts the parts independently of the facet winding", "[stl]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path = temp_dir.path() / "mesh.stl";
+    // A triangle in the middle of the strip, so that its reversed winding contradicts the
+    // orientation propagated from both of its sides.
+    constexpr size_t reversed_triangle = 12;
+    const Vertex far_away{100.f, 0.f, 0.f};
+
+    int expected_parts = 0;
+    SECTION("Moebius strip with a reversed triangle")
+    {
+        write_binary_stl(stl_path, with_reversed_triangle(moebius_strip(), reversed_triangle));
+        expected_parts = 1;
+    }
+    SECTION("Moebius strip and a separate open cube")
+    {
+        write_binary_stl(
+            stl_path,
+            joined(moebius_strip(), translated(open_cube_without_bottom(10.f), far_away))
+        );
+        expected_parts = 2;
+    }
+    SECTION("Moebius strip with a reversed triangle and a separate cube with a sliver")
+    {
+        write_binary_stl(
+            stl_path,
+            joined(
+                with_reversed_triangle(moebius_strip(), reversed_triangle),
+                translated(cube_with_sliver_in_bottom_face(), far_away)
+            )
+        );
+        expected_parts = 2;
+    }
+
+    const auto mesh = Biz::load_stl(stl_path.string());
+    REQUIRE(mesh);
+    CHECK_FALSE(mesh->stats().manifold());
+    CHECK(mesh->stats().number_of_parts == expected_parts);
 }
 
 TEST_CASE("STL import of a non-manifold mesh does not print to the standard output", "[stl]")
