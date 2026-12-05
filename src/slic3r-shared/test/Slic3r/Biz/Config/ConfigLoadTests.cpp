@@ -2,6 +2,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
+#include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/ConfigDefsSLA.hpp"
 #include <nlohmann/json.hpp>
@@ -596,4 +597,62 @@ TEST_CASE_METHOD(
         const ordered_json& expected{extruder_offset.at(i % extruder_offset.size())};
         CHECK(value[i] == Vec2d{expected.at(0).get<double>(), expected.at(1).get<double>()});
     }
+}
+
+namespace {
+ordered_json make_project_config(std::size_t tool_presets, std::size_t material_presets)
+{
+    using namespace Slic3r::Domain::Preset;
+    SelectedPresetMetadata metadata{
+        .hw_config = HwPrinterConfig{
+            .id         = "id",
+            .printer_id = "printer",
+            .vendor_id  = "vendor",
+            .name       = "name",
+            .technology = Slic3r::Domain::PrinterTechnology::FFF,
+            .model      = {"model", "base_model"},
+            .tool_count = 1,
+            .tools =
+                {HwToolConfig{.id = "tool", .features = {{"nozzle_diameter", FeatureValue{0.4}}}}},
+        },
+    };
+    metadata.tools.resize(tool_presets);
+    metadata.materials.resize(material_presets);
+    return ordered_json{
+        {"preset", metadata},
+        {"configuration", ConfigLoadFDMFixture{}.json},
+    };
+}
+} // namespace
+
+TEST_CASE("Loading a project configuration checks its consistency", "[ConfigLoad]")
+{
+    using Slic3r::Biz::Config::load_preset_and_config;
+
+    REQUIRE(load_preset_and_config(make_project_config(1, 1)).has_value());
+
+    // Project files are written by other applications or edited by hand.
+    const std::string inconsistency = GENERATE(
+        std::string{"more tool print presets than tools"},
+        std::string{"more materials than slots"},
+        std::string{"no hardware configuration"},
+        std::string{"tool print presets not a list"}
+    );
+    INFO(inconsistency);
+    ordered_json project_config;
+    if (inconsistency == "more tool print presets than tools") {
+        project_config = make_project_config(2, 1);
+    } else if (inconsistency == "more materials than slots") {
+        project_config = make_project_config(1, 2);
+    } else if (inconsistency == "no hardware configuration") {
+        project_config = make_project_config(1, 1);
+        project_config.at("preset").erase("hw_config");
+    } else {
+        project_config                          = make_project_config(1, 1);
+        project_config.at("preset").at("tools") = 1;
+    }
+
+    std::optional<tl::expected<Slic3r::Biz::Config::PresetAndConfig, std::string>> result;
+    REQUIRE_NOTHROW(result = load_preset_and_config(project_config));
+    CHECK_FALSE(result->has_value());
 }

@@ -1,5 +1,6 @@
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include <fmt/ranges.h>
+#include <algorithm>
 #include <tl/expected.hpp>
 #include <variant>
 #include "Slic3r/Biz/JsonValueJson.hpp"
@@ -690,10 +691,32 @@ tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& js
         }
         auto slicer_address = address->at(0);
         if (legacy_public_address_used) {
+            if (slicer_address == 0) {
+                return tl::unexpected{"Invalid address \"" + key + "\" for tools"};
+            }
             // shift address by -1
             slicer_address = address_from_legacy_public(slicer_address);
         }
+        if (slicer_address >= tools.size()) {
+            return tl::unexpected{fmt::format(
+                "Invalid address \"{}\" for tools, expecting an address lower than the tool count {}",
+                key,
+                tools.size()
+            )};
+        }
         tools[slicer_address] = value;
+    }
+
+    // The configuration of an FFF printer is derived from the nozzles of its tools.
+    if (result.technology == PrinterTechnology::FFF) {
+        if (tools.empty()) {
+            return tl::unexpected{"An FFF printer has no tool"};
+        }
+        for (const HwToolConfig& tool : tools) {
+            if (!Domain::Preset::get_feature<double>(tool.features, "nozzle_diameter")) {
+                return tl::unexpected{"Invalid tools: a tool has no nozzle diameter"};
+            }
+        }
     }
 
     HwFeederConfigs& feeders = result.feeders;
@@ -704,7 +727,23 @@ tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& js
                 "Address could not be parsed from '" + key + "': " + address.error()
             };
         }
-        feeders.insert({*address, value});
+        auto slicer_address = *address;
+        if (legacy_public_address_used) {
+            if (std::ranges::find(slicer_address, 0) != slicer_address.end()) {
+                return tl::unexpected{"Invalid address \"" + key + "\" for feeders"};
+            }
+            // shift address by -1, like the address of its tool
+            slicer_address = address_from_legacy_public(slicer_address);
+        }
+        if (slicer_address.empty()
+            || slicer_address.front() >= tools.size()
+            || value.slot_count < 1)
+        {
+            return tl::unexpected{
+                "Invalid feeder \"" + key + "\", it needs a slot and an existing tool"
+            };
+        }
+        feeders.insert({slicer_address, value});
     }
 
     HwMaterialConfigs& materials = result.materials;
@@ -717,6 +756,9 @@ tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& js
         }
         auto slicer_address = *address;
         if (legacy_public_address_used) {
+            if (std::ranges::find(slicer_address, 0) != slicer_address.end()) {
+                return tl::unexpected{"Invalid address \"" + key + "\" for materials"};
+            }
             // shift address by -1
             slicer_address = address_from_legacy_public(slicer_address);
         }

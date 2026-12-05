@@ -57,7 +57,7 @@ namespace Slic3r::App::CLI {
 
 static std::optional<PresetAndConfig> load_config_file(const std::string& file_path)
 {
-    nlohmann::ordered_json json_document;
+    tl::expected<PresetAndConfig, std::string> preset_and_config;
     try {
         std::ifstream file(file_path);
         if (!file.is_open()) {
@@ -68,7 +68,9 @@ static std::optional<PresetAndConfig> load_config_file(const std::string& file_p
             return std::nullopt;
         }
 
+        nlohmann::ordered_json json_document;
         file >> json_document;
+        preset_and_config = Config::load_preset_and_config(json_document);
     } catch (const std::exception& exception) {
         boost::nowide::cerr
             << "Error while reading config file \""
@@ -79,8 +81,6 @@ static std::optional<PresetAndConfig> load_config_file(const std::string& file_p
         return std::nullopt;
     }
 
-    tl::expected<PresetAndConfig, std::string> preset_and_config =
-        Config::load_preset_and_config(json_document);
     if (!preset_and_config.has_value()) {
         boost::nowide::cerr << file_path << ": " << preset_and_config.error() << std::endl;
         return std::nullopt;

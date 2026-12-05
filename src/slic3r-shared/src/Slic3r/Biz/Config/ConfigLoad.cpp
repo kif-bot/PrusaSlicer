@@ -186,6 +186,41 @@ bool is_object(const std::string& location_name, const ordered_json& json)
     return json.contains(location_name) && json[location_name].is_object();
 }
 
+/**
+ * @brief Checks that the preset metadata and the configuration describe the same printer, as
+ * Domain::Preset::SelectedPreset::make() requires.
+ */
+std::optional<std::string> get_consistency_issue(
+    const Domain::Preset::SelectedPresetMetadata& metadata,
+    const Domain::ConfigPack& config
+)
+{
+    const Domain::Preset::HwPrinterConfig& hw_config{metadata.hw_config};
+    if (const auto* config_fdm{std::get_if<ConfigPackFDM>(&config)}) {
+        if (hw_config.technology != Domain::PrinterTechnology::FFF) {
+            return "The printer technology of the preset and of the configuration differ.";
+        }
+        if (metadata.tools.size() != hw_config.tools.size()
+            || config_fdm->tool.size() != hw_config.tools.size())
+        {
+            return "The number of tool print presets does not match the tool count.";
+        }
+        if (metadata.materials.size() != hw_config.material_slot_count()
+            || config_fdm->filament.size() != hw_config.material_slot_count())
+        {
+            return "The number of materials does not match the material slot count.";
+        }
+    } else {
+        if (hw_config.technology != Domain::PrinterTechnology::SLA) {
+            return "The printer technology of the preset and of the configuration differ.";
+        }
+        if (metadata.materials.size() != 1) {
+            return "An SLA preset has to have one material.";
+        }
+    }
+    return std::nullopt;
+}
+
 bool is_empty(const std::vector<BoxIssues>& issues)
 {
     for (const BoxIssues& box_issues : issues) {
@@ -512,6 +547,11 @@ tl::expected<PresetAndConfig, std::string> load_preset_and_config(
         load(project_config_json[CONFIGURATION], preset_metadata.value().hw_config);
     if (!config.has_value()) {
         return tl::make_unexpected(std::string{"The configuration data could not be parsed."});
+    }
+    if (std::optional<std::string>
+            error{get_consistency_issue(preset_metadata.value(), config.value().config)})
+    {
+        return tl::make_unexpected(*error);
     }
 
     return PresetAndConfig{

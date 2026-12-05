@@ -516,7 +516,11 @@ std::optional<T> get_feature(const Preset::FeatureValueMap& features, const std:
     int temp_value{};
     const T* feature{nullptr};
     if constexpr (std::is_same_v<T, int>) {
-        temp_value = int(*std::get_if<double>(&feature_it->second));
+        const double* number{std::get_if<double>(&feature_it->second)};
+        if (!number) {
+            return std::nullopt;
+        }
+        temp_value = int(*number);
         feature    = &temp_value;
     } else {
         feature = std::get_if<T>(&feature_it->second);
