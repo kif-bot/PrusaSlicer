@@ -4,11 +4,13 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <numbers>
 #include <string>
 #include <utility>
 #include <vector>
@@ -120,6 +122,41 @@ std::vector<Triangle> cube_with_sliver_in_bottom_face()
 }
 
 /**
+ * @brief A Moebius strip: a single connected, non-orientable surface.
+ */
+std::vector<Triangle> moebius_strip()
+{
+    constexpr int segment_count = 24;
+    constexpr double radius     = 20.;
+    constexpr double half_width = 3.;
+
+    const auto edge_vertex = [](const int segment, const double side)
+    {
+        const double angle    = 2. * std::numbers::pi * segment / segment_count;
+        const double offset   = side * half_width;
+        const double distance = radius + offset * std::cos(angle / 2.);
+        return Vertex{
+            static_cast<float>(distance * std::cos(angle)),
+            static_cast<float>(distance * std::sin(angle)),
+            static_cast<float>(10. + offset * std::sin(angle / 2.))
+        };
+    };
+
+    std::vector<Triangle> triangles;
+    for (int segment = 0; segment < segment_count; ++segment) {
+        const Vertex a0 = edge_vertex(segment, -1.);
+        const Vertex a1 = edge_vertex(segment, 1.);
+        // The half twist connects the last segment to the first one with swapped edges.
+        const bool last = segment + 1 == segment_count;
+        const Vertex b0 = last ? edge_vertex(0, 1.) : edge_vertex(segment + 1, -1.);
+        const Vertex b1 = last ? edge_vertex(0, -1.) : edge_vertex(segment + 1, 1.);
+        triangles.push_back({a0, b0, b1});
+        triangles.push_back({a0, b1, a1});
+    }
+    return triangles;
+}
+
+/**
  * @brief Redirects the process standard output into a temporary file for the lifetime of the
  * object, so that output printed with printf() by C code is captured as well.
  */
@@ -198,6 +235,26 @@ private:
 };
 
 } // namespace
+
+TEST_CASE("STL import counts the parts of a non-orientable mesh", "[stl]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path = temp_dir.path() / "mesh.stl";
+
+    SECTION("Moebius strip")
+    {
+        write_binary_stl(stl_path, moebius_strip());
+    }
+    SECTION("cube with a sliver in its bottom face")
+    {
+        write_binary_stl(stl_path, cube_with_sliver_in_bottom_face());
+    }
+
+    const auto mesh = Biz::load_stl(stl_path.string());
+    REQUIRE(mesh);
+    CHECK_FALSE(mesh->stats().manifold());
+    CHECK(mesh->stats().number_of_parts == 1);
+}
 
 TEST_CASE("STL import of a non-manifold mesh does not print to the standard output", "[stl]")
 {

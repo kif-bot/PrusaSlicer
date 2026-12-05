@@ -131,10 +131,14 @@ static tl::expected<TriangleMesh, std::string> read_stl_file(const char* input_f
         stl.stats.backwards_edges
     };
 
-    stats.number_of_parts = stl.stats.number_of_parts;
-
     indexed_triangle_set its;
     stl_generate_shared_vertices(&stl, its);
+
+    // admesh counts the parts only as a side effect of fixing the normal directions, which gives up
+    // on non-orientable meshes and then reports too few parts (often 0). Count the connected
+    // patches the same way as for meshes loaded from any other source.
+    stats.number_of_parts = static_cast<int>(Algorithms::TriangleMesh::its_number_of_patches(its));
+
     return TriangleMesh{std::move(its), std::move(stats)};
 }
 
