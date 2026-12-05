@@ -1,0 +1,29 @@
+$ prusa-slicer --support-material off
+Panic at ConfigValue.cpp:89: void Slic3r::Domain::EnumWrapper::set_string(const std::string&): Failed to set enum from string!
+    PANIC(...);
+    Extra diagnostics:
+        value => "off"
+Stack trace:
+# 1 Slic3r::Domain::EnumWrapper::set_string(std::string const&) [clone .part.0]
+[...]
+exit status: 134
+
+$ prusa-slicer --support-material none --help-fff
+PrusaSlicer-3.0.0-alpha15+UNKNOWN based on Slic3r (with GUI support) 
+https://github.com/prusa3d/PrusaSlicer 
+prusa-slicer-launcher [OPTIONS] [Input-files...] [SUBCOMMAND]
+POSITIONALS:
+  Input-files FILES ...       Input files to process. 
+OPTIONS:
+[...]
+exit status: 0
+
+$ prusa-slicer --tower-speed layer1,fastest --help-fff
+PrusaSlicer-3.0.0-alpha15+UNKNOWN based on Slic3r (with GUI support) 
+https://github.com/prusa3d/PrusaSlicer 
+prusa-slicer-launcher [OPTIONS] [Input-files...] [SUBCOMMAND]
+POSITIONALS:
+  Input-files FILES ...       Input files to process. 
+OPTIONS:
+[...]
+exit status: 0

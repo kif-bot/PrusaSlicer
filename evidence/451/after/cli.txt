@@ -1,0 +1,24 @@
+$ prusa-slicer --seam-gap-distance wide
+--seam-gap-distance: Expected a number, got 'wide'
+Run with --help for more information.
+exit status: 105
+
+$ prusa-slicer --seam-gap-distance 40%% --help-fff
+--seam-gap-distance: Expected a number, got '40%%'
+Run with --help for more information.
+exit status: 105
+
+$ prusa-slicer --scarf-seam-start-height half
+--scarf-seam-start-height: Expected a number, got 'half'
+Run with --help for more information.
+exit status: 105
+
+$ prusa-slicer --scale big
+--scale: Expected a number, got 'big'
+Run with --help for more information.
+exit status: 105
+
+$ prusa-slicer plugin keygen -k large
+Could not convert: --keysize = large
+Run with --help for more information.
+exit status: 104

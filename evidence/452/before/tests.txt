@@ -1,0 +1,14 @@
+$ build/src/slic3r-shared/slic3r-shared-tests Legacy per filament enum is converted by name for every filament
+-------------------------------------------------------------------------------
+Legacy per filament enum is converted by name for every filament
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:424
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:426: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 11 | 10 passed | 1 failed
+exit status: 134

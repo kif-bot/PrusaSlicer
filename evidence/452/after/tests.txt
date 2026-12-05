@@ -1,0 +1,6 @@
+$ build/src/slic3r-shared/slic3r-shared-tests Legacy per filament enum is converted by name for every filament
+Filters: "Legacy per filament enum is converted by name for every filament"
+Randomness seeded to: 30079745
+===============================================================================
+All tests passed (24 assertions in 1 test case)
+exit status: 0

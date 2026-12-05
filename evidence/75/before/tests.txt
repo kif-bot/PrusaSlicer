@@ -1,0 +1,19 @@
+$ build/src/slic3r-shared/slic3r-shared-tests "Preset Evaluator skips an unknown enum value of a profile"
+Filters: "Preset Evaluator skips an unknown enum value of a profile"
+-------------------------------------------------------------------------------
+Preset Evaluator skips an unknown enum value of a profile
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:232: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  [:0:0] Panic at ConfigValue.cpp:89: void Slic3r::Domain::EnumWrapper::
+  set_string(const std::string&): Failed to set enum from string!
+      PANIC(...);
+      Extra diagnostics:
+          value => "emit_from_a_newer_profile"
+Stack trace:
+[... ConfigValueSetterVisitor (PresetEvaluator.cpp) ...]
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 9 passed | 1 failed
+exit status: 42

@@ -1,0 +1,26 @@
+$ build/src/slic3r-shared/slic3r-shared-tests "Print and tool print presets can be saved with a custom layer height" -c "layer height with tool print presets"
+Filters: "Print and tool print presets can be saved with a custom layer height"
+Randomness seeded to: 851871458
+===============================================================================
+All tests passed (25 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Print and tool print presets can be saved with a custom layer height" -c "layer height without tool print presets"
+terminate called after throwing an instance of 'std::out_of_range'
+  what():  vector::_M_range_check: __n (which is 18446744073709551615) >= this->size() (which is 0)
+Filters: "Print and tool print presets can be saved with a custom layer height"
+Randomness seeded to: 4140514955
+-------------------------------------------------------------------------------
+Print and tool print presets can be saved with a custom layer height
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:456
+...............................................................................
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:499: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+exit status: 134
+

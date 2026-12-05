@@ -1,0 +1,6 @@
+$ build/src/slic3r-shared/slic3r-shared-tests Preset Evaluator skips an unknown enum value of a profile
+Filters: "Preset Evaluator skips an unknown enum value of a profile"
+Randomness seeded to: 4233897078
+===============================================================================
+All tests passed (14 assertions in 1 test case)
+exit status: 0

@@ -1,0 +1,14 @@
+$ build/src/slic3r-shared/slic3r-shared-tests "Print and tool print presets can be saved with a custom layer height" -c "layer height with tool print presets"
+Filters: "Print and tool print presets can be saved with a custom layer height"
+Randomness seeded to: 1202082744
+===============================================================================
+All tests passed (25 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Print and tool print presets can be saved with a custom layer height" -c "layer height without tool print presets"
+Filters: "Print and tool print presets can be saved with a custom layer height"
+Randomness seeded to: 1757397028
+===============================================================================
+All tests passed (25 assertions in 1 test case)
+exit status: 0
+

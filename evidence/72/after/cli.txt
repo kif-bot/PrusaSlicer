@@ -1,0 +1,19 @@
+$ prusa-slicer --support-material off
+--support-material: Invalid value 'off', accepted values are: none, enforcers_only, everywhere
+Run with --help for more information.
+exit status: 105
+
+$ prusa-slicer --support-material none --help-fff
+PrusaSlicer-3.0.0-alpha15+UNKNOWN based on Slic3r (with GUI support) 
+https://github.com/prusa3d/PrusaSlicer 
+prusa-slicer-launcher [OPTIONS] [Input-files...] [SUBCOMMAND]
+POSITIONALS:
+  Input-files FILES ...       Input files to process. 
+OPTIONS:
+[...]
+exit status: 0
+
+$ prusa-slicer --tower-speed layer1,fastest --help-fff
+--tower-speed: Invalid value 'fastest', accepted values are: layer1, layer2, layer3, layer4, layer5, layer8, layer11, layer14, layer18, layer22, layer24
+Run with --help for more information.
+exit status: 105

@@ -1,0 +1,51 @@
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI accepts a float or percentage config option
+Filters: "CLI accepts a float or percentage config option"
+Randomness seeded to: 754281791
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c float or percentage option
+Filters: "CLI rejects a malformed number"
+Randomness seeded to: 665857996
+--seam-gap-distance: Expected a number, got 'wide'
+Run with --help for more information.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c float or percentage option with garbage
+Filters: "CLI rejects a malformed number"
+Randomness seeded to: 251598620
+--seam-gap-distance: Expected a number, got '40%%'
+Run with --help for more information.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c percentage option
+Filters: "CLI rejects a malformed number"
+Randomness seeded to: 3380143742
+--scarf-seam-start-height: Expected a number, got 'half'
+Run with --help for more information.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c scale
+Filters: "CLI rejects a malformed number"
+Randomness seeded to: 2188510081
+--scale: Expected a number, got 'big'
+Run with --help for more information.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c plugin key size
+Filters: "CLI rejects a malformed number"
+Randomness seeded to: 3227399314
+Could not convert: --keysize = large
+Run with --help for more information.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0

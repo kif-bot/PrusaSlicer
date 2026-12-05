@@ -1,0 +1,81 @@
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI accepts a float or percentage config option
+Filters: "CLI accepts a float or percentage config option"
+Randomness seeded to: 2214477901
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c float or percentage option
+Run with -? for options
+-------------------------------------------------------------------------------
+CLI rejects a malformed number
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:72
+...............................................................................
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:75: FAILED:
+due to unexpected exception with message:
+  stod
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+exit status: 42
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c float or percentage option with garbage
+-------------------------------------------------------------------------------
+CLI rejects a malformed number
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:72
+...............................................................................
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:98: FAILED:
+  REQUIRE( params.exit_code.has_value() )
+with expansion:
+  false
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+exit status: 42
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c percentage option
+Run with -? for options
+-------------------------------------------------------------------------------
+CLI rejects a malformed number
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:72
+...............................................................................
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:83: FAILED:
+due to unexpected exception with message:
+  stod
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+exit status: 42
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c scale
+Run with -? for options
+-------------------------------------------------------------------------------
+CLI rejects a malformed number
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:72
+...............................................................................
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:87: FAILED:
+due to unexpected exception with message:
+  stod
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+exit status: 42
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects a malformed number -c plugin key size
+Run with -? for options
+-------------------------------------------------------------------------------
+CLI rejects a malformed number
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:72
+...............................................................................
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:91: FAILED:
+due to unexpected exception with message:
+  stoi
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+exit status: 42

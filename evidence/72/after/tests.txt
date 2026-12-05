@@ -1,0 +1,45 @@
+$ build/src/slic3r-domain/slic3r-domain-tests Enum rejects an unknown serialized value
+Filters: "Enum rejects an unknown serialized value"
+Randomness seeded to: 3948066232
+===============================================================================
+All tests passed (5 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-domain/slic3r-domain-tests ConfigValue holding an enum rejects an unknown serialized value
+Filters: "ConfigValue holding an enum rejects an unknown serialized value"
+Randomness seeded to: 1222362567
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-domain/slic3r-domain-tests Enum vector rejects an unknown serialized value
+Filters: "Enum vector rejects an unknown serialized value"
+Randomness seeded to: 2778890120
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI accepts a known enum value of a config option
+Filters: "CLI accepts a known enum value of a config option"
+Randomness seeded to: 3519055979
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects an unknown enum value of a config option
+Filters: "CLI rejects an unknown enum value of a config option"
+Randomness seeded to: 88882823
+--support-material: Invalid value 'off', accepted values are: none, enforcers_only, everywhere
+Run with --help for more information.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-app-launcher/slic3r-app-launcher-tests CLI rejects an unknown enum value in a list of a config option
+Filters: "CLI rejects an unknown enum value in a list of a config option"
+Randomness seeded to: 1404495369
+--tower-speed: Invalid value 'fastest', accepted values are: layer1, layer2, layer3, layer4, layer5, layer8, layer11, layer14, layer18, layer22, layer24
+Run with --help for more information.
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+exit status: 0

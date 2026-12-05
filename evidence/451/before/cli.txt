@@ -1,0 +1,29 @@
+$ prusa-slicer --seam-gap-distance wide
+terminate called after throwing an instance of 'std::invalid_argument'
+  what():  stod
+exit status: 134
+
+$ prusa-slicer --seam-gap-distance 40%% --help-fff
+PrusaSlicer-3.0.0-alpha15+UNKNOWN based on Slic3r (with GUI support) 
+https://github.com/prusa3d/PrusaSlicer 
+prusa-slicer-launcher [OPTIONS] [Input-files...] [SUBCOMMAND]
+POSITIONALS:
+  Input-files FILES ...       Input files to process. 
+OPTIONS:
+[...]
+exit status: 0
+
+$ prusa-slicer --scarf-seam-start-height half
+terminate called after throwing an instance of 'std::invalid_argument'
+  what():  stod
+exit status: 134
+
+$ prusa-slicer --scale big
+terminate called after throwing an instance of 'std::invalid_argument'
+  what():  stod
+exit status: 134
+
+$ prusa-slicer plugin keygen -k large
+terminate called after throwing an instance of 'std::invalid_argument'
+  what():  stoi
+exit status: 134
