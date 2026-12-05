@@ -24,6 +24,8 @@ using Algorithms::close_zip_writer;
 class Zipper::Impl: public MZ_Archive {
 public:
     std::string m_zipname;
+    // The file was closed by finalize(), the destructor has nothing left to do.
+    bool m_closed = false;
 
     std::string formatted_errorstr() const
     {
@@ -40,7 +42,7 @@ public:
 
     bool is_alive()
     {
-        return arch.m_zip_mode != MZ_ZIP_MODE_WRITING_HAS_BEEN_FINALIZED;
+        return !m_closed && arch.m_zip_mode != MZ_ZIP_MODE_WRITING_HAS_BEEN_FINALIZED;
     }
 };
 
@@ -60,6 +62,10 @@ Zipper::Zipper(const std::string &zipfname, e_compression compression)
 
 Zipper::~Zipper()
 {
+    // A moved-from object owns nothing, finalize() already closed the file.
+    if (!m_impl || m_impl->m_closed)
+        return;
+
     if(m_impl->is_alive()) {
         // Flush the current entry if not finished yet.
         try { finish_entry(); } catch(...) {
@@ -145,6 +151,14 @@ void Zipper::finalize()
 
     if(m_impl->is_alive()) if(!mz_zip_writer_finalize_archive(&m_impl->arch))
         m_impl->blow_up();
+
+    // Close the file here and not in the destructor: closing flushes the buffered tail of the
+    // archive and may report a deferred write error, which has to fail the export.
+    if (!m_impl->m_closed) {
+        m_impl->m_closed = true;
+        if (!close_zip_writer(&m_impl->arch))
+            m_impl->blow_up();
+    }
 }
 
 const std::string &Zipper::get_filename() const
