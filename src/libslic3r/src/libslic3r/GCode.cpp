@@ -2824,9 +2824,10 @@ LayerResult GCodeGenerator::process_layer(
 
     const bool uses_wipe_tower = layer_tools.has_wipe_tower && m_wipe_tower;
 
-    // Without a wipe tower, the travel to the next layer's first point must not happen before a tool change.
+    // The travel to the next layer's first point must not happen before a tool change, the tool change happens
+    // where the previous extruder is, or at the wipe tower.
     const bool tool_change_before_first_extrusion =
-        !uses_wipe_tower && is_tool_change_before_first_extrusion(m_writer, extrusions);
+        is_tool_change_before_first_extrusion(m_writer, extrusions);
 
     std::string gcode;
 
@@ -3047,12 +3048,12 @@ LayerResult GCodeGenerator::process_layer(
             this->m_label_objects.update(nullptr);
         }
 
-        // An extruder picked just to perform a color change may extrude nothing on this layer.
-        // Such an iteration must not travel to the first point before the following tool change.
+        // An extruder picked just to perform a color change or to print only the wipe tower may extrude nothing
+        // on this layer. Such an iteration must not travel to the first point before the following tool change.
         const bool extrudes_anything =
             GCode::ExtrusionOrder::get_first_point(extruder_extrusions).has_value();
 
-        if (!this->m_moved_to_first_layer_point && (uses_wipe_tower || extrudes_anything)) {
+        if (!this->m_moved_to_first_layer_point && extrudes_anything) {
             const Point shift{first_instance->shift()};
             this->set_origin(unscale(shift));
 
