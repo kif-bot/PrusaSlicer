@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/ResultExport/ExportNameParser.hpp"
 
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/ResultExport/BedExport.hpp"
 #include "Slic3r/Domain/PrintStatistics.hpp"
 #include "Slic3r/Biz/Parser/PlaceholderParser.hpp"
 #include "Slic3r/Biz/Units.hpp"
@@ -147,6 +148,10 @@ ExportNameData parse_fdm_export_name(
     parser.set("filament_preset", filament_name);
     parser.set("num_objects", (int)names.size());
     parser.set("num_instances", (int)bed_instance->model_instances.size());
+    parser.set(
+        std::string{ResultExport::BED_NUMBER_PLACEHOLDER},
+        static_cast<int>(bed_instance->index())
+    );
 
     // TODO
     //physical_printer_preset
@@ -209,6 +214,10 @@ ExportNameData parse_sla_export_name(
 
     parser.set("num_objects", (int)names.size());
     parser.set("num_instances", (int)bed_instance->model_instances.size());
+    parser.set(
+        std::string{ResultExport::BED_NUMBER_PLACEHOLDER},
+        static_cast<int>(bed_instance->index())
+    );
 
     // This line might throw PlaceholderParserError
     result.filename = parser.process(output_filename_format);
