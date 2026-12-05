@@ -793,10 +793,11 @@ LegacyPresetMetadata extract_legacy_preset_metadata(Slic3rLegacy::DynamicPrintCo
         const auto* nozzle_high_flow = cfg.option<Slic3rLegacy::ConfigOptionBools>("nozzle_high_flow");
         for (int i = 0; i < num; ++i) {
             LegacyHwToolConfig tool_config;
-            if (nozzle_diameter) {
+            // An empty value has no value for any extruder, get_at() would read past it.
+            if (nozzle_diameter && !nozzle_diameter->values.empty()) {
                 tool_config.nozzle_diameter = nozzle_diameter->get_at(i);
             }
-            if (nozzle_high_flow) {
+            if (nozzle_high_flow && !nozzle_high_flow->values.empty()) {
                 tool_config.nozzle_high_flow = nozzle_high_flow->get_at(i);
             }
             ret.tools.emplace_back(tool_config);

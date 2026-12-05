@@ -539,6 +539,68 @@ TEST_CASE("Legacy empty nozzle diameter describes one extruder", "[config]")
     CHECK(fdm.filament.size() == 1);
 }
 
+TEST_CASE("Legacy 3MF with an empty nozzle value has no nozzle value of any tool", "[config]")
+{
+    // The value of the key in the configuration of the project is empty, "; key = ".
+    const std::string key{
+        GENERATE(std::string{"nozzle_diameter"}, std::string{"nozzle_high_flow"})
+    };
+    INFO(key);
+
+    const fs::path original_path{fs::path(TEST_DATA_DIR) / "fdm_roundtrip1.3mf"};
+    const Zip original{original_path.string().c_str()};
+    TempFile tmp_file;
+    {
+        Biz::Algorithms::ZipArchive writer{Biz::Algorithms::ZipArchive::open(
+            tmp_file.get_path(),
+            Biz::Algorithms::ZipArchive::Mode::Write
+        )};
+        REQUIRE(writer.is_open());
+        bool value_found{false};
+        for (const auto& [name, data] : original.files()) {
+            std::string content{to_string(data)};
+            if (name == config_file) {
+                const std::string line_start{"; " + key + " = "};
+                const std::size_t begin{content.find("\n" + line_start)};
+                REQUIRE(begin != std::string::npos);
+                const std::size_t value_begin{begin + 1 + line_start.size()};
+                content.erase(value_begin, content.find('\n', value_begin) - value_begin);
+                value_found = true;
+            }
+            REQUIRE(writer.add_entry(name, content.data(), content.size()));
+        }
+        REQUIRE(value_found);
+    }
+
+    Domain::Model model;
+    Domain::ConfigPack cfg;
+    Biz::LegacyPresetMetadata preset_metadata;
+    boost::optional<Slic3r::Semver> prusaslicer_generator_version;
+    Domain::WipeTowersOnBeds wipe_towers;
+    Domain::CustomGCodesOnBeds custom_gcodes;
+    Biz::VirtualExtrudersConfig virtual_extruders_config;
+    Slic3rLegacy::load_3mf_legacy(
+        tmp_file.get_path().c_str(),
+        cfg,
+        preset_metadata,
+        &model,
+        true,
+        prusaslicer_generator_version,
+        wipe_towers,
+        custom_gcodes,
+        virtual_extruders_config
+    );
+
+    REQUIRE_FALSE(preset_metadata.tools.empty());
+    for (const Biz::LegacyHwToolConfig& tool : preset_metadata.tools) {
+        if (key == "nozzle_diameter") {
+            CHECK_FALSE(tool.nozzle_diameter.has_value());
+        } else {
+            CHECK_FALSE(tool.nozzle_high_flow.has_value());
+        }
+    }
+}
+
 TEST_CASE("Legacy FDM 3MF roundtrip", "[config]")
 {
     for (const std::string& filename : std::vector<std::string>{"fdm_roundtrip1.3mf", "fdm_roundtrip2.3mf"}) {
