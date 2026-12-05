@@ -10,7 +10,10 @@
 #include <oneapi/tbb/blocked_range.h>
 #include <oneapi/tbb/concurrent_vector.h>
 #include <oneapi/tbb/parallel_for.h>
+#include <boost/container/small_vector.hpp>
 #include <cmath>
+#include <limits>
+#include <span>
 #include <vector>
 #include <utility>
 #include <algorithm>
@@ -60,6 +63,29 @@ using Domain::RepairedMeshErrors;
 using Domain::IndexedTriangleSetType;
 using Domain::AdditionalMeshInfo;
 
+/**
+ * @brief Number of face edges without a neighbor running along the edge in the opposite direction,
+ * the same as its_num_open_edges(its_face_neighbors(its)).
+ * @param face_neighbors The index created with NeighborOrientation::Any.
+ */
+static size_t
+num_open_edges(const indexed_triangle_set& its, const std::vector<Index3>& face_neighbors)
+{
+    size_t count = 0;
+    for (size_t face_idx = 0; face_idx < face_neighbors.size(); ++face_idx) {
+        for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
+            const int neighbor        = face_neighbors[face_idx][edge_idx];
+            const Domain::Index2 edge = its_triangle_edge(its.indices[face_idx], edge_idx);
+            if (neighbor < 0
+                || its_triangle_edge_index(its.indices[neighbor], {edge[1], edge[0]}) < 0)
+            {
+                ++count;
+            }
+        }
+    }
+    return count;
+}
+
 TriangleMeshStats calculate_stats(const indexed_triangle_set& its)
 {
     TriangleMeshStats result;
@@ -69,9 +95,10 @@ TriangleMeshStats calculate_stats(const indexed_triangle_set& its)
     result.max = bbox.max.cast<float>();
     result.size = result.max - result.min;
 
-    const std::vector<Index3> face_neighbors = its_face_neighbors(its);
+    // The parts do not depend on the orientation of the faces, the open edges do.
+    const std::vector<Index3> face_neighbors = its_face_neighbors(its, NeighborOrientation::Any);
     result.number_of_parts = its_number_of_patches(its, face_neighbors);
-    result.open_edges = its_num_open_edges(face_neighbors);
+    result.open_edges                        = num_open_edges(its, face_neighbors);
     return result;
 }
 
@@ -1546,16 +1573,149 @@ void VertexFaceIndex::create(const indexed_triangle_set &its)
     m_vertex_to_face_start.front() = 0;
 }
 
-std::vector<Index3> its_face_neighbors(const indexed_triangle_set &its)
+/**
+ * @brief Lexicographic order of points, with NaN coordinates ordered after all the other values.
+ */
+static bool lexicographically_less(const Vec3f& lhs, const Vec3f& rhs)
 {
-    using Slic3r::Biz::Algorithms::Execution::ex_seq;
-    return create_face_neighbors_index(ex_seq, its);
+    for (int i = 0; i < 3; ++i) {
+        const float l = std::isnan(lhs[i]) ? std::numeric_limits<float>::infinity() : lhs[i];
+        const float r = std::isnan(rhs[i]) ? std::numeric_limits<float>::infinity() : rhs[i];
+        if (l != r) {
+            return l < r;
+        }
+    }
+    return false;
 }
 
-std::vector<Index3> its_face_neighbors_par(const indexed_triangle_set &its)
+void pair_edge_facets(
+    const Vec3f& first,
+    const Vec3f& second,
+    std::span<const EdgeFacet> facets,
+    std::span<int> partners
+)
+{
+    assert(partners.size() == facets.size());
+    std::fill(partners.begin(), partners.end(), -1);
+
+    // Measure the angles around the edge directed from its lexicographically lower end point, so that
+    // the result does not depend on the order of the end points.
+    const bool swapped       = lexicographically_less(second, first);
+    const Vec3d origin       = (swapped ? second : first).cast<double>();
+    const Vec3d axis         = (swapped ? first : second).cast<double>() - origin;
+    const double axis_length = axis.norm();
+    // The zero angle is in the direction of the coordinate axis least parallel to the edge.
+    int reference_axis = 0;
+    for (int i = 1; i < 3; ++i) {
+        if (std::abs(axis[i]) < std::abs(axis[reference_axis])) {
+            reference_axis = i;
+        }
+    }
+    Vec3d reference = Vec3d::Unit(reference_axis);
+    Vec3d binormal  = Vec3d::Zero();
+    if (axis_length > 0.) {
+        reference -= axis * (axis[reference_axis] / (axis_length * axis_length));
+        // Angles increase in the right handed rotation around the edge direction.
+        binormal = axis.cross(reference) / axis_length;
+    }
+
+    struct SortedFacet
+    {
+        double angle;
+        // The facet runs along the edge from the lower end point to the higher one. Its normal points
+        // in the direction of increasing angle, so it closes a solid wedge.
+        bool closes;
+        size_t index;
+    };
+
+    boost::container::small_vector<SortedFacet, 8> sorted;
+    sorted.reserve(facets.size());
+    for (size_t i = 0; i < facets.size(); ++i) {
+        const Vec3d wing = facets[i].opposite_vertex.cast<double>() - origin;
+        const double x   = wing.dot(reference);
+        const double y   = wing.dot(binormal);
+        // A facet without a defined direction from the edge (degenerate or with NaN coordinates)
+        // gets the zero angle.
+        const double angle =
+            (x == 0. && y == 0.) || std::isnan(x) || std::isnan(y) ? 0. : std::atan2(y, x);
+        sorted.push_back({angle, facets[i].reversed == swapped, i});
+    }
+    std::sort(
+        sorted.begin(),
+        sorted.end(),
+        [&facets](const SortedFacet& lhs, const SortedFacet& rhs)
+        {
+            if (lhs.angle != rhs.angle) {
+                return lhs.angle < rhs.angle;
+            }
+            if (lhs.closes != rhs.closes) {
+                return lhs.closes;
+            }
+            const Vec3f& lhs_vertex = facets[lhs.index].opposite_vertex;
+            const Vec3f& rhs_vertex = facets[rhs.index].opposite_vertex;
+            if (lexicographically_less(lhs_vertex, rhs_vertex)) {
+                return true;
+            }
+            if (lexicographically_less(rhs_vertex, lhs_vertex)) {
+                return false;
+            }
+            return lhs.index < rhs.index;
+        }
+    );
+
+    const auto pair = [&partners](const size_t lhs, const size_t rhs)
+    {
+        partners[lhs] = int(rhs);
+        partners[rhs] = int(lhs);
+    };
+
+    // Pair the closing facets with the opening ones like parentheses around the cycle. The second pass
+    // pairs the closing facets left at the start with the opening facets left at the end.
+    boost::container::small_vector<size_t, 8> open;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (const SortedFacet& facet : sorted) {
+            if (partners[facet.index] != -1) {
+                continue;
+            }
+            if (!facet.closes) {
+                if (pass == 0) {
+                    open.push_back(facet.index);
+                }
+            } else if (!open.empty()) {
+                pair(open.back(), facet.index);
+                open.pop_back();
+            }
+        }
+    }
+
+    // The facets left unpaired all have the same orientation. Pair them in the sorted order.
+    int unpaired = -1;
+    for (const SortedFacet& facet : sorted) {
+        if (partners[facet.index] != -1) {
+            continue;
+        }
+        if (unpaired == -1) {
+            unpaired = int(facet.index);
+        } else {
+            assert(facets[unpaired].reversed == facets[facet.index].reversed);
+            pair(size_t(unpaired), facet.index);
+            unpaired = -1;
+        }
+    }
+}
+
+std::vector<Index3>
+its_face_neighbors(const indexed_triangle_set& its, const NeighborOrientation orientation)
+{
+    using Slic3r::Biz::Algorithms::Execution::ex_seq;
+    return create_face_neighbors_index(ex_seq, its, orientation);
+}
+
+std::vector<Index3>
+its_face_neighbors_par(const indexed_triangle_set& its, const NeighborOrientation orientation)
 {
     using Slic3r::Biz::Algorithms::Execution::ex_tbb;
-    return create_face_neighbors_index(ex_tbb, its);
+    return create_face_neighbors_index(ex_tbb, its, orientation);
 }
 
 std::vector<Vec3f> its_face_normals(const indexed_triangle_set &its) 
@@ -1571,3 +1731,147 @@ std::vector<Vec3f> its_face_normals(const indexed_triangle_set &its)
 
 
 } // namespace Slic3r
+
+namespace Slic3r::meshsplit_detail {
+
+using Biz::Algorithms::TriangleMesh::EdgeFacet;
+using Biz::Algorithms::TriangleMesh::its_triangle_vertex_index;
+using Biz::Algorithms::TriangleMesh::NeighborOrientation;
+using Biz::Algorithms::TriangleMesh::VertexFaceIndex;
+
+static bool is_degenerate(const Domain::Index3& face)
+{
+    return face[0] == face[1] || face[1] == face[2] || face[2] == face[0];
+}
+
+/**
+ * @brief Neighbor slot of a face across its edge between the two vertices.
+ */
+static int& neighbor_slot(
+    const indexed_triangle_set& its,
+    std::vector<Domain::Index3>& neighbors,
+    const size_t face_idx,
+    const int vertex_a,
+    const int vertex_b
+)
+{
+    const int a_idx = its_triangle_vertex_index(its.indices[face_idx], vertex_a);
+    const int b_idx = its_triangle_vertex_index(its.indices[face_idx], vertex_b);
+    assert(a_idx >= 0 && b_idx >= 0);
+    return neighbors[face_idx][(a_idx + 1) % 3 == b_idx ? a_idx : b_idx];
+}
+
+/**
+ * @brief Pairs all the faces sharing an edge shared by more than two faces, see pair_edge_facets().
+ * @param faces Output, the faces sharing the edge in the order of their indices.
+ * @param partners Output, the neighbor of each of the faces across the edge, -1 for none.
+ */
+static void pair_shared_edge(
+    const indexed_triangle_set& its,
+    const VertexFaceIndex& vertex_faces,
+    const int vertex_a,
+    const int vertex_b,
+    const NeighborOrientation orientation,
+    boost::container::small_vector<size_t, 8>& faces,
+    boost::container::small_vector<int, 8>& partners
+)
+{
+    // Direct the edge independently of the face being processed, so that all the faces sharing the
+    // edge compute the same pairing. pair_edge_facets() orders the end points by their position, the
+    // order of their indices only matters if they are at the same position.
+    const int first  = std::min(vertex_a, vertex_b);
+    const int second = std::max(vertex_a, vertex_b);
+
+    boost::container::small_vector<EdgeFacet, 8> edge_facets;
+    for (const size_t face_idx : vertex_faces[size_t(first)]) {
+        const Domain::Index3& face = its.indices[face_idx];
+        const int second_idx       = its_triangle_vertex_index(face, second);
+        if (second_idx < 0 || is_degenerate(face)) {
+            continue;
+        }
+        const int first_idx = its_triangle_vertex_index(face, first);
+        faces.push_back(face_idx);
+        edge_facets.push_back(
+            {its.vertices[face[3 - first_idx - second_idx]], (first_idx + 1) % 3 != second_idx}
+        );
+    }
+
+    boost::container::small_vector<int, 8> facet_partners(edge_facets.size());
+    Biz::Algorithms::TriangleMesh::
+        pair_edge_facets(its.vertices[first], its.vertices[second], edge_facets, facet_partners);
+    for (size_t i = 0; i < faces.size(); ++i) {
+        const int partner = facet_partners[i];
+        const bool keep   = partner >= 0
+            && (orientation == NeighborOrientation::Any
+                || edge_facets[partner].reversed != edge_facets[i].reversed);
+        partners.push_back(keep ? int(faces[partner]) : -1);
+    }
+}
+
+void assign_face_neighbors(
+    const indexed_triangle_set& its,
+    const VertexFaceIndex& vertex_faces,
+    const size_t face_idx,
+    const NeighborOrientation orientation,
+    const bool assign_other_faces,
+    std::vector<Domain::Index3>& neighbors
+)
+{
+    const Domain::Index3& face = its.indices[face_idx];
+    if (is_degenerate(face)) {
+        neighbors[face_idx] = Domain::Index3{-1, -1, -1};
+        return;
+    }
+    for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
+        if (neighbors[face_idx][edge_idx] != unknown_neighbor) {
+            // Assigned already when processing the neighbor.
+            continue;
+        }
+        const int start = face[edge_idx];
+        const int end   = face[(edge_idx + 1) % 3];
+        // Find the other faces sharing this edge. Most edges are shared by exactly two faces. When assigning the
+        // other faces, a face with a lower index sharing this edge would have assigned this slot already.
+        int other_count     = 0;
+        size_t other_face   = 0;
+        bool other_opposite = false;
+        for (const size_t other_idx : vertex_faces[size_t(start)]) {
+            if (other_idx == face_idx || (assign_other_faces && other_idx < face_idx)) {
+                continue;
+            }
+            const Domain::Index3& other = its.indices[other_idx];
+            const int end_idx           = its_triangle_vertex_index(other, end);
+            if (end_idx < 0 || is_degenerate(other)) {
+                continue;
+            }
+            if (++other_count > 1) {
+                break;
+            }
+            other_face     = other_idx;
+            other_opposite = other[(end_idx + 1) % 3] == start;
+        }
+
+        if (other_count == 0) {
+            neighbors[face_idx][edge_idx] = -1;
+        } else if (other_count == 1) {
+            const bool connected = other_opposite || orientation == NeighborOrientation::Any;
+            neighbors[face_idx][edge_idx] = connected ? int(other_face) : -1;
+            if (assign_other_faces) {
+                neighbor_slot(its, neighbors, other_face, start, end) =
+                    connected ? int(face_idx) : -1;
+            }
+        } else {
+            boost::container::small_vector<size_t, 8> faces;
+            boost::container::small_vector<int, 8> partners;
+            pair_shared_edge(its, vertex_faces, start, end, orientation, faces, partners);
+            for (size_t i = 0; i < faces.size(); ++i) {
+                if (faces[i] == face_idx) {
+                    neighbors[face_idx][edge_idx] = partners[i];
+                } else if (assign_other_faces) {
+                    neighbor_slot(its, neighbors, faces[i], start, end) = partners[i];
+                }
+            }
+        }
+    }
+}
+
+} // namespace Slic3r::meshsplit_detail

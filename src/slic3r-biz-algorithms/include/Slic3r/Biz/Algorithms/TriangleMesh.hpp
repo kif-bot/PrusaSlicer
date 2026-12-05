@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <numbers>
 #include <optional>
+#include <span>
 
 #include "Slic3r/Domain/Axis.hpp"
 #include "Slic3r/Domain/BoundingBox.hpp"
@@ -208,9 +209,78 @@ std::vector<Domain::Index3> its_face_edge_ids(
     int* num_edges            = nullptr
 );
 
-// Create index that gives neighbor faces for each face. Ignores face orientations.
-std::vector<Domain::Index3> its_face_neighbors(const indexed_triangle_set& its);
-std::vector<Domain::Index3> its_face_neighbors_par(const indexed_triangle_set& its);
+/**
+ * @brief A facet sharing an edge with other facets.
+ */
+struct EdgeFacet
+{
+    /// The vertex of the facet that does not lie on the edge.
+    Domain::Vec3f opposite_vertex;
+    /// The facet runs along the edge from its second end point to the first one.
+    bool reversed{false};
+};
+
+/**
+ * @brief Pairs the facets sharing one edge into neighbors.
+ *
+ * This is the rule deciding which facets are neighbors across an edge shared by more than two facets
+ * (a non-manifold edge). The result depends neither on the order of the facets nor on the order of
+ * the end points of the edge, only on the geometry:
+ * - The facets are sorted by their angle around the edge. A facet bounds the solid on the side its
+ *   normal does not point to, so going around the edge in the order of increasing angle, a facet
+ *   running along the edge one way opens a solid wedge and a facet running the other way closes it.
+ * - Each closing facet is paired with the nearest preceding unpaired opening facet (like parentheses
+ *   around the cycle), so the facets bounding the same solid wedge become neighbors. Shells touching
+ *   only along the edge are therefore not connected through it.
+ * - Facets with equal angles: the closing facets come first, so that a wedge is closed before the
+ *   next one opens and coincident facets of shells touching along a face are not paired. Further ties
+ *   are broken by the opposite vertex (lexicographically) and finally by the order in facets, which
+ *   only matters for identical facets.
+ * - The facets left unpaired then all run along the edge in the same direction (their orientation is
+ *   inconsistent). They are paired with each other in the order of increasing angle, starting from a
+ *   reference direction given by the edge only; with an odd number of them, the last one stays unpaired.
+ * .
+ * @param first First end point of the edge.
+ * @param second Second end point of the edge.
+ * @param facets The facets sharing the edge.
+ * @param partners Output, the same size as facets: index of the facet paired with each facet, or -1.
+ * The pairing is symmetric. A partner running along the edge in the same direction (EdgeFacet::reversed
+ * equal) is a pair of inconsistently oriented facets.
+ */
+void pair_edge_facets(
+    const Domain::Vec3f& first,
+    const Domain::Vec3f& second,
+    std::span<const EdgeFacet> facets,
+    std::span<int> partners
+);
+
+/**
+ * @brief Which facets sharing an edge are neighbors in a face neighbor index.
+ */
+enum class NeighborOrientation
+{
+    /// Only facets running along the shared edge in opposite directions (consistently oriented facets).
+    Opposite,
+    /// Also the facets left unpaired by the above, which run along the shared edge in the same direction
+    /// (inconsistently oriented facets). For finding connected parts independently of the facet orientation.
+    Any
+};
+
+/**
+ * @brief Creates the index of the neighbor faces across each edge of each face, -1 for no neighbor.
+ *
+ * The faces around an edge shared by more than two faces are paired by pair_edge_facets(), so the index
+ * does not depend on the order of the faces. A face with a repeated vertex index has no neighbors and is
+ * no neighbor of any face.
+ */
+std::vector<Domain::Index3> its_face_neighbors(
+    const indexed_triangle_set& its,
+    NeighborOrientation orientation = NeighborOrientation::Opposite
+);
+std::vector<Domain::Index3> its_face_neighbors_par(
+    const indexed_triangle_set& its,
+    NeighborOrientation orientation = NeighborOrientation::Opposite
+);
 
 // Merge duplicate vertices, return number of vertices removed.
 // This function will happily create non-manifolds if more than two faces share the same vertex position
@@ -243,7 +313,8 @@ std::vector<indexed_triangle_set> its_split(
     std::vector<Domain::Index3>& face_neighbors
 );
 
-// Number of disconnected patches (faces are connected if they share an edge, shared edge defined with 2 shared vertex indices).
+// Number of disconnected patches. Faces are connected if they are neighbors in
+// its_face_neighbors(its, NeighborOrientation::Any), which is also what its_split() and its_is_splittable() use.
 size_t its_number_of_patches(const indexed_triangle_set& its);
 size_t its_number_of_patches(
     const indexed_triangle_set& its,

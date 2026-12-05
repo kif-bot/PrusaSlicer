@@ -6,8 +6,12 @@
 
 namespace Slic3r {
 
-template<class ExPolicy>
-std::vector<Domain::Index3> create_face_neighbors_index(ExPolicy &&ex, const indexed_triangle_set &its);
+template <class ExPolicy>
+std::vector<Domain::Index3> create_face_neighbors_index(
+    ExPolicy&& ex,
+    const indexed_triangle_set& its,
+    Biz::Algorithms::TriangleMesh::NeighborOrientation orientation
+);
 
 namespace meshsplit_detail {
 
@@ -25,10 +29,32 @@ template<> struct ItsWithNeighborsIndex_<indexed_triangle_set> {
     static Index get_index(const indexed_triangle_set &its) noexcept
     {
         namespace execution = Slic3r::Biz::Algorithms::Execution;
-        return create_face_neighbors_index(execution::ex_tbb, its);
+        // Connected parts do not depend on the orientation of the faces.
+        return create_face_neighbors_index(
+            execution::ex_tbb,
+            its,
+            Biz::Algorithms::TriangleMesh::NeighborOrientation::Any
+        );
     }
 };
 
+/// Value of a slot of a face neighbor index not computed yet.
+constexpr int unknown_neighbor = -2;
+
+/**
+ * @brief Computes the slots of one face for create_face_neighbors_index(), see its_face_neighbors().
+ *
+ * Only the slots holding unknown_neighbor are computed. If assign_other_faces is set, the slots of the other faces
+ * sharing the edges are assigned as well, which is only allowed if no other face is processed concurrently.
+ */
+void assign_face_neighbors(
+    const indexed_triangle_set& its,
+    const Biz::Algorithms::TriangleMesh::VertexFaceIndex& vertex_faces,
+    size_t face_idx,
+    Biz::Algorithms::TriangleMesh::NeighborOrientation orientation,
+    bool assign_other_faces,
+    std::vector<Domain::Index3>& neighbors
+);
 
 // Discover connected patches of facets one by one.
 template<class NeighborIndex>
@@ -238,52 +264,49 @@ size_t its_number_of_patches(const Its &m)
     return num_patches;
 }
 
-template<class ExPolicy>
-std::vector<Domain::Index3> create_face_neighbors_index(ExPolicy &&ex, const indexed_triangle_set &its)
+template <class ExPolicy>
+std::vector<Domain::Index3> create_face_neighbors_index(
+    ExPolicy&& ex,
+    const indexed_triangle_set& its,
+    const Biz::Algorithms::TriangleMesh::NeighborOrientation orientation
+)
 {
-    const std::vector<stl_triangle_vertex_indices> &indices = its.indices;
-
-    if (indices.empty()) return {};
+    if (its.indices.empty())
+        return {};
 
     assert(! its.vertices.empty());
 
-    auto               vertex_triangles = Biz::Algorithms::TriangleMesh::VertexFaceIndex{its};
-    static constexpr int no_value         = -1;
-    std::vector<Domain::Index3> neighbors(indices.size(),
-                                 Domain::Index3{no_value, no_value, no_value});
+    const Biz::Algorithms::TriangleMesh::VertexFaceIndex vertex_faces{its};
+    std::vector<Domain::Index3> neighbors(
+        its.indices.size(),
+        Domain::Index3{
+            meshsplit_detail::unknown_neighbor,
+            meshsplit_detail::unknown_neighbor,
+            meshsplit_detail::unknown_neighbor
+        }
+    );
 
     namespace execution = Slic3r::Biz::Algorithms::Execution;
-    namespace TriMesh = Slic3r::Biz::Algorithms::TriangleMesh;
-    //for (const stl_triangle_vertex_indices& triangle_indices : indices) {
-    execution::for_each(ex, size_t(0), indices.size(),
-        [&neighbors, &indices, &vertex_triangles] (size_t face_idx)
+    // Processed sequentially, each shared edge is paired once and assigned to all the faces sharing it.
+    // Processed in parallel, each face writes only its own slots.
+    const bool sequential = execution::max_concurrency(ex) == 1;
+    execution::for_each(
+        ex,
+        size_t(0),
+        its.indices.size(),
+        [&neighbors, &its, &vertex_faces, orientation, sequential](const size_t face_idx)
         {
-        Domain::Index3& neighbor = neighbors[face_idx];
-            const stl_triangle_vertex_indices & triangle_indices = indices[face_idx];
-            for (int edge_index = 0; edge_index < 3; ++edge_index) {
-                // check if done
-                int& neighbor_edge = neighbor[edge_index];
-                if (neighbor_edge != no_value) {
-                    // This edge already has a neighbor assigned.
-                    continue;
-                }
-
-                Domain::Index2 edge_indices = TriMesh::its_triangle_edge(triangle_indices, edge_index);
-                // IMPROVE: use same vector for 2 sides of triangle
-                for (const size_t other_face : vertex_triangles[edge_indices[0]]) {
-                    if (other_face <= face_idx) continue;
-                    const stl_triangle_vertex_indices &face_indices = indices[other_face];
-                    int vertex_index = TriMesh::its_triangle_vertex_index(face_indices, edge_indices[1]);
-                    // NOT Contain second vertex?
-                    if (vertex_index < 0) continue;
-                    // Has NOT oposite direction?
-                    if (edge_indices[0] != face_indices[(vertex_index + 1) % 3]) continue;
-                    neighbor_edge = other_face;
-                    neighbors[other_face][vertex_index] = face_idx;
-                    break;
-                }
-            }
-        }, execution::max_concurrency(ex));
+            meshsplit_detail::assign_face_neighbors(
+                its,
+                vertex_faces,
+                face_idx,
+                orientation,
+                sequential,
+                neighbors
+            );
+        },
+        execution::max_concurrency(ex)
+    );
 
     return neighbors;
 }
