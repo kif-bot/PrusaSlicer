@@ -60,6 +60,30 @@ TEST_CASE("CLI fails when a model export fails", "[cli]")
     CHECK_FALSE(fs::exists(output_path));
 }
 
+TEST_CASE("CLI fails when writing the exported STL fails", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+
+    // The output can be opened, but every write into /dev/full fails with ENOSPC.
+    const fs::path output_path = temp_dir.path() / "exported.stl";
+    boost::system::error_code ec;
+    if (!fs::exists("/dev/full", ec)) {
+        SKIP("This platform has no /dev/full device.");
+    }
+    fs::create_symlink("/dev/full", output_path, ec);
+    if (ec) {
+        SKIP("Cannot create a symbolic link: " << ec.message());
+    }
+
+    App::InitParams export_params = make_params(resolved_profile_sets().front());
+    export_params.input.input_files.push_back(cube_stl_path.string());
+    export_params.action.export_stl = true;
+    export_params.misc.output       = output_path.string();
+
+    CHECK(App::CLI::run(export_params) == EXIT_FAILURE);
+}
+
 TEST_CASE("CLI fails to export SLA slices for an FFF printer", "[cli]")
 {
     const ScopedTempDir temp_dir;

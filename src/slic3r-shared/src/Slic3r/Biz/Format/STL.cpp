@@ -30,6 +30,23 @@ static inline void big_endian_reverse_quads(char* buf, size_t cnt)
 }
 #endif // BOOST_ENDIAN_LITTLE_BYTE
 
+/**
+ * @brief Closes a file written with the C stdio functions.
+ * @return false if any write into the file or flushing it on close failed.
+ */
+static bool close_written_file(FILE* fp, const std::string& file)
+{
+    // The stdio functions set the error indicator of the stream when any of them fails, which also
+    // covers the buffered writes flushed only later. fclose() reports a failure of the final flush.
+    const bool write_failed = ferror(fp) != 0;
+    const bool close_failed = fclose(fp) != 0;
+    if (write_failed || close_failed) {
+        SPDLOG_ERROR("Couldn't write {}", file);
+        return false;
+    }
+    return true;
+}
+
 static bool its_write_stl_ascii(
     const std::string& file,
     const std::string& label,
@@ -58,8 +75,7 @@ static bool its_write_stl_ascii(
     }
 
     fprintf(fp, "endsolid  %s\n", label.c_str());
-    fclose(fp);
-    return true;
+    return close_written_file(fp, file);
 }
 
 static bool its_write_stl_binary(
@@ -99,8 +115,7 @@ static bool its_write_stl_binary(
         fwrite(&f, 50, 1, fp);
     }
 
-    fclose(fp);
-    return true;
+    return close_written_file(fp, file);
 }
 
 /**

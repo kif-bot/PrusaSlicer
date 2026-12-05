@@ -343,3 +343,33 @@ TEST_CASE("STL import of a non-manifold mesh does not print to the standard outp
     REQUIRE(mesh);
     CHECK(captured_stdout.empty());
 }
+
+TEST_CASE("STL export reports a failure to write into an opened file", "[stl]")
+{
+    // Writing into /dev/full fails with ENOSPC, after the file was opened successfully.
+    const fs::path full_device{"/dev/full"};
+    boost::system::error_code ec;
+    if (!fs::exists(full_device, ec)) {
+        SKIP("This platform has no /dev/full device.");
+    }
+
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path = temp_dir.path() / "mesh.stl";
+    // A size whose coordinates contain a byte above 127, so that admesh detects a binary STL.
+    write_binary_stl(stl_path, open_cube_without_bottom(20.f));
+    const auto mesh = Biz::load_stl(stl_path.string());
+    REQUIRE(mesh);
+
+    bool binary = false;
+    SECTION("binary")
+    {
+        binary = true;
+    }
+    SECTION("ASCII")
+    {
+        binary = false;
+    }
+
+    CHECK(Biz::store_stl((temp_dir.path() / "exported.stl").string(), *mesh, binary, "mesh"));
+    CHECK_FALSE(Biz::store_stl(full_device.string(), *mesh, binary, "mesh"));
+}
