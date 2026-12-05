@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <iterator>
 #include <numbers>
 #include <string>
@@ -16,6 +15,9 @@
 #include <vector>
 
 #include <boost/filesystem.hpp>
+#include <boost/nowide/cstdio.hpp>
+#include <boost/nowide/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 
 #ifdef _WIN32
 #include <io.h>
@@ -37,7 +39,9 @@ using Triangle = std::array<Vertex, 3>;
  */
 void write_binary_stl(const fs::path& path, const std::vector<Triangle>& triangles)
 {
-    std::ofstream stream(path.string(), std::ios::binary);
+    // The paths are UTF-8 encoded (see ScopedTempDir), as the STL importer expects them.
+    boost::nowide::ofstream stream(path.string(), std::ios::binary);
+    REQUIRE(stream.is_open());
     const std::string header(80, ' ');
     stream.write(header.data(), header.size());
 
@@ -72,6 +76,9 @@ void write_binary_stl(const fs::path& path, const std::vector<Triangle>& triangl
         const std::array<char, 2> attribute_byte_count{0, 0};
         stream.write(attribute_byte_count.data(), attribute_byte_count.size());
     }
+
+    stream.close();
+    REQUIRE(stream);
 }
 
 /**
@@ -198,7 +205,7 @@ class ScopedStdoutCapture final
 public:
     explicit ScopedStdoutCapture(fs::path capture_path) : m_capture_path(std::move(capture_path))
     {
-        std::FILE* capture_file = std::fopen(m_capture_path.string().c_str(), "wb");
+        std::FILE* capture_file = boost::nowide::fopen(m_capture_path.string().c_str(), "wb");
         REQUIRE(capture_file != nullptr);
 
         std::fflush(stdout);
@@ -220,7 +227,8 @@ public:
     std::string finish()
     {
         restore();
-        std::ifstream stream(m_capture_path.string(), std::ios::binary);
+        boost::nowide::ifstream stream(m_capture_path.string(), std::ios::binary);
+        REQUIRE(stream.is_open());
         return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
     }
 
@@ -243,9 +251,14 @@ private:
 class ScopedTempDir final
 {
 public:
-    ScopedTempDir() :
-        m_path(fs::temp_directory_path() / fs::unique_path("slic3r-stl-test-%%%%-%%%%"))
+    ScopedTempDir()
     {
+        // Let boost::filesystem convert the paths from and to UTF-8 on all platforms, so that
+        // path::string() gives the UTF-8 path the STL importer expects. The directory name
+        // contains characters outside of ASCII to exercise that.
+        boost::nowide::nowide_filesystem();
+        m_path = fs::temp_directory_path()
+            / fs::unique_path("slic3r-stl-test-\xC5\xBElu\xC5\xA5ou\xC4\x8Dk\xC3\xBD-%%%%-%%%%");
         fs::create_directories(m_path);
     }
 
