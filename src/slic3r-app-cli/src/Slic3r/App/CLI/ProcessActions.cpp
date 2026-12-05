@@ -679,10 +679,7 @@ static bool perform_preset_cache_generation(CLIRuntime& runtime)
             semver.to_string()
         );
         if (!serialized) {
-            boost::nowide::cerr
-                << "Failed to generate preset cache: cannot write "
-                << cache_file
-                << std::endl;
+            boost::nowide::cerr << "Failed to generate preset cache " << cache_file << std::endl;
             return false;
         }
 

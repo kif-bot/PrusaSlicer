@@ -245,6 +245,15 @@ bool serialize_bundle(const std::string& filename, const Domain::Preset::Bundle&
     const BundlePaths& bundle_paths, const std::string& slicer_version)
 {
     SPDLOG_DEBUG("Saving currently loaded bundle into cache file...");
+    // A cache without its footprint is unusable: deserialize_bundle() reads the footprint first.
+    // Calculate it before the cache file is opened, so that a failure does not truncate the file.
+    size_t footprint = 0;
+    try {
+        footprint = get_cache_footprint(bundle_paths, slicer_version);
+    } catch (const std::runtime_error& ex) {
+        SPDLOG_ERROR("Unable to calculate current bundle hash: {}", ex.what());
+        return false;
+    }
     try {
         if (const auto dir = fs::path(filename).parent_path(); ! boost::filesystem::exists(dir))
             boost::filesystem::create_directory(dir);
@@ -256,11 +265,7 @@ bool serialize_bundle(const std::string& filename, const Domain::Preset::Bundle&
         SPDLOG_ERROR("Unable to create bundle cache file.");
         return false;
     }
-    try {
-        os << get_cache_footprint(bundle_paths, slicer_version);
-    } catch (const std::runtime_error&) {
-        SPDLOG_ERROR("Unable to calculate current bundle hash.");
-    }
+    os << footprint;
     try {
         cereal::BinaryOutputArchive archive(os);
         archive(bundle);

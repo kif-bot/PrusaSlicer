@@ -165,6 +165,44 @@ TEST_CASE("CLI fails when the preset cache cannot be written", "[cli]")
     CHECK(fs::is_directory(cache_path));
 }
 
+TEST_CASE("CLI fails when the footprint of the preset cache cannot be calculated", "[cli]")
+{
+    // A symbolic link pointing to itself in an otherwise unused folder of the user presets does not
+    // prevent loading the presets, but hashing the folder for the cache footprint fails for any
+    // user, including a privileged one.
+    const fs::path unused_dir = fs::path(Slic3r::data_dir()) / "presets" / "user" / "unused";
+    REQUIRE_FALSE(fs::exists(unused_dir));
+    fs::create_directories(unused_dir);
+
+    struct RemoveUnusedDir
+    {
+        const fs::path& path;
+
+        ~RemoveUnusedDir()
+        {
+            boost::system::error_code ec;
+            fs::remove_all(path, ec);
+        }
+    } remove_unused_dir{unused_dir};
+
+    boost::system::error_code ec;
+    fs::create_symlink("loop", unused_dir / "loop", ec);
+    if (ec) {
+        SKIP("Cannot create a symbolic link: " << ec.message());
+    }
+
+    const fs::path cache_path = fs::path(Slic3r::data_dir()) / "cache" / "bundle_cache";
+    REQUIRE_FALSE(fs::exists(cache_path));
+
+    App::InitParams cache_params;
+    cache_params.action.generate_preset_cache = true;
+
+    CHECK(App::CLI::run(cache_params) == EXIT_FAILURE);
+    // No cache without the footprint is left behind.
+    CHECK_FALSE(fs::exists(cache_path));
+    fs::remove(cache_path, ec);
+}
+
 TEST_CASE("CLI fails when the configuration schema cannot be written", "[cli]")
 {
     const ScopedTempDir temp_dir;
