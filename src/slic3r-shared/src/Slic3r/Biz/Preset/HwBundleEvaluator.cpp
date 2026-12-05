@@ -1,5 +1,6 @@
 #include <ranges>
 #include "Slic3r/Biz/Preset/HwBundleEvaluator.hpp"
+#include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Assert.hpp"
 
 namespace Slic3r::Biz::Preset {
@@ -182,6 +183,11 @@ HwBundleEvaluator::evaluate_config(const Domain::Preset::HwPrinterConfig& extern
             )};
         }
         hw_config.feeders[addr] = from_def(vendor_data, *feeder_def);
+    }
+
+    // The feeders are placed at the addresses of the external configuration.
+    if (const std::optional<std::string> issue{Config::get_hw_config_issue(hw_config)}) {
+        return tl::unexpected{*issue};
     }
 
     hw_config.name       = Domain::Preset::suggest_name(hw_config, vendor_data, false);

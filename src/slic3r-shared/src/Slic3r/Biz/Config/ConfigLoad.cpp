@@ -188,7 +188,9 @@ bool is_object(const std::string& location_name, const ordered_json& json)
 
 /**
  * @brief Checks that the preset metadata and the configuration describe the same printer, as
- * Domain::Preset::SelectedPreset::make() requires.
+ * Domain::Preset::SelectedPreset::make() and the users of the selected preset require.
+ *
+ * The hardware configuration itself is checked by load_hw_config().
  */
 std::optional<std::string> get_consistency_issue(
     const Domain::Preset::SelectedPresetMetadata& metadata,
@@ -217,6 +219,13 @@ std::optional<std::string> get_consistency_issue(
         if (metadata.materials.size() != 1) {
             return "An SLA preset has to have one material.";
         }
+    }
+    // SelectedPreset::material_matdb_uuid() reads the identifier of a material slot.
+    if (!metadata.material_matdb_uuids.empty()
+        && metadata.material_matdb_uuids.size() != metadata.materials.size())
+    {
+        return "The number of material database identifiers does not match the number of "
+               "materials.";
     }
     return std::nullopt;
 }
