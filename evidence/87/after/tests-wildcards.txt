@@ -1,0 +1,6 @@
+Filters: [Wildcards]
+Randomness seeded to: 2031212419
+===============================================================================
+All tests passed (149 assertions in 3 test cases)
+
+wildcards tests exit 0

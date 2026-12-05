@@ -1,0 +1,21 @@
+"""Prints the texts of the UI tree dumped by GET /tree that name the opened files."""
+import json, sys
+
+with open(sys.argv[1]) as f:
+    tree = json.load(f)
+
+texts = []
+def walk(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(value, str) and any(k in value.lower() for k in ("cube", "boxed", "project", "untitled", "print.gcode", "opened", "supported")):
+                texts.append(f"{key}: {value}")
+            else:
+                walk(value)
+    elif isinstance(node, list):
+        for item in node:
+            walk(item)
+walk(tree)
+print("tree texts naming the files:")
+for t in dict.fromkeys(texts):
+    print("  " + t)

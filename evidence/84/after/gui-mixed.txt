@@ -1,0 +1,21 @@
+status: {"frame":7,"ready":true,"screen":[1600,1000],"version":1,"window":[1600,1000]}
+dialogs: {"log":[],"pending":[]}
+canvas screenshot rc=0
+screen screenshot rc=0
+tree texts naming the files:
+  class: SaveProjectButton
+  id: SaveProjectButton_1
+  text: New project
+  class: CloseProjectButton
+  id: CloseProjectButton_1
+  class: ProjectButton
+  id: ProjectButton_1
+  class: AddProjectButton
+  id: AddProjectButton_1
+  text: CUBE.STL
+  class: CubeView
+  id: CubeView_1
+  text: This file can't be opened, its type is not supported:
+  text: print.gcode
+  class: UnsupportedFilesSkippedNotification
+  id: UnsupportedFilesSkippedNotification_1

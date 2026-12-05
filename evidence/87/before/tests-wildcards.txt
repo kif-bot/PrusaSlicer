@@ -1,0 +1,240 @@
+Filters: [Wildcards]
+Randomness seeded to: 597626731
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Wildcards match upper-case extensions
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:44
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:47: FAILED:
+  CHECK( generate_wildcards(TypeFlag::Stl) == "STL files (*.stl)|*.stl;*.STL" )
+with expansion:
+  "STL files (*.stl)|*.stl"
+  ==
+  "STL files (*.stl)|*.stl;*.STL"
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:48: FAILED:
+  CHECK( generate_wildcards(TypeFlag::Step) == "STEP files (*.step, *.stp)|*.step;*.STEP;*.stp;*.STP" )
+with expansion:
+  "STEP files (*.step, *.stp)|*.step;*.stp"
+  ==
+  "STEP files (*.step, *.stp)|*.step;*.STEP;*.stp;*.STP"
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:58: FAILED:
+  CHECK( contains(all_import.front().patterns, pattern) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:58: FAILED:
+  CHECK( contains(all_import.front().patterns, pattern) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:58: FAILED:
+  CHECK( contains(all_import.front().patterns, pattern) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:58: FAILED:
+  CHECK( contains(all_import.front().patterns, pattern) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:58: FAILED:
+  CHECK( contains(all_import.front().patterns, pattern) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:58: FAILED:
+  CHECK( contains(all_import.front().patterns, pattern) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Every wildcard pattern has an upper-case variant
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:62
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  G-code files (*.gcode)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  Binary G-code files (*.bgcode)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  SL1 files (*.sl1)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  SL1S files (*.sl1s)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  STL files (*.stl)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  OBJ files (*.obj)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  STEP files (*.step, *.stp)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  STEP files (*.step, *.stp)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  3MF files (*.3mf)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  All supported files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  All supported files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  All supported files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  All supported files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  All supported files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  All supported files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  PNG files (*.png)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  SVG files (*.svg)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  Texture files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  Texture files
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  Zip files (*.zip)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  Certificate files (*.crt, *.pem)
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:78: FAILED:
+  CHECK( contains(filter.patterns, boost::to_upper_copy(pattern)) )
+with expansion:
+  false
+with message:
+  Certificate files (*.crt, *.pem)
+
+-------------------------------------------------------------------------------
+Wildcards keep the primary filter first
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:84
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:91: FAILED:
+  CHECK( filters[0].patterns == std::vector<std::string>{"*.bgcode", "*.BGCODE"} )
+with expansion:
+  { "*.bgcode" }
+  ==
+  { "*.bgcode", "*.BGCODE" }
+
+src/slic3r-shared/test/Slic3r/App/WildcardsTests.cpp:92: FAILED:
+  CHECK( filters[1].patterns == std::vector<std::string>{"*.gcode", "*.GCODE"} )
+with expansion:
+  { "*.gcode" } == { "*.gcode", "*.GCODE" }
+
+===============================================================================
+test cases:   3 |  0 passed |  3 failed
+assertions: 105 | 73 passed | 32 failed
+
+wildcards tests exit 42

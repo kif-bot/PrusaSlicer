@@ -1,0 +1,6 @@
+Filters: [FileOpen]
+Randomness seeded to: 1126453681
+===============================================================================
+All tests passed (265 assertions in 28 test cases)
+
+file open tests exit 0
