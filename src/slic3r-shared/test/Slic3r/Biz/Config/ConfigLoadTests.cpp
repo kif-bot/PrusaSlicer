@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/ConfigDefsSLA.hpp"
@@ -536,4 +537,63 @@ TEST_CASE_METHOD(ConfigLoadFDMFixture, "Overrides can be set only partially", "[
     CHECK(!first_item);
     REQUIRE(second_item);
     CHECK(second_item->get<bool>() == true);
+}
+
+TEST_CASE_METHOD(
+    ConfigLoadFDMFixture,
+    "Loading an empty extruder offset reports an issue",
+    "[ConfigLoad]"
+)
+{
+    // The extruder offset has a value per tool, an empty list has no value to repeat.
+    json["printer_settings"]["extruder_offset"] = ordered_json::array();
+
+    const auto result{load(json, fdm_hw_config)};
+    REQUIRE(result.has_value());
+    const auto result_config{std::get<ConfigPackFDM>(result->config)};
+    CHECK(
+        result_config.printer.items.opt("extruder_offset").get<std::vector<Vec2d>>()
+        == std::vector{Vec2d{0, 0}}
+    );
+    CHECK(
+        get_issue(result->issues, FDMConfigLocation::Printer, "extruder_offset")
+        == ItemParsingIssueType::InvalidFormat
+    );
+}
+
+TEST_CASE_METHOD(
+    ConfigLoadFDMFixture,
+    "Loaded extruder offset has a value per tool",
+    "[ConfigLoad]"
+)
+{
+    // A configuration of three tools.
+    json["toolprint_settings"] = {
+        {"extruder_colour", ordered_json::array({"red", "blue", "green"})}
+    };
+    json["filament_settings"] = {
+        {"filament_colour", ordered_json::array({"red", "blue", "green"})}
+    };
+    const ordered_json extruder_offset = GENERATE(
+        ordered_json::array({ordered_json::array({1, 2})}),
+        ordered_json::array({ordered_json::array({1, 2}), ordered_json::array({3, 4})}),
+        ordered_json::array(
+            {ordered_json::array({1, 2}),
+             ordered_json::array({3, 4}),
+             ordered_json::array({5, 6}),
+             ordered_json::array({7, 8})}
+        )
+    );
+    json["printer_settings"]["extruder_offset"] = extruder_offset;
+
+    const auto result{load(json, fdm_hw_config)};
+    REQUIRE(result.has_value());
+    const auto result_config{std::get<ConfigPackFDM>(result->config)};
+    const auto& value{result_config.printer.items.opt("extruder_offset").get<std::vector<Vec2d>>()};
+    // Values over the tool count are dropped, missing values repeat the given ones.
+    REQUIRE(value.size() == 3);
+    for (std::size_t i{}; i < value.size(); ++i) {
+        const ordered_json& expected{extruder_offset.at(i % extruder_offset.size())};
+        CHECK(value[i] == Vec2d{expected.at(0).get<double>(), expected.at(1).get<double>()});
+    }
 }

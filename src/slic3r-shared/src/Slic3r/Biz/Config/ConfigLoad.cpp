@@ -104,7 +104,19 @@ tl::expected<void, ItemParsingIssue> fill_item(ConfigItem& item, const ordered_j
         [&](auto& box_value) -> tl::expected<void, ItemParsingIssue> {
             using ValueType = std::remove_cvref_t<decltype(box_value)>;
             return parse<ValueType>(json_value)
-                .map([&](const ValueType& value) { box_value = value; })
+                .and_then(
+                    [&](const ValueType& value) -> tl::expected<void, std::string>
+                    {
+                        if constexpr (is_std_vector_v<ValueType>) {
+                            // The values are repeated for every tool, there has to be one at least.
+                            if (item.def().require_tool_parity && value.empty()) {
+                                return tl::unexpected{"Value per tool is required!"};
+                            }
+                        }
+                        box_value = value;
+                        return {};
+                    }
+                )
                 .map_error(map_error);
         }
     ));
@@ -271,6 +283,15 @@ load_fdm(const ordered_json& json, const Domain::Preset::HwPrinterConfig& hw_con
             tool_load_result.settings.resize(hw_config.tool_count);
         } else {
             return tl::unexpected{GlobalParsingIssue::FilamentsAndToolsCountIsNotEqual};
+        }
+    }
+    // A value per tool of the configuration.
+    for (ConfigItem& item : printer_settings.items.all_items()) {
+        if (item.def().require_tool_parity) {
+            // Not empty, load_box() keeps the default value instead of an empty one.
+            const bool fitted =
+                Domain::fit_to_tool_count(item, tool_load_result.settings.size());
+            ASSERT(fitted);
         }
     }
 

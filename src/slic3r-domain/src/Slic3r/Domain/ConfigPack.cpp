@@ -28,6 +28,33 @@ ensure_tool_parity(Domain::MutBoxRef& box, int extruder_count, bool ensure_down_
     }
 }
 
+bool fit_to_tool_count(ConfigItem& item, const std::size_t tool_count)
+{
+    ASSERT(item.def().require_tool_parity);
+    return item.visit(
+        [tool_count]<typename T>(T& value) -> bool
+        {
+            if constexpr (is_std_vector_v<T>) {
+                if (value.empty()) {
+                    return tool_count == 0;
+                }
+                const std::size_t original_size{value.size()};
+                value.reserve(tool_count);
+                while (value.size() < tool_count) {
+                    const typename T::value_type repeated{
+                        value[(value.size() - original_size) % original_size]
+                    };
+                    value.push_back(repeated);
+                }
+                value.resize(tool_count);
+                return true;
+            } else {
+                PANIC("Only types of std::vector<T> can have require_tool_parity set to true");
+            }
+        }
+    );
+}
+
 ConfigPackFDM::ConfigPackFDM(const int extruder_count) :
     tool{std::vector<Domain::ToolPrintSettings>(extruder_count)},
     filament{std::vector<Domain::FilamentSettings>(extruder_count)}

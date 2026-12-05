@@ -5,6 +5,7 @@
 #include <fmt/ranges.h>
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
 #include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
+#include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Uuid.hpp"
 #include "Slic3r/TypeInfo.hpp"
 #include "Slic3r/Log.hpp"
@@ -348,34 +349,35 @@ ConfigType config_values(
             continue;
         }
 
+        // An item with tool parity repeats its values for every tool, an empty value has none.
+        const bool is_empty_vector = std::visit(
+            []<typename T>(const T& value)
+            {
+                if constexpr (Domain::is_std_vector_v<T>)
+                    return value.empty();
+                else
+                    return false;
+            },
+            v
+        );
+        if (q.item->def().require_tool_parity && is_empty_vector) {
+            SPDLOG_ERROR(
+                "[{}]: Empty value of item {}, a value per tool is required",
+                fmt_last_location(),
+                q.item->name()
+            );
+            continue;
+        }
+
         if (std::visit(ConfigValueSetterVisitor{q}, v) ) {
             // if value was written and this is override, we need to enable that override
             if (q.is_override) {
                 config.overrides.enable(q.item->name());
             }
             if (q.item->def().require_tool_parity) {
-                q.item->visit(
-                    Domain::overloaded{
-                        [n = hw_config.tool_count]<typename T>(std::vector<T>& val)
-                        {
-                            if (val.size() > n) {
-                                // shrink original values
-                                val.resize(n);
-                            } else if (val.size() < n) {
-                                // repeat original values
-                                const size_t original_size = val.size();
-                                while (val.size() < n) {
-                                    const size_t idx = (val.size() - original_size) % original_size;
-                                    val.push_back(val.at(idx));
-                                }
-                            }
-                        },
-                        [](auto& val)
-                        {
-                            PANIC("Unsupported type for tool_parity: {}", type_name(val));
-                        }
-                    }
-                );
+                // The value is not empty, it was checked above.
+                const bool fitted = Domain::fit_to_tool_count(*q.item, hw_config.tool_count);
+                ASSERT(fitted);
             }
         }
     }

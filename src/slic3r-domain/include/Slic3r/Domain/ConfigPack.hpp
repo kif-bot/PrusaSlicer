@@ -51,4 +51,13 @@ struct ConfigPackSLA
 };
 
 using ConfigPack = std::variant<ConfigPackFDM, ConfigPackSLA>;
+
+/**
+ * @brief Fits the value of an item with tool parity (ConfigItemDef::require_tool_parity) to the
+ * tool count: values over the count are dropped, missing values repeat the given ones.
+ *
+ * @return False if the value cannot be fitted as it is empty and there is no value to repeat,
+ * the item is left unchanged then.
+ */
+bool fit_to_tool_count(ConfigItem& item, std::size_t tool_count);
 } // namespace Slic3r::Domain
