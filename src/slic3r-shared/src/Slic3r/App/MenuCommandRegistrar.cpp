@@ -38,6 +38,8 @@
 #include "Slic3r/App/Plater/PlaterRenderModule.hpp"
 #include "Slic3r/App/Plater/TextGizmo.hpp"
 
+#include <boost/algorithm/string/predicate.hpp>
+
 #include <optional>
 
 namespace Slic3r::App {
@@ -1318,7 +1320,8 @@ MenuCommandRegistrar::load_volume(Domain::ModelVolumeType type, Wildcards::TypeF
         if (!success || file_paths.empty())
             return;
 
-        bool svg_loading = file_paths.size() == 1 && file_paths.back().extension() == ".svg";
+        const bool svg_loading = file_paths.size() == 1
+            && boost::algorithm::iequals(file_paths.back().extension().string(), ".svg");
 
         // NOTE: Need to ray cast into scene before import
         auto svg_transform = svg_loading ?
