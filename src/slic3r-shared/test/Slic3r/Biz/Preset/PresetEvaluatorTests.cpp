@@ -1,5 +1,6 @@
 #include <iostream>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 #include "Slic3r/Biz/Preset/IO/HwConfigLoader.hpp"
@@ -345,5 +346,33 @@ TEST_CASE("Preset Evaluator keeps the default of an empty extruder offset of a p
             printer_values.find("extruder_offset").item->get<std::vector<Slic3r::Domain::Vec2d>>()
             == std::vector{Slic3r::Domain::Vec2d{0, 0}}
         );
+    }
+}
+
+TEST_CASE("Preset Evaluator offers no print of a bundle without some kind of presets", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // A vendor bundle may lack the tool print or the material presets, then no print preset
+    // can be used.
+    const std::string missing_prefix =
+        GENERATE(std::string{"preset-tool-"}, std::string{"preset-filament-"});
+    INFO(missing_prefix);
+    const auto [loader, replaced] = load_test_profiles(
+        "",
+        "",
+        [&missing_prefix](const std::string& file_name)
+        { return file_name.starts_with(missing_prefix); }
+    );
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+
+    PresetEvaluator::EvaluatedPrinterPresets printer_presets;
+    REQUIRE_NOTHROW(printer_presets = eval.evaluate(coreone_hw_config));
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        CHECK(printer_preset.prints.empty());
     }
 }
