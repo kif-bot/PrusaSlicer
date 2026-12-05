@@ -2,24 +2,66 @@
 
 namespace Slic3r::Domain {
 
-void EnumVectorWrapper::set_strings(const std::vector<std::string>& values) {
-    std::vector<int> payload(values.size());
+namespace {
 
-    size_t i = 0;
-    bool ok = false;
-    for (const std::string& value : values) {
-        for (const EnumValueDef& evd : *m_def) {
-            if (evd.str_serialized == value) {
-                payload[i] = evd.enum_value;
-                ok = true;
-                break;
-            }
+std::string format_invalid_value_message(
+    const std::string& value,
+    const std::vector<std::string>& accepted_values
+)
+{
+    std::string message = "Invalid value '" + value + "', accepted values are: ";
+    for (std::size_t i = 0; i < accepted_values.size(); ++i) {
+        if (i > 0) {
+            message += ", ";
         }
-        ASSERT(ok);
-        ++i;
+        message += accepted_values[i];
+    }
+    return message;
+}
+
+int enum_value_from_string(const EnumValueDefs& def, const std::string& value)
+{
+    const auto it = std::ranges::
+        find_if(def, [&value](const EnumValueDef& evd) { return evd.str_serialized == value; });
+    if (it == def.end()) {
+        std::vector<std::string> accepted_values;
+        accepted_values.reserve(def.size());
+        for (const EnumValueDef& evd : def) {
+            accepted_values.push_back(evd.str_serialized);
+        }
+        throw InvalidConfigValue{value, std::move(accepted_values)};
+    }
+    return it->enum_value;
+}
+
+} // namespace
+
+InvalidConfigValue::
+    InvalidConfigValue(std::string value, std::vector<std::string> accepted_values) :
+    Slic3r::Exception{format_invalid_value_message(value, accepted_values)},
+    m_value{std::move(value)},
+    m_accepted_values{std::move(accepted_values)}
+{}
+
+const std::string& InvalidConfigValue::value() const
+{
+    return m_value;
+}
+
+const std::vector<std::string>& InvalidConfigValue::accepted_values() const
+{
+    return m_accepted_values;
+}
+
+void EnumVectorWrapper::set_strings(const std::vector<std::string>& values)
+{
+    std::vector<int> payload;
+    payload.reserve(values.size());
+    for (const std::string& value : values) {
+        payload.push_back(enum_value_from_string(*m_def, value));
     }
 
-    m_values = payload;
+    m_values = std::move(payload);
 }
 
 const std::type_info* EnumVectorWrapper::type() const {
@@ -78,15 +120,7 @@ bool EnumVectorWrapper::operator==(const EnumVectorWrapper&) const = default;
 
 void EnumWrapper::set_string(const std::string& value)
 {
-    for (const EnumValueDef& evd : *m_def) {
-        if (evd.str_serialized == value) {
-            m_value = evd.enum_value;
-            return;
-        }
-    }
-
-    // Maybe should be an exception, as serialized value can be user input.
-    PANIC("Failed to set enum from string!", value);
+    m_value = enum_value_from_string(*m_def, value);
 }
 
 void EnumWrapper::set_index(size_t index)

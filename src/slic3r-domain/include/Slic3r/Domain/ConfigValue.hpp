@@ -4,10 +4,12 @@
 #include "Slic3r/Domain/TemplateUtils.hpp"
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Assert.hpp"
+#include "Slic3r/Exception.hpp"
 #include <optional>
 #include <string>
 #include <type_traits>
 #include <variant>
+#include <vector>
 #include <algorithm>
 
 namespace Slic3r::Domain {
@@ -45,6 +47,29 @@ struct EnumValueDef
 
 using EnumValueDefs = std::vector<EnumValueDef>;
 using EnumValueDefsPtr = std::unique_ptr<EnumValueDefs>;
+
+/**
+ * @brief A serialized value does not match the definition of the config value it is assigned to.
+ *
+ * Serialized values come from outside of the application (command line, profiles, project files,
+ * scripts), so a mismatch is a data error which the caller reports or recovers from, not a
+ * programming error.
+ */
+class InvalidConfigValue : public Slic3r::Exception
+{
+public:
+    InvalidConfigValue(std::string value, std::vector<std::string> accepted_values);
+
+    /** @brief The rejected serialized value. */
+    const std::string& value() const;
+
+    /** @brief The serialized values the config value accepts. */
+    const std::vector<std::string>& accepted_values() const;
+
+private:
+    std::string m_value;
+    std::vector<std::string> m_accepted_values;
+};
 
 inline const EnumValueDefs* check_enum_def(const EnumValueDefs* def) {
     ASSERT(!ASSERT_VAL(def)->empty());
@@ -89,6 +114,12 @@ struct EnumVectorWrapper
             m_values.push_back(static_cast<int>(value));
         }
     }
+
+    /**
+     * @brief Sets the values from their serialized form.
+     * @throw InvalidConfigValue if any of @p values is not a serialized value of the enum,
+     * the wrapper is left unchanged then.
+     */
     void set_strings(const std::vector<std::string>& values);
     std::vector<std::string_view> get_strings() const;
 
@@ -145,6 +176,11 @@ struct EnumWrapper
         m_value = static_cast<int>(value);
     }
 
+    /**
+     * @brief Sets the value from its serialized form.
+     * @throw InvalidConfigValue if @p value is not a serialized value of the enum,
+     * the wrapper is left unchanged then.
+     */
     void set_string(const std::string& value);
     void set_index(size_t index);
 
