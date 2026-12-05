@@ -155,6 +155,27 @@ struct ConfigValueSetterVisitor
         is_override(result.is_override)
     {}
 
+    /**
+     * @brief Sets a serialized value (e.g. an enum value name) which the item may reject, as
+     * profiles may contain values unknown to this version of the application.
+     */
+    template <typename ValueType>
+    bool set_serialized(const ValueType& v)
+    {
+        try {
+            item.set(v);
+        } catch (const Domain::InvalidConfigValue& error) {
+            SPDLOG_ERROR(
+                "[{}]: Invalid value of item {}: {}",
+                fmt_last_location(),
+                item.name(),
+                error.what()
+            );
+            return false;
+        }
+        return true;
+    }
+
     /*
     std::monostate,
     Bools, Doubles, Ints, OptInts, FloatOrPercentages, Vec2ds, Strings,
@@ -193,8 +214,7 @@ struct ConfigValueSetterVisitor
             );
             return false;
         }
-        item.set(v);
-        return true;
+        return set_serialized(v);
     }
 
     template <typename ValueType>
@@ -218,7 +238,7 @@ struct ConfigValueSetterVisitor
             );
             return false;
         } else
-            item.set(v);
+            return set_serialized(v);
         return true;
     }
 

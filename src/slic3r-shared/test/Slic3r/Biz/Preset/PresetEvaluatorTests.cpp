@@ -7,6 +7,11 @@
 #include "Slic3r/Biz/Yaml/Yaml.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
+#include <boost/filesystem/operations.hpp>
+#include <boost/nowide/fstream.hpp>
+
+#include <sstream>
+
 TEST_CASE("Preset Evaluator", "[preset]")
 {
     using namespace Slic3r::Domain::Preset;
@@ -220,6 +225,77 @@ TEST_CASE("Preset Eval feature propagation", "[preset]")
                     )
                 );
             }
+        }
+    }
+}
+
+TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+    using namespace Slic3r::Biz::Preset::IO;
+    namespace fs = boost::filesystem;
+
+    // Profiles are updated independently of the application, so a profile may contain a value
+    // which this version does not know, e.g. a value of a newer version of an enum.
+    const std::string file_name{"preset-print-common.yaml"};
+    const std::string value{"  arc_fitting: emit_center\n"};
+    const std::string replacement{"  arc_fitting: emit_from_a_newer_profile\n"};
+
+    PresetLoader loader;
+    const fs::path dir{Tests::get_datadir() / "presets/prusa-research-fff/PrusaResearch"};
+    bool replaced{false};
+    for (const fs::directory_entry& entry : fs::directory_iterator{dir}) {
+        const fs::path& path{entry.path()};
+        if (path.extension() != ".yaml" || path.filename() == "vendor.yaml") {
+            continue;
+        }
+        boost::nowide::ifstream file{path.string()};
+        REQUIRE(bool(file));
+        std::stringstream content;
+        content << file.rdbuf();
+        std::string yaml{content.str()};
+        if (path.filename() == file_name) {
+            const std::size_t position{yaml.find(value)};
+            REQUIRE(position != std::string::npos);
+            yaml.replace(position, value.size(), replacement);
+            replaced = true;
+        }
+        loader.load_from_string(yaml);
+    }
+    REQUIRE(replaced);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+
+    const HwPrinterConfig hw_config = {
+        .technology = Slic3r::Domain::PrinterTechnology::FFF,
+        .model      = {.model = "COREONE", .base_model = "COREONE"},
+        .tool_count = 1,
+        .features   = {},
+        .tools =
+            {{.features = {
+                  std::make_pair("nozzle_diameter", FeatureValue{0.4}),
+                  std::make_pair("nozzle_high_flow", FeatureValue{false}),
+              }}}
+    };
+
+    const auto printer_presets = eval.evaluate(hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        REQUIRE_FALSE(printer_preset.prints.empty());
+        for (const auto& print_preset : printer_preset.prints) {
+            const auto& print_values{
+                std::get<Slic3r::Domain::PrintSettings>(print_preset.preset.values)
+            };
+            // The value which could not be used is left at its default.
+            CHECK(
+                print_values.find("arc_fitting")
+                    .item->value()
+                    .get<Slic3r::Domain::EnumWrapper>()
+                    .get_string()
+                == "disabled"
+            );
         }
     }
 }
