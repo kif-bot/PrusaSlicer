@@ -8,13 +8,19 @@
 #include "Slic3r/Domain/Project.hpp"
 #include "Slic3r/Biz/Config/3mf_legacy.hpp"
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
+#include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
 
 #include <boost/filesystem.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
+#include <nlohmann/json.hpp>
 
+#include <functional>
 #include <optional>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 using namespace Slic3r;
 using namespace Slic3r::Biz;
@@ -603,4 +609,114 @@ TEST_CASE("3MF round trip keeps the volume mirror flags and matrix", "[3mf]")
     const ModelVolume* loaded_volume = loaded.model.objects.front()->volumes.front();
     CHECK(loaded_volume->mirror_axes() == Domain::MirrorAxes{{true, true, false}});
     CHECK(loaded_volume->get_matrix().matrix().isApprox(mirrored.matrix()));
+}
+
+namespace {
+
+// Rewrites the PrusaSlicer project file stored in the 3mf by @p edit.
+void edit_project_json(
+    const fs::path& file_path,
+    const std::function<void(nlohmann::ordered_json&)>& edit
+)
+{
+    using Algorithms::ZipArchive;
+
+    std::vector<std::pair<std::string, std::string>> entries;
+    {
+        ZipArchive archive = ZipArchive::open(file_path.string(), ZipArchive::Mode::Read);
+        REQUIRE(archive.is_open());
+        for (int index = 0; index < archive.get_num_files(); ++index) {
+            mz_zip_archive_file_stat stat;
+            REQUIRE(archive.stat_file(index, stat));
+            std::string data(stat.m_uncomp_size, '\0');
+            REQUIRE(archive.extract_entry_to(index, data.data(), data.size()));
+            entries.emplace_back(stat.m_filename, std::move(data));
+        }
+    }
+
+    bool edited{false};
+    for (auto& [name, data] : entries) {
+        if (name == Format::ProjectFileConstants::PRUSA_PROJECT_FILEPATH) {
+            nlohmann::ordered_json project_json = nlohmann::ordered_json::parse(data);
+            edit(project_json);
+            data   = project_json.dump();
+            edited = true;
+        }
+    }
+    REQUIRE(edited);
+
+    ZipArchive archive = ZipArchive::open(file_path.string(), ZipArchive::Mode::Write);
+    REQUIRE(archive.is_open());
+    for (const auto& [name, data] : entries) {
+        REQUIRE(archive.add_entry(name, data.data(), data.size()));
+    }
+    REQUIRE(archive.close());
+}
+
+} // namespace
+
+TEST_CASE("3MF with malformed volume or layer range settings is loaded with an issue", "[3mf]")
+{
+    Project project;
+    project.model()             = Test::generate_cubes(1, 1);
+    Domain::ModelObject& object = *project.model().objects.front();
+    object.volumes.front()->volume_settings.overrides.set("fill_density", Domain::Percentage{30.});
+    Domain::VolumeSettings range_settings;
+    range_settings.overrides.set("fill_density", Domain::Percentage{40.});
+    object.layer_config_ranges[Domain::LayerHeightRange{1., 2.}] = range_settings;
+
+    const fs::path temp_dir =
+        fs::temp_directory_path() / fs::unique_path("slic3r-3mf-malformed-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+    const fs::path file_path = temp_dir / "malformed_settings.3mf";
+    store_3mf(file_path.string(), project);
+
+    // The files are written by other applications or edited by hand.
+    const std::string malformed_part = GENERATE(
+        std::string{"volume settings not an object"},
+        std::string{"range configuration not an object"},
+        std::string{"range configuration missing"},
+        std::string{"range z missing"}
+    );
+    INFO(malformed_part);
+    edit_project_json(
+        file_path,
+        [&malformed_part](nlohmann::ordered_json& project_json)
+        {
+            nlohmann::ordered_json& object_json = project_json.at("objects").at(0);
+            if (malformed_part == "volume settings not an object") {
+                object_json.at("volumes").at(0).at("volume_settings") =
+                    nlohmann::ordered_json::array();
+            } else if (malformed_part == "range configuration not an object") {
+                object_json.at("ranges").at(0).at("configuration") =
+                    nlohmann::ordered_json::array();
+            } else if (malformed_part == "range configuration missing") {
+                object_json.at("ranges").at(0).erase("configuration");
+            } else {
+                object_json.at("ranges").at(0).erase("zRange");
+            }
+        }
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    boost::system::error_code cleanup_error;
+    fs::remove_all(temp_dir, cleanup_error);
+
+    REQUIRE(loaded->model.objects.size() == 1);
+    const Domain::ModelObject& loaded_object = *loaded->model.objects.front();
+    if (malformed_part == "volume settings not an object") {
+        CHECK(loaded->issues_map.has_issue(Read3mfIssueType::project_volume_config_issue));
+        // The volume is loaded with the default settings, the range is unchanged.
+        CHECK_FALSE(loaded_object.volumes.front()->volume_settings.overrides.get("fill_density"));
+        CHECK(loaded_object.layer_config_ranges.size() == 1);
+    } else {
+        CHECK((
+            loaded->issues_map.has_issue(Read3mfIssueType::project_object_range_config_issue)
+            || loaded->issues_map.has_issue(Read3mfIssueType::project_object_range_bad_z1)
+        ));
+        // The range is skipped, the volume settings are unchanged.
+        CHECK(loaded_object.layer_config_ranges.empty());
+        CHECK(loaded_object.volumes.front()->volume_settings.overrides.get("fill_density"));
+    }
 }
