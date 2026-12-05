@@ -240,7 +240,29 @@ static void convert_enums(const Slic3rLegacy::ConfigOption* co, Domain::ConfigIt
     item.set(enum_vector_wrapper);
 }
 
+// Converts a single value of an old enum vector into a new enum value.
+static bool
+convert_enums_value(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& item, size_t index)
+{
+    ASSERT(co->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>());
+    const std::string old_str = co->serialize();
+    if (old_str.empty())
+        return false;
+    std::vector<std::string> old_strs;
+    boost::split(old_strs, old_str, boost::is_any_of(","));
+    // A missing value is taken from the first one, as ConfigOptionVector::get_at() does.
+    // The value is matched by its name, the old and new enum values do not have to be the same.
+    const std::string& value = index < old_strs.size() ? old_strs[index] : old_strs.front();
 
+    EnumWrapper enum_wrapper{item.get<EnumWrapper>()};
+    try {
+        enum_wrapper.set_string(value);
+    } catch (const Domain::InvalidConfigValue&) {
+        return false;
+    }
+    item.set(enum_wrapper);
+    return true;
+}
 
 static Slic3rLegacy::DynamicPrintConfig load_legacy_config_from_legacy_file(const std::string& filename)
 {
@@ -294,6 +316,8 @@ static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::Co
     else if (opt->is_vector() && filament_id != -1) {
         // This vector actually contains scalar values to be assigned to
         // different print / toolprint settings.
+        if (static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->empty())
+            return false;
         if (opt->type() == Slic3rLegacy::coBools && item.holds_alternative<bool>())
             item.set(static_cast<const Slic3rLegacy::ConfigOptionBools*>(opt)->get_at(filament_id));
         else if (opt->type() == Slic3rLegacy::coInts && item.holds_alternative<int>())
@@ -317,13 +341,13 @@ static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::Co
             item.set(fop);
         }
         else if (opt->type() == Slic3rLegacy::coPoints && item.holds_alternative<Domain::Vec2d>()) {
-            item.set(Domain::Vec2d(static_cast<const Slic3rLegacy::ConfigOptionPoints*>(opt)->values[filament_id]));
-        } else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>()) {
-            EnumWrapper enum_wrapper{item.get<EnumWrapper>()};
-            enum_wrapper.set_index(
-                static_cast<const Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id]
+            item.set(
+                Domain::Vec2d(
+                    static_cast<const Slic3rLegacy::ConfigOptionPoints*>(opt)->get_at(filament_id)
+                )
             );
-            item.set(enum_wrapper);
+        } else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>()) {
+            return convert_enums_value(opt, item, filament_id);
         } else {
             // Old and new types do not match.
             return false;

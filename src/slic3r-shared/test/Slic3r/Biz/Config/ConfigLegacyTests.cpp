@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <iostream>
 
@@ -24,7 +25,9 @@
 
 #include "boost/nowide/fstream.hpp"
 #include "boost/filesystem.hpp"
+#include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include "miniz.h"
 
@@ -416,6 +419,59 @@ TEST_CASE("Legacy spiral_vase is converted to the vase mode layer", "[config]")
     CHECK(layer.overrides.overrides.get("spiral_vase"));
     CHECK(layer.slot_overrides.size() == fdm.filament.size());
     CHECK(layer == Domain::make_vase_mode_layer(fdm.filament.size()));
+}
+
+TEST_CASE("Legacy per filament enum is converted by name for every filament", "[config]")
+{
+    const std::string cooling_slowdown_logic{GENERATE(
+        std::string{},
+        std::string{"consistent_surface"},
+        std::string{
+            "consistent_surface,consistent_surface,uniform_cooling,consistent_surface,uniform_cooling"
+        }
+    )};
+    boost::nowide::ifstream input((fs::path(TEST_DATA_DIR) / "test_fdm.ini").string());
+    REQUIRE(bool(input));
+    std::string ini;
+    bool value_found{false};
+    for (std::string line; std::getline(input, line);) {
+        if (line.starts_with("cooling_slowdown_logic")) {
+            // A file written by another application may hold fewer values than there are extruders.
+            line        = "cooling_slowdown_logic = " + cooling_slowdown_logic;
+            value_found = true;
+        }
+        ini += line + "\n";
+    }
+    REQUIRE(value_found);
+
+    TempFile tmp_file;
+    {
+        boost::nowide::ofstream output(tmp_file.get_path());
+        output << ini;
+    }
+
+    std::vector<std::string> expected_values;
+    boost::split(expected_values, cooling_slowdown_logic, boost::is_any_of(","));
+    if (cooling_slowdown_logic.empty()) {
+        // No value at all, the default is used.
+        expected_values = {"uniform_cooling"};
+    }
+
+    const Domain::ConfigPack cfg{Biz::load_config_from_legacy_file(tmp_file.get_path())};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    REQUIRE(fdm.filament.size() == 5);
+    for (std::size_t i{}; i < fdm.filament.size(); ++i) {
+        const std::string& expected{
+            expected_values.size() == 1 ? expected_values.front() : expected_values[i]
+        };
+        CHECK(
+            fdm.filament[i]
+                .items.opt("cooling_slowdown_logic")
+                .get<Domain::EnumWrapper>()
+                .get_string()
+            == expected
+        );
+    }
 }
 
 TEST_CASE("Legacy FDM 3MF roundtrip", "[config]")
