@@ -416,3 +416,36 @@ TEST_CASE("ZipArchive get_filename_from_extra prefers the Unicode Path extra fie
     reader.close();
     boost::filesystem::remove(path);
 }
+
+#ifdef __GLIBC__
+#include "Slic3r/Biz/Algorithms/MiniZWrapper.hpp"
+#include <cstdio>
+
+namespace {
+// A writable stream that accepts every write and fails when it is closed, as a file system that
+// reports a deferred write error on close() would.
+FILE* open_stream_failing_on_close()
+{
+    cookie_io_functions_t functions{};
+    functions.write = [](void*, const char*, size_t size) -> ssize_t { return ssize_t(size); };
+    functions.seek  = [](void*, off64_t*, int) -> int { return 0; };
+    functions.close = [](void*) -> int { return -1; };
+    return fopencookie(nullptr, "wb", functions);
+}
+} // namespace
+
+TEST_CASE("close_zip_writer reports a failure to close the written file", "[algorithms][algorithms-zip-archive]") {
+    mz_zip_archive zip;
+    mz_zip_zero_struct(&zip);
+    FILE* stream = open_stream_failing_on_close();
+    REQUIRE(stream != nullptr);
+    REQUIRE(mz_zip_writer_init_cfile(&zip, stream, 0));
+    const std::string data = "data";
+    REQUIRE(mz_zip_writer_add_mem(&zip, "entry.txt", data.data(), data.size(), MZ_BEST_SPEED));
+    REQUIRE(mz_zip_writer_finalize_archive(&zip));
+
+    CHECK_FALSE(Slic3r::Biz::Algorithms::close_zip_writer(&zip));
+    // The caller can tell why: the error is recorded, so it is not reported as "no error".
+    CHECK(zip.m_last_error == MZ_ZIP_FILE_CLOSE_FAILED);
+}
+#endif
