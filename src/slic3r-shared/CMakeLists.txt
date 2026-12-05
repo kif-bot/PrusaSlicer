@@ -1858,6 +1858,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/PresetUpdater/TestPresetUpdaterListener.cpp
 
             test/Slic3r/Biz/Format/3MFTests.cpp
+            test/Slic3r/Biz/Format/OBJTests.cpp
             test/Slic3r/Biz/Format/STEPTests.cpp
             test/Slic3r/Biz/Format/STLTests.cpp
 
