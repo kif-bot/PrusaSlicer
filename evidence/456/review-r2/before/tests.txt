@@ -1,0 +1,383 @@
+before: epic/1-config-panic-errors 43c1fefdfd (the PR head reviewed in round 2) + the new tests of round 3
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with inconsistent tools is rejected"
+Filters: "HwPrinterConfig json with inconsistent tools is rejected"
+Randomness seeded to: 2970053456
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with inconsistent tools is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:120
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:186: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  feeder of too many slots
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with inconsistent tools is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:120
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:186: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  feeder not attached to a tool
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with inconsistent tools is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:120
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:186: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  feeder attached to a missing slot
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with inconsistent tools is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:120
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:186: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  address out of range
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with inconsistent tools is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:120
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:186: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  address with other characters
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 39 | 34 passed | 5 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with malformed nodes is rejected"
+Filters: "HwPrinterConfig json with malformed nodes is rejected"
+Randomness seeded to: 1629740382
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with malformed nodes is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:189
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:215: FAILED:
+  REQUIRE_NOTHROW( result = load_hw_config(json) )
+due to unexpected exception with messages:
+  unknown feeder type
+  bad optional access
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with malformed nodes is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:189
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:215: FAILED:
+  REQUIRE_NOTHROW( result = load_hw_config(json) )
+due to unexpected exception with messages:
+  tool features not an object
+  [json.exception.type_error.302] type must be object, but is array
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with malformed nodes is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:189
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:215: FAILED:
+  REQUIRE_NOTHROW( result = load_hw_config(json) )
+due to unexpected exception with messages:
+  tool name not a string
+  [json.exception.type_error.302] type must be string, but is number
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with malformed nodes is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:189
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:215: FAILED:
+  REQUIRE_NOTHROW( result = load_hw_config(json) )
+due to unexpected exception with messages:
+  material description not an object
+  std::get: wrong index for variant
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json with malformed nodes is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:189
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:215: FAILED:
+  REQUIRE_NOTHROW( result = load_hw_config(json) )
+due to unexpected exception with messages:
+  material features not an object
+  [json.exception.type_error.302] type must be object, but is number
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 5 | 5 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "A loaded project configuration can be used"
+Filters: "A loaded project configuration can be used"
+Randomness seeded to: 521862523
+===============================================================================
+All tests passed (57 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "A project configuration which cannot be used is rejected"
+Filters: "A project configuration which cannot be used is rejected"
+Randomness seeded to: 1460680507
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A project configuration which cannot be used is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:764
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:795: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  several tools with a feeder of several slots
+
+-------------------------------------------------------------------------------
+A project configuration which cannot be used is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:764
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:795: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  feeder without its parent feeder
+
+-------------------------------------------------------------------------------
+A project configuration which cannot be used is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:764
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:795: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  feeder attached to a missing slot
+
+-------------------------------------------------------------------------------
+A project configuration which cannot be used is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:764
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:795: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  feeder of too many slots
+
+-------------------------------------------------------------------------------
+A project configuration which cannot be used is rejected
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:764
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLoadTests.cpp:795: FAILED:
+  CHECK_FALSE( result->has_value() )
+with expansion:
+  !true
+with message:
+  material identifiers not one per material
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 5 passed | 5 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "A Connect HW config with a feeder not attached to a tool is not evaluated"
+Filters: "A Connect HW config with a feeder not attached to a tool is not evaluated"
+Randomness seeded to: 3041114634
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A Connect HW config with a feeder not attached to a tool is not evaluated
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwBundleEvaluatorTests.cpp:126
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwBundleEvaluatorTests.cpp:150: FAILED:
+  CHECK_FALSE( hw_bundle_evaluator.evaluate_config(*hw_config).has_value() )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A Connect HW config with a feeder not attached to a tool is not evaluated
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwBundleEvaluatorTests.cpp:126
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwBundleEvaluatorTests.cpp:150: FAILED:
+  CHECK_FALSE( hw_bundle_evaluator.evaluate_config(*hw_config).has_value() )
+with expansion:
+  !true
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 6 passed | 2 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json written by any version is loaded"
+Filters: "HwPrinterConfig json written by any version is loaded"
+Randomness seeded to: 1746831618
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json written by any version is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:371
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:378: FAILED:
+  REQUIRE( result.has_value() )
+with expansion:
+  false
+with messages:
+  2025-07: separate feeders and materials, model objects
+  Invalid config structure: 'config_id' not present!
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json written by any version is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:371
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:378: FAILED:
+  REQUIRE( result.has_value() )
+with expansion:
+  false
+with messages:
+  2025-08: tools keyed by address, material objects
+  Invalid config structure: 'config_id' not present!
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json written by any version is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:371
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:378: FAILED:
+  REQUIRE( result.has_value() )
+with expansion:
+  false
+with messages:
+  2025-08: repo_version and tool names (3.0.0-alpha0)
+  Invalid config structure: 'config_id' not present!
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json written by any version is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:371
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:378: FAILED:
+  REQUIRE( result.has_value() )
+with expansion:
+  false
+with messages:
+  2025-09: tools and materials counted from 1, feeders from 0 (3.0.0-alpha2)
+  Invalid config structure: 'config_short_name' not present!
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json written by any version is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:371
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:378: FAILED:
+  REQUIRE( result.has_value() )
+with expansion:
+  false
+with messages:
+  2026-03: all addresses counted from 0
+  Invalid config structure: 'config_short_name' not present!
+
+-------------------------------------------------------------------------------
+HwPrinterConfig json written by any version is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:371
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/HwConfigJsonTests.cpp:378: FAILED:
+  REQUIRE( result.has_value() )
+with expansion:
+  false
+with messages:
+  2026-03: lower case enums, materials keyed by slot address (3.0.0-alpha7)
+  Invalid config structure: 'config_short_name' not present!
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 56 | 50 passed | 6 failed
+exit status: 42
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json roundtrip"
+Filters: "HwPrinterConfig json roundtrip"
+Randomness seeded to: 447185446
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loading a project configuration checks its consistency"
+Filters: "Loading a project configuration checks its consistency"
+Randomness seeded to: 2894476096
+===============================================================================
+All tests passed (12 assertions in 1 test case)
+exit status: 0

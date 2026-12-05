@@ -1,0 +1,8 @@
+after: epic/1-config-panic-errors 97aa40191f
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Legacy 3MF with an empty nozzle value has no nozzle value of any tool"
+Filters: "Legacy 3MF with an empty nozzle value has no nozzle value of any tool"
+Randomness seeded to: 3979046154
+===============================================================================
+All tests passed (32 assertions in 1 test case)
+exit status: 0

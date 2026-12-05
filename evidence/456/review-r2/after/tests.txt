@@ -1,0 +1,57 @@
+after: epic/1-config-panic-errors 97aa40191f
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with inconsistent tools is rejected"
+Filters: "HwPrinterConfig json with inconsistent tools is rejected"
+Randomness seeded to: 1618786421
+===============================================================================
+All tests passed (39 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json with malformed nodes is rejected"
+Filters: "HwPrinterConfig json with malformed nodes is rejected"
+Randomness seeded to: 2568690164
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "A loaded project configuration can be used"
+Filters: "A loaded project configuration can be used"
+Randomness seeded to: 381643125
+===============================================================================
+All tests passed (57 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "A project configuration which cannot be used is rejected"
+Filters: "A project configuration which cannot be used is rejected"
+Randomness seeded to: 1042540227
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "A Connect HW config with a feeder not attached to a tool is not evaluated"
+Filters: "A Connect HW config with a feeder not attached to a tool is not evaluated"
+Randomness seeded to: 407536400
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json written by any version is loaded"
+Filters: "HwPrinterConfig json written by any version is loaded"
+Randomness seeded to: 2160476536
+===============================================================================
+All tests passed (191 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "HwPrinterConfig json roundtrip"
+Filters: "HwPrinterConfig json roundtrip"
+Randomness seeded to: 3373997115
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+exit status: 0
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Loading a project configuration checks its consistency"
+Filters: "Loading a project configuration checks its consistency"
+Randomness seeded to: 1019466344
+===============================================================================
+All tests passed (12 assertions in 1 test case)
+exit status: 0

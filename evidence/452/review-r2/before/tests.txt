@@ -1,0 +1,68 @@
+before: epic/1-config-panic-errors 43c1fefdfd (the PR head reviewed in round 2) + the new tests of round 3
+
+$ build/src/slic3r-shared/slic3r-shared-tests "Legacy 3MF with an empty nozzle value has no nozzle value of any tool"
+Filters: "Legacy 3MF with an empty nozzle value has no nozzle value of any tool"
+Randomness seeded to: 1176019754
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Legacy 3MF with an empty nozzle value has no nozzle value of any tool
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:542
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:597: FAILED:
+  CHECK_FALSE( tool.nozzle_diameter.has_value() )
+with expansion:
+  !true
+with message:
+  nozzle_diameter
+
+-------------------------------------------------------------------------------
+Legacy 3MF with an empty nozzle value has no nozzle value of any tool
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:542
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:599: FAILED:
+  CHECK_FALSE( tool.nozzle_high_flow.has_value() )
+with expansion:
+  !true
+with message:
+  nozzle_high_flow
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:599: FAILED:
+  CHECK_FALSE( tool.nozzle_high_flow.has_value() )
+with expansion:
+  !true
+with message:
+  nozzle_high_flow
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:599: FAILED:
+  CHECK_FALSE( tool.nozzle_high_flow.has_value() )
+with expansion:
+  !true
+with message:
+  nozzle_high_flow
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:599: FAILED:
+  CHECK_FALSE( tool.nozzle_high_flow.has_value() )
+with expansion:
+  !true
+with message:
+  nozzle_high_flow
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:599: FAILED:
+  CHECK_FALSE( tool.nozzle_high_flow.has_value() )
+with expansion:
+  !true
+with message:
+  nozzle_high_flow
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 32 | 26 passed | 6 failed
+exit status: 42
