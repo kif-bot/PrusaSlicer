@@ -1040,6 +1040,7 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/Biz/ResultExport/ResultExportInteractor.hpp
         include/Slic3r/Biz/ResultExport/IResultExportBinarizeListener.hpp
+        include/Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp
         include/Slic3r/Biz/ResultExport/ResultExportDataFinalizer.hpp
         include/Slic3r/Biz/ResultExport/SLA/SL1.hpp
         include/Slic3r/Biz/ResultExport/SLA/Zipper.hpp
@@ -1791,6 +1792,8 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/Biz/ProjectInteractorTests.cpp
             test/Slic3r/Biz/ExportGcodeTests.cpp
+            test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
+            test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectLocalTests.cpp
             test/Slic3r/Biz/ConnectPrinter/ConnectPrinterTests.cpp
@@ -1858,7 +1861,9 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/PresetUpdater/TestPresetUpdaterListener.cpp
 
             test/Slic3r/Biz/Format/3MFTests.cpp
+            test/Slic3r/Biz/Format/OBJTests.cpp
             test/Slic3r/Biz/Format/STEPTests.cpp
+            test/Slic3r/Biz/Format/STLTests.cpp
 
             test/Slic3r/Biz/BundleCacheTests.cpp
 

@@ -8,6 +8,7 @@
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 
 #include <mutex>
+#include <sstream>
 #include <boost/nowide/fstream.hpp>
 #include <boost/variant/get.hpp>
 
@@ -135,4 +136,84 @@ TEST_CASE("PresetBundle caching - invalidation", "[preset]")
     REQUIRE(deser() != std::nullopt);
     slicer_version = "1.2.3-alpha2";
     REQUIRE(deser() == std::nullopt);    
+}
+
+TEST_CASE("PresetBundle caching reports a failure to write the cache file", "[preset]")
+{
+    using namespace Slic3r::Biz::Preset;
+    using namespace Slic3r::Domain::Preset;
+    namespace fs = boost::filesystem;
+
+    const Bundle bundle;
+    Tests::TestTempDir temp_dir;
+    const std::string bundle_dir = (temp_dir.path() / "bundle").string();
+    fs::create_directory(bundle_dir);
+    const std::string slicer_version = "1.2.3-alpha1";
+
+    CHECK(
+        IO::serialize_bundle(
+            (temp_dir.path() / "cache").string(),
+            bundle,
+            {bundle_dir},
+            slicer_version
+        )
+    );
+
+    SECTION("the cache file cannot be opened")
+    {
+        const fs::path cache_path = temp_dir.path() / "directory";
+        fs::create_directory(cache_path);
+        CHECK_FALSE(
+            IO::serialize_bundle(cache_path.string(), bundle, {bundle_dir}, slicer_version)
+        );
+    }
+    SECTION("writing into the opened cache file fails")
+    {
+        // Writing into /dev/full fails with ENOSPC, after the file was opened successfully.
+        boost::system::error_code ec;
+        if (!fs::exists("/dev/full", ec)) {
+            SKIP("This platform has no /dev/full device.");
+        }
+        CHECK_FALSE(IO::serialize_bundle("/dev/full", bundle, {bundle_dir}, slicer_version));
+    }
+}
+
+TEST_CASE("PresetBundle caching fails without the footprint of the preset folders", "[preset]")
+{
+    using namespace Slic3r::Biz::Preset;
+    using namespace Slic3r::Domain::Preset;
+    namespace fs = boost::filesystem;
+
+    const Bundle bundle;
+    Tests::TestTempDir temp_dir;
+    const fs::path bundle_dir        = temp_dir.path() / "bundle";
+    const std::string slicer_version = "1.2.3-alpha1";
+
+    // A symbolic link pointing to itself cannot be resolved by anybody, including a privileged
+    // user, so hashing the preset folder for the footprint fails.
+    fs::create_directories(bundle_dir / "unused");
+    boost::system::error_code ec;
+    fs::create_symlink("loop", bundle_dir / "unused" / "loop", ec);
+    if (ec) {
+        SKIP("Cannot create a symbolic link: " << ec.message());
+    }
+
+    const fs::path cache_path        = temp_dir.path() / "cache";
+    const std::string previous_cache = "previous cache";
+    {
+        boost::nowide::ofstream previous(cache_path.string(), std::ios::binary);
+        previous << previous_cache;
+        previous.close();
+        REQUIRE(previous);
+    }
+
+    CHECK_FALSE(
+        IO::serialize_bundle(cache_path.string(), bundle, {bundle_dir.string()}, slicer_version)
+    );
+
+    // The cache file is not truncated.
+    boost::nowide::ifstream cache(cache_path.string(), std::ios::binary);
+    std::ostringstream cache_content;
+    cache_content << cache.rdbuf();
+    CHECK(cache_content.str() == previous_cache);
 }

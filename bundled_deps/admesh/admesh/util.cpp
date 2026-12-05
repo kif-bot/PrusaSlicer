@@ -57,10 +57,9 @@ void stl_verify_neighbors(stl_file *stl)
 				edge_b.p2 = stl->facet_start[neighbor].vertex[(vnot + 2) % 3];
 			}
 			if (edge_a.p1 != edge_b.p1 || edge_a.p2 != edge_b.p2) {
-				// These edges should match but they don't.  Print results.
-				SPDLOG_INFO("edge {} of facet {} doesn't match edge {} of facet {}", j, i, (vnot + 1), neighbor);
-				stl_write_facet(stl, (char*)"first facet", i);
-				stl_write_facet(stl, (char*)"second facet", neighbor);
+				// These edges should match but they don't. Only log it at the debug level, the standard output
+				// belongs to the application (for example the output of the command line --info action).
+				SPDLOG_DEBUG("edge {} of facet {} doesn't match edge {} of facet {}", j, i, (vnot + 1), neighbor);
 			}
 		}
 	}

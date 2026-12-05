@@ -2,6 +2,7 @@
 
 #include "Slic3r/Domain/SelectionId.hpp"
 
+#include <optional>
 #include <vector>
 
 namespace Slic3r::App {
@@ -19,6 +20,10 @@ bool process_actions(
     const std::vector<Domain::SelectionId>& project_ids
 );
 
-bool process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params);
+/**
+ * @brief Runs the profile sharing actions (--query-*).
+ * @return The exit code of the process, or nullopt if no profile sharing action was requested.
+ */
+std::optional<int> process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params);
 bool process_plugin_subcommand(CLIRuntime& runtime, InitParams& init_params);
 } // namespace Slic3r::App::CLI

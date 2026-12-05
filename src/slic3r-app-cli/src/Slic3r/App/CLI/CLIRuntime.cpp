@@ -136,6 +136,12 @@ void ExportFinishedJobManagerStatusListener::on_job_manager_status_changed(
     }
 }
 
+void ExportFinishedJobManagerStatusListener::on_result_export_failed(const std::string& message)
+{
+    export_finished = true;
+    export_error    = "Failed to export the slicing result: " + message;
+}
+
 void ProjectLoadResultListener::on_project_loaded(Domain::SelectionId project_id)
 {
     loaded_project_id = project_id;

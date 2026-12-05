@@ -5,7 +5,9 @@
 
 #include "admesh/stl.h"
 
+#include <cassert>
 #include <optional>
+#include <vector>
 #include "boost/nowide/cstdio.hpp"
 #include <Slic3r/Log.hpp>
 #include <boost/predef/other/endian.h>
@@ -27,6 +29,23 @@ static inline void big_endian_reverse_quads(char* buf, size_t cnt)
     }
 }
 #endif // BOOST_ENDIAN_LITTLE_BYTE
+
+/**
+ * @brief Closes a file written with the C stdio functions.
+ * @return false if any write into the file or flushing it on close failed.
+ */
+static bool close_written_file(FILE* fp, const std::string& file)
+{
+    // The stdio functions set the error indicator of the stream when any of them fails, which also
+    // covers the buffered writes flushed only later. fclose() reports a failure of the final flush.
+    const bool write_failed = ferror(fp) != 0;
+    const bool close_failed = fclose(fp) != 0;
+    if (write_failed || close_failed) {
+        SPDLOG_ERROR("Couldn't write {}", file);
+        return false;
+    }
+    return true;
+}
 
 static bool its_write_stl_ascii(
     const std::string& file,
@@ -56,8 +75,7 @@ static bool its_write_stl_ascii(
     }
 
     fprintf(fp, "endsolid  %s\n", label.c_str());
-    fclose(fp);
-    return true;
+    return close_written_file(fp, file);
 }
 
 static bool its_write_stl_binary(
@@ -97,8 +115,45 @@ static bool its_write_stl_binary(
         fwrite(&f, 50, 1, fp);
     }
 
-    fclose(fp);
-    return true;
+    return close_written_file(fp, file);
+}
+
+/**
+ * @brief Counts the edge-connected parts of a repaired admesh mesh.
+ *
+ * The neighbor index of admesh links two facets sharing an edge regardless of the orientation of
+ * that edge, so the count does not depend on the winding of the facets. admesh counts the parts
+ * only as a side effect of stl_fix_normal_directions(), which gives up on meshes whose facets
+ * cannot be oriented consistently (non-orientable or damaged meshes) before counting.
+ *
+ * The traversal is sequential and only writes into its own local state.
+ */
+static int count_edge_connected_parts(const stl_file& stl)
+{
+    const size_t facet_count = stl.stats.number_of_facets;
+    assert(stl.neighbors_start.size() >= facet_count);
+    std::vector<bool> visited(facet_count, false);
+    std::vector<int> stack;
+    int part_count = 0;
+    for (size_t seed = 0; seed < facet_count; ++seed) {
+        if (visited[seed]) {
+            continue;
+        }
+        ++part_count;
+        visited[seed] = true;
+        stack.push_back(static_cast<int>(seed));
+        while (!stack.empty()) {
+            const int facet = stack.back();
+            stack.pop_back();
+            for (const int neighbor : stl.neighbors_start[facet].neighbor) {
+                if (neighbor >= 0 && !visited[neighbor]) {
+                    visited[neighbor] = true;
+                    stack.push_back(neighbor);
+                }
+            }
+        }
+    }
+    return part_count;
 }
 
 static tl::expected<TriangleMesh, std::string> read_stl_file(const char* input_file, bool repair)
@@ -131,7 +186,8 @@ static tl::expected<TriangleMesh, std::string> read_stl_file(const char* input_f
         stl.stats.backwards_edges
     };
 
-    stats.number_of_parts = stl.stats.number_of_parts;
+    // The neighbor index of admesh is built by the repair.
+    stats.number_of_parts = repair ? count_edge_connected_parts(stl) : stl.stats.number_of_parts;
 
     indexed_triangle_set its;
     stl_generate_shared_vertices(&stl, its);

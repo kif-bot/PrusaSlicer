@@ -77,6 +77,9 @@ void ResultExportInteractor::on_result_export_binarize_success(PhysicalPrinter::
 void ResultExportInteractor::on_result_export_binarize_fail(const std::string& msg)
 {
     SPDLOG_ERROR("ResultExportDataFinalizer has failed: {}", msg);
+    invoke_listeners<IResultExportFailedListener>(
+        [&msg](IResultExportFailedListener* listener) { listener->on_result_export_failed(msg); }
+    );
 }
 
 } // namespace Slic3r::Biz::PrintHost

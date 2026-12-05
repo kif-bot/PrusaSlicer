@@ -32,6 +32,20 @@
 
 #include <LocalesUtils.hpp>
 
+// Closes a file written with the stdio functions. Returns false if any write into the file or
+// the final flush on close failed. The stdio functions set the error indicator of the stream when
+// a buffered write fails, fclose() reports a failure of the final flush.
+static bool close_written_file(FILE *fp, const char *file)
+{
+	const bool write_failed = ferror(fp) != 0;
+	const bool close_failed = fclose(fp) != 0;
+	if (write_failed || close_failed) {
+		SPDLOG_ERROR("Couldn't write {}", file);
+		return false;
+	}
+	return true;
+}
+
 void stl_generate_shared_vertices(stl_file *stl, indexed_triangle_set &its)
 {
 	// 3 indices to vertex per face
@@ -143,8 +157,7 @@ bool its_write_off(const indexed_triangle_set &its, const char *file)
 		fprintf(fp, "\t%f %f %f\n", its.vertices[i](0), its.vertices[i](1), its.vertices[i](2));
 	for (uint32_t i = 0; i < its.indices.size(); ++ i)
 		fprintf(fp, "\t3 %d %d %d\n", its.indices[i][0], its.indices[i][1], its.indices[i][2]);
-	fclose(fp);
-	return true;
+	return close_written_file(fp, file);
 }
 
 bool its_write_vrml(const indexed_triangle_set &its, const char *file)
@@ -186,8 +199,7 @@ bool its_write_vrml(const indexed_triangle_set &its, const char *file)
 	fprintf(fp, "\t\t}\n");
 	fprintf(fp, "\t}\n");
 	fprintf(fp, "}\n");
-	fclose(fp);
-	return true;
+	return close_written_file(fp, file);
 }
 
 bool its_write_obj(const indexed_triangle_set &its, const char *file)
@@ -203,8 +215,7 @@ bool its_write_obj(const indexed_triangle_set &its, const char *file)
     	fprintf(fp, "v %f %f %f\n", its.vertices[i](0), its.vertices[i](1), its.vertices[i](2));
   	for (size_t i = 0; i < its.indices.size(); ++ i)
     	fprintf(fp, "f %d %d %d\n", its.indices[i][0]+1, its.indices[i][1]+1, its.indices[i][2]+1);
-  	fclose(fp);
-  	return true;
+	return close_written_file(fp, file);
 }
 
 bool its_write_obj(const indexed_triangle_set& its, const std::vector<obj_color> &color, const char* file)
@@ -229,8 +240,7 @@ bool its_write_obj(const indexed_triangle_set& its, const std::vector<obj_color>
 			its.indices[i][0] + 1, 
 			its.indices[i][1] + 1, 
 			its.indices[i][2] + 1);
-    fclose(fp);
-    return true;
+    return close_written_file(fp, file);
 }
 
 // Check validity of the mesh, assert on error.

@@ -56,7 +56,14 @@ bool close_zip(mz_zip_archive *zip, bool isread)
         FILE *f = mz_zip_get_cfile(zip);
         ret     = bool(isread ? mz_zip_reader_end(zip)
                           : mz_zip_writer_end(zip));
-        if (f) fclose(f);
+        // Closing a written file may fail to write the data still buffered or report a deferred
+        // write error.
+        if (f && fclose(f) != 0 && !isread) {
+            // Report the close as the cause unless an earlier step already recorded one.
+            if (ret)
+                zip->m_last_error = MZ_ZIP_FILE_CLOSE_FAILED;
+            ret = false;
+        }
     }
     return ret;
 }

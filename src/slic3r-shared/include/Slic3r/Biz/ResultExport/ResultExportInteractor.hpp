@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
+#include "Slic3r/Biz/Platform/WithListeners.hpp"
 #include "Slic3r/Biz/PrintHost/PrintHostJobManager.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
 #include "Slic3r/Biz/ResultExport/ResultExportDataFinalizer.hpp"
 
 #include <boost/filesystem.hpp>
@@ -11,7 +13,9 @@ namespace Slic3r::Biz::ResultExport {
 
 class PrintHostJobManager;
 
-class ResultExportInteractor : public IResultExportBinarizeListener
+class ResultExportInteractor :
+    public IResultExportBinarizeListener,
+    public WithListeners<IResultExportFailedListener>
 {
 public:
     ResultExportInteractor(Platform::IMainThreadDispatcher& dispatcher);
@@ -26,6 +30,10 @@ public:
     void perform(PhysicalPrinter::PhysicalPrinterConfig config, PrintHost::PrintHostJobData data);
 
     void on_result_export_binarize_success(PhysicalPrinter::PhysicalPrinterConfig config, PrintHost::PrintHostJobData data) override;
+    /**
+     * @brief The result could not be prepared, so no export job is started: notifies the
+     * IResultExportFailedListener listeners.
+     */
     void on_result_export_binarize_fail(const std::string& msg) override;
 
 private:

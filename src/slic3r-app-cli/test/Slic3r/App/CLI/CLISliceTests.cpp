@@ -75,7 +75,7 @@ TEST_CASE("CLI slices multiple STL inputs into separate G-codes", "[cli][timeout
     REQUIRE(count_gcode_files(temp_dir.path()) == 2);
 }
 
-TEST_CASE("CLI reports objects scaled outside the print volume instead of freezing", "[cli]")
+TEST_CASE("CLI fails for objects scaled outside the print volume instead of freezing", "[cli]")
 {
     const ScopedTempDir temp_dir;
     const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
@@ -87,7 +87,7 @@ TEST_CASE("CLI reports objects scaled outside the print volume instead of freezi
     slice_params.action.export_gcode = true;
     slice_params.misc.output         = gcode_path.string();
 
-    REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+    REQUIRE(App::CLI::run(slice_params) == EXIT_FAILURE);
     REQUIRE_FALSE(fs::exists(gcode_path));
     REQUIRE(count_gcode_files(temp_dir.path()) == 0);
 }
@@ -219,8 +219,7 @@ TEST_CASE("CLI does not export G-code for an SLA printer", "[cli][sla]")
     slice_params.action.export_gcode = true;
     slice_params.misc.output         = gcode_path.string();
 
-    // Note: the CLI currently reports the error but still exits with EXIT_SUCCESS.
-    App::CLI::run(slice_params);
+    CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
     CHECK_FALSE(fs::exists(gcode_path));
     CHECK(count_gcode_files(temp_dir.path()) == 0);
     CHECK(find_sla_archives(temp_dir.path()).empty());

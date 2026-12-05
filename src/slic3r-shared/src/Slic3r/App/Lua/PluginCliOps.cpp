@@ -11,6 +11,7 @@
 #include "Slic3r/App/Lua/PluginCliOpsLicenses.hpp"
 #include "Slic3r/Biz/Platform/Termination.hpp"
 
+#include <cstdlib>
 #include <iostream>
 #include <algorithm>
 #include <cctype>
@@ -79,8 +80,9 @@ bool write_file(std::string_view path, std::string_view data)
         return false;
     }
     auto written = fwrite(data.data(), 1, data.size(), fp);
-    fclose(fp);
-    return written == data.size();
+    // fclose() writes the rest of the buffered data and reports a failure to do so.
+    const bool closed = fclose(fp) == 0;
+    return written == data.size() && closed;
 }
 
 using VarMap = std::map<std::string, std::string>;
@@ -218,7 +220,7 @@ void fail_error(std::string_view msg)
 {
     console_error(msg);
     Biz::Platform::close();
-    std::exit(127);
+    std::exit(EXIT_FAILURE);
 }
 
 [[nodiscard]] std::string json_escape(std::string_view in)

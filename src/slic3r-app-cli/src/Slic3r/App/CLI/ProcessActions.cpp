@@ -34,6 +34,7 @@
 #include "Slic3r/Semver.hpp"
 #include "Slic3r/Version.hpp"
 
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <algorithm>
@@ -42,6 +43,7 @@
 #include <sstream>
 #include <string>
 #include <future>
+#include <optional>
 #include <atomic>
 
 #include <boost/algorithm/string.hpp>
@@ -62,6 +64,7 @@ using Slic3r::Biz::Format::ProjectFileConstants::PRESET_METADATA;
 using Slic3r::Biz::Platform::PlatformServices;
 using Slic3r::Biz::Platform::JobManager::IJobManagerStatusChangedListener;
 using Slic3r::Biz::Preset::IO::BundlePaths;
+using Slic3r::Biz::ResultExport::IResultExportFailedListener;
 using Slic3r::Biz::Slicing::SlicingInteractor;
 using Slic3r::Domain::BedInstance;
 using Slic3r::Domain::ConfigContainer;
@@ -342,6 +345,10 @@ slice_and_export_selected_bed(CLIRuntime& runtime, const std::optional<std::stri
     platform_services.job_manager().add_listener<IJobManagerStatusChangedListener>(
         &export_finished_listener
     );
+    // No export job is started when the result cannot be prepared for the export.
+    project_interactor.result_export_interactor().add_listener<IResultExportFailedListener>(
+        &export_finished_listener
+    );
 
     ExportNameParser::ExportNameData name_data;
     try {
@@ -373,6 +380,9 @@ slice_and_export_selected_bed(CLIRuntime& runtime, const std::optional<std::stri
     runtime.wait_until([&export_finished_listener]()
                        { return export_finished_listener.export_finished; });
     platform_services.job_manager().remove_listener<IJobManagerStatusChangedListener>(
+        &export_finished_listener
+    );
+    project_interactor.result_export_interactor().remove_listener<IResultExportFailedListener>(
         &export_finished_listener
     );
 
@@ -423,10 +433,10 @@ bool has_full_config_from_profiles(const InitParams& init_params)
                 && !input.printer_profile_preset->empty()));
 }
 
-bool process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params)
+std::optional<int> process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params)
 {
     if (!has_profile_sharing_action(init_params)) {
-        return false;
+        return std::nullopt;
     }
 
     const Bundle& preset_bundle = runtime.project_interactor().workbench().preset_bundle();
@@ -446,19 +456,19 @@ bool process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params
                     << std::endl
                     << "Or the request can be wrong."
                     << std::endl;
-                return true;
+                return EXIT_FAILURE;
             }
         } else {
             boost::nowide::cerr
                 << "query-print-tool-filament-profiles error: This action requires set 'printer-profile' option"
                 << std::endl;
-            return true;
+            return EXIT_FAILURE;
         }
     }
 
     if (ret.empty()) {
         boost::nowide::cerr << "Wrong request" << std::endl;
-        return true;
+        return EXIT_FAILURE;
     }
 
     // use --output when available
@@ -481,13 +491,20 @@ bool process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params
         c.open(file, std::ios::out | std::ios::trunc);
         c << ret << std::endl;
         c.close();
+        if (!c) {
+            boost::nowide::cerr
+                << "Cannot write the output for your request into "
+                << file
+                << std::endl;
+            return EXIT_FAILURE;
+        }
 
         boost::nowide::cout << "Output for your request is written into " << file << std::endl;
     } else {
         boost::nowide::cout << ret;
     }
 
-    return true;
+    return EXIT_SUCCESS;
 }
 
 bool process_plugin_subcommand(CLIRuntime& runtime, InitParams& init_params)
@@ -635,16 +652,25 @@ static bool perform_model_info(CLIRuntime& runtime, const std::vector<SelectionI
 /**
  * @brief Dumps the configuration model (--dump-json-model) into a JSON file.
  */
-static void perform_config_model_dump(const MiscParams& misc)
+static bool perform_config_model_dump(const MiscParams& misc)
 {
-    dump_config_model(misc.config_model_json_file.value_or("config-model.json"));
+    const std::string json_path = misc.config_model_json_file.value_or("config-model.json");
+    if (!dump_config_model(json_path)) {
+        boost::nowide::cerr
+            << "Cannot write the configuration schema into "
+            << json_path
+            << std::endl;
+        return false;
+    }
+
+    return true;
 }
 
 /**
  * @brief Generates the binary preset bundle cache (--generate-preset-cache) in
  * data_dir()/cache/bundle_cache.
  */
-static void perform_preset_cache_generation(CLIRuntime& runtime)
+static bool perform_preset_cache_generation(CLIRuntime& runtime)
 {
     try {
         // Strip build metadata from Slic3r::VERSION so that build server builds produce a cache
@@ -654,17 +680,24 @@ static void perform_preset_cache_generation(CLIRuntime& runtime)
 
         const std::string cache_file =
             fs::path(fs::path(Slic3r::data_dir()) / "cache" / "bundle_cache").string();
-        Preset::IO::serialize_bundle(
+        const bool serialized = Preset::IO::serialize_bundle(
             cache_file,
             runtime.project_interactor().workbench().preset_bundle(),
             BundlePaths::make_standard_runtime(),
             semver.to_string()
         );
+        if (!serialized) {
+            boost::nowide::cerr << "Failed to generate preset cache " << cache_file << std::endl;
+            return false;
+        }
 
         boost::nowide::cout << "Preset cache generated: " << cache_file << std::endl;
     } catch (const std::exception& ex) {
         boost::nowide::cerr << "Failed to generate preset cache: " << ex.what() << std::endl;
+        return false;
     }
+
+    return true;
 }
 
 /**
@@ -696,14 +729,22 @@ static bool perform_configuration_save(CLIRuntime& runtime, const MiscParams& mi
 
     boost::nowide::ofstream config_file;
     config_file.open(config_save_path, std::ios::out | std::ios::trunc);
-    if (config_file.is_open()) {
-        config_file << config_json.dump() << std::endl;
-        config_file.close();
-    } else {
+    if (!config_file.is_open()) {
         boost::nowide::cerr
             << "Cannot open file "
             << config_save_path
             << " for writing"
+            << std::endl;
+        return false;
+    }
+
+    config_file << config_json.dump() << std::endl;
+    config_file.close();
+    // Covers a failure to write the configuration and to flush it on close.
+    if (!config_file) {
+        boost::nowide::cerr
+            << "Cannot write the configuration into "
+            << config_save_path
             << std::endl;
         return false;
     }
@@ -839,16 +880,20 @@ bool process_actions(
 
     if (action.model_info) {
         if (!perform_model_info(runtime, project_ids)) {
-            return true;
+            return false;
         }
     }
 
     if (action.dump_json_model) {
-        perform_config_model_dump(misc);
+        if (!perform_config_model_dump(misc)) {
+            return false;
+        }
     }
 
     if (action.generate_preset_cache) {
-        perform_preset_cache_generation(runtime);
+        if (!perform_preset_cache_generation(runtime)) {
+            return false;
+        }
     }
 
     if (action.configuration_save) {
@@ -859,11 +904,17 @@ bool process_actions(
 
     if (action.export_stl || action.export_obj || action.export_3mf) {
         if (!perform_model_exports(runtime, init_params, project_ids)) {
-            return true;
+            return false;
         }
     }
 
     if (action.slice || action.export_gcode || action.export_sla) {
+        // No input file was given, or none of them could be loaded.
+        if (project_ids.empty()) {
+            boost::nowide::cerr << "Cannot slice empty projects." << std::endl;
+            return false;
+        }
+
         Biz::ProjectInteractor& project_interactor = runtime.project_interactor();
         Biz::Platform::IMainThreadDispatcher& dispatcher = runtime.dispatcher();
 
@@ -913,7 +964,7 @@ bool process_actions(
         }
 
         if (!perform_slicing_exports(runtime, init_params, project_ids)) {
-            return true;
+            return false;
         }
     }
 
