@@ -30,8 +30,6 @@ bool PrintHostLocal::move_file(const boost::filesystem::path& source, const boos
     ec.clear();
     ASSERT(fs::file_size(source, ec) != 0 && !ec);
     ec.clear();
-    ASSERT(fs::exists(dest.parent_path(), ec) && !ec);
-    ec.clear();
 
     if (!fs::exists(dest.parent_path(), ec) || ec || !fs::is_directory(dest.parent_path(), ec) || ec)
     {
