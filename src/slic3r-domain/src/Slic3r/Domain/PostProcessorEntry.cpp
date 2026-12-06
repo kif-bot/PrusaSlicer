@@ -4,6 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <limits>
 #include <optional>
 
@@ -22,6 +23,78 @@ bool is_id_char(const char c)
         || (c >= '0' && c <= '9')
         || c == '_'
         || c == '-';
+}
+
+bool is_digit(const char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+// A numeric identifier of a semantic version: digits without a leading zero.
+bool is_numeric_identifier(std::string_view identifier)
+{
+    return !identifier.empty()
+        && std::all_of(identifier.begin(), identifier.end(), is_digit)
+        && (identifier.size() == 1 || identifier.front() != '0');
+}
+
+// Dot-separated non-empty identifiers of letters, digits and '-'. Numeric identifiers of a
+// pre-release have no leading zero.
+bool is_valid_identifiers(std::string_view identifiers, const bool numeric_without_leading_zero)
+{
+    while (true) {
+        const size_t dot{identifiers.find('.')};
+        const std::string_view identifier{identifiers.substr(0, dot)};
+        if (identifier.empty()) {
+            return false;
+        }
+        for (const char c : identifier) {
+            if (!is_digit(c) && !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && c != '-') {
+                return false;
+            }
+        }
+        if (numeric_without_leading_zero
+            && std::all_of(identifier.begin(), identifier.end(), is_digit)
+            && !is_numeric_identifier(identifier))
+        {
+            return false;
+        }
+        if (dot == std::string_view::npos) {
+            return true;
+        }
+        identifiers.remove_prefix(dot + 1);
+    }
+}
+
+// The complete string is a semantic version 2.0.0: MAJOR.MINOR.PATCH, an optional pre-release
+// and optional build metadata. Semver::parse() accepts more for the compatibility of manifests.
+bool is_valid_semantic_version(std::string_view version)
+{
+    const size_t plus{version.find('+')};
+    if (plus != std::string_view::npos) {
+        if (!is_valid_identifiers(version.substr(plus + 1), false)) {
+            return false;
+        }
+        version = version.substr(0, plus);
+    }
+    const size_t minus{version.find('-')};
+    if (minus != std::string_view::npos) {
+        if (!is_valid_identifiers(version.substr(minus + 1), true)) {
+            return false;
+        }
+        version = version.substr(0, minus);
+    }
+    for (int part = 0; part < 3; ++part) {
+        const size_t dot{version.find('.')};
+        if ((part < 2) == (dot == std::string_view::npos)) {
+            return false;
+        }
+        if (!is_numeric_identifier(version.substr(0, dot))) {
+            return false;
+        }
+        version = dot == std::string_view::npos ? std::string_view{} : version.substr(dot + 1);
+    }
+    return true;
 }
 
 // Non-empty components of id characters separated by dots, at least two of them.
@@ -115,7 +188,7 @@ tl::expected<void, std::string> PostProcessorEntry::validate() const
             + "\""
         };
     }
-    if (!Semver::parse(version)) {
+    if (!is_valid_semantic_version(version) || !Semver::parse(version)) {
         return tl::unexpected{"\"version\" is not a version: \"" + version + "\""};
     }
     for (const auto& [name, value] : params) {

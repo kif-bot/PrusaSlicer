@@ -121,6 +121,24 @@ TEST_CASE("Invalid post-processor entries are rejected with a reason", "[PostPro
         R"({"plugin":"a.b","version":1})",
         R"({"plugin":"a.b","version":""})",
         R"({"plugin":"a.b","version":"one"})",
+        // Versions the shared semantic version parser accepts for the manifests.
+        R"({"plugin":"a.b","version":"1.2."})",
+        R"({"plugin":"a.b","version":"1..3"})",
+        R"({"plugin":"a.b","version":"01.2.3"})",
+        R"({"plugin":"a.b","version":"1.02.3"})",
+        R"({"plugin":"a.b","version":"1.2"})",
+        R"({"plugin":"a.b","version":"1.2.3.4"})",
+        R"({"plugin":"a.b","version":"v1.2.3"})",
+        R"({"plugin":"a.b","version":" 1.2.3"})",
+        R"({"plugin":"a.b","version":"1.2.3 "})",
+        R"({"plugin":"a.b","version":"1.2.3\u0000"})",
+        R"({"plugin":"a.b","version":"1.2.3\u0000.4"})",
+        R"({"plugin":"a.b","version":"1.2.3-"})",
+        R"({"plugin":"a.b","version":"1.2.3-01"})",
+        R"({"plugin":"a.b","version":"1.2.3-a..b"})",
+        R"({"plugin":"a.b","version":"1.2.3-a_b"})",
+        R"({"plugin":"a.b","version":"1.2.3+"})",
+        R"({"plugin":"a.b","version":"1.2.3+a+b"})",
         R"({"plugin":"a.b","version":"1.0.0","enabled":"yes"})",
         R"({"plugin":"a.b","version":"1.0.0","enabled":1})",
         R"({"plugin":"a.b","version":"1.0.0","enabled":null})",
@@ -150,6 +168,21 @@ TEST_CASE("Invalid post-processor entries are rejected with a reason", "[PostPro
         REQUIRE(entry);
         CHECK(entry->params.at("max") == PostProcessorParamValue{2147483647});
         CHECK(entry->params.at("min") == PostProcessorParamValue{-2147483647 - 1});
+
+        for (const std::string version :
+             {"10.20.30",
+              "1.0.0-alpha",
+              "1.0.0-alpha.1",
+              "1.0.0-0.3.7",
+              "1.0.0-x-y.7z.92",
+              "1.0.0+20130313144700",
+              "1.0.0-beta+exp.sha.5114f85",
+              "1.0.0+0123",
+              "1.0.0-a-0"})
+        {
+            INFO(version);
+            CHECK(PostProcessorEntry::parse(R"({"plugin":"a.b","version":")" + version + R"("})"));
+        }
     }
 }
 
