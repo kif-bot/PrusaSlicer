@@ -2,6 +2,7 @@
 
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 #include "Slic3r/App/CLI/CLIUtils.hpp"
+#include "Slic3r/App/CLI/OutputFileReservations.hpp"
 #include "Slic3r/App/CLI/ProcessTransform.hpp"
 #include "Slic3r/App/CLI/ProfilesSharingUtils.hpp"
 #include "Slic3r/App/ConfigModelDump.hpp"
@@ -309,6 +310,8 @@ struct BedExport
      * decides the format of the exported data, also when --output names a file.
      */
     std::optional<fs::path> configured_path;
+    /** The output file is reserved (OutputFileReservations). */
+    bool reserved{false};
 
     /**
      * @brief Returns the file the bed is exported into, nothing while it is not known.
@@ -531,64 +534,35 @@ static fs::path configured_output_path_after_slicing(
 }
 
 /**
- * @brief Tells whether writing to @p path_a and to @p path_b writes the same file.
- *
- * Paths may differ and still name one file: through symbolic links, hard links, "." and "..",
- * or by the case of the file name on file systems that ignore it. File names differing only in
- * case are taken as the same file on every file system.
+ * @brief Reserves the output files of the beds that are known and not reserved yet. A bed whose
+ * output file cannot be created fails.
+ * @return The error when two beds would be exported into one file.
  */
-static bool is_same_output_file(const fs::path& path_a, const fs::path& path_b)
-{
-    boost::system::error_code error;
-    if (fs::equivalent(path_a, path_b, error) && !error) {
-        return true;
-    }
-
-    if (!boost::algorithm::iequals(path_a.filename().string(), path_b.filename().string())) {
-        return false;
-    }
-
-    const fs::path directory_a = fs::absolute(path_a).parent_path();
-    const fs::path directory_b = fs::absolute(path_b).parent_path();
-    error.clear();
-    if (fs::equivalent(directory_a, directory_b, error) && !error) {
-        return true;
-    }
-
-    // At least one of the directories does not exist, compare the paths.
-    boost::system::error_code error_a;
-    boost::system::error_code error_b;
-    const fs::path canonical_a = fs::weakly_canonical(directory_a, error_a);
-    const fs::path canonical_b = fs::weakly_canonical(directory_b, error_b);
-    return boost::algorithm::iequals(
-        (error_a ? directory_a.lexically_normal() : canonical_a).generic_string(),
-        (error_b ? directory_b.lexically_normal() : canonical_b).generic_string()
-    );
-}
-
-/**
- * @brief Finds two beds that would be exported into one file.
- * @param output_path Returns the output file of a bed, nothing when the bed is not exported or its
- * output file is not known.
- * @return The error naming the file.
- */
-static std::optional<std::string> find_output_collision(
-    const std::vector<ProjectExport>& project_exports,
-    const std::function<std::optional<fs::path>(const BedExport&)>& output_path
+static std::optional<std::string> reserve_output_files(
+    std::vector<ProjectExport>& project_exports,
+    OutputFileReservations& reservations
 )
 {
-    std::vector<fs::path> output_paths;
-    for (const ProjectExport& project_export : project_exports) {
-        for (const BedExport& bed_export : project_export.beds) {
-            if (const std::optional<fs::path> path = output_path(bed_export)) {
-                for (const fs::path& other_path : output_paths) {
-                    if (is_same_output_file(path.value(), other_path)) {
-                        return "Several beds or input files would be exported into the same file "
-                            + path->string()
-                            + ".";
-                    }
-                }
-                output_paths.push_back(path.value());
+    for (ProjectExport& project_export : project_exports) {
+        for (BedExport& bed_export : project_export.beds) {
+            const std::optional<fs::path> path = bed_export.export_path();
+            if (bed_export.error.has_value() || bed_export.reserved || !path.has_value()) {
+                continue;
+            }
+
+            const OutputFileReservations::Result result = reservations.reserve(path.value());
+            switch (result.status) {
+            case OutputFileReservations::Status::Reserved:
+                bed_export.reserved = true;
+                break;
+            case OutputFileReservations::Status::Collision:
+                return "Several beds or input files would be exported into the same file "
+                    + path->string()
+                    + ".";
+            case OutputFileReservations::Status::Failed:
+                bed_export.error =
+                    "Cannot create the output file " + path->string() + ": " + result.error + ".";
+                break;
             }
         }
     }
@@ -863,19 +837,28 @@ static bool export_projects(
     ProjectInteractor& project_interactor = runtime.project_interactor();
 
     // Several inputs (without --merge) must not be exported into one file.
+    OutputFileReservations reservations;
     std::vector<std::string> paths;
     for (const SelectionId project_id : project_ids) {
         const std::string path =
             output_filepath(project_interactor.project(project_id), format, cmdline_param);
-        for (const std::string& other_path : paths) {
-            if (is_same_output_file(path, other_path)) {
-                boost::nowide::cerr
-                    << "Several input files would be exported into the same file "
-                    << path
-                    << ". Nothing was exported."
-                    << std::endl;
-                return false;
-            }
+        const OutputFileReservations::Result result = reservations.reserve(path);
+        if (result.status == OutputFileReservations::Status::Collision) {
+            boost::nowide::cerr
+                << "Several input files would be exported into the same file "
+                << path
+                << ". Nothing was exported."
+                << std::endl;
+            return false;
+        } else if (result.status == OutputFileReservations::Status::Failed) {
+            boost::nowide::cerr
+                << "Cannot create the output file "
+                << path
+                << ": "
+                << result.error
+                << ". Nothing was exported."
+                << std::endl;
+            return false;
         }
         paths.push_back(path);
     }
@@ -916,6 +899,7 @@ static bool export_projects(
         }
 
         if (success) {
+            reservations.keep(path);
             boost::nowide::cout << "File exported to " << path << std::endl;
         } else {
             boost::nowide::cerr << "File export to " << path << " failed" << std::endl;
@@ -1195,17 +1179,10 @@ static bool perform_slicing_exports(
         }
     }
 
-    // Output files known before slicing.
-    if (const std::optional<std::string> collision = find_output_collision(
-            project_exports,
-            [](const BedExport& bed_export) -> std::optional<fs::path>
-            {
-                if (bed_export.error.has_value()) {
-                    return std::nullopt;
-                }
-                return bed_export.export_path();
-            }
-        ))
+    // Output files known before slicing. The reservations are removed again on a failure.
+    OutputFileReservations reservations;
+    if (const std::optional<std::string> collision =
+            reserve_output_files(project_exports, reservations))
     {
         boost::nowide::cerr << collision.value() << " Nothing was exported." << std::endl;
         return false;
@@ -1220,7 +1197,13 @@ static bool perform_slicing_exports(
             }
             select_bed(runtime, bed_export);
             bed_export.error = slice_selected_bed(runtime, bed_export);
-            if (!bed_export.error.has_value() && !bed_export.configured_path.has_value()) {
+            if (bed_export.error.has_value()) {
+                if (bed_export.reserved) {
+                    // A bed that is not exported does not collide with any other one.
+                    reservations.release(bed_export.export_path().value());
+                    bed_export.reserved = false;
+                }
+            } else if (!bed_export.configured_path.has_value()) {
                 bed_export.configured_path = configured_output_path_after_slicing(
                     runtime,
                     output,
@@ -1232,16 +1215,8 @@ static bool perform_slicing_exports(
     }
 
     // All output files are known now.
-    if (const std::optional<std::string> collision = find_output_collision(
-            project_exports,
-            [](const BedExport& bed_export) -> std::optional<fs::path>
-            {
-                if (bed_export.error.has_value()) {
-                    return std::nullopt;
-                }
-                return bed_export.export_path().value();
-            }
-        ))
+    if (const std::optional<std::string> collision =
+            reserve_output_files(project_exports, reservations))
     {
         boost::nowide::cerr << collision.value() << " Nothing was exported." << std::endl;
         return false;
@@ -1258,6 +1233,7 @@ static bool perform_slicing_exports(
                 bed_export.error = export_selected_bed(runtime, bed_export);
             }
             if (!bed_export.error.has_value()) {
+                reservations.keep(bed_export.export_path().value());
                 continue;
             }
 

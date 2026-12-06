@@ -73,6 +73,18 @@ write_boxes_for_two_beds(const fs::path& directory, const TestProfileSet& profil
     };
 }
 
+/**
+ * @brief Tells whether the file system of @p directory tells apart names differing only in case.
+ */
+bool is_case_sensitive(const fs::path& directory)
+{
+    const fs::path probe = directory / "case-probe";
+    boost::nowide::ofstream(probe.string()).close();
+    const bool result = !fs::exists(directory / "CASE-PROBE");
+    fs::remove(probe);
+    return result;
+}
+
 } // namespace
 
 TEST_CASE("CLI exports one G-code per bed when merged objects do not fit one bed", "[cli][timeout]")
@@ -384,13 +396,38 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         CHECK(list_file_names(output_dir).empty());
     }
 
-    SECTION("Names differing only in case are one file on some file systems")
+    SECTION("A collision found after slicing leaves no file behind and keeps the existing ones")
+    {
+        {
+            boost::nowide::ofstream existing((output_dir / "existing.gcode").string());
+            existing << "previous result";
+        }
+        // Bed 1 is named before slicing, bed 2 after slicing.
+        slice_params.config_overrides.push_back(make_output_filename_format(
+            "{if bed_number == 2}part{total_toolchanges * 0}{else}part0{endif}.gcode"
+        ));
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"existing.gcode"});
+        boost::nowide::ifstream existing((output_dir / "existing.gcode").string());
+        std::string content;
+        std::getline(existing, content);
+        CHECK(content == "previous result");
+    }
+
+    SECTION("Names differing only in case are one file only where the file system ignores case")
     {
         slice_params.config_overrides.push_back(
             make_output_filename_format("{if bed_number == 1}Part{else}part{endif}.gcode")
         );
-        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
-        CHECK(list_file_names(output_dir).empty());
+        if (is_case_sensitive(output_dir)) {
+            CHECK(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            CHECK(
+                list_file_names(output_dir) == std::vector<std::string>{"Part.gcode", "part.gcode"}
+            );
+        } else {
+            CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+            CHECK(list_file_names(output_dir).empty());
+        }
     }
 
     SECTION("Names differing by a parent directory reference are one file")
@@ -417,6 +454,20 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
         CHECK(fs::is_empty(output_dir / "real"));
     }
+
+    SECTION("A name and a symbolic link to it are one file, also before the file exists")
+    {
+        boost::system::error_code link_error;
+        fs::create_symlink(output_dir / "part.gcode", output_dir / "alias.gcode", link_error);
+        if (link_error) {
+            SKIP("Symbolic links cannot be created: " << link_error.message());
+        }
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{if bed_number == 1}part{else}alias{endif}.gcode")
+        );
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK_FALSE(fs::exists(output_dir / "part.gcode"));
+    }
 }
 
 TEST_CASE("CLI does not export several input models into one file", "[cli]")
@@ -435,6 +486,35 @@ TEST_CASE("CLI does not export several input models into one file", "[cli]")
 
     CHECK(App::CLI::run(export_params) == EXIT_FAILURE);
     CHECK(list_file_names(output_dir).empty());
+}
+
+TEST_CASE(
+    "CLI exports input models differing in case where the file system tells them apart",
+    "[cli]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path input_dir  = temp_dir.path() / "in";
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(input_dir / "a");
+    fs::create_directories(input_dir / "b");
+    fs::create_directories(output_dir);
+
+    App::InitParams export_params   = make_params(resolved_profile_sets().front());
+    export_params.input.input_files = {
+        write_cube_stl(input_dir / "a", "Part.stl", 20.).string(),
+        write_cube_stl(input_dir / "b", "part.stl", 20.).string()
+    };
+    export_params.action.export_stl = true;
+    export_params.misc.output       = output_dir.string();
+
+    if (is_case_sensitive(output_dir)) {
+        CHECK(App::CLI::run(export_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"Part.stl", "part.stl"});
+    } else {
+        CHECK(App::CLI::run(export_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
 }
 
 TEST_CASE("CLI does not export several inputs into one file named by the format", "[cli][timeout]")
