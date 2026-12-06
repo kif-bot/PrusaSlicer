@@ -321,9 +321,10 @@ public:
     bool selected_project_is_empty() const;
 
     /**
-     * @brief A project which can be closed without losing anything: never saved or loaded from a
-     * file, no objects, no files being read into it and no unsaved changes, preset changes
-     * included. A file opened from outside the application may take its place.
+     * @brief A project which can be closed without losing anything: never saved, loaded from a
+     * file or an archive or restored from a backup, no objects, no files being read into it and no
+     * unsaved changes, preset changes included. A file opened from outside the application may take
+     * its place.
      * @return false also when the project does not exist.
      */
     bool is_disposable_project(Domain::SelectionId project_id) const;
@@ -872,7 +873,8 @@ private:
     size_t m_file_load_job_counter{0};
     /// Projects which files are read into, once per running job.
     std::multiset<Domain::SelectionId> m_projects_with_file_reads;
-
+    /// Projects loaded from a file, an archive included, restored from a backup or saved.
+    std::set<Domain::SelectionId> m_projects_with_files;
 
     /*
      * @brief Callback to mainframe to bring application forward.

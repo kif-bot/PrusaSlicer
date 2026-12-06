@@ -156,8 +156,9 @@ struct FileOpeningInteractorFixture
 
     /**
      * @brief Saves a project with one model through the current writer, legacy test 3MFs don't load cleanly.
+     * @param with_model false for a project with settings only.
      */
-    fs::path project_file(const std::string& name)
+    fs::path project_file(const std::string& name, bool with_model = true)
     {
         const fs::path file = temp.path() / name;
         Slic3r::Domain::Project project;
@@ -165,6 +166,10 @@ struct FileOpeningInteractorFixture
         project_interactor->preset_interactor().initialize_config_container_with_default(
             *project.config_containers().front()
         );
+        if (!with_model) {
+            Slic3r::store_3mf(file.string(), project);
+            return file;
+        }
         Slic3r::Domain::ModelObject* object = project.model().add_object();
         object->name = "cube";
         Slic3r::Biz::Algorithms::ModelObject::add_volume(
@@ -617,9 +622,41 @@ TEST_CASE_METHOD(
     }
     SECTION("a saved project is not disposable")
     {
-        selected_project().set_file_path(temp.path() / "saved.3mf");
+        project_interactor->save_project(original, temp.path() / "saved.3mf", {});
         CHECK_FALSE(project_interactor->is_disposable_project(original));
+        opener().open_external({file});
+        REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+        CHECK(project_exists(original));
     }
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external keeps a project loaded without a file",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const DataDirScope data_dir_scope{temp.path()};
+    // Settings only: no objects, and no file path, because it was extracted from the archive.
+    const fs::path archive = write_zip(
+        temp.path() / "settings.zip",
+        {{"settings.3mf", read_file(project_file("source.3mf", false))}}
+    );
+    std::optional<FileLoadResult> archive_done;
+    // File > Import ZIP archive.
+    opener().open({archive}, {}, [&archive_done](FileLoadResult r) { archive_done = r; });
+    REQUIRE(wait_until([&] { return archive_done.has_value(); }));
+    REQUIRE(archive_done == FileLoadResult::Loaded);
+    const Slic3r::Domain::SelectionId from_archive{project_interactor->selected_project_id()};
+    CHECK(selected_project().file_name() == "settings");
+    CHECK(selected_project().loaded_file_path().empty());
+    CHECK(selected_objects().empty());
+    CHECK_FALSE(project_interactor->is_disposable_project(from_archive));
+
+    const fs::path file = project_file("project.3mf");
+    opener().open_external({file});
+    REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+    CHECK(project_exists(from_archive));
 }
 
 TEST_CASE_METHOD(

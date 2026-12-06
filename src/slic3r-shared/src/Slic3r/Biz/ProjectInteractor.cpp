@@ -102,10 +102,10 @@ bool ProjectInteractor::is_disposable_project(Domain::SelectionId project_id) co
     if (!project_exists(project_id)) {
         return false;
     }
-    const Domain::Project& project = m_workbench.project(project_id);
-    return project.model().objects.empty()
+    // Not the file path: a project from an archive or a backup has none.
+    return m_workbench.project(project_id).model().objects.empty()
         && !m_projects_with_file_reads.contains(project_id)
-        && project.loaded_file_path().empty()
+        && !m_projects_with_files.contains(project_id)
         && !m_backup_store.is_project_unsaved(project_id);
 }
 
@@ -443,6 +443,7 @@ void ProjectInteractor::load_project(
             );
             if (loaded.has_value()) {
                 result = FileOpen::FileLoadResult::Loaded;
+                m_projects_with_files.insert(*loaded);
                 if (replace_project) {
                     this->remove_project(*replaced_project);
                 }
@@ -576,7 +577,12 @@ void ProjectInteractor::load_projects(
 
                     // The job ends only after this returns, a throw would keep the loading dialog open.
                     try {
-                        do_load_project(std::move(project), {});
+                        if (const tl::expected<SelectionId, std::string> loaded =
+                                do_load_project(std::move(project), {});
+                            loaded.has_value())
+                        {
+                            m_projects_with_files.insert(*loaded);
+                        }
                     } catch (const std::exception& e) {
                         report_file_load_failure(fmt::format("Loading file failed: {}", e.what()));
                     }
@@ -741,6 +747,7 @@ void ProjectInteractor::save_project(
     Domain::Project& project = m_workbench.project(project_id);
     project.increment_version();
     project.set_file_path(file_path);
+    m_projects_with_files.insert(project_id);
     publish(project.model(), m_dialog_provider);
     store_3mf(file_path.string(), project, params);
 
@@ -1070,6 +1077,7 @@ void ProjectInteractor::remove_project(Domain::SelectionId project_id)
 
     Platform::PlatformServices::instance().job_manager().cancel_jobs_for_project(project_id);
     m_projects_with_file_reads.erase(project_id);
+    m_projects_with_files.erase(project_id);
 
     invoke_listeners<IProjectsChangedListener>(
         [project_id](auto* l) { l->on_project_will_be_removed(project_id); }
