@@ -1,8 +1,7 @@
 === Every setting keeps a changed value after a restart
 exit=0
-Filters: "Every setting keeps a changed value after a restart"
-Randomness seeded to: <seed>
-===============================================================================
+All tests passed (241 assertions in 1 test case)
+
 === A settings file cut short by an interrupted save keeps the settings
 exit=42
 src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:272: FAILED:
@@ -46,12 +45,6 @@ assertions: 2 | 2 failed
 
 === A setting with an unreadable value does not reset the others
 exit=42
-Filters: "A setting with an unreadable value does not reset the others"
-Randomness seeded to: <seed>
-
-A setting with an unreadable value does not reset the others
--------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:324
 src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:348: FAILED:
   CHECK( any_file_has_content(data_dir.settings_dir(), original) )
 with expansion:
@@ -75,7 +68,7 @@ test cases: 1 | 1 failed
 assertions: 3 | 2 passed | 1 failed
 
 === A settings section which is not an object does not lose the file
-(shell) Aborted                    ./build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests "$t" > one.log 2>&1
+evidence-5/unit.sh: line 1:   482 Aborted                    ./build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests "$t" > one.log 2>&1
 exit=134
 src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:351: FAILED:
 due to a fatal error condition:
@@ -84,4 +77,45 @@ due to a fatal error condition:
 ===============================================================================
 test cases: 1 | 1 failed
 assertions: 1 | 1 failed
+
+=== Two instances keep each other's changes
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:425: FAILED:
+  CHECK_FALSE( restarted->get<bool>("show_splash_screen") )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 5 | 4 passed | 1 failed
+
+=== Sections and members of another version are kept
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:445: FAILED:
+  CHECK( saved["section_of_a_newer_version"] == json["section_of_a_newer_version"] )
+with expansion:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:446: FAILED:
+  CHECK( saved["app_settings_advanced"]["member_of_a_newer_version"] == "value" )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 3 | 1 passed | 2 failed
+
+=== An advanced setting which cannot be read does not reset the others
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:469: FAILED:
+  CHECK( advanced.printer_favorite_presets.contains("printer-a") )
+with expansion:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:470: FAILED:
+  CHECK( advanced.dialog_geometry("Dialog").has_value() )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+=== Settings restored from the backup stay after a restart
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:484: FAILED:
+  CHECK_FALSE( restored->get<bool>("show_splash_screen") )
+with expansion:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:489: FAILED:
+  CHECK_FALSE( restarted->get<bool>("show_splash_screen") )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 5 | 3 passed | 2 failed
 
