@@ -1,0 +1,13 @@
+Filters: [PostProcessHook],"The G-code post-processor entries survive the legacy INI","FDM INI roundtrip","Legacy FDM 3MF roundtrip"
+Randomness seeded to: 3311273750
+0.009 s: FDM INI roundtrip
+0.006 s: The G-code post-processor entries survive the legacy INI
+0.019 s: Legacy FDM 3MF roundtrip
+0.060 s: a changed entry slices the G-code again
+0.325 s: The slicing runs the post-processors of the config
+0.026 s: without entries the G-code is not post-processed
+0.131 s: The slicing runs the post-processors of the config
+0.098 s: Without a resolver the post-processors are not run
+===============================================================================
+All tests passed (48 assertions in 5 test cases)
+

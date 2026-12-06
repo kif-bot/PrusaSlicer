@@ -1,0 +1,45 @@
+Filters: [PostProcessHook]
+Randomness seeded to: 2575955893
+0.190 s: Without post-processors the export runs no hook
+0.225 s: An identity post-processor keeps the G-code byte-identical
+0.110 s: The post-processors get the body, the sections around it are kept
+0.193 s: The post-processed G-code is analysed again
+0.096 s: The post-processors run in the order of the plan
+0.068 s: an error of the plan
+0.068 s: A plan which cannot run fails the export
+0.073 s: no hook
+0.073 s: A plan which cannot run fails the export
+0.095 s: the warnings of a plan are reported
+0.095 s: A plan which cannot run fails the export
+0.130 s: a slicing exception is kept
+0.130 s: A failing post-processor fails the export
+0.099 s: another exception becomes an error
+0.099 s: A failing post-processor fails the export
+0.088 s: an empty G-code
+0.088 s: A failing post-processor fails the export
+0.087 s: a G-code without extrusions
+0.087 s: A failing post-processor fails the export
+0.107 s: a cancel while the hook runs
+0.107 s: Canceling stops the post-processing
+0.109 s: a cancel thrown by the hook
+0.109 s: Canceling stops the post-processing
+0.101 s: A post-processor changing the layers is reported
+0.003 s: the same plan
+0.104 s: A plan change invalidates only the G-code export
+0.004 s: the same plan with other bundle files
+0.108 s: A plan change invalidates only the G-code export
+0.003 s: other parameters
+0.095 s: A plan change invalidates only the G-code export
+0.003 s: another bundle content
+0.095 s: A plan change invalidates only the G-code export
+0.003 s: no post-processors
+0.091 s: A plan change invalidates only the G-code export
+0.004 s: a config change of the post-processors
+0.098 s: A plan change invalidates only the G-code export
+0.126 s: The thumbnails are rendered once for the config and the post-processors
+0.102 s: Without post-processors only the configured thumbnails are rendered
+0.103 s: The bed checks use the post-processed G-code
+3.749 s: An identity post-processor keeps the G-code and its line contexts
+===============================================================================
+All tests passed (282 assertions in 14 test cases)
+

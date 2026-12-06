@@ -1,0 +1,14 @@
+# Base 645ff12fe1 with the test files of this PR copied in, each test target built with 'cmake --build <build> --target <target>'
+# Only the error lines and the exit code of each target are kept.
+
+<src>/src/slic3r-domain/test/Slic3r/Domain/PostProcessorEntryTests.cpp:5:10: fatal error: Slic3r/Domain/PostProcessPlan.hpp: No such file or directory
+TARGET_RC slic3r-domain-tests=1
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/LineContextCollectorTests.cpp:528:17: error: ‘attach_contexts’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/LineContextCollectorTests.cpp:547:21: error: ‘attach_contexts’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/LineContextCollectorTests.cpp:553:21: error: ‘attach_contexts’ was not declared in this scope
+TARGET_RC libpgcode-tests=1
+<src>/tests/fff_print/test_line_context.cpp:13:10: fatal error: libslic3r/GCode/PostProcessHook.hpp: No such file or directory
+<src>/tests/fff_print/test_post_process_hook.cpp:7:10: fatal error: Slic3r/Domain/PostProcessPlan.hpp: No such file or directory
+TARGET_RC fff_print_tests=1
+<src>/src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:4:10: fatal error: Slic3r/Biz/Slicing/IPostProcessPlanResolver.hpp: No such file or directory
+TARGET_RC slic3r-shared-tests=1

@@ -1,0 +1,11 @@
+Filters: "Contexts are attached from the line views a G-code was assembled from"
+Randomness seeded to: 582813004
+0.000 s: the contexts of the source with the kinds of the analysis
+0.000 s: Contexts are attached from the line views a G-code was assembled from
+0.000 s: a source without contexts
+0.000 s: Contexts are attached from the line views a G-code was assembled from
+0.000 s: other numbers of lines or kinds
+0.000 s: Contexts are attached from the line views a G-code was assembled from
+===============================================================================
+All tests passed (16 assertions in 1 test case)
+

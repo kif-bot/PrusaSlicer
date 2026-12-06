@@ -1,0 +1,16 @@
+Filters: [PostProcessorEntry],[PostProcessPlan]
+Randomness seeded to: 1420490623
+0.000 s: A post-processor entry parses its fields
+0.000 s: defaults
+0.000 s: A post-processor entry round-trips through its JSON
+0.000 s: unknown keys are ignored
+0.000 s: A post-processor entry round-trips through its JSON
+0.000 s: boundary values are valid
+0.000 s: Invalid post-processor entries are rejected with a reason
+0.000 s: The post-processor chain runs the print list before the printer list
+0.001 s: The post-processor options are lists of entries
+0.000 s: A post-processing plan compares everything but the bundle files
+0.000 s: A post-processing plan requests each thumbnail size once
+===============================================================================
+All tests passed (125 assertions in 7 test cases)
+
