@@ -1,0 +1,23 @@
+; Reviewed configuration of finding 3 with the lift disabled: tool changer with a wipe tower, extruder_offset 0x0 and
+; 3x-2, travel_speed_z 10 mm/s, toolchange_gcode "G1 F600 / T[next_extruder]". Tool change #14 T1 -> T0 at Z 2.8.
+; toolchange #14
+; material : PLA -> PLA
+;--------------------
+M220 S100
+; CP TOOLCHANGE UNLOAD
+;WIDTH:1
+;WIDTH:0.5
+G4 S0
+G1 E-10 F2100
+; Filament-specific end gcode 
+;END gcode for filament
+G1 F600 ; TEST_CUSTOM
+T0 ; TEST_TOOLCHANGE
+M107
+; Filament gcode
+
+G1 X180.250 Y140.250 F15000
+G1 X194.424 Y141
+G1 Z2.8 F600
+;MOVING_UNRETRACT_START
+G1 X180.75 Y141 E10 F2051.065

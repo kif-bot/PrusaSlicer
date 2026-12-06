@@ -1,0 +1,20 @@
+; Reviewed configuration of finding 4: tool changer without a wipe tower, use_firmware_retraction, retract_length 0,
+; retract_lift 0.6. Mid-layer tool change T0 -> T1 at Z 0.2 and the travel to the first extrusion of T1.
+G1 X1.721 Y17.148 E.05792
+G10 ; retract
+; Filament-specific end gcode 
+;END gcode for filament
+T1 ; TEST_TOOLCHANGE
+M107
+; Filament gcode
+G10 ; retract
+G1 X58.586 Y18.586 F15000
+G1 Z.2
+G11 ; unretract
+;TYPE:Perimeter
+;WIDTH:0.599999
+G1 F1800
+G1 X41.414 Y18.586 E.79543
+G1 X41.414 Y1.414 E.79543
+G1 X58.586 Y1.414 E.79543
+G1 X58.586 Y18.526 E.79265

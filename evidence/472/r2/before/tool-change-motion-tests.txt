@@ -1,0 +1,1254 @@
+Filters: [ToolChangeMotion]
+Randomness seeded to: 3049770883
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Tool change leaves the G-code at a known Z and feed rate
+  tool changer with a ramping travel lift and a wipe tower
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1180
+...............................................................................
+
+tests/fff_print/test_multi.cpp:947: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  travel from the wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel
+  of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+  travel: line 408 "G1 X41.039 Y18.961 E.60664": the travel of 17.3351 mm
+  ending here reaches Z0.4, below the lift height Z1.7
+  travel: line 1343 "G1 X41.039 Y18.961 E.60664": the travel of 17.5915 mm
+  ending here reaches Z0.8, below the lift height Z2.1
+  travel: line 1527 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1, below the lift height Z2.3
+  travel: line 1711 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.2, below the lift height Z2.5
+  travel: line 1895 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.4, below the lift height Z2.7
+  travel: line 2079 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.6, below the lift height Z2.9
+  travel: line 2263 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.8, below the lift height Z3.1
+  travel: line 2447 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2, below the lift height Z3.3
+  travel: line 2631 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2.2, below the lift height Z3.5
+  travel: line 2816 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2.4, below the lift height Z3.7
+  travel: line 3059 "G1 X1.039 Y18.961 E.60664": the travel of 17.5339 mm
+  ending here reaches Z2.6, below the lift height Z3.9
+  travel: line 3368 "G1 X41.039 Y18.961 E.60664": the travel of 17.9107 mm
+  ending here reaches Z2.8, below the lift height Z4.1
+
+-------------------------------------------------------------------------------
+Tool change leaves the G-code at a known Z and feed rate
+  tool changer with a ramping travel lift without a wipe tower
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1188
+...............................................................................
+
+tests/fff_print/test_multi.cpp:947: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  travel: line 281 "G1 X41.039 Y18.961 E.60664": the travel of 17.3351 mm
+  ending here reaches Z0.4, below the lift height Z1.7
+  travel: line 1114 "G1 X41.039 Y18.961 E.60664": the travel of 17.5915 mm
+  ending here reaches Z0.8, below the lift height Z2.1
+  travel: line 1249 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1, below the lift height Z2.3
+  travel: line 1385 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.2, below the lift height Z2.5
+  travel: line 1521 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.4, below the lift height Z2.7
+  travel: line 1657 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.6, below the lift height Z2.9
+  travel: line 1793 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.8, below the lift height Z3.1
+  travel: line 1929 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2, below the lift height Z3.3
+  travel: line 2065 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2.2, below the lift height Z3.5
+  travel: line 2201 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2.4, below the lift height Z3.7
+  travel: line 2395 "G1 X1.039 Y18.961 E.60664": the travel of 17.5339 mm
+  ending here reaches Z2.6, below the lift height Z3.9
+  travel: line 2656 "G1 X41.039 Y18.961 E.60664": the travel of 17.9107 mm
+  ending here reaches Z2.8, below the lift height Z4.1
+
+-------------------------------------------------------------------------------
+Tool change leaves the G-code at a known Z and feed rate
+  single extruder multi material with a ramping travel lift
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1196
+...............................................................................
+
+tests/fff_print/test_multi.cpp:947: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  travel from the wipe tower: line 204 "G1 X1.414 Y18.586 E.79543": the travel
+  of 45.7862 mm ending here reaches Z0.2, below the lift height Z1.7
+  travel: line 619 "G1 X41.039 Y18.961 E.60664": the travel of 17.3351 mm
+  ending here reaches Z0.4, below the lift height Z1.7
+  travel: line 1743 "G1 X41.039 Y18.961 E.60664": the travel of 17.5915 mm
+  ending here reaches Z0.8, below the lift height Z2.1
+  travel: line 2023 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1, below the lift height Z2.3
+  travel: line 2302 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.2, below the lift height Z2.5
+  travel: line 2581 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.4, below the lift height Z2.7
+  travel: line 2860 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.6, below the lift height Z2.9
+  travel: line 3139 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1.8, below the lift height Z3.1
+  travel: line 3418 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2, below the lift height Z3.3
+  travel: line 3698 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2.2, below the lift height Z3.5
+  travel: line 3977 "G1 X41.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z2.4, below the lift height Z3.7
+  travel: line 4315 "G1 X1.039 Y18.961 E.60664": the travel of 17.5339 mm
+  ending here reaches Z2.6, below the lift height Z3.9
+  travel: line 4718 "G1 X41.039 Y18.961 E.60664": the travel of 17.9107 mm
+  ending here reaches Z2.8, below the lift height Z4.1
+
+-------------------------------------------------------------------------------
+Travel from the wipe tower after a tool change without ramming is retracted and
+lifted
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1241
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1257: FAILED:
+  CHECK( check.count(MotionRule::travel_from_wipe_tower) == 0 )
+with expansion:
+  1 == 0
+with message:
+  travel from the wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel
+  of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+
+tests/fff_print/test_multi.cpp:1258: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  travel from the wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel
+  of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+
+-------------------------------------------------------------------------------
+Relative moves of the filament start G-code do not cancel the Z restored after
+a tool change
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1261
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1277: FAILED:
+  CHECK( check.count(MotionRule::extrusion_position) == 0 )
+with expansion:
+  92 == 0
+with message:
+  extrusion position: line 164 "G1 X41.414 Y18.586 E.79543": extrusion at an
+  unknown Z
+  extrusion position: line 165 "G1 X41.414 Y1.414 E.79543": extrusion at an
+  unknown Z
+  extrusion position: line 166 "G1 X58.586 Y1.414 E.79543": extrusion at an
+  unknown Z
+  extrusion position: line 167 "G1 X58.586 Y18.526 E.79265": extrusion at an
+  unknown Z
+  extrusion position: line 170 "G1 X40.857 Y19.143 E.84703": extrusion at an
+  unknown Z
+  extrusion position: line 171 "G1 X40.857 Y.857 E.84703": extrusion at an
+  unknown Z
+  extrusion position: line 172 "G1 X59.143 Y.857 E.84703": extrusion at an
+  unknown Z
+  extrusion position: line 173 "G1 X59.143 Y19.083 E.84425": extrusion at an
+  unknown Z
+  extrusion position: line 177 "G1 X40.3 Y19.7 E.89863": extrusion at an
+  unknown Z
+  extrusion position: line 178 "G1 X40.3 Y.3 E.89863": extrusion at an unknown
+  Z
+  extrusion position: line 179 "G1 X59.7 Y.3 E.89863": extrusion at an unknown
+  Z
+  extrusion position: line 180 "G1 X59.7 Y19.64 E.89585": extrusion at an
+  unknown Z
+  extrusion position: line 188 "G1 X58.029 Y2.601 E.05792": extrusion at an
+  unknown Z
+  extrusion position: line 189 "G1 X58.029 Y3.392 E.0368": extrusion at an
+  unknown Z
+  extrusion position: line 190 "G1 X56.608 Y1.971 E.09348": extrusion at an
+  unknown Z
+  extrusion position: line 191 "G1 X55.817 Y1.971 E.0368": extrusion at an
+  unknown Z
+  extrusion position: line 192 "G1 X58.029 Y4.183 E.14552": extrusion at an
+  unknown Z
+  extrusion position: line 193 "G1 X58.029 Y4.974 E.0368": extrusion at an
+  unknown Z
+  extrusion position: line 194 "G1 X55.026 Y1.971 E.19756": extrusion at an
+  unknown Z
+  extrusion position: line 195 "G1 X54.234 Y1.971 E.03684": extrusion at an
+  unknown Z
+
+tests/fff_print/test_multi.cpp:1278: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  extrusion position: line 164 "G1 X41.414 Y18.586 E.79543": extrusion at an
+  unknown Z
+  extrusion position: line 165 "G1 X41.414 Y1.414 E.79543": extrusion at an
+  unknown Z
+  extrusion position: line 166 "G1 X58.586 Y1.414 E.79543": extrusion at an
+  unknown Z
+  extrusion position: line 167 "G1 X58.586 Y18.526 E.79265": extrusion at an
+  unknown Z
+  extrusion position: line 170 "G1 X40.857 Y19.143 E.84703": extrusion at an
+  unknown Z
+  extrusion position: line 171 "G1 X40.857 Y.857 E.84703": extrusion at an
+  unknown Z
+  extrusion position: line 172 "G1 X59.143 Y.857 E.84703": extrusion at an
+  unknown Z
+  extrusion position: line 173 "G1 X59.143 Y19.083 E.84425": extrusion at an
+  unknown Z
+  extrusion position: line 177 "G1 X40.3 Y19.7 E.89863": extrusion at an
+  unknown Z
+  extrusion position: line 178 "G1 X40.3 Y.3 E.89863": extrusion at an unknown
+  Z
+  extrusion position: line 179 "G1 X59.7 Y.3 E.89863": extrusion at an unknown
+  Z
+  extrusion position: line 180 "G1 X59.7 Y19.64 E.89585": extrusion at an
+  unknown Z
+  extrusion position: line 188 "G1 X58.029 Y2.601 E.05792": extrusion at an
+  unknown Z
+  extrusion position: line 189 "G1 X58.029 Y3.392 E.0368": extrusion at an
+  unknown Z
+  extrusion position: line 190 "G1 X56.608 Y1.971 E.09348": extrusion at an
+  unknown Z
+  extrusion position: line 191 "G1 X55.817 Y1.971 E.0368": extrusion at an
+  unknown Z
+  extrusion position: line 192 "G1 X58.029 Y4.183 E.14552": extrusion at an
+  unknown Z
+  extrusion position: line 193 "G1 X58.029 Y4.974 E.0368": extrusion at an
+  unknown Z
+  extrusion position: line 194 "G1 X55.026 Y1.971 E.19756": extrusion at an
+  unknown Z
+  extrusion position: line 195 "G1 X54.234 Y1.971 E.03684": extrusion at an
+  unknown Z
+
+-------------------------------------------------------------------------------
+Wipe tower travel compensating different tool offsets has its own feed rate
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1281
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1305: FAILED:
+  CHECK( check.count(MotionRule::feed_rate) == 0 )
+with expansion:
+  16 == 0
+with message:
+  feed rate: line 72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  feed rate: line 233 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 628 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1095 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1429 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1617 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1805 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1993 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2181 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2369 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2557 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2745 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2962 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 3241 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 3628 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 4052 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+
+tests/fff_print/test_multi.cpp:1306: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  feed rate: line 72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  feed rate: line 233 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 628 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1095 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1429 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1617 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1805 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 1993 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2181 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2369 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2557 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2745 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 2962 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 3241 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 3628 "G1 X180.250 Y140.250": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+  feed rate: line 4052 "G1 X236.750 Y144.750": XY move at the feed rate of a
+  retraction, a Z move or custom G-code
+
+-------------------------------------------------------------------------------
+Wipe tower travel compensating different tool offsets has its own feed rate
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1281
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1305: FAILED:
+  CHECK( check.count(MotionRule::feed_rate) == 0 )
+with expansion:
+  16 == 0
+with message:
+  feed rate: line 74 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  feed rate: line 232 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 618 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 1075 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 1396 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 1568 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 1741 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 1913 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 2086 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 2258 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 2431 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 2603 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 2809 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 3080 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 3458 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 3874 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+
+tests/fff_print/test_multi.cpp:1306: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  feed rate: line 74 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  feed rate: line 232 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 618 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 1075 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 1396 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 1568 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 1741 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 1913 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 2086 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 2258 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 2431 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 2603 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 2809 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 3080 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+  feed rate: line 3458 "G1 X180.250 Y140.250": XY move at an unknown feed rate
+  feed rate: line 3874 "G1 X236.750 Y144.750": XY move at an unknown feed rate
+
+-------------------------------------------------------------------------------
+Travel after a tool change is lifted with the firmware retraction
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1309
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1322: FAILED:
+  CHECK( check.count(MotionRule::lift_after_tool_change) == 0 )
+with expansion:
+  15 == 0
+with message:
+  travel: line 68 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  lift after a tool change: line 155 "G1 X58.586 Y18.586 F15000": travel after
+  the tool change, printing at Z0.2, starts at an unknown Z
+  travel across a tool change: line 161 "G1 X41.414 Y18.586 E.79543": the
+  travel of 0 mm ending here reaches Z0.2, below the lift height Z0.8
+  travel: line 185 "G1 X58.029 Y2.601 E.05792": the travel of 18.5072 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  travel: line 275 "G1 X41.039 Y18.961 E.60664": the travel of 17.3351 mm
+  ending here reaches Z0.4, below the lift height Z0.8
+  travel: line 299 "G1 X41.512 Y1.435 E.00265": the travel of 25.9411 mm ending
+  here reaches Z0.4, below the lift height Z1
+  lift after a tool change: line 471 "G1 X18.961 Y18.961 F15000": travel after
+  the tool change, printing at Z0.4, starts at an unknown Z
+  travel across a tool change: line 476 "G1 X1.039 Y18.961 E.60664": the travel
+  of 0 mm ending here reaches Z0.4, below the lift height Z1
+  travel: line 500 "G1 X1.512 Y1.435 E.00265": the travel of 25.9411 mm ending
+  here reaches Z0.4, below the lift height Z1
+  travel: line 697 "G1 X1.435 Y18.488 E.00265": the travel of 18.3498 mm ending
+  here reaches Z0.6, below the lift height Z1.2
+  lift after a tool change: line 877 "G1 X58.961 Y18.961 F15000": travel after
+  the tool change, printing at Z0.6, starts at an unknown Z
+  travel across a tool change: line 882 "G1 X41.039 Y18.961 E.60664": the
+  travel of 0 mm ending here reaches Z0.6, below the lift height Z1.2
+  travel: line 906 "G1 X41.435 Y18.488 E.00265": the travel of 18.3498 mm
+  ending here reaches Z0.6, below the lift height Z1.2
+  travel: line 1090 "G1 X41.039 Y18.961 E.60664": the travel of 17.5915 mm
+  ending here reaches Z0.8, below the lift height Z1.2
+  travel: line 1114 "G1 X58.554 Y1.669 E.5917": the travel of 5.88674 mm ending
+  here reaches Z0.8, below the lift height Z1.4
+  lift after a tool change: line 1146 "G1 X18.961 Y18.961 F15000": travel after
+  the tool change, printing at Z0.8, starts at an unknown Z
+  travel across a tool change: line 1152 "G1 X1.039 Y18.961 E.60664": the
+  travel of 0 mm ending here reaches Z0.8, below the lift height Z1.4
+  travel: line 1176 "G1 X18.554 Y1.669 E.5917": the travel of 5.88674 mm ending
+  here reaches Z0.8, below the lift height Z1.4
+  travel: line 1212 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1, below the lift height Z1.4
+  travel: line 1236 "G1 X18.554 Y1.669 E.5917": the travel of 5.88674 mm ending
+  here reaches Z1, below the lift height Z1.6
+
+tests/fff_print/test_multi.cpp:1323: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  travel: line 68 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  lift after a tool change: line 155 "G1 X58.586 Y18.586 F15000": travel after
+  the tool change, printing at Z0.2, starts at an unknown Z
+  travel across a tool change: line 161 "G1 X41.414 Y18.586 E.79543": the
+  travel of 0 mm ending here reaches Z0.2, below the lift height Z0.8
+  travel: line 185 "G1 X58.029 Y2.601 E.05792": the travel of 18.5072 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  travel: line 275 "G1 X41.039 Y18.961 E.60664": the travel of 17.3351 mm
+  ending here reaches Z0.4, below the lift height Z0.8
+  travel: line 299 "G1 X41.512 Y1.435 E.00265": the travel of 25.9411 mm ending
+  here reaches Z0.4, below the lift height Z1
+  lift after a tool change: line 471 "G1 X18.961 Y18.961 F15000": travel after
+  the tool change, printing at Z0.4, starts at an unknown Z
+  travel across a tool change: line 476 "G1 X1.039 Y18.961 E.60664": the travel
+  of 0 mm ending here reaches Z0.4, below the lift height Z1
+  travel: line 500 "G1 X1.512 Y1.435 E.00265": the travel of 25.9411 mm ending
+  here reaches Z0.4, below the lift height Z1
+  travel: line 697 "G1 X1.435 Y18.488 E.00265": the travel of 18.3498 mm ending
+  here reaches Z0.6, below the lift height Z1.2
+  lift after a tool change: line 877 "G1 X58.961 Y18.961 F15000": travel after
+  the tool change, printing at Z0.6, starts at an unknown Z
+  travel across a tool change: line 882 "G1 X41.039 Y18.961 E.60664": the
+  travel of 0 mm ending here reaches Z0.6, below the lift height Z1.2
+  travel: line 906 "G1 X41.435 Y18.488 E.00265": the travel of 18.3498 mm
+  ending here reaches Z0.6, below the lift height Z1.2
+  travel: line 1090 "G1 X41.039 Y18.961 E.60664": the travel of 17.5915 mm
+  ending here reaches Z0.8, below the lift height Z1.2
+  travel: line 1114 "G1 X58.554 Y1.669 E.5917": the travel of 5.88674 mm ending
+  here reaches Z0.8, below the lift height Z1.4
+  lift after a tool change: line 1146 "G1 X18.961 Y18.961 F15000": travel after
+  the tool change, printing at Z0.8, starts at an unknown Z
+  travel across a tool change: line 1152 "G1 X1.039 Y18.961 E.60664": the
+  travel of 0 mm ending here reaches Z0.8, below the lift height Z1.4
+  travel: line 1176 "G1 X18.554 Y1.669 E.5917": the travel of 5.88674 mm ending
+  here reaches Z0.8, below the lift height Z1.4
+  travel: line 1212 "G1 X1.039 Y18.961 E.60664": the travel of 5.51005 mm
+  ending here reaches Z1, below the lift height Z1.4
+  travel: line 1236 "G1 X18.554 Y1.669 E.5917": the travel of 5.88674 mm ending
+  here reaches Z1, below the lift height Z1.6
+
+-------------------------------------------------------------------------------
+Motion invariants hold over the tool change configuration matrix
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1326
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1377: FAILED:
+  CHECK( failed_variants == 0 )
+with expansion:
+  166 == 0
+with message:
+  VIOLATED tool changer, optimized ordering, no wipe tower, no lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 176 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, no wipe tower, no lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 176 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, no wipe tower, lift, firmware
+  retraction, relative E: [lift after a tool change x15] [travel across a tool
+  change x15] [travel x42] first: travel: line 68 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, optimized ordering, no wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] [lift after a tool change x15] [travel x42] first: travel: line
+  77 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches
+  Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, relative E: [travel x12] first: travel: line 281 "G1 X41.
+  039 Y18.961 E.60664": the travel of 17.3351 mm ending here reaches Z0.4,
+  below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, relative E, custom G-code with relative moves: [travel
+  x12] first: travel: line 297 "G1 X41.039 Y18.961 E.60664": the travel of 17.
+  3351 mm ending here reaches Z0.4, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, relative E: [lift after a tool change x15] [travel
+  across a tool change x15] [travel x42] first: travel: line 68 "G1 X18.029 Y2.
+  601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2, below the
+  lift height Z1.7
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x92] [lift after a tool change x15] [travel across a tool
+  change x15] [travel x42] first: travel: line 77 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, no wipe tower, no lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 176 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, no wipe tower, no lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 176 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, no wipe tower, lift, firmware
+  retraction, relative E: [lift after a tool change x29] [travel across a tool
+  change x29] [travel x30] first: travel: line 68 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, no wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] [lift after a tool change x28] [travel x30] first: travel: line
+  77 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches
+  Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, no wipe tower, ramping lift, firmware
+  retraction, relative E: [lift after a tool change x29] [travel across a tool
+  change x29] [travel x30] first: travel: line 68 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, no wipe tower, ramping lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] [lift after a tool change x28] [travel across a tool change
+  x15] [travel x30] first: travel: line 77 "G1 X18.029 Y2.601 E.05792": the
+  travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, no wipe tower, no lift, slicer
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 183 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, no wipe tower, no lift, firmware
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 186 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, no wipe tower, lift, firmware
+  retraction, absolute E: [lift after a tool change x15] [travel across a tool
+  change x15] [travel x42] first: travel: line 74 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, optimized ordering, no wipe tower, lift, firmware
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] [lift after a tool change x15] [travel x42] first: travel: line
+  83 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches
+  Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, absolute E: [travel x12] first: travel: line 290 "G1 X41.
+  039 Y18.961 E2.60664": the travel of 17.3351 mm ending here reaches Z0.4,
+  below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, absolute E, custom G-code with relative moves: [travel
+  x12] first: travel: line 306 "G1 X41.039 Y18.961 E2.60664": the travel of 17.
+  3351 mm ending here reaches Z0.4, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, absolute E: [lift after a tool change x15] [travel
+  across a tool change x15] [travel x42] first: travel: line 74 "G1 X18.029 Y2.
+  601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2, below the
+  lift height Z1.7
+  VIOLATED tool changer, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, absolute E, custom G-code with relative moves:
+  [extrusion position x92] [lift after a tool change x15] [travel across a tool
+  change x15] [travel x42] first: travel: line 83 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, no wipe tower, no lift, slicer
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 183 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, no wipe tower, no lift, firmware
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 186 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, no wipe tower, lift, firmware
+  retraction, absolute E: [lift after a tool change x29] [travel across a tool
+  change x29] [travel x30] first: travel: line 74 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, no wipe tower, lift, firmware
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] [lift after a tool change x28] [travel x30] first: travel: line
+  83 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches
+  Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, no wipe tower, ramping lift, firmware
+  retraction, absolute E: [lift after a tool change x29] [travel across a tool
+  change x29] [travel x30] first: travel: line 74 "G1 X18.029 Y2.601 E.05792":
+  the travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, no wipe tower, ramping lift, firmware
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] [lift after a tool change x28] [travel across a tool change
+  x15] [travel x30] first: travel: line 83 "G1 X18.029 Y2.601 E.05792": the
+  travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower, no lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x118] first: extrusion position: line 254 "G1 X239.25 Y142 E10
+  F1800": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, wipe tower, no lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x117] first: extrusion position: line 257 "G1 X180.250 E2.2424
+  F594": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, wipe tower, lift, firmware
+  retraction, relative E: [lift after a tool change x15] [travel from the wipe
+  tower x16] [travel to the wipe tower x15] [travel x42] first: travel from the
+  wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm
+  ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, optimized ordering, wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x117] [lift after a tool change x15] [travel from the wipe tower
+  x16] [travel x42] first: travel from the wipe tower: line 120 "G1 X1.414 Y18.
+  586 E.79543": the travel of 106.088 mm ending here reaches Z0.2, below the
+  lift height Z0.8
+  VIOLATED tool changer, optimized ordering, wipe tower, ramping lift, slicer
+  retraction, relative E: [travel from the wipe tower x1] [travel x12] first:
+  travel from the wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel
+  of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower, ramping lift, slicer
+  retraction, relative E, custom G-code with relative moves: [travel from the
+  wipe tower x1] [travel x12] first: travel from the wipe tower: line 120 "G1
+  X1.414 Y18.586 E.79543": the travel of 106.088 mm ending here reaches Z0.2,
+  below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower, ramping lift, firmware
+  retraction, relative E: [lift after a tool change x15] [travel from the wipe
+  tower x16] [travel to the wipe tower x15] [travel x42] first: travel from the
+  wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower, ramping lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x117] [lift after a tool change x15] [travel from the wipe tower
+  x16] [travel to the wipe tower x15] [travel x42] first: travel from the wipe
+  tower: line 120 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm ending
+  here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower, no lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x129] first: extrusion position: line 254 "G1 X239.25 Y144.5 E10
+  F1800": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, wipe tower, no lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x128] first: extrusion position: line 257 "G1 X180.250 E2.2424
+  F594": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, wipe tower, lift, firmware
+  retraction, relative E: [lift after a tool change x29] [travel from the wipe
+  tower x30] [travel to the wipe tower x29] [travel x30] first: travel from the
+  wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm
+  ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x128] [lift after a tool change x28] [travel from the wipe tower
+  x30] [travel x30] first: travel from the wipe tower: line 120 "G1 X1.414 Y18.
+  586 E.79543": the travel of 106.088 mm ending here reaches Z0.2, below the
+  lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, wipe tower, ramping lift, slicer
+  retraction, relative E: [travel from the wipe tower x1] first: travel from
+  the wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel of 106.088
+  mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower, ramping lift, slicer
+  retraction, relative E, custom G-code with relative moves: [travel from the
+  wipe tower x1] first: travel from the wipe tower: line 120 "G1 X1.414 Y18.586
+  E.79543": the travel of 106.088 mm ending here reaches Z0.2, below the lift
+  height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower, ramping lift, firmware
+  retraction, relative E: [lift after a tool change x29] [travel from the wipe
+  tower x30] [travel to the wipe tower x29] [travel x30] first: travel from the
+  wipe tower: line 104 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower, ramping lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x128] [lift after a tool change x28] [travel from the wipe tower
+  x30] [travel to the wipe tower x15] [travel x30] first: travel from the wipe
+  tower: line 120 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm ending
+  here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, no lift,
+  slicer retraction, relative E, custom G-code with relative moves: [extrusion
+  position x120] first: extrusion position: line 264 "G1 X187.008 Y142 E10
+  F1013.663": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, no lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x119] first: extrusion position: line 267 "G1 X180.250
+  E0.2568 F594": extrusion at an unknown Z
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, lift,
+  firmware retraction, relative E: [lift after a tool change x15] [travel from
+  the wipe tower x16] [travel to the wipe tower x16] [travel x42] first: travel
+  from the wipe tower: line 108 "G1 X1.414 Y18.586 E.79543": the travel of 106.
+  088 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x119] [lift after a tool change x15] [travel from the
+  wipe tower x16] [travel to the wipe tower x16] [travel x42] first: travel
+  from the wipe tower: line 124 "G1 X1.414 Y18.586 E.79543": the travel of 106.
+  088 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, ramping
+  lift, slicer retraction, relative E: [travel from the wipe tower x1] [travel
+  x12] first: travel from the wipe tower: line 108 "G1 X1.414 Y18.586 E.79543":
+  the travel of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, ramping
+  lift, slicer retraction, relative E, custom G-code with relative moves:
+  [travel from the wipe tower x1] [travel x12] first: travel from the wipe
+  tower: line 124 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm ending
+  here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, ramping
+  lift, firmware retraction, relative E: [lift after a tool change x15] [travel
+  from the wipe tower x16] [travel to the wipe tower x16] [travel x42] first:
+  travel from the wipe tower: line 108 "G1 X1.414 Y18.586 E.79543": the travel
+  of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, optimized ordering, wipe tower with ramming, ramping
+  lift, firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x119] [lift after a tool change x15] [travel from the
+  wipe tower x16] [travel to the wipe tower x16] [travel x42] first: travel
+  from the wipe tower: line 124 "G1 X1.414 Y18.586 E.79543": the travel of 106.
+  088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, no lift,
+  slicer retraction, relative E, custom G-code with relative moves: [extrusion
+  position x131] first: extrusion position: line 264 "G1 X187.008 Y144.5 E10
+  F1013.663": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, no lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x130] first: extrusion position: line 267 "G1 X180.250
+  E0.2568 F594": extrusion at an unknown Z
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, lift,
+  firmware retraction, relative E: [lift after a tool change x29] [travel from
+  the wipe tower x30] [travel to the wipe tower x30] [travel x30] first: travel
+  from the wipe tower: line 108 "G1 X1.414 Y18.586 E.79543": the travel of 106.
+  088 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x130] [lift after a tool change x29] [travel from the
+  wipe tower x30] [travel to the wipe tower x30] [travel x30] first: travel
+  from the wipe tower: line 124 "G1 X1.414 Y18.586 E.79543": the travel of 106.
+  088 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, ramping
+  lift, slicer retraction, relative E: [travel from the wipe tower x1] [travel
+  to the wipe tower x14] first: travel from the wipe tower: line 108 "G1 X1.414
+  Y18.586 E.79543": the travel of 106.088 mm ending here reaches Z0.2, below
+  the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, ramping
+  lift, slicer retraction, relative E, custom G-code with relative moves:
+  [travel from the wipe tower x1] [travel to the wipe tower x14] first: travel
+  from the wipe tower: line 124 "G1 X1.414 Y18.586 E.79543": the travel of 106.
+  088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, ramping
+  lift, firmware retraction, relative E: [lift after a tool change x29] [travel
+  from the wipe tower x30] [travel to the wipe tower x30] [travel x30] first:
+  travel from the wipe tower: line 108 "G1 X1.414 Y18.586 E.79543": the travel
+  of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer, cyclic ordering, wipe tower with ramming, ramping
+  lift, firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x130] [lift after a tool change x29] [travel from the
+  wipe tower x30] [travel to the wipe tower x30] [travel x30] first: travel
+  from the wipe tower: line 124 "G1 X1.414 Y18.586 E.79543": the travel of 106.
+  088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, lift, firmware retraction, relative E: [lift after a tool change x15]
+  [travel across a tool change x15] [travel x42] first: travel: line 68 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, lift, firmware retraction, relative E, custom G-code with relative
+  moves: [lift after a tool change x15] [travel x42] first: travel: line 77 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, slicer retraction, relative E: [travel x12] first:
+  travel: line 282 "G1 X38.039 Y20.961 E.60664": the travel of 17.3351 mm
+  ending here reaches Z0.4, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [travel x12] first: travel: line 298 "G1 X38.039 Y20.961 E.
+  60664": the travel of 17.3351 mm ending here reaches Z0.4, below the lift
+  height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, firmware retraction, relative E: [lift after a tool
+  change x15] [travel across a tool change x15] [travel x42] first: travel:
+  line 68 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here
+  reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, firmware retraction, relative E, custom G-code with
+  relative moves: [lift after a tool change x15] [travel across a tool change
+  x15] [travel x42] first: travel: line 77 "G1 X18.029 Y2.601 E.05792": the
+  travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, lift, firmware retraction, relative E: [lift after a tool change x29]
+  [travel across a tool change x29] [travel x30] first: travel: line 68 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, lift, firmware retraction, relative E, custom G-code with relative
+  moves: [lift after a tool change x29] [travel x30] first: travel: line 77 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, ramping lift, firmware retraction, relative E: [lift after a tool
+  change x29] [travel across a tool change x29] [travel x30] first: travel:
+  line 68 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here
+  reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, ramping lift, firmware retraction, relative E, custom G-code with
+  relative moves: [lift after a tool change x29] [travel across a tool change
+  x16] [travel x30] first: travel: line 77 "G1 X18.029 Y2.601 E.05792": the
+  travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, lift, firmware retraction, absolute E: [lift after a tool change x15]
+  [travel across a tool change x15] [travel x42] first: travel: line 74 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, lift, firmware retraction, absolute E, custom G-code with relative
+  moves: [lift after a tool change x15] [travel x42] first: travel: line 83 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, slicer retraction, absolute E: [travel x12] first:
+  travel: line 291 "G1 X38.039 Y20.961 E2.60664": the travel of 17.3351 mm
+  ending here reaches Z0.4, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, slicer retraction, absolute E, custom G-code with
+  relative moves: [travel x12] first: travel: line 307 "G1 X38.039 Y20.961 E2.
+  60664": the travel of 17.3351 mm ending here reaches Z0.4, below the lift
+  height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, firmware retraction, absolute E: [lift after a tool
+  change x15] [travel across a tool change x15] [travel x42] first: travel:
+  line 74 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here
+  reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, no wipe
+  tower, ramping lift, firmware retraction, absolute E, custom G-code with
+  relative moves: [lift after a tool change x15] [travel across a tool change
+  x15] [travel x42] first: travel: line 83 "G1 X18.029 Y2.601 E.05792": the
+  travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, lift, firmware retraction, absolute E: [lift after a tool change x29]
+  [travel across a tool change x29] [travel x30] first: travel: line 74 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, lift, firmware retraction, absolute E, custom G-code with relative
+  moves: [lift after a tool change x29] [travel x30] first: travel: line 83 "G1
+  X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, ramping lift, firmware retraction, absolute E: [lift after a tool
+  change x29] [travel across a tool change x29] [travel x30] first: travel:
+  line 74 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending here
+  reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, no wipe
+  tower, ramping lift, firmware retraction, absolute E, custom G-code with
+  relative moves: [lift after a tool change x29] [travel across a tool change
+  x16] [travel x30] first: travel: line 83 "G1 X18.029 Y2.601 E.05792": the
+  travel of 18.5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, no lift, slicer retraction, relative E: [feed rate x16] first: feed
+  rate: line 72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, no lift, firmware retraction, relative E: [feed rate x16] first: feed
+  rate: line 72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, lift, slicer retraction, relative E: [feed rate x16] first: feed rate:
+  line 72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, lift, slicer retraction, relative E, custom G-code with relative
+  moves: [feed rate x15] first: feed rate: line 256 "G1 X236.750 Y144.750": XY
+  move at the feed rate of a retraction, a Z move or custom G-code
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, lift, firmware retraction, relative E: [feed rate x16] [lift after a
+  tool change x15] [travel from the wipe tower x16] [travel to the wipe tower
+  x15] [travel x42] first: feed rate: line 72 "G1 X64.000 Y0.260": XY move at
+  an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, lift, firmware retraction, relative E, custom G-code with relative
+  moves: [lift after a tool change x15] [travel from the wipe tower x16]
+  [travel x42] first: travel from the wipe tower: line 121 "G1 X1.414 Y18.586
+  E.79543": the travel of 106.088 mm ending here reaches Z0.2, below the lift
+  height Z0.8
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, ramping lift, slicer retraction, relative E: [feed rate x16] [travel
+  from the wipe tower x1] [travel x12] first: feed rate: line 72 "G1 X64.000
+  Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [feed rate x15] [travel from the wipe tower x1] [travel x12]
+  first: travel from the wipe tower: line 121 "G1 X1.414 Y18.586 E.79543": the
+  travel of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, ramping lift, firmware retraction, relative E: [feed rate x16] [lift
+  after a tool change x15] [travel from the wipe tower x16] [travel to the wipe
+  tower x15] [travel x42] first: feed rate: line 72 "G1 X64.000 Y0.260": XY
+  move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe
+  tower, ramping lift, firmware retraction, relative E, custom G-code with
+  relative moves: [lift after a tool change x15] [travel from the wipe tower
+  x16] [travel to the wipe tower x15] [travel x42] first: travel from the wipe
+  tower: line 121 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm ending
+  here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  no lift, slicer retraction, relative E: [feed rate x30] first: feed rate:
+  line 72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  no lift, firmware retraction, relative E: [feed rate x30] first: feed rate:
+  line 72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  lift, slicer retraction, relative E: [feed rate x30] first: feed rate: line
+  72 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  lift, slicer retraction, relative E, custom G-code with relative moves: [feed
+  rate x29] first: feed rate: line 256 "G1 X236.750 Y147.250": XY move at the
+  feed rate of a retraction, a Z move or custom G-code
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  lift, firmware retraction, relative E: [feed rate x30] [lift after a tool
+  change x29] [travel from the wipe tower x30] [travel to the wipe tower x29]
+  [travel x30] first: feed rate: line 72 "G1 X64.000 Y0.260": XY move at an
+  unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  lift, firmware retraction, relative E, custom G-code with relative moves:
+  [lift after a tool change x29] [travel from the wipe tower x30] [travel x30]
+  first: travel from the wipe tower: line 121 "G1 X1.414 Y18.586 E.79543": the
+  travel of 106.088 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  ramping lift, slicer retraction, relative E: [feed rate x30] [travel from the
+  wipe tower x1] first: feed rate: line 72 "G1 X64.000 Y0.260": XY move at an
+  unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  ramping lift, slicer retraction, relative E, custom G-code with relative
+  moves: [feed rate x29] [travel from the wipe tower x1] first: travel from the
+  wipe tower: line 121 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  ramping lift, firmware retraction, relative E: [feed rate x30] [lift after a
+  tool change x29] [travel from the wipe tower x30] [travel to the wipe tower
+  x29] [travel x30] first: feed rate: line 72 "G1 X64.000 Y0.260": XY move at
+  an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower,
+  ramping lift, firmware retraction, relative E, custom G-code with relative
+  moves: [lift after a tool change x29] [travel from the wipe tower x30]
+  [travel to the wipe tower x16] [travel x30] first: travel from the wipe
+  tower: line 121 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm ending
+  here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, no lift, slicer retraction, relative E: [feed rate x16] first:
+  feed rate: line 76 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, no lift, firmware retraction, relative E: [feed rate x16]
+  first: feed rate: line 76 "G1 X64.000 Y0.260": XY move at an unknown feed
+  rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, lift, slicer retraction, relative E: [feed rate x16] first:
+  feed rate: line 76 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, lift, slicer retraction, relative E, custom G-code with
+  relative moves: [feed rate x15] first: feed rate: line 269 "G1 X184.008 Y144.
+  250": XY move at the feed rate of a retraction, a Z move or custom G-code
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, lift, firmware retraction, relative E: [feed rate x16] [lift
+  after a tool change x15] [travel from the wipe tower x16] [travel to the wipe
+  tower x16] [travel x42] first: feed rate: line 76 "G1 X64.000 Y0.260": XY
+  move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, lift, firmware retraction, relative E, custom G-code with
+  relative moves: [lift after a tool change x15] [travel from the wipe tower
+  x16] [travel to the wipe tower x16] [travel x42] first: travel from the wipe
+  tower: line 125 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, ramping lift, slicer retraction, relative E: [feed rate x16]
+  [travel from the wipe tower x1] [travel x12] first: feed rate: line 76 "G1
+  X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [feed rate x15] [travel from the wipe tower x1] [travel x12]
+  first: travel from the wipe tower: line 125 "G1 X1.414 Y18.586 E.79543": the
+  travel of 106.088 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, ramping lift, firmware retraction, relative E: [feed rate x16]
+  [lift after a tool change x15] [travel from the wipe tower x16] [travel to
+  the wipe tower x16] [travel x42] first: feed rate: line 76 "G1 X64.000 Y0.
+  260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, optimized ordering, wipe tower
+  with ramming, ramping lift, firmware retraction, relative E, custom G-code
+  with relative moves: [lift after a tool change x15] [travel from the wipe
+  tower x16] [travel to the wipe tower x16] [travel x42] first: travel from the
+  wipe tower: line 125 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, no lift, slicer retraction, relative E: [feed rate x30] first:
+  feed rate: line 76 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, no lift, firmware retraction, relative E: [feed rate x30]
+  first: feed rate: line 76 "G1 X64.000 Y0.260": XY move at an unknown feed
+  rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, lift, slicer retraction, relative E: [feed rate x30] first:
+  feed rate: line 76 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, lift, slicer retraction, relative E, custom G-code with
+  relative moves: [feed rate x29] first: feed rate: line 269 "G1 X184.008 Y146.
+  750": XY move at the feed rate of a retraction, a Z move or custom G-code
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, lift, firmware retraction, relative E: [feed rate x30] [lift
+  after a tool change x29] [travel from the wipe tower x30] [travel to the wipe
+  tower x30] [travel x30] first: feed rate: line 76 "G1 X64.000 Y0.260": XY
+  move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, lift, firmware retraction, relative E, custom G-code with
+  relative moves: [lift after a tool change x29] [travel from the wipe tower
+  x30] [travel to the wipe tower x30] [travel x30] first: travel from the wipe
+  tower: line 125 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, ramping lift, slicer retraction, relative E: [feed rate x30]
+  [travel from the wipe tower x1] [travel to the wipe tower x14] first: feed
+  rate: line 76 "G1 X64.000 Y0.260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [feed rate x29] [travel from the wipe tower x1] [travel to
+  the wipe tower x14] first: travel from the wipe tower: line 125 "G1 X1.414
+  Y18.586 E.79543": the travel of 106.088 mm ending here reaches Z0.2, below
+  the lift height Z1.7
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, ramping lift, firmware retraction, relative E: [feed rate x30]
+  [lift after a tool change x29] [travel from the wipe tower x30] [travel to
+  the wipe tower x30] [travel x30] first: feed rate: line 76 "G1 X64.000 Y0.
+  260": XY move at an unknown feed rate
+  VIOLATED tool changer with offsets and slow Z, cyclic ordering, wipe tower
+  with ramming, ramping lift, firmware retraction, relative E, custom G-code
+  with relative moves: [lift after a tool change x29] [travel from the wipe
+  tower x30] [travel to the wipe tower x30] [travel x30] first: travel from the
+  wipe tower: line 125 "G1 X1.414 Y18.586 E.79543": the travel of 106.088 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, no lift,
+  slicer retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 176 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, no lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x92] first: extrusion position: line 176 "G1 X41.414 Y18.
+  586 E.79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, lift,
+  firmware retraction, relative E: [travel across a tool change x15] [travel
+  x42] first: travel: line 67 "G1 X18.029 Y2.601 E.05792": the travel of 18.
+  5072 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x92] [travel x42] first: travel: line 76 "G1 X18.029 Y2.
+  601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2, below the
+  lift height Z0.8
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, relative E: [travel x12] first: travel: line 281 "G1 X41.
+  039 Y18.961 E.60664": the travel of 17.3351 mm ending here reaches Z0.4,
+  below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, relative E, custom G-code with relative moves: [travel
+  x12] first: travel: line 297 "G1 X41.039 Y18.961 E.60664": the travel of 17.
+  3351 mm ending here reaches Z0.4, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, relative E: [travel across a tool change x15] [travel
+  x42] first: travel: line 67 "G1 X18.029 Y2.601 E.05792": the travel of 18.
+  5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x92] [travel across a tool change x15] [travel x42]
+  first: travel: line 76 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, no lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 176 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, no lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x92] first: extrusion position: line 176 "G1 X41.414 Y18.
+  586 E.79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, lift, firmware
+  retraction, relative E: [travel across a tool change x29] [travel x30] first:
+  travel: line 67 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x92] [travel x30] first: travel: line 76 "G1 X18.029 Y2.601 E.
+  05792": the travel of 18.5072 mm ending here reaches Z0.2, below the lift
+  height Z0.8
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, ramping lift,
+  firmware retraction, relative E: [travel across a tool change x29] [travel
+  x30] first: travel: line 67 "G1 X18.029 Y2.601 E.05792": the travel of 18.
+  5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, ramping lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x92] [travel across a tool change x15] [travel x30]
+  first: travel: line 76 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, no lift,
+  slicer retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 183 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, no lift,
+  firmware retraction, absolute E, custom G-code with relative moves:
+  [extrusion position x92] first: extrusion position: line 186 "G1 X41.414 Y18.
+  586 E.79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, lift,
+  firmware retraction, absolute E: [travel across a tool change x15] [travel
+  x42] first: travel: line 73 "G1 X18.029 Y2.601 E.05792": the travel of 18.
+  5072 mm ending here reaches Z0.2, below the lift height Z0.8
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, lift,
+  firmware retraction, absolute E, custom G-code with relative moves:
+  [extrusion position x92] [travel x42] first: travel: line 82 "G1 X18.029 Y2.
+  601 E.05792": the travel of 18.5072 mm ending here reaches Z0.2, below the
+  lift height Z0.8
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, absolute E: [travel x12] first: travel: line 290 "G1 X41.
+  039 Y18.961 E2.60664": the travel of 17.3351 mm ending here reaches Z0.4,
+  below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  slicer retraction, absolute E, custom G-code with relative moves: [travel
+  x12] first: travel: line 306 "G1 X41.039 Y18.961 E2.60664": the travel of 17.
+  3351 mm ending here reaches Z0.4, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, absolute E: [travel across a tool change x15] [travel
+  x42] first: travel: line 73 "G1 X18.029 Y2.601 E.05792": the travel of 18.
+  5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, no wipe tower, ramping lift,
+  firmware retraction, absolute E, custom G-code with relative moves:
+  [extrusion position x92] [travel across a tool change x15] [travel x42]
+  first: travel: line 82 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, no lift, slicer
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] first: extrusion position: line 183 "G1 X41.414 Y18.586 E.
+  79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, no lift,
+  firmware retraction, absolute E, custom G-code with relative moves:
+  [extrusion position x92] first: extrusion position: line 186 "G1 X41.414 Y18.
+  586 E.79543": extrusion at an unknown Z
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, lift, firmware
+  retraction, absolute E: [travel across a tool change x29] [travel x30] first:
+  travel: line 73 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm ending
+  here reaches Z0.2, below the lift height Z0.8
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, lift, firmware
+  retraction, absolute E, custom G-code with relative moves: [extrusion
+  position x92] [travel x30] first: travel: line 82 "G1 X18.029 Y2.601 E.
+  05792": the travel of 18.5072 mm ending here reaches Z0.2, below the lift
+  height Z0.8
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, ramping lift,
+  firmware retraction, absolute E: [travel across a tool change x29] [travel
+  x30] first: travel: line 73 "G1 X18.029 Y2.601 E.05792": the travel of 18.
+  5072 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, no wipe tower, ramping lift,
+  firmware retraction, absolute E, custom G-code with relative moves:
+  [extrusion position x92] [travel across a tool change x15] [travel x30]
+  first: travel: line 82 "G1 X18.029 Y2.601 E.05792": the travel of 18.5072 mm
+  ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, wipe tower, no lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x162] first: extrusion position: line 407 "G1 X239.375 E63.0000
+  F1319": extrusion at an unknown Z
+  VIOLATED single extruder MM, optimized ordering, wipe tower, no lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x162] first: extrusion position: line 407 "G1 X239.375
+  E63.0000 F1319": extrusion at an unknown Z
+  VIOLATED single extruder MM, optimized ordering, wipe tower, lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x70] first: extrusion position: line 412 "G1 X239.375 E63.0000
+  F1319": extrusion at an unknown Z
+  VIOLATED single extruder MM, optimized ordering, wipe tower, lift, firmware
+  retraction, relative E: [travel from the wipe tower x16] [travel to the wipe
+  tower x16] [travel x42] first: travel from the wipe tower: line 204 "G1 X1.
+  414 Y18.586 E.79543": the travel of 45.7862 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED single extruder MM, optimized ordering, wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x162] [travel from the wipe tower x16] [travel to the wipe tower
+  x16] [travel x42] first: travel from the wipe tower: line 220 "G1 X1.414 Y18.
+  586 E.79543": the travel of 45.7862 mm ending here reaches Z0.2, below the
+  lift height Z0.8
+  VIOLATED single extruder MM, optimized ordering, wipe tower, ramping lift,
+  slicer retraction, relative E: [travel from the wipe tower x1] [travel x12]
+  first: travel from the wipe tower: line 204 "G1 X1.414 Y18.586 E.79543": the
+  travel of 45.7862 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, wipe tower, ramping lift,
+  slicer retraction, relative E, custom G-code with relative moves: [extrusion
+  position x70] [travel from the wipe tower x1] [travel x12] first: travel from
+  the wipe tower: line 220 "G1 X1.414 Y18.586 E.79543": the travel of 45.7862
+  mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, wipe tower, ramping lift,
+  firmware retraction, relative E: [travel from the wipe tower x16] [travel to
+  the wipe tower x16] [travel x42] first: travel from the wipe tower: line 204
+  "G1 X1.414 Y18.586 E.79543": the travel of 45.7862 mm ending here reaches Z0.
+  2, below the lift height Z1.7
+  VIOLATED single extruder MM, optimized ordering, wipe tower, ramping lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x162] [travel from the wipe tower x16] [travel to the
+  wipe tower x16] [travel x42] first: travel from the wipe tower: line 220 "G1
+  X1.414 Y18.586 E.79543": the travel of 45.7862 mm ending here reaches Z0.2,
+  below the lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, no lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x222] first: extrusion position: line 407 "G1 X239.375 E63.0000
+  F1319": extrusion at an unknown Z
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, no lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x222] first: extrusion position: line 407 "G1 X239.375 E63.0000
+  F1319": extrusion at an unknown Z
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, lift, slicer
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x130] first: extrusion position: line 412 "G1 X239.375 E63.0000
+  F1319": extrusion at an unknown Z
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, lift, firmware
+  retraction, relative E: [travel from the wipe tower x30] [travel to the wipe
+  tower x30] [travel x30] first: travel from the wipe tower: line 204 "G1 X1.
+  414 Y18.586 E.79543": the travel of 45.7862 mm ending here reaches Z0.2,
+  below the lift height Z0.8
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [extrusion
+  position x222] [travel from the wipe tower x30] [travel to the wipe tower
+  x30] [travel x30] first: travel from the wipe tower: line 220 "G1 X1.414 Y18.
+  586 E.79543": the travel of 45.7862 mm ending here reaches Z0.2, below the
+  lift height Z0.8
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, ramping lift,
+  slicer retraction, relative E: [travel from the wipe tower x1] [travel to the
+  wipe tower x14] first: travel from the wipe tower: line 204 "G1 X1.414 Y18.
+  586 E.79543": the travel of 45.7862 mm ending here reaches Z0.2, below the
+  lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, ramping lift,
+  slicer retraction, relative E, custom G-code with relative moves: [extrusion
+  position x130] [travel from the wipe tower x1] [travel to the wipe tower x14]
+  first: travel from the wipe tower: line 220 "G1 X1.414 Y18.586 E.79543": the
+  travel of 45.7862 mm ending here reaches Z0.2, below the lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, ramping lift,
+  firmware retraction, relative E: [travel from the wipe tower x30] [travel to
+  the wipe tower x30] [travel x30] first: travel from the wipe tower: line 204
+  "G1 X1.414 Y18.586 E.79543": the travel of 45.7862 mm ending here reaches Z0.
+  2, below the lift height Z1.7
+  VIOLATED single extruder MM, cyclic ordering, wipe tower, ramping lift,
+  firmware retraction, relative E, custom G-code with relative moves:
+  [extrusion position x222] [travel from the wipe tower x30] [travel to the
+  wipe tower x30] [travel x30] first: travel from the wipe tower: line 220 "G1
+  X1.414 Y18.586 E.79543": the travel of 45.7862 mm ending here reaches Z0.2,
+  below the lift height Z1.7
+  166 of 264 configurations violate a motion invariant. extrusion position: 60.
+  feed rate: 32. lift after a tool change: 64. travel from the wipe tower: 60.
+  travel to the wipe tower: 42. travel across a tool change: 36. travel: 110.
+
+===============================================================================
+test cases:   7 |   1 passed |  6 failed
+assertions: 315 | 301 passed | 14 failed
+
+TEST EXIT 42
