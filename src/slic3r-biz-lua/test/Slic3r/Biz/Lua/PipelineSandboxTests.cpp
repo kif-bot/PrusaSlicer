@@ -592,20 +592,28 @@ TEST_CASE(
     "[lua][sandbox][determinism]"
 )
 {
-    // Many equal keys and a pattern that unbalances the partitions.
+    // Groups of 8 equal keys in an order that unbalances the partitions, so ltablib.c chooses
+    // pivots from clock() and time() (its l_randomizePivot) and stock Lua orders the equal
+    // elements differently from run to run. The profile uses a fixed pivot sequence instead.
     const std::string code = R"(
+        local n = 40000
         local t = {}
-        for i = 1, 20000 do t[i] = {key = (i % 7 == 0) and i or (i % 3), id = i} end
+        for i = 1, n do t[i] = {key = ((i % 2 == 0) and i or n - i) // 8, id = i} end
         table.sort(t, function(a, b) return a.key < b.key end)
-        local ids = {}
-        for i = 1, #t do ids[i] = t[i].id end
-        return table.concat(ids, ',')
+        local checksum = 0
+        for i = 1, n do
+            assert(i == 1 or t[i - 1].key <= t[i].key)
+            checksum = (checksum * 31 + t[i].id) % 2147483647
+        end
+        return tostring(checksum)
     )";
     LuaEngine first{LuaEngine::PipelineOptions{}};
     LuaEngine second{LuaEngine::PipelineOptions{}};
     const RunResult a = run(first, code);
     REQUIRE(a.ok);
     CHECK(a.text == run(second, code).text);
+    // The same order in every process and on every platform.
+    CHECK(a.text == "394447881");
 }
 
 TEST_CASE("Pipeline profile formats values without addresses", "[lua][sandbox][determinism]")
