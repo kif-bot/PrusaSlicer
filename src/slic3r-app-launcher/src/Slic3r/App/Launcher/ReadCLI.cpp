@@ -1265,6 +1265,47 @@ void check_config_option_values(const App::InitParams& params, const ConfigOptio
 }
 
 /**
+ * @brief Checks the values given with "=" to the flags of the boolean configuration options and
+ * to their negations on the command line of @p params. Checked after the command line is read, as
+ * check_config_option_values().
+ *
+ * CLI11 reads "--<flag>=" and "--<flag>={}" as the flag without a value, which sets the option,
+ * and gives a negation the value it is given. The arguments are looked at as given: an argument
+ * that CLI11 took as the value of another option, e.g. "--start-gcode --gcode-comments=", is
+ * refused as well.
+ * @throw CLI::ValidationError naming the flag for an empty value or "{}", and for any value of a
+ * negation, which takes none.
+ */
+void check_config_flag_values(const App::InitParams& params, const ConfigOptionsByName& options)
+{
+    const auto is_flag = [&options](const std::string& name)
+    {
+        const auto option = options.find(name);
+        return option != options.end() && !option->second->arguments.has_value();
+    };
+    for (int index = 1; index < params.argc; ++index) {
+        const std::string_view argument{params.argv[index]};
+        if (argument == "--") {
+            break;
+        }
+        const std::size_t equal_sign = argument.find('=');
+        if (!argument.starts_with("--") || equal_sign == std::string_view::npos) {
+            continue;
+        }
+        const std::string name{argument.substr(0, equal_sign)};
+        const std::string value{argument.substr(equal_sign + 1)};
+        if (is_flag(name)) {
+            if (value.empty() || value == "{}") {
+                // Throws for these values.
+                parse_flag_value(name, value);
+            }
+        } else if (name.starts_with("--no-") && is_flag("--" + name.substr(5))) {
+            throw CLI::ValidationError(name, "The option takes no value, got '" + value + "'");
+        }
+    }
+}
+
+/**
  * @brief Tells whether the next occurrence of the option @p option_name on the command line of
  * @p params starts with "[", a list in brackets, before the command line splits it into its items.
  * @param next_argument The index of the command line argument to look from, moved after the
@@ -1355,8 +1396,8 @@ CLI::Option* add_config_option(
  * @p negation_name, keeping the value of every occurrence (see App::ConfigOptionValue).
  *
  * The flag takes "true" without a value, else the value as given, which may start with a printer
- * name. The negation is a flag of its own, so that it is known which of them is given: it takes
- * no value and gives "false". The help shows it beside the flag.
+ * name. The negation is a flag of its own, so that it is known which of them is given: it gives
+ * "false" and takes no value (see check_config_flag_values()). The help shows it beside the flag.
  */
 CLI::Option* add_config_flag(
     CLI::App& app,
@@ -1392,8 +1433,9 @@ CLI::Option* add_config_flag(
         },
         description
     );
-    // Any value but "true", the value of the flag without one, is an error.
-    negation->disable_flag_override()->trigger_on_parse()->group("");
+    // A value of the negation is refused after the command line is read, see
+    // check_config_flag_values().
+    negation->trigger_on_parse()->group("");
     if (const auto formatter = std::dynamic_pointer_cast<CustomFormatter>(app.get_formatter())) {
         formatter->add_negation(option, negation_name);
     }
@@ -1824,6 +1866,7 @@ InitParams read_cli(::CLI::App& app, const std::string& app_version, const int a
     try {
         app.parse(argc, argv);
         // Checked once the command line is read, --help shows the help whatever the values are.
+        ::check_config_flag_values(init_params, config_options);
         ::check_config_option_values(init_params, config_options);
     } catch (const CLI::ParseError& e) {
         init_params.exit_code = app.exit(e, std::cerr, std::cerr);

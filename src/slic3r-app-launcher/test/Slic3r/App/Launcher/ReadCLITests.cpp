@@ -563,7 +563,6 @@ TEST_CASE("CLI sets and clears a flag without a printer name", "[cli]")
     CHECK(flag({"--gcode-comments=1"}));
     CHECK(flag({"--gcode-comments", "--gcode-comments"}));
     CHECK_FALSE(flag({"--no-gcode-comments"}));
-    CHECK_FALSE(flag({"--no-gcode-comments=true"}));
     CHECK_FALSE(flag({"--gcode-comments=false"}));
     CHECK_FALSE(flag({"--gcode-comments=0"}));
     // A value starting with a colon names no printer.
@@ -585,7 +584,12 @@ TEST_CASE("CLI names a flag given an invalid value", "[cli]")
           std::vector<std::string>{"--gcode-comments=MK4:no"},
           std::vector<std::string>{"--gcode-comments=MK4:"},
           std::vector<std::string>{"--gcode-comments", "--gcode-comments=off"},
+          std::vector<std::string>{"--gcode-comments="},
+          std::vector<std::string>{"--gcode-comments={}"},
           std::vector<std::string>{"--no-gcode-comments=false"},
+          std::vector<std::string>{"--no-gcode-comments=true"},
+          std::vector<std::string>{"--no-gcode-comments="},
+          std::vector<std::string>{"--no-gcode-comments={}"},
           std::vector<std::string>{"--no-gcode-comments=MK4:true"}})
     {
         for (const bool loads_print_data : {true, false}) {
@@ -606,6 +610,13 @@ TEST_CASE("CLI names a flag given an invalid value", "[cli]")
             CHECK(errors.str().find("gcode-comments") != std::string::npos);
         }
     }
+}
+
+TEST_CASE("CLI shows the help whatever the values of the flags are", "[cli]")
+{
+    CHECK(read_cli({"--no-gcode-comments=false", "--help"}).exit_code == EXIT_SUCCESS);
+    CHECK(read_cli({"--help", "--gcode-comments="}).exit_code == EXIT_SUCCESS);
+    CHECK(read_cli({"--help", "--gcode-comments=maybe"}).exit_code == EXIT_SUCCESS);
 }
 
 TEST_CASE("--help-fff shows the negation of a flag beside the flag", "[cli]")
