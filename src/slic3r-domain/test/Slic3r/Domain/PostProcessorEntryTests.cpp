@@ -1,0 +1,262 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "Slic3r/Domain/ConfigDef.hpp"
+#include "Slic3r/Domain/ConfigDefsFDM.hpp"
+#include "Slic3r/Domain/PostProcessPlan.hpp"
+#include "Slic3r/Domain/PostProcessorEntry.hpp"
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
+
+using namespace Slic3r::Domain;
+
+namespace {
+
+const std::string valid_entry{
+    R"({"plugin":"com.example.tools.pause","version":"1.2.0","enabled":true,"params":{"z":10.5,"layers":3,"beep":false,"text":"Pause"}})"
+};
+
+PostProcessPlanEntry plan_entry(const std::string& plugin_id, Sizes thumbnail_sizes = {})
+{
+    PostProcessPlanEntry entry;
+    entry.plugin_id       = plugin_id;
+    entry.bundle_id       = "com.example";
+    entry.bundle_version  = "1.0.0";
+    entry.content_hash    = "hash";
+    entry.title           = "Title";
+    entry.params          = {{"z", 1.0}};
+    entry.thumbnail_sizes = std::move(thumbnail_sizes);
+    entry.bundle_files    = std::make_shared<const PostProcessBundleFiles>(
+        PostProcessBundleFiles{{"main.lua", "function process() end"}}
+    );
+    return entry;
+}
+
+} // namespace
+
+TEST_CASE("A post-processor entry parses its fields", "[PostProcessorEntry]")
+{
+    const auto entry{PostProcessorEntry::parse(valid_entry)};
+    REQUIRE(entry);
+    CHECK(entry->plugin == "com.example.tools.pause");
+    CHECK(entry->bundle_id() == "com.example.tools");
+    CHECK(entry->version == "1.2.0");
+    CHECK(entry->enabled);
+    REQUIRE(entry->params.size() == 4);
+    CHECK(entry->params.at("z") == PostProcessorParamValue{10.5});
+    CHECK(entry->params.at("layers") == PostProcessorParamValue{3});
+    CHECK(entry->params.at("beep") == PostProcessorParamValue{false});
+    CHECK(entry->params.at("text") == PostProcessorParamValue{std::string{"Pause"}});
+}
+
+TEST_CASE("A post-processor entry round-trips through its JSON", "[PostProcessorEntry]")
+{
+    PostProcessorEntry entry;
+    entry.plugin  = "com.example.pause";
+    entry.version = "2.0.1-beta.1";
+    entry.enabled = false;
+    // An integral float stays a float, an integer stays an integer.
+    entry.params =
+        {{"z", 10.0}, {"count", 2}, {"name", std::string{"\"quoted\" ; \\ text\n"}}, {"on", true}};
+
+    const std::string json{entry.serialize()};
+    CHECK(json.find('\n') == std::string::npos);
+    CHECK(
+        json.rfind(
+            R"({"plugin":"com.example.pause","version":"2.0.1-beta.1","enabled":false,"params":{)",
+            0
+        )
+        == 0
+    );
+
+    const auto parsed{PostProcessorEntry::parse(json)};
+    REQUIRE(parsed);
+    CHECK(*parsed == entry);
+    CHECK(parsed->serialize() == json);
+
+    SECTION("defaults")
+    {
+        const auto minimal{PostProcessorEntry::parse(R"({"plugin":"a.b","version":"1.0.0"})")};
+        REQUIRE(minimal);
+        CHECK(minimal->enabled);
+        CHECK(minimal->params.empty());
+        CHECK(
+            minimal->serialize()
+            == R"({"plugin":"a.b","version":"1.0.0","enabled":true,"params":{}})"
+        );
+    }
+    SECTION("unknown keys are ignored")
+    {
+        const auto newer{PostProcessorEntry::parse(
+            R"({"plugin":"a.b","version":"1.0.0","future":{"x":[1,2]},"params":{}})"
+        )};
+        REQUIRE(newer);
+        CHECK(newer->plugin == "a.b");
+    }
+}
+
+TEST_CASE("Invalid post-processor entries are rejected with a reason", "[PostProcessorEntry]")
+{
+    // Every field of a valid entry missing, of a wrong type, empty or out of range.
+    const std::vector<std::string> invalid{
+        "",
+        "not json",
+        R"({"plugin":"a.b","version":"1.0.0")",
+        "[]",
+        "null",
+        R"("a.b")",
+        R"({"version":"1.0.0"})",
+        R"({"plugin":null,"version":"1.0.0"})",
+        R"({"plugin":5,"version":"1.0.0"})",
+        R"({"plugin":"","version":"1.0.0"})",
+        R"({"plugin":"nodot","version":"1.0.0"})",
+        R"({"plugin":".b","version":"1.0.0"})",
+        R"({"plugin":"a.","version":"1.0.0"})",
+        R"({"plugin":"a..b","version":"1.0.0"})",
+        R"({"plugin":"a/b.c","version":"1.0.0"})",
+        R"({"plugin":"a b.c","version":"1.0.0"})",
+        R"({"plugin":"a.b"})",
+        R"({"plugin":"a.b","version":1})",
+        R"({"plugin":"a.b","version":""})",
+        R"({"plugin":"a.b","version":"one"})",
+        R"({"plugin":"a.b","version":"1.0.0","enabled":"yes"})",
+        R"({"plugin":"a.b","version":"1.0.0","enabled":1})",
+        R"({"plugin":"a.b","version":"1.0.0","enabled":null})",
+        R"({"plugin":"a.b","version":"1.0.0","params":[]})",
+        R"({"plugin":"a.b","version":"1.0.0","params":"z=1"})",
+        R"({"plugin":"a.b","version":"1.0.0","params":null})",
+        R"({"plugin":"a.b","version":"1.0.0","params":{"z":null}})",
+        R"({"plugin":"a.b","version":"1.0.0","params":{"z":[1]}})",
+        R"({"plugin":"a.b","version":"1.0.0","params":{"z":{"v":1}}})",
+        R"({"plugin":"a.b","version":"1.0.0","params":{"z":4294967296}})",
+        R"({"plugin":"a.b","version":"1.0.0","params":{"z":-2147483649}})",
+        R"({"plugin":"a.b","version":"1.0.0","params":{"z":18446744073709551615}})",
+        R"({"plugin":"a.b","version":"1.0.0","params":{"":1}})",
+    };
+    for (const std::string& text : invalid) {
+        INFO(text);
+        const auto entry{PostProcessorEntry::parse(text)};
+        REQUIRE_FALSE(entry);
+        CHECK_FALSE(entry.error().empty());
+    }
+
+    SECTION("boundary values are valid")
+    {
+        const auto entry{PostProcessorEntry::parse(
+            R"({"plugin":"a-1.b_2","version":"0.0.0","params":{"max":2147483647,"min":-2147483648,"big":1e300,"empty":""}})"
+        )};
+        REQUIRE(entry);
+        CHECK(entry->params.at("max") == PostProcessorParamValue{2147483647});
+        CHECK(entry->params.at("min") == PostProcessorParamValue{-2147483647 - 1});
+    }
+}
+
+TEST_CASE(
+    "The post-processor chain runs the print list before the printer list",
+    "[PostProcessorEntry]"
+)
+{
+    const std::string a{R"({"plugin":"x.a","version":"1.0.0"})"};
+    const std::string b{R"({"plugin":"x.b","version":"1.0.0","enabled":false})"};
+    const std::string c{R"({"plugin":"x.c","version":"1.0.0","params":{"n":1}})"};
+    const std::string broken{R"({"plugin":"x.d"})"};
+    const std::string broken_disabled{R"({"plugin":"bad id","enabled":false})"};
+
+    const PostProcessorChain chain{
+        chain_post_processor_entries({c, b, a, broken, broken_disabled}, {a, broken, c, a})
+    };
+
+    std::vector<std::string> ids;
+    std::vector<PostProcessorEntryRef> refs;
+    for (const ChainedPostProcessorEntry& chained : chain.entries) {
+        ids.push_back(chained.entry.plugin);
+        refs.push_back(chained.ref);
+    }
+    // Disabled entries are left out, duplicates are kept.
+    CHECK(ids == std::vector<std::string>{"x.c", "x.a", "x.a", "x.c", "x.a"});
+    CHECK(
+        refs
+        == std::vector<PostProcessorEntryRef>{
+            {PostProcessorList::Print, 0},
+            {PostProcessorList::Print, 2},
+            {PostProcessorList::Printer, 0},
+            {PostProcessorList::Printer, 2},
+            {PostProcessorList::Printer, 3},
+        }
+    );
+    // Invalid entries are reported with their position, a disabled one is not.
+    REQUIRE(chain.invalid.size() == 2);
+    CHECK(chain.invalid[0].ref == PostProcessorEntryRef{PostProcessorList::Print, 3});
+    CHECK(chain.invalid[1].ref == PostProcessorEntryRef{PostProcessorList::Printer, 1});
+    CHECK_FALSE(chain.invalid[0].message.empty());
+
+    CHECK(config_key(PostProcessorList::Print) == "print_post_processors");
+    CHECK(config_key(PostProcessorList::Printer) == "printer_post_processors");
+}
+
+TEST_CASE("The post-processor options are lists of entries", "[PostProcessorEntry]")
+{
+    for (const PostProcessorList list : {PostProcessorList::Print, PostProcessorList::Printer}) {
+        const std::string name{config_key(list)};
+        INFO(name);
+        const auto& defs{get_defs_fdm().defs()};
+        const auto it{std::ranges::find(defs, name, &ConfigItemDef::name)};
+        REQUIRE(it != defs.end());
+        CHECK(*it->type == typeid(std::vector<std::string>));
+        const ConfigLocation location{
+            list == PostProcessorList::Print ? FDMConfigLocation::Print : FDMConfigLocation::Printer
+        };
+        CHECK(it->location == location);
+    }
+}
+
+TEST_CASE("A post-processing plan compares everything but the bundle files", "[PostProcessPlan]")
+{
+    PostProcessPlan plan;
+    plan.entries.push_back(plan_entry("com.example.a"));
+    PostProcessPlan same;
+    same.entries.push_back(plan_entry("com.example.a"));
+    // Other bytes of the files, the same content hash: the same plan.
+    same.entries.front().bundle_files = std::make_shared<const PostProcessBundleFiles>(
+        PostProcessBundleFiles{{"main.lua", "-- edited"}}
+    );
+    CHECK(plan == same);
+
+    const auto changed = [&plan](const auto& change)
+    {
+        PostProcessPlan other{plan};
+        change(other);
+        return other != plan;
+    };
+    CHECK(changed([](PostProcessPlan& p) { p.entries.front().content_hash = "other"; }));
+    CHECK(changed([](PostProcessPlan& p) { p.entries.front().params["z"] = 2.0; }));
+    CHECK(changed([](PostProcessPlan& p) { p.entries.front().params["z"] = 1; }));
+    CHECK(changed([](PostProcessPlan& p) { p.entries.front().bundle_version = "1.0.1"; }));
+    CHECK(changed([](PostProcessPlan& p) { p.entries.front().title = "Other"; }));
+    CHECK(changed([](PostProcessPlan& p) { p.entries.front().source.index = 1; }));
+    CHECK(changed([](PostProcessPlan& p) { p.entries.front().thumbnail_sizes = {Size{8, 8}}; }));
+    CHECK(changed([](PostProcessPlan& p) { p.entries.push_back(p.entries.front()); }));
+    CHECK(changed([](PostProcessPlan& p) { p.errors.push_back({std::nullopt, "x", "missing"}); }));
+    CHECK(
+        changed([](PostProcessPlan& p) { p.warnings.push_back({std::nullopt, "x", "version"}); })
+    );
+
+    CHECK(PostProcessPlan{}.empty());
+    CHECK_FALSE(plan.empty());
+    PostProcessPlan only_errors;
+    only_errors.errors.push_back({PostProcessorEntryRef{}, "x", "missing"});
+    CHECK_FALSE(only_errors.empty());
+}
+
+TEST_CASE("A post-processing plan requests each thumbnail size once", "[PostProcessPlan]")
+{
+    PostProcessPlan plan;
+    plan.entries.push_back(plan_entry("com.example.a", {Size{300, 300}, Size{16, 16}}));
+    plan.entries.push_back(
+        plan_entry("com.example.b", {Size{16, 16}, Size{48, 32}, Size{300, 300}})
+    );
+    CHECK(plan.thumbnail_sizes() == Sizes{Size{300, 300}, Size{16, 16}, Size{48, 32}});
+    CHECK(PostProcessPlan{}.thumbnail_sizes().empty());
+}

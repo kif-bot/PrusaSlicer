@@ -2663,6 +2663,14 @@ void PrintConfigDef::init_fff_params()
     def->mode = comExpert;
     def->set_default_value(new ConfigOptionStrings());
 
+    // JSON entries of G-code post-processors, see Domain::PostProcessorEntry.
+    for (const char* key : {"print_post_processors", "printer_post_processors"}) {
+        def        = this->add(key, coStrings);
+        def->label = L("Post-processors");
+        def->mode  = comExpert;
+        def->set_default_value(new ConfigOptionStrings());
+    }
+
     def = this->add("printer_model", coString);
     def->label = L("Printer type");
     def->tooltip = L("Type of the printer.");
