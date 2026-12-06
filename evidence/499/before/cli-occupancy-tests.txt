@@ -1,34 +1,34 @@
 Filters: "CLI applies the output filename format given on the command line to every printer"
 Randomness seeded to: 1611031529
-File exported to /tmp/slic3r-cli-test-1888-89c8/cube.3mf
-File exported to /tmp/slic3r-cli-test-8c86-d6c0/cube.3mf
-File exported to /tmp/slic3r-cli-test-d5a6-4cb8/cube.3mf
-File exported to /tmp/slic3r-cli-test-b681-c506/cube.3mf
-File exported to /tmp/slic3r-cli-test-a061-e435/cube.3mf
-File exported to /tmp/slic3r-cli-test-1d31-22b9/cube.3mf
-File exported to /tmp/slic3r-cli-test-029f-4444/cube.3mf
-File exported to /tmp/slic3r-cli-test-c2d7-cb70/cube.3mf
-File exported to /tmp/slic3r-cli-test-aeb1-0208/cube.3mf
-File exported to /tmp/slic3r-cli-test-53cc-c58a/cube.3mf
-File exported to /tmp/slic3r-cli-test-ed0a-796f/cube.3mf
-File exported to /tmp/slic3r-cli-test-9665-3d7c/cube.3mf
-File exported to /tmp/slic3r-cli-test-07d9-6bf6/cube.3mf
-File exported to /tmp/slic3r-cli-test-47db-1262/cube.3mf
-File exported to /tmp/slic3r-cli-test-e85e-c0f3/cube.3mf
-File exported to /tmp/slic3r-cli-test-6614-01c5/cube.3mf
-File exported to /tmp/slic3r-cli-test-ee09-10e7/cube.3mf
-File exported to /tmp/slic3r-cli-test-ce56-e021/cube.3mf
-File exported to /tmp/slic3r-cli-test-affb-0276/cube.3mf
-File exported to /tmp/slic3r-cli-test-e992-acfb/cube.3mf
-File exported to /tmp/slic3r-cli-test-5d9a-3678/cube.3mf
-File exported to /tmp/slic3r-cli-test-455c-9621/cube.3mf
-File exported to /tmp/slic3r-cli-test-c265-97d8/cube.3mf
-File exported to /tmp/slic3r-cli-test-fd57-e065/cube.3mf
-File exported to /tmp/slic3r-cli-test-11d7-7c15/cube.3mf
-File exported to /tmp/slic3r-cli-test-7e42-3d47/cube.3mf
-File exported to /tmp/slic3r-cli-test-e115-c94d/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-021f-00ef/cube.3mf
-File exported to /tmp/slic3r-cli-test-e115-c94d/out/copy.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/out/copy.3mf
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-app-cli-tests is a Catch2 v3.8.0 host application.

@@ -1,67 +1,67 @@
 Filters: "CLI gives the configuration options for the printers they name","CLI gives the configuration options of a single printer as before","A configuration value may start with the name of a printer","A configuration value without a printer name is for the printer holding objects","A configuration option may be given once per printer","A job-wide configuration option takes no printer name","The printer name is dropped from the text of the arguments"
 Randomness seeded to: 2823495146
-File exported to /tmp/slic3r-cli-test-8d2f-cce6/cube.3mf
-File exported to /tmp/slic3r-cli-test-c6be-00ef/cube.3mf
-File exported to /tmp/slic3r-cli-test-4fb2-b199/cube.3mf
-File exported to /tmp/slic3r-cli-test-661b-a9a1/cube.3mf
-File exported to /tmp/slic3r-cli-test-c4ac-036c/cube.3mf
-File exported to /tmp/slic3r-cli-test-f734-073b/cube.3mf
-File exported to /tmp/slic3r-cli-test-e6bb-9893/cube.3mf
-File exported to /tmp/slic3r-cli-test-8bdf-c2b2/cube.3mf
-File exported to /tmp/slic3r-cli-test-8edd-161e/cube.3mf
-File exported to /tmp/slic3r-cli-test-4bd2-abb7/cube.3mf
-File exported to /tmp/slic3r-cli-test-daac-4ba4/cube.3mf
-File exported to /tmp/slic3r-cli-test-7125-7b19/cube.3mf
-File exported to /tmp/slic3r-cli-test-013f-1da1/cube.3mf
-File exported to /tmp/slic3r-cli-test-6dc6-5481/cube.3mf
-File exported to /tmp/slic3r-cli-test-f6e7-83fd/cube.3mf
-File exported to /tmp/slic3r-cli-test-1b7d-728c/cube.3mf
-File exported to /tmp/slic3r-cli-test-7cbe-4e9f/cube.3mf
-File exported to /tmp/slic3r-cli-test-1a7f-645d/cube.3mf
-File exported to /tmp/slic3r-cli-test-b818-469f/cube.3mf
-File exported to /tmp/slic3r-cli-test-d160-f42f/cube.3mf
-File exported to /tmp/slic3r-cli-test-f73a-836e/cube.3mf
-File exported to /tmp/slic3r-cli-test-bca2-8d31/cube.3mf
-File exported to /tmp/slic3r-cli-test-7182-7cbf/cube.3mf
-File exported to /tmp/slic3r-cli-test-e409-8ed5/cube.3mf
-File exported to /tmp/slic3r-cli-test-e305-a7eb/cube.3mf
-File exported to /tmp/slic3r-cli-test-da0a-20e3/cube.3mf
-File exported to /tmp/slic3r-cli-test-af85-9f1c/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-db8b-5de2/cube.3mf
-File exported to /tmp/slic3r-cli-test-af85-9f1c/out/copy.3mf
-File exported to /tmp/slic3r-cli-test-5b52-77b6/cube.3mf
-File exported to /tmp/slic3r-cli-test-d704-a009/cube.3mf
-File exported to /tmp/slic3r-cli-test-93cc-51fa/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-e49c-0896/cube.3mf
-File exported to /tmp/slic3r-cli-test-93cc-51fa/out/copy.3mf
-File exported to /tmp/slic3r-cli-test-163b-83a8/cube.3mf
-File exported to /tmp/slic3r-cli-test-491b-946b/cube.3mf
-File exported to /tmp/slic3r-cli-test-7ddb-f7c9/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-1213-6836/cube.3mf
-File exported to /tmp/slic3r-cli-test-7ddb-f7c9/out/copy.3mf
-File exported to /tmp/slic3r-cli-test-7ddb-f7c9/out/copy.3mf
-File exported to /tmp/slic3r-cli-test-4178-4df0/cube.3mf
-File exported to /tmp/slic3r-cli-test-b6f0-568f/cube.3mf
-File exported to /tmp/slic3r-cli-test-9240-1c4e/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-9c63-14c9/cube.3mf
-File exported to /tmp/slic3r-cli-test-d27b-a0e4/cube.3mf
-File exported to /tmp/slic3r-cli-test-6c38-3688/cube.3mf
-File exported to /tmp/slic3r-cli-test-9e59-6bcf/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-e7b9-23ca/cube.3mf
-File exported to /tmp/slic3r-cli-test-49a2-872d/cube.3mf
-File exported to /tmp/slic3r-cli-test-9a94-e540/cube.3mf
-File exported to /tmp/slic3r-cli-test-71c1-05ef/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-8e3e-bc1e/cube.3mf
-File exported to /tmp/slic3r-cli-test-3976-11df/cube.3mf
-File exported to /tmp/slic3r-cli-test-9571-27bf/cube.3mf
-File exported to /tmp/slic3r-cli-test-6f61-92a1/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-0eda-6fae/cube.3mf
-File exported to /tmp/slic3r-cli-test-6258-adfa/cube.3mf
-File exported to /tmp/slic3r-cli-test-77b2-6165/two_beds.3mf
-File exported to /tmp/slic3r-cli-test-77b2-6165/out/copy.3mf
-File exported to /tmp/slic3r-cli-test-77b2-6165/out/copy.3mf
-File exported to /tmp/slic3r-cli-test-77b2-6165/out/copy.3mf
-File exported to /tmp/slic3r-cli-test-d35d-153e/out/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/out/cube.3mf
 ===============================================================================
 All tests passed (202 assertions in 7 test cases)
 
