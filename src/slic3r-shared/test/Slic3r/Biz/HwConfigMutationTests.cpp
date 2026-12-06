@@ -2324,6 +2324,26 @@ TEST_CASE_METHOD(
                  printer.at("tools").at("0")["features"] = nullptr;
              },
              "type must be object, but is null"},
+            // Hardware which cannot be read, with a tool count which matches one tool only when
+            // narrowed.
+            {"printer_1.json",
+             "single tool",
+             "unreadable tool features, tool count 257",
+             [](ordered_json& printer)
+             {
+                 printer.at("tools").at("0")["features"] = nullptr;
+                 printer["tool_count"]                   = 257;
+             },
+             "type must be object, but is null"},
+            {"printer_1.json",
+             "single tool",
+             "unreadable tool features, tool count 1e300",
+             [](ordered_json& printer)
+             {
+                 printer.at("tools").at("0")["features"] = nullptr;
+                 printer["tool_count"]                   = 1e300;
+             },
+             "type must be object, but is null"},
             // Used for uploads only, the current printer configuration is kept.
             {"printer_1.json",
              "single tool",

@@ -64,12 +64,24 @@ bool connect_printer_matches(
 
         const std::string j_model       = j.value("model", "");
         const std::string j_base_model  = j.value("base_model", "");
-        const uint8_t j_tool_count      = j.value("tool_count", static_cast<uint8_t>(0));
         const size_t j_tools_array_size = j.contains("tools") ? j.at("tools").size() : 0;
+
+        // The count is compared at full width, converting it to the type of the tool count could
+        // wrap it (257 would match one tool) or be undefined (a large float).
+        std::uint64_t j_tool_count{0};
+        if (const auto it = j.find("tool_count"); it != j.end()) {
+            if (it->is_number_unsigned()) {
+                j_tool_count = it->get<std::uint64_t>();
+            } else if (it->is_number_integer() && it->get<std::int64_t>() >= 0) {
+                j_tool_count = static_cast<std::uint64_t>(it->get<std::int64_t>());
+            } else {
+                return false;
+            }
+        }
 
         return hw_config.model.model == j_model
             && hw_config.model.base_model == j_base_model
-            && hw_config.tool_count == j_tool_count
+            && std::uint64_t{hw_config.tool_count} == j_tool_count
             && hw_config.material_slot_count() == j_tools_array_size;
     } catch (const nlohmann::json::exception& e) {
         SPDLOG_ERROR("Failed to parse printer json: {}", e.what());
