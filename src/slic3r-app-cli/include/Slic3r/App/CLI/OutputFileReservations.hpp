@@ -18,7 +18,9 @@ namespace Slic3r::App::CLI {
  * these rules, every output file is made to exist: symbolic links are followed to the file they
  * name, also when that file does not exist, an existing file is kept as it is, a missing one is
  * created empty, failing when the name exists already. The files are then compared by their
- * identity.
+ * identity. A symbolic link naming a file that cannot be created, e.g. in a directory removed
+ * meanwhile, is the output itself: the writers moving their file into place replace the link. Such
+ * links are compared with each other only.
  *
  * The reservations last only while the files are compared: the files created by them are removed
  * when the reservations are destroyed, which has to happen before any output is written. The
@@ -70,11 +72,19 @@ private:
 
     struct Reservation
     {
-        /** The file named by the reserved path, symbolic links followed. */
+        /**
+         * The file named by the reserved path, symbolic links followed, or the symbolic link itself
+         * if `symlink`.
+         */
         boost::filesystem::path file;
         /** The file was created by the reservation. */
         std::unique_ptr<CreatedFile> created;
+        /** The reserved path is a symbolic link naming a file that cannot be created. */
+        bool symlink{false};
     };
+
+    /** Reserves the symbolic link at the absolute @p path itself. */
+    Result reserve_symlink(const boost::filesystem::path& path);
 
     std::vector<Reservation> m_reservations;
 };

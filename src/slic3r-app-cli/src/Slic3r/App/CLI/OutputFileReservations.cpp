@@ -187,6 +187,38 @@ OutputFileReservations::CreatedFile::~CreatedFile()
     }
 }
 
+namespace {
+
+/**
+ * @brief Tells whether the directory entries @p first and @p second are one entry, without
+ * following the symbolic links they are.
+ */
+bool same_entry(const fs::path& first, const fs::path& second, boost::system::error_code& error)
+{
+    BY_HANDLE_FILE_INFORMATION identities[2]{};
+    const fs::path* const paths[2] = {&first, &second};
+    for (int index = 0; index < 2; ++index) {
+        const HANDLE handle = open_entry(*paths[index], FILE_READ_ATTRIBUTES);
+        if (handle == INVALID_HANDLE_VALUE) {
+            error.assign(static_cast<int>(::GetLastError()), boost::system::system_category());
+            return false;
+        }
+        const bool queried = ::GetFileInformationByHandle(handle, &identities[index]);
+        if (!queried) {
+            error.assign(static_cast<int>(::GetLastError()), boost::system::system_category());
+        }
+        ::CloseHandle(handle);
+        if (!queried) {
+            return false;
+        }
+    }
+    return identities[0].dwVolumeSerialNumber == identities[1].dwVolumeSerialNumber
+        && identities[0].nFileIndexHigh == identities[1].nFileIndexHigh
+        && identities[0].nFileIndexLow == identities[1].nFileIndexLow;
+}
+
+} // namespace
+
 #else
 
 OutputFileReservations::CreatedFile::CreateResult OutputFileReservations::CreatedFile::create(
@@ -244,6 +276,27 @@ OutputFileReservations::CreatedFile::~CreatedFile()
         );
     }
 }
+
+namespace {
+
+/**
+ * @brief Tells whether the directory entries @p first and @p second are one entry, without
+ * following the symbolic links they are.
+ */
+bool same_entry(const fs::path& first, const fs::path& second, boost::system::error_code& error)
+{
+    struct stat first_status{};
+    struct stat second_status{};
+    if (::lstat(first.c_str(), &first_status) != 0 || ::lstat(second.c_str(), &second_status) != 0)
+    {
+        error.assign(errno, boost::system::system_category());
+        return false;
+    }
+    return first_status.st_dev == second_status.st_dev
+        && first_status.st_ino == second_status.st_ino;
+}
+
+} // namespace
 
 #endif
 
@@ -306,7 +359,15 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
     std::unique_ptr<CreatedFile> created;
     const CreatedFile::CreateResult create_result = CreatedFile::create(*file, created, error);
     if (create_result == CreatedFile::CreateResult::Failed) {
-        return {Status::Failed, error.message()};
+        boost::system::error_code link_error;
+        if (!fs::is_symlink(fs::symlink_status(absolute_path, link_error))) {
+            return {Status::Failed, error.message()};
+        }
+        // A symbolic link to a file that cannot be created, e.g. in a directory removed meanwhile:
+        // the writers moving their file into place replace the link itself, the others fail as
+        // without the reservations. The link is the output, compared with the other links of this
+        // kind.
+        return reserve_symlink(absolute_path);
     }
 
     if (create_result == CreatedFile::CreateResult::Exists) {
@@ -322,6 +383,10 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
     }
 
     for (const Reservation& reservation : m_reservations) {
+        if (reservation.symlink) {
+            // The link names no existing file, it is not this file.
+            continue;
+        }
         error.clear();
         const bool same_file = fs::equivalent(*file, reservation.file, error);
         if (error) {
@@ -333,7 +398,27 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
         }
     }
 
-    m_reservations.push_back({*file, std::move(created)});
+    m_reservations.push_back({*file, std::move(created), false});
+    return {};
+}
+
+OutputFileReservations::Result OutputFileReservations::reserve_symlink(const fs::path& path)
+{
+    for (const Reservation& reservation : m_reservations) {
+        if (!reservation.symlink) {
+            continue;
+        }
+        boost::system::error_code error;
+        const bool same_symlink = same_entry(path, reservation.file, error);
+        if (error) {
+            return {Status::Failed, error.message()};
+        }
+        if (same_symlink) {
+            return {Status::Collision, {}};
+        }
+    }
+
+    m_reservations.push_back({path, nullptr, true});
     return {};
 }
 

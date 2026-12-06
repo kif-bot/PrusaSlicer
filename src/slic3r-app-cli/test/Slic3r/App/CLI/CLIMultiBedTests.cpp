@@ -460,6 +460,22 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         CHECK(fs::is_empty(output_dir / "real"));
     }
 
+    SECTION("A symbolic link to a file in a removed directory and its other name are one file")
+    {
+        fs::create_directories(output_dir / "sub");
+        boost::system::error_code link_error;
+        fs::create_symlink("retired/job.gcode", output_dir / "job.gcode", link_error);
+        if (link_error) {
+            SKIP("Symbolic links cannot be created: " << link_error.message());
+        }
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{if bed_number == 1}job{else}sub/../job{endif}.gcode")
+        );
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+        CHECK(fs::read_symlink(output_dir / "job.gcode") == fs::path("retired/job.gcode"));
+    }
+
     SECTION("A name and a symbolic link to it are one file, also before the file exists")
     {
         boost::system::error_code link_error;
@@ -672,6 +688,34 @@ TEST_CASE("CLI writes --output given as a bare file name", "[cli][timeout]")
     const ScopedCurrentPath current_path(working_dir);
     REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
     CHECK(list_file_names(working_dir) == std::vector<std::string>{"out.gcode"});
+}
+
+TEST_CASE(
+    "CLI replaces a symbolic link to a file in a removed directory by the G-code",
+    "[cli][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    // The link names the result of an earlier export in a directory removed since.
+    boost::system::error_code link_error;
+    fs::create_symlink("retired/job.gcode", output_dir / "job.gcode", link_error);
+    if (link_error) {
+        SKIP("Symbolic links cannot be created: " << link_error.message());
+    }
+
+    App::InitParams slice_params     = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    slice_params.action.export_gcode = true;
+    slice_params.config_overrides.push_back(make_output_filename_format("stage.gcode"));
+    slice_params.misc.output = (output_dir / "job.gcode").string();
+
+    REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+    CHECK_FALSE(fs::is_symlink(output_dir / "job.gcode"));
+    CHECK(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
+    CHECK(fs::file_size(output_dir / "job.gcode") > 0);
+    CHECK_FALSE(fs::exists(output_dir / "retired"));
 }
 
 TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli][timeout]")

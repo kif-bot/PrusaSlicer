@@ -333,16 +333,9 @@ TEST_CASE("Output file reservations fail for names that cannot be files", "[cli]
     CHECK(reservations.reserve(temp_dir.path() / "missing" / "job.gcode").status == Status::Failed);
 
     boost::system::error_code link_error;
-    fs::create_symlink(
-        temp_dir.path() / "missing" / "job.gcode",
-        temp_dir.path() / "broken",
-        link_error
-    );
+    fs::create_symlink(temp_dir.path() / "cycle_b", temp_dir.path() / "cycle_a", link_error);
     if (!link_error) {
-        CHECK(reservations.reserve(temp_dir.path() / "broken").status == Status::Failed);
-
         // A cycle of symbolic links names no file.
-        fs::create_symlink(temp_dir.path() / "cycle_b", temp_dir.path() / "cycle_a");
         fs::create_symlink(temp_dir.path() / "cycle_a", temp_dir.path() / "cycle_b");
         CHECK(reservations.reserve(temp_dir.path() / "cycle_a").status == Status::Failed);
     }
@@ -366,4 +359,42 @@ TEST_CASE("Output file reservations leave the symbolic links they follow", "[cli
     }
     CHECK(fs::is_symlink(temp_dir.path() / "alias.gcode"));
     CHECK_FALSE(fs::exists(temp_dir.path() / "job.gcode"));
+}
+
+TEST_CASE(
+    "Output file reservations reserve a symbolic link to a file that cannot be created as the link",
+    "[cli]"
+)
+{
+    // The link names the result of an earlier export in a directory removed since. The writers
+    // moving their file into place replace the link itself.
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir / "sub");
+    boost::system::error_code link_error;
+    fs::create_symlink("retired/job.gcode", output_dir / "job.gcode", link_error);
+    if (link_error) {
+        SKIP("Symbolic links cannot be created: " << link_error.message());
+    }
+
+    {
+        OutputFileReservations reservations;
+        REQUIRE(reservations.reserve(output_dir / "job.gcode").status == Status::Reserved);
+        CHECK(
+            reservations.reserve(output_dir / "sub" / ".." / "job.gcode").status
+            == Status::Collision
+        );
+
+        // Other links are replaced by their own files, also when they name the same file.
+        fs::create_symlink("retired/job.gcode", output_dir / "other.gcode");
+        CHECK(reservations.reserve(output_dir / "other.gcode").status == Status::Reserved);
+        fs::create_symlink("job.gcode", output_dir / "chain.gcode");
+        CHECK(reservations.reserve(output_dir / "chain.gcode").status == Status::Reserved);
+
+        CHECK(reservations.reserve(output_dir / "new.gcode").status == Status::Reserved);
+    }
+    CHECK(fs::is_symlink(output_dir / "job.gcode"));
+    CHECK(fs::read_symlink(output_dir / "job.gcode") == fs::path("retired/job.gcode"));
+    CHECK_FALSE(fs::exists(output_dir / "retired"));
+    CHECK_FALSE(fs::exists(output_dir / "new.gcode"));
 }
