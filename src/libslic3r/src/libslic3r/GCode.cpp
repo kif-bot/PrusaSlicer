@@ -3081,12 +3081,20 @@ LayerResult GCodeGenerator::process_layer(
             };
             const double previous_z{is_print_start || is_initial_z ? print_z : writer_z};
 
-            gcode += this->travel_to_first_position(first_point - to_3d(shift, 0), previous_z, ExtrusionRole::Mixed, [this]() {
-                if (m_writer.multiple_extruders) {
-                    return std::string{""};
-                }
-                return this->label_change_instance();
-            }, first_object_extrude_config);
+            gcode += this->travel_to_first_position(
+                first_point - to_3d(shift, 0),
+                previous_z,
+                ExtrusionRole::Mixed,
+                [this]()
+                {
+                    if (m_writer.multiple_extruders) {
+                        return std::string{""};
+                    }
+                    return this->label_change_instance();
+                },
+                first_object_extrude_config,
+                result.spiral_vase_enable
+            );
             this->set_origin({0, 0});
         }
 
@@ -3676,7 +3684,8 @@ std::string GCodeGenerator::travel_to_first_position(
     const double from_z,
     const ExtrusionRole role,
     const std::function<std::string()>& insert_gcode,
-    const Biz::Slicing::ExtrudeConfig& config
+    const Biz::Slicing::ExtrudeConfig& config,
+    const bool vase_mode
 )
 {
     std::string gcode;
@@ -3684,7 +3693,13 @@ std::string GCodeGenerator::travel_to_first_position(
     const Vec3d gcode_point = to_3d(this->point_to_gcode(point.head<2>()), unscaled(point.z()));
     const std::string comment{"move to first layer point"};
 
-    if (this->last_position && *this->last_position != point.head<2>()) {
+    // The spiral vase filter keeps the moves with a Z word and drops the other travels. After a ramping layer change
+    // the XY part of a ramp would interrupt the spiral, a spiral vase layer continues with a plain XY move instead.
+    const bool is_ramping_vase_layer{
+        vase_mode && config.travel_ramping_lift.at(m_writer.extruder()->id())
+    };
+
+    if (this->last_position && *this->last_position != point.head<2>() && !is_ramping_vase_layer) {
         // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
         // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
@@ -3700,6 +3715,10 @@ std::string GCodeGenerator::travel_to_first_position(
             gcode += this->travel_to_travel_height(from_z, config, "lift");
             gcode += insert_gcode();
             // The writer does not know the XY position either, a move it considers redundant may be needed.
+            gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
+        } else if (*this->last_position != point.head<2>()) {
+            // A spiral vase layer.
+            gcode += insert_gcode();
             gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
         } else {
             // Already above the first point, e.g. after a ramping layer change.

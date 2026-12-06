@@ -339,3 +339,67 @@ SCENARIO("Shells (from Perl)", "[Shells]") {
     is $diagonal_moves, 0, 'no spiral moves on two-island object';
 }
 #endif
+
+TEST_CASE("Spiral vase of a sloped model is not interrupted by travels", "[Shells]")
+{
+    // The layers of a flat pyramid start at different points, the seam moves by about 0.28 mm per layer, more than
+    // retract_before_travel.
+    TestConfig config;
+    config.print.items.opt("spiral_vase").set(true);
+    config.print.items.opt("perimeters").set(1);
+    config.print.items.opt("fill_density").set(Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("retract_before_travel").set(0.1);
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.printer.items.opt("start_gcode").set("");
+    config.printer.items.opt("end_gcode").set("");
+
+    SECTION("sloped ramping lift")
+    {
+        config.print.items.opt("travel_ramping_lift").set(true);
+        config.print.items.opt("travel_max_lift").set(1.5);
+        config.print.items.opt("travel_slope").set(30.);
+    }
+
+    SECTION("vertical ramping lift")
+    {
+        config.print.items.opt("travel_ramping_lift").set(true);
+        config.print.items.opt("travel_max_lift").set(1.5);
+    }
+
+    SECTION("plain lift")
+    {
+        config.print.items.opt("retract_lift").set(0.6);
+    }
+
+    // Every non-extruding XY move once the spiral started, the moves with a Z word included.
+    std::vector<std::string> travels;
+    bool is_spiral{false};
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(true);
+    parser.parse_buffer(
+        Slic3r::Test::slice({Slic3r::Test::mesh(TestMesh::pyramid, Vec3d::Zero(), Vec3d{1., 1., 0.25})}, config),
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (!line.cmd_is("G1")) {
+                return;
+            }
+            if (line.extruding(self) && line.has_z()) {
+                // The spiral vase filter raises Z along the extrusions of the spiral.
+                is_spiral = true;
+            } else if (is_spiral && !line.extruding(self) && line.dist_XY(self) > 0.f) {
+                travels.push_back(line.raw());
+            }
+        }
+    );
+
+    REQUIRE(is_spiral);
+    for (const std::string& travel : travels) {
+        UNSCOPED_INFO(travel);
+    }
+    CHECK(travels.empty());
+}

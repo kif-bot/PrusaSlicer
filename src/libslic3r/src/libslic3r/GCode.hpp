@@ -370,12 +370,16 @@ private:
         const EnforceFirstZ enforce_first_z = EnforceFirstZ::False
     );
 
+    /**
+     * @param vase_mode The layer is a spiral vase layer, the spiral vase filter keeps the moves with a Z word.
+     */
     std::string travel_to_first_position(
         const Vec3crd& point,
         const double from_z,
         const ExtrusionRole role,
         const std::function<std::string()>& insert_gcode,
-        const Biz::Slicing::ExtrudeConfig& config
+        const Biz::Slicing::ExtrudeConfig& config,
+        const bool vase_mode = false
     );
 
     /**
