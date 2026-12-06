@@ -9,9 +9,12 @@
 #include <chrono>
 #include <memory>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 using Catch::Generators::as;
@@ -678,14 +681,21 @@ TEST_CASE("run_script polls cancellation and deadline at its boundaries", "[lua]
     }
     SECTION("a cancellation during a short run is not lost")
     {
-        // Too short for the count hook: only the poll at the end sees the cancellation.
+        // Polls before compiling and before running pass; the chunk is too short for the count
+        // hook, so only the poll at the end sees the cancellation.
         int polls = 0;
         LuaEngine::PipelineOptions options;
-        options.cancel_requested = [&polls] { return ++polls > 1; };
+        options.cancel_requested = [&polls] { return ++polls > 2; };
         LuaEngine lua{std::move(options)};
-        CHECK_THROWS_WITH(lua.run_script("return 1"), ContainsSubstring("was cancelled"));
+        CHECK_THROWS_WITH(
+            lua.run_script("ran = true return 1"),
+            ContainsSubstring("was cancelled")
+        );
         CHECK(lua.abort_reason() == AbortReason::Cancelled);
-        CHECK(polls == 2);
+        CHECK(polls == 3);
+        lua_State* L = lua.state().lua_state();
+        CHECK(lua_getglobal(L, "ran") == LUA_TBOOLEAN);
+        lua_pop(L, 1);
     }
     SECTION("a normal run returns its results")
     {
@@ -695,6 +705,68 @@ TEST_CASE("run_script polls cancellation and deadline at its boundaries", "[lua]
         CHECK_THROWS(lua.run_script("this is not Lua"));
         CHECK(lua.abort_reason() == AbortReason::None);
     }
+}
+
+TEST_CASE("run_file polls cancellation and deadline at its boundaries", "[lua][sandbox][limits]")
+{
+    namespace fs        = std::filesystem;
+    const fs::path dir  = fs::temp_directory_path() / "slic3r-biz-lua-tests-run-file";
+    const fs::path good = dir / "good.lua";
+    const fs::path bad  = dir / "bad.lua";
+    const fs::path none = dir / "missing.lua";
+    fs::create_directories(dir);
+    std::ofstream(good) << "ran = true return 1 + 1";
+    std::ofstream(bad) << "this is not Lua";
+    fs::remove(none);
+
+    SECTION("a cancelled run is reported as cancelled, whatever the file")
+    {
+        for (const fs::path& file : {good, bad, none}) {
+            CAPTURE(file.string());
+            LuaEngine::PipelineOptions options;
+            options.cancel_requested = [] { return true; };
+            LuaEngine lua{std::move(options)};
+            CHECK_THROWS_WITH(lua.run_file(file.string()), ContainsSubstring("was cancelled"));
+            CHECK(lua.abort_reason() == AbortReason::Cancelled);
+            lua_State* L = lua.state().lua_state();
+            CHECK(lua_getglobal(L, "ran") == LUA_TNIL);
+            lua_pop(L, 1);
+        }
+    }
+    SECTION("a run past its deadline is reported as a timeout, whatever the file")
+    {
+        for (const fs::path& file : {good, bad, none}) {
+            CAPTURE(file.string());
+            LuaEngine lua{with_deadline(-1s)};
+            CHECK_THROWS_WITH(
+                lua.run_file(file.string()),
+                ContainsSubstring("exceeded its time limit")
+            );
+            CHECK(lua.abort_reason() == AbortReason::Timeout);
+        }
+    }
+    SECTION("a cancellation during a short run is not lost")
+    {
+        int polls = 0;
+        LuaEngine::PipelineOptions options;
+        options.cancel_requested = [&polls] { return ++polls > 2; };
+        LuaEngine lua{std::move(options)};
+        CHECK_THROWS_WITH(lua.run_file(good.string()), ContainsSubstring("was cancelled"));
+        CHECK(lua.abort_reason() == AbortReason::Cancelled);
+        CHECK(polls == 3);
+        lua_State* L = lua.state().lua_state();
+        CHECK(lua_getglobal(L, "ran") == LUA_TBOOLEAN);
+        lua_pop(L, 1);
+    }
+    SECTION("a normal run returns its results and reports file errors")
+    {
+        LuaEngine lua{with_deadline(1h)};
+        CHECK(lua.run_file(good.string()).get<int>() == 2);
+        CHECK_THROWS_WITH(lua.run_file(none.string()), ContainsSubstring("Could not open file"));
+        CHECK_THROWS(lua.run_file(bad.string()));
+        CHECK(lua.abort_reason() == AbortReason::None);
+    }
+    fs::remove_all(dir);
 }
 
 TEST_CASE("run_script ignores a message handler set by the plugin", "[lua][sandbox][limits]")

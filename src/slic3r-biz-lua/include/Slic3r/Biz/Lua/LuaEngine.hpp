@@ -107,9 +107,10 @@ public:
     void open_registry(const LuaRegistry& registry);
     /// Runs a chunk. Throws on a syntax or runtime error. In the pipeline profile, it also
     /// throws LuaException with the abort message when the run is cancelled or past its
-    /// deadline, before it starts or when it ends.
+    /// deadline: before the chunk is compiled, before it runs, or when it ends.
     sol::protected_function_result run_script(const std::string& source);
-    /// Like run_script(), for a file.
+    /// Like run_script(), for a file. In the pipeline profile, the first check comes before the
+    /// file is opened, so a cancelled run is not reported as a missing file or a syntax error.
     sol::protected_function_result run_file(const std::string& file_path);
 
     /// Message handler of the pipeline profile (an invalid reference for the default engine).

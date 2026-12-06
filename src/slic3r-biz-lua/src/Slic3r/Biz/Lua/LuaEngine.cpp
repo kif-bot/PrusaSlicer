@@ -103,6 +103,12 @@ sol::protected_function_result LuaEngine::run_pipeline_chunk(sol::function chunk
 
 sol::protected_function_result LuaEngine::run_file(const std::string& file_path)
 {
+    if (m_sandbox) {
+        // Before the file is read and compiled: a cancelled run must not be reported as a
+        // missing file or a syntax error.
+        throw_if_aborted();
+    }
+
     boost::nowide::ifstream file(file_path);
     if (!file.is_open()) {
         throw LuaException(fmt::format("Could not open file: {}", file_path));
