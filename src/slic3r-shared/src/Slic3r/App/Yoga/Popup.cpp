@@ -178,6 +178,17 @@ void Popup::detach_at(const Vec2f& pos)
     m_placed_pos = pos;
 }
 
+void Popup::reattach()
+{
+    m_detached = false;
+    m_placed_pos.reset();
+    if (m_attached_type == AttachedType::FreeStanding && m_open_pos) {
+        m_content_item->set_left(m_open_pos->x());
+        m_content_item->set_top(m_open_pos->y());
+    }
+    resize(m_last_size_info);
+}
+
 Vec2f Popup::placed_position() const
 {
     if (m_placed_pos) {
@@ -434,6 +445,7 @@ void Popup::set_offset(const Unit& offset)
 void Popup::open_at(const Vec2f& pos)
 {
     ASSERT(m_attached_type == AttachedType::FreeStanding, "open_at requires FreeStanding mode");
+    m_open_pos = pos;
     m_content_item->set_left(pos.x());
     m_content_item->set_top(pos.y());
     open();

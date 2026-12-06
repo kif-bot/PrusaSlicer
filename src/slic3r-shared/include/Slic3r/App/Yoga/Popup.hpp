@@ -85,6 +85,11 @@ protected:
      */
     void detach_at(const Vec2f& pos);
     /**
+     * @brief Follows the attachment again (undoes detach()); a free-standing popup returns to
+     * the position it was opened at
+     */
+    void reattach();
+    /**
      * @return position the popup was placed at: for a detached popup the last position it was
      * moved to inside the viewport of that time, even while a smaller viewport shifts it
      */
@@ -130,6 +135,8 @@ private:
     /// viewport only shifts the displayed position, so the popup returns here when it grows again
     /// (std::nullopt: moved since the last layout, take the content item position)
     std::optional<Vec2f> m_placed_pos;
+    /// Position passed to open_at()
+    std::optional<Vec2f> m_open_pos;
     ////////////////////AttachedType::Item/////////////////////
     Item* m_attached_to            = nullptr;
     Position m_preferred_position  = Position::Right;

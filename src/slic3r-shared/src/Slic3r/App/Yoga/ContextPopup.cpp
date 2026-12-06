@@ -53,8 +53,11 @@ void ContextPopup::style_node()
 
             Imgui::move_window_to_bounds(size, popup_rect);
 
-            set_left(popup_rect.Min.x);
-            set_top(popup_rect.Min.y);
+            // The layout position is relative to the parent item
+            const Item* parent     = parent_item();
+            const Vec2f parent_pos = parent ? parent->get_global_pos() : Vec2f::Zero();
+            set_left(popup_rect.Min.x - parent_pos.x());
+            set_top(popup_rect.Min.y - parent_pos.y());
         } else {
             // Relative positioning according to the parent_item and m_position
             const float parent_w = parent_item()->width();

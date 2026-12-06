@@ -6,6 +6,8 @@
 #include <Slic3r/App/Yoga/Dialog.hpp>
 #include <Slic3r/App/Yoga/InputText.hpp>
 #include <Slic3r/App/Yoga/LayoutButton.hpp>
+#include <Slic3r/App/Yoga/Menu.hpp>
+#include <Slic3r/App/Yoga/MenuItem.hpp>
 #include <Slic3r/App/Yoga/Validator.hpp>
 
 #include "YogaComponentFixture.hpp"
@@ -45,6 +47,7 @@ struct TestDialog : public Dialog
     using Dialog::append_tab;
     using Dialog::close_button;
     using Dialog::content;
+    using Dialog::header_menu;
     using Dialog::maximize_button;
     using Dialog::pin_button;
     using Dialog::set_implicit_size;
@@ -138,6 +141,25 @@ struct DialogFixture : public YogaComponentFixture
             ImGui::FindWindowByName(dialog->content_item()->object_name().c_str());
         REQUIRE(imgui_window);
         return imgui_window->Rect();
+    }
+
+    /**
+     * @brief Right click on the header of target at point and click the reset item of its menu
+     */
+    void reset_from_header_menu(TestDialog* target, const Vec2f& point)
+    {
+        simulate_click(point.x(), point.y(), ImGuiMouseButton_Right);
+        render();
+        Menu* menu = target->header_menu();
+        // opened() asks ImGui from the current ID stack, the menu is inside the dialog window
+        REQUIRE(menu->last_frame_opened());
+        REQUIRE(menu->menu_item_count() == 1);
+        const MenuItem* reset = menu->item_at(0);
+        const Vec2f reset_point =
+            reset->get_global_pos() + Vec2f{reset->width(), reset->height()} * 0.5f;
+        simulate_click(reset_point.x(), reset_point.y());
+        render();
+        render();
     }
 
     MemoryGeometryStore store;
@@ -525,6 +547,90 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: maximize or pin while shifted by a smal
     render();
     open_and_settle();
     require_close(pos(), placed);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: header menu resets size and position")
+{
+    dialog->set_movable(true);
+    dialog->set_pinnable(true);
+    dialog->set_resizable(true);
+    open_and_settle();
+    const Vec2f initial      = pos();
+    const Vec2f initial_size = size();
+    REQUIRE(dialog->pin_button()->tooltip() == "Remember position and size");
+
+    drag(header_point(), {60.f, 40.f});
+    drag(grip_point(), {50.f, 30.f});
+    click(dialog->pin_button());
+    REQUIRE(dialog->pinned());
+    REQUIRE(dialog->pin_button()->tooltip() == "Forget position and size");
+    click(dialog->maximize_button());
+    REQUIRE(dialog->maximized());
+    click(dialog->maximize_button());
+    REQUIRE(dialog->detached());
+
+    reset_from_header_menu(dialog, header_point());
+
+    REQUIRE_FALSE(dialog->detached());
+    REQUIRE_FALSE(dialog->maximized());
+    REQUIRE_FALSE(dialog->pinned());
+    REQUIRE_FALSE(store.entries.contains("TestDialog"));
+    require_close(pos(), initial);
+    require_close(size(), initial_size);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: header menu resets a maximized pinned dialog")
+{
+    dialog->set_movable(true);
+    dialog->set_pinnable(true);
+    dialog->set_resizable(true);
+    open_and_settle();
+    const Vec2f initial      = pos();
+    const Vec2f initial_size = size();
+
+    drag(header_point(), {60.f, 40.f});
+    click(dialog->pin_button());
+    click(dialog->maximize_button());
+    REQUIRE(dialog->maximized());
+    REQUIRE(store.entries["TestDialog"].maximized);
+
+    reset_from_header_menu(dialog, header_point());
+    REQUIRE_FALSE(dialog->maximized());
+    REQUIRE_FALSE(dialog->pinned());
+    REQUIRE_FALSE(dialog->detached());
+    REQUIRE_FALSE(store.entries.contains("TestDialog"));
+    REQUIRE((dialog->content_item()->flags() & ImGuiWindowFlags_NoResize) == 0);
+    require_close(pos(), initial);
+    require_close(size(), initial_size);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: header menu opens at the pointer inside the viewport")
+{
+    dialog->set_movable(true);
+    open_and_settle();
+    drag(header_point(), {800.f, 0.f});
+    REQUIRE(pos().x() > 600.f);
+
+    // The middle of the header, then its right end next to the close button
+    for (const float from_right : {size().x() * 0.5f, 60.f}) {
+        INFO("from right " << from_right);
+        const Vec2f point{pos().x() + size().x() - from_right, pos().y() + 20.f};
+        simulate_click(point.x(), point.y(), ImGuiMouseButton_Right);
+        render();
+        render();
+        Menu* menu = dialog->header_menu();
+        REQUIRE(menu->last_frame_opened());
+        const Vec2f menu_pos = menu->get_global_pos();
+        const Vec2f menu_end = menu_pos + Vec2f{menu->width(), menu->height()};
+        // At the pointer, or shifted only as much as the viewport edge requires
+        REQUIRE(menu_pos.x() <= point.x() + 1.f);
+        REQUIRE(menu_end.x() >= point.x() - 1.f);
+        REQUIRE_THAT(menu_pos.y(), WithinAbs(point.y(), 1.f));
+        REQUIRE(menu_pos.x() >= 0.f);
+        REQUIRE(menu_end.x() <= 1281.f);
+        menu->close();
+        render();
+    }
 }
 
 TEST_CASE_METHOD(DialogFixture, "Dialog: pinned geometry is stored, restored and removed")
@@ -1007,4 +1113,44 @@ TEST_CASE_METHOD(EscapeFixture, "Dialog: a modal dialog can be moved and resized
     render();
     require_close(modal_pos(), placed);
     require_close(modal_size(), placed_size);
+}
+
+TEST_CASE_METHOD(
+    EscapeFixture,
+    "Dialog: header menu resets a free-standing dialog to where it opened"
+)
+{
+    TestDialog* free_dialog = add_dialog("FreeDialog", 200.f);
+    free_dialog->set_movable(true);
+    render();
+    const auto free_pos = [free_dialog]
+    { return Vec2f{free_dialog->content_item()->left(), free_dialog->content_item()->top()}; };
+    const Vec2f opened_at = free_pos();
+    require_close(opened_at, {200.f, 300.f});
+
+    drag(opened_at + Vec2f{100.f, 20.f}, {150.f, 100.f});
+    require_close(free_pos(), opened_at + Vec2f{150.f, 100.f});
+
+    reset_from_header_menu(free_dialog, free_pos() + Vec2f{100.f, 20.f});
+    require_close(free_pos(), opened_at);
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: the header menu closes before its modal dialog")
+{
+    TestDialog* modal = add_dialog("MenuModalDialog", 300.f, true);
+    modal->set_movable(true);
+    render();
+    const Vec2f header =
+        Vec2f{modal->content_item()->left(), modal->content_item()->top()} + Vec2f{100.f, 20.f};
+    simulate_click(header.x(), header.y(), ImGuiMouseButton_Right);
+    render();
+    render();
+    REQUIRE(modal->header_menu()->last_frame_opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(modal->header_menu()->last_frame_opened());
+    REQUIRE(modal->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(modal->opened());
 }
