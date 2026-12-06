@@ -31,11 +31,12 @@ public:
     /**
      * @brief Hierarchical Esc: acts on the innermost open layer of this tree only
      *
-     * Layers from the innermost: an open ImGui popup (combo list, menu, context menu), the
+     * Layers from the innermost: an active ImGui widget (a text edit, a held slider; ImGui
+     * cancels it), an open ImGui popup (combo list, menu, context menu), the
      * topmost modal popup, the most recently focused non-modal dialog (an open child dialog
-     * before its parent). A text edit in progress keeps the keyboard and never gets here.
-     * A non-closable dialog is never closed; a modal one still consumes Esc.
-     * Call it between frames, before ImGui processes the Esc press.
+     * before its parent). A non-closable dialog is never closed; a modal one still consumes Esc.
+     * Call it between frames, after the press was queued to ImGui and before ImGui processes it:
+     * a press acted on here is removed from the ImGui input queue.
      * @return true when Esc was consumed and lower layers (tools, selection) must ignore it
      */
     bool handle_escape();

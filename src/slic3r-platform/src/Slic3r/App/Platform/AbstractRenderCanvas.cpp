@@ -1,4 +1,5 @@
 #include "Slic3r/App/Platform/AbstractRenderCanvas.hpp"
+#include "Slic3r/App/Platform/ImGuiTextEdit.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -316,7 +317,8 @@ void AbstractRenderCanvas::emit_enqueued_events()
     ZoneScoped;
 
     ImGuiIO& io = ImGui::GetIO();
-    if (!io.WantTextInput) {
+    // A text field being edited keeps the keyboard (ImGui handles Esc, Enter, ... itself)
+    if (!imgui_text_edit_active()) {
         for (const auto& e : m_enqueued_keyboard_events)
             emit_keyboard(e);
     }

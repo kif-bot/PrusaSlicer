@@ -14,16 +14,24 @@ namespace Slic3r::App::Yoga {
 namespace {
 
 /**
- * @brief Hides the current Esc press from ImGui (keyboard navigation and IsKeyPressed) until it is
- * released, so that one press acts on one layer only
+ * @brief Removes the current Esc press from the ImGui input queue
+ *
+ * The scene gets the press before ImGui::NewFrame() processes it. Without it ImGui keyboard
+ * navigation or IsKeyPressed() users would act on another layer with the same press.
  */
 void consume_escape()
 {
-    ImGui::SetKeyOwner(
-        ImGuiKey_Escape,
-        ImHashStr("Yoga::RootItem::handle_escape"),
-        ImGuiInputFlags_LockUntilRelease
-    );
+    ImGuiContext& context = *ImGui::GetCurrentContext();
+    for (int index = 0; index < context.InputEventsQueue.Size; ++index) {
+        const ImGuiInputEvent& event = context.InputEventsQueue[index];
+        if (event.Type == ImGuiInputEventType_Key
+            && event.Key.Key == ImGuiKey_Escape
+            && event.Key.Down)
+        {
+            context.InputEventsQueue.erase(context.InputEventsQueue.Data + index);
+            return;
+        }
+    }
 }
 
 ImGuiWindow* imgui_window(const Popup& popup)
@@ -267,6 +275,11 @@ bool RootItem::handle_escape()
     const std::vector<Popup*> popups = opened_popups();
     const ImGuiPopupData* imgui_popup =
         context.OpenPopupStack.empty() ? nullptr : &context.OpenPopupStack.back();
+
+    // An active widget (a text edit just started, a held slider) is cancelled by ImGui itself
+    if (context.ActiveId != 0) {
+        return true;
+    }
 
     // 1. Popup, combo list or (context) menu
     if (imgui_popup

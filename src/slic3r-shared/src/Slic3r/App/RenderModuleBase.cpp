@@ -11,18 +11,27 @@
 #include "Slic3r/App/Mouse3D/Mouse3DController.hpp"
 #include "Slic3r/App/Yoga/RootItem.hpp"
 
+#include <utility>
+
 namespace Slic3r::App {
 
 void RenderModuleBase::on_scene_keyboard_event(const Platform::KeyboardEvent& e)
 {
-    if (e.code() == Platform::KeyCode::Escape
-        && e.key_modifiers() == 0
-        && e.type() == Platform::KeyboardEvent::Type::KeyDown)
-    {
+    if (e.code() == Platform::KeyCode::Escape) {
         // One Esc press acts on the innermost layer only: dialogs and popups first, then the
-        // active tool, then the selection. Auto-repeat must not walk through the layers.
-        if (e.is_repeat() || root_item().handle_escape()) {
+        // active tool, then the selection. Neither auto-repeat nor the release of a press that
+        // a dialog layer consumed may act on the next layer (e.g. cancel an object drag).
+        if (e.type() == Platform::KeyboardEvent::Type::KeyUp) {
+            if (std::exchange(m_escape_press_consumed, false)) {
+                return;
+            }
+        } else if (e.is_repeat()) {
             return;
+        } else {
+            m_escape_press_consumed = e.key_modifiers() == 0 && root_item().handle_escape();
+            if (m_escape_press_consumed) {
+                return;
+            }
         }
     }
     if (!m_render_module_navigator->is_any_modal_dialog_opened()
