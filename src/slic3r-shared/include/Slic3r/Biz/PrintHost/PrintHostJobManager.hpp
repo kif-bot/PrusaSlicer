@@ -28,6 +28,15 @@ public:
      */
     size_t emplace_job(PhysicalPrinter::PhysicalPrinterConfig config, PrintHostJobData data);
 
+    /*
+     * @brief Defines and starts a job for the given print host.
+     * Jobs to the same host run one after another, in the order they were emplaced.
+     */
+    size_t emplace_job(std::unique_ptr<IPrintHost> print_host);
+
+    /*
+     * @brief Asks the job to stop and returns without waiting for it.
+     */
     void cancel_job(size_t id);
 
 private:

@@ -583,7 +583,7 @@ CopyFileResult copy_file_inner(const std::string& from, const std::string& to, s
     // or when the target file doesn't exist.
     boost::system::error_code ec;
     boost::filesystem::permissions(target, perms, ec);
-    if (ec && boost::filesystem::exists(target))
+    if (boost::system::error_code exists_ec; ec && boost::filesystem::exists(target, exists_ec))
         SPDLOG_DEBUG(
             "boost::filesystem::permisions before copy error message (this could be irrelevant message based on file system): {}",
             ec.message()
@@ -620,12 +620,21 @@ CopyFileResult copy_file(
     const bool with_check
 )
 {
-    std::string to_temp    = to + ".tmp";
-
-    // make sure the temporary target file doesn't exist yet
-    size_t idx = 0;
-    while (boost::filesystem::exists(to_temp)) {
-        to_temp = to + "." + std::to_string(idx++) + ".tmp";
+    // Claim a free temporary name by creating the file exclusively, so that a failure below removes
+    // only a file of our own: not an existing file, a symbolic link, or the temporary file of a
+    // concurrent export. Any other failure to create it, for example a share or a removable drive
+    // refusing the access, is reported.
+    std::string to_temp = to + ".tmp";
+    for (size_t idx = 0;; ++idx) {
+        if (FILE* claimed = boost::nowide::fopen(to_temp.c_str(), "wbx")) {
+            std::fclose(claimed);
+            break;
+        }
+        if (const int err = errno; err != EEXIST) {
+            error_message = std::generic_category().message(err);
+            return FailCopyFile;
+        }
+        to_temp = to + "." + std::to_string(idx) + ".tmp";
     }
 
     CopyFileResult ret_val = copy_file_inner(from, to_temp, error_message);
@@ -633,8 +642,16 @@ CopyFileResult copy_file(
         if (with_check)
             ret_val = check_copy(from, to_temp);
 
-        if (ret_val == 0 && Utils::rename_file(to_temp, to))
-            ret_val = FailRenaming;
+        if (ret_val == Success) {
+            if (const std::error_code rename_ec = Utils::rename_file(to_temp, to)) {
+                error_message = rename_ec.message();
+                ret_val       = FailRenaming;
+            }
+        }
+    }
+    if (ret_val != Success) {
+        boost::system::error_code ec;
+        boost::filesystem::remove(to_temp, ec);
     }
     return ret_val;
 }

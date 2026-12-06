@@ -1743,6 +1743,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/AppConfigTests.cpp
             test/Slic3r/App/AppConfigPersistenceTests.cpp
             test/Slic3r/Biz/Utils/AtomicFileTests.cpp
+            test/Slic3r/Biz/Utils/CopyFileTests.cpp
             test/Slic3r/App/StartupLogLevelTests.cpp
             test/Slic3r/App/AccountServiceSwitcherTests.cpp
             test/Slic3r/App/DialogNavigationTests.cpp
@@ -1811,6 +1812,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectLocalTests.cpp
+            test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostLocalTests.cpp
             test/Slic3r/Biz/ConnectPrinter/ConnectPrinterTests.cpp
             test/Slic3r/Biz/UserAccount/ConnectUtilsTests.cpp
