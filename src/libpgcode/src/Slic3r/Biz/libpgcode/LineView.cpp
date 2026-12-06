@@ -1,7 +1,10 @@
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 
+#include "Slic3r/Biz/libpgcode/LineContextCollector.hpp"
+
 #include <algorithm>
 #include <cassert>
+#include <limits>
 
 namespace Slic3r::Biz::libpgcode {
 
@@ -321,7 +324,8 @@ void LineView::apply_edits(const std::vector<EditingItem>& edits)
     std::vector<LineShift> deletions;
 
     check_edits(edits);
-    std::vector<uint32_t> ctx = edited_context_ids(edits);
+    std::shared_ptr<LineContextTable> table;
+    std::vector<uint32_t> ctx = edited_context_ids(edits, table);
     create_ins_and_del(edits, insertions, deletions);
     apply_deletions(deletions);
     reindex_insertions(insertions, deletions);
@@ -334,10 +338,15 @@ void LineView::apply_edits(const std::vector<EditingItem>& edits)
                 "LineView internal error: Line contexts do not match the edited lines."
             );
         m_ctx = std::move(ctx);
+        if (table)
+            m_ctx_table = std::move(table);
     }
 }
 
-std::vector<uint32_t> LineView::edited_context_ids(const std::vector<EditingItem>& edits) const
+std::vector<uint32_t> LineView::edited_context_ids(
+    const std::vector<EditingItem>& edits,
+    std::shared_ptr<LineContextTable>& table
+) const
 {
     std::vector<uint32_t> ctx;
     if (m_ctx.empty())
@@ -347,6 +356,26 @@ std::vector<uint32_t> LineView::edited_context_ids(const std::vector<EditingItem
     for (const EditingItem& edit : edits)
         added += edit.lines.size();
     ctx.reserve(m_ctx.size() + added);
+
+    // The move kind of a new line is derived from its text if it is not a move. The kind of a new
+    // move depends on the state of the preceding lines, it keeps the inherited kind.
+    std::vector<uint32_t> other_kind_ids;
+    auto new_line_context_id = [&](const uint32_t id, const std::string& line) -> uint32_t
+    {
+        const LineContextTable& contexts = table ? *table : *m_ctx_table;
+        if (contexts[id].kind == MoveKind::Other || is_move_command(line))
+            return id;
+        if (!table)
+            table = std::make_shared<LineContextTable>(*m_ctx_table);
+        if (other_kind_ids.size() <= id)
+            other_kind_ids.resize(size_t(id) + 1, std::numeric_limits<uint32_t>::max());
+        if (other_kind_ids[id] == std::numeric_limits<uint32_t>::max()) {
+            LineContext context = (*table)[id];
+            context.kind        = MoveKind::Other;
+            other_kind_ids[id]  = table->intern(context);
+        }
+        return other_kind_ids[id];
+    };
 
     // Edits are ordered and unique (check_edits()). Each string of EditingItem::lines is one line.
     auto edit_it = edits.begin();
@@ -358,10 +387,14 @@ std::vector<uint32_t> LineView::edited_context_ids(const std::vector<EditingItem
         }
         switch (edit_it->type) {
         case EditingType::Insertion:
-            ctx.insert(ctx.end(), edit_it->lines.size() + 1, id);
+            // The new lines precede the line they are inserted at.
+            for (const std::string& line : edit_it->lines)
+                ctx.emplace_back(new_line_context_id(id, line));
+            ctx.emplace_back(id);
             break;
         case EditingType::Replacement:
-            ctx.insert(ctx.end(), edit_it->lines.size(), id);
+            for (const std::string& line : edit_it->lines)
+                ctx.emplace_back(new_line_context_id(id, line));
             break;
         case EditingType::Deletion:
             break;

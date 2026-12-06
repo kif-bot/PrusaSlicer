@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/Biz/libpgcode/LineContextCollector.hpp"
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 
 #include <memory>
@@ -83,6 +84,72 @@ TEST_CASE("Edits propagate line contexts", "[LineContext]")
     // replacing lines keep the context of the replaced line.
     CHECK(layers(view) == std::vector<int>{0, 0, 0, 1, 1, 2, 2, 4, 5});
     CHECK(view.context_ids().size() == view.size());
+}
+
+TEST_CASE("New lines which are not moves get the move kind Other", "[LineContext]")
+{
+    std::string text = "G1 X1 E1\nG1 X2 E2\nG1 X3\n";
+    auto table       = std::make_shared<LineContextTable>();
+    LineContext extrude;
+    extrude.layer      = 3;
+    extrude.kind       = MoveKind::Extrude;
+    LineContext travel = extrude;
+    travel.kind        = MoveKind::Travel;
+    const uint32_t e   = table->intern(extrude);
+    const uint32_t t   = table->intern(travel);
+    const auto shared  = std::shared_ptr<const LineContextTable>(table);
+    LineView view(std::move(text));
+    view.set_contexts(shared, std::vector<uint32_t>{e, e, t});
+
+    view.apply_edits({
+        {EditingType::Insertion, 1, {"M73 P10 R2\n", "N5 G1 X5 E5*12\n"}},
+        {EditingType::Replacement, 2, {"; replaced\n"}},
+    });
+
+    CHECK(
+        lines(view)
+        == std::vector<std::string>{
+            "G1 X1 E1\n",
+            "M73 P10 R2\n",
+            "N5 G1 X5 E5*12\n",
+            "G1 X2 E2\n",
+            "; replaced\n"
+        }
+    );
+    std::vector<MoveKind> kinds;
+    for (size_t i = 0; i < view.size(); ++i)
+        kinds.emplace_back(view.context(i).kind);
+    // A new move keeps the inherited kind, its kind depends on the state of the preceding lines.
+    CHECK(
+        kinds
+        == std::vector<MoveKind>{
+            MoveKind::Extrude,
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::Extrude,
+            MoveKind::Other,
+        }
+    );
+    // The other fields are inherited.
+    for (size_t i = 0; i < view.size(); ++i)
+        CHECK(view.context(i).layer == 3);
+    // The shared table is not modified.
+    CHECK(shared->size() == 2);
+}
+
+TEST_CASE("Move commands are recognized with a line number", "[LineContext]")
+{
+    CHECK(is_move_command("G1 X1"));
+    CHECK(is_move_command("G0X1"));
+    CHECK(is_move_command("  N12 G3 X1 Y1 I1 J0*55"));
+    CHECK(is_move_command("g2 x1 y1 i1 j0"));
+    CHECK(!is_move_command("G28"));
+    CHECK(!is_move_command("G10"));
+    CHECK(!is_move_command("G1.1"));
+    CHECK(!is_move_command("M73 P1"));
+    CHECK(!is_move_command("; G1 X1"));
+    CHECK(!is_move_command("(G1 X1)"));
+    CHECK(!is_move_command(""));
 }
 
 TEST_CASE("Edits on a view without contexts keep it without contexts", "[LineContext]")

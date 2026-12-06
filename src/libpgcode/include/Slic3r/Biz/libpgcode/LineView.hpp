@@ -103,7 +103,8 @@ public:
     void reserve(size_t n);
     void shrink_to_fit();
     // Replaced lines keep the context of the line they replace, inserted lines inherit the context
-    // of the line they are inserted at.
+    // of the line they are inserted at. A new line which is not a move (e.g. M73) gets the move
+    // kind Other.
     void apply_edits(const std::vector<EditingItem>& edits);
 
     // Copy of the lines [first, last), including their contexts.
@@ -149,7 +150,12 @@ private:
     void apply_insertions(const std::vector<LineShift>& insertions);
     void reindex_insertions(std::vector<LineShift>& insertions, const std::vector<LineShift>& deletions) const;
     void apply_deletions(const std::vector<LineShift>& deletions);
-    std::vector<uint32_t> edited_context_ids(const std::vector<EditingItem>& edits) const;
+    // Context ids of the lines after the edits. A new line which is not a move gets the move kind
+    // Other, `table` is then a copy of the context table with the added contexts.
+    std::vector<uint32_t> edited_context_ids(
+        const std::vector<EditingItem>& edits,
+        std::shared_ptr<LineContextTable>& table
+    ) const;
 
 private:
     std::string m_content;                // Underlying string containig all lines in sequence.
