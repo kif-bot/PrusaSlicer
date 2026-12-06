@@ -1,0 +1,93 @@
+# The test files of c78eb63fb6 run one test case at a time against the previous head e6b6f49d9d
+# (Release, new dependency bundle). The only change to e6b6f49d9d is the enumerator
+# AbortReason::MemoryLimit in LuaEngine.hpp, so that the new tests compile; nothing sets it.
+# Timeout 120 s per test case. On that head the bombs in the pcall loops are stopped only by
+# the 60 s safety deadline of the test, so the case does not finish in time.
+
+passed: Pipeline profile exposes only the sandboxed libraries
+passed: Pipeline profile restricts collectgarbage to count
+passed: Pipeline profile rejects finalizers
+passed: Pipeline profile sends print to the log callback
+failed (exit 42): Memory limit stops allocation bombs
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:172: FAILED:
+      CHECK( lua.abort_reason() == AbortReason::MemoryLimit )
+    with expansion:
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:176: FAILED:
+      CHECK_FALSE( after.ok )
+    with expansion:
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:177: FAILED:
+      CHECK_THAT( after.text, ContainsSubstring("exceeded its memory limit") )
+TIMEOUT (120 s): Memory limit abort cannot be caught by pcall or xpcall
+passed: Memory recovered by the emergency collection is not an abort
+passed: Unlimited memory is the default
+passed: Deadline stops endless Lua code
+passed: Abort cannot be swallowed by pcall or xpcall
+passed: xpcall keeps its semantics
+passed: Deadline stops the table functions on huge lengths
+passed: Table functions keep their semantics
+passed: Cancellation from another thread stops the run
+passed: A throwing cancel callback cancels the run
+passed: Abort is sticky
+passed: Pattern functions reject large subjects
+passed: String results are limited by the output limit
+passed: math.random is seeded by the host
+passed: Iteration order of string keys is the same in every state
+passed: Pattern captures are limited by the output limit
+passed: Native helpers poll cancellation inside long inputs
+passed: Deadline stops table.sort and table.concat on huge lengths
+passed: table.sort and table.concat keep their semantics
+passed: table.sort orders equal elements the same way in every run
+passed: Pipeline profile formats values without addresses
+passed: Pipeline profile keeps the metatable rules
+passed: run_script polls cancellation and deadline at its boundaries
+passed: run_file polls cancellation and deadline at its boundaries
+passed: Argument errors of the wrapped functions name the function
+passed: run_script ignores a message handler set by the plugin
+failed (exit 42): Runtime errors near the memory limit are reported
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:911: FAILED:
+      CHECK_THAT( what, ContainsSubstring("plugin failed") )
+    with expansion:
+      "not enough memory" contains: "plugin failed"
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:912: FAILED:
+      CHECK_THAT( what, ContainsSubstring("stack traceback") )
+    with expansion:
+      "not enough memory" contains: "stack traceback"
+passed: Default engine keeps the plugin sandbox
+passed: Default engine keeps the functions the pipeline profile restricts
+passed: Default engine is never aborted
+passed: json.encode writes sorted objects and arrays
+passed: json.encode rejects values without a JSON form
+passed: json.decode reads strict JSON
+failed (exit 42): json.decode rejects invalid input
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:151: FAILED:
+      CHECK( eval(lua, "return json.encode(json.decode(string.rep('[', 128) .. string.rep(']', 128)))") == std::string(128, '[') + std::string(128, ']') )
+    with expansion:
+      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+failed (exit 42): json round trips
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:173: FAILED:
+      CHECK( eval(lua, "return json.encode(json.decode('[[],{}]'))") == "[[],{}]" )
+    with expansion:
+      "[{},{}]" == "[[],{}]"
+passed: base64 encodes and decodes RFC 4648 vectors
+passed: base64.decode rejects invalid input
+passed: Encoders respect the output limit
+passed: json nesting is limited to 128 levels
+passed: json errors report the position
+failed (exit 42): json keeps empty arrays apart from empty objects
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:332: FAILED:
+      CHECK( eval(lua, "return json.encode(json.empty_array)") == "[]" )
+    with expansion:
+      "null" == "[]"
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:333: FAILED:
+      CHECK( eval(lua, "return json.encode({a = json.empty_array, b = {json.empty_array}})") == R"({"a":[],"b":[[]]})" )
+    with expansion:
+      "{"b":{}}" == "{"a":[],"b":[[]]}"
+failed (exit 42): json array marks do not keep their tables alive
+    <src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:394: FAILED:
+      CHECK( eval(lua, R"(
+    with expansion:
+      "error: [string "..."]:2: attempt to call a nil value (field 'as_array')
+      "ok"
+passed: json numbers keep their type and stay in range
+passed: json.encode checks the output limit while it writes

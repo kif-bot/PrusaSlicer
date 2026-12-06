@@ -1,4 +1,4 @@
-# Configure against the dependency bundle built before this PR (check code of e34a6987a5, unchanged at e6b6f49d9d)
+# Configure against the dependency bundle built before this PR (check code of e34a6987a5, unchanged at c78eb63fb6)
 
   Compatibility with CMake < 3.10 will be removed from a future version of
   CMake.

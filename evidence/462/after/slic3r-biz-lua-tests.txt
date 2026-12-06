@@ -1,6 +1,6 @@
-# slic3r-biz-lua-tests --durations yes (head e6b6f49d9d, Release, new dependency bundle)
+# slic3r-biz-lua-tests --durations yes (head c78eb63fb6, Release, new dependency bundle)
 
-Randomness seeded to: 3624327092
+Randomness seeded to: 1302565938
 0.000 s: Pipeline profile exposes only the sandboxed libraries
 0.000 s: Pipeline profile exposes only the sandboxed libraries
 0.000 s: Pipeline profile exposes only the sandboxed libraries
@@ -16,17 +16,42 @@ Randomness seeded to: 3624327092
 0.000 s: Pipeline profile rejects finalizers
 0.000 s: Pipeline profile sends print to the log callback
 0.000 s: Memory limit stops allocation bombs
-0.006 s: Memory limit stops allocation bombs
-0.010 s: Memory limit stops allocation bombs
-0.026 s: Memory limit stops allocation bombs
-0.028 s: Memory limit stops allocation bombs
+0.007 s: Memory limit stops allocation bombs
+0.011 s: Memory limit stops allocation bombs
+0.040 s: Memory limit stops allocation bombs
 0.032 s: Memory limit stops allocation bombs
-0.004 s: Memory limit error can be caught like any Lua error
-0.113 s: Unlimited memory is the default
+0.047 s: Memory limit stops allocation bombs
+0.012 s: Memory limit abort cannot be caught by pcall or xpcall
+0.011 s: Memory limit abort cannot be caught by pcall or xpcall
+0.010 s: Memory limit abort cannot be caught by pcall or xpcall
+0.010 s: Memory limit abort cannot be caught by pcall or xpcall
+0.010 s: Memory limit abort cannot be caught by pcall or xpcall
+0.003 s: Memory limit abort cannot be caught by pcall or xpcall
+0.001 s: Memory limit abort cannot be caught by pcall or xpcall
+0.001 s: Memory limit abort cannot be caught by pcall or xpcall
+0.001 s: Memory limit abort cannot be caught by pcall or xpcall
+0.001 s: Memory limit abort cannot be caught by pcall or xpcall
+0.000 s: Memory limit abort cannot be caught by pcall or xpcall
+0.000 s: Memory limit abort cannot be caught by pcall or xpcall
+0.000 s: Memory limit abort cannot be caught by pcall or xpcall
+0.000 s: Memory limit abort cannot be caught by pcall or xpcall
+0.000 s: Memory limit abort cannot be caught by pcall or xpcall
+0.004 s: Memory limit abort cannot be caught by pcall or xpcall
+0.004 s: Memory limit abort cannot be caught by pcall or xpcall
+0.004 s: Memory limit abort cannot be caught by pcall or xpcall
+0.004 s: Memory limit abort cannot be caught by pcall or xpcall
+0.004 s: Memory limit abort cannot be caught by pcall or xpcall
+0.011 s: Memory limit abort cannot be caught by pcall or xpcall
+0.012 s: Memory limit abort cannot be caught by pcall or xpcall
+0.011 s: Memory limit abort cannot be caught by pcall or xpcall
+0.011 s: Memory limit abort cannot be caught by pcall or xpcall
+0.011 s: Memory limit abort cannot be caught by pcall or xpcall
+1.833 s: Memory recovered by the emergency collection is not an abort
+0.128 s: Unlimited memory is the default
 0.300 s: Deadline stops endless Lua code
-0.702 s: Abort cannot be swallowed by pcall or xpcall
+0.700 s: Abort cannot be swallowed by pcall or xpcall
 0.000 s: xpcall keeps its semantics
-0.401 s: Deadline stops the table functions on huge lengths
+0.402 s: Deadline stops the table functions on huge lengths
 0.000 s: Table functions keep their semantics
 0.050 s: Cancellation from another thread stops the run
 0.000 s: A throwing cancel callback cancels the run
@@ -36,27 +61,27 @@ Randomness seeded to: 3624327092
 0.000 s: Abort is sticky
 0.000 s: the provided functions raise
 0.000 s: Abort is sticky
-0.029 s: Pattern functions reject large subjects
-0.029 s: Pattern functions reject large subjects
-0.083 s: Pattern functions reject large subjects
-0.036 s: Pattern functions reject large subjects
-0.094 s: Pattern functions reject large subjects
-0.097 s: Pattern functions reject large subjects
-1.202 s: String results are limited by the output limit
+0.031 s: Pattern functions reject large subjects
+0.034 s: Pattern functions reject large subjects
+0.086 s: Pattern functions reject large subjects
+0.034 s: Pattern functions reject large subjects
+0.101 s: Pattern functions reject large subjects
+0.109 s: Pattern functions reject large subjects
+1.316 s: String results are limited by the output limit
 0.000 s: math.random is seeded by the host
 0.001 s: Iteration order of string keys is the same in every state
-0.049 s: Pattern captures are limited by the output limit
-0.002 s: Native helpers poll cancellation inside long inputs
-0.048 s: Native helpers poll cancellation inside long inputs
+0.055 s: Pattern captures are limited by the output limit
+0.003 s: Native helpers poll cancellation inside long inputs
+0.152 s: Native helpers poll cancellation inside long inputs
 0.009 s: Native helpers poll cancellation inside long inputs
-0.034 s: Native helpers poll cancellation inside long inputs
-0.032 s: Native helpers poll cancellation inside long inputs
-0.007 s: Native helpers poll cancellation inside long inputs
-0.002 s: Native helpers poll cancellation inside long inputs
-0.002 s: Native helpers poll cancellation inside long inputs
+0.033 s: Native helpers poll cancellation inside long inputs
+0.031 s: Native helpers poll cancellation inside long inputs
+0.009 s: Native helpers poll cancellation inside long inputs
+0.003 s: Native helpers poll cancellation inside long inputs
+0.003 s: Native helpers poll cancellation inside long inputs
 0.203 s: Deadline stops table.sort and table.concat on huge lengths
 0.001 s: table.sort and table.concat keep their semantics
-0.055 s: table.sort orders equal elements the same way in every run
+0.095 s: table.sort orders equal elements the same way in every run
 0.000 s: Pipeline profile formats values without addresses
 0.000 s: Pipeline profile keeps the metatable rules
 0.000 s: a run cancelled before it starts does not run
@@ -77,22 +102,24 @@ Randomness seeded to: 3624327092
 0.000 s: run_file polls cancellation and deadline at its boundaries
 0.000 s: Argument errors of the wrapped functions name the function
 0.500 s: run_script ignores a message handler set by the plugin
-0.165 s: Runtime errors near the memory limit are reported
+0.275 s: Runtime errors near the memory limit are reported
 0.000 s: Default engine keeps the plugin sandbox
 0.000 s: Default engine keeps the functions the pipeline profile restricts
 0.000 s: Default engine is never aborted
 0.000 s: json.encode writes sorted objects and arrays
 0.000 s: json.encode rejects values without a JSON form
 0.000 s: json.decode reads strict JSON
-0.037 s: json.decode rejects invalid input
+0.041 s: json.decode rejects invalid input
 0.000 s: json round trips
 0.000 s: base64 encodes and decodes RFC 4648 vectors
 0.000 s: base64.decode rejects invalid input
 0.000 s: Encoders respect the output limit
 0.001 s: json nesting is limited to 128 levels
 0.000 s: json errors report the position
-0.000 s: json numbers keep their type and stay in range
-0.003 s: json.encode checks the output limit while it writes
+0.000 s: json keeps empty arrays apart from empty objects
+0.051 s: json array marks do not keep their tables alive
+0.001 s: json numbers keep their type and stay in range
+0.006 s: json.encode checks the output limit while it writes
 ===============================================================================
-All tests passed (603 assertions in 46 test cases)
+All tests passed (740 assertions in 49 test cases)
 

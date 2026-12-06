@@ -21,14 +21,14 @@ default engine, which is what any plugin got before this change), linked against
 Each file names the commit it was produced at. `<deps-old>` is the dependency bundle built before
 this PR, `<deps-new>` the bundle built from the `deps/` tree of this PR.
 
-Head `e6b6f49d9d` (after review round 2):
+Head `c78eb63fb6` (owner decisions D18 and D19 implemented):
 
 - `after/slic3r-biz-lua-tests.txt`: the `slic3r-biz-lua-tests` suite with per-test durations,
-  46 test cases and 603 assertions (memory bombs, endless loops wrapped in `pcall`/`xpcall`,
+  49 test cases and 740 assertions (memory bombs ending as the sticky memory limit abort, endless loops wrapped in `pcall`/`xpcall`,
   cancellation from another thread, sticky abort, polls at the boundaries of `run_script()` and
   `run_file()`, hook-free table loops, guarded string functions and captures, formatting without
   addresses, sandbox contents, deterministic `math.random`, string-key order and `table.sort`,
-  `json`/`base64`). Every endless-loop case stops at its 100 ms deadline.
+  `json`/`base64` including `json.empty_array` and `json.as_array`). Every endless-loop case stops at its 100 ms deadline.
 - `after/plugin-types-test.txt`: `project.plugin` and `print.print_mode` plugins still load and run
   with the default engine and keep the functions the pipeline profile restricts.
 - `after/ctest-summary.txt`: full ctest run, all 18 suites pass.
@@ -49,3 +49,5 @@ patched macro in the headers instead):
   commit, see its README), full ctest.
 - `review-r2/` (head `e6b6f49d9d`): `table.sort` with the stock `ltablib.c` sort against the
   profile's sort, the suite against an API-checked Lua, full ctest.
+- `review-r3/` (head `c78eb63fb6`, D18 and D19): the new tests against `e6b6f49d9d`, the suite
+  against an API-checked Lua, full ctest.

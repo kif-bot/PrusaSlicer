@@ -1,7 +1,7 @@
-# slic3r-shared-tests, plugin types test (head e6b6f49d9d)
+# slic3r-shared-tests, plugin types test (head c78eb63fb6)
 
 Filters: "Existing plugin types load and run with the default engine"
-Randomness seeded to: 2791130811
+Randomness seeded to: 3469386113
 ===============================================================================
 All tests passed (9 assertions in 1 test case)
 
