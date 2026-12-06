@@ -118,7 +118,7 @@ SavePresetDialog::Item::Item(
     wxBoxSizer* sizer,
     SavePresetDialog* parent,
     bool is_for_multiple_save,
-    size_t name_index
+    std::vector<std::string>& names_taken
 ) :
     m_kind(kind),
     m_slot_index(slot_index),
@@ -144,17 +144,19 @@ SavePresetDialog::Item::Item(
         if (preset_name.name == name) {
             // A preset saved with the print preset gets a new name also when it is a user preset,
             // so that the print presets saved with it before keep it as it is.
-            init_name = preset_name.origin == Domain::Preset::PresetOrigin::System
-                    || parent->is_saved_with_print(m_kind, m_slot_index) ?
-                fmt::format("{} - {}", name, suffix) :
-                name;
+            const bool is_copy = preset_name.origin == Domain::Preset::PresetOrigin::System
+                || parent->is_saved_with_print(m_kind, m_slot_index);
+            // A copy gets a name no preset has yet, so that it does not replace a copy saved
+            // before. Several slots may use the same preset: each of them gets a distinct name, as
+            // one name can only be used once.
+            init_name = m_validator.unused_name(
+                is_copy ? fmt::format("{} - {}", name, suffix) : name,
+                is_copy,
+                names_taken
+            );
+            names_taken.push_back(init_name);
             break;
         }
-    }
-    if (!init_name.empty() && name_index > 0) {
-        // Several slots use the same preset: suggest a distinct name for each of them, as one
-        // name can only be used once.
-        init_name = fmt::format("{} {}", init_name, name_index + 1);
     }
 #ifndef NDEBUG
     if (init_name.empty()) {
@@ -399,10 +401,10 @@ void SavePresetDialog::build(
         m_scrolled_panel->SetSizer(m_presets_sizer);
     }
     for (const auto& [kind, names] : names_per_kinds) {
-        std::map<std::string, size_t> name_counts;
+        std::vector<std::string> names_taken;
         for (size_t slot_index{}; slot_index < names.size(); slot_index++) {
             const std::string& name = names.at(slot_index);
-            AddItem(kind, slot_index, name, suffix, is_for_multiple_save, name_counts[name]++);
+            AddItem(kind, slot_index, name, suffix, is_for_multiple_save, names_taken);
         }
     }
 
@@ -460,19 +462,21 @@ void SavePresetDialog::AddItem(
     const std::string& name,
     const std::string& suffix,
     bool is_for_multiple_save,
-    size_t name_index
+    std::vector<std::string>& names_taken
 )
 {
-    m_items.emplace_back(std::make_unique<Item>(
-        kind,
-        slot_index,
-        name,
-        suffix,
-        m_presets_sizer,
-        this,
-        is_for_multiple_save,
-        name_index
-    ));
+    m_items.emplace_back(
+        std::make_unique<Item>(
+            kind,
+            slot_index,
+            name,
+            suffix,
+            m_presets_sizer,
+            this,
+            is_for_multiple_save,
+            names_taken
+        )
+    );
     check_reserved_preset_names(kind);
 }
 

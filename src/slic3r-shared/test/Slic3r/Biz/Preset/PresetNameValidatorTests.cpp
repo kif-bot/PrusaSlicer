@@ -55,6 +55,23 @@ PresetName system_preset(std::string name)
     return PresetName{std::move(name), {}, {}, PresetOrigin::System};
 }
 
+TEST_CASE("NameValidator: an unused name is suggested")
+{
+    FakePresetInteractor interactor;
+    interactor.set_presets(
+        {system_preset("Tool"), user_preset("Tool - Copy"), user_preset("tool - copy 2")}
+    );
+    NameValidator validator(interactor, PresetKind::FdmToolPrint, "Tool", false);
+
+    // A name of an existing preset is taken if asked, ignoring the case.
+    CHECK(validator.unused_name("Tool - Copy", true, {}) == "Tool - Copy 3");
+    CHECK(validator.unused_name("Tool - Copy", false, {}) == "Tool - Copy");
+    // The names suggested before are taken too.
+    CHECK(validator.unused_name("Tool - Copy", true, {"Tool - Copy 3"}) == "Tool - Copy 4");
+    CHECK(validator.unused_name("Tool", false, {"TOOL"}) == "Tool 2");
+    CHECK(validator.unused_name("Other", true, {}) == "Other");
+}
+
 TEST_CASE("NameValidator: empty name is invalid")
 {
     FakePresetInteractor interactor;

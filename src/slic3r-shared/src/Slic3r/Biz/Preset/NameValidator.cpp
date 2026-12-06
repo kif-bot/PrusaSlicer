@@ -3,6 +3,7 @@
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
+#include <algorithm>
 #include <map>
 #include <fmt/format.h>
 #include <boost/algorithm/string/case_conv.hpp>
@@ -77,6 +78,27 @@ std::string NameValidator::get_conflict_name(const std::string& preset_name) con
             return it->name;
     }
     return std::string();
+}
+
+std::string NameValidator::unused_name(
+    const std::string& base,
+    bool existing_taken,
+    const std::vector<std::string>& taken
+) const
+{
+    const auto is_taken = [&](const std::string& name)
+    {
+        const std::string lower_name = boost::to_lower_copy<std::string>(name);
+        return (existing_taken && !get_conflict_name(name).empty())
+            || std::ranges::any_of(
+                   taken,
+                   [&](const std::string& t) { return boost::to_lower_copy(t) == lower_name; }
+            );
+    };
+    std::string name = base;
+    for (size_t number = 2; is_taken(name); ++number)
+        name = fmt::format("{} {}", base, number);
+    return name;
 }
 
 NameValidator::ValidationResult NameValidator::validate(const std::string& preset_name) const
