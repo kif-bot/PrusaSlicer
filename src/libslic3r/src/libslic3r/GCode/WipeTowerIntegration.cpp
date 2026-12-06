@@ -92,7 +92,12 @@ std::string WipeTowerIntegration::append_tcr(
                     from, to, ExtrusionRole::Mixed, comment, [](){return "";}, extrude_config
                 );
             } else {
-                gcode += gcodegen.writer().travel_to_xy(gcodegen.point_to_gcode(xy_point), comment);
+                // The position is unknown, e.g. after a tool change.
+                gcode += gcodegen.travel_to_travel_height(current_z, extrude_config, comment);
+                gcode += gcodegen.writer().travel_to_xy_force(
+                    gcodegen.point_to_gcode(xy_point),
+                    comment
+                );
                 gcode += gcodegen.writer().travel_to_z_force(z, comment);
             }
         }
@@ -161,11 +166,25 @@ std::string WipeTowerIntegration::append_tcr(
             toolchange_return_position = spread_start;
         }
 
+        const double tool_change_z{gcodegen.writer().get_position().z()};
         // The tool change G-code is unescaped below.
         gcodegen.m_custom_gcode_unescaped = true;
         toolchange_gcode_str =
             gcodegen.set_extruder(new_extruder_id, tcr.print_z, config, toolchange_return_position); // TODO: toolchange_z vs print_z
         gcodegen.m_custom_gcode_unescaped = false;
+
+        // A tool changer may leave the new tool at any height, the priming one too. The wipe tower G-code
+        // travels to the purge start at the travel height then, the de-retraction restores the layer Z. The
+        // tower may be printed below the print without sparse layers, the travel clears the top of the print.
+        // A single extruder changes the filament in place, unless the custom G-code moves the print head. Below
+        // the top of the print, the travel back to the wipe tower clears the print then too.
+        if (!config.get<bool>("single_extruder_multi_material") || !is_approx(z, current_z)) {
+            toolchange_gcode_str += gcodegen.travel_to_travel_height(
+                std::max(tool_change_z, current_z),
+                travel_config,
+                "lift after tool change"
+            );
+        }
         if (config.get<bool>("wipe_tower")) {
             GCodeWriter& writer = gcodegen.writer();
 
@@ -345,12 +364,20 @@ std::string WipeTowerIntegration::post_process_wipe_tower_moves(const WipeTower:
         if (line == "[toolchange_gcode_from_wipe_tower_generator]") {
             extruder_offset = m_extruder_offsets[tcr.new_tool].cast<float>();
 
-            // If the extruder offset changed, add an extra move so everything is continuous
+            // If the extruder offset changed, add an extra move so everything is continuous.
+            // The tool change G-code before it may leave any feed rate active, e.g. the one of a Z move.
             if (extruder_offset != m_extruder_offsets[tcr.initial_tool].cast<float>()) {
                 std::ostringstream oss;
-                oss << std::fixed << std::setprecision(3)
-                    << "G1 X" << transformed_pos.x() - extruder_offset.x()
-                    << " Y" << transformed_pos.y() - extruder_offset.y()
+                oss
+                    << std::fixed
+                    << std::setprecision(3)
+                    << "G1 X"
+                    << transformed_pos.x() - extruder_offset.x()
+                    << " Y"
+                    << transformed_pos.y() - extruder_offset.y()
+                    << std::setprecision(0)
+                    << " F"
+                    << m_travel_feedrate
                     << "\n";
                 gcode_out += oss.str();
             }

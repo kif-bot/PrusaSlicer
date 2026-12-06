@@ -5,10 +5,12 @@
 #include <charconv>
 #include <cmath>
 #include <iterator>
+#include <optional>
 #include <string_view>
 #include <system_error>
 #include <utility>
 #include <cassert>
+#include <cctype>
 #include <cfloat>
 #include <cinttypes>
 #include <cstdio>
@@ -68,6 +70,7 @@ void CoolingBuffer::reset(const Vec3d &position)
     m_current_pos[AxisIdx::Z] = float(position.z());
     m_current_pos[AxisIdx::E] = 0.f;
     m_current_pos[AxisIdx::F] = float(m_config.travel_speed);
+    m_axes                    = AxesState{};
     m_fan_speed = -1;
 }
 
@@ -146,6 +149,8 @@ struct CoolingLine
         TYPE_FIRST_INTERNAL_PERIMETER = 1 << 20,
         TYPE_TOOLCHANGE_TIME          = 1 << 21,
         TYPE_TOOLCHANGE_END           = 1 << 22,
+        // The line sets the X, Y or Z axis, whose position is unknown, e.g. after a tool change.
+        TYPE_RESTORES_POSITION        = 1 << 23,
     };
 
     CoolingLine(unsigned int type, size_t  line_start, size_t  line_end) :
@@ -579,7 +584,8 @@ std::string CoolingBuffer::process_layer(std::string &&gcode, size_t layer_id, b
     if (flush) {
         // This is either an object layer or the very last print layer. Calculate cool down over the collected support layers
         // and one object layer.
-        std::vector<PerExtruderAdjustments> per_extruder_adjustments = this->parse_layer_gcode(m_gcode, m_current_pos);
+        std::vector<PerExtruderAdjustments> per_extruder_adjustments =
+            this->parse_layer_gcode(m_gcode, m_current_pos, m_axes);
         float layer_time_stretched = this->calculate_layer_slowdown(per_extruder_adjustments);
         out = this->apply_layer_cooldown(m_gcode, layer_id, layer_time_stretched, per_extruder_adjustments);
         m_gcode.clear();
@@ -597,9 +603,243 @@ static std::string get_extrusion_axis(const Biz::Slicing::CoolingBufferConfig& c
                                                             "E";
 }
 
+namespace {
+
+/**
+ * @brief Effect of a G-code command on the X, Y and Z axes, other than of the moves G0 - G3 and of G92.
+ */
+enum class AxesEffect
+{
+    none,
+    absolute_coordinates,
+    relative_coordinates,
+    unknown_position
+};
+
+/**
+ * @brief The command of a G-code line, e.g. G1 or M600.
+ */
+struct GCodeCommand
+{
+    // Upper case.
+    char letter{};
+    unsigned int code{};
+    // E.g. G29.1.
+    bool has_subcode{};
+    // The parameters up to the comment, e.g. " X10 Y20 F600".
+    std::string_view parameters;
+};
+
+bool is_gcode_whitespace(const char c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+bool is_blank(const std::string_view text)
+{
+    return std::all_of(text.begin(), text.end(), is_gcode_whitespace);
+}
+
+/**
+ * @brief Parse the command of a G-code line. Leading whitespace and a comment are allowed.
+ *
+ * The moves are classified and tracked, the F words located and the commands moving the print head recognized
+ * by this one parser. A line the cooling buffer did not recognize as a move would still move the print head.
+ *
+ * @return Nothing for a line without a command, e.g. a comment.
+ */
+std::optional<GCodeCommand> parse_gcode_command(std::string_view line)
+{
+    line = lstrip_view(line.substr(0, line.find(';')));
+    if (!line.empty() && (line.front() == 'N' || line.front() == 'n')) {
+        // A line number.
+        std::size_t number_end{1};
+        while (number_end < line.size()
+               && std::isdigit(static_cast<unsigned char>(line[number_end])) != 0)
+        {
+            ++number_end;
+        }
+        line = lstrip_view(line.substr(number_end));
+    }
+    if (line.size() < 2 || std::isalpha(static_cast<unsigned char>(line.front())) == 0) {
+        return std::nullopt;
+    }
+
+    GCodeCommand command;
+    command.letter = static_cast<char>(std::toupper(static_cast<unsigned char>(line.front())));
+    const char* const line_end{line.data() + line.size()};
+    auto [code_end, error]{std::from_chars(line.data() + 1, line_end, command.code)};
+    if (error != std::errc{}) {
+        return std::nullopt;
+    }
+    if (code_end != line_end && *code_end == '.') {
+        command.has_subcode = true;
+        unsigned int subcode{};
+        code_end = std::from_chars(code_end + 1, line_end, subcode).ptr;
+    }
+    // Parameters may follow without a space, e.g. G1X10.
+    if (code_end != line_end
+        && !is_gcode_whitespace(*code_end)
+        && std::isalpha(static_cast<unsigned char>(*code_end)) == 0)
+    {
+        return std::nullopt;
+    }
+    command.parameters = std::string_view{code_end, static_cast<size_t>(line_end - code_end)};
+    return command;
+}
+
+/**
+ * @brief A word of the parameters of a G-code command, e.g. F600.
+ */
+struct GCodeParameter
+{
+    // Upper case.
+    char letter{};
+    float value{};
+    bool has_value{};
+    // The letter.
+    const char* begin{};
+    // Past the value.
+    const char* end{};
+};
+
+/**
+ * @brief Call the visitor for each parameter of a G-code command.
+ */
+template <typename Visitor>
+void for_each_parameter(const std::string_view parameters, Visitor&& visitor)
+{
+    const char* word{parameters.data()};
+    const char* const parameters_end{parameters.data() + parameters.size()};
+    while (true) {
+        while (word != parameters_end && is_gcode_whitespace(*word)) {
+            ++word;
+        }
+        if (word == parameters_end) {
+            return;
+        }
+
+        GCodeParameter parameter;
+        parameter.begin  = word;
+        parameter.letter = static_cast<char>(std::toupper(static_cast<unsigned char>(*word)));
+        // The fixed format, an exponent would take the next word of G1X1E2.
+        const auto [value_end, error]{fast_float::from_chars(
+            word + 1,
+            parameters_end,
+            parameter.value,
+            fast_float::chars_format::fixed
+        )};
+        parameter.has_value = error == std::errc{};
+        parameter.end       = parameter.has_value ? value_end : word + 1;
+        if (!parameter.has_value) {
+            // Skip the rest of the word.
+            while (parameter.end != parameters_end && !is_gcode_whitespace(*parameter.end)) {
+                ++parameter.end;
+            }
+        }
+
+        visitor(parameter);
+        word = parameter.end;
+    }
+}
+
+/**
+ * @brief The cooling line type of the moves G0 - G3 and of G92, or zero for other commands.
+ */
+uint32_t get_move_type(const GCodeCommand& command)
+{
+    if (command.letter != 'G' || command.has_subcode) {
+        return 0;
+    }
+    switch (command.code) {
+    case 0:
+        return CoolingLine::TYPE_G0;
+    case 1:
+        return CoolingLine::TYPE_G1;
+    case 2:
+        // Arc, clockwise.
+        return CoolingLine::TYPE_G2G3;
+    case 3:
+        // Arc, counter-clockwise.
+        return CoolingLine::TYPE_G2G3 | CoolingLine::TYPE_G2G3_CCW;
+    case 92:
+        // G92 without coordinates is a command of its own, some firmware resets all the axes.
+        return is_blank(command.parameters) ? 0 : CoolingLine::TYPE_G92;
+    default:
+        return 0;
+    }
+}
+
+/**
+ * @brief Effect of a G-code command on the X, Y and Z axes.
+ *
+ * Custom G-code may home, probe, park or pause, the firmware or the user may move the print head then.
+ */
+AxesEffect get_axes_effect(const GCodeCommand& command)
+{
+    if (command.letter == 'T') {
+        // The tool changes are parsed by the caller.
+        return AxesEffect::none;
+    }
+    if (command.letter == 'M') {
+        switch (command.code) {
+        case 0: // Stop, the user may move the print head.
+        case 1:
+        case 25: // Pause.
+        case 125: // Park.
+        case 226: // Pause.
+        case 600: // Filament change.
+        case 601: // Pause.
+        case 701: // Load filament.
+        case 702: // Unload filament.
+            return AxesEffect::unknown_position;
+        default:
+            return AxesEffect::none;
+        }
+    }
+    if (command.letter != 'G') {
+        // A command of a specific firmware, e.g. P0 parking the tool of a tool changer.
+        return AxesEffect::unknown_position;
+    }
+
+    if (command.has_subcode) {
+        return AxesEffect::unknown_position;
+    }
+    switch (command.code) {
+    case 0: // The moves with coordinates are parsed by the caller.
+    case 1:
+    case 2:
+    case 3:
+    case 4: // Dwell.
+    case 10: // Firmware retraction, restores the position when it de-retracts.
+    case 11:
+    case 22:
+    case 23:
+    case 17: // Arc plane.
+    case 18:
+    case 19:
+    case 21: // Millimeters.
+        return AxesEffect::none;
+    case 90:
+        return AxesEffect::absolute_coordinates;
+    case 91:
+        return AxesEffect::relative_coordinates;
+    default:
+        // Homing, probing, parking, restoring a saved position, G92 without coordinates, other coordinate systems
+        // or units.
+        return AxesEffect::unknown_position;
+    }
+}
+
+} // namespace
+
 // Parse the layer G-code for the moves, which could be adjusted.
 // Return the list of parsed lines, bucketed by an extruder.
-std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::string &gcode, std::array<float, 5> &current_pos) const
+std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(
+    const std::string& gcode,
+    std::array<float, 5>& current_pos,
+    AxesState& axes
+) const
 {
     std::vector<PerExtruderAdjustments> per_extruder_adjustments(m_extruder_ids.size());
     std::vector<size_t>                 map_extruder_to_per_extruder_adjustment(m_num_extruders, 0);
@@ -637,52 +877,52 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::
         if (*line_end == '\n')
             ++ line_end;
         CoolingLine line(0, line_start - gcode.c_str(), line_end - gcode.c_str());
-        if (boost::starts_with(sline, "G0 "))
-            line.type = CoolingLine::TYPE_G0;
-        else if (boost::starts_with(sline, "G1 "))
-            line.type = CoolingLine::TYPE_G1;
-        else if (boost::starts_with(sline, "G2 "))
-            // Arc, clockwise.
-            line.type = CoolingLine::TYPE_G2G3;
-        else if (boost::starts_with(sline, "G3 "))
-            // Arc, counter-clockwise.
-            line.type = CoolingLine::TYPE_G2G3 | CoolingLine::TYPE_G2G3_CCW;
-        else if (boost::starts_with(sline, "G92 "))
-            line.type = CoolingLine::TYPE_G92;
+        const std::optional<GCodeCommand> command{parse_gcode_command(sline)};
+        line.type = command ? get_move_type(*command) : 0;
         if (line.type) {
             // G0, G1, G2, G3 or G92
             // Initialize current_pos from new_pos, set IJKR to zero.
             std::fill(std::copy(std::begin(current_pos), std::end(current_pos), std::begin(new_pos)),
                 std::end(new_pos), 0.f);
             // Parse the G-code line.
-            for (auto c = sline.begin() + 3;;) {
-                // Skip whitespaces.
-                for (; c != sline.end() && (*c == ' ' || *c == '\t'); ++ c);
-                if (c == sline.end() || *c == ';')
-                    break;
-
-                // Parse the axis.
-                size_t axis = (*c >= 'X' && *c <= 'Z') ? (*c - 'X') :
-                              (*c == extrusion_axis) ? AxisIdx::E : (*c == 'F') ? AxisIdx::F : 
-                              (*c >= 'I' && *c <= 'K') ? int(AxisIdx::I) + (*c - 'I') : 
-                              (*c == 'R') ? AxisIdx::R : size_t(-1);
-                if (axis != size_t(-1)) {
-                    //auto [pend, ec] = 
-                        fast_float::from_chars(&*(++ c), sline.data() + sline.size(), new_pos[axis]);
-                    if (axis == AxisIdx::F) {
-                        // Convert mm/min to mm/sec.
-                        new_pos[AxisIdx::F] /= 60.f;
-                        if ((line.type & CoolingLine::TYPE_G92) == 0)
-                            // This is G0 or G1 line and it sets the feedrate. This mark is used for reducing the duplicate F calls.
-                            line.type |= CoolingLine::TYPE_HAS_F;
-                    } else if (axis >= AxisIdx::I && axis <= AxisIdx::J)
-                        line.type |= CoolingLine::TYPE_G2G3_IJ;
-                    else if (axis == AxisIdx::R)
-                        line.type |= CoolingLine::TYPE_G2G3_R;
+            for_each_parameter(
+                command->parameters,
+                [&](const GCodeParameter& parameter)
+                {
+                    const char c{parameter.letter};
+                    // Parse the axis.
+                    size_t axis = (c >= 'X' && c <= 'Z') ? (c - 'X') :
+                        (c == extrusion_axis)            ? AxisIdx::E :
+                        (c == 'F')                       ? AxisIdx::F :
+                        (c >= 'I' && c <= 'K')           ? int(AxisIdx::I) + (c - 'I') :
+                        (c == 'R')                       ? AxisIdx::R :
+                                                           size_t(-1);
+                    if (axis != size_t(-1) && parameter.has_value) {
+                        new_pos[axis] = parameter.value;
+                        if (axis <= AxisIdx::Z) {
+                            if (line.type & CoolingLine::TYPE_G92) {
+                                // A redefined coordinate, a following move to it may still move the print head.
+                                axes.unknown[axis] = true;
+                            } else if (axes.relative) {
+                                // Relative to the current position, an unknown position stays unknown.
+                                new_pos[axis] += current_pos[axis];
+                            } else if (axes.unknown[axis]) {
+                                line.type |= CoolingLine::TYPE_RESTORES_POSITION;
+                                axes.unknown[axis] = false;
+                            }
+                        } else if (axis == AxisIdx::F) {
+                            // Convert mm/min to mm/sec.
+                            new_pos[AxisIdx::F] /= 60.f;
+                            if ((line.type & CoolingLine::TYPE_G92) == 0)
+                                // This is G0 or G1 line and it sets the feedrate. This mark is used for reducing the duplicate F calls.
+                                line.type |= CoolingLine::TYPE_HAS_F;
+                        } else if (axis >= AxisIdx::I && axis <= AxisIdx::J)
+                            line.type |= CoolingLine::TYPE_G2G3_IJ;
+                        else if (axis == AxisIdx::R)
+                            line.type |= CoolingLine::TYPE_G2G3_R;
+                    }
                 }
-                // Skip this word.
-                for (; c != sline.end() && *c != ' ' && *c != '\t'; ++ c);
-            }
+            );
             // If G2 or G3, then either center of the arc or radius has to be defined.
             assert(! (line.type & CoolingLine::TYPE_G2G3) ||
                 (line.type & (CoolingLine::TYPE_G2G3_IJ | CoolingLine::TYPE_G2G3_R)));
@@ -822,6 +1062,39 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::
                 // Reset extruder accumulator.
                 current_pos[AxisIdx::E] = 0.f;
             }
+        } else if (command && command->letter == 'G' && command->code == 4 && !command->has_subcode)
+        {
+            // Parse the wait time.
+            line.type = CoolingLine::TYPE_G4;
+            std::optional<float> seconds;
+            std::optional<float> milliseconds;
+            for_each_parameter(
+                command->parameters,
+                [&](const GCodeParameter& parameter)
+                {
+                    if (parameter.has_value && parameter.letter == 'S') {
+                        seconds = parameter.value;
+                    } else if (parameter.has_value && parameter.letter == 'P') {
+                        milliseconds = parameter.value;
+                    }
+                }
+            );
+            line.non_adjustable_time = seconds ?
+                *seconds :
+                milliseconds ?
+                *milliseconds * 0.001f :
+                0.f;
+            line.adjustable_time     = 0.f;
+            line.adjustable_time_max = 0.f;
+        } else if (const AxesEffect
+                       axes_effect{command ? get_axes_effect(*command) : AxesEffect::none};
+                   axes_effect != AxesEffect::none)
+        {
+            if (axes_effect == AxesEffect::unknown_position) {
+                axes.unknown.fill(true);
+            } else {
+                axes.relative = axes_effect == AxesEffect::relative_coordinates;
+            }
         } else if (boost::starts_with(sline, ";_EXTRUDE_END")) {
             // Closing a block of non-zero length extrusion moves.
             line.type = CoolingLine::TYPE_EXTRUDE_END;
@@ -848,7 +1121,8 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::
                 // Only change extruder in case the number is meaningful. User could provide an out-of-range index through custom gcodes - those shall be ignored.
                 if (new_extruder < map_extruder_to_per_extruder_adjustment.size()) {
                     if (new_extruder != current_extruder) {
-                        // Switch the tool.
+                        // Switch the tool. A tool changer may move the print head anywhere.
+                        axes.unknown.fill(true);
                         line.type = CoolingLine::TYPE_SET_TOOL;
                         current_extruder = new_extruder;
                         adjustment         = &per_extruder_adjustments[map_extruder_to_per_extruder_adjustment[current_extruder]];
@@ -871,24 +1145,6 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::
                 sline.data() + sline.size(),
                 line.non_adjustable_time
             );
-        } else if (boost::starts_with(sline, "G4 ")) {
-            // Parse the wait time.
-            line.type = CoolingLine::TYPE_G4;
-            size_t pos_S = sline.find('S', 3);
-            size_t pos_P = sline.find('P', 3);
-            bool   has_S = pos_S > 0;
-            bool   has_P = pos_P > 0;
-            if (has_S || has_P) {
-                //auto [pend, ec] = 
-                    fast_float::from_chars(sline.data() + (has_S ? pos_S : pos_P) + 1, sline.data() + sline.size(), line.non_adjustable_time);
-                if (has_P)
-                    line.non_adjustable_time *= 0.001f;
-            } else {
-                line.non_adjustable_time = 0.f;
-            }
-
-            line.adjustable_time = 0.f;
-            line.adjustable_time_max = 0.f;
         } else if (boost::contains(sline, ";_SET_FAN_SPEED")) {
             auto speed_start = sline.find_last_of('D');
             int  speed       = 0;
@@ -902,6 +1158,8 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(const std::
             line.type |= CoolingLine::TYPE_RESET_FAN_SPEED;
         } else if (boost::starts_with(sline, TOOLCHANGE_END_TAG)) {
             line.type = CoolingLine::TYPE_TOOLCHANGE_END;
+            // The tool change may have moved the print head anywhere.
+            axes.unknown.fill(true);
         }
 
         if (line.type != 0)
@@ -1323,29 +1581,58 @@ std::string CoolingBuffer::apply_layer_cooldown(
             // doesn't track. Force re-emission to restore the correct fan speed.
             m_fan_speed = -1;
             change_extruder_set_fan();
+            // It may have changed the feed rate as well, the next F must not be removed as a duplicate.
+            current_feedrate = 0;
         } else if (line->type & (CoolingLine::TYPE_EXTRUDE_END | CoolingLine::TYPE_TOOLCHANGE_TIME)) {
             // Just remove this comment.
         } else if (line->type & (CoolingLine::TYPE_ADJUSTABLE | CoolingLine::TYPE_ADJUSTABLE_EMPTY | CoolingLine::TYPE_EXTERNAL_PERIMETER | CoolingLine::TYPE_FIRST_INTERNAL_PERIMETER | CoolingLine::TYPE_WIPE | CoolingLine::TYPE_HAS_F)) {
             // Find the start of a comment, or roll to the end of line.
             const char *end = line_start;
             for (; end < line_end && *end != ';'; ++ end);
-            // Find the 'F' word.
-            const char *fpos            = strstr(line_start + 2, " F") + 2;
+            // Find the 'F' word, parsed as by parse_layer_gcode().
+            const std::optional<GCodeCommand> command{parse_gcode_command(
+                std::string_view{line_start, static_cast<size_t>(line_end - line_start)}
+            )};
+            std::optional<GCodeParameter> f_word;
+            if (command) {
+                for_each_parameter(
+                    command->parameters,
+                    [&](const GCodeParameter& parameter)
+                    {
+                        if (parameter.letter == 'F' && parameter.has_value) {
+                            f_word = parameter;
+                        }
+                    }
+                );
+            }
+            // The output of this line starts here.
+            const size_t new_line_start{new_gcode.size()};
             int         new_feedrate    = current_feedrate;
             // Modify the F word of the current G-code line.
             bool        modify          = false;
             // Remove the F word from the current G-code line.
-            bool        remove          = false;
-            assert(fpos != nullptr);
+            bool remove = false;
             if (line->slowdown) {
                 new_feedrate = int(floor(60. * line->feedrate + 0.5));
-            } else {
-                std::from_chars(fpos, line_end, new_feedrate);
+            } else if (f_word) {
+                std::from_chars(f_word->begin + 1, line_end, new_feedrate);
             }
 
-            if (new_feedrate == current_feedrate) {
+            if (!f_word) {
+                // A line of a type, which usually sets the feed rate, without it. Emit it without the comment.
+                assert((line->type & CoolingLine::TYPE_HAS_F) == 0 && !line->slowdown);
+                new_gcode.append(line_start, end - line_start);
+            } else if (new_feedrate == current_feedrate) {
                 // No need to change the F value.
-                if ((line->type & (CoolingLine::TYPE_ADJUSTABLE | CoolingLine::TYPE_ADJUSTABLE_EMPTY | CoolingLine::TYPE_EXTERNAL_PERIMETER | CoolingLine::TYPE_FIRST_INTERNAL_PERIMETER | CoolingLine::TYPE_WIPE)) || line->length() == 0.)
+                // A move to the position the cooling buffer believes the print head is at is kept if it restores
+                // a position the cooling buffer does not know, e.g. the layer Z after a tool change.
+                if ((line->type
+                     & (CoolingLine::TYPE_ADJUSTABLE
+                        | CoolingLine::TYPE_ADJUSTABLE_EMPTY
+                        | CoolingLine::TYPE_EXTERNAL_PERIMETER
+                        | CoolingLine::TYPE_FIRST_INTERNAL_PERIMETER
+                        | CoolingLine::TYPE_WIPE))
+                    || (line->length() == 0. && (line->type & CoolingLine::TYPE_RESTORES_POSITION) == 0))
                     // Feedrate does not change and this line does not move the print head. Skip the complete G-code line including the G-code comment.
                     end = line_end;
                 else
@@ -1363,29 +1650,29 @@ std::string CoolingBuffer::apply_layer_cooldown(
             if (modify || remove) {
                 if (modify) {
                     // Replace the feedrate.
-                    new_gcode.append(line_start, fpos - line_start);
+                    new_gcode.append(line_start, f_word->begin + 1 - line_start);
                     current_feedrate = new_feedrate;
                     char buf[64];
                     sprintf(buf, "%d", int(current_feedrate));
                     new_gcode += buf;
                 } else {
                     // Remove the feedrate word.
-                    const char *f = fpos;
-                    // Roll the pointer before the 'F' word.
-                    for (f -= 2; f > line_start && (*f == ' ' || *f == '\t'); -- f);
-                    // Append up to the F word, without the trailing whitespace.
-                    new_gcode.append(line_start, f - line_start + 1);
+                    const char* f = f_word->begin;
+                    // Roll the pointer before the whitespace preceding the 'F' word.
+                    while (f > line_start && (f[-1] == ' ' || f[-1] == '\t')) {
+                        --f;
+                    }
+                    new_gcode.append(line_start, f - line_start);
                 }
-                // Skip the non-whitespaces of the F parameter up the comment or end of line.
-                for (; fpos != end && *fpos != ' ' && *fpos != ';' && *fpos != '\n'; ++ fpos);
                 // Append the rest of the line without the comment.
-                if (remove && (fpos == end || *fpos == '\n') && (new_gcode == "G1" || boost::ends_with(new_gcode, "\nG1"))) {
+                new_gcode.append(f_word->end, end - f_word->end);
+                const std::optional<GCodeCommand> new_command{
+                    parse_gcode_command(std::string_view{new_gcode}.substr(new_line_start))
+                };
+                if (remove && new_command && is_blank(new_command->parameters)) {
                     // The G-code line only contained the F word, now it is empty. Remove it completely including the comments.
-                    new_gcode.resize(new_gcode.size() - 2);
+                    new_gcode.resize(new_line_start);
                     end = line_end;
-                } else {
-                    // The G-code line may not be empty yet. Emit the rest of it.
-                    new_gcode.append(fpos, end - fpos);
                 }
             }
             // Process the rest of the line.

@@ -1013,6 +1013,40 @@ static inline std::optional<std::string> find_M84(const std::string &gcode) {
     return std::nullopt;
 }
 
+/**
+ * @brief Height of a lifted travel above the given Z, zero if a travel at that Z is not lifted.
+ */
+static double get_travel_lift(
+    const Biz::Slicing::ExtrudeConfig& config,
+    const unsigned int extruder_id,
+    const double z
+)
+{
+    const double upper_limit{config.retract_lift_below.at(extruder_id)};
+    const double lower_limit{config.retract_lift_above.at(extruder_id)};
+    if ((lower_limit > 0 && z < lower_limit) || (upper_limit > 0 && z > upper_limit)) {
+        return 0.;
+    }
+
+    return config.travel_ramping_lift.at(extruder_id) ?
+        config.travel_max_lift.at(extruder_id) :
+        config.retract_lift.at(extruder_id);
+}
+
+/**
+ * @brief Whether the writer emits a retraction for a travel which needs one.
+ *
+ * The firmware retraction ignores the configured retraction length, the writer emits it even if the length is zero.
+ */
+static bool retracts_travel(
+    const GCodeWriter& writer,
+    const Biz::Slicing::ExtrudeConfig& config,
+    const unsigned int extruder_id
+)
+{
+    return writer.config.use_firmware_retraction || config.retract_length.at(extruder_id) > 0.;
+}
+
 Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
     Print& print,
     GCodeOutputStream& file,
@@ -1427,9 +1461,30 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             this->writer().update_position(new_position);
 
             if (print.config().get<bool>("single_extruder_multi_material_priming")) {
+                // The priming lines are printed on the empty bed at the Z of the first layer, shifted by z_offset
+                // like the first layer. The start G-code may leave the print head at any height, e.g. at the homed
+                // Z. The move to the priming lines runs at the travel height above them, the priming tool change
+                // lowers the nozzle at the priming lines to the Z the writer knows.
+                const double priming_z{first_layer_height + print.config().get<double>("z_offset")};
+                const Biz::Slicing::ExtrudeConfig priming_config{print.config()};
+                const unsigned int priming_extruder_id{tool_ordering.all_extruders().front()};
+                const double priming_lift{
+                    retracts_travel(m_writer, priming_config, priming_extruder_id) ?
+                        get_travel_lift(priming_config, priming_extruder_id, priming_z) :
+                        0.
+                };
+                file.write(this->writer().travel_to_z_force(
+                    priming_z + priming_lift,
+                    "move to the travel height above the priming lines"
+                ));
+                this->writer().update_position(to_3d(new_position.head<2>(), priming_z));
                 file.write(this->wipe_tower_gcode(
                     [this, &print]() { return m_wipe_tower->prime(*this, print.config()); }
                 ));
+                // The first layer change shifts the Z of the writer by z_offset.
+                this->writer().update_position(
+                    to_3d(this->writer().get_position().head<2>(), first_layer_height)
+                );
                 // Verify, whether the print overaps the priming extrusions.
                 BoundingBoxf bbox_print(get_print_extrusions_extents(print));
                 double twolayers_printz = ((layers_to_print.size() == 1) ? layers_to_print.front() : layers_to_print[1]).first + EPSILON;
@@ -1455,6 +1510,8 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                         //TODO Add a message explaining what the printer is waiting for. This needs a firmware fix.
                         file.write("M1 S10\n");
                     }
+                    // The user may move the print head while the printer waits.
+                    this->last_position = std::nullopt;
                 } else {
                     // This is not Marlin, M1 command is probably not supported.
                     // (See https://github.com/prusa3d/PrusaSlicer/issues/5441.)
@@ -2824,9 +2881,10 @@ LayerResult GCodeGenerator::process_layer(
 
     const bool uses_wipe_tower = layer_tools.has_wipe_tower && m_wipe_tower;
 
-    // Without a wipe tower, the travel to the next layer's first point must not happen before a tool change.
+    // The travel to the next layer's first point must not happen before a tool change, the tool change happens
+    // where the previous extruder is, or at the wipe tower.
     const bool tool_change_before_first_extrusion =
-        !uses_wipe_tower && is_tool_change_before_first_extrusion(m_writer, extrusions);
+        is_tool_change_before_first_extrusion(m_writer, extrusions);
 
     std::string gcode;
 
@@ -3047,12 +3105,12 @@ LayerResult GCodeGenerator::process_layer(
             this->m_label_objects.update(nullptr);
         }
 
-        // An extruder picked just to perform a color change may extrude nothing on this layer.
-        // Such an iteration must not travel to the first point before the following tool change.
+        // An extruder picked just to perform a color change or to print only the wipe tower may extrude nothing
+        // on this layer. Such an iteration must not travel to the first point before the following tool change.
         const bool extrudes_anything =
             GCode::ExtrusionOrder::get_first_point(extruder_extrusions).has_value();
 
-        if (!this->m_moved_to_first_layer_point && (uses_wipe_tower || extrudes_anything)) {
+        if (!this->m_moved_to_first_layer_point && extrudes_anything) {
             const Point shift{first_instance->shift()};
             this->set_origin(unscale(shift));
 
@@ -3065,14 +3123,29 @@ LayerResult GCodeGenerator::process_layer(
             }
 
             const double writer_z{m_writer.get_position().z()};
-            const double previous_z{writer_z - print.config().get<double>("z_offset") <= 10 * std::numeric_limits<double>::epsilon() ? print_z : writer_z};
+            // At the start of the print from an unknown position, nothing is printed yet. The Z of the writer is only
+            // assumed there, the preamble and the first layer change shift it by z_offset.
+            const bool is_print_start{first_layer && !this->last_position};
+            const bool is_initial_z{
+                writer_z - print.config().get<double>("z_offset")
+                <= 10 * std::numeric_limits<double>::epsilon()
+            };
+            const double previous_z{is_print_start || is_initial_z ? print_z : writer_z};
 
-            gcode += this->travel_to_first_position(first_point - to_3d(shift, 0), previous_z, ExtrusionRole::Mixed, [this]() {
-                if (m_writer.multiple_extruders) {
-                    return std::string{""};
-                }
-                return this->label_change_instance();
-            }, first_object_extrude_config);
+            gcode += this->travel_to_first_position(
+                first_point - to_3d(shift, 0),
+                previous_z,
+                ExtrusionRole::Mixed,
+                [this]()
+                {
+                    if (m_writer.multiple_extruders) {
+                        return std::string{""};
+                    }
+                    return this->label_change_instance();
+                },
+                first_object_extrude_config,
+                result.spiral_vase_enable
+            );
             this->set_origin({0, 0});
         }
 
@@ -3299,14 +3372,23 @@ std::string GCodeGenerator::change_layer(
     }
 
     const unsigned extruder_id{m_writer.extruder()->id()};
+    // The first layer starts with a travel to its first point from an unknown or a priming position, there is no
+    // print to ramp from.
     const bool do_ramping_layer_change =
         (this->last_position
          && first_point
+         && !first_layer
          && !vase_mode
          && print_z > previous_layer_z
          && config.travel_ramping_lift.at(extruder_id)
          && config.travel_slope.at(extruder_id) > 0
          && config.travel_slope.at(extruder_id) < 90);
+
+    // The first point is in the coordinates of the print, the G-code position of the nozzle of the current extruder
+    // is shifted by its offset.
+    const auto get_first_point_gcode{
+        [&]() -> Vec2d { return unscaled(*first_point) - m_extruder_offset.at(extruder_id); }
+    };
 
     const std::vector<double> retract_speed{config.retract_speed};
     const double travel_speed{config.travel_speed};
@@ -3317,7 +3399,7 @@ std::string GCodeGenerator::change_layer(
         && !config.retract_layer_change.at(m_writer.extruder()->id()))
     {
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
-        const Vec3d to{to_3d(unscaled(*first_point), print_z)};
+        const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
         const Polyline xy_path{this->get_layer_change_xy_path(from, to, config)};
 
         if (this->needs_retraction(xy_path, config, ExtrusionRole::Mixed)) {
@@ -3330,12 +3412,12 @@ std::string GCodeGenerator::change_layer(
     if (do_ramping_layer_change) {
         // Must be determined again after possible wipe.
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
-        const Vec3d to{to_3d(unscaled(*first_point), print_z)};
+        const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
 
         gcode += this->get_ramping_layer_change_gcode(from, to, extruder_id, config);
 
         this->writer().update_position(to);
-        this->last_position = this->gcode_to_point(unscaled(first_point.value()));
+        this->last_position = this->gcode_to_point(to.head<2>());
     } else {
         if (!first_layer) {
             gcode += this->writer().travel_to_z_force(print_z, "simple layer change");
@@ -3606,48 +3688,72 @@ void GCodeGenerator::GCodeOutputStream::write_format(const char* format, ...)
     va_end(args);
 }
 
+std::string GCodeGenerator::travel_to_travel_height(
+    const double z,
+    const Biz::Slicing::ExtrudeConfig& config,
+    const std::string_view comment
+)
+{
+    // Travels are lifted only when they are retracted.
+    const unsigned int extruder_id{m_writer.extruder()->id()};
+    const double lift{
+        retracts_travel(m_writer, config, extruder_id) ?
+            get_travel_lift(config, extruder_id, z) :
+            0.
+    };
+
+    return m_writer.travel_to_z_force(z + lift, comment);
+}
+
 std::string GCodeGenerator::travel_to_first_position(
     const Vec3crd& point,
     const double from_z,
     const ExtrusionRole role,
     const std::function<std::string()>& insert_gcode,
-    const Biz::Slicing::ExtrudeConfig& config
+    const Biz::Slicing::ExtrudeConfig& config,
+    const bool vase_mode
 )
 {
     std::string gcode;
 
     const Vec3d gcode_point = to_3d(this->point_to_gcode(point.head<2>()), unscaled(point.z()));
+    const std::string comment{"move to first layer point"};
 
-    if (!config.travel_ramping_lift.at(m_writer.extruder()->id()) && this->last_position) {
+    // The spiral vase filter keeps the moves with a Z word and drops the other travels. After a ramping layer change
+    // the XY part of a ramp would interrupt the spiral, a spiral vase layer continues with a plain XY move instead.
+    const bool is_ramping_vase_layer{
+        vase_mode && config.travel_ramping_lift.at(m_writer.extruder()->id())
+    };
+
+    if (this->last_position && *this->last_position != point.head<2>() && !is_ramping_vase_layer) {
+        // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
+        // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
         gcode = this->travel_to(
             from, point, role, "travel to first layer point", insert_gcode, config, EnforceFirstZ::True
         );
     } else {
-        double lift{
-            config.travel_ramping_lift.at(m_writer.extruder()->id()) ?
-                config.travel_max_lift.at(m_writer.extruder()->id()) :
-                config.retract_lift.at(m_writer.extruder()->id())
-        };
-        const double upper_limit = config.retract_lift_below.at(m_writer.extruder()->id());
-        const double lower_limit = config.retract_lift_above.at(m_writer.extruder()->id());
-        if ((lower_limit > 0 && gcode_point.z() < lower_limit) ||
-            (upper_limit > 0 && gcode_point.z() > upper_limit)) {
-            lift = 0.0;
+        const bool is_unknown_position{!this->last_position};
+        if (is_unknown_position) {
+            // The position is unknown, e.g. after the start G-code or a tool change. The travel may cross the print
+            // and the print head may be at any height, the travel height comes first.
+            gcode += this->writer().retract();
+            gcode += this->travel_to_travel_height(from_z, config, "lift");
+            gcode += insert_gcode();
+            // The writer does not know the XY position either, a move it considers redundant may be needed.
+            gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
+        } else if (*this->last_position != point.head<2>()) {
+            // A spiral vase layer.
+            gcode += insert_gcode();
+            gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
+        } else {
+            // Already above the first point, e.g. after a ramping layer change.
+            gcode += insert_gcode();
         }
-
-        if (config.retract_length.at(m_writer.extruder()->id()) > 0 && !this->last_position) {
-            if (!this->last_position || config.retract_before_travel.at(m_writer.extruder()->id()) < (this->point_to_gcode(*this->last_position) - gcode_point.head<2>()).norm()) {
-                gcode += this->writer().retract();
-                gcode += this->writer().travel_to_z_force(from_z + lift, "lift");
-            }
-        }
-
-        const std::string comment{"move to first layer point"};
-
-        gcode += insert_gcode();
-        gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
-        gcode += this->writer().travel_to_z_force(gcode_point.z(), comment);
+        // From an unknown position, the travel height is the actual Z now, the layer Z may be the same.
+        gcode += is_unknown_position ?
+            this->writer().travel_to_z(gcode_point.z(), comment) :
+            this->writer().travel_to_z_force(gcode_point.z(), comment);
 
         this->m_avoid_crossing_perimeters.reset_once_modifiers();
         this->last_position = point.head<2>();
@@ -3707,7 +3813,10 @@ std::string GCodeGenerator::_extrude(
         const std::string comment{"move to print after unknown position"};
         gcode += this->retract_and_wipe(config.retract_speed, config.travel_speed);
         gcode += m_writer.multiple_extruders ? "" : this->label_change_instance();
-        gcode += this->m_writer.travel_to_xy(this->point_to_gcode(path.front().point), comment);
+        gcode += this->travel_to_travel_height(z, config, comment);
+        // The writer does not know the XY position either, a move it considers redundant may be needed.
+        gcode +=
+            this->m_writer.travel_to_xy_force(this->point_to_gcode(path.front().point), comment);
         gcode += this->m_writer.travel_to_z_force(z, comment);
     } else if ( this->last_position != path.front().point) {
         std::string comment = "move to first ";
@@ -4230,8 +4339,7 @@ std::string GCodeGenerator::travel_to(
     this->m_avoid_crossing_perimeters.reset_once_modifiers();
 
     const unsigned extruder_id = this->m_writer.extruder()->id();
-    const double retract_length = config.retract_length.at(extruder_id);
-    bool can_be_flat{!needs_retraction || retract_length == 0};
+    bool can_be_flat{!needs_retraction || !retracts_travel(m_writer, config, extruder_id)};
 
     const double upper_limit = config.retract_lift_below.at(extruder_id);
     const double lower_limit = config.retract_lift_above.at(extruder_id);

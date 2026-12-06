@@ -5,6 +5,8 @@
 
 #include "test_data.hpp" // get access to init_print, etc
 
+#include <boost/algorithm/string.hpp>
+
 #include "libslic3r/GCode.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "libslic3r/GCode/CoolingBuffer.hpp"
@@ -288,6 +290,63 @@ SCENARIO("Cooling integration tests", "[Cooling]") {
             // check that all layers have at least one unaltered external perimeter speed
             // my $external = all { $_ > 0 } values %layer_external;
             // ok $external, '';
+        }
+    }
+}
+
+TEST_CASE("Cooling buffer keeps the Z restore after a custom relative Z move", "[Cooling]")
+{
+    TestConfig config{2};
+    for (auto& filament_settings : config.filament) {
+        filament_settings.items.opt("cooling").set(false);
+    }
+    const auto config_view{config.get_view()};
+    Print print;
+    print.set_config(config_view);
+
+    // After a tool change at Z0.2, the custom G-code restores Z0.2 and then raises it by 0.2 with a relative move.
+    // The firmware executes the relative move whatever its formatting is.
+    for (const std::string relative_move :
+         {" G1 Z0.2 F15000", "\tG1 Z0.2 F15000", "G1\tZ0.2 F15000", "G01 Z0.2 F15000"})
+    {
+        GCodeGenerator gcodegen{&print};
+        auto buffer = make_cooling_buffer(gcodegen, config_view, {0, 1});
+        const std::string gcode{buffer->process_layer(
+            "T1\n;_TOOLCHANGE_END\nG1 Z0.2 F15000\nG91\n" + relative_move
+                + "\nG90\nG1 X10 Y10 F15000\nG1 Z.2 F15000 ; restore layer Z\nG1 X20 Y10 E1 F1200\n",
+            0,
+            true
+        )};
+        INFO(relative_move);
+        INFO(gcode);
+        CHECK(gcode.find("G1 Z.2") != std::string::npos);
+    }
+
+    // A custom feed rate change in any formatting is tracked, the next move keeps its own feed rate.
+    for (const std::string feed_rate : {" G1 F600", "G1\tF600", "G01 F600"}) {
+        GCodeGenerator gcodegen{&print};
+        auto buffer = make_cooling_buffer(gcodegen, config_view, {0, 1});
+        const std::string gcode{buffer->process_layer(
+            "G1 X5 Y5 F15000\n" + feed_rate + "\nG1 X10 Y10 F15000\nG1 X20 Y10 E1 F1200\n", 0, true
+        )};
+        INFO(feed_rate);
+        INFO(gcode);
+        CHECK(gcode.find("G1 X10 Y10 F15000") != std::string::npos);
+    }
+
+    // A duplicate feed rate is removed without leaving an empty line.
+    {
+        GCodeGenerator gcodegen{&print};
+        auto buffer = make_cooling_buffer(gcodegen, config_view, {0, 1});
+        const std::string gcode{buffer->process_layer(
+            "G1 X5 Y5 F15000\n G1 F15000\nG1\tF15000\nG01 F15000\nG1 X20 Y10 E1 F1200\n", 0, true
+        )};
+        INFO(gcode);
+        std::istringstream lines{gcode};
+        for (std::string line; std::getline(lines, line);) {
+            boost::trim(line);
+            CHECK(line != "G1");
+            CHECK(line != "G01");
         }
     }
 }

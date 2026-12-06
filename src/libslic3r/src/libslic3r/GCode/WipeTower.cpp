@@ -51,10 +51,11 @@ static float length_to_volume(float length, float line_width, float layer_height
 class WipeTowerWriter
 {
 public:
-	WipeTowerWriter(float layer_height, float line_width, GCodeFlavor flavor, const std::vector<WipeTower::FilamentParameters>& filament_parameters) :
+	WipeTowerWriter(float layer_height, float line_width, GCodeFlavor flavor, const std::vector<WipeTower::FilamentParameters>& filament_parameters, float travel_feedrate) :
 		m_current_pos(std::numeric_limits<float>::max(), std::numeric_limits<float>::max()),
 		m_current_z(0.f),
 		m_current_feedrate(0.f),
+		m_travel_feedrate(travel_feedrate),
 		m_layer_height(layer_height),
 		m_extrusion_flow(0.f),
 		m_preview_suppressed(false),
@@ -136,6 +137,7 @@ public:
         if (f != m_current_feedrate) {
 			m_gcode += "G1" + set_format_F(f) + "\n";
             m_current_feedrate = f;
+            m_is_xy_feedrate = true;
         }
 		return *this;
 	}
@@ -180,10 +182,12 @@ public:
 		}
 
 		m_gcode += "G1";
-        if (std::abs(rot.x() - rotated_current_pos.x()) > (float)EPSILON)
+        const bool moves_x{std::abs(rot.x() - rotated_current_pos.x()) > (float)EPSILON};
+        const bool moves_y{std::abs(rot.y() - rotated_current_pos.y()) > (float)EPSILON};
+        if (moves_x)
 			m_gcode += set_format_X(rot.x());
 
-        if (std::abs(rot.y() - rotated_current_pos.y()) > (float)EPSILON)
+        if (moves_y)
 			m_gcode += set_format_Y(rot.y());
 
 
@@ -196,6 +200,7 @@ public:
                 f /= std::max(1.f, e_speed / m_filpar[m_current_tool].max_e_speed);
             }
 			m_gcode += set_format_F(f);
+            m_is_xy_feedrate = moves_x || moves_y;
         }
 
         // Append newline if at least one of X,Y,E,F was changed.
@@ -216,12 +221,27 @@ public:
 	WipeTowerWriter& extrude_explicit(const Vec2f &dest, float e, float f = 0.f, bool record_length = false, bool limit_volumetric_flow = true)
 		{ return extrude_explicit(dest.x(), dest.y(), e, f, record_length); }
 
-	// Travel to a new XY position. f=0 means use the current value.
+	// Travel to a new XY position. f=0 means use the current value, or the travel feed rate if the current one
+	// is unknown or was set by a move of another axis, e.g. by a retraction.
 	WipeTowerWriter& travel(float x, float y, float f = 0.f)
-		{ return extrude_explicit(x, y, 0.f, f); }
+	{
+		return extrude_explicit(x, y, 0.f, (f == 0.f && !m_is_xy_feedrate) ? m_travel_feedrate : f);
+	}
 
 	WipeTowerWriter& travel(const Vec2f &dest, float f = 0.f) 
-		{ return extrude_explicit(dest.x(), dest.y(), 0.f, f); }
+		{ return travel(dest.x(), dest.y(), f); }
+
+    /**
+     * @brief Forgets the current feed rate, G-code inserted at a placeholder may change it.
+     *
+     * The next move then emits its feed rate, a travel without a feed rate uses the travel feed rate.
+     */
+    WipeTowerWriter& forget_feedrate()
+    {
+        m_current_feedrate = 0.f;
+        m_is_xy_feedrate   = false;
+        return *this;
+    }
 
     /**
      * @brief Travel that the G-code generator prints like a travel of the print, i.e. with retraction and Z-hop.
@@ -288,8 +308,10 @@ public:
 		m_gcode += "G1";
 		if (e != 0.f)
 			m_gcode += set_format_E(e);
-		if (f != 0.f && f != m_current_feedrate)
+		if (f != 0.f && f != m_current_feedrate) {
 			m_gcode += set_format_F(f);
+			m_is_xy_feedrate = false;
+		}
 		m_gcode += "\n";
 		return *this;
 	}
@@ -337,8 +359,10 @@ public:
 	WipeTowerWriter& z_hop(float hop, float f = 0.f)
 	{ 
 		m_gcode += std::string("G1") + set_format_Z(m_current_z + hop);
-		if (f != 0 && f != m_current_feedrate)
+		if (f != 0 && f != m_current_feedrate) {
 			m_gcode += set_format_F(f);
+			m_is_xy_feedrate = false;
+		}
 		m_gcode += "\n";
 		return *this;
 	}
@@ -492,6 +516,10 @@ private:
     std::vector<Vec2f>  m_wipe_path;
 	float    	  m_current_z;
 	float 	  	  m_current_feedrate;
+    // Whether the current feed rate was set by an XY move. Otherwise it is unknown or set by a move of another axis.
+    bool          m_is_xy_feedrate{false};
+    // Feed rate of the travels which do not specify any while the current one is not set by an XY move.
+    float         m_travel_feedrate;
     size_t        m_current_tool;
 	float 		  m_layer_height;
 	float 	  	  m_extrusion_flow;
@@ -809,7 +837,13 @@ std::vector<WipeTower::ToolChangeResult> WipeTower::prime(
     for (size_t idx_tool = 0; idx_tool < tools.size(); ++ idx_tool) {
         size_t old_tool = m_current_tool;
 
-        WipeTowerWriter writer(m_layer_height, m_perimeter_width, m_gcode_flavor, m_filpar);
+        WipeTowerWriter writer(
+            m_layer_height,
+            m_perimeter_width,
+            m_gcode_flavor,
+            m_filpar,
+            m_travel_speed * 60.f
+        );
         writer.set_extrusion_flow(m_extrusion_flow)
               .set_z(m_z_pos)
               .set_initial_tool(m_current_tool);
@@ -904,7 +938,7 @@ WipeTower::ToolChangeResult WipeTower::tool_change(size_t tool)
         (tool != (unsigned int)(-1) ? wipe_area+m_depth_traversed-0.5f*m_perimeter_width
                                     : m_wipe_tower_depth-m_perimeter_width));
 
-	WipeTowerWriter writer(m_layer_height, m_perimeter_width, m_gcode_flavor, m_filpar);
+	WipeTowerWriter writer(m_layer_height, m_perimeter_width, m_gcode_flavor, m_filpar, m_travel_speed * 60.f);
 	writer.set_extrusion_flow(m_extrusion_flow)
 		.set_z(m_z_pos)
 		.set_initial_tool(m_current_tool)
@@ -1127,8 +1161,8 @@ void WipeTower::toolchange_Unload(
         if (m_enable_pressure_advance_during_ramming)
             writer.disable_linear_advance();
 
-        writer.suppress_preview()
-              .travel(writer.x(), writer.y() + y_step);
+        // The feed rate of the ramming turns, the current one is the feed rate of the retraction.
+        writer.suppress_preview().travel(writer.x(), writer.y() + y_step, 7200);
         old_x = writer.x();
         turning_point = xr-old_x > old_x-xl ? xr : xl;
         float stamping_dist_e = m_filpar[m_current_tool].filament_stamping_distance + m_cooling_tube_length / 2.f;
@@ -1202,7 +1236,7 @@ void WipeTower::toolchange_Change(
     // This is where we want to place the custom gcodes. We will use placeholders for this.
     // These will be substituted by the actual gcodes when the gcode is generated.
     //writer.append("[end_filament_gcode]\n");
-    writer.append("[toolchange_gcode_from_wipe_tower_generator]\n");
+    writer.append("[toolchange_gcode_from_wipe_tower_generator]\n").forget_feedrate();
 
     if (m_switch_filament_monitoring)
         writer.switch_filament_monitoring(true);
@@ -1225,7 +1259,8 @@ void WipeTower::toolchange_Change(
             + "\n"
         );
 
-    writer.append("[deretraction_from_wipe_tower_generator]");
+    // The de-retraction moves at its own feed rate.
+    writer.append("[deretraction_from_wipe_tower_generator]").forget_feedrate();
 
     // The toolchange Tn command will be inserted later, only in case that the user does
     // not provide a custom toolchange gcode.
@@ -1398,7 +1433,7 @@ WipeTower::ToolChangeResult WipeTower::finish_layer()
 
     size_t old_tool = m_current_tool;
 
-	WipeTowerWriter writer(m_layer_height, m_perimeter_width, m_gcode_flavor, m_filpar);
+	WipeTowerWriter writer(m_layer_height, m_perimeter_width, m_gcode_flavor, m_filpar, m_travel_speed * 60.f);
 	writer.set_extrusion_flow(m_extrusion_flow)
 		.set_z(m_z_pos)
 		.set_initial_tool(m_current_tool)
