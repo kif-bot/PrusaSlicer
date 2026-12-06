@@ -45,9 +45,28 @@ Run with --help for more information.
 exit code: 105
 
 $ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --no-gcode-comments=false
-no-gcode-comments was given a disallowed flag override
+--no-gcode-comments: The option takes no value, got 'false'
 Run with --help for more information.
-exit code: 114
+exit code: 105
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments=
+--gcode-comments: Expected true, false, 1 or 0, got ''
+Run with --help for more information.
+exit code: 105
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments={}
+--gcode-comments: Expected true, false, 1 or 0, got '{}'
+Run with --help for more information.
+exit code: 105
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --no-gcode-comments=
+--no-gcode-comments: The option takes no value, got ''
+Run with --help for more information.
+exit code: 105
+
+$ prusa-slicer --no-gcode-comments=false --help | head -1
+PrusaSlicer-3.0.0-alpha15+UNKNOWN based on Slic3r (with GUI support) 
+exit code: 0
 
 $ prusa-slicer --help-fff | grep -A1 -- '--gcode-comments'
           --gcode-comments, --no-gcode-comments 

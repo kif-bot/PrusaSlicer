@@ -38,6 +38,13 @@ run --no-gcode-comments --gcode-comments
 run --gcode-comments=MK4
 run --gcode-comments=yes
 run --no-gcode-comments=false
+run --gcode-comments=
+run "--gcode-comments={}"
+run --no-gcode-comments=
+echo "\$ prusa-slicer --no-gcode-comments=false --help | head -1"
+"$BIN" --no-gcode-comments=false --help 2>&1 | head -1
+echo "exit code: ${PIPESTATUS[0]}"
+echo
 echo "\$ prusa-slicer --help-fff | grep -A1 -- '--gcode-comments'"
 "$BIN" --help-fff 2>&1 | grep -A1 -- '--gcode-comments' | head -4
 rm -rf "$WORK"
