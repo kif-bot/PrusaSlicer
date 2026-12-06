@@ -1,0 +1,43 @@
+Negative control on head fecc111549a8887e41a129bbb0bb770f04aebd51: each round-3 fix disabled on its own, then
+slic3r-shared-tests "[SaveInvariant],NameValidator*" (failed checks, counted):
+
+1-unused-name: the suggested copy name is not checked against the existing presets.
+2-ids: a user preset saved over another one keeps the ids of the preset it was saved from.
+3-staging: the preset file is written in place, no file aside.
+
+== mutation 1-unused-name
+      1   CHECK( is_subset(selected_b.tool_ids, saved_b.tool_ids) )
+      1   CHECK( std::ranges::find(names_b.at(PresetKind::FdmToolPrint), name) == names_b.at(PresetKind::FdmToolPrint).end() )
+      1   CHECK( tool_perimeter_speed(selected_b.preset) == tool_perimeter_speed(saved_b.preset) )
+      1   CHECK( validator.unused_name("Tool - Copy", true, {"Tool - Copy 3"}) == "Tool - Copy 4" )
+      1   CHECK( validator.unused_name("Tool - Copy", true, {}) == "Tool - Copy 3" )
+      1   CHECK( validator.unused_name("Tool", false, {"TOOL"}) == "Tool 2" )
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1119: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1167: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1168: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp:67: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp:70: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp:71: FAILED:
+      1 assertions: 4182 | 4176 passed | 6 failed
+      1 test cases:   15 |   13 passed | 2 failed
+      2 with message:
+      1 with messages:
+== mutation 2-ids
+      4   CHECK( std::ranges::find(saved_a.tool_ids, saved_c.tool_ids[slot]) == saved_a.tool_ids.end() )
+      1   CHECK( tool_perimeter_speed(saved_c.preset) == 23. )
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1114: FAILED:
+      4 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1147: FAILED:
+      1 assertions: 4182 | 4177 passed | 5 failed
+      1 test cases:   15 |   14 passed | 1 failed
+      1 with message:
+      4 with messages:
+== mutation 3-staging
+      2   CHECK( preset_dialog_manager.save_errors.size() == 1 )
+      1   CHECK( read_file(path) == saved_file )
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1217: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1218: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1227: FAILED:
+      1 assertions: 4182 | 4179 passed | 3 failed
+      1 test cases:   15 |   14 passed | 1 failed
+RESTORED_BUILD=0
+MUT_DONE

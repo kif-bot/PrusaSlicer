@@ -57,3 +57,11 @@ saving a print preset keeps the print presets saved before), the targeted and fu
 and a negative control: with those fixes disabled, the new tests fail (66 checks: the number tests,
 the generator cases at 0.12345678901234501 mm on the CORE One INDX, XL and XL+, the test of saving a
 second print preset, and the saver unit test).
+
+## Round 3 (review 513-r2)
+
+`review-r2/`: the fixes for the findings of the second review (the save dialog suggests copy names
+no preset has yet; a user preset saved over another one gets its own ids; the preset file is written
+aside, read back and only then replaced, and a failed save is reported and keeps the preset as it
+was), the targeted and full test results, and a negative control: with each of these fixes disabled
+on its own, the new tests fail (6, 5 and 3 checks).
