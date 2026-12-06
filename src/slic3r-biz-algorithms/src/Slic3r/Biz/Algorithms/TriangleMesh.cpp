@@ -12,7 +12,9 @@
 #include <oneapi/tbb/enumerable_thread_specific.h>
 #include <oneapi/tbb/parallel_for.h>
 #include <boost/container/small_vector.hpp>
+#include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <numeric>
 #include <optional>
@@ -2567,9 +2569,9 @@ std::vector<Vec3f> its_face_normals(const indexed_triangle_set &its)
 namespace Slic3r::meshsplit_detail {
 
 using Biz::Algorithms::TriangleMesh::EdgeFacet;
+using Biz::Algorithms::TriangleMesh::for_each_index;
 using Biz::Algorithms::TriangleMesh::NeighborOrientation;
 using Biz::Algorithms::TriangleMesh::SharedEdges;
-using Biz::Algorithms::TriangleMesh::VertexFaceIndex;
 
 namespace {
 
@@ -2579,101 +2581,313 @@ bool is_degenerate(const Domain::Index3& face)
 }
 
 /**
- * @brief A face sharing an edge with the vertex being processed.
+ * @brief An edge of a face, kept with the end point of the edge with the lower index, packed into 64 bits. The
+ * packed value orders the edges of an end point by their other end point, then by their face.
  */
-struct FanEdge
+class PackedFaceEdge
 {
-    /// The other end point of the edge.
-    int other;
-    /// The face.
-    int face;
+public:
+    /// The faces must have lower indices.
+    static constexpr size_t max_faces = size_t(1) << 29;
+
+    PackedFaceEdge() = default;
+
+    PackedFaceEdge(const int other, const int face, const int slot, const bool forward) :
+        m_value(
+            uint64_t(uint32_t(other)) << 32
+            | uint64_t(uint32_t(face)) << 3
+            | uint64_t(slot) << 1
+            | uint64_t(forward)
+        )
+    {}
+
+    /// The end point of the edge with the higher index.
+    int other() const
+    {
+        return int(m_value >> 32);
+    }
+
+    int face() const
+    {
+        return int(uint32_t(m_value) >> 3);
+    }
     /// The index of the edge in the face.
-    int slot;
-    /// The face runs along the edge from the vertex being processed to the other end point.
-    bool forward;
+    int slot() const
+    {
+        return int(m_value >> 1) & 3;
+    }
+
+    /// The face runs along the edge from the end point with the lower index to the other one.
+    bool forward() const
+    {
+        return (m_value & 1) != 0;
+    }
+
+    bool operator<(const PackedFaceEdge& rhs) const
+    {
+        return m_value < rhs.m_value;
+    }
+
+private:
+    uint64_t m_value{0};
 };
 
 /**
- * @brief The state of the creation of a face neighbor index, one for each thread.
+ * @brief PackedFaceEdge for meshes with more faces.
+ */
+class WideFaceEdge
+{
+public:
+    WideFaceEdge() = default;
+
+    WideFaceEdge(const int other, const int face, const int slot, const bool forward) :
+        m_other(other),
+        m_face(face),
+        m_slot(int8_t(slot)),
+        m_forward(forward)
+    {}
+
+    int other() const
+    {
+        return m_other;
+    }
+
+    int face() const
+    {
+        return m_face;
+    }
+
+    int slot() const
+    {
+        return m_slot;
+    }
+
+    bool forward() const
+    {
+        return m_forward;
+    }
+
+    bool operator<(const WideFaceEdge& rhs) const
+    {
+        return m_other < rhs.m_other || (m_other == rhs.m_other && m_face < rhs.m_face);
+    }
+
+private:
+    int m_other{0};
+    int m_face{0};
+    int8_t m_slot{0};
+    bool m_forward{false};
+};
+
+/**
+ * @brief The face edges grouped by the end point of the edge with the lower index: the edges of vertex v are
+ * edges[offsets[v]] to edges[offsets[v + 1] - 1]. Degenerate faces are left out. Within a vertex, the order of
+ * the edges is arbitrary in the parallel variant.
+ */
+template <class FaceEdge>
+struct VertexEdges
+{
+    std::vector<size_t> offsets;
+    std::vector<FaceEdge> edges;
+
+    VertexEdges(const indexed_triangle_set& its, const bool parallel)
+    {
+        const size_t vertex_count = its.vertices.size();
+        const auto for_each_edge  = [&its](const size_t face_idx, const auto& fn)
+        {
+            const Domain::Index3& face = its.indices[face_idx];
+            if (is_degenerate(face)) {
+                return;
+            }
+            for (int slot = 0; slot < 3; ++slot) {
+                const int first  = face[slot];
+                const int second = face[slot == 2 ? 0 : slot + 1];
+                if (first < second) {
+                    fn(first, FaceEdge{second, int(face_idx), slot, true});
+                } else {
+                    fn(second, FaceEdge{first, int(face_idx), slot, false});
+                }
+            }
+        };
+        offsets.assign(vertex_count + 1, 0);
+        if (parallel) {
+            std::vector<std::atomic<size_t>> counters(vertex_count + 1);
+            for_each_index(
+                its.indices.size(),
+                true,
+                [&](const size_t face_idx)
+                {
+                    for_each_edge(
+                        face_idx,
+                        [&counters](const int vertex, const FaceEdge&)
+                        { counters[size_t(vertex) + 1].fetch_add(1, std::memory_order_relaxed); }
+                    );
+                }
+            );
+            for (size_t vertex = 1; vertex <= vertex_count; ++vertex) {
+                offsets[vertex] =
+                    offsets[vertex - 1] + counters[vertex].load(std::memory_order_relaxed);
+                counters[vertex - 1].store(offsets[vertex - 1], std::memory_order_relaxed);
+            }
+            edges.resize(offsets.back());
+            for_each_index(
+                its.indices.size(),
+                true,
+                [&](const size_t face_idx)
+                {
+                    for_each_edge(
+                        face_idx,
+                        [this, &counters](const int vertex, const FaceEdge& edge)
+                        {
+                            edges[counters[size_t(vertex)].fetch_add(
+                                1,
+                                std::memory_order_relaxed
+                            )] = edge;
+                        }
+                    );
+                }
+            );
+        } else {
+            for (size_t face_idx = 0; face_idx < its.indices.size(); ++face_idx) {
+                for_each_edge(
+                    face_idx,
+                    [this](const int vertex, const FaceEdge&) { ++offsets[size_t(vertex) + 1]; }
+                );
+            }
+            std::partial_sum(offsets.begin(), offsets.end(), offsets.begin());
+            edges.resize(offsets.back());
+            std::vector<size_t> cursors(offsets.begin(), offsets.end() - 1);
+            for (size_t face_idx = 0; face_idx < its.indices.size(); ++face_idx) {
+                for_each_edge(
+                    face_idx,
+                    [this, &cursors](const int vertex, const FaceEdge& edge)
+                    { edges[cursors[size_t(vertex)]++] = edge; }
+                );
+            }
+        }
+    }
+};
+
+/**
+ * @brief The result of the first pass of the creation of a face neighbor index, one for each thread.
  */
 struct IndexState
 {
-    boost::container::small_vector<FanEdge, 32> fan;
     /// The number of face edges with a neighbor in the orientation consistent index.
     size_t linked{0};
-    /// The edges shared by more than two faces: the end points of each, and its faces.
-    std::vector<std::array<int, 2>> shared_ends;
-    std::vector<size_t> shared_counts;
-    std::vector<FanEdge> shared_faces;
+    /// The edges shared by more than two faces: their lower end point and their range in VertexEdges::edges.
+    std::vector<std::array<size_t, 3>> shared;
     /// Neighbors running along their edge in the same direction, which the orientation consistent index leaves out.
     std::vector<std::array<int, 2>> inconsistent;
 };
 
 /**
- * @brief Finds the faces sharing the edges from the vertex to the vertices with a higher index. Assigns the
- * neighbors across the edges shared by two faces, collects the edges shared by more faces.
- *
- * Each edge is processed from its end point with the lower index only, and only its faces are written, so the
- * vertices can be processed in parallel.
+ * @brief Sorts the edges of a vertex by their other end point, then by their face.
  */
-void process_vertex(
+template <class FaceEdge>
+void sort_vertex_edges(FaceEdge* const begin, FaceEdge* const end)
+{
+    if (end - begin > 16) {
+        std::sort(begin, end);
+        return;
+    }
+    // Insertion sort, the edges of a vertex are usually a few.
+    for (FaceEdge* it = begin + 1; it < end; ++it) {
+        const FaceEdge edge = *it;
+        FaceEdge* hole      = it;
+        for (; hole > begin && edge < hole[-1]; --hole) {
+            *hole = hole[-1];
+        }
+        *hole = edge;
+    }
+}
+
+/**
+ * @brief Assigns the neighbors across the edges shared by two faces, collects the edges shared by more faces into
+ * the shared edges, with the slot of each of their faces.
+ * @return The number of face edges with a neighbor in the orientation consistent index, not counting the edges
+ * shared by more than two faces.
+ */
+template <class FaceEdge>
+size_t link_face_edges(
     const indexed_triangle_set& its,
-    const VertexFaceIndex& vertex_faces,
-    const int vertex,
     const NeighborOrientation orientation,
+    const bool parallel,
     std::vector<Domain::Index3>& neighbors,
-    IndexState& state
+    SharedEdges& shared,
+    std::vector<int>& shared_slots,
+    std::vector<std::array<int, 2>>& inconsistent
 )
 {
-    auto& fan = state.fan;
-    fan.clear();
-    for (const size_t face_idx : vertex_faces[size_t(vertex)]) {
-        const Domain::Index3& face = its.indices[face_idx];
-        if (is_degenerate(face)) {
-            continue;
+    VertexEdges<FaceEdge> vertex_edges{its, parallel};
+    tbb::enumerable_thread_specific<IndexState> states;
+    // Each edge is processed with its end point with the lower index only, and only its faces are written, so the
+    // vertices can be processed in parallel.
+    const auto process = [&](const size_t first_vertex, const size_t last_vertex)
+    {
+        IndexState& state = states.local();
+        for (size_t vertex = first_vertex; vertex < last_vertex; ++vertex) {
+            FaceEdge* const begin = vertex_edges.edges.data() + vertex_edges.offsets[vertex];
+            FaceEdge* const end   = vertex_edges.edges.data() + vertex_edges.offsets[vertex + 1];
+            sort_vertex_edges(begin, end);
+            for (FaceEdge* group = begin; group < end;) {
+                FaceEdge* group_end = group + 1;
+                while (group_end < end && group_end->other() == group->other()) {
+                    ++group_end;
+                }
+                if (group_end - group == 2) {
+                    const FaceEdge& a     = group[0];
+                    const FaceEdge& b     = group[1];
+                    const bool consistent = a.forward() != b.forward();
+                    if (consistent || orientation == NeighborOrientation::Any) {
+                        neighbors[size_t(a.face())][a.slot()] = b.face();
+                        neighbors[size_t(b.face())][b.slot()] = a.face();
+                    }
+                    if (consistent) {
+                        state.linked += 2;
+                    } else if (orientation != NeighborOrientation::Any) {
+                        state.inconsistent.push_back({a.face(), b.face()});
+                    }
+                } else if (group_end - group > 2) {
+                    state.shared.push_back(
+                        {vertex,
+                         size_t(group - vertex_edges.edges.data()),
+                         size_t(group_end - vertex_edges.edges.data())}
+                    );
+                }
+                group = group_end;
+            }
         }
-        const int pos  = face[0] == vertex ? 0 : (face[1] == vertex ? 1 : 2);
-        const int next = face[(pos + 1) % 3];
-        const int prev = face[(pos + 2) % 3];
-        if (next > vertex) {
-            fan.push_back({next, int(face_idx), pos, true});
-        }
-        if (prev > vertex) {
-            fan.push_back({prev, int(face_idx), (pos + 2) % 3, false});
+    };
+    if (parallel) {
+        tbb::parallel_for(
+            tbb::blocked_range<size_t>(0, its.vertices.size()),
+            [&process](const tbb::blocked_range<size_t>& range)
+            { process(range.begin(), range.end()); }
+        );
+    } else {
+        process(0, its.vertices.size());
+    }
+
+    size_t linked = 0;
+    for (const IndexState& state : states) {
+        linked += state.linked;
+        inconsistent
+            .insert(inconsistent.end(), state.inconsistent.begin(), state.inconsistent.end());
+        for (const auto& [vertex, begin, end] : state.shared) {
+            const FaceEdge* const edges = vertex_edges.edges.data();
+            shared.add_edge(its.vertices[vertex], its.vertices[size_t(edges[begin].other())]);
+            for (size_t i = begin; i < end; ++i) {
+                const Domain::Index3& face = its.indices[size_t(edges[i].face())];
+                shared.add_facet(
+                    {its.vertices[size_t(face[(edges[i].slot() + 2) % 3])], !edges[i].forward()},
+                    size_t(edges[i].face())
+                );
+                shared_slots.push_back(edges[i].slot());
+            }
         }
     }
-    std::sort(
-        fan.begin(),
-        fan.end(),
-        [](const FanEdge& lhs, const FanEdge& rhs)
-        { return lhs.other < rhs.other || (lhs.other == rhs.other && lhs.face < rhs.face); }
-    );
-    for (size_t begin = 0; begin < fan.size();) {
-        size_t end = begin + 1;
-        while (end < fan.size() && fan[end].other == fan[begin].other) {
-            ++end;
-        }
-        if (end - begin == 2) {
-            const FanEdge& a      = fan[begin];
-            const FanEdge& b      = fan[begin + 1];
-            const bool consistent = a.forward != b.forward;
-            if (consistent || orientation == NeighborOrientation::Any) {
-                neighbors[size_t(a.face)][a.slot] = b.face;
-                neighbors[size_t(b.face)][b.slot] = a.face;
-            }
-            if (consistent) {
-                state.linked += 2;
-            } else if (orientation != NeighborOrientation::Any) {
-                state.inconsistent.push_back({a.face, b.face});
-            }
-        } else if (end - begin > 2) {
-            state.shared_ends.push_back({vertex, fan[begin].other});
-            state.shared_counts.push_back(end - begin);
-            state.shared_faces
-                .insert(state.shared_faces.end(), fan.begin() + begin, fan.begin() + end);
-        }
-        begin = end;
-    }
+    return linked;
 }
 
 } // namespace
@@ -2693,50 +2907,29 @@ std::vector<Domain::Index3> create_face_neighbors_index(
     }
     assert(!its.vertices.empty());
 
-    const VertexFaceIndex vertex_faces{its};
     std::vector<Domain::Index3> neighbors(its.indices.size(), Domain::Index3{-1, -1, -1});
-    tbb::enumerable_thread_specific<IndexState> states;
-    const auto process = [&](const size_t begin, const size_t end)
-    {
-        IndexState& state = states.local();
-        for (size_t vertex = begin; vertex < end; ++vertex) {
-            process_vertex(its, vertex_faces, int(vertex), orientation, neighbors, state);
-        }
-    };
-    if (parallel) {
-        tbb::parallel_for(
-            tbb::blocked_range<size_t>(0, its.vertices.size()),
-            [&process](const tbb::blocked_range<size_t>& range)
-            { process(range.begin(), range.end()); }
-        );
-    } else {
-        process(0, its.vertices.size());
-    }
-
-    size_t linked = 0;
     SharedEdges shared;
     std::vector<int> shared_slots;
     std::vector<std::array<int, 2>> inconsistent;
-    for (const IndexState& state : states) {
-        linked += state.linked;
-        inconsistent
-            .insert(inconsistent.end(), state.inconsistent.begin(), state.inconsistent.end());
-        size_t face = 0;
-        for (size_t edge = 0; edge < state.shared_ends.size(); ++edge) {
-            const int first  = state.shared_ends[edge][0];
-            const int second = state.shared_ends[edge][1];
-            shared.add_edge(its.vertices[size_t(first)], its.vertices[size_t(second)]);
-            for (size_t i = 0; i < state.shared_counts[edge]; ++i, ++face) {
-                const FanEdge& fan_edge       = state.shared_faces[face];
-                const Domain::Index3& indices = its.indices[size_t(fan_edge.face)];
-                shared.add_facet(
-                    {its.vertices[size_t(indices[(fan_edge.slot + 2) % 3])], !fan_edge.forward},
-                    size_t(fan_edge.face)
-                );
-                shared_slots.push_back(fan_edge.slot);
-            }
-        }
-    }
+    size_t linked = its.indices.size() < PackedFaceEdge::max_faces ?
+        link_face_edges<PackedFaceEdge>(
+            its,
+            orientation,
+            parallel,
+            neighbors,
+            shared,
+            shared_slots,
+            inconsistent
+        ) :
+        link_face_edges<WideFaceEdge>(
+            its,
+            orientation,
+            parallel,
+            neighbors,
+            shared,
+            shared_slots,
+            inconsistent
+        );
 
     if (shared.size() > 0) {
         Biz::Algorithms::TriangleMesh::pair_shared_edges(
