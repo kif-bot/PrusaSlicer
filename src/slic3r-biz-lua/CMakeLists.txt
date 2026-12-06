@@ -5,6 +5,8 @@ add_library(slic3r-biz-lua STATIC
         src/Slic3r/Biz/Lua/LuaEngine.cpp
         include/Slic3r/Biz/Lua/LuaException.hpp
         src/Slic3r/Biz/Lua/LuaException.cpp
+        src/Slic3r/Biz/Lua/Sandbox.hpp
+        src/Slic3r/Biz/Lua/Sandbox.cpp
 )
 target_include_directories(slic3r-biz-lua PUBLIC include)
 target_include_directories(slic3r-biz-lua PRIVATE src)
@@ -43,3 +45,17 @@ target_link_libraries(slic3r-biz-lua PUBLIC
     boost_headeronly
 )
 
+if(SLIC3R_BUILD_TESTS)
+    add_executable(slic3r-biz-lua-tests
+        test/Slic3r/Biz/Lua/LuaEngineTests.cpp
+        test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp
+    )
+    target_include_directories(slic3r-biz-lua-tests PRIVATE test)
+
+    target_link_libraries(slic3r-biz-lua-tests PRIVATE slic3r-biz-lua Catch2::Catch2WithMain)
+
+    add_test(NAME slic3r-biz-lua-tests
+        COMMAND slic3r-biz-lua-tests ${CATCH_ALL_ARGS}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
