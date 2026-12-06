@@ -1,0 +1,8 @@
+Filters: [.race] [.race]
+Randomness seeded to: 3855104840
+RACE voxels n=16 faces=49152 runs=3: its_face_neighbors_par() != its_face_neighbors() in 0 runs; its_number_of_patches() with the sequential index: 4096, with the default (parallel) index: 4096 (3x)
+RACE checker n=16 faces=24576 runs=3: its_face_neighbors_par() != its_face_neighbors() in 0 runs; its_number_of_patches() with the sequential index: 2048, with the default (parallel) index: 2048 (3x)
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+tsan exit 0

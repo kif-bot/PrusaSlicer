@@ -1,0 +1,41 @@
+round 1 base
+BENCH sphere   faces=1310720 its_face_neighbors=83.7ms its_face_neighbors_par=35.7ms its_number_of_patches=65.4ms(1) its_is_splittable=67.3ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=261.1ms its_face_neighbors_par=43.8ms its_number_of_patches=96.7ms(19427) its_is_splittable=82.0ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=49.9ms its_face_neighbors_par=9.1ms its_number_of_patches=26.7ms(797) its_is_splittable=28.0ms(1) [0]
+round 1 head
+BENCH sphere   faces=1310720 its_face_neighbors=62.8ms its_face_neighbors_par=21.4ms its_number_of_patches=46.5ms(1) its_is_splittable=46.1ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=279.9ms its_face_neighbors_par=144.0ms its_number_of_patches=159.2ms(64000) its_is_splittable=146.6ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=92.8ms its_face_neighbors_par=42.5ms its_number_of_patches=48.7ms(32000) its_is_splittable=42.2ms(1) [0]
+round 2 base
+BENCH sphere   faces=1310720 its_face_neighbors=81.4ms its_face_neighbors_par=36.8ms its_number_of_patches=67.0ms(1) its_is_splittable=55.8ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=263.1ms its_face_neighbors_par=45.5ms its_number_of_patches=87.7ms(18412) its_is_splittable=77.7ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=51.7ms its_face_neighbors_par=8.2ms its_number_of_patches=19.5ms(605) its_is_splittable=18.4ms(1) [0]
+round 2 head
+BENCH sphere   faces=1310720 its_face_neighbors=43.9ms its_face_neighbors_par=18.7ms its_number_of_patches=36.2ms(1) its_is_splittable=38.7ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=236.7ms its_face_neighbors_par=122.5ms its_number_of_patches=137.2ms(64000) its_is_splittable=122.4ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=84.0ms its_face_neighbors_par=38.9ms its_number_of_patches=42.2ms(32000) its_is_splittable=38.1ms(1) [0]
+round 3 base
+BENCH sphere   faces=1310720 its_face_neighbors=70.7ms its_face_neighbors_par=31.0ms its_number_of_patches=56.4ms(1) its_is_splittable=56.9ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=218.4ms its_face_neighbors_par=39.6ms its_number_of_patches=82.8ms(18996) its_is_splittable=86.5ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=44.6ms its_face_neighbors_par=8.9ms its_number_of_patches=19.1ms(827) its_is_splittable=19.0ms(1) [0]
+round 3 head
+BENCH sphere   faces=1310720 its_face_neighbors=49.4ms its_face_neighbors_par=18.3ms its_number_of_patches=39.2ms(1) its_is_splittable=38.0ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=232.9ms its_face_neighbors_par=112.8ms its_number_of_patches=128.6ms(64000) its_is_splittable=109.5ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=80.2ms its_face_neighbors_par=35.2ms its_number_of_patches=39.9ms(32000) its_is_splittable=37.0ms(1) [0]
+round 4 base
+BENCH sphere   faces=1310720 its_face_neighbors=64.7ms its_face_neighbors_par=27.7ms its_number_of_patches=51.5ms(1) its_is_splittable=48.7ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=189.6ms its_face_neighbors_par=35.6ms its_number_of_patches=70.3ms(20805) its_is_splittable=64.2ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=36.6ms its_face_neighbors_par=7.0ms its_number_of_patches=14.5ms(1020) its_is_splittable=16.6ms(1) [0]
+round 4 head
+BENCH sphere   faces=1310720 its_face_neighbors=42.3ms its_face_neighbors_par=15.6ms its_number_of_patches=31.8ms(1) its_is_splittable=29.8ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=230.3ms its_face_neighbors_par=110.9ms its_number_of_patches=132.3ms(64000) its_is_splittable=114.1ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=80.6ms its_face_neighbors_par=37.2ms its_number_of_patches=39.8ms(32000) its_is_splittable=37.4ms(1) [0]
+round 5 base
+BENCH sphere   faces=1310720 its_face_neighbors=65.2ms its_face_neighbors_par=28.7ms its_number_of_patches=57.4ms(1) its_is_splittable=56.4ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=213.2ms its_face_neighbors_par=39.6ms its_number_of_patches=77.9ms(20782) its_is_splittable=78.1ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=41.4ms its_face_neighbors_par=7.8ms its_number_of_patches=17.7ms(801) its_is_splittable=18.5ms(1) [0]
+round 5 head
+BENCH sphere   faces=1310720 its_face_neighbors=41.4ms its_face_neighbors_par=15.3ms its_number_of_patches=32.7ms(1) its_is_splittable=32.4ms(0) [0]
+BENCH voxels   faces=768000 its_face_neighbors=226.9ms its_face_neighbors_par=115.3ms its_number_of_patches=126.4ms(64000) its_is_splittable=112.6ms(1) [0]
+BENCH checker  faces=384000 its_face_neighbors=80.3ms its_face_neighbors_par=37.4ms its_number_of_patches=38.5ms(32000) its_is_splittable=36.0ms(1) [0]
+8

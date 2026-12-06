@@ -1,0 +1,45 @@
+Filters: [.race] [.race]
+Randomness seeded to: 666963755
+RACE voxels n=16 faces=49152 runs=20: its_face_neighbors_par() != its_face_neighbors() in 20 runs; its_number_of_patches() with the sequential index: 713, with the default (parallel) index: 727 (1x) 782 (1x) 862 (1x) 974 (1x) 985 (1x) 988 (1x) 1030 (2x) 1039 (1x) 1047 (1x) 1087 (1x) 1094 (1x) 1109 (1x) 1138 (1x) 1140 (1x) 1185 (1x) 1238 (1x) 1271 (1x) 1331 (1x) 1422 (1x)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+race-rel is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Parallel against sequential face neighbor index
+-------------------------------------------------------------------------------
+evidence-448/RaceCheck.cpp:68
+...............................................................................
+
+evidence-448/RaceCheck.cpp:90: FAILED:
+  CHECK( index_mismatches == 0 )
+with expansion:
+  20 == 0
+
+evidence-448/RaceCheck.cpp:91: FAILED:
+  CHECK( patch_counts.size() == 1 )
+with expansion:
+  19 == 1
+
+evidence-448/RaceCheck.cpp:92: FAILED:
+  CHECK( patch_counts.begin()->first == sequential_patches )
+with expansion:
+  727 (0x2d7) == 713 (0x2c9)
+
+RACE checker n=16 faces=24576 runs=20: its_face_neighbors_par() != its_face_neighbors() in 18 runs; its_number_of_patches() with the sequential index: 13, with the default (parallel) index: 13 (3x) 14 (1x) 23 (1x) 24 (1x) 28 (1x) 29 (7x) 32 (1x) 42 (1x) 45 (2x) 63 (1x) 76 (1x)
+evidence-448/RaceCheck.cpp:90: FAILED:
+  CHECK( index_mismatches == 0 )
+with expansion:
+  18 == 0
+
+evidence-448/RaceCheck.cpp:91: FAILED:
+  CHECK( patch_counts.size() == 1 )
+with expansion:
+  11 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 1 passed | 5 failed
+
+release exit 42

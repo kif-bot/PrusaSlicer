@@ -1,0 +1,2 @@
+# Known benign race in the instrumentation stubs (ITT notify) of oneTBB itself, not in the tested code.
+race:__itt_nullify_all_pointers

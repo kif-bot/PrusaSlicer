@@ -1,0 +1,28 @@
+ThreadSanitizer run of race-tsan "[.race]" (RACE_RUNS=3) on the base commit, excerpt.
+The full log has 51 data race reports; stacks are cut to frame #0 and the long template names shortened here.
+
+RACE voxels n=16 faces=49152 runs=3: its_face_neighbors_par() != its_face_neighbors() in 3 runs; its_number_of_patches() with the sequential index: 713, with the default (parallel) index: 1295 (1x) 1331 (1x) 1355 (1x)
+RACE checker n=16 faces=24576 runs=3: its_face_neighbors_par() != its_face_neighbors() in 3 runs; its_number_of_patches() with the sequential index: 13, with the default (parallel) index: 44 (1x) 56 (1x) 89 (1x)
+test cases: 1 | 1 failed
+tsan exit 66
+
+First report:
+
+WARNING: ThreadSanitizer: data race 
+  Write of size 4 at 0x7ffff4da7b0c by thread T4:
+    #0 create_face_neighbors_index<ExecutionTBB>() lambda src/slic3r-biz-algorithms/include/Slic3r/Biz/Algorithms/MeshSplitImpl.hpp:282 (race-tsan+0xc46a4)
+
+  Previous write of size 4 at 0x7ffff4da7b0c by main thread:
+    #0 create_face_neighbors_index<ExecutionTBB>() lambda src/slic3r-biz-algorithms/include/Slic3r/Biz/Algorithms/MeshSplitImpl.hpp:282 (race-tsan+0xc46a4)
+
+  Location is heap block of size 589824 at 0x7ffff4d70000 allocated by main thread:
+    #0 operator new(unsigned long) ../../../../src/libsanitizer/tsan/tsan_new_delete.cpp:64 (libtsan.so.2+0xaba12)
+
+  Thread T4 (tid=590024, running) created by thread T1 at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1078 (libtsan.so.2+0x5cb02)
+
+
+All reports, by location:
+  10  src/slic3r-biz-algorithms/include/Slic3r/Biz/Algorithms/MeshSplitImpl.hpp:266  in create_face_neighbors_index<ExecutionTBB>() lambda
+   5  src/slic3r-biz-algorithms/include/Slic3r/Biz/Algorithms/MeshSplitImpl.hpp:266  in tbb work_balance<... create_face_neighbors_index<ExecutionTBB>() lambda ...> (inlined)
+  36  src/slic3r-biz-algorithms/include/Slic3r/Biz/Algorithms/MeshSplitImpl.hpp:282  in create_face_neighbors_index<ExecutionTBB>() lambda
