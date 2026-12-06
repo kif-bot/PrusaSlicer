@@ -1,6 +1,6 @@
 # #503: CLI default log level
 
-Base ("before"): fork master `138398fa5a`. Fix ("after"): `3b979cf502` (branch `fix/503-cli-default-loglevel`).
+Base ("before"): fork master `138398fa5a`. Fix ("after"): `6ebdf0f23c` (branch `fix/503-cli-default-loglevel`).
 
 `scripts/levels.sh` runs the Linux build in a throwaway profile and counts the log lines per level
 on stderr:
