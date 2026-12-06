@@ -87,6 +87,10 @@ public:
 private:
     void init_translations();
     void handle_previous_crash_recovery(AppConfig& app_config);
+    /**
+     * @brief Tells the user what AppConfig::create_app_config() could not load, if anything.
+     */
+    void report_settings_load(const AppConfig& app_config);
 
     /**
      * @brief Loads the presets and brings up everything built on top of them.
@@ -135,6 +139,9 @@ private:
     wxWeakRef<SplashScreen> m_splash_screen;
     bool m_init_completed{false};
     Biz::FileOpen::OpenRequestQueue m_open_requests;
+
+    static constexpr int settings_save_interval_ms{1000};
+    wxTimer m_settings_save_timer;
 };
 
 } // namespace Slic3r::App::Desktop
