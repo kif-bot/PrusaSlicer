@@ -82,3 +82,12 @@ ends the preset switch as on the base, so no switch is made halfway; the file as
 of its own, so presets with long names can be saved), the targeted and full test results, and a
 negative control: with each fix disabled on its own, the new tests fail (3 and 6 checks). Stopping
 the switch cleanly after a failed save is follow-up #517.
+
+## Round 6 (review 513-r5)
+
+`review-r5/`: the fix for the findings of the fifth review (on a preset switch, a file which cannot
+be opened still ends the switch as on the base, while a write failing on close, e.g. a full disk, is
+reported and the switch goes on, as on the base where it went unnoticed, now with the preset file
+intact; the long-name test is skipped on Windows paths that are too long), the targeted and full
+test results, and a negative control (7 and 1 failed checks). The owner decided the SLA material
+question: yes (comment on #459), which this PR implements.
