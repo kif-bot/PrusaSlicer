@@ -2,6 +2,7 @@
 
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 #include "Slic3r/App/CLI/CLIUtils.hpp"
+#include "Slic3r/App/CLI/ConfigOptionSelection.hpp"
 #include "Slic3r/App/CLI/ProcessActions.hpp"
 #include "Slic3r/App/CLI/ProcessTransform.hpp"
 #include "Slic3r/App/CLI/ProfilePresetSelection.hpp"
@@ -252,10 +253,17 @@ static std::optional<SelectionId> load_3mf_project(
         load_result_listener.loaded_project_id.value()
     );
 
-    if (base_preset_config.has_value()
-        && !apply_preset_and_config(runtime, base_preset_config.value()))
-    {
-        return std::nullopt;
+    if (base_preset_config.has_value()) {
+        // The configuration options name the printers of the file, not the one of --load.
+        runtime.set_loaded_printer_preset_names(
+            load_result_listener.loaded_project_id.value(),
+            ResultExport::printer_preset_names(
+                project_interactor.project(load_result_listener.loaded_project_id.value())
+            )
+        );
+        if (!apply_preset_and_config(runtime, base_preset_config.value())) {
+            return std::nullopt;
+        }
     }
 
     return load_result_listener.loaded_project_id;
@@ -441,17 +449,15 @@ static bool process_input_files(
                 if (!project_id.has_value()) {
                     return false;
                 }
+                ProjectInteractor& project_interactor = runtime.project_interactor();
+                const Project& project = project_interactor.project(project_id.value());
+                // The values and --bed name the printers of the loaded project (with the printer
+                // presets matched to the installed ones), before the profiles change them.
+                runtime.set_input_printer_preset_names(
+                    project_id.value(),
+                    ResultExport::printer_preset_names(project)
+                );
                 if (keeps_printers) {
-                    ProjectInteractor& project_interactor = runtime.project_interactor();
-                    const Project& project = project_interactor.project(project_id.value());
-                    // The profile values and --bed name the printers of the loaded project (with
-                    // the printer presets matched to the installed ones), before the profiles
-                    // change them.
-                    runtime.set_input_printer_preset_names(
-                        project_id.value(),
-                        ResultExport::printer_preset_names(project)
-                    );
-
                     project_interactor.select_project(project_id.value());
                     const auto selected_it = std::ranges::find_if(
                         project.config_containers(),
@@ -670,56 +676,161 @@ apply_config_overrides(CLIRuntime& runtime, const std::vector<ConfigItem>& confi
 }
 
 /**
- * @brief Applies the output filename format given on the command line to the printers (config
- * containers) of the selected project other than the selected one.
+ * @brief Converts the configuration options given for the selected printer (config container) for
+ * its technology and applies them to it.
+ *
+ * A value naming the printer is an error when the printer has no such option. Without a printer
+ * name, an option of the other technology is skipped.
+ * @param printer_name The name of the printer for messages, empty to name none.
+ */
+static bool apply_printer_config_options(
+    CLIRuntime& runtime,
+    const std::vector<AssignedConfigOption>& config_options,
+    const std::string& printer_name
+)
+{
+    const PrinterTechnology technology =
+        runtime.project_interactor().selected_config_container().selected_preset().technology();
+
+    std::vector<ConfigItem> config_items;
+    for (const AssignedConfigOption& config_option : config_options) {
+        const ConfigOptionConversion& convert = *config_option.option->convert;
+        const tl::expected<std::optional<ConfigItem>, std::string> converted =
+            convert(technology, config_option.arguments, config_option.named_printer);
+        if (!converted.has_value()) {
+            boost::nowide::cerr
+                << "Error"
+                << (printer_name.empty() ? std::string{} : " for the printer " + printer_name)
+                << ": "
+                << converted.error()
+                << std::endl;
+            return false;
+        }
+        if (!converted->has_value()) {
+            const std::string technology_name = technology == PrinterTechnology::FFF ?
+                "PrinterTechnology::FFF" :
+                "PrinterTechnology::SLA";
+            if (config_option.named_printer) {
+                // The value is given for this printer, which cannot take it.
+                boost::nowide::cerr
+                    << "Error for the printer "
+                    << printer_name
+                    << ": "
+                    << technology_name
+                    << " doesn't contains configuration key: "
+                    << config_option.option->key
+                    << std::endl;
+                return false;
+            }
+            boost::nowide::cerr
+                << "Error: "
+                << technology_name
+                << " doesn't contains configuration key: "
+                << config_option.option->key
+                << std::endl;
+            continue;
+        }
+        config_items.push_back(std::move(converted->value()));
+    }
+    return apply_config_overrides(runtime, config_items);
+}
+
+/**
+ * @brief Selects the printers of the selected project the configuration options given on the
+ * command line are for.
+ *
+ * The values name the printers of a project read from the input as it is loaded, before the
+ * profiles or --load change them (see CLIRuntime::config_option_printer_preset_names()). The
+ * values for a project whose printers do not come from the input, a model file or the
+ * configuration only, name no printer, whether its printer is given by the profiles or by --load.
+ * @return The options of the printers, nothing when the options are wrong, the error is printed.
+ */
+static std::optional<AssignedConfigOptions> assign_project_config_options(
+    CLIRuntime& runtime,
+    const InitParams& init_params,
+    const SelectionId project_id
+)
+{
+    ProjectInteractor& project_interactor = runtime.project_interactor();
+    const Project& project                = project_interactor.project(project_id);
+    const auto& config_containers         = project.config_containers();
+    const SelectionId selected_config_container_id =
+        project_interactor.selected_config_container().id().id;
+    const auto selected_it = std::ranges::find_if(
+        config_containers,
+        [selected_config_container_id](const std::unique_ptr<ConfigContainer>& config_container)
+        { return config_container->id().id == selected_config_container_id; }
+    );
+
+    std::vector<std::string> printer_preset_names;
+    const std::vector<std::string>* input_names =
+        runtime.config_option_printer_preset_names(project_id);
+    if (input_names != nullptr && input_names->size() == config_containers.size()) {
+        printer_preset_names = *input_names;
+    }
+
+    tl::expected<AssignedConfigOptions, std::string> assigned = App::assign_config_options(
+        init_params.config_options,
+        printer_preset_names,
+        printers_holding_objects(project),
+        static_cast<std::size_t>(selected_it - config_containers.begin())
+    );
+    if (!assigned.has_value()) {
+        boost::nowide::cerr << "Error: " << assigned.error() << std::endl;
+        return std::nullopt;
+    }
+    return std::move(assigned.value());
+}
+
+/**
+ * @brief Applies the configuration options given on the command line to the printers (config
+ * containers) of the selected project they are given for.
  *
  * Output file names are job-wide: one command line exports the beds of every printer, and one
  * format (e.g. using [printer_name]) names all of them. The other options, such as gcode_flavor
- * or start_gcode, belong to a printer: they are applied to the selected printer only, not copied
- * to the other printers, which may be different ones.
+ * or start_gcode, belong to a printer: they are applied to the printer they are given for only,
+ * not copied to the other printers, which may be different ones.
  */
-static bool
-apply_output_filename_format_to_other_printers(CLIRuntime& runtime, const InitParams& init_params)
+static bool apply_config_options(CLIRuntime& runtime, const AssignedConfigOptions& config_options)
 {
-    std::vector<ConfigItem> fff_overrides;
-    std::vector<ConfigItem> sla_overrides;
-    for (const ConfigItem& config_item_override : init_params.config_overrides) {
-        if (config_item_override.def().name != "output_filename_format") {
-            continue;
-        }
-        // The FFF and the SLA option of the name are different options.
-        if (std::holds_alternative<FDMConfigLocation>(config_item_override.def().location)) {
-            fff_overrides.push_back(config_item_override);
-        } else {
-            sla_overrides.push_back(config_item_override);
-        }
-    }
-    if (fff_overrides.empty() && sla_overrides.empty()) {
-        return true;
-    }
-
     ProjectInteractor& project_interactor = runtime.project_interactor();
     const SelectionId selected_config_container_id =
         project_interactor.selected_config_container().id().id;
+    const auto& config_containers = project_interactor.selected_project().config_containers();
+    const bool several_printers   = config_containers.size() > 1;
 
     bool result = true;
-    for (const std::unique_ptr<ConfigContainer>& config_container :
-         project_interactor.selected_project().config_containers())
-    {
-        const std::vector<ConfigItem>& config_overrides =
-            config_container->selected_preset().technology() == PrinterTechnology::FFF ?
-            fff_overrides :
-            sla_overrides;
-        if (config_container->id().id == selected_config_container_id || config_overrides.empty()) {
-            continue;
+    for (const PrinterConfigOptions& printer_config_options : config_options.printers) {
+        if (printer_config_options.printer_index.has_value()) {
+            project_interactor.select_config_container(
+                config_containers.at(printer_config_options.printer_index.value())->id().id
+            );
         }
-        project_interactor.select_config_container(config_container->id().id);
-        if (!apply_config_overrides(runtime, config_overrides)) {
-            result = false;
-            break;
+        // Named as the values name it, also the only printer of a project.
+        result = apply_printer_config_options(
+            runtime,
+            printer_config_options.options,
+            printer_config_options.printer_name
+        );
+        project_interactor.select_config_container(selected_config_container_id);
+        if (!result) {
+            return false;
         }
     }
-    project_interactor.select_config_container(selected_config_container_id);
+
+    if (!config_options.job_wide.empty()) {
+        const std::vector<std::string> printer_names =
+            ResultExport::printer_names(project_interactor.selected_project());
+        for (std::size_t index = 0; index < config_containers.size() && result; ++index) {
+            project_interactor.select_config_container(config_containers[index]->id().id);
+            result = apply_printer_config_options(
+                runtime,
+                config_options.job_wide,
+                several_printers ? printer_names[index] : std::string{}
+            );
+        }
+        project_interactor.select_config_container(selected_config_container_id);
+    }
     return result;
 }
 
@@ -817,16 +928,20 @@ bool load_print_data(
     for (std::size_t index = 0; index < projects_to_configure.size(); ++index) {
         project_interactor.select_project(projects_to_configure[index]);
 
+        // The options name the printers before the profiles change them.
+        const std::optional<AssignedConfigOptions> config_options =
+            assign_project_config_options(runtime, init_params, projects_to_configure[index]);
+        if (!config_options.has_value()) {
+            return false;
+        }
+
         if (profiles_requested) {
             if (!apply_profile_presets(runtime, profile_presets.at(index))) {
                 return false;
             }
         }
 
-        if (!apply_config_overrides(runtime, init_params.config_overrides)) {
-            return false;
-        }
-        if (!apply_output_filename_format_to_other_printers(runtime, init_params)) {
+        if (!apply_config_options(runtime, config_options.value())) {
             return false;
         }
     }

@@ -242,4 +242,21 @@ CLIRuntime::input_printer_preset_names(const Domain::SelectionId project_id) con
     return it == m_input_printer_preset_names.end() ? nullptr : &it->second;
 }
 
+void CLIRuntime::set_loaded_printer_preset_names(
+    const Domain::SelectionId project_id,
+    std::vector<std::string> preset_names
+)
+{
+    m_loaded_printer_preset_names[project_id] = std::move(preset_names);
+}
+
+const std::vector<std::string>*
+CLIRuntime::config_option_printer_preset_names(const Domain::SelectionId project_id) const
+{
+    const auto it = m_loaded_printer_preset_names.find(project_id);
+    return it == m_loaded_printer_preset_names.end() ?
+        input_printer_preset_names(project_id) :
+        &it->second;
+}
+
 } // namespace Slic3r::App::CLI

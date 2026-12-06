@@ -5,6 +5,8 @@ set(SLIC3R_APP_CLI_FILES
         include/Slic3r/App/CLI/CLIRuntime.hpp
         src/Slic3r/App/CLI/CLIUtils.cpp
         include/Slic3r/App/CLI/CLIUtils.hpp
+        src/Slic3r/App/CLI/ConfigOptionSelection.cpp
+        include/Slic3r/App/CLI/ConfigOptionSelection.hpp
         src/Slic3r/App/CLI/ProcessTransform.cpp
         include/Slic3r/App/CLI/ProcessTransform.hpp
         src/Slic3r/App/CLI/ProcessActions.cpp
@@ -42,6 +44,7 @@ if (SLIC3R_BUILD_TESTS)
             test/Slic3r/App/CLI/CLIExitCodeTests.cpp
             test/Slic3r/App/CLI/CLIMultiBedTests.cpp
             test/Slic3r/App/CLI/CLISliceTests.cpp
+            test/Slic3r/App/CLI/ConfigOptionSelectionTests.cpp
             test/Slic3r/App/CLI/OutputFileReservationsTests.cpp
             test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp
     )

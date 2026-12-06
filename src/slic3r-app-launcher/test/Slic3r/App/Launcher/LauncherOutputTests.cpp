@@ -283,3 +283,141 @@ TEST_CASE("Launcher command line logs errors only by default", "[launcher][log]"
         CHECK_FALSE(contains_log_line_below_error(output.err));
     }
 }
+
+namespace {
+
+/**
+ * @brief The profiles of an SLA printer, as the launcher lists them.
+ */
+struct SlaProfiles
+{
+    std::string printer;
+    std::string print;
+    std::string material;
+};
+
+/**
+ * @brief Returns the profiles of the first SLA printer the launcher lists, with its first print
+ * profile having a material.
+ */
+SlaProfiles find_sla_profiles(const fs::path& home)
+{
+    const fs::path models_path = home / "models.json";
+    const LauncherOutput models =
+        run_launcher(home, {"--query-printer-models", "--output", models_path.string()});
+    INFO("stderr:\n" << models.err);
+    REQUIRE(models.exit_code == 0);
+    SlaProfiles result;
+    const nlohmann::json printer_models = nlohmann::json::parse(read_file(models_path));
+    for (const nlohmann::json& model : printer_models.at("printer_models")) {
+        if (model.at("technology") == "SLA" && !model.at("printer_profiles").empty()) {
+            result.printer = model.at("printer_profiles").front().at("name").get<std::string>();
+            break;
+        }
+    }
+    REQUIRE_FALSE(result.printer.empty());
+
+    const fs::path profiles_path  = home / "profiles.json";
+    const LauncherOutput profiles = run_launcher(
+        home,
+        {"--query-print-tool-filament-profiles",
+         "--printer-profile",
+         result.printer,
+         "--output",
+         profiles_path.string()}
+    );
+    INFO("stderr:\n" << profiles.err);
+    REQUIRE(profiles.exit_code == 0);
+    const nlohmann::json print_profiles = nlohmann::json::parse(read_file(profiles_path));
+    for (const nlohmann::json& print : print_profiles.at("print_profiles")) {
+        if (!print.at("sla_material_profiles").empty()) {
+            result.print    = print.at("name").get<std::string>();
+            result.material = print.at("sla_material_profiles").front().get<std::string>();
+            break;
+        }
+    }
+    REQUIRE_FALSE(result.print.empty());
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("Launcher names the SLA archive by --output-filename-format", "[launcher][sla]")
+{
+    const ScopedTempDir home;
+    const fs::path cube            = write_cube_stl(home.path());
+    const SlaProfiles sla_profiles = find_sla_profiles(home.path());
+
+    // An SLA project, its output filename format stored in it.
+    const fs::path project_path  = home.path() / "resin.3mf";
+    const LauncherOutput project = run_launcher(
+        home.path(),
+        {cube.string(),
+         "--printer-profile",
+         sla_profiles.printer,
+         "--print-profile",
+         sla_profiles.print,
+         "--material-profile",
+         sla_profiles.material,
+         "--export-3mf",
+         "--output",
+         project_path.string()}
+    );
+    INFO("stderr:\n" << project.err);
+    REQUIRE(project.exit_code == 0);
+    REQUIRE(fs::is_regular_file(project_path));
+
+    const fs::path output_dir = home.path() / "out";
+    fs::create_directories(output_dir);
+    const LauncherOutput output = run_launcher(
+        home.path(),
+        {project_path.string(),
+         "--export-sla",
+         "--output-filename-format",
+         "{input_filename_base}_given.sl1",
+         "--output",
+         output_dir.string()}
+    );
+    INFO("stderr:\n" << output.err);
+    CHECK(output.exit_code == 0);
+    std::vector<std::string> names;
+    for (const fs::directory_entry& entry : fs::directory_iterator(output_dir)) {
+        names.push_back(entry.path().filename().string());
+    }
+    CHECK(names == std::vector<std::string>{"resin_given.sl1"});
+}
+
+TEST_CASE("Launcher checks a configuration value before a query", "[launcher]")
+{
+    const ScopedTempDir home;
+    const fs::path models_path = home.path() / "models.json";
+    // A query has no printers, the value is checked as a whole as before.
+    const LauncherOutput output = run_launcher(
+        home.path(),
+        {"--query-printer-models",
+         "--gcode-flavor",
+         "typo:klipper",
+         "--output",
+         models_path.string()}
+    );
+    INFO("stderr:\n" << output.err);
+    CHECK(output.exit_code == 105);
+    CHECK(output.err.find("--gcode-flavor") != std::string::npos);
+    CHECK_FALSE(fs::exists(models_path));
+
+    // A number given twice, the occurrences make one value as before.
+    const LauncherOutput twice = run_launcher(
+        home.path(),
+        {"--query-printer-models",
+         "--layer-height",
+         "0.2",
+         "--layer-height",
+         "0.3",
+         "--output",
+         models_path.string()}
+    );
+    INFO("stderr:\n" << twice.err);
+    CHECK(twice.exit_code == 114);
+    CHECK(twice.err.find("--layer-height: At Most 1 required but received 2") != std::string::npos);
+    CHECK_FALSE(fs::exists(models_path));
+}

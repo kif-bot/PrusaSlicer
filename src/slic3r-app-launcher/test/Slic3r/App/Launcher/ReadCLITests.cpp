@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/App/CLI/ConfigOptionSelection.hpp"
 #include "Slic3r/App/Launcher/ReadCLI.hpp"
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/Percentage.hpp"
@@ -7,7 +8,10 @@
 #include <CLI/CLI.hpp>
 
 #include <cstdlib>
+#include <iostream>
 #include <optional>
+#include <sstream>
+#include <variant>
 #include <string>
 #include <vector>
 
@@ -44,6 +48,79 @@ App::InitParams read_cli(const std::vector<std::string>& args)
 
     CLI::App app;
     return App::Launcher::read_cli(app, "test", static_cast<int>(argv.size()), argv.data());
+}
+
+/**
+ * @brief Parses the command line @p args with an action loading the print data, whose printers
+ * the configuration values may name.
+ */
+App::InitParams read_export_cli(const std::vector<std::string>& args)
+{
+    std::vector<std::string> arguments{"--export-gcode"};
+    arguments.insert(arguments.end(), args.begin(), args.end());
+    return read_cli(arguments);
+}
+
+/**
+ * @brief Returns the arguments of @p option split as a value without a printer name.
+ */
+std::vector<std::string> split_arguments(const App::ConfigOptionValue& option)
+{
+    return option.split != nullptr ? (*option.split)(option.arguments, false) : option.arguments;
+}
+
+/**
+ * @brief Converts the value of the only configuration option of @p params for a printer of
+ * @p technology, the value given without a printer name.
+ */
+Domain::ConfigItem
+convert_only_option(const App::InitParams& params, const Domain::PrinterTechnology technology)
+{
+    REQUIRE(params.config_options.size() == 1);
+    const App::ConfigOptionValue& option = params.config_options.front();
+    const tl::expected<std::optional<Domain::ConfigItem>, std::string> converted =
+        (*option.convert)(technology, split_arguments(option), false);
+    INFO((converted.has_value() ? std::string{} : converted.error()));
+    REQUIRE(converted.has_value());
+    REQUIRE(converted->has_value());
+    return converted->value();
+}
+
+/**
+ * @brief Reads the command line @p args and converts the values of the configuration options
+ * given for the printer of the project of the printers @p printer_preset_names, none of which
+ * holds objects, the first one selected.
+ * @return The converted items, or the error of assigning or converting them.
+ */
+tl::expected<std::vector<Domain::ConfigItem>, std::string> convert_options(
+    const std::vector<std::string>& args,
+    const std::vector<std::string>& printer_preset_names
+)
+{
+    const App::InitParams params = read_export_cli(args);
+    REQUIRE_FALSE(params.exit_code.has_value());
+    const tl::expected<App::AssignedConfigOptions, std::string> assigned =
+        App::assign_config_options(params.config_options, printer_preset_names, {}, 0);
+    if (!assigned.has_value()) {
+        return tl::make_unexpected(assigned.error());
+    }
+    std::vector<Domain::ConfigItem> result;
+    for (const App::PrinterConfigOptions& printer : assigned->printers) {
+        for (const App::AssignedConfigOption& option : printer.options) {
+            const tl::expected<std::optional<Domain::ConfigItem>, std::string> converted =
+                (*option.option->convert)(
+                    Domain::PrinterTechnology::FFF,
+                    option.arguments,
+                    option.named_printer
+                );
+            if (!converted.has_value()) {
+                return tl::make_unexpected(converted.error());
+            }
+            REQUIRE(converted->has_value());
+            result.push_back(converted->value());
+        }
+    }
+    return result;
 }
 
 } // namespace
@@ -87,9 +164,9 @@ TEST_CASE("CLI accepts a known enum value of a config option", "[cli]")
     const App::InitParams params = read_cli({"--support-material", "none"});
 
     CHECK_FALSE(params.exit_code.has_value());
-    REQUIRE(params.config_overrides.size() == 1);
-    CHECK(params.config_overrides.front().name() == "support_material");
-    CHECK(params.config_overrides.front().get<Domain::SupportMode>() == Domain::SupportMode::None);
+    const Domain::ConfigItem item = convert_only_option(params, Domain::PrinterTechnology::FFF);
+    CHECK(item.name() == "support_material");
+    CHECK(item.get<Domain::SupportMode>() == Domain::SupportMode::None);
 }
 
 TEST_CASE("CLI rejects an unknown enum value of a config option", "[cli]")
@@ -98,7 +175,7 @@ TEST_CASE("CLI rejects an unknown enum value of a config option", "[cli]")
 
     REQUIRE(params.exit_code.has_value());
     CHECK(*params.exit_code != EXIT_SUCCESS);
-    CHECK(params.config_overrides.empty());
+    CHECK(params.config_options.empty());
 }
 
 TEST_CASE("CLI rejects an unknown enum value in a list of a config option", "[cli]")
@@ -107,7 +184,7 @@ TEST_CASE("CLI rejects an unknown enum value in a list of a config option", "[cl
 
     REQUIRE(params.exit_code.has_value());
     CHECK(*params.exit_code != EXIT_SUCCESS);
-    CHECK(params.config_overrides.empty());
+    CHECK(params.config_options.empty());
 }
 
 TEST_CASE("CLI accepts a float or percentage config option", "[cli]")
@@ -115,8 +192,9 @@ TEST_CASE("CLI accepts a float or percentage config option", "[cli]")
     const App::InitParams params = read_cli({"--seam-gap-distance", "40%"});
 
     CHECK_FALSE(params.exit_code.has_value());
-    REQUIRE(params.config_overrides.size() == 1);
-    const auto value = params.config_overrides.front().get<Domain::FloatOrPercentage>();
+    const auto value =
+        convert_only_option(params, Domain::PrinterTechnology::FFF)
+            .get<Domain::FloatOrPercentage>();
     CHECK(value.is_percentage());
     CHECK(value.percentage().value == 40.);
 }
@@ -149,7 +227,376 @@ TEST_CASE("CLI rejects a malformed number", "[cli]")
 
     REQUIRE(params.exit_code.has_value());
     CHECK(*params.exit_code != EXIT_SUCCESS);
-    CHECK(params.config_overrides.empty());
+    CHECK(params.config_options.empty());
+}
+
+TEST_CASE("--help tells how to give an option for one printer of a project", "[cli]")
+{
+    std::string program = "prusa-slicer";
+    std::vector<char*> argv{program.data()};
+    CLI::App app;
+    App::Launcher::read_cli(app, "test", static_cast<int>(argv.size()), argv.data());
+    const std::string help = app.help();
+    CHECK(help.find("<printer name>:<value>") != std::string::npos);
+    CHECK(help.find("ends at the first colon") != std::string::npos);
+    CHECK(help.find("A value starting with a colon names no printer") != std::string::npos);
+    CHECK(help.find("--<flag>=<printer name>:<true|false>") != std::string::npos);
+    CHECK(help.find("--output-filename-format is used for every printer") != std::string::npos);
+}
+
+TEST_CASE("CLI keeps a configuration value that may start with a printer name", "[cli]")
+{
+    SECTION("A value that converts after the printer name")
+    {
+        const App::InitParams params = read_export_cli({"--layer-height", "MK4:0.2"});
+        CHECK_FALSE(params.exit_code.has_value());
+        REQUIRE(params.config_options.size() == 1);
+        CHECK(params.config_options.front().option == "--layer-height");
+        CHECK(params.config_options.front().key == "layer_height");
+        CHECK(params.config_options.front().arguments == std::vector<std::string>{"MK4:0.2"});
+    }
+
+    SECTION("A value given for several printers")
+    {
+        const App::InitParams params =
+            read_export_cli({"--layer-height", "MK4:0.2", "--layer-height", "XL:0.3"});
+        CHECK_FALSE(params.exit_code.has_value());
+        REQUIRE(params.config_options.size() == 2);
+        CHECK(params.config_options[1].arguments == std::vector<std::string>{"XL:0.3"});
+    }
+
+    SECTION("The arguments of a list as given on the command line")
+    {
+        const App::InitParams params =
+            read_export_cli({"--machine-max-acceleration-extruding", "MK4:1000,1200", "1500"});
+        CHECK_FALSE(params.exit_code.has_value());
+        REQUIRE(params.config_options.size() == 1);
+        CHECK(
+            params.config_options.front().arguments
+            == std::vector<std::string>{"MK4:1000,1200", "1500"}
+        );
+        CHECK(params.config_options.front().joins_values);
+        CHECK(
+            split_arguments(params.config_options.front())
+            == std::vector<std::string>{"MK4:1000", "1200", "1500"}
+        );
+    }
+
+    SECTION("A flag with a value")
+    {
+        const App::InitParams params = read_export_cli({"--gcode-comments=MK4:false"});
+        CHECK_FALSE(params.exit_code.has_value());
+        REQUIRE(params.config_options.size() == 1);
+        CHECK(params.config_options.front().arguments == std::vector<std::string>{"MK4:false"});
+    }
+}
+
+TEST_CASE(
+    "CLI rejects a configuration value converting neither as a whole nor after a colon",
+    "[cli]"
+)
+{
+    for (const std::vector<std::string>& args :
+         {std::vector<std::string>{"--layer-height", "MK4:thick"},
+          std::vector<std::string>{"--support-material", "MK4:off"},
+          std::vector<std::string>{"--seam-gap-distance", "MK4:wide"}})
+    {
+        INFO(args.at(1));
+        const App::InitParams params = read_cli(args);
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code != EXIT_SUCCESS);
+        CHECK(params.config_options.empty());
+    }
+}
+
+TEST_CASE("CLI converts a configuration value for the technology of its printer", "[cli]")
+{
+    const App::InitParams params = read_cli({"--layer-height", "0.05"});
+    REQUIRE_FALSE(params.exit_code.has_value());
+    CHECK(
+        std::holds_alternative<Domain::FDMConfigLocation>(
+            convert_only_option(params, Domain::PrinterTechnology::FFF).def().location
+        )
+    );
+    CHECK(
+        std::holds_alternative<Domain::SLAConfigLocation>(
+            convert_only_option(params, Domain::PrinterTechnology::SLA).def().location
+        )
+    );
+
+    // Options of the FFF printers only, the CLI tells a value naming an SLA printer apart.
+    for (const std::vector<std::string>& args :
+         {std::vector<std::string>{"--gcode-comments"},
+          std::vector<std::string>{"--gcode-flavor", "Resin:klipper"}})
+    {
+        INFO(args.front());
+        const App::InitParams fff_params = read_export_cli(args);
+        REQUIRE_FALSE(fff_params.exit_code.has_value());
+        REQUIRE(fff_params.config_options.size() == 1);
+        const App::ConfigOptionValue& option = fff_params.config_options.front();
+        const tl::expected<std::optional<Domain::ConfigItem>, std::string> converted =
+            (*option.convert)(Domain::PrinterTechnology::SLA, split_arguments(option), false);
+        REQUIRE(converted.has_value());
+        CHECK_FALSE(converted->has_value());
+    }
+}
+
+TEST_CASE("CLI reads a list in brackets also after a printer name", "[cli]")
+{
+    const std::vector<std::string> printers{"Prusa MK4 0.4", "XL"};
+    for (const std::vector<std::string>& args :
+         {std::vector<std::string>{"--machine-max-acceleration-extruding", "[1000,1200]"},
+          std::vector<std::string>{"--machine-max-acceleration-extruding=[1000,1200]"},
+          std::vector<
+              std::string>{"--machine-max-acceleration-extruding", "Prusa MK4 0.4:[1000,1200]"},
+          std::vector<
+              std::string>{"--machine-max-acceleration-extruding=Prusa MK4 0.4:[1000,1200]"},
+          std::vector<std::string>{"--machine-max-acceleration-extruding", ":[1000,1200]"},
+          std::vector<std::string>{"--machine-max-acceleration-extruding=:[1000,1200]"}})
+    {
+        INFO(args.back());
+        const auto converted = convert_options(args, printers);
+        INFO((converted.has_value() ? std::string{} : converted.error()));
+        REQUIRE(converted.has_value());
+        REQUIRE(converted->size() == 1);
+        CHECK(converted->front().get<std::vector<double>>() == std::vector<double>{1000., 1200.});
+    }
+
+    // The items of a list in brackets after a printer name are split at the commas only, as
+    // without a printer name.
+    const auto several = convert_options(
+        {"--machine-max-acceleration-extruding", "XL:[1000,1200]", "1500"},
+        printers
+    );
+    REQUIRE(several.has_value());
+    REQUIRE(several->size() == 1);
+    CHECK(several->front().get<std::vector<double>>() == std::vector<double>{1000., 1200., 1500.});
+}
+
+TEST_CASE("CLI reads no printer name in a list in brackets", "[cli]")
+{
+    const std::vector<std::string> items{"Prusa MK3 0.4: ready", "ready", "i", "rename"};
+    const std::vector<std::vector<std::string>> command_lines{
+        {"--gcode-substitutions", "[Prusa MK3 0.4: ready,ready,i,rename]"},
+        {"--gcode-substitutions=[Prusa MK3 0.4: ready,ready,i,rename]"}
+    };
+    const auto read = [](const std::vector<std::string>& args)
+    {
+        App::InitParams params = read_export_cli(args);
+        REQUIRE_FALSE(params.exit_code.has_value());
+        REQUIRE(params.config_options.size() == 1);
+        CHECK(params.config_options.front().starts_with_list);
+        return params;
+    };
+
+    SECTION("A project of one printer")
+    {
+        for (const std::vector<std::string>& args : command_lines) {
+            INFO(args.back());
+            const App::InitParams params = read(args);
+            const tl::expected<App::AssignedConfigOptions, std::string> assigned =
+                App::assign_config_options(params.config_options, {"Prusa MK3 0.4"}, {0}, 0);
+            REQUIRE(assigned.has_value());
+            REQUIRE(assigned->printers.size() == 1);
+            REQUIRE(assigned->printers.front().options.size() == 1);
+            const App::AssignedConfigOption& option = assigned->printers.front().options.front();
+            CHECK_FALSE(option.named_printer);
+            const tl::expected<std::optional<Domain::ConfigItem>, std::string> converted =
+                (*option.option->convert)(Domain::PrinterTechnology::FFF, option.arguments, false);
+            REQUIRE(converted.has_value());
+            REQUIRE(converted->has_value());
+            CHECK(converted->value().get<std::vector<std::string>>() == items);
+        }
+    }
+
+    SECTION("A project whose objects are on several printers")
+    {
+        for (const std::vector<std::string>& args : command_lines) {
+            INFO(args.back());
+            const App::InitParams params = read(args);
+            const tl::expected<App::AssignedConfigOptions, std::string> assigned =
+                App::assign_config_options(
+                    params.config_options,
+                    {"Prusa MK3 0.4", "Prusa MK3.9S 0.4 HF"},
+                    {0, 1},
+                    0
+                );
+            REQUIRE_FALSE(assigned.has_value());
+            CHECK(assigned.error().find("several printers") != std::string::npos);
+        }
+    }
+}
+
+TEST_CASE("CLI reads the configuration values as a whole for an action without printers", "[cli]")
+{
+    const App::InitParams query =
+        read_cli({"--query-printer-models", "--gcode-flavor", "typo:klipper"});
+    REQUIRE(query.exit_code.has_value());
+    CHECK(*query.exit_code == static_cast<int>(CLI::ExitCodes::ValidationError));
+    CHECK(query.config_options.empty());
+
+    for (const std::vector<std::string>& args :
+         {std::vector<
+              std::string>{"--query-print-tool-filament-profiles", "--layer-height", "MK4:0.2"},
+          std::vector<std::string>{"--help-fff", "--layer-height", "MK4:0.2"},
+          std::vector<std::string>{"--layer-height", "MK4:0.2"}})
+    {
+        INFO(args.front());
+        const App::InitParams params = read_cli(args);
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code == static_cast<int>(CLI::ExitCodes::ConversionError));
+        CHECK(params.config_options.empty());
+    }
+
+    // The same values for an action loading the print data, whose printers they may name.
+    CHECK_FALSE(read_export_cli({"--gcode-flavor", "typo:klipper"}).exit_code.has_value());
+    CHECK_FALSE(read_export_cli({"--layer-height", "MK4:0.2"}).exit_code.has_value());
+}
+
+TEST_CASE("CLI names the option of a value with too many items", "[cli]")
+{
+    std::ostringstream errors;
+    std::streambuf* const cerr_buffer = std::cerr.rdbuf(errors.rdbuf());
+    const App::InitParams params      = read_cli({"--layer-height", "0.2,0.3"});
+    std::cerr.rdbuf(cerr_buffer);
+    REQUIRE(params.exit_code.has_value());
+    CHECK(*params.exit_code == static_cast<int>(CLI::ExitCodes::ArgumentMismatch));
+    INFO(errors.str());
+    CHECK(
+        errors.str().find("--layer-height: At Most 1 required but received 2") != std::string::npos
+    );
+}
+
+TEST_CASE(
+    "CLI reads the occurrences of an option as one value for an action without printers",
+    "[cli]"
+)
+{
+    std::ostringstream errors;
+    std::streambuf* const cerr_buffer = std::cerr.rdbuf(errors.rdbuf());
+    const App::InitParams params =
+        read_cli({"--query-printer-models", "--layer-height", "0.2", "--layer-height", "0.3"});
+    std::cerr.rdbuf(cerr_buffer);
+    REQUIRE(params.exit_code.has_value());
+    CHECK(*params.exit_code == static_cast<int>(CLI::ExitCodes::ArgumentMismatch));
+    CHECK(params.config_options.empty());
+    INFO(errors.str());
+    CHECK(
+        errors.str().find("--layer-height: At Most 1 required but received 2") != std::string::npos
+    );
+
+    // The items of a list given several times are joined, as before.
+    CHECK_FALSE(
+        read_cli(
+            {"--query-printer-models",
+             "--machine-max-acceleration-extruding",
+             "1000",
+             "--machine-max-acceleration-extruding",
+             "[1200,1500]"}
+        )
+            .exit_code.has_value()
+    );
+    // A value given once per printer for an action loading the print data.
+    CHECK_FALSE(
+        read_export_cli({"--layer-height", "0.2", "--layer-height", "MK4:0.3"})
+            .exit_code.has_value()
+    );
+}
+
+TEST_CASE("CLI shows the help whatever the configuration values are", "[cli]")
+{
+    CHECK(read_cli({"--layer-height", "bad", "--help"}).exit_code == EXIT_SUCCESS);
+    CHECK(read_cli({"--help", "--layer-height", "MK4:bad"}).exit_code == EXIT_SUCCESS);
+
+    const App::InitParams params = read_cli({"--layer-height", "bad"});
+    REQUIRE(params.exit_code.has_value());
+    CHECK(*params.exit_code != EXIT_SUCCESS);
+}
+
+TEST_CASE("CLI converts a value naming a printer for that printer", "[cli]")
+{
+    const std::vector<std::string> printers{"MK4", "XL"};
+
+    const auto converted = convert_options({"--layer-height", "XL:0.3"}, printers);
+    REQUIRE(converted.has_value());
+    REQUIRE(converted->size() == 1);
+    CHECK(converted->front().get<double>() == 0.3);
+
+    const auto enum_value = convert_options({"--support-material", "XL:none"}, printers);
+    REQUIRE(enum_value.has_value());
+    REQUIRE(enum_value->size() == 1);
+    CHECK(enum_value->front().get<Domain::SupportMode>() == Domain::SupportMode::None);
+
+    const auto list =
+        convert_options({"--machine-max-acceleration-extruding", "XL:1000,1200"}, printers);
+    REQUIRE(list.has_value());
+    REQUIRE(list->size() == 1);
+    CHECK(list->front().get<std::vector<double>>() == std::vector<double>{1000., 1200.});
+
+    // Values without a printer name of a list are joined as the command line joined them.
+    const auto joined = convert_options(
+        {"--machine-max-acceleration-extruding",
+         "1000",
+         "--machine-max-acceleration-extruding",
+         "1200,1500"},
+        printers
+    );
+    REQUIRE(joined.has_value());
+    REQUIRE(joined->size() == 1);
+    CHECK(joined->front().get<std::vector<double>>() == std::vector<double>{1000., 1200., 1500.});
+}
+
+TEST_CASE("CLI reads a flag without a printer name as before", "[cli]")
+{
+    const std::vector<std::string> printers{"MK4"};
+    const auto flag = [&printers](const std::vector<std::string>& args)
+    {
+        const auto converted = convert_options(args, printers);
+        INFO((converted.has_value() ? std::string{} : converted.error()));
+        REQUIRE(converted.has_value());
+        REQUIRE(converted->size() == 1);
+        return converted->front().get<bool>();
+    };
+
+    // The values as the command line read them before, a value is counted, not read as a
+    // boolean: --no-gcode-comments is another name of --gcode-comments, "false" counts -1.
+    CHECK(flag({"--gcode-comments"}));
+    CHECK(flag({"--no-gcode-comments"}));
+    CHECK(flag({"--gcode-comments", "--gcode-comments"}));
+    CHECK(flag({"--gcode-comments=false"}));
+    CHECK(flag({"--gcode-comments=true", "--gcode-comments=false", "--gcode-comments"}));
+    CHECK_FALSE(flag({"--gcode-comments=0"}));
+    CHECK_FALSE(flag({"--gcode-comments=MK4"}));
+    CHECK_FALSE(flag({"--gcode-comments=true", "--gcode-comments=false"}));
+    // A value naming no printer is a value without a printer name.
+    CHECK_FALSE(flag({"--gcode-comments=XL:true"}));
+}
+
+TEST_CASE("CLI reads a flag naming a printer as a boolean value", "[cli]")
+{
+    const std::vector<std::string> printers{"MK4", "XL"};
+    const auto flag = [&printers](const std::vector<std::string>& args)
+    {
+        const auto converted = convert_options(args, printers);
+        INFO((converted.has_value() ? std::string{} : converted.error()));
+        REQUIRE(converted.has_value());
+        REQUIRE(converted->size() == 1);
+        return converted->front().get<bool>();
+    };
+
+    CHECK(flag({"--gcode-comments=MK4:true"}));
+    CHECK(flag({"--gcode-comments=XL:1"}));
+    CHECK_FALSE(flag({"--gcode-comments=MK4:false"}));
+    CHECK_FALSE(flag({"--gcode-comments=MK4:0"}));
+    CHECK_FALSE(flag({"--gcode-comments=MK4:no"}));
+
+    const auto error = convert_options({"--gcode-comments=MK4:maybe"}, printers);
+    REQUIRE_FALSE(error.has_value());
+    CHECK(error.error().find("--gcode-comments") != std::string::npos);
+
+    const auto twice = convert_options({"--gcode-comments", "--gcode-comments=MK4:true"}, printers);
+    REQUIRE_FALSE(twice.has_value());
+    CHECK(twice.error().find("given more than once") != std::string::npos);
 }
 
 TEST_CASE("--bed takes beds of printers given by name", "[cli]")
