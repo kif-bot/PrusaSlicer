@@ -1,0 +1,28 @@
+Filters: "A copy that cannot be renamed into place reports why and leaves no temporary file"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A copy that cannot be renamed into place reports why and leaves no temporary
+file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:52
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:67: FAILED:
+  CHECK_FALSE( error.empty() )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:68: FAILED:
+  CHECK( entry_count(dir.path()) == 2 )
+with expansion:
+  3 == 2
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+
+EXIT=42

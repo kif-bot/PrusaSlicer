@@ -1,0 +1,65 @@
+Filters: "A target folder that refuses the existence check is reported\, not thrown"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A target folder that refuses the existence check is reported, not thrown
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:73
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:96: FAILED:
+  CHECK_NOTHROW( result = copy_file(source.string(), (folder / "target.gcode").string(), error) )
+due to unexpected exception with messages:
+  refusal := "folder without permissions"
+  boost::filesystem::status: Permission denied [system:13]: "
+  <temp dir>/folder/target.gcode.tmp"
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:97: FAILED:
+  CHECK( result == CopyFileResult::FailCopyFile )
+with expansion:
+  0 == 1
+with message:
+  refusal := "folder without permissions"
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:98: FAILED:
+  CHECK_FALSE( error.empty() )
+with expansion:
+  !true
+with message:
+  refusal := "folder without permissions"
+
+-------------------------------------------------------------------------------
+A target folder that refuses the existence check is reported, not thrown
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:73
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:96: FAILED:
+  CHECK_NOTHROW( result = copy_file(source.string(), (folder / "target.gcode").string(), error) )
+due to unexpected exception with messages:
+  refusal := "symbolic link loop"
+  boost::filesystem::status: Too many levels of symbolic links [system:40]: "
+  <temp dir>/folder/target.gcode.tmp"
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:97: FAILED:
+  CHECK( result == CopyFileResult::FailCopyFile )
+with expansion:
+  0 == 1
+with message:
+  refusal := "symbolic link loop"
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:98: FAILED:
+  CHECK_FALSE( error.empty() )
+with expansion:
+  !true
+with message:
+  refusal := "symbolic link loop"
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 6 failed
+
+EXIT=42

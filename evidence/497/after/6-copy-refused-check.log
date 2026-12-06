@@ -1,0 +1,5 @@
+Filters: "A target folder that refuses the existence check is reported\, not thrown"
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+EXIT=0

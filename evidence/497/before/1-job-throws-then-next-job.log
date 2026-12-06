@@ -1,0 +1,38 @@
+Filters: "A failed print host job reports the failure and releases the next job to the same host"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A failed print host job reports the failure and releases the next job to the
+same host
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:151
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:189: FAILED:
+  CHECK( wait_for([&]() { return next_uploaded.load(); }) )
+with expansion:
+  false
+with message:
+  failure := "throws"
+
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:190: FAILED:
+  REQUIRE( wait_for([&]() { return listener.errors.contains(failing); }) )
+with expansion:
+  false
+with message:
+  failure := "throws"
+
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:190: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  failure := "throws"
+  SIGTERM - Termination request signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 3 failed
+
+EXIT=124

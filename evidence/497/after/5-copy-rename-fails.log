@@ -1,0 +1,5 @@
+Filters: "A copy that cannot be renamed into place reports why and leaves no temporary file"
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+EXIT=0

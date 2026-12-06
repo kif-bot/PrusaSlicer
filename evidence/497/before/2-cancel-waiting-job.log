@@ -1,0 +1,28 @@
+Filters: "Cancelling a job that waits for an earlier job to the same host does not wait for it"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Cancelling a job that waits for an earlier job to the same host does not wait
+for it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:198
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:243: FAILED:
+  CHECK( std::chrono::steady_clock::now() - start < 1s )
+with expansion:
+  3003581775 ns < 1 s
+
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:250: FAILED:
+  CHECK_FALSE( waiting_uploaded )
+with expansion:
+  !1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 5 | 3 passed | 2 failed
+
+EXIT=42

@@ -1,0 +1,22 @@
+Filters: "Closing the jobs at exit does not wait for a job that waits for an earlier job"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Closing the jobs at exit does not wait for a job that waits for an earlier job
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:253
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:290: FAILED:
+  CHECK( std::chrono::steady_clock::now() - start < 1s )
+with expansion:
+  3001351312 ns < 1 s
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+EXIT=42

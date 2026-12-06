@@ -1,0 +1,5 @@
+Filters: "A failed print host job reports the failure and releases the next job to the same host"
+===============================================================================
+All tests passed (9 assertions in 1 test case)
+
+EXIT=0

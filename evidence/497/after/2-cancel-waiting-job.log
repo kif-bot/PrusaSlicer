@@ -1,0 +1,5 @@
+Filters: "Cancelling a job that waits for an earlier job to the same host does not wait for it"
+===============================================================================
+All tests passed (5 assertions in 1 test case)
+
+EXIT=0
