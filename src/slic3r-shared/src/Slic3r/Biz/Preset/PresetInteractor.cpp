@@ -1028,10 +1028,11 @@ bool PresetInteractor::save_user_preset_internal(
         }
     } catch (const std::exception& e) {
         SPDLOG_ERROR("Cannot save the preset {}: {}", saved_name, e.what());
-        // Not reporting errors, a file which cannot be opened ends the caller, as it did before
-        // the errors were reported (#517). Other errors, e.g. a full disk, did not end it: they
-        // are reported, and the preset file stays as it was.
-        if (!report_errors && dynamic_cast<const Yaml::OpenFileError*>(&e) != nullptr)
+        // Not reporting errors, the error ends the caller, as a preset file which could not be
+        // opened did before the errors were reported (#517). Only data which could not be written
+        // to an opened file, e.g. on a full disk, did not end it: that is reported, and the preset
+        // file stays as it was.
+        if (!report_errors && dynamic_cast<const Yaml::WriteError*>(&e) == nullptr)
             throw;
         if (m_dialog_manager != nullptr) {
             m_dialog_manager->show_save_error(
@@ -3855,8 +3856,8 @@ void PresetInteractor::process_operation_from_unsaved_changes(
                 state.overrides | std::views::keys,
                 std::inserter(items_to_omit, items_to_omit.begin())
             );
-            // A file which cannot be opened ends the preset switch the changes are saved for, as
-            // before, so that it does not discard them.
+            // A failed save ends the preset switch the changes are saved for, as before, so that
+            // it does not discard them, except for a failed write to an opened file (see above).
             save_user_preset_internal(
                 preset_id.kind,
                 preset_id.id.value_or(0),

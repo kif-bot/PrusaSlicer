@@ -1308,6 +1308,53 @@ TEST_CASE_METHOD(
         CHECK(read_file(path) != saved_file);
         CHECK(preset_interactor.selected_printer_preset().print.id == *other_print_id);
     }
+
+    SECTION(
+        "saving the changes when another print preset is selected, the preset file cannot be "
+        "replaced"
+    )
+    {
+        // Only the last step fails: the file aside is written and read back, but a directory is
+        // where the preset file is, as a read-only preset file on Windows.
+        fs::permissions(preset_dir, dir_permissions);
+        fs::remove(path);
+        fs::create_directories(path / "keep");
+        std::optional<std::string> other_print_id;
+        const auto& selected = preset_interactor.selected_printer_preset();
+        for (const auto& [print, is_runtime] :
+             preset_interactor.get_print_presets(selected.hw_config.id, selected.printer.id))
+        {
+            if (print.get().id != saved.print_id && !is_runtime)
+                other_print_id = print.get().id;
+        }
+        REQUIRE(other_print_id.has_value());
+        preset_dialog_manager.operation = Slic3r::Biz::Preset::PresetDiffOperation::Save;
+        preset_dialog_manager.new_name  = "print A";
+        const auto select_other_print   = [&]
+        {
+            REQUIRE(
+                Slic3r::Biz::Preset::PresetSelectionCheck::
+                    can_select_print_preset(preset_interactor, *other_print_id)
+            );
+            preset_interactor.select_print_preset(*other_print_id, true);
+        };
+        // The failure ends the switch before it changes anything, as when the preset file
+        // could not be opened before, so that the changes are not discarded.
+        CHECK_THROWS(select_other_print());
+        CHECK(preset_dialog_manager.save_errors.empty());
+        CHECK(fs::is_directory(path));
+        for (const auto& file : files_in_dir())
+            CHECK(!file.ends_with(".saving"));
+        const SelectedState not_switched{preset_interactor.selected_printer_preset()};
+        CHECK(not_switched.print_id == saved.print_id);
+        CHECK(print_layer_height(not_switched.preset) == 0.13);
+
+        fs::remove_all(path);
+        select_other_print();
+        CHECK(preset_dialog_manager.save_errors.empty());
+        CHECK(fs::is_regular_file(path));
+        CHECK(preset_interactor.selected_printer_preset().print.id == *other_print_id);
+    }
 }
 
 TEST_CASE_METHOD(

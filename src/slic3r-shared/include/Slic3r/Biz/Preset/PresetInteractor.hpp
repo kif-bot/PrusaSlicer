@@ -1049,7 +1049,8 @@ private:
     /**
      * @brief Saves the selected preset of @p kind as @p new_name. If it cannot be saved, the
      * preset stays as it was, and the function returns false after telling the user. If not
-     * @p report_errors, it throws instead if the file to write cannot be opened.
+     * @p report_errors, it throws instead, unless the data could not be written to the opened file
+     * (Yaml::WriteError).
      */
     bool save_user_preset_internal(
         Domain::Preset::PresetKind kind,

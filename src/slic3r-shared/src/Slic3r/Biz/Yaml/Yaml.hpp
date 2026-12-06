@@ -167,6 +167,12 @@ struct OpenFileError : SerializationError
     using SerializationError::SerializationError;
 };
 
+// The file was opened, but the data could not be written to it, e.g. the disk is full.
+struct WriteError : SerializationError
+{
+    using SerializationError::SerializationError;
+};
+
 template <typename T>
 T value_or_throw(const Result<T>& result)
 {
@@ -997,7 +1003,7 @@ void write_file(const T& val, const char* filename)
     file.close();
     if (file.fail()) {
         // E.g. the disk is full: the buffered data is written only on closing the file.
-        throw SerializationError(fmt::format("Cannot write file {}", filename), filename);
+        throw WriteError(fmt::format("Cannot write file {}", filename), filename);
     }
 }
 

@@ -435,17 +435,11 @@ TEST_CASE("Writing a file fails if the data cannot be written", "[yaml]")
 {
     // The device accepts opening and buffering the data, the write fails when the file is closed,
     // as on a full disk.
+    // The file was opened, unlike in the case below.
     CHECK_THROWS_AS(
         Slic3r::Biz::Yaml::write_file(0.25, "/dev/full"),
-        Slic3r::Biz::Yaml::SerializationError
+        Slic3r::Biz::Yaml::WriteError
     );
-    // The file was opened, unlike in the case below.
-    try {
-        Slic3r::Biz::Yaml::write_file(0.25, "/dev/full");
-    } catch (const Slic3r::Biz::Yaml::OpenFileError&) {
-        FAIL("Reported as a file which cannot be opened");
-    } catch (const Slic3r::Biz::Yaml::SerializationError&) {
-    }
 }
 #endif
 
