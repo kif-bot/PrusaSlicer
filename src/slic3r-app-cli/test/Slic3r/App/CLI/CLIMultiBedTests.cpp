@@ -802,3 +802,69 @@ TEST_CASE("CLI slices the beds of a project with several printers", "[cli][timeo
         CHECK(list_file_names(output_dir).empty());
     }
 }
+
+TEST_CASE("CLI centers the objects of a bed in the coordinates of that bed", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    const Domain::BoundingBox2d bed   = bed_bounding_box(profile_set);
+    const fs::path output_dir         = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    // Three objects on three beds.
+    const fs::path three_bed_path   = temp_dir.path() / "three_beds.3mf";
+    App::InitParams export_params   = make_params(profile_set);
+    export_params.input.input_files = write_boxes_for_two_beds(temp_dir.path(), profile_set);
+    export_params.input.input_files.push_back(export_params.input.input_files.front());
+    export_params.transform.merge   = true;
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = three_bed_path.string();
+    REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+    Project project = load_project(three_bed_path);
+    REQUIRE(project.config_containers().front()->bed_instances().size() == 3);
+    const std::vector<Domain::ModelObject*> objects = objects_along_x(project);
+    REQUIRE(objects.size() == 3);
+
+    SECTION("The leading empty bed stays empty")
+    {
+        REQUIRE(project.model().delete_object(objects[0]));
+        const fs::path project_path = temp_dir.path() / "empty_first_bed.3mf";
+        store_3mf(project_path.string(), project);
+
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        slice_params.transform.center = (bed.min + bed.max) / 2.;
+
+        SECTION("Every occupied bed is exported under its number")
+        {
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            CHECK(
+                list_file_names(output_dir)
+                == std::vector<std::string>{"print_bed2.gcode", "print_bed3.gcode"}
+            );
+        }
+
+        SECTION("The last bed keeps its objects")
+        {
+            slice_params.misc.beds = {3};
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+        }
+    }
+
+    SECTION("A single occupied second bed keeps its objects")
+    {
+        REQUIRE(project.model().delete_object(objects[0]));
+        REQUIRE(project.model().delete_object(objects[2]));
+        const fs::path project_path = temp_dir.path() / "second_bed_only.3mf";
+        store_3mf(project_path.string(), project);
+
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        slice_params.transform.center = (bed.min + bed.max) / 2.;
+        slice_params.misc.beds        = {2};
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+}

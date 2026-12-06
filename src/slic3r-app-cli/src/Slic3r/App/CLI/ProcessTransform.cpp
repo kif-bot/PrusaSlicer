@@ -9,7 +9,6 @@
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Arrange/Settings.hpp"
-#include "Slic3r/Biz/ResultExport/BedExport.hpp"
 #include "Slic3r/Biz/Utils/CutUtils.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -23,8 +22,9 @@
 
 #include <algorithm>
 #include <array>
-#include <functional>
+#include <optional>
 #include <ranges>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -186,22 +186,66 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
 {
     ProjectInteractor& project_interactor = runtime.project_interactor();
     SceneInteractor& scene_interactor     = project_interactor.scene_interactor();
+    const Project& project                = project_interactor.selected_project();
+    const ConfigContainer& selected_config_container =
+        project_interactor.selected_config_container();
 
-    const std::vector<std::reference_wrapper<const BedInstance>> beds =
-        ResultExport::occupied_beds(project_interactor.selected_config_container());
-    if (beds.size() <= 1) {
-        center_selected_project_around_point(runtime, center_point);
-        return;
+    // The instances of a bed, centered together in the coordinates of the bed.
+    struct BedGroup
+    {
+        Vec2d bed_offset;
+        std::vector<const ModelInstance*> instances;
+    };
+
+    std::vector<BedGroup> bed_groups;
+    std::optional<size_t> first_bed_group;
+    std::unordered_set<const ModelInstance*> instances_on_beds;
+    for (const std::unique_ptr<ConfigContainer>& config_container : project.config_containers()) {
+        for (const std::unique_ptr<BedInstance>& bed_instance : config_container->bed_instances()) {
+            if (config_container.get() == &selected_config_container && bed_instance->index() == 1)
+            {
+                first_bed_group = bed_groups.size();
+            }
+
+            BedGroup& bed_group = bed_groups.emplace_back();
+            bed_group.bed_offset =
+                Algorithms::Point::to_2d(bed_instance->transformation.get_offset());
+            // Instances partially outside of the bed stay with it.
+            bed_group.instances
+                .assign(bed_instance->model_instances.begin(), bed_instance->model_instances.end());
+            bed_group.instances.insert(
+                bed_group.instances.end(),
+                bed_instance->colliding_instances.begin(),
+                bed_instance->colliding_instances.end()
+            );
+            instances_on_beds.insert(bed_group.instances.begin(), bed_group.instances.end());
+        }
+    }
+    if (!first_bed_group.has_value()) {
+        first_bed_group = bed_groups.size();
+        bed_groups.push_back(BedGroup{Vec2d::Zero(), {}});
+    }
+
+    // Instances on no bed are centered together with the first bed, as the whole project was
+    // centered before there were several beds.
+    for (const ModelObject* model_object : project.model().objects) {
+        for (const ModelInstance* model_instance : model_object->instances) {
+            if (!instances_on_beds.contains(model_instance)) {
+                bed_groups[first_bed_group.value()].instances.push_back(model_instance);
+            }
+        }
     }
 
     // Collect the moves first, moving the instances updates the instance lists of the beds.
-    const Vec2d first_bed_offset =
-        Algorithms::Point::to_2d(beds.front().get().transformation.get_offset());
     std::vector<std::pair<ObjectSelection, Vec3d>> bed_moves;
-    for (const BedInstance& bed : beds) {
+    for (const BedGroup& bed_group : bed_groups) {
+        if (bed_group.instances.empty()) {
+            continue;
+        }
+
         ObjectSelection bed_selection{SelectionMode::Instance, {}};
         BoundingBox3d instances_bounding_box;
-        for (const ModelInstance* model_instance : bed.model_instances) {
+        for (const ModelInstance* model_instance : bed_group.instances) {
             const ModelObject& model_object = *model_instance->get_object();
             bed_selection.elements.push_back({model_object.id().id, model_instance->id().id});
             instances_bounding_box = Algorithms::BoundingBox::merge(
@@ -210,11 +254,14 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
             );
         }
 
-        const Vec2d bed_center_point = center_point
-            + Algorithms::Point::to_2d(bed.transformation.get_offset())
-            - first_bed_offset;
-        const Vec2d center_shift = bed_center_point
+        const Vec2d center_shift = center_point
+            + bed_group.bed_offset
             - Algorithms::Point::to_2d(Algorithms::BoundingBox::center(instances_bounding_box));
+        if (std::abs(center_shift.x()) < Domain::EPSILON
+            && std::abs(center_shift.y()) < Domain::EPSILON)
+        {
+            continue; // No significant shift, don't do anything.
+        }
         bed_moves
             .emplace_back(std::move(bed_selection), Vec3d{center_shift.x(), center_shift.y(), 0.});
     }
