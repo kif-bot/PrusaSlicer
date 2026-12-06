@@ -1,9 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <Slic3r/App/Platform/ImGuiTextEdit.hpp>
 #include <Slic3r/App/Yoga/ComboBox.hpp>
 #include <Slic3r/App/Yoga/Dialog.hpp>
+#include <Slic3r/App/Yoga/InputText.hpp>
 #include <Slic3r/App/Yoga/LayoutButton.hpp>
+#include <Slic3r/App/Yoga/Validator.hpp>
 
 #include "YogaComponentFixture.hpp"
 
@@ -427,12 +430,13 @@ struct EscapeFixture : public DialogFixture
     }
 
     /**
-     * @brief Esc press as the application delivers it: the scene handles it before ImGui sees it
+     * @brief Esc press as the application delivers it: queued to ImGui, then handled by the scene
+     * before the next frame processes it
      */
     bool press_escape()
     {
-        const bool consumed = root.handle_escape();
         key_down(ImGuiKey_Escape);
+        const bool consumed = root.handle_escape();
         render();
         escape_seen_by_imgui = ImGui::IsKeyPressed(ImGuiKey_Escape);
         key_up(ImGuiKey_Escape);
@@ -544,4 +548,56 @@ TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: an open combo list closes before it
         REQUIRE(press_escape());
         REQUIRE_FALSE(host->opened());
     }
+}
+
+TEST_CASE_METHOD(
+    EscapeFixture,
+    "Dialog Esc: a text edit started in the last frame is cancelled first"
+)
+{
+    TestDialog* host = add_dialog("EditDialog", 50.f);
+    InputText* input = host->content()->emplace_back<InputText>();
+    input->set_width(150.f);
+    input->set_height(30.f);
+    render();
+    render();
+
+    const Vec2f input_pos = input->get_global_pos();
+    simulate_click(input_pos.x() + 75.f, input_pos.y() + 15.f);
+    // ImGui publishes WantTextInput only in the next frame, the edit is already active
+    REQUIRE(Slic3r::App::Platform::imgui_text_edit_active());
+
+    REQUIRE(press_escape());
+    REQUIRE(host->opened());
+    REQUIRE_FALSE(Slic3r::App::Platform::imgui_text_edit_active());
+    REQUIRE(escape_seen_by_imgui);
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(host->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a consumed press stays hidden behind queued input")
+{
+    TestDialog* first  = add_dialog("FirstDialog", 50.f);
+    TestDialog* second = add_dialog("SecondDialog", 400.f);
+    mouse_move(5.f, 5.f);
+    render();
+
+    // ImGui trickles one button or key change per frame: the press is processed a frame later
+    mouse_down();
+    key_down(ImGuiKey_Escape);
+    REQUIRE(root.handle_escape());
+    bool seen = false;
+    for (int frame = 0; frame < 3; ++frame) {
+        render();
+        seen = seen || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyDown(ImGuiKey_Escape);
+    }
+    mouse_up();
+    key_up(ImGuiKey_Escape);
+    render();
+    render();
+
+    REQUIRE_FALSE(seen);
+    REQUIRE_FALSE(second->opened());
+    REQUIRE(first->opened());
 }

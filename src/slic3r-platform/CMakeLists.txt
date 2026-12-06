@@ -3,6 +3,8 @@ set(SLIC3R_PLATFORM_FILES
     src/Slic3r/App/Platform/AbstractRenderModule.cpp
     include/Slic3r/App/Platform/AbstractRenderCanvas.hpp
     src/Slic3r/App/Platform/AbstractRenderCanvas.cpp
+    include/Slic3r/App/Platform/ImGuiTextEdit.hpp
+    src/Slic3r/App/Platform/ImGuiTextEdit.cpp
     include/Slic3r/App/Platform/MouseEvent.hpp
     include/Slic3r/App/Platform/KeyboardEvent.hpp
     include/Slic3r/App/Platform/PlatformError.hpp
