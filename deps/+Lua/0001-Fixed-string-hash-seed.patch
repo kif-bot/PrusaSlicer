@@ -1,15 +1,16 @@
---- a/src/luaconf.h
-+++ b/src/luaconf.h
-@@ -794,6 +794,12 @@
- ** without modifying the main part of the file.
+--- a/src/lstate.c
++++ b/src/lstate.c
+@@ -57,2 +57,13 @@ typedef struct LG {
  */
- 
 +/*
-+** PrusaSlicer: use a fixed seed for the string hashes instead of one derived
-+** from addresses and time, so that the iteration order of tables with string
-+** keys is the same in every run (plugin results must be reproducible).
++** PrusaSlicer: use a fixed seed instead of one derived from addresses and
++** time, so that the iteration order of tables with string keys is the same
++** in every run (plugin results must be reproducible). The exported function
++** lets the build check that the linked library has this patch.
 +*/
-+#define luai_makeseed(L)	((unsigned int)0x2a5e8d1fu)
- 
- 
- 
++#define LUAI_PRUSASLICER_FIXED_SEED	0x2a5e8d1fu
++#define luai_makeseed(L)	((void)(L), cast_uint(LUAI_PRUSASLICER_FIXED_SEED))
++LUA_API unsigned int lua_prusaslicer_fixedseed (void) {
++  return LUAI_PRUSASLICER_FIXED_SEED;
++}
+ #if !defined(luai_makeseed)

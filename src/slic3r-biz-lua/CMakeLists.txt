@@ -23,21 +23,44 @@ if(Lua_FOUND AND NOT TARGET Lua::Lua)
     )
 endif()
 
-# Lua randomizes the seed of its string hashes per state (luai_makeseed), which makes the
-# iteration order of tables with string keys differ between runs. The Lua of the dependency
-# bundle (deps/+Lua) defines a fixed seed in luaconf.h; refuse any other Lua (for example a
-# system one picked up by find_package), since plugin results would not be reproducible.
-include(CheckSymbolExists)
+# Lua randomizes the seed of its string hashes per state (luai_makeseed in lstate.c), which
+# makes the iteration order of tables with string keys differ between runs. The Lua of the
+# dependency bundle (deps/+Lua) is patched to use a fixed seed and exports
+# lua_prusaslicer_fixedseed() as a marker of that patch. Refuse any other Lua library (for
+# example a system one, or a dependency bundle built before the patch), since plugin results
+# would not be reproducible. The check only compiles and links, so it also works when
+# cross-compiling. Its result is cached per selected Lua (headers, libraries and their
+# contents), so switching or rebuilding the dependency runs it again.
+include(CheckCSourceCompiles)
 include(CMakePushCheckState)
-cmake_push_check_state(RESET)
 get_target_property(_slic3r_lua_includes Lua::Lua INTERFACE_INCLUDE_DIRECTORIES)
-set(CMAKE_REQUIRED_INCLUDES ${_slic3r_lua_includes})
-check_symbol_exists(luai_makeseed "lua.h" SLIC3R_LUA_HAS_FIXED_SEED)
+get_target_property(_slic3r_lua_libraries Lua::Lua INTERFACE_LINK_LIBRARIES)
+set(_slic3r_lua_signature "${_slic3r_lua_includes}|${_slic3r_lua_libraries}")
+foreach(_slic3r_lua_location IN LISTS _slic3r_lua_libraries)
+    if(EXISTS "${_slic3r_lua_location}" AND NOT IS_DIRECTORY "${_slic3r_lua_location}")
+        file(MD5 "${_slic3r_lua_location}" _slic3r_lua_hash)
+        string(APPEND _slic3r_lua_signature "|${_slic3r_lua_hash}")
+    endif()
+endforeach()
+if(NOT "${_slic3r_lua_signature}" STREQUAL "${SLIC3R_LUA_FIXED_SEED_CHECKED_FOR}")
+    unset(SLIC3R_LUA_HAS_FIXED_SEED CACHE)
+endif()
+cmake_push_check_state(RESET)
+set(CMAKE_REQUIRED_LIBRARIES Lua::Lua)
+check_c_source_compiles([[
+#include <lua.h>
+extern unsigned int lua_prusaslicer_fixedseed(void);
+int main(void) { return lua_prusaslicer_fixedseed() == 0u; }
+]] SLIC3R_LUA_HAS_FIXED_SEED)
 cmake_pop_check_state()
+set(SLIC3R_LUA_FIXED_SEED_CHECKED_FOR "${_slic3r_lua_signature}" CACHE INTERNAL
+    "The Lua that SLIC3R_LUA_HAS_FIXED_SEED was checked for")
 if(NOT SLIC3R_LUA_HAS_FIXED_SEED)
     message(FATAL_ERROR
-        "The Lua found in '${_slic3r_lua_includes}' does not define a fixed luai_makeseed. "
-        "Build Lua from the dependency bundle (deps/+Lua) and point CMAKE_PREFIX_PATH to it.")
+        "The Lua library found (headers '${_slic3r_lua_includes}', libraries "
+        "'${_slic3r_lua_libraries}') was not built with the fixed string hash seed of the "
+        "dependency bundle. Rebuild Lua from the dependency bundle (deps/+Lua) and point "
+        "CMAKE_PREFIX_PATH to it.")
 endif()
 
 find_package(sol2 REQUIRED)
