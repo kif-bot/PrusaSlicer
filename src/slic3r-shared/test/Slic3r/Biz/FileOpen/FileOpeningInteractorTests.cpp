@@ -45,6 +45,7 @@ struct FakeEventListener : IFileOpenEventListener
     std::vector<std::vector<fs::path>> postponed;
     std::vector<fs::path> unsupported;
     std::vector<fs::path> missing;
+    std::vector<fs::path> invalid_name;
 
     void on_unsupported_files_skipped(const std::vector<fs::path>& files) override
     {
@@ -54,6 +55,11 @@ struct FakeEventListener : IFileOpenEventListener
     void on_missing_files_skipped(const std::vector<fs::path>& files) override
     {
         missing.insert(missing.end(), files.begin(), files.end());
+    }
+
+    void on_invalid_names_skipped(const std::vector<fs::path>& files) override
+    {
+        invalid_name.insert(invalid_name.end(), files.begin(), files.end());
     }
 
     void on_archive_files_skipped(std::size_t count) override
@@ -531,6 +537,30 @@ TEST_CASE_METHOD(
         REQUIRE(wait_until([&] { return selected_objects().size() == 1; }));
     }
 }
+
+#ifndef _WIN32
+// A POSIX command line passes the bytes of a file name unchanged, in whatever encoding they are.
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external skips a name which is not valid UTF-8",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const fs::path invalid = stl_file("part-\xff.stl");
+    const fs::path stl     = stl_file("part.stl");
+    CHECK(split_openable_files({invalid}).invalid_name == std::vector<fs::path>{invalid});
+    CHECK(split_openable_files({invalid}).openable.empty());
+
+    CHECK(opener().open_external({invalid, stl}) == std::vector<fs::path>{stl});
+    CHECK(events.invalid_name == std::vector<fs::path>{invalid});
+    CHECK(events.missing.empty());
+    CHECK(events.unsupported.empty());
+    REQUIRE(wait_until([&] { return selected_objects().size() == 1; }));
+    CHECK(fs::path(selected_objects().front()->input_file) == stl);
+    // Names are stored in UTF-8: an object named after the file would make the backup throw.
+    CHECK_NOTHROW(Slic3r::store_3mf((temp.path() / "stored.3mf").string(), selected_project()));
+}
+#endif
 
 TEST_CASE_METHOD(
     FileOpeningInteractorFixture,

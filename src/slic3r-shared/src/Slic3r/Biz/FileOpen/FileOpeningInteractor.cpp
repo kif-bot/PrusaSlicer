@@ -496,6 +496,10 @@ OpenableFiles split_openable_files(std::vector<fs::path> paths)
 {
     OpenableFiles files;
     for (fs::path& path : paths) {
+        if (make_valid_utf8(path.string()) != path.string()) {
+            files.invalid_name.push_back(std::move(path));
+            continue;
+        }
         boost::system::error_code ec;
         const fs::file_status status = fs::status(path, ec);
         if (!fs::exists(status)) {
@@ -550,6 +554,14 @@ std::vector<fs::path>
 FileOpeningInteractor::open_external(std::vector<fs::path> paths, FileLoadDoneFn on_done)
 {
     OpenableFiles files = split_openable_files(std::move(paths));
+    if (!files.invalid_name.empty()) {
+        for (const fs::path& path : files.invalid_name) {
+            SPDLOG_WARN("File name is not valid UTF-8, not opening {}", path.string());
+        }
+        invoke_listeners<IFileOpenEventListener>(
+            [&files](IFileOpenEventListener* l) { l->on_invalid_names_skipped(files.invalid_name); }
+        );
+    }
     if (!files.missing.empty()) {
         for (const fs::path& path : files.missing) {
             SPDLOG_WARN("File does not exist, not opening {}", path.string());

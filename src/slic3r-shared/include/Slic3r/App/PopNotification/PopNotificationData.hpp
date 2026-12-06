@@ -39,6 +39,7 @@ enum class PopNotificationType
     ArchiveFilesSkipped,
     UnsupportedFilesSkipped,
     MissingFilesSkipped,
+    InvalidNameFilesSkipped,
     ArchiveOpenPostponed,
     UserAccountCredentialExpiry
 };

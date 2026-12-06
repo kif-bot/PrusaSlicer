@@ -124,11 +124,14 @@ struct OpenableFiles
     std::vector<boost::filesystem::path> openable; ///< Models, projects and archives.
     std::vector<boost::filesystem::path> unsupported; ///< E.g. G-code, other files and directories.
     std::vector<boost::filesystem::path> missing; ///< Do not exist.
+    /// Names which are not valid UTF-8 (POSIX command line): names are kept in UTF-8 everywhere,
+    /// projects included, so such a file can't be opened without changing its name.
+    std::vector<boost::filesystem::path> invalid_name;
 };
 
 /**
- * @brief Splits files by whether they exist and are regular files, then by their extension,
- * case-insensitively, keeping their order.
+ * @brief Splits files by whether their name is valid UTF-8, then whether they exist and are
+ * regular files, then by their extension, case-insensitively, keeping their order.
  */
 OpenableFiles split_openable_files(std::vector<boost::filesystem::path> paths);
 
@@ -156,6 +159,11 @@ public:
      * @brief Files handed over from outside the application which do not exist.
      */
     virtual void on_missing_files_skipped(const std::vector<boost::filesystem::path>& files) {}
+
+    /**
+     * @brief Files handed over from outside the application whose name is not valid UTF-8.
+     */
+    virtual void on_invalid_names_skipped(const std::vector<boost::filesystem::path>& files) {}
     virtual void on_archive_files_skipped(std::size_t count) {}
     virtual void on_archive_open_failed(const std::string& message) {}
     /**
@@ -197,7 +205,8 @@ public:
      * @brief Opens one batch of files handed over from outside the application: one command line,
      * one open-documents event of the operating system or one message of another instance.
      *
-     * Missing and unsupported files are skipped and reported to the listeners. The other files open
+     * Missing and unsupported files and names which are not valid UTF-8 are skipped and reported to
+     * the listeners. The other files open
      * like a drop, except that a project takes over the selected project when that one is
      * disposable (see ProjectInteractor::is_disposable_project()) and models go to the selected
      * project. Archives follow as a step of their own with the same rules, so a 3MF next to an
