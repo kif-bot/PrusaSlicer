@@ -289,6 +289,7 @@ bool DesktopApp::OnInit()
     }
 
     auto& app_services{AppServices::instance()};
+
     Theme::Style style = app_services.app_config().get<Theme::Style>("theme");
 
     app_services.set_theme(std::make_unique<Theme>(style));
@@ -684,6 +685,7 @@ void DesktopApp::finish_init()
     select_favorite_preset(preset_interactor);
 
     handle_previous_crash_recovery(app_services.app_config());
+    report_settings_load(app_services.app_config());
 
     Platform::WX::WXRenderCanvas& canvas = m_main_frame->get_render_canvas();
 
@@ -897,6 +899,79 @@ void DesktopApp::handle_previous_crash_recovery(AppConfig& app_config)
 
         app_config.resolve_crash();
     }
+}
+
+void DesktopApp::report_settings_load(const AppConfig& app_config)
+{
+    using FileState                   = AppConfigLoadReport::FileState;
+    const AppConfigLoadReport& report = app_config.load_report();
+    if (report.empty()) {
+        return;
+    }
+
+    std::string message;
+    switch (report.file_state) {
+    case FileState::Loaded:
+        break;
+    case FileState::RestoredFromBackup:
+        message += Biz::_u8L(
+            "The settings file was damaged or missing. PrusaSlicer restored the settings from its "
+            "backup copy, which holds the settings as they were last saved."
+        );
+        break;
+    case FileState::Unreadable:
+        message += Biz::_u8L(
+            "The settings file could not be read and there is no usable backup copy of it. "
+            "PrusaSlicer starts with default settings."
+        );
+        break;
+    }
+
+    if (!report.unreadable_keys.empty()) {
+        std::vector<std::string> names;
+        for (const std::string& key : report.unreadable_keys) {
+            const Domain::ConfigItem* item = key == "app_settings_advanced" ?
+                nullptr :
+                app_config.get_config_box().find(key).item;
+            if (item == nullptr) {
+                // TRN Settings which could not be read at startup, in a list of setting names.
+                names.push_back(
+                    Biz::_u8L("favorite presets, recent projects and dialog positions")
+                );
+            } else if (!item->def().label.empty()) {
+                names.push_back(Biz::_u8(item->def().label));
+            } else {
+                names.push_back(key);
+            }
+        }
+        if (!message.empty()) {
+            message += "\n\n";
+        }
+        message += fmt::format(
+            fmt::runtime(
+                Biz::_u8L("These settings could not be read and have their default values: {0}.")
+            ),
+            boost::algorithm::join(names, ", ")
+        );
+    }
+
+    if (!report.kept_copy.empty()) {
+        message += "\n\n";
+        message += fmt::format(
+            fmt::runtime(
+                Biz::_u8L(
+                    "The original file was kept as \"{0}\" in the folder of the settings, nothing was "
+                    "deleted."
+                )
+            ),
+            report.kept_copy
+        );
+    }
+
+    AppServices::instance().dialog_manager().show_error_dialog(
+        message,
+        Biz::_u8L("PrusaSlicer - Settings not fully loaded")
+    );
 }
 
 void DesktopApp::set_init_params(const InitParams& init_params)

@@ -87,6 +87,10 @@ public:
 private:
     void init_translations();
     void handle_previous_crash_recovery(AppConfig& app_config);
+    /**
+     * @brief Tells the user what AppConfig::create_app_config() could not load, if anything.
+     */
+    void report_settings_load(const AppConfig& app_config);
 
     /**
      * @brief Loads the presets and brings up everything built on top of them.

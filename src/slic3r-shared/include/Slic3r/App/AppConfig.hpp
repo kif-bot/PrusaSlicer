@@ -3,9 +3,11 @@
 #include "Slic3r/Domain/Config.hpp"
 #include "Slic3r/App/AppSettingsAdvanced.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include <optional>
 #include <string>
-#include "tl/expected.hpp"
+#include <vector>
 
 namespace Slic3r::Biz::Network {
 enum class ServiceMode;
@@ -54,16 +56,73 @@ public:
     AppSettings(const Domain::ConfigDefinitions& defs_appconfig);
 };
 
+/**
+ * @brief What AppConfig::create_app_config() could not load from the settings file. Empty when
+ * everything was loaded, or when there was no file yet.
+ */
+struct AppConfigLoadReport
+{
+    enum class FileState
+    {
+        /** @brief The settings file was read, possibly with unreadable_keys. */
+        Loaded,
+        /** @brief The settings file was missing or unreadable, its backup copy was read. */
+        RestoredFromBackup,
+        /** @brief Neither the settings file nor its backup copy could be read: default settings. */
+        Unreadable
+    };
+
+    FileState file_state{FileState::Loaded};
+    /** @brief Settings whose stored value could not be read, they have their default value. */
+    std::vector<std::string> unreadable_keys;
+    /**
+     * @brief File name (without directory) of the copy of the settings file kept beside it, because
+     * it holds something that was not loaded. Empty when no copy was made.
+     */
+    std::string kept_copy;
+
+    bool empty() const
+    {
+        return file_state == FileState::Loaded && unreadable_keys.empty() && kept_copy.empty();
+    }
+};
+
 class AppConfig {
 public:
     AppConfig();
     ~AppConfig() { save(); }
 
+    /**
+     * @brief Loads the settings of the data directory, see create_app_config(const std::string&).
+     */
     static std::unique_ptr<AppConfig> create_app_config();
 
+    /**
+     * @brief Loads the settings from @p filename, or from its backup copy (@p filename + ".bak")
+     * when the file is missing or unreadable, and sets the file name to save to.
+     *
+     * Nothing the user stored is discarded silently: a setting with an unreadable value gets its
+     * default and is listed in load_report(), and a file that was not fully loaded is kept beside
+     * the settings as a copy (see AppConfigLoadReport::kept_copy) before it can be overwritten.
+     * Settings this version does not know (stored by a newer or an older version) are kept and
+     * saved back unchanged.
+     */
+    static std::unique_ptr<AppConfig> create_app_config(const std::string& filename);
+
     void set_filename(const std::string& filename) { m_filename = filename; }
-    
+
+    /**
+     * @brief Writes the settings to the file name and to its backup copy. Each file is replaced
+     * atomically (see Biz::Utils::write_file_atomically()), so an interrupted save leaves at least
+     * one of them complete.
+     * @return false when the settings file could not be written; it keeps its previous content then.
+     */
     bool save() const;
+
+    const AppConfigLoadReport& load_report() const
+    {
+        return m_load_report;
+    }
 
     template<typename T>
     T get(const std::string_view key) const {
@@ -180,19 +239,17 @@ private:
     AppSettings m_app_settings;
     AppSettingsAdvanced m_app_settings_advanced;
     std::string m_filename;
+    /** @brief Stored settings this version does not know, saved back unchanged. */
+    nlohmann::ordered_json m_unknown_settings = nlohmann::ordered_json::object();
+    AppConfigLoadReport m_load_report;
+
+    std::string serialize() const;
 
     /**
-     * @brief Loads the application configuration from the specified file.
-     *
-     * If the file is not found, a default AppConfig is returned.
-     * If the file is present but cannot be read, an error is returned.
-     *
-     * @param path The path to the configuration file.
-     * @return A tl::expected containing the AppConfig on success, or an error message on failure.
+     * @brief Loads the settings from the parsed content of a settings file.
+     * @return false when @p json is not a settings file, nothing is loaded then.
      */
-    static tl::expected<std::unique_ptr<AppConfig>, std::string> load_appconfig(
-        const std::string& filename
-    );
+    bool load(const nlohmann::ordered_json& json);
 };
 
 } // namespace Slic3r::App
