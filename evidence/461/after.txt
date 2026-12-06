@@ -1,14 +1,14 @@
-# After: head (round 3 fixes, 9b7b315e0b)
+# After: head (round 4 changes, 673c869be3)
 
 libpgcode-tests (all test cases):
 ===============================================================================
-All tests passed (286 assertions in 36 test cases)
+All tests passed (287 assertions in 37 test cases)
 
 
-fff_print_tests "[LineContext]" (byte-identity corpus, context agreement with the reserved tags and the G-code processor, custom G-code sources and tool boundaries, corpus coverage, spoofing):
+fff_print_tests "[LineContext]" (byte-identity corpus, context agreement with the reserved tags and the G-code processor, custom G-code sources and block boundaries, tool boundaries, corpus coverage, spoofing):
 Filters: [LineContext]
 ===============================================================================
-All tests passed (36465 assertions in 5 test cases)
+All tests passed (39334 assertions in 5 test cases)
 
 
 Full ctest:
@@ -29,8 +29,3 @@ Full ctest:
 15/16 Test #15: fff_print_tests ....................   Passed
 16/16 Test  #9: slic3r-app-cli-tests ...............   Passed
 100% tests passed, 0 tests failed out of 16
-
-
-The first round 3 commit alone (b32cf9c667, shared tool selection rules), built and tested separately:
-libpgcode-tests: All tests passed (260 assertions in 36 test cases)
-fff_print_tests "[LineContext]": All tests passed (35440 assertions in 5 test cases)

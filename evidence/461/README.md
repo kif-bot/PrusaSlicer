@@ -1,12 +1,12 @@
 # Evidence for #461: line context side-band (E06 step 1)
 
-Base: fork master 415eddc52e. Head: the PR branch after the round 3 review fixes (9b7b315e0b).
+Base: fork master 415eddc52e. Head: the PR branch after the round 4 changes (673c869be3).
 Release build, Linux.
 
 | File | Content |
 |---|---|
 | `before.txt` | Base: the context API does not exist; the new test does not compile against the base tree, no `[LineContext]` tests exist. |
-| `after.txt` | Head: `libpgcode-tests` and `fff_print_tests` `[LineContext]` results, full ctest (16/16 suites, including the new `libpgcode-tests`), and the results of the first round 3 commit built alone. |
+| `after.txt` | Head: `libpgcode-tests` and `fff_print_tests` `[LineContext]` results, full ctest (16/16 suites, including the new `libpgcode-tests`). |
 | `byte-identity-base-vs-head.txt` | The corpus exported by the base and by the head (markers enabled, stripped by the output stream), compared byte for byte: all twelve jobs identical, with the full SHA-256 of each normalized export. |
 | `test_line_context_export.cpp` | The export-only harness built into `fff_print_tests` of the base commit (the corpus and the export helpers of the head test, no new API). |
 | `compare-corpus.sh` | The comparison producing `byte-identity-base-vs-head.txt` from the two dump directories. |
@@ -54,7 +54,8 @@ To reproduce the base/head comparison:
 Annotation format of the excerpts: `[l<layer> z<z> r<role> k<kind> o<object> t<tool> s<source>
 d<perimeter depth> n<perimeter ordinal> p<loop kind> i<island>]`, with the enum values as numbers
 (`LineSource`: 0 Prologue, 1 Epilogue, 2 Generated, 3 StartGCode, 4 EndGCode, 5 BeforeLayerGCode,
-6 LayerGCode, 7 ToolChangeGCode, 8 ColorChange, 9 Pause, 10 Template, 11 BetweenObjects, 12 WipeTower;
+6 LayerGCode, 7 ToolChangeGCode, 8 FilamentStartGCode, 9 FilamentEndGCode, 10 ColorChange, 11 Pause,
+12 Template, 13 CustomGCode, 14 BetweenObjects, 15 WipeTower, 16 PostProcessor;
 `MoveKind`: 0 Other, 1 Extrude, 2 Travel, 3 Retract, 4 Unretract, 5 Wipe, 6 ZHop; `LoopKind`: 0 None,
 1 Contour, 2 Hole).
 
@@ -87,3 +88,19 @@ Round 3 review changes in the evidence:
 - The head test "Line contexts agree with the reserved tags and the G-code processor" runs the
   processor over each exported text and requires the tool and the kind of every line to match the
   processor's moves, for all twelve jobs.
+
+Round 4 changes in the evidence (spec amendment D17, decided by the project owner on #461):
+- `LineSource` gains FilamentStartGCode, FilamentEndGCode and CustomGCode, which renumbers the later
+  values. All excerpts were regenerated from the round 4 head; their text and all other fields are
+  unchanged.
+- The filament start and end G-code now carry s8 FilamentStartGCode and s9 FilamentEndGCode wherever
+  they are emitted: after the start G-code for the first tool, at the tool changes of the writer
+  (`annotated-split-island-toolchange.txt`) and of the wipe tower (`annotated-multi-tool-toolchange.txt`,
+  `annotated-wipe-tower-escaped-toolchange.txt`, `annotated-relative-extrusion-lowercase-toolchange.txt`),
+  and before the end G-code.
+- `annotated-custom-and-filament-gcode.txt` (new): the default filament start G-code of a single
+  extruder, the custom template item (s12 Template) and the free-text custom G-code item (s13
+  CustomGCode) of the layer slider with their tags, and the default filament end G-code before the end
+  G-code, each with the lines around the block.
+- The export of all twelve jobs is unchanged: `byte-identity-base-vs-head.txt` has the same line counts
+  and SHA-256 values as in round 3.

@@ -1,0 +1,41 @@
+# Job "color change, pause and custom G-code" (head of round 4, spec amendment D17).
+# The default filament start G-code after the start G-code for the first tool is s8 FilamentStartGCode,
+# the lines around it s2 Generated. Lines 26-33 of the export:
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] M109 S200 ; set temperature and wait for it to be reached
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] G21 ; set units to millimeters
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] G90 ; use absolute coordinates
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] M82 ; use absolute distances for extrusion
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] G92 E0
+[l-1 z0 r14 k0 o-1 t0 s8 d-1 n-1 p0 i-1] ; Filament gcode
+[l-1 z0 r14 k0 o-1 t0 s2 d-1 n-1 p0 i-1] M107
+[l0 z0.2 r14 k0 o-1 t0 s2 d-1 n-1 p0 i-1] ;LAYER_CHANGE
+
+# The custom template item of the layer slider is s12 Template, the free-text custom G-code item s13
+# CustomGCode, both with the tags around them. Lines 4652-4659 and 5997-6004 of the export:
+[l29 z6 r4 k0 o1 t0 s6 d-1 n-1 p0 i0] ;LAYER_MARK 29
+[l29 z6 r4 k0 o1 t0 s6 d-1 n-1 p0 i0] 
+[l29 z6 r4 k0 o1 t0 s12 d-1 n-1 p0 i0] ;CUSTOM_GCODE
+[l29 z6 r4 k0 o1 t0 s12 d-1 n-1 p0 i0] ;CUSTOM_TEMPLATE_START
+[l29 z6 r4 k0 o1 t0 s12 d-1 n-1 p0 i0] ;TEMPLATE_MARK
+[l29 z6 r4 k0 o1 t0 s12 d-1 n-1 p0 i0] ;CUSTOM_TEMPLATE_END
+[l29 z6 r4 k0 o1 t0 s2 d-1 n-1 p0 i0] ; stop printing object object.stl id:0 copy 1
+[l29 z6 r4 k0 o0 t0 s2 d-1 n-1 p0 i0] ; printing object object.stl id:0 copy 0
+
+[l39 z8 r4 k0 o1 t0 s6 d-1 n-1 p0 i0] ;LAYER_MARK 39
+[l39 z8 r4 k0 o1 t0 s6 d-1 n-1 p0 i0] 
+[l39 z8 r4 k0 o1 t0 s13 d-1 n-1 p0 i0] ;CUSTOM_GCODE
+[l39 z8 r4 k0 o1 t0 s13 d-1 n-1 p0 i0] ;CUSTOM_GCODE_START
+[l39 z8 r4 k0 o1 t0 s13 d-1 n-1 p0 i0] ;SLIDER_CUSTOM_MARK
+[l39 z8 r4 k0 o1 t0 s13 d-1 n-1 p0 i0] ;CUSTOM_GCODE_END
+[l39 z8 r4 k0 o1 t0 s2 d-1 n-1 p0 i0] ; stop printing object object.stl id:0 copy 1
+[l39 z8 r4 k0 o0 t0 s2 d-1 n-1 p0 i0] ; printing object object.stl id:0 copy 0
+
+# The default filament end G-code (two lines) before the end G-code of the print is s9
+# FilamentEndGCode, followed by s4 EndGCode. Lines 14880-14886 of the export:
+[l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] G92 E0
+[l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] M107
+[l99 z20 r14 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;TYPE:Custom
+[l99 z20 r14 k0 o-1 t0 s9 d-1 n-1 p0 i0] ; Filament-specific end gcode 
+[l99 z20 r14 k0 o-1 t0 s9 d-1 n-1 p0 i0] ;END gcode for filament
+[l99 z20 r14 k0 o-1 t0 s4 d-1 n-1 p0 i0] ;END_MARK
+[l99 z20 r14 k0 o-1 t0 s4 d-1 n-1 p0 i0] M84

@@ -12,7 +12,7 @@
 [l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] G1 Z20 F7800
 [l99 z20 r6 k2 o-1 t0 s2 d-1 n-1 p0 i0] G1 X90 Y100 F7800
 [l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] M104 S200 ; set temperature
-[l99 z20 r6 k0 o-1 t0 s11 d-1 n-1 p0 i0] ;BETWEEN_OBJECTS_MARK
+[l99 z20 r6 k0 o-1 t0 s14 d-1 n-1 p0 i0] ;BETWEEN_OBJECTS_MARK
 [l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] M107
 [l0 z0.2 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;LAYER_CHANGE
 [l0 z0.2 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;Z:0.2

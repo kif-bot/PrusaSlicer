@@ -11,12 +11,12 @@
 [l1 z0.4 r5 k0 o0 t1 s2 d-1 n-1 p0 i0] ; stop printing object object.stl id:0 copy 0
 [l1 z0.4 r5 k3 o-1 t1 s2 d-1 n-1 p0 i0] G1 E-7.86452 F2400
 [l1 z0.4 r5 k0 o-1 t1 s2 d-1 n-1 p0 i0] G92 E0
-[l1 z0.4 r5 k0 o-1 t1 s2 d-1 n-1 p0 i0] ;END_FILAMENT_MARK
+[l1 z0.4 r5 k0 o-1 t1 s9 d-1 n-1 p0 i0] ;END_FILAMENT_MARK
 [l1 z0.4 r5 k0 o-1 t1 s7 d-1 n-1 p0 i0] ;TOOLCHANGE_MARK
 [l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] T0
 [l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] G92 E0
 [l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] M107
-[l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;START_FILAMENT_MARK
+[l1 z0.4 r5 k0 o-1 t0 s8 d-1 n-1 p0 i0] ;START_FILAMENT_MARK
 [l1 z0.4 r5 k2 o-1 t0 s2 d-1 n-1 p0 i0] G1 X108.961 Y108.961 F7800
 [l1 z0.4 r5 k4 o-1 t0 s2 d-1 n-1 p0 i0] G1 E10 F2400
 [l1 z0.4 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ; printing object object.stl id:0 copy 0
