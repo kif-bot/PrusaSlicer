@@ -1,13 +1,23 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/App/DisplayStrings.hpp"
 #include "Slic3r/Biz/FDMResultCache.hpp"
+#include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
+#include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 #include "Slic3r/Biz/Slicing/IPostProcessPlanResolver.hpp"
 #include "Slic3r/Biz/Slicing/TestUtils.hpp"
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
+#include "Slic3r/Domain/Project.hpp"
+#include "Slic3r/TestUtils/TestData.hpp"
 #include "libslic3r/GCode/PostProcessHook.hpp"
+
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/filesystem/operations.hpp>
+#include <boost/nowide/fstream.hpp>
 
 #include <atomic>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -20,13 +30,17 @@ using Test::wait_for_status;
 
 namespace {
 
-// One plan entry per enabled config entry.
+// One plan entry per enabled config entry, a plan error per invalid entry.
 class FakeResolver : public Biz::Slicing::IPostProcessPlanResolver
 {
 public:
-    Domain::PostProcessPlan resolve(const Domain::ConfigPackFDM& config) const override
+    Domain::PostProcessPlan resolve(
+        const Domain::ConfigPackFDM& config,
+        const Domain::Preset::HwPrinterConfig& hw_config
+    ) const override
     {
         ++calls;
+        hw_config_ids.push_back(hw_config.id);
         const Domain::PostProcessorChain chain{Domain::chain_post_processor_entries(
             config.print.items.opt("print_post_processors").get<std::vector<std::string>>(),
             config.printer.items.opt("printer_post_processors").get<std::vector<std::string>>()
@@ -40,10 +54,14 @@ public:
             entry.params    = chained.entry.params;
             plan.entries.push_back(std::move(entry));
         }
+        for (const Domain::InvalidPostProcessorEntry& invalid : chain.invalid)
+            plan.errors.push_back({invalid.ref, {}, invalid.message});
         return plan;
     }
 
     mutable std::atomic<int> calls{0};
+    // Called on the main thread only.
+    mutable std::vector<std::string> hw_config_ids;
 };
 
 // Adds a header line naming the post-processors.
@@ -77,6 +95,25 @@ std::string entry(const std::string& plugin)
     return entry.serialize();
 }
 
+// Records the errors of the plate too.
+struct ErrorListener : public Test::StatusListener
+{
+    void
+    on_status_changed(const Biz::Slicing::StatusUpdate status_update, const SlicingId id) override
+    {
+        Test::StatusListener::on_status_changed(status_update, id);
+        if (status_update.clear_errors)
+            errors.clear();
+        errors.insert(
+            errors.end(),
+            status_update.errors_to_append.begin(),
+            status_update.errors_to_append.end()
+        );
+    }
+
+    std::vector<Biz::Slicing::Error> errors;
+};
+
 struct PostProcessFixture
 {
     PostProcessFixture(bool with_resolver = true)
@@ -95,7 +132,7 @@ struct PostProcessFixture
         dispatcher.close();
     }
 
-    SlicingId slice(Test::ModelOnBed& bed)
+    SlicingId slice(Test::ModelOnBed& bed, const StatusCode until = StatusCode::Finished)
     {
         using namespace std::chrono_literals;
         status_listener.status_events.clear();
@@ -111,8 +148,8 @@ struct PostProcessFixture
             dispatcher,
             status_listener,
             60s,
-            [](const StatusEvents& events)
-            { return !events.empty() && events.back().status_code == StatusCode::Finished; }
+            [until](const StatusEvents& events)
+            { return !events.empty() && events.back().status_code == until; }
         ));
         return status_listener.status_events.back().slicing_id;
     }
@@ -121,7 +158,7 @@ struct PostProcessFixture
     Test::MockThumbnailImageGenerator thumbnail_image_generator;
     std::shared_ptr<FakeHook> hook{std::make_shared<FakeHook>()};
     std::shared_ptr<FakeResolver> resolver;
-    Test::StatusListener status_listener;
+    ErrorListener status_listener;
     Biz::FDMResultCache cache;
     std::unique_ptr<Biz::Slicing::SlicingInteractor> slicing;
 };
@@ -199,4 +236,145 @@ TEST_CASE(
     CHECK(fixture.hook->runs == 0);
     REQUIRE(fixture.cache.get_payload(id));
     CHECK_FALSE(fixture.cache.get_payload(id)->get().before);
+}
+
+TEST_CASE(
+    "The resolver gets the hardware configuration of the plate",
+    "[slicing][PostProcessHook][timeout]"
+)
+{
+    PostProcessFixture fixture;
+    auto bed                         = get_cubes_model(1, 5);
+    bed.preset_metadata.hw_config.id = "hw-config-of-the-plate";
+    fixture.slice(bed);
+    REQUIRE_FALSE(fixture.resolver->hw_config_ids.empty());
+    for (const std::string& id : fixture.resolver->hw_config_ids)
+        CHECK(id == "hw-config-of-the-plate");
+}
+
+namespace {
+
+const std::string valid_inherited_entry{
+    R"({"plugin":"org.test.good","version":"1.0.0","enabled":true,"params":{}})"
+};
+const std::string invalid_inherited_entry{
+    R"({"plugin":"org.test.bad","version":"1.2.","enabled":true,"params":{}})"
+};
+
+// The test vendor profiles, the parent of the print presets with post-processor entries.
+Biz::Preset::IO::PresetLoader load_profiles_with_entries()
+{
+    namespace fs = boost::filesystem;
+    const std::string parent{"kind: print\nid: '*common*'\nvalues:\n"};
+    Biz::Preset::IO::PresetLoader loader;
+    size_t replaced{0};
+    const fs::path dir{Tests::get_datadir() / "presets/prusa-research-fff/PrusaResearch"};
+    for (const fs::directory_entry& file_entry : fs::directory_iterator{dir}) {
+        const fs::path& path{file_entry.path()};
+        if (path.extension() != ".yaml" || path.filename() == "vendor.yaml")
+            continue;
+        boost::nowide::ifstream file{path.string()};
+        REQUIRE(bool(file));
+        std::stringstream content;
+        content << file.rdbuf();
+        std::string yaml{content.str()};
+        if (const size_t pos{yaml.find(parent)}; pos != std::string::npos) {
+            yaml.insert(
+                pos + parent.size(),
+                "  print_post_processors:\n  - '"
+                    + valid_inherited_entry
+                    + "'\n  - '"
+                    + invalid_inherited_entry
+                    + "'\n"
+            );
+            ++replaced;
+        }
+        loader.load_from_string(yaml);
+    }
+    REQUIRE(replaced == 1);
+    return loader;
+}
+
+} // namespace
+
+TEST_CASE(
+    "An invalid inherited entry fails the plate at the entry",
+    "[slicing][PostProcessHook][timeout]"
+)
+{
+    using namespace Domain::Preset;
+
+    // The print presets inherit the entries of their parent, also the invalid one.
+    const Biz::Preset::IO::PresetLoader loader{load_profiles_with_entries()};
+    VendorInfo vendor_info;
+    Biz::Preset::PresetEvaluator evaluator(loader.presets(), vendor_info);
+    const HwPrinterConfig hw_config{
+        .technology = Domain::PrinterTechnology::FFF,
+        .model      = {.model = "COREONE", .base_model = "COREONE"},
+        .tool_count = 1,
+        .features   = {},
+        .tools =
+            {{.features = {
+                  std::make_pair("nozzle_diameter", FeatureValue{0.4}),
+                  std::make_pair("nozzle_high_flow", FeatureValue{false}),
+              }}}
+    };
+    const auto printer_presets = evaluator.evaluate(hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+    std::vector<std::string> inherited;
+    size_t prints{0};
+    for (const auto& printer_preset : printer_presets)
+        for (const auto& print_preset : printer_preset.prints) {
+            const auto& values{std::get<Domain::PrintSettings>(print_preset.preset.values)};
+            const auto entries{
+                values.find("print_post_processors").item->value().get<std::vector<std::string>>()
+            };
+            CHECK(
+                entries == std::vector<std::string>{valid_inherited_entry, invalid_inherited_entry}
+            );
+            inherited = entries;
+            ++prints;
+        }
+    REQUIRE(prints > 0);
+
+    // A plate sliced before the entries fail it.
+    PostProcessFixture fixture;
+    auto bed = get_cubes_model(1, 5);
+    const SlicingId id{fixture.slice(bed)};
+    REQUIRE(fixture.cache.get_result(id));
+
+    fdm(bed).print.items.opt("print_post_processors").set(inherited);
+    CHECK(fixture.slice(bed, StatusCode::InvalidData) == id);
+    CHECK(fixture.hook->runs == 0);
+    CHECK_FALSE(fixture.cache.get_result(id));
+    REQUIRE(fixture.status_listener.errors.size() == 1);
+    const Biz::Slicing::Error& error{fixture.status_listener.errors.front()};
+    CHECK(error.code == Biz::Slicing::ErrorCode::PostProcessor);
+    CHECK(error.item_keys == std::vector<std::string>{"print_post_processors"});
+    const auto* payload = std::get_if<Biz::Slicing::PostProcessorErrorPayload>(&error.payload);
+    REQUIRE(payload != nullptr);
+    CHECK(payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1});
+    CHECK_FALSE(payload->message.empty());
+
+    // The message shows the position of the entry.
+    const Domain::Project project;
+    CHECK(
+        boost::algorithm::
+            contains(App::to_display_string(error, project), "entry 2 of print_post_processors")
+    );
+    Biz::Slicing::Warning warning{
+        .code      = Biz::Slicing::WarningCode::PostProcessor,
+        .item_keys = {"printer_post_processors"},
+        .payload   = Biz::Slicing::PostProcessorWarningPayload{
+              .plugin_id = "org.test.good",
+              .entry     = Domain::PostProcessorEntryRef{Domain::PostProcessorList::Printer, 0},
+              .message   = "Old version.",
+        },
+    };
+    CHECK(
+        boost::algorithm::contains(
+            App::to_display_string(warning, project),
+            "(entry 1 of printer_post_processors)"
+        )
+    );
 }

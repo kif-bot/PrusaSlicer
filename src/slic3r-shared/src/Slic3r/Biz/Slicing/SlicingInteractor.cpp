@@ -71,13 +71,16 @@ void SlicingInteractor::create_process(
     invoke_background_process_state_changed(id);
 }
 
-Domain::PostProcessPlan SlicingInteractor::resolve_post_process_plan(const ConfigPack& config) const
+Domain::PostProcessPlan SlicingInteractor::resolve_post_process_plan(
+    const ConfigPack& config,
+    const Domain::Preset::HwPrinterConfig& hw_config
+) const
 {
     const auto* fdm_config{std::get_if<Domain::ConfigPackFDM>(&config)};
     if (m_post_process_plan_resolver == nullptr || fdm_config == nullptr) {
         return {};
     }
-    return m_post_process_plan_resolver->resolve(*fdm_config);
+    return m_post_process_plan_resolver->resolve(*fdm_config, hw_config);
 }
 
 void SlicingInteractor::update_process(
@@ -103,7 +106,7 @@ void SlicingInteractor::update_process(
                 preset_metadata,
                 config,
                 bed,
-                resolve_post_process_plan(config)
+                resolve_post_process_plan(config, preset_metadata.hw_config)
             }
         );
         process_update_requests();
@@ -117,7 +120,7 @@ void SlicingInteractor::update_process(
         config,
         bed,
         id,
-        resolve_post_process_plan(config)
+        resolve_post_process_plan(config, preset_metadata.hw_config)
     );
 }
 
