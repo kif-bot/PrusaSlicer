@@ -56,6 +56,7 @@ void DialogNavigation::insert_dialog(Yoga::Dialog* dialog, Yoga::Dialog* parent)
     DialogNode* parent_node = find_dialog_node(parent);
     if (parent_node) {
         parent_node->children.push_back(std::make_unique<DialogNode>(dialog, parent_node));
+        dialog->set_parent_dialog(parent);
     } else {
         m_dialogs.push_back(std::make_unique<DialogNode>(dialog));
     }

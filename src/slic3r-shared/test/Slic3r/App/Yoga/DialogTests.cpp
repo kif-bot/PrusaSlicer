@@ -1,16 +1,23 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <Slic3r/App/Platform/ImGuiInput.hpp>
+#include <Slic3r/App/Yoga/ComboBox.hpp>
 #include <Slic3r/App/Yoga/Dialog.hpp>
+#include <Slic3r/App/Yoga/InputText.hpp>
 #include <Slic3r/App/Yoga/LayoutButton.hpp>
+#include <Slic3r/App/Yoga/Validator.hpp>
 
 #include "YogaComponentFixture.hpp"
 
 #include <imgui_internal.h>
 
+#include <algorithm>
 #include <map>
+#include <optional>
 
 using namespace Slic3r::App::Yoga;
+namespace Platform = Slic3r::App::Platform;
 using Catch::Matchers::WithinAbs;
 
 namespace {
@@ -37,6 +44,7 @@ struct TestDialog : public Dialog
 
     using Dialog::append_tab;
     using Dialog::close_button;
+    using Dialog::content;
     using Dialog::maximize_button;
     using Dialog::pin_button;
     using Dialog::set_implicit_size;
@@ -400,4 +408,307 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: centered dialog can be moved and resize
     REQUIRE_FALSE(dialog->detached());
     require_close(size(), centered_size);
     require_close(pos(), centered);
+}
+
+namespace {
+
+struct EscapeFixture : public DialogFixture
+{
+    TestDialog* add_dialog(const std::string& name, float left, bool modal = false)
+    {
+        TestDialog* added = window->emplace_back<TestDialog>(name);
+        added->set_implicit_size(200.f, 150.f);
+        added->content_item()->set_modal(modal);
+        added->open_at({left, 300.f});
+        render();
+        render();
+        return added;
+    }
+
+    void focus(TestDialog* target)
+    {
+        const Vec2f point = Vec2f{target->content_item()->left(), target->content_item()->top()}
+            + Vec2f{100.f, 20.f};
+        simulate_click(point.x(), point.y());
+    }
+
+    /**
+     * @brief Esc key change as the platform delivers it: queued to ImGui, the scene event tagged
+     * with the id of the ImGui event; the scene handles it before the next frame
+     */
+    static Platform::KeyboardEvent escape_event(bool down, bool repeat = false)
+    {
+        using Type = Platform::KeyboardEvent::Type;
+        Platform::KeyboardEvent
+            event{down ? Type::KeyDown : Type::KeyUp, Platform::KeyCode::Escape, 0, repeat};
+        event.set_imgui_event_id(Platform::imgui_add_key_event(ImGuiKey_Escape, down));
+        return event;
+    }
+
+    bool press_escape()
+    {
+        const bool taken = root.handle_escape_key(escape_event(true));
+        render();
+        escape_seen_by_imgui = ImGui::IsKeyPressed(ImGuiKey_Escape);
+        const bool release_taken = root.handle_escape_key(escape_event(false));
+        REQUIRE(release_taken == taken);
+        render();
+        render();
+        return taken;
+    }
+
+    static bool queued(const std::optional<uint32_t>& event_id)
+    {
+        const ImVector<ImGuiInputEvent>& queue = ImGui::GetCurrentContext()->InputEventsQueue;
+        return event_id
+            && std::any_of(
+                   queue.begin(),
+                   queue.end(),
+                   [&](const ImGuiInputEvent& event) { return event.EventId == *event_id; }
+            );
+    }
+
+    bool escape_seen_by_imgui = false;
+};
+
+} // namespace
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: closes the open dialog and hides the press from ImGui")
+{
+    TestDialog* first = add_dialog("FirstDialog", 50.f);
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(first->opened());
+    REQUIRE_FALSE(escape_seen_by_imgui);
+
+    REQUIRE_FALSE(press_escape());
+    REQUIRE(escape_seen_by_imgui);
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: never closes a non-closable dialog")
+{
+    TestDialog* fixed = add_dialog("FixedDialog", 50.f);
+    fixed->set_closable(false);
+
+    REQUIRE_FALSE(press_escape());
+    REQUIRE(fixed->opened());
+
+    TestDialog* fixed_modal = add_dialog("FixedModalDialog", 400.f, true);
+    fixed_modal->set_closable(false);
+    REQUIRE(press_escape());
+    REQUIRE(fixed_modal->opened());
+    REQUIRE(fixed->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: the most recently focused dialog closes first")
+{
+    TestDialog* first  = add_dialog("FirstDialog", 50.f);
+    TestDialog* second = add_dialog("SecondDialog", 400.f);
+
+    focus(first);
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(first->opened());
+    REQUIRE(second->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(second->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a child dialog closes before its focused parent")
+{
+    TestDialog* parent = add_dialog("ParentDialog", 50.f);
+    TestDialog* child  = add_dialog("ChildDialog", 400.f);
+    TestDialog* other  = add_dialog("OtherDialog", 750.f);
+    child->set_parent_dialog(parent);
+
+    focus(parent);
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(child->opened());
+    REQUIRE(parent->opened());
+    REQUIRE(other->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(parent->opened());
+    REQUIRE(other->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a modal dialog closes before non-modal dialogs")
+{
+    TestDialog* sidebar = add_dialog("SidebarDialog", 50.f);
+    TestDialog* modal   = add_dialog("ModalDialog", 400.f, true);
+    REQUIRE(modal->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(modal->opened());
+    REQUIRE(sidebar->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(sidebar->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: an open combo list closes before its dialog")
+{
+    for (const bool modal : {false, true}) {
+        TestDialog* host = add_dialog(modal ? "ModalHostDialog" : "HostDialog", 50.f, modal);
+        ComboBox* combo  = host->content()->emplace_back<ComboBox>(
+            std::initializer_list<std::string>{"alpha", "beta", "gamma"}
+        );
+        combo->set_width(150.f);
+        combo->set_height(30.f);
+        render();
+        render();
+
+        const Vec2f combo_pos = combo->get_global_pos();
+        simulate_click(combo_pos.x() + 75.f, combo_pos.y() + 15.f);
+        render();
+        const int base_popups = modal ? 1 : 0;
+        REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == base_popups + 1);
+
+        REQUIRE(press_escape());
+        REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == base_popups);
+        REQUIRE(host->opened());
+
+        REQUIRE(press_escape());
+        REQUIRE_FALSE(host->opened());
+    }
+}
+
+TEST_CASE_METHOD(
+    EscapeFixture,
+    "Dialog Esc: a text edit started in the last frame is cancelled first"
+)
+{
+    TestDialog* host = add_dialog("EditDialog", 50.f);
+    InputText* input = host->content()->emplace_back<InputText>();
+    input->set_width(150.f);
+    input->set_height(30.f);
+    render();
+    render();
+
+    const Vec2f input_pos = input->get_global_pos();
+    simulate_click(input_pos.x() + 75.f, input_pos.y() + 15.f);
+    // ImGui publishes WantTextInput only in the next frame, the edit is already active
+    REQUIRE(Platform::imgui_text_edit_active());
+
+    REQUIRE(press_escape());
+    REQUIRE(host->opened());
+    REQUIRE_FALSE(Platform::imgui_text_edit_active());
+    REQUIRE(escape_seen_by_imgui);
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(host->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a consumed press stays hidden behind queued input")
+{
+    TestDialog* first  = add_dialog("FirstDialog", 50.f);
+    TestDialog* second = add_dialog("SecondDialog", 400.f);
+    mouse_move(5.f, 5.f);
+    render();
+
+    // ImGui trickles one button or key change per frame: the press is processed a frame later
+    mouse_down();
+    REQUIRE(root.handle_escape_key(escape_event(true)));
+    bool seen = false;
+    for (int frame = 0; frame < 3; ++frame) {
+        render();
+        seen = seen || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyDown(ImGuiKey_Escape);
+    }
+    mouse_up();
+    REQUIRE(root.handle_escape_key(escape_event(false)));
+    render();
+    render();
+
+    REQUIRE_FALSE(seen);
+    REQUIRE_FALSE(second->opened());
+    REQUIRE(first->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a held key closes one layer only")
+{
+    TestDialog* host = add_dialog("HostDialog", 50.f);
+    ComboBox* combo  = host->content()->emplace_back<ComboBox>(
+        std::initializer_list<std::string>{"alpha", "beta", "gamma"}
+    );
+    combo->set_width(150.f);
+    combo->set_height(30.f);
+    render();
+    render();
+    const Vec2f combo_pos = combo->get_global_pos();
+    simulate_click(combo_pos.x() + 75.f, combo_pos.y() + 15.f);
+    render();
+    REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == 1);
+
+    REQUIRE(root.handle_escape_key(escape_event(true)));
+    bool seen = false;
+    for (int repeat = 0; repeat < 3; ++repeat) {
+        render();
+        seen = seen || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyDown(ImGuiKey_Escape);
+        // The OS repeats the held key; ImGui took the press it never saw as a new one
+        REQUIRE(root.handle_escape_key(escape_event(true, true)));
+    }
+    render();
+    seen = seen || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyDown(ImGuiKey_Escape);
+    REQUIRE(root.handle_escape_key(escape_event(false)));
+    render();
+    render();
+
+    REQUIRE_FALSE(seen);
+    REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == 0);
+    REQUIRE(host->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(host->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a held button does not keep the dialog open")
+{
+    TestDialog* host     = add_dialog("HostDialog", 50.f);
+    LayoutButton* button = host->content()->emplace_back<LayoutButton>("Hold");
+    button->set_width(80.f);
+    button->set_height(30.f);
+    render();
+    render();
+    const Vec2f button_pos = button->get_global_pos();
+    mouse_move(button_pos.x() + 40.f, button_pos.y() + 15.f);
+    render();
+    mouse_down();
+    render();
+    render();
+    const ImGuiContext& context = *ImGui::GetCurrentContext();
+    REQUIRE(context.ActiveId != 0);
+    REQUIRE_FALSE(Platform::imgui_text_edit_active());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(host->opened());
+    mouse_up();
+    render();
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: only the handled press leaves the ImGui queue")
+{
+    TestDialog* host = add_dialog("HostDialog", 50.f);
+    mouse_move(5.f, 5.f);
+    render();
+
+    // A press left to ImGui (a text edit was active) is still queued behind a mouse change
+    mouse_down();
+    const std::optional<uint32_t> earlier_down =
+        Platform::imgui_add_key_event(ImGuiKey_Escape, true);
+    REQUIRE(earlier_down);
+    // Its release reaches the scene, which did not take that press
+    REQUIRE_FALSE(root.handle_escape_key(escape_event(false)));
+    // A new press closes the dialog
+    const Platform::KeyboardEvent press = escape_event(true);
+    REQUIRE(queued(press.imgui_event_id()));
+    REQUIRE(root.handle_escape_key(press));
+
+    REQUIRE(queued(earlier_down));
+    REQUIRE_FALSE(queued(press.imgui_event_id()));
+    render();
+    REQUIRE_FALSE(host->opened());
+    mouse_up();
+    REQUIRE(root.handle_escape_key(escape_event(false)));
+    render();
+    render();
 }
