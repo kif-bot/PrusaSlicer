@@ -29,11 +29,13 @@ struct PrintHostFailed : std::runtime_error
 
 size_t PrintHostJobManager::emplace_job(PhysicalPrinter::PhysicalPrinterConfig config, PrintHostJobData data)
 {
+    return emplace_job(create_print_host(std::move(config), std::move(data)));
+}
+
+size_t PrintHostJobManager::emplace_job(std::unique_ptr<IPrintHost> print_host)
+{
     size_t id      = next_id();
-    m_wrappers[id] = std::make_shared<PrintHostJobWrapper>(
-        create_print_host(std::move(config), std::move(data)),
-        id
-    );
+    m_wrappers[id] = std::make_shared<PrintHostJobWrapper>(std::move(print_host), id);
     PrintHostJobWrapper& wrapper = *m_wrappers[id].get();
     // Find unfinished jobs with same host. These are dependencies that needs to finish before this job can start.
     for (const auto& [key, value] : m_wrappers) {
