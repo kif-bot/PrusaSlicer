@@ -439,8 +439,27 @@ TEST_CASE("Writing a file fails if the data cannot be written", "[yaml]")
         Slic3r::Biz::Yaml::write_file(0.25, "/dev/full"),
         Slic3r::Biz::Yaml::SerializationError
     );
+    // The file was opened, unlike in the case below.
+    try {
+        Slic3r::Biz::Yaml::write_file(0.25, "/dev/full");
+    } catch (const Slic3r::Biz::Yaml::OpenFileError&) {
+        FAIL("Reported as a file which cannot be opened");
+    } catch (const Slic3r::Biz::Yaml::SerializationError&) {
+    }
 }
 #endif
+
+TEST_CASE("Writing a file fails if the file cannot be opened", "[yaml]")
+{
+    const auto dir = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+    boost::filesystem::create_directories(dir);
+    // A directory cannot be opened as a file.
+    CHECK_THROWS_AS(
+        Slic3r::Biz::Yaml::write_file(0.25, dir.string().c_str()),
+        Slic3r::Biz::Yaml::OpenFileError
+    );
+    boost::filesystem::remove_all(dir);
+}
 
 TEST_CASE("Nested roundtrip", "[yaml]")
 {

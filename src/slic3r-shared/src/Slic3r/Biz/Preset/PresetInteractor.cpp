@@ -10,6 +10,7 @@
 #include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
 #include "Slic3r/Biz/Preset/HwBundleEvaluator.hpp"
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
+#include "Slic3r/Biz/Yaml/Yaml.hpp"
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
 #include "Slic3r/Biz/Preset/IPresetChangedListener.hpp"
@@ -1027,7 +1028,10 @@ bool PresetInteractor::save_user_preset_internal(
         }
     } catch (const std::exception& e) {
         SPDLOG_ERROR("Cannot save the preset {}: {}", saved_name, e.what());
-        if (!report_errors)
+        // Not reporting errors, a file which cannot be opened ends the caller, as it did before
+        // the errors were reported (#517). Other errors, e.g. a full disk, did not end it: they
+        // are reported, and the preset file stays as it was.
+        if (!report_errors && dynamic_cast<const Yaml::OpenFileError*>(&e) != nullptr)
             throw;
         if (m_dialog_manager != nullptr) {
             m_dialog_manager->show_save_error(
@@ -3851,8 +3855,8 @@ void PresetInteractor::process_operation_from_unsaved_changes(
                 state.overrides | std::views::keys,
                 std::inserter(items_to_omit, items_to_omit.begin())
             );
-            // A failed save ends the preset switch the changes are saved for, so that it does not
-            // discard them.
+            // A file which cannot be opened ends the preset switch the changes are saved for, as
+            // before, so that it does not discard them.
             save_user_preset_internal(
                 preset_id.kind,
                 preset_id.id.value_or(0),

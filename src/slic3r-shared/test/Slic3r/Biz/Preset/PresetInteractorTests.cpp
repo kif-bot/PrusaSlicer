@@ -1327,6 +1327,17 @@ TEST_CASE_METHOD(
 
     // The file name has 231 bytes, many file systems allow 255.
     const std::string name(220, 'L');
+#ifdef _WIN32
+    // Without the long path support, a path has at most 259 characters on Windows.
+    if (preset_interactor
+            .selected_user_preset_path(Slic3r::Domain::Preset::PresetKind::FdmPrint, name)
+            .wstring()
+            .size()
+        > 259)
+    {
+        SKIP("The path of the preset file is too long");
+    }
+#endif
     preset_dialog_manager.new_name = name;
     preset_dialog_manager.print_tool_names_provider =
         [&](const auto& original, const auto& required)

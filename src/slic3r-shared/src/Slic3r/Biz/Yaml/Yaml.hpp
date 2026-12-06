@@ -161,6 +161,12 @@ struct SerializationError : std::runtime_error
     {}
 };
 
+// The file to write cannot be opened, so nothing has been written to it.
+struct OpenFileError : SerializationError
+{
+    using SerializationError::SerializationError;
+};
+
 template <typename T>
 T value_or_throw(const Result<T>& result)
 {
@@ -985,7 +991,7 @@ void write_file(const T& val, const char* filename)
     auto data = write_string(val);
     boost::nowide::ofstream file(filename, std::ios::binary | std::ios::out);
     if (!file.good()) {
-        throw SerializationError(fmt::format("Cannot write file {}", filename), filename);
+        throw OpenFileError(fmt::format("Cannot write file {}", filename), filename);
     }
     file.write(data.data(), data.size());
     file.close();
