@@ -1,0 +1,22 @@
+Filters: [stl]
+Randomness seeded to: 3267970530
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+STL import separates reversed shells touching along an edge
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:410
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:432: FAILED:
+  CHECK( mesh->stats().number_of_parts == 3 )
+with expansion:
+  2 == 3
+
+===============================================================================
+test cases:  6 |  5 passed | 1 failed
+assertions: 70 | 69 passed | 1 failed
+

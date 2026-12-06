@@ -1,0 +1,45 @@
+== base run 1
+BENCH sphere       stl_check_facets_exact=798.5ms
+BENCH sphere       facets=1310720 its_face_neighbors=66.1ms its_face_neighbors_par=30.2ms calculate_stats=93.6ms(parts=1) its_number_of_patches=53.3ms(1) construct_repair=1001.6ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=75.9ms
+BENCH voxels       facets=768000 its_face_neighbors=13.4ms its_face_neighbors_par=7.2ms calculate_stats=19.1ms(parts=64000) its_number_of_patches=9.7ms(63988) construct_repair=5568.5ms(parts=64000) [0]
+== round1 run 1
+BENCH sphere       stl_check_facets_exact=458.1ms
+BENCH sphere       facets=1310720 its_face_neighbors=96.2ms its_face_neighbors_par=43.7ms calculate_stats=144.0ms(parts=1) its_number_of_patches=67.5ms(1) construct_repair=742.4ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=305.1ms
+BENCH voxels       facets=768000 its_face_neighbors=57.8ms its_face_neighbors_par=96.0ms calculate_stats=63.0ms(parts=64000) its_number_of_patches=98.1ms(64000) construct_repair=5687.7ms(parts=64000) [0]
+== intermediate run 1
+BENCH sphere       stl_check_facets_exact=479.1ms
+BENCH sphere       facets=1310720 its_face_neighbors=87.7ms its_face_neighbors_par=36.7ms calculate_stats=125.3ms(parts=1) its_number_of_patches=65.9ms(1) construct_repair=703.1ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=335.9ms
+BENCH voxels       facets=768000 its_face_neighbors=149.2ms its_face_neighbors_par=80.0ms calculate_stats=152.4ms(parts=64000) its_number_of_patches=84.8ms(64000) construct_repair=5817.2ms(parts=64000) [0]
+== base run 2
+BENCH sphere       stl_check_facets_exact=839.2ms
+BENCH sphere       facets=1310720 its_face_neighbors=60.0ms its_face_neighbors_par=26.9ms calculate_stats=95.2ms(parts=1) its_number_of_patches=55.8ms(1) construct_repair=989.8ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=72.5ms
+BENCH voxels       facets=768000 its_face_neighbors=13.1ms its_face_neighbors_par=6.7ms calculate_stats=18.5ms(parts=64000) its_number_of_patches=9.6ms(63982) construct_repair=5802.6ms(parts=64000) [0]
+== round1 run 2
+BENCH sphere       stl_check_facets_exact=451.8ms
+BENCH sphere       facets=1310720 its_face_neighbors=90.1ms its_face_neighbors_par=36.1ms calculate_stats=125.6ms(parts=1) its_number_of_patches=60.5ms(1) construct_repair=719.1ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=258.7ms
+BENCH voxels       facets=768000 its_face_neighbors=59.9ms its_face_neighbors_par=100.6ms calculate_stats=66.1ms(parts=64000) its_number_of_patches=95.3ms(64000) construct_repair=5751.6ms(parts=64000) [0]
+== intermediate run 2
+BENCH sphere       stl_check_facets_exact=478.5ms
+BENCH sphere       facets=1310720 its_face_neighbors=90.8ms its_face_neighbors_par=40.4ms calculate_stats=127.8ms(parts=1) its_number_of_patches=62.6ms(1) construct_repair=693.2ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=335.7ms
+BENCH voxels       facets=768000 its_face_neighbors=149.2ms its_face_neighbors_par=97.4ms calculate_stats=156.6ms(parts=64000) its_number_of_patches=81.5ms(64000) construct_repair=5739.1ms(parts=64000) [0]
+== base run 3
+BENCH sphere       stl_check_facets_exact=773.7ms
+BENCH sphere       facets=1310720 its_face_neighbors=65.4ms its_face_neighbors_par=27.5ms calculate_stats=92.7ms(parts=1) its_number_of_patches=58.3ms(1) construct_repair=1008.5ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=76.2ms
+BENCH voxels       facets=768000 its_face_neighbors=13.6ms its_face_neighbors_par=7.7ms calculate_stats=19.6ms(parts=64000) its_number_of_patches=10.3ms(63987) construct_repair=5647.2ms(parts=64000) [0]
+== round1 run 3
+BENCH sphere       stl_check_facets_exact=457.1ms
+BENCH sphere       facets=1310720 its_face_neighbors=86.0ms its_face_neighbors_par=37.1ms calculate_stats=128.9ms(parts=1) its_number_of_patches=63.1ms(1) construct_repair=699.3ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=253.1ms
+BENCH voxels       facets=768000 its_face_neighbors=56.1ms its_face_neighbors_par=99.9ms calculate_stats=63.0ms(parts=64000) its_number_of_patches=104.4ms(64000) construct_repair=5725.4ms(parts=64000) [0]
+== intermediate run 3
+BENCH sphere       stl_check_facets_exact=480.7ms
+BENCH sphere       facets=1310720 its_face_neighbors=89.1ms its_face_neighbors_par=38.6ms calculate_stats=128.1ms(parts=1) its_number_of_patches=64.1ms(1) construct_repair=699.8ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=323.3ms
+BENCH voxels       facets=768000 its_face_neighbors=160.6ms its_face_neighbors_par=91.1ms calculate_stats=165.3ms(parts=64000) its_number_of_patches=87.4ms(64000) construct_repair=5817.6ms(parts=64000) [0]

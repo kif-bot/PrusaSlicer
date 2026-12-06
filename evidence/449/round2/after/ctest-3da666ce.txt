@@ -1,0 +1,36 @@
+Test project build
+      Start  1: slic3r-base-tests
+      Start  2: slic3r-domain-tests
+      Start  3: slic3r-biz-algorithms-tests
+      Start  4: slic3r-biz-cgal-algorithms-tests
+      Start  5: slic3r-biz-crypto-tests
+      Start  6: slic3r-biz-parser-tests
+ 1/15 Test  #1: slic3r-base-tests ..................   Passed    0.01 sec
+ 2/15 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.01 sec
+      Start  7: slic3r-biz-arrange-tests
+      Start  8: slic3r-app-cli-tests
+ 3/15 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
+      Start  9: slic3r-platform-tests
+ 4/15 Test  #2: slic3r-domain-tests ................   Passed    0.04 sec
+      Start 10: slic3r-shared-tests
+ 5/15 Test  #7: slic3r-biz-arrange-tests ...........   Passed    0.12 sec
+      Start 11: slic3r-app-desktop-tests
+ 6/15 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.15 sec
+      Start 12: thumbnails_tests
+ 7/15 Test #12: thumbnails_tests ...................   Passed    0.02 sec
+      Start 13: libslic3r_tests
+ 8/15 Test  #3: slic3r-biz-algorithms-tests ........   Passed    0.34 sec
+      Start 14: fff_print_tests
+ 9/15 Test  #9: slic3r-platform-tests ..............   Passed    0.45 sec
+      Start 15: sla_print_tests
+10/15 Test #11: slic3r-app-desktop-tests ...........   Passed    0.35 sec
+11/15 Test #13: libslic3r_tests ....................   Passed   13.88 sec
+12/15 Test #15: sla_print_tests ....................   Passed   56.62 sec
+13/15 Test #10: slic3r-shared-tests ................   Passed  107.59 sec
+14/15 Test #14: fff_print_tests ....................   Passed  129.24 sec
+15/15 Test  #8: slic3r-app-cli-tests ...............   Passed  283.28 sec
+
+100% tests passed, 0 tests failed out of 15
+
+Total Test time (real) = 283.31 sec
+ctest-exit=0

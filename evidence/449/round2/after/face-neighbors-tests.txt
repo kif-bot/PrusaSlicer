@@ -1,0 +1,5 @@
+Filters: [face_neighbors]
+Randomness seeded to: 1879267138
+===============================================================================
+All tests passed (478215 assertions in 14 test cases)
+
