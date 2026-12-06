@@ -28,6 +28,17 @@ public:
     bool closable() const;
     void set_closable(bool closable);
 
+    /**
+     * @brief Closes a closable dialog the same way as its close button, e.g. on Esc
+     */
+    void request_close();
+
+    Dialog* parent_dialog() const;
+    /**
+     * @brief Dialog opened from this parent dialog; Esc closes an open child before its parent
+     */
+    void set_parent_dialog(Dialog* parent);
+
     size_t current_tab_index() const;
     void set_current_tab(size_t current_index);
     void set_tab_enabled(size_t index, bool enabled);
@@ -105,6 +116,7 @@ private:
 
 private:
     bool m_closable  = true;
+    Dialog* m_parent_dialog = nullptr;
     float m_tab_flex_grow = 0.f;
     bool m_resizable = false;
     bool m_movable   = false;

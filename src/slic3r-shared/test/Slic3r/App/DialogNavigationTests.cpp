@@ -158,3 +158,13 @@ TEST_CASE_METHOD(DialogFixture, "DialogLogic tree switch same branch")
     REQUIRE(!dialog_B2->opened());
     REQUIRE(!dialog_B3->opened());
 }
+
+TEST_CASE_METHOD(DialogFixture, "DialogNavigation: inserted child dialog knows its parent")
+{
+    init_dialogs();
+
+    REQUIRE(dialog_A1->parent_dialog() == nullptr);
+    REQUIRE(dialog_A2->parent_dialog() == dialog_A1);
+    REQUIRE(dialog_A2B->parent_dialog() == dialog_A2);
+    REQUIRE(dialog_B3->parent_dialog() == dialog_B2);
+}
