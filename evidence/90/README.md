@@ -1,6 +1,6 @@
 # #90: PrusaSlicer invalidates its own settings file
 
-Part of epic #5 (E05). Fixed by "Fix #11073: AppConfig: Save the settings atomically and recover a damaged file" and "Utils: Add write_file_atomically() to replace a file without a torn state". The physical printer files are covered by "PhysicalPrinterStorage: Write a printer file atomically". The recovery was extended after review round 1 by "AppConfig: Keep every settings file that recovery could overwrite".
+Part of epic #5 (E05). Fixed by "Fix #11073: AppConfig: Save the settings atomically and recover a damaged file" and "Utils: Add write_file_atomically() to replace a file without a torn state". The physical printer files are not changed by this PR, see #532. The recovery was extended after review round 1 by "AppConfig: Keep every settings file that recovery could overwrite".
 
 ## Environment
 - **before:** `master` at 9a4c6439f7 (3.0.0-alpha15), Linux x86_64, Release build
@@ -18,7 +18,7 @@ Part of epic #5 (E05). Fixed by "Fix #11073: AppConfig: Save the settings atomic
 ![after restart, before/after](after-restart-before-after.png)
 
 - **before:** the cut file cannot be parsed, so the application starts with default settings (`initialized=false`, `enable_printables=false`) and shows the first-run wizard again. The defaults are saved over the user's file. See `before/transcript.txt`, `before/1-after-restart.png`, `before/2-services-after-restart.png`.
-- **after:** each save writes `PrusaSlicer.json.bak` and then `PrusaSlicer.json`, each atomically: a temporary file, flushed to disk, then renamed. On the restart, the settings come from the backup (Printables still enabled, no wizard). The damaged file is kept as `PrusaSlicer.json.damaged-<time>`. The backup is also kept as a copy whenever it was not fully loaded, and saving is disabled (and reported) when no copy can be made. The user is told about it at startup (`after/startup-dialog.txt`; in test mode the dialog is recorded by the test server instead of being shown). See `after/transcript.txt`, `after/1-after-restart.png`, `after/2-services-after-restart.png`.
+- **after:** each save writes `PrusaSlicer.json.bak` and then `PrusaSlicer.json`, each atomically: a temporary file, flushed to disk, then renamed. On the restart, the settings come from the backup (Printables still enabled, no wizard). The damaged file is kept as `PrusaSlicer.json.damaged-<time>`. The backup is also kept as a copy whenever it was not fully loaded, and saving is disabled (and reported) when no copy can be made. The user is told about it at startup (`after/startup-dialog.txt`; in test mode the dialog is recorded by the test server instead of being shown). After review round 4, its first sentence ends "from the last backup copy it saved, so the latest changes may be missing" instead of "from its backup copy, which is written with every save"; the transcript was recorded before that wording change. See `after/transcript.txt`, `after/1-after-restart.png`, `after/2-services-after-restart.png`.
 
 ## Unit tests (`slic3r-shared-tests`, `AppConfigPersistenceTests.cpp`)
 The tests use only API that exists on the base commit, so they build and run on both commits. See `before/unit-tests.txt` and `after/unit-tests.txt`.
@@ -44,7 +44,7 @@ The load report (backup copies, a missing primary with a damaged backup, a setti
 
 ## Not verified here
 Only Linux was run. Windows and macOS code paths were not executed:
-- **Windows:** the replacement is `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`, retried for up to 0.3 s while another process holds the file. It never removes the old file first. The new file gets the access control list of the file it replaces. The flush goes through `_commit()`.
+- **Windows:** the replacement is `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`, retried for up to 0.3 s while another process holds the file. It never removes the old file first. The new file gets the access rights its folder gives to new files, and a read-only file is not replaced. The flush goes through `_commit()`.
 - **macOS:** the flush uses `F_FULLFSYNC`.
 
 Windows does not guarantee that the rename is atomic on every file system. The backup covers that case: it is complete before the settings file is replaced.
