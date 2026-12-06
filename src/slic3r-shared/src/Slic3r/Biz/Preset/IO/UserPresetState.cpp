@@ -162,6 +162,7 @@ tl::expected<UserPrinterConfigs, std::string> load_user_printer_configs(const fs
             Config::load_hw_config(entry);
         if (config) {
             result.configs.push_back(std::move(*config));
+            result.configs_json.push_back(dump(entry));
         } else {
             result.not_loaded.push_back(
                 NotLoadedPrinterConfig{.name = config_name(entry), .reason = config.error()}
@@ -183,12 +184,29 @@ std::optional<StoredFileError> check_stored_file(const fs::path& path)
     return std::nullopt;
 }
 
-std::optional<StoredFileError> check_preset_selection_file(const fs::path& path)
+tl::expected<std::optional<std::string>, StoredFileError>
+stored_printer_config_json(const fs::path& path, const std::string& id)
 {
-    if (!load_preset_selection(path)) {
-        return StoredFileError::Damaged;
+    tl::expected<std::optional<ordered_json>, std::string> json = read_versioned_object(path);
+    if (!json) {
+        return tl::unexpected{StoredFileError::Damaged};
     }
-    return check_stored_file(path);
+    if (!json->has_value()) {
+        return std::nullopt;
+    }
+    if (is_newer_version(**json)) {
+        return tl::unexpected{StoredFileError::NewerVersion};
+    }
+    const auto entries = (*json)->find("printer_configs");
+    if (entries == (*json)->end() || !entries->is_array()) {
+        return tl::unexpected{StoredFileError::Damaged};
+    }
+    for (const ordered_json& entry : *entries) {
+        if (string_member(entry, "config_id") == id) {
+            return std::make_optional(dump(entry));
+        }
+    }
+    return std::nullopt;
 }
 
 tl::expected<std::string, StoredFileError> update_user_printer_configs(
@@ -267,18 +285,11 @@ std::string keep_copy_of_damaged_file(const fs::path& path)
     return {};
 }
 
-tl::expected<std::optional<StoredPresetSelection>, std::string>
-load_preset_selection(const fs::path& path)
-{
-    tl::expected<std::optional<ordered_json>, std::string> json = read_versioned_object(path);
-    if (!json) {
-        return tl::unexpected{json.error()};
-    }
-    if (!json->has_value()) {
-        return std::nullopt;
-    }
-    const ordered_json& root = **json;
+namespace {
 
+/** @brief The selection of the versioned object @p root. */
+tl::expected<StoredPresetSelection, std::string> parse_preset_selection(const ordered_json& root)
+{
     StoredPresetSelection selection;
     for (const auto& [key, ref] :
          {std::pair{"printer_config", &selection.printer_config},
@@ -305,7 +316,45 @@ load_preset_selection(const fs::path& path)
         }
         *refs = std::move(*loaded);
     }
-    return std::make_optional(std::move(selection));
+    return selection;
+}
+
+} // namespace
+
+tl::expected<std::optional<StoredPresetSelection>, std::string>
+load_preset_selection(const fs::path& path)
+{
+    tl::expected<std::optional<ordered_json>, std::string> json = read_versioned_object(path);
+    if (!json) {
+        return tl::unexpected{json.error()};
+    }
+    if (!json->has_value()) {
+        return std::nullopt;
+    }
+    tl::expected<StoredPresetSelection, std::string> selection = parse_preset_selection(**json);
+    if (!selection) {
+        return tl::unexpected{selection.error()};
+    }
+    return std::make_optional(std::move(*selection));
+}
+
+std::optional<StoredFileError> check_preset_selection_file(const fs::path& path)
+{
+    tl::expected<std::optional<ordered_json>, std::string> json = read_versioned_object(path);
+    if (!json) {
+        return StoredFileError::Damaged;
+    }
+    if (!json->has_value()) {
+        return std::nullopt;
+    }
+    // The layout of a newer version may differ: it is not damaged.
+    if (is_newer_version(**json)) {
+        return StoredFileError::NewerVersion;
+    }
+    if (!parse_preset_selection(**json)) {
+        return StoredFileError::Damaged;
+    }
+    return std::nullopt;
 }
 
 std::string serialize_preset_selection(const StoredPresetSelection& selection)

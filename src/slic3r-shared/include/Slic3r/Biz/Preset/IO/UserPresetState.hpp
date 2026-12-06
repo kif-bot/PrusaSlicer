@@ -40,6 +40,11 @@ struct UserPrinterConfigs
 {
     /** @brief Configurations read from the file, not checked against the preset bundle yet. */
     std::vector<Domain::Preset::HwPrinterConfig> configs;
+    /**
+     * @brief The entry of each of the configurations in the file, in the form
+     * stored_printer_config_json() returns it.
+     */
+    std::vector<std::string> configs_json;
     /** @brief Entries which could not be read. */
     std::vector<NotLoadedPrinterConfig> not_loaded;
 };
@@ -69,9 +74,21 @@ std::optional<StoredFileError> check_stored_file(const boost::filesystem::path& 
 
 /**
  * @brief Checks whether the file of the last selection @p path may be written over, like
- * check_stored_file(). It is damaged also when load_preset_selection() cannot read it.
+ * check_stored_file(). A file of this version is damaged also when load_preset_selection() cannot
+ * read it; a file of a newer version is never damaged for its layout.
  */
 std::optional<StoredFileError> check_preset_selection_file(const boost::filesystem::path& path);
+
+/**
+ * @brief The entry with the id @p id of the file of the printer configurations @p path, in one
+ * form for comparing: the same as UserPrinterConfigs::configs_json read before, or as
+ * printer_config_json() of a configuration written with update_user_printer_configs(), when the
+ * entry did not change since. Nothing when the file or the entry does not exist.
+ * @return The error of check_stored_file() for @p path, or Damaged when it has no list of
+ * printer configurations.
+ */
+tl::expected<std::optional<std::string>, StoredFileError>
+stored_printer_config_json(const boost::filesystem::path& path, const std::string& id);
 
 /**
  * @brief Returns the content of the file of the printer configurations at @p path with all of

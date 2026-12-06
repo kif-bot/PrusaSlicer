@@ -661,7 +661,8 @@ std::set<std::string> PresetInteractor::load_user_printer_configs(
 
     std::set<std::string> ids;
     std::vector<IO::NotLoadedPrinterConfig> not_loaded = std::move(loaded->not_loaded);
-    for (Domain::Preset::HwPrinterConfig& hw_config : loaded->configs) {
+    for (size_t i = 0; i < loaded->configs.size(); ++i) {
+        Domain::Preset::HwPrinterConfig& hw_config = loaded->configs[i];
         if (preset_bundle.printer_configs.contains(hw_config.id)) {
             // A reload: loaded before. The first load: the file has the id twice.
             if (first_load) {
@@ -684,6 +685,7 @@ std::set<std::string> PresetInteractor::load_user_printer_configs(
             continue;
         }
         ids.insert(hw_config.id);
+        m_config_json_on_disk[hw_config.id] = std::move(loaded->configs_json[i]);
         preset_bundle.vendor_bundles.at(hw_config.vendor_id).printer_configs.push_back(hw_config);
         preset_bundle.printer_configs.emplace(hw_config.id, std::move(hw_config));
     }
@@ -767,7 +769,13 @@ PresetStateRestoreReport PresetInteractor::restore_preset_selection()
             loaded.error()
         );
         report.selection_error = loaded.error();
-        keep_copy_before_overwrite(m_bundle_paths.user_config_path, IO::PRESET_SELECTION_FILE_NAME);
+        // A newer version may store it so that this version cannot read it: not damaged.
+        if (IO::check_preset_selection_file(path) == IO::StoredFileError::Damaged) {
+            keep_copy_before_overwrite(
+                m_bundle_paths.user_config_path,
+                IO::PRESET_SELECTION_FILE_NAME
+            );
+        }
     } else if (loaded->has_value()) {
         const IO::StoredPresetSelection& stored = **loaded;
         const auto not_restored = [&report](Slot slot, size_t index, const IO::StoredPresetRef& ref)
@@ -954,12 +962,15 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
         // The configurations which changed or were made since they were last read or stored.
         std::vector<Domain::Preset::HwPrinterConfig> changed;
         std::vector<std::string> changed_json;
+        // Config::load_hw_config() would not read it back: not stored, as before. Neither is one
+        // which load_preset_bundle() would not use after a restart.
+        const auto is_storable = [&bundle](const Domain::Preset::HwPrinterConfig& hw_config)
+        {
+            return !Config::get_hw_config_issue(hw_config)
+                && has_printable_system_preset(bundle, hw_config.id);
+        };
         for (const auto& hw_config : bundle.printer_configs | std::views::values) {
-            // Config::load_hw_config() would not read it back: not stored, as before. Neither is
-            // one which load_preset_bundle() would not use after a restart.
-            if (Config::get_hw_config_issue(hw_config)
-                || !has_printable_system_preset(bundle, hw_config.id))
-            {
+            if (!is_storable(hw_config)) {
                 continue;
             }
             std::string json  = IO::printer_config_json(hw_config);
@@ -988,7 +999,8 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
             } else if (write_state_file(path, *content, last_error)) {
                 // The file has all of them now.
                 for (size_t i = 0; i < changed.size(); ++i) {
-                    m_stored_config_json[changed[i].id] = std::move(changed_json[i]);
+                    m_config_json_on_disk[changed[i].id] = changed_json[i];
+                    m_stored_config_json[changed[i].id]  = std::move(changed_json[i]);
                 }
                 m_damaged_file_copies.erase(IO::USER_PRINTER_CONFIGS_FILE_NAME);
             } else {
@@ -997,41 +1009,64 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
         }
 
         std::optional<IO::StoredPresetSelection> selection = selection_to_store();
-        // Only with its printer configuration stored as it is now: a restart would restore the
-        // presets for another printer configuration, or for none.
-        const auto is_stored = [this, &bundle](const std::string& id)
-        {
-            const auto stored = m_stored_config_json.find(id);
-            return stored != m_stored_config_json.end()
-                && stored->second == IO::printer_config_json(bundle.printer_configs.at(id));
-        };
         if (selection.has_value()
             && selection != m_stored_selection
-            && is_stored(selection->printer_config.id))
+            && is_storable(bundle.printer_configs.at(selection->printer_config.id)))
         {
             const boost::filesystem::path path = dir / IO::PRESET_SELECTION_FILE_NAME;
             std::string& last_error            = m_save_errors[IO::PRESET_SELECTION_FILE_NAME];
-            std::optional<IO::StoredFileError> error = IO::check_preset_selection_file(path);
-            if (error == IO::StoredFileError::Damaged
-                && keep_copy_before_overwrite(
-                    m_bundle_paths.user_config_path,
-                    IO::PRESET_SELECTION_FILE_NAME
-                ))
+            // Only with its printer configuration in the file as it is now: stored as it is in
+            // this instance (not when its write failed), and not changed by another instance
+            // since. A restart would restore the presets for another printer configuration, or
+            // for none.
+            const Domain::Preset::HwPrinterConfig& hw_config =
+                bundle.printer_configs.at(selection->printer_config.id);
+            const boost::filesystem::path configs_path = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
+            const tl::expected<std::optional<std::string>, IO::StoredFileError> stored_config =
+                IO::stored_printer_config_json(configs_path, hw_config.id);
+            if (!stored_config) {
+                not_written(
+                    configs_path,
+                    stored_config.error(),
+                    m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME]
+                );
+            } else if (const auto stored = m_stored_config_json.find(hw_config.id),
+                       on_disk           = m_config_json_on_disk.find(hw_config.id);
+                       stored == m_stored_config_json.end()
+                       || stored->second != IO::printer_config_json(hw_config)
+                       || on_disk == m_config_json_on_disk.end()
+                       || *stored_config != on_disk->second)
             {
-                error = std::nullopt;
-            }
-            if (error.has_value()) {
-                not_written(path, *error, last_error);
-            } else if (write_state_file(
-                           path,
-                           IO::serialize_preset_selection(*selection),
-                           last_error
-                       ))
-            {
-                m_stored_selection = std::move(selection);
-                m_damaged_file_copies.erase(IO::PRESET_SELECTION_FILE_NAME);
-            } else {
+                log_once(
+                    path,
+                    "its printer configuration is not stored as it is in this instance (another "
+                    "instance may have changed it)",
+                    last_error
+                );
                 failed = true;
+            } else {
+                std::optional<IO::StoredFileError> error = IO::check_preset_selection_file(path);
+                if (error == IO::StoredFileError::Damaged
+                    && keep_copy_before_overwrite(
+                        m_bundle_paths.user_config_path,
+                        IO::PRESET_SELECTION_FILE_NAME
+                    ))
+                {
+                    error = std::nullopt;
+                }
+                if (error.has_value()) {
+                    not_written(path, *error, last_error);
+                } else if (write_state_file(
+                               path,
+                               IO::serialize_preset_selection(*selection),
+                               last_error
+                           ))
+                {
+                    m_stored_selection = std::move(selection);
+                    m_damaged_file_copies.erase(IO::PRESET_SELECTION_FILE_NAME);
+                } else {
+                    failed = true;
+                }
             }
         }
     } catch (const std::exception& e) {

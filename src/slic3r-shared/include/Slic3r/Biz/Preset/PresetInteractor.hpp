@@ -251,7 +251,7 @@ public:
      *
      * A selection of presets which exist only in a project (runtime presets) is not stored, as
      * they do not exist after a restart, and neither is a selection whose printer configuration
-     * is not stored as it is now.
+     * is not in the file as it is now (its write failed, or another instance stored it changed).
      */
     PresetStateSaveResult save_user_preset_state();
 
@@ -1418,6 +1418,11 @@ private:
      * (IO::printer_config_json()); a configuration which is not here is not stored yet.
      */
     std::map<std::string, std::string> m_stored_config_json;
+    /**
+     * @brief The entry of each printer configuration in the file as this instance last read or
+     * wrote it (IO::stored_printer_config_json()), to see whether another instance changed it.
+     */
+    std::map<std::string, std::string> m_config_json_on_disk;
 
     struct DamagedFileCopy
     {

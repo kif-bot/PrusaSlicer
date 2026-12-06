@@ -13,6 +13,10 @@
 #include <set>
 #include <string>
 
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
@@ -294,6 +298,17 @@ std::string replace_once(std::string text, const std::string& from, const std::s
 }
 
 /**
+ * @brief The text of the profile @p path with LF line ends, also in a checkout which converts
+ * them to CRLF.
+ */
+std::string read_profile(const fs::path& path)
+{
+    std::string text = read_text(path);
+    std::erase(text, '\r');
+    return text;
+}
+
+/**
  * @brief Profiles of a preset update: the small test bundle with a second printer preset of the
  * CORE One, which no print preset is for. In a new folder @p root, which the caller removes.
  */
@@ -313,13 +328,13 @@ fs::path profiles_with_printer_preset_without_prints(const fs::path& root)
     write_text(
         vendor / "vendor.yaml",
         replace_once(
-            read_text(vendor / "vendor.yaml"),
+            read_profile(vendor / "vendor.yaml"),
             "features:\n  printer:\n",
             "features:\n  presets:\n    printer:\n      no_prints:\n        default: false\n"
             "  printer:\n"
         )
     );
-    std::string printer = read_text(vendor / "preset-printer-coreone.yaml");
+    std::string printer = read_profile(vendor / "preset-printer-coreone.yaml");
     printer             = replace_once(printer, "id: 9oiDZIygQrOmKuZubkyK+g", "id: no-prints");
     printer             = replace_once(
         printer,
@@ -337,7 +352,7 @@ fs::path profiles_with_printer_preset_without_prints(const fs::path& root)
     write_text(
         vendor / "preset-print-fdm.yaml",
         replace_once(
-            read_text(vendor / "preset-print-fdm.yaml"),
+            read_profile(vendor / "preset-print-fdm.yaml"),
             "- condition: " + condition + "\n",
             "- condition: '! printer.no_prints and (" + condition + ")'\n"
         )
@@ -1039,4 +1054,119 @@ TEST_CASE(
     CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
     // A restart would restore it with the old nozzle of the fifth tool.
     CHECK(read_text(folder.selection_file()) == stored_selection);
+}
+
+TEST_CASE(
+    "A selection file of a newer version which this version cannot read is not written",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    // A newer version stores the materials differently.
+    store_selection(
+        folder,
+        [](ordered_json& json)
+        {
+            json["version"]        = 2;
+            json["material_slots"] = json.at("materials");
+            json.erase("materials");
+        }
+    );
+    const std::string stored_selection = read_text(folder.selection_file());
+
+    Run run{folder.paths};
+    CHECK(!run.report.selection_error.empty());
+    CHECK(
+        IO::check_preset_selection_file(folder.selection_file())
+        == IO::StoredFileError::NewerVersion
+    );
+
+    run.presets().select_printer_config(run.config_id_of_template("xl-2t"));
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::NewerVersion);
+    CHECK(read_text(folder.selection_file()) == stored_selection);
+    CHECK(files_starting_with(
+              folder.selection_file().parent_path(),
+              std::string{IO::PRESET_SELECTION_FILE_NAME} + ".damaged-"
+    )
+              .empty());
+}
+
+TEST_CASE(
+    "A selection is not stored for a printer configuration which another instance changed",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl_id;
+    Slic3r::Domain::Preset::HwPrinterConfig changed_by_other;
+    {
+        Run run{folder.paths};
+        xl_id = run.config_id_of_template("xl-5t");
+        run.presets().select_printer_config(xl_id);
+        // The configuration as the other instance stores it below: with a 0.6 mm fifth nozzle.
+        REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+        REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl_id);
+        changed_by_other = run.printer_configs().at(xl_id);
+        REQUIRE(run.presets().select_printer_tool_item(4, "0.4"));
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+
+    Run stale{folder.paths};
+    REQUIRE(stale.presets().selected_preset_ids().hw_config_id == xl_id);
+    REQUIRE(stale.printer_configs().at(xl_id).tools.at(4).id == "0.4");
+
+    // Meanwhile the other instance stores its nozzle change and its selection, as it writes them.
+    const auto configs =
+        IO::update_user_printer_configs(folder.printer_configs_file(), {changed_by_other}, false);
+    REQUIRE(configs.has_value());
+    write_text(folder.printer_configs_file(), *configs);
+    const std::string other_selection = read_text(folder.selection_file()) + " ";
+    write_text(folder.selection_file(), other_selection);
+
+    // This instance, still with the 0.4 mm nozzle, selects another print preset.
+    stale.presets().select_print_preset(other_item_id(
+        stale.presets().print_presets(),
+        stale.presets().selected_preset_ids().print_id
+    ));
+    CHECK(stale.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+    CHECK(read_text(folder.printer_configs_file()) == *configs);
+    CHECK(read_text(folder.selection_file()) == other_selection);
+}
+
+TEST_CASE(
+    "A selection is not stored while the change of its printer configuration cannot be written",
+    "[PresetStatePersistence]"
+)
+{
+#ifndef _WIN32
+    if (::geteuid() == 0) {
+        SKIP("The superuser may write any file.");
+    }
+#endif
+    DataFolder folder;
+    std::string xl_id;
+    {
+        Run run{folder.paths};
+        xl_id = run.config_id_of_template("xl-5t");
+        run.presets().select_printer_config(xl_id);
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    const std::string stored_configs   = read_text(folder.printer_configs_file());
+    const std::string stored_selection = read_text(folder.selection_file());
+
+    Run run{folder.paths};
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl_id);
+    // Read-only: it can be read, but it is not replaced.
+    fs::permissions(folder.printer_configs_file(), fs::owner_read);
+
+    REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl_id);
+    run.presets().select_print_preset(
+        other_item_id(run.presets().print_presets(), run.presets().selected_preset_ids().print_id)
+    );
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+    CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+    // A restart would restore it with the old nozzle of the fifth tool.
+    CHECK(read_text(folder.selection_file()) == stored_selection);
+    fs::permissions(folder.printer_configs_file(), fs::owner_read | fs::owner_write);
 }
