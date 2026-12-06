@@ -90,7 +90,10 @@ std::string normalize_executable_path(const boost::filesystem::path& location)
 std::string normalize_executable_path(const boost::filesystem::path& location)
 {
     boost::system::error_code ec;
-    const boost::filesystem::path canonical = boost::filesystem::canonical(location, ec);
+    // With an explicit base: the default one, current_path(), fails when the working directory was
+    // deleted, and the hash would then not match the one of the running instance.
+    const boost::filesystem::path canonical =
+        boost::filesystem::canonical(location, location.root_path(), ec);
     return ec ? location.string() : canonical.string();
 }
 #endif // _WIN32
