@@ -3330,6 +3330,12 @@ std::string GCodeGenerator::change_layer(
          && config.travel_slope.at(extruder_id) > 0
          && config.travel_slope.at(extruder_id) < 90);
 
+    // The first point is in the coordinates of the print, the G-code position of the nozzle of the current extruder
+    // is shifted by its offset.
+    const auto get_first_point_gcode{
+        [&]() -> Vec2d { return unscaled(*first_point) - m_extruder_offset.at(extruder_id); }
+    };
+
     const std::vector<double> retract_speed{config.retract_speed};
     const double travel_speed{config.travel_speed};
 
@@ -3339,7 +3345,7 @@ std::string GCodeGenerator::change_layer(
         && !config.retract_layer_change.at(m_writer.extruder()->id()))
     {
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
-        const Vec3d to{to_3d(unscaled(*first_point), print_z)};
+        const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
         const Polyline xy_path{this->get_layer_change_xy_path(from, to, config)};
 
         if (this->needs_retraction(xy_path, config, ExtrusionRole::Mixed)) {
@@ -3352,12 +3358,12 @@ std::string GCodeGenerator::change_layer(
     if (do_ramping_layer_change) {
         // Must be determined again after possible wipe.
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
-        const Vec3d to{to_3d(unscaled(*first_point), print_z)};
+        const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
 
         gcode += this->get_ramping_layer_change_gcode(from, to, extruder_id, config);
 
         this->writer().update_position(to);
-        this->last_position = this->gcode_to_point(unscaled(first_point.value()));
+        this->last_position = this->gcode_to_point(to.head<2>());
     } else {
         if (!first_layer) {
             gcode += this->writer().travel_to_z_force(print_z, "simple layer change");
