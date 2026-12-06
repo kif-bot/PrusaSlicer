@@ -1,6 +1,7 @@
 #include "Slic3r/App/DisplayStrings.hpp"
 #include <boost/algorithm/string/join.hpp>
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Domain/Project.hpp"
 
 using namespace Slic3r::Biz;
@@ -205,6 +206,23 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
     return _u8L("Unknown error.");
 }
 
+namespace {
+// The position of a post-processor entry in its config option (spec E06, D20), e.g.
+// "entry 2 of print_post_processors".
+std::string entry_position(const std::optional<Domain::PostProcessorEntryRef>& entry)
+{
+    if (!entry) {
+        return {};
+    }
+    // TRN The first {} is the 1-based position of an entry, the second {} the name of the option.
+    return fmt::format(
+        fmt::runtime(_u8L("entry {} of {}")),
+        entry->index + 1,
+        Domain::config_key(entry->list)
+    );
+}
+} // namespace
+
 std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& project)
 {
     const Domain::ModelObject* object{
@@ -238,6 +256,8 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
             error_str += "\n" + _u8L("Post-processor") + ": " + payload.plugin_id;
         if (!payload.location.empty())
             error_str += " (" + payload.location + ")";
+        if (payload.entry)
+            error_str += "\n" + _u8L("Config") + ": " + entry_position(payload.entry);
         if (!payload.message.empty())
             error_str += "\n" + payload.message;
         return error_str + item_keys_info;
@@ -396,6 +416,8 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
         message             = payload.plugin_id.empty() ?
                         payload.message :
                         _u8L("Post-processor") + " " + payload.plugin_id + ": " + payload.message;
+        if (payload.entry)
+            message += " (" + entry_position(payload.entry) + ")";
         break;
     }
 
