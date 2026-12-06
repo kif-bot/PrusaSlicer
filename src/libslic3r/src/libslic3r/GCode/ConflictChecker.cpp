@@ -3,7 +3,9 @@
 #include <oneapi/tbb/blocked_range.h>
 #include <oneapi/tbb/concurrent_vector.h>
 #include <oneapi/tbb/parallel_for.h>
+#include <compare>
 #include <map>
+#include <optional>
 #include <functional>
 #include <cmath>
 #include <cstdint>
@@ -537,9 +539,19 @@ ConflictResultOpt find_inter_of_lines_in_diff_objs(const Biz::libpgcode::Process
     // The wipe tower is "object" -1.
     constexpr int wipe_tower_id{-1};
 
-    // The extrusion lines of each layer, by print_z in micrometers.
-    std::map<int64_t, LineWithIDs> layers;
-    std::map<int64_t, float> layer_heights;
+    // The extrusion lines of the layers of each object instance, of its support and of the wipe
+    // tower, by print_z in micrometers. Like the check of the print objects (LinesBucketQueue),
+    // the layers of different objects are compared where their height ranges overlap, also when
+    // the objects have different layer heights.
+    struct BucketKey
+    {
+        int obj_id;
+        int inst_id;
+        bool support;
+        auto operator<=>(const BucketKey&) const = default;
+    };
+
+    std::map<BucketKey, std::map<int64_t, LineWithIDs>> buckets;
     std::optional<Domain::Vec3f> previous;
     for (const Biz::libpgcode::MoveVertex& move : *result.const_moves()) {
         const std::optional<Domain::Vec3f> start{previous};
@@ -568,6 +580,10 @@ ConflictResultOpt find_inter_of_lines_in_diff_objs(const Biz::libpgcode::Process
             obj_id  = objects[context.object].id;
             inst_id = objects[context.object].instance;
         }
+        const bool support{
+            role == GCodeExtrusionRole::SupportMaterial
+            || role == GCodeExtrusionRole::SupportMaterialInterface
+        };
         const float z{context.layer >= 0 ? context.z : move.position.z()};
         const Line line{
             Point{scaled(Vec2d(double(start->x()), double(start->y())))},
@@ -577,22 +593,86 @@ ConflictResultOpt find_inter_of_lines_in_diff_objs(const Biz::libpgcode::Process
             continue;
         }
         const int64_t key{std::llround(double(z) * 1000.)};
-        layers[key].emplace_back(line, obj_id, inst_id, ExtrusionRole{ExtrusionRole::None});
-        layer_heights[key] = z;
+        buckets[BucketKey{obj_id, inst_id, support}][key]
+            .emplace_back(line, obj_id, inst_id, ExtrusionRole{ExtrusionRole::None});
     }
 
-    std::vector<std::pair<int64_t, const LineWithIDs*>> ordered;
-    for (const auto& [key, lines] : layers) {
-        ordered.emplace_back(key, &lines);
+    // The layers of a bucket from the bottom; a layer spans from the print_z of the layer below
+    // (0 for the first one) to its print_z.
+    struct Bucket
+    {
+        std::vector<std::pair<int64_t, const LineWithIDs*>> layers;
+        size_t current{0};
+
+        bool valid() const
+        {
+            return current < layers.size();
+        }
+
+        int64_t bottom() const
+        {
+            return current == 0 ? 0 : layers[current - 1].first;
+        }
+    };
+
+    std::vector<Bucket> queue;
+    for (const auto& [key, layers] : buckets) {
+        Bucket& bucket{queue.emplace_back()};
+        for (const auto& [z, lines] : layers) {
+            bucket.layers.emplace_back(z, &lines);
+        }
     }
+    // At the lowest bottom of the current layers, the current layers of all buckets are compared,
+    // then the lowest ones are passed (LinesBucketQueue::removeLowests()).
+    std::vector<std::vector<const LineWithIDs*>> steps;
+    std::vector<int64_t> step_heights;
+    while (true) {
+        std::optional<int64_t> lowest;
+        for (const Bucket& bucket : queue) {
+            if (bucket.valid() && (!lowest || bucket.bottom() < *lowest)) {
+                lowest = bucket.bottom();
+            }
+        }
+        if (!lowest) {
+            break;
+        }
+        std::vector<const LineWithIDs*>& step{steps.emplace_back()};
+        std::optional<int64_t> top;
+        for (const Bucket& bucket : queue) {
+            if (bucket.valid()) {
+                step.push_back(bucket.layers[bucket.current].second);
+                if (bucket.bottom() == *lowest
+                    && (!top || bucket.layers[bucket.current].first < *top))
+                {
+                    top = bucket.layers[bucket.current].first;
+                }
+            }
+        }
+        // Reported at the top of the lowest layer, the print_z of the layer with the conflict.
+        step_heights.push_back(*top);
+        for (Bucket& bucket : queue) {
+            if (bucket.valid() && bucket.bottom() == *lowest) {
+                ++bucket.current;
+            }
+        }
+    }
+
     tbb::concurrent_vector<std::pair<ConflictComputeResult, int64_t>> conflicts;
     tbb::parallel_for(
-        tbb::blocked_range<size_t>(0, ordered.size()),
+        tbb::blocked_range<size_t>(0, steps.size()),
         [&](const tbb::blocked_range<size_t>& range)
         {
             for (size_t i = range.begin(); i < range.end(); ++i) {
-                if (auto conflict = find_inter_of_lines(*ordered[i].second); conflict.has_value()) {
-                    conflicts.emplace_back(*conflict, ordered[i].first);
+                if (steps[i].size() < 2) {
+                    // The lines of one object instance or of the wipe tower only.
+                    continue;
+                }
+                LineWithIDs lines;
+                for (const LineWithIDs* layer : steps[i]) {
+                    lines.insert(lines.end(), layer->begin(), layer->end());
+                }
+                if (auto conflict = find_inter_of_lines(lines); conflict.has_value()) {
+                    conflicts.emplace_back(*conflict, step_heights[i]);
                     break;
                 }
             }
@@ -626,7 +706,7 @@ ConflictResultOpt find_inter_of_lines_in_diff_objs(const Biz::libpgcode::Process
     return ConflictResult{
         .obj_name_1 = name(id_1),
         .obj_name_2 = name(id_2),
-        .height     = layer_heights.at(lowest->second),
+        .height     = float(double(lowest->second) / 1000.),
         .obj_1      = nullptr,
         .obj_2      = nullptr,
     };

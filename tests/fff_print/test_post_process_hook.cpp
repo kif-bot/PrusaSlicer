@@ -1004,23 +1004,28 @@ bool is_planar_extrusion(const std::string_view line)
         && parameter(line, 'E');
 }
 
-// The body with the extrusions of one object on one layer moved onto another object. The edits
-// keep the line contexts.
-LineView
-moved_extrusions(const LineView& body, const int32_t layer, const int32_t from, const int32_t to)
+// The body with the extrusions of one object on the layer at print_z `z` moved onto another
+// object (the centre of all its extrusions). The edits keep the line contexts.
+LineView moved_extrusions(const LineView& body, const float z, const int32_t from, const int32_t to)
 {
     REQUIRE(body.has_contexts());
+    const auto is_moved = [&body, z, from](const size_t i)
+    {
+        const Biz::libpgcode::LineContext& context{body.context(i)};
+        return context.layer >= 0
+            && context.object == from
+            && std::abs(context.z - z) < 1e-3f
+            && is_planar_extrusion(body[i]);
+    };
     Vec2d sums[2]{Vec2d::Zero(), Vec2d::Zero()};
     size_t counts[2]{0, 0};
     for (size_t i = 0; i < body.size(); ++i) {
         const Biz::libpgcode::LineContext& context{body.context(i)};
-        if (context.layer != layer || !is_planar_extrusion(body[i]))
+        const int side{is_moved(i) ? 0 : context.object == to ? 1 : -1};
+        if (side < 0 || context.layer < 0 || !is_planar_extrusion(body[i]))
             continue;
-        for (const int side : {0, 1})
-            if (context.object == (side == 0 ? from : to)) {
-                sums[side] += Vec2d{*parameter(body[i], 'X'), *parameter(body[i], 'Y')};
-                ++counts[side];
-            }
+        sums[side] += Vec2d{*parameter(body[i], 'X'), *parameter(body[i], 'Y')};
+        ++counts[side];
     }
     REQUIRE(counts[0] > 0);
     REQUIRE(counts[1] > 0);
@@ -1028,8 +1033,7 @@ moved_extrusions(const LineView& body, const int32_t layer, const int32_t from, 
 
     std::vector<Biz::libpgcode::EditingItem> edits;
     for (size_t i = 0; i < body.size(); ++i) {
-        const Biz::libpgcode::LineContext& context{body.context(i)};
-        if (context.layer != layer || context.object != from || !is_planar_extrusion(body[i]))
+        if (!is_moved(i))
             continue;
         const std::string line{body[i]};
         std::ostringstream moved;
@@ -1546,7 +1550,7 @@ TEST_CASE("Conflicts are checked on the post-processed paths", "[PostProcessHook
                    const std::function<bool()>&)
                 {
                     PostProcessOutput output;
-                    output.body = moved_extrusions(input.body, 10, 0, 1);
+                    output.body = moved_extrusions(input.body, 3.3f, 0, 1);
                     return output;
                 }
             ),
@@ -1562,6 +1566,76 @@ TEST_CASE("Conflicts are checked on the post-processed paths", "[PostProcessHook
         REQUIRE(payload != nullptr);
         // The 11th layer of 0.3 mm layers.
         CHECK(payload->height == Catch::Approx(3.3).epsilon(1e-3));
+    }
+    SECTION("objects with different layer heights")
+    {
+        // 0.3 mm layers and 0.25 mm layers, both with a first layer of 0.3 mm.
+        const auto make_plate = [&cubes](std::function<LineView(const LineView&)> body)
+        {
+            auto plate = std::make_unique<Plate>(
+                std::make_shared<FakeHook>(
+                    [body](
+                        const PostProcessPlan&,
+                        const PostProcessInput& input,
+                        const std::function<bool()>&
+                    )
+                    {
+                        PostProcessOutput output;
+                        output.body = body(input.body);
+                        return output;
+                    }
+                ),
+                plate_config(),
+                cubes
+            );
+            plate->model.objects[1]->object_settings.overrides.set("layer_height", 0.25);
+            return plate;
+        };
+        // The print_z of the extrusions of both objects in the G-code of an identity
+        // post-processor.
+        const auto identity = make_plate([](const LineView& body) { return body; });
+        identity->slice(plan({plan_entry("org.test.identity")}));
+        REQUIRE_FALSE(identity->results.empty());
+        CHECK_FALSE(has_warning(*identity, Biz::Slicing::WarningCode::GCodeConflict));
+        const LineView& gcode{*identity->results.back().result.const_gcode()};
+        std::set<int64_t> heights[2];
+        for (size_t i = 0; i < gcode.size(); ++i) {
+            const Biz::libpgcode::LineContext& context{gcode.context(i)};
+            if (context.layer >= 0
+                && (context.object == 0 || context.object == 1)
+                && is_planar_extrusion(gcode[i]))
+                heights[context.object].insert(std::llround(context.z * 1000.f));
+        }
+        // A layer of the first object above 3 mm at a height where the other one has no layer.
+        std::optional<int64_t> moved_z;
+        for (const int64_t z : heights[0])
+            if (z > 3000 && !heights[1].contains(z)) {
+                moved_z = z;
+                break;
+            }
+        INFO("layers of the first object: " << heights[0].size());
+        INFO("layers of the second object: " << heights[1].size());
+        REQUIRE(moved_z);
+        const auto below = std::prev(heights[0].find(*moved_z));
+
+        // Its paths moved onto the other object: only a comparison of overlapping layers finds
+        // the conflict, the other object has no paths at the same print_z.
+        const auto plate = make_plate(
+            [z = float(*moved_z) / 1000.f](const LineView& body)
+            { return moved_extrusions(body, z, 0, 1); }
+        );
+        plate->slice(plan({plan_entry("org.test.move")}));
+        const std::vector<Biz::Slicing::Warning> conflicts =
+            plate->warnings_of(Biz::Slicing::WarningCode::GCodeConflict);
+        REQUIRE(conflicts.size() == 1);
+        const auto* payload =
+            std::get_if<Biz::Slicing::GCodeConflictWarningPayload>(&conflicts.front().payload);
+        REQUIRE(payload != nullptr);
+        // Found while the moved layer is current. Like the check of the print objects, the
+        // current layers of the objects are compared, and the height is the top of the lowest one.
+        INFO("moved layer from " << *below << " to " << *moved_z << " um");
+        CHECK(payload->height > float(*below) / 1000.f - 1e-4f);
+        CHECK(payload->height < float(*moved_z) / 1000.f + 1e-4f);
     }
 }
 
