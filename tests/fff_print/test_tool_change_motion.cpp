@@ -155,6 +155,8 @@ enum class MotionRule
     extrusion_position,
     // An XY move starts and ends at a known absolute Z.
     xy_move_at_unknown_z,
+    // An XY move stays above the first layer, before the first extrusion at the travel height above it.
+    xy_move_height,
     // An XY move runs at a feed rate chosen for it, the first XY move after a tool change at the travel feed rate.
     feed_rate,
     // The first travel of a tool changer after a tool change starts at the travel height.
@@ -172,6 +174,7 @@ enum class MotionRule
 const constexpr std::array all_motion_rules{
     MotionRule::extrusion_position,
     MotionRule::xy_move_at_unknown_z,
+    MotionRule::xy_move_height,
     MotionRule::feed_rate,
     MotionRule::lift_after_tool_change,
     MotionRule::travel_from_wipe_tower,
@@ -187,6 +190,8 @@ std::string_view to_string(const MotionRule rule)
         return "extrusion position";
     case MotionRule::xy_move_at_unknown_z:
         return "XY move at an unknown Z";
+    case MotionRule::xy_move_height:
+        return "XY move height";
     case MotionRule::feed_rate:
         return "feed rate";
     case MotionRule::lift_after_tool_change:
@@ -233,6 +238,8 @@ struct MotionCheck
     std::map<MotionRule, std::size_t> checked;
     // The effective feed rate of the first generated XY move after each tool change of a tool changer, in mm/min.
     std::vector<std::optional<double>> feed_rates_after_tool_change;
+    // Physical Z of the first generated XY move, none if unknown.
+    std::optional<double> first_xy_move_z;
 
     std::size_t count(const MotionRule rule) const
     {
@@ -278,6 +285,9 @@ struct MotionExpectations
 {
     // In mm/min.
     double travel_feed_rate{0.};
+    // Z of the first layer including z_offset, nothing is printed below it. None does not check the height of the
+    // XY moves.
+    std::optional<double> first_layer_z;
     // Indexed by the tool.
     std::vector<ToolLift> tools;
     // A tool changer parks the old tool and picks the new one, which then travels over the print. A single extruder
@@ -311,6 +321,9 @@ MotionExpectations get_motion_expectations(const TestConfig& config)
 {
     MotionExpectations expected;
     expected.travel_feed_rate = config.print.items.opt("travel_speed").get<double>() * 60.;
+    expected.first_layer_z =
+        config.print.items.opt("first_layer_height").get<FloatOrPercentage>().get_abs_value(1.)
+        + config.printer.items.opt("z_offset").get<double>();
     expected.is_tool_changer =
         config.tool.size() > 1 && !config.printer.items.opt("single_extruder_multi_material").get<bool>();
     expected.is_planar = !config.print.items.opt("spiral_vase").get<bool>();
@@ -348,8 +361,10 @@ MotionExpectations get_motion_expectations(const TestConfig& config)
  *
  * - An extrusion starts at a known absolute XY and Z position. An object extrusion of a planar print starts and ends
  *   exactly at the Z of its layer. A wipe tower extrusion is above the bed and at most one layer above the current
- *   layer (the final purge). Before the first layer (priming), only the known position is checked.
- * - An XY move starts and ends at a known absolute Z.
+ *   layer (the final purge). Before the first layer, the priming lines are at the first layer Z.
+ * - An XY move starts and ends at a known absolute Z, not below the first layer Z including z_offset. Before the first
+ *   extrusion, e.g. after the start G-code or before the priming, it is at least the travel lift of the tool above
+ *   the first layer Z.
  * - An XY move runs at a feed rate chosen for it: either its own F, or the F of a previous generated XY move.
  *   A feed rate set by a retraction, a Z move or by custom G-code is inherited only if it is the travel feed rate,
  *   the G-code generator drops the F of a move when it is the same as the current one. An extrusion may also inherit
@@ -357,7 +372,7 @@ MotionExpectations get_motion_expectations(const TestConfig& config)
  *   after a tool change runs exactly at the travel feed rate.
  * - The first travel of a tool changer after a tool change starts at an explicitly emitted Z at least the travel
  *   lift of the new tool above the print, i.e. above the last extrusion before the tool change and the previous
- *   layer. Priming the tools before the first layer is not a tool change.
+ *   layer. The tool changes priming the tools before the first layer are checked as well, except the first one.
  * - A travel between two extrusions which is longer than retract_before_travel, or which crosses a tool change of a
  *   tool changer, is retracted (the move inwards and the wipe before the retraction may stay unretracted) and stays at
  *   the travel height during each of its XY moves: at least the lift of the tool above the print. The print is the
@@ -366,7 +381,8 @@ MotionExpectations get_motion_expectations(const TestConfig& config)
  *   of the lift. After a tool change or custom G-code the travel does not know its distance from the start and has
  *   to be at the full lift. A travel inside the wipe tower is not checked: the moves between two points over the
  *   wipe tower (its extrusions, found by a first pass over the G-code) clear no print. A travel continuing from the
- *   wipe tower at its height climbs from there.
+ *   wipe tower at its height climbs from there. The travels between the priming lines on the empty bed are not
+ *   checked, the travel from the priming lines to the first layer is.
  */
 /**
  * @brief Bounding box of the XY moves of the wipe tower extrusions.
@@ -533,7 +549,7 @@ private:
         if (m_travel) {
             m_travel->across_tool_change = true;
         }
-        m_is_after_tool_change = m_has_selected_tool && m_is_printing;
+        m_is_after_tool_change = m_has_selected_tool;
         m_has_selected_tool    = true;
         m_tool                 = tool;
     }
@@ -715,6 +731,7 @@ private:
         if (moves_xy && !m_is_custom) {
             this->check_feed_rate(line, is_extrusion);
             this->check_known_z(line, new_position[2]);
+            this->check_xy_move_height(line, is_extrusion, new_position[2]);
             if (m_is_after_tool_change) {
                 this->check_first_move_after_tool_change(line, is_extrusion, effective_feed_rate);
             }
@@ -801,6 +818,41 @@ private:
         }
     }
 
+    void check_xy_move_height(
+        const GCodeReader::GCodeLine& line,
+        const bool is_extrusion,
+        const std::optional<double>& end_z
+    )
+    {
+        const std::optional<double> start_z{this->physical_z(m_position[2])};
+        if (!m_has_moved_xy) {
+            m_has_moved_xy           = true;
+            m_result.first_xy_move_z = start_z;
+        }
+        if (!m_expected.first_layer_z || !start_z || !end_z) {
+            return;
+        }
+
+        // Before the first extrusion, the print head comes from an unknown height, nothing is printed yet.
+        const bool is_start{!m_extrusion_z && !is_extrusion};
+        const double height{
+            *m_expected.first_layer_z
+            + (is_start ? m_expected.tool(m_tool).lift_at(*m_expected.first_layer_z) : 0.)
+        };
+        ++m_result.checked[MotionRule::xy_move_height];
+        const double z{std::min(*start_z, *this->physical_z(end_z))};
+        if (z < height - tolerance) {
+            std::ostringstream reason;
+            reason
+                << "XY move at Z"
+                << z
+                << " below "
+                << (is_start ? "the travel height Z" : "the first layer Z")
+                << height;
+            this->add_violation(MotionRule::xy_move_height, line, reason.str());
+        }
+    }
+
     void check_first_move_after_tool_change(
         const GCodeReader::GCodeLine& line,
         const bool is_extrusion,
@@ -855,14 +907,19 @@ private:
             this->add_violation(MotionRule::extrusion_position, line, "extrusion at an unknown Z");
             return;
         }
-        if (!m_is_printing || !m_layer_z) {
-            return;
-        }
-
         const double start_z{*m_position[2]};
         const double end_z{*new_position[2]};
         bool is_wrong{false};
-        if (m_is_wipe_tower) {
+        if (!m_is_printing) {
+            // The priming lines.
+            if (!m_expected.first_layer_z) {
+                return;
+            }
+            is_wrong = std::abs(start_z - *m_expected.first_layer_z) > tolerance
+                || std::abs(end_z - *m_expected.first_layer_z) > tolerance;
+        } else if (!m_layer_z) {
+            return;
+        } else if (m_is_wipe_tower) {
             // The final purge may print the next layer of the wipe tower above the last layer. Without the sparse
             // layers, the wipe tower may be lower than the print.
             is_wrong = std::min(start_z, end_z) <= 0.
@@ -880,10 +937,10 @@ private:
                 << start_z
                 << " to Z"
                 << end_z
-                << " on the "
-                << (m_is_wipe_tower ? "wipe tower " : "")
-                << "layer at Z"
-                << *m_layer_z;
+                << (!m_is_printing      ? " of the priming lines at Z" :
+                        m_is_wipe_tower ? " on the wipe tower layer at Z" :
+                                          " on the layer at Z")
+                << (m_is_printing ? *m_layer_z : *m_expected.first_layer_z);
             this->add_violation(MotionRule::extrusion_position, line, reason.str());
         }
     }
@@ -992,8 +1049,10 @@ private:
 
     void finish_travel(const Travel& finished, const bool to_wipe_tower, const GCodeReader::GCodeLine& line)
     {
-        if (finished.from_priming || (finished.from_wipe_tower && to_wipe_tower && !finished.across_tool_change)) {
-            // The travels of the priming and inside the wipe tower.
+        if ((finished.from_priming && !m_is_printing)
+            || (finished.from_wipe_tower && to_wipe_tower && !finished.across_tool_change))
+        {
+            // The travels between the priming lines and inside the wipe tower.
             return;
         }
         const bool is_across_tool_change{finished.across_tool_change && m_expected.is_tool_changer};
@@ -1096,6 +1155,7 @@ private:
     int m_tool{0};
     bool m_has_selected_tool{false};
     bool m_is_after_tool_change{false};
+    bool m_has_moved_xy{false};
     // Z of the last extrusion, the height of the print the travel after a tool change has to clear.
     std::optional<double> m_extrusion_z;
     std::optional<double> m_tool_change_z;
@@ -1836,6 +1896,56 @@ TEST_CASE("Motion checker", "[ToolChangeMotion][MotionChecker]")
         CHECK(check.count(MotionRule::xy_move_at_unknown_z) == 1);
     }
 
+    SECTION("an XY move after homing at a known Z below the travel height")
+    {
+        MotionExpectations calibrated{expected};
+        calibrated.first_layer_z = 0.4;
+        const std::string lowered{
+            "M83\nG28\nG1 Z0 F600\nG1 X0 Y0 F15000\nG1 Z0.4 F600\n" + layer + "G1 X10 Y0 E1 F1200\n"
+        };
+        const MotionCheck check{check_motion(lowered, calibrated)};
+        INFO(describe_violations(check));
+        CHECK(check.count(MotionRule::xy_move_height) == 1);
+        REQUIRE(check.first_xy_move_z);
+        CHECK(*check.first_xy_move_z == 0.);
+        // Without the expected first layer Z, the height is not checked.
+        CHECK(check_motion(lowered, expected).violations.empty());
+        const std::string lifted{
+            "M83\nG28\nG1 Z1 F600\nG1 X0 Y0 F15000\nG1 Z0.4 F600\n" + layer + "G1 X10 Y0 E1 F1200\n"
+        };
+        CHECK(check_motion(lifted, calibrated).violations.empty());
+    }
+
+    SECTION("a priming line below the first layer")
+    {
+        MotionExpectations calibrated{expected};
+        calibrated.first_layer_z = 0.4;
+        const MotionCheck check{check_motion(
+            "M83\nG28\nG1 Z1 F600\nG1 X0 Y0 F15000\nG1 Z0.2 F600\nG1 X10 Y0 E1 F1200\nG1 Z0.4 F600\n"
+                + layer
+                + "G1 X10 Y1 E1 F1200\n",
+            calibrated
+        )};
+        INFO(describe_violations(check));
+        CHECK(check.count(MotionRule::extrusion_position) == 1);
+        CHECK(check.count(MotionRule::xy_move_height) == 1);
+    }
+
+    SECTION("a travel after a priming tool change below the travel height")
+    {
+        MotionExpectations tool_changer{expected};
+        tool_changer.is_tool_changer = true;
+        tool_changer.first_layer_z   = 0.4;
+        tool_changer.tools.push_back(tool_changer.tools.front());
+        const MotionCheck check{check_motion(
+            "M83\nT0\nG28\nG1 Z1 F600\nG1 X0 Y0 F15000\nG1 Z0.4 F600\nG1 X10 Y0 E1 F1200\nG1 E-1 F2100\nT1\n"
+            "G1 Z0.4 F600\nG1 X10 Y0 F15000\nG1 E1 F2100\nG1 X20 Y0 E1 F1200\n",
+            tool_changer
+        )};
+        INFO(describe_violations(check));
+        CHECK(check.count(MotionRule::lift_after_tool_change) == 1);
+    }
+
     SECTION("a travel at the print Z hopping only at its end")
     {
         const MotionCheck check{check_motion(
@@ -2136,6 +2246,143 @@ TEST_CASE(
     CHECK(check.violations.empty());
 }
 
+namespace {
+
+/**
+ * @brief Index of the first line at or after the given one which starts with the prefix, the line count if none.
+ */
+std::size_t find_line(
+    const std::vector<std::string>& lines,
+    const std::size_t from,
+    const std::string_view prefix
+)
+{
+    for (std::size_t index = from; index < lines.size(); ++index) {
+        if (boost::starts_with(lines[index], prefix)) {
+            return index;
+        }
+    }
+    return lines.size();
+}
+
+std::vector<std::string> split_lines(const std::string& gcode)
+{
+    std::vector<std::string> lines;
+    boost::split(lines, gcode, boost::is_any_of("\n"));
+    return lines;
+}
+
+std::string join_lines(const std::vector<std::string>& lines)
+{
+    return boost::join(lines, "\n");
+}
+
+/**
+ * @brief The first layer at 0.2 mm, calibrated by z_offset 0.3 mm. The start G-code leaves the print head at Z5.
+ */
+void set_calibrated_first_layer(TestConfig& config)
+{
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.printer.items.opt("z_offset").set(0.3);
+    config.printer.items.opt("start_gcode").set(custom_gcode({"G28", "G1 Z5 F600"}));
+}
+
+constexpr double calibrated_first_layer_z{0.5};
+
+} // namespace
+
+TEST_CASE(
+    "First travel starts at the travel height above the first layer shifted by z_offset",
+    "[ToolChangeMotion]"
+)
+{
+    TestConfig config{single_tool_config()};
+    set_calibrated_first_layer(config);
+    double lift{0.};
+
+    SECTION("without the lift")
+    {
+    }
+
+    SECTION("with the lift")
+    {
+        lift = 0.6;
+        config.print.items.opt("retract_lift").set(lift);
+    }
+
+    const std::string gcode{slice_fixture(config, Fixture::single_cube)};
+    const MotionExpectations expected{get_motion_expectations(config)};
+    const MotionCheck check{check_motion(gcode, expected)};
+    INFO(describe_violations(check));
+    REQUIRE(check.first_xy_move_z);
+    CHECK(std::abs(*check.first_xy_move_z - (calibrated_first_layer_z + lift)) < EPSILON);
+    CHECK(check.violations.empty());
+
+    // The first generated Z lowered to the bed, restored only after the first XY move.
+    std::vector<std::string> lines{split_lines(gcode)};
+    const std::size_t start_end{find_line(lines, 0, "; " + std::string{custom_gcode_end})};
+    const std::size_t first_z{find_line(lines, start_end, "G1 Z")};
+    const std::size_t first_xy{find_line(lines, first_z, "G1 X")};
+    REQUIRE(first_xy < lines.size());
+    lines[first_z] = "G1 Z0";
+    lines.insert(lines.begin() + first_xy + 1, "G1 Z" + std::to_string(calibrated_first_layer_z));
+    const MotionCheck lowered{check_motion(join_lines(lines), expected)};
+    INFO(describe_violations(lowered));
+    CHECK(lowered.count(MotionRule::xy_move_height) == 1);
+}
+
+TEST_CASE(
+    "Priming starts at the travel height above the priming lines shifted by z_offset",
+    "[Multi][ToolChangeMotion]"
+)
+{
+    TestConfig config{tool_changer_config(true)};
+    set_calibrated_first_layer(config);
+    double lift{0.};
+
+    SECTION("single extruder multi material")
+    {
+        config.printer.items.opt("single_extruder_multi_material").set(true);
+    }
+
+    SECTION("single extruder multi material with the lift")
+    {
+        config.printer.items.opt("single_extruder_multi_material").set(true);
+        lift = 0.6;
+        set_lift(config, Lift::plain);
+    }
+
+    SECTION("tool changer with the lift")
+    {
+        lift = 0.6;
+        set_lift(config, Lift::plain);
+    }
+
+    REQUIRE(config.print.items.opt("single_extruder_multi_material_priming").get<bool>());
+    const std::string gcode{slice_fixture(config, Fixture::two_cubes)};
+    const MotionExpectations expected{get_motion_expectations(config)};
+    const MotionCheck check{check_motion(gcode, expected)};
+    INFO(describe_violations(check));
+    REQUIRE(check.first_xy_move_z);
+    CHECK(std::abs(*check.first_xy_move_z - (calibrated_first_layer_z + lift)) < EPSILON);
+    CHECK(check.checked.count(MotionRule::extrusion_position) > 0);
+    CHECK(check.violations.empty());
+
+    if (expected.is_tool_changer) {
+        // The travel after the second priming tool change lowered to the priming lines.
+        std::vector<std::string> lines{split_lines(gcode)};
+        const std::size_t first_tool_change{find_line(lines, 0, "T")};
+        const std::size_t second_tool_change{find_line(lines, first_tool_change + 1, "T")};
+        REQUIRE(second_tool_change < find_line(lines, 0, ";LAYER_CHANGE"));
+        const std::size_t lift_line{find_line(lines, second_tool_change, "G1 Z")};
+        REQUIRE(lift_line < lines.size());
+        lines[lift_line] = "G1 Z" + std::to_string(calibrated_first_layer_z);
+        const MotionCheck lowered{check_motion(join_lines(lines), expected)};
+        INFO(describe_violations(lowered));
+        CHECK(lowered.count(MotionRule::lift_after_tool_change) == 1);
+    }
+}
+
 TEST_CASE(
     "Tool change below the print without sparse wipe tower layers returns at the travel height of the print",
     "[Multi][ToolChangeMotion]"
@@ -2250,6 +2497,33 @@ TEST_CASE(
         arcs.print.items.opt("arc_fitting").set(Domain::ArcFittingType::EmitCenter);
         set_lift(arcs, Lift::plain);
         add("arc fitting, lift, " + tower, arcs, Fixture::two_cubes);
+    }
+
+    // Priming the tools on the first layer calibrated by z_offset, the start G-code ends above it. The Marlin flavor
+    // pauses after the priming.
+    for (const bool single_extruder_multi_material : {false, true}) {
+        for (const Lift lift : {Lift::none, Lift::plain, Lift::ramping_sloped}) {
+            for (const bool marlin : {false, true}) {
+                TestConfig config{tool_changer_config(true)};
+                set_calibrated_first_layer(config);
+                config.printer.items.opt("single_extruder_multi_material")
+                    .set(single_extruder_multi_material);
+                set_lift(config, lift);
+                if (marlin) {
+                    config.printer.items.opt("gcode_flavor")
+                        .set(Domain::GCodeFlavor::gcfMarlinFirmware);
+                    config.printer.items.opt("layer_gcode").set("G92 E0");
+                }
+                add("priming, z_offset, "
+                        + std::string{to_string(lift)}
+                        + (single_extruder_multi_material ?
+                               ", single extruder MM" :
+                               ", tool changer")
+                        + (marlin ? ", Marlin" : ""),
+                    config,
+                    Fixture::two_cubes);
+            }
+        }
     }
 
     // The wipe tower without sparse layers below a later band of the second tool.
