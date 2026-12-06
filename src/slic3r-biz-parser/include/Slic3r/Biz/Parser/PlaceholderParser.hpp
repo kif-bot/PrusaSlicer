@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <random>
+#include <set>
 #include <string>
 #include "Slic3r/Biz/Parser/IO.hpp"
 
@@ -40,6 +41,10 @@ public:
     std::string process(const std::string &templ, unsigned int current_extruder_id, const IO::Config *config_override, IO::Config *config_outputs, ContextData *context) const;
     std::string process(const std::string &templ, unsigned int current_extruder_id = 0, const IO::Config *config_override = nullptr, ContextData *context = nullptr) const
         { return this->process(templ, current_extruder_id, config_override, nullptr /* config_outputs */, context); }
+    // Fill in the template like process(), and collect the names of the variables the template read
+    // from the configs into @p variables_read.
+    // Throws Slic3r::PlaceholderParserError on syntax or runtime error.
+    std::string process(const std::string &templ, std::set<std::string> &variables_read) const;
 
     // Evaluate a boolean expression using the full expressive power of the PlaceholderParser boolean expression syntax.
     // Throws Slic3r::PlaceholderParserError on syntax or runtime error.
