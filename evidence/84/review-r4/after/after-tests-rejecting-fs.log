@@ -1,0 +1,51 @@
+Filters: [AppInstance],[FileOpen],[OpenRequestQueue]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+FileOpeningInteractor open_external skips a name which is not valid UTF-8
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:544
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:551: SKIPPED:
+explicitly with message:
+  The file system does not store a name which is not valid UTF-8 as it is.
+
+-------------------------------------------------------------------------------
+paths_from_command_line names a file by its valid name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:570
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:575: SKIPPED:
+explicitly with message:
+  The file system does not store a name which is not valid UTF-8 as it is.
+
+-------------------------------------------------------------------------------
+A file name which is not valid UTF-8 is not forwarded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:183
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:188: SKIPPED:
+explicitly with message:
+  The file system does not store a name which is not valid UTF-8 as it is.
+
+-------------------------------------------------------------------------------
+A path is checked for UTF-8 once it is resolved
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:218
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:222: SKIPPED:
+explicitly with message:
+  The file system does not store a name which is not valid UTF-8 as it is.
+
+===============================================================================
+test cases:  55 |  51 passed | 4 skipped
+assertions: 452 | 452 passed
+
+EXIT=0

@@ -1,0 +1,35 @@
+Filters: [AppInstance],[FileOpen],[OpenRequestQueue]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+paths_from_command_line names a file by its valid name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:566
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:566: FAILED:
+due to unexpected exception with message:
+  boost::filesystem::create_directory: Invalid or incomplete multibyte or wide
+  character [system:84]: "<temp>
+  e99e3290e070/dir-m"
+
+-------------------------------------------------------------------------------
+A path is checked for UTF-8 once it is resolved
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:214
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:214: FAILED:
+due to unexpected exception with message:
+  boost::filesystem::create_directory: Invalid or incomplete multibyte or wide
+  character [system:84]: "<temp>
+  c2131c2f30b8/dir-m"
+
+===============================================================================
+test cases:  55 |  53 passed | 2 failed
+assertions: 472 | 470 passed | 2 failed
+
+EXIT=42

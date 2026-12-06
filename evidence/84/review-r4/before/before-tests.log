@@ -1,0 +1,53 @@
+Filters: [AppInstance],[FileOpen],[OpenRequestQueue]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+paths_from_command_line names a file by its valid name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:566
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:583: FAILED:
+  CHECK( files.openable == std::vector<fs::path>{base / "part.stl"} )
+with expansion:
+  { "<temp>/part.stl", "/tmp/
+  catch2_test_df2fb62f-45e2-4794-a65a-672e46a687c8/part.stl" }
+  ==
+  { "<temp>/part.stl" }
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:586: FAILED:
+  CHECK( files.invalid_name == std::vector<fs::path>{ invalid_directory / "part.stl", invalid_directory / "missing/../../part.stl", } )
+with expansion:
+  { "<temp>/dir-m/part.stl" }
+  ==
+  { "<temp>/dir-m/part.stl", "/
+  tmp/catch2_test_df2fb62f-45e2-4794-a65a-672e46a687c8/dir-m/missing/../../
+  part.stl" }
+
+-------------------------------------------------------------------------------
+A path is checked for UTF-8 once it is resolved
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:214
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:239: FAILED:
+  CHECK( absolute_input_path("missing/../../part.stl", invalid_directory) == invalid_directory / "missing/../../part.stl" )
+with expansion:
+  {?}
+  ==
+  "<temp>/dir-m/missing/../../
+  part.stl"
+
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:243: FAILED:
+  CHECK( resolve_forwarded_inputs({"missing/../../part.stl"}, invalid_directory).rejected == std::vector<std::string>{"missing/../../part.stl"} )
+with expansion:
+  {  } == { "missing/../../part.stl" }
+
+===============================================================================
+test cases:  55 |  53 passed | 2 failed
+assertions: 485 | 481 passed | 4 failed
+
+TEST-EXIT=42
