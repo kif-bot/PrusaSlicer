@@ -1131,7 +1131,8 @@ void ProjectInteractor::do_result_export_inner(const Domain::SlicingId id, Physi
 void ProjectInteractor::do_result_export(
     const Domain::SlicingId id,
     const boost::filesystem::path& dest_path,
-    const std::string& job_name
+    const std::string& job_name,
+    const std::string& format_extension
 )
 {
     set_output_dir(id.project_id, dest_path);
@@ -1144,7 +1145,8 @@ void ProjectInteractor::do_result_export(
     PhysicalPrinter::PhysicalPrinterConfig config;
     config.payload = PhysicalPrinter::FileSystemExport{};
     PrintHost::PrintHostJobData data{std::monostate{}, dest_path};
-    data.job_name = job_name;
+    data.job_name         = job_name;
+    data.format_extension = format_extension;
     do_result_export_inner(id, std::move(config), std::move(data));
 }
 

@@ -148,14 +148,17 @@ boost::filesystem::path get_temporary_file_path(const std::string& extension)
 void ResultExportDataFinalizer::finalize(PhysicalPrinter::PhysicalPrinterConfig&& config, PrintHost::PrintHostJobData&& data)
 {
     JThread::JThread thread = JThread::JThread([this, config = std::move(config),  data = std::move(data)](JThread::StopToken stop_token) mutable {
-        data.source_path = get_temporary_file_path(data.dest_path.extension().string());
+        const std::string format_extension = data.format_extension.empty() ?
+            data.dest_path.extension().string() :
+            data.format_extension;
+        data.source_path = get_temporary_file_path(format_extension);
         try
         {
-            std::visit([&data](auto&& arg)
+            std::visit([&data, &format_extension](auto&& arg)
             {
                 using T = std::decay_t<decltype(arg)>;
                 if constexpr (std::is_same_v<T, std::shared_ptr<const libpgcode::LineView>>) {
-                    process_line_view(*arg, data.source_path, boost::iequals(data.dest_path.extension().string(), ".bgcode"));
+                    process_line_view(*arg, data.source_path, boost::iequals(format_extension, ".bgcode"));
                 } else if constexpr (std::is_same_v<T, std::shared_ptr<const Slicing::SLAResultData>>) {
                     process_sla_result(
                         *arg,
