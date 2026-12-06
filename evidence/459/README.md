@@ -1,0 +1,51 @@
+# #459: saving presets must not change what the user sees
+
+Fixed by PR #513 (head `cf01ea7df6`), base `138398fa5a` (master).
+
+## Automated reproducer
+
+The tests added by the PR, ported to the base with `reproducer/base-tests.patch`. The port uses the old
+signature of the save dialog, saves nothing with the print preset (the base has no such step), and
+skips the SLA printers, as saving SLA print settings on the base asserts FFF and would stop the run.
+
+- `[SaveInvariant]` "Saving a print preset does not change the selected presets of any bundled printer":
+  saves the print settings of every bundled printer at the minimum and maximum layer height of its
+  system print presets and at two layer heights none of them has, and compares the selected presets
+  and their values before and after the save, in memory and evaluated again from the saved files.
+- `[SaveInvariant]` "A project with a layer height of no tool print preset shows its presets": a
+  project of a CORE One INDX 4T, an XL 2T and an XL at 0.17 mm is stored as 3MF and opened again, then
+  its presets are saved.
+
+| | Result |
+|---|---|
+| Base (`before/tests.txt`) | 2 of 2 test cases fail, 333 failed checks: on the CORE One INDX, XL and XL+ at every layer height the saved print preset or the tool print presets are replaced after the save. The project test passes until the save: opening the project was already right. |
+| Head (`after/tests.txt`, `after/ctest.txt`) | All pass; full ctest 17/17. |
+
+## GUI reproducer
+
+`reproducer/gui-save-print.sh <output-dir>` (run from the workdir root in the build environment):
+exports a CORE One INDX 4T project with a layer height of 0.17 mm with the CLI, opens it in the
+desktop app, opens the print settings and saves them. The app runs without the test server, which
+would answer the modal save dialog without showing it.
+
+Base: the save dialog lists the print and the four tool print presets, all selected, but they all
+suggest the same name, so OK is disabled. Saving the print settings only (the tool print presets
+unselected, `UNTICK="725 601 477 370"`):
+
+| Save dialog | Print settings only | After saving |
+|---|---|---|
+| ![](before/gui-3-save-dialog.png) | ![](before/gui-3-save-dialog-print-only.png) | ![](before/gui-4-after-save.png) |
+
+The saved preset "0.20mm - Copy" is not selected after the save: the system "0.20mm" print preset
+and the system tool print presets are, with a layer height of 0.2 mm instead of 0.17 mm.
+
+Head: the tool print presets which do not apply to the changed print settings are selected and
+locked, with an explanation, and suggested with distinct names. They are saved with the print preset,
+which stays selected with a layer height of 0.17 mm (`after/user-presets.txt`):
+
+| Save dialog | After saving |
+|---|---|
+| ![](after/gui-3-save-dialog.png) | ![](after/gui-4-after-save.png) |
+
+The material slots show "Prusament PLA" instead of "(From 3mf) Prusament PLA" after saving on both
+the base and the head; the values are the same.

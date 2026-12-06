@@ -1,0 +1,147 @@
+Base 138398fa5a34bc93f5fd21a28bbfd8243748dc1f with reproducer/base-tests.patch applied.
+Command (from src/slic3r-shared): slic3r-shared-tests "[SaveInvariant]"
+
+== Summary
+test cases:    2 |    0 passed |   2 failed
+assertions: 3101 | 2768 passed | 333 failed
+
+TEST_EXIT=42
+
+== Failed checks per test line
+     16 PresetInteractorTests.cpp:737: FAILED
+      8 PresetInteractorTests.cpp:740: FAILED
+     16 PresetInteractorTests.cpp:741: FAILED
+     16 PresetInteractorTests.cpp:742: FAILED
+     16 PresetInteractorTests.cpp:743: FAILED
+     84 PresetInteractorTests.cpp:766: FAILED
+     84 PresetInteractorTests.cpp:792: FAILED
+     84 PresetInteractorTests.cpp:793: FAILED
+      3 PresetInteractorTests.cpp:920: FAILED
+      3 PresetInteractorTests.cpp:921: FAILED
+      3 PresetInteractorTests.cpp:922: FAILED
+
+== Failing cases (printer, layer height)
+     28 HF, 0.4 HF, layer height 0.17
+     24 HF, 0.4 HF, layer height 0.25
+     24 HF, 0.4 HF, layer height 0.1
+     19 Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.17
+     19 Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4, layer height 0.17
+     16 Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.17
+     15 Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.3
+     15 Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+     15 Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4, layer height 0.25
+     15 Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4, layer height 0.1
+     12 Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.25
+     12 Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+     10 Prusa XL+ 2T 0.4 HF, 0.4 HF, layer height 0.17
+     10 Prusa XL 2T 0.4, 0.4, layer height 0.17
+      7 Prusa XL+ 0.4 HF, layer height 0.17
+      7 Prusa XL 0.4, layer height 0.17
+      6 Prusa XL+ 2T 0.4 HF, 0.4 HF, layer height 0.3
+      6 Prusa XL+ 2T 0.4 HF, 0.4 HF, layer height 0.1
+      6 Prusa XL 2T 0.4, 0.4, layer height 0.25
+      6 Prusa XL 2T 0.4, 0.4, layer height 0.1
+      5 Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.123457
+      5 Prusa XL+ 2T 0.4 HF, 0.4 HF, layer height 0.123457
+      5 Prusa XL+ 0.4 HF, layer height 0.123457
+      5 Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4, layer height 0.123457
+      5 Prusa XL 2T 0.4, 0.4, layer height 0.123457
+      5 Prusa XL 0.4, layer height 0.123457
+      5 Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.123457
+      5 HF, 0.4 HF, layer height 0.123457
+      3 Prusa XL+ 0.4 HF, layer height 0.3
+      3 Prusa XL+ 0.4 HF, layer height 0.1
+      3 Prusa XL 0.4, layer height 0.25
+      3 Prusa XL 0.4, layer height 0.1
+
+== First failures
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:766: FAILED:
+  CHECK( ids_after[slot] == ids_before[slot] )
+with expansion:
+  "0.10mm Fine @COREONEINDX 0.4HF"
+  ==
+  "QKick2AmQsC5h0VCiG4Cew"
+with messages:
+  Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+  kind 2, slot 0
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:792: FAILED:
+  CHECK( keys.empty() )
+with expansion:
+  false
+with messages:
+  Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+  kind 2, slot 0
+  bottom_solid_layers: override on ? -> override on ?
+  bridge_speed: override on 50 -> override on 40
+  external_perimeter_acceleration: override on 5000 -> override on 3000
+  infill_speed: override on 300 -> override on 140
+  over_bridge_speed: override on ? -> override on ?
+  overhang_speed_2: override on ? -> override on ?
+  overhang_speed_3: override on ? -> override on ?
+  perimeter_acceleration: override on 6000 -> override on 4000
+  perimeter_speed: override on 250 -> override on 200
+  perimeters: override on ? -> override on ?
+  small_perimeter_speed: override on ? -> override on ?
+  solid_infill_acceleration: override on 7000 -> override on 6000
+  solid_infill_speed: override on ? -> override on ?
+  support_material_contact_distance: override on 0.2 -> override on 0.17
+  support_material_interface_speed: override on ? -> override on ?
+  support_material_threshold: override on ? -> override on ?
+  top_infill_extrusion_width: override on ? -> override on ?
+  top_solid_infill_acceleration: override on 2000 -> override on 1500
+  top_solid_layers: override on ? -> override on ?
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:793: FAILED:
+  CHECK( diff_keys(evaluated(slot, ids_after[slot]).config_box(), presets_before[slot].config_box()) .empty() )
+with expansion:
+  false
+with messages:
+  Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+  kind 2, slot 0
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:766: FAILED:
+  CHECK( ids_after[slot] == ids_before[slot] )
+with expansion:
+  "0.10mm Fine @COREONEINDX 0.4HF"
+  ==
+  "QKick2AmQsC5h0VCiG4Cew"
+with messages:
+  Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+  kind 2, slot 1
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:792: FAILED:
+  CHECK( keys.empty() )
+with expansion:
+  false
+with messages:
+  Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+  kind 2, slot 1
+  bottom_solid_layers: override on ? -> override on ?
+  bridge_speed: override on 50 -> override on 40
+  external_perimeter_acceleration: override on 5000 -> override on 3000
+  infill_speed: override on 300 -> override on 140
+  over_bridge_speed: override on ? -> override on ?
+  overhang_speed_2: override on ? -> override on ?
+  overhang_speed_3: override on ? -> override on ?
+  perimeter_acceleration: override on 6000 -> override on 4000
+  perimeter_speed: override on 250 -> override on 200
+  perimeters: override on ? -> override on ?
+  small_perimeter_speed: override on ? -> override on ?
+  solid_infill_acceleration: override on 7000 -> override on 6000
+  solid_infill_speed: override on ? -> override on ?
+  support_material_contact_distance: override on 0.2 -> override on 0.17
+  support_material_interface_speed: override on ? -> override on ?
+  support_material_threshold: override on ? -> override on ?
+  top_infill_extrusion_width: override on ? -> override on ?
+  top_solid_infill_acceleration: override on 2000 -> override on 1500
+  top_solid_layers: override on ? -> override on ?
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:793: FAILED:
+  CHECK( diff_keys(evaluated(slot, ids_after[slot]).config_box(), presets_before[slot].config_box()) .empty() )
+with expansion:
+  false
+with messages:
+  Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.1
+  kind 2, slot 1
+

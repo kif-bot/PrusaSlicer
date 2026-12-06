@@ -1,0 +1,21 @@
+Head cf01ea7df6b762062afcb68deb22e3b2f069e7e9, Release build, ctest -j8.
+
+ 1/17 Test #13: slic3r-app-desktop-tests ...........   Passed    0.29 sec
+ 2/17 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.32 sec
+ 3/17 Test  #8: slic3r-biz-arrange-tests ...........   Passed    0.19 sec
+ 4/17 Test #11: slic3r-platform-tests ..............   Passed    0.35 sec
+ 5/17 Test  #1: slic3r-base-tests ..................   Passed    0.02 sec
+ 6/17 Test  #2: slic3r-domain-tests ................   Passed    0.06 sec
+ 7/17 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.01 sec
+ 8/17 Test  #6: slic3r-biz-parser-tests ............   Passed    0.08 sec
+ 9/17 Test  #7: libpgcode-tests ....................   Passed    0.01 sec
+10/17 Test #14: thumbnails_tests ...................   Passed    0.02 sec
+11/17 Test #15: libslic3r_tests ....................   Passed    5.23 sec
+12/17 Test  #3: slic3r-biz-algorithms-tests ........   Passed    7.71 sec
+13/17 Test #10: slic3r-app-launcher-tests ..........   Passed   18.10 sec
+14/17 Test #17: sla_print_tests ....................   Passed   33.89 sec
+15/17 Test #16: fff_print_tests ....................   Passed  177.00 sec
+16/17 Test #12: slic3r-shared-tests ................   Passed  233.37 sec
+17/17 Test  #9: slic3r-app-cli-tests ...............   Passed  365.64 sec
+100% tests passed, 0 tests failed out of 17
+Total Test time (real) = 365.64 sec

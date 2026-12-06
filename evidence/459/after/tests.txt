@@ -1,0 +1,8 @@
+Head cf01ea7df6b762062afcb68deb22e3b2f069e7e9.
+Command (from src/slic3r-shared): slic3r-shared-tests "[SaveInvariant],[PresetSaver],[expr],[yaml],[PresetInteractor]"
+
+Randomness seeded to: 3883181339
+===============================================================================
+All tests passed (3672 assertions in 34 test cases)
+
+TEST_EXIT=0
