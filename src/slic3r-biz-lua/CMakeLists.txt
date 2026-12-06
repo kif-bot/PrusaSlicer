@@ -64,13 +64,12 @@ if(NOT SLIC3R_LUA_HAS_FIXED_SEED)
 endif()
 
 find_package(sol2 REQUIRED)
-find_package(nlohmann_json 3.11 REQUIRED)
 target_link_libraries(slic3r-biz-lua PUBLIC
     Lua::Lua
     sol2::sol2
     boost_headeronly
 )
-target_link_libraries(slic3r-biz-lua PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(slic3r-biz-lua PRIVATE fmt::fmt)
 
 if(SLIC3R_BUILD_TESTS)
     add_executable(slic3r-biz-lua-tests

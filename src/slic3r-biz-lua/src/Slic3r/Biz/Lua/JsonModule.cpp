@@ -1,5 +1,6 @@
 #include "Sandbox.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
@@ -7,12 +8,13 @@
 #include <cstring>
 #include <limits>
 
-#include <nlohmann/json.hpp>
+#include <fmt/format.h>
 
 // The `json` module of the pipeline profile.
 //
 // json.encode(value) -> string
-// nil and json.null encode as null, booleans, numbers (integers stay integers; NaN and
+// nil and json.null encode as null, booleans, numbers (integers stay integers, floats are written
+// in the shortest form that reads back exactly and always with a '.' or an exponent; NaN and
 // infinities are rejected), strings (must be valid UTF-8) and tables. A non-empty table whose
 // keys are exactly 1..n encodes as an array; a table with string keys only (or an empty table)
 // encodes as an object with keys sorted bytewise, so the output does not depend on the table
@@ -21,7 +23,10 @@
 // levels, which also rejects cycles.
 // json.decode(string) -> value
 // Strict RFC 8259 JSON (no comments, UTF-8). Objects and arrays become tables, null becomes
-// json.null. Integers that do not fit a Lua integer become floats. The input is limited to
+// json.null. Integers that do not fit a Lua integer become floats; numbers beyond the float
+// range (such as 1e999) are rejected, so whatever json.decode returns, json.encode accepts. A
+// number is an integer when it has no fraction and no exponent, so -0 decodes as the integer 0
+// (use -0.0 to keep the sign). The input is limited to
 // 16 MiB, the nesting to 128 levels (checked while parsing) and numbers to 511 characters.
 //
 // Lua is built as C, so errors are raised with longjmp. Both directions therefore work directly
@@ -48,6 +53,11 @@ constexpr std::size_t max_result_size = static_cast<std::size_t>(
 );
 /// Longest number json.decode accepts, in characters.
 constexpr std::size_t max_number_length = 511;
+
+bool is_digit(char c)
+{
+    return c >= '0' && c <= '9';
+}
 
 void count_work(lua_State* L, std::uint64_t& work, std::uint64_t units)
 {
@@ -388,8 +398,15 @@ void encode_value(Encoder& e, int index, int depth)
             if (!std::isfinite(value)) {
                 luaL_error(L, "json.encode: cannot encode NaN or infinity");
             }
-            // The shortest representation that reads back exactly, as nlohmann::json writes it.
-            end = nlohmann::detail::to_chars(number, number + sizeof(number), value);
+            // The shortest representation that reads back exactly. A float keeps a '.' or an
+            // exponent, so it decodes as a float again.
+            end = fmt::format_to_n(number, sizeof(number) - 2, "{}", value).out;
+            if (std::find_if_not(number, end, [](char c) { return c == '-' || is_digit(c); })
+                == end)
+            {
+                *end++ = '.';
+                *end++ = '0';
+            }
         }
         write(e, number, static_cast<std::size_t>(end - number));
         return;
@@ -442,6 +459,11 @@ struct Decoder
     std::uint64_t work{0};
 };
 
+std::size_t offset(const Decoder& d)
+{
+    return static_cast<std::size_t>(d.p - d.begin);
+}
+
 [[noreturn]] void fail(Decoder& d, const char* what)
 {
     luaL_error(
@@ -467,11 +489,6 @@ void expect_literal(Decoder& d, const char* literal, std::size_t size)
         fail(d, "invalid literal");
     }
     d.p += size;
-}
-
-bool is_digit(char c)
-{
-    return c >= '0' && c <= '9';
 }
 
 void parse_number(Decoder& d)
@@ -520,6 +537,12 @@ void parse_number(Decoder& d)
     if (lua_stringtonumber(d.L, number) == 0) {
         d.p = start;
         fail(d, "invalid number");
+    }
+    if (!lua_isinteger(d.L, -1) && !std::isfinite(lua_tonumber(d.L, -1))) {
+        // json.encode rejects infinities, so a decoded value always encodes again.
+        lua_pop(d.L, 1);
+        d.p = start;
+        fail(d, "number out of range");
     }
 }
 
@@ -571,13 +594,14 @@ void parse_string(Decoder& d)
     ++d.p; // opening quote
     luaL_Buffer buffer;
     luaL_buffinit(d.L, &buffer);
-    const char* run       = d.p;
-    const char* next_poll = d.p + string_unit;
+    const char* run = d.p;
+    // An offset, not a pointer: a pointer string_unit bytes ahead could point past the input.
+    std::size_t next_poll = offset(d) + string_unit;
     for (;;) {
-        if (d.p >= next_poll) {
+        if (offset(d) >= next_poll) {
             // Long strings count one unit of work per string_unit bytes.
             count_work(d.L, d.work, 1);
-            next_poll = d.p + string_unit;
+            next_poll = offset(d) + string_unit;
         }
         if (d.p == d.end) {
             fail(d, "unterminated string");

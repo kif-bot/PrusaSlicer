@@ -321,6 +321,45 @@ TEST_CASE("json errors report the position", "[lua][json]")
     );
 }
 
+TEST_CASE("json numbers keep their type and stay in range", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    // Numbers beyond the float range are rejected, as json.encode rejects infinities.
+    CHECK_THAT(
+        eval(lua, "return json.decode('1e999')"),
+        ContainsSubstring("number out of range at byte 1")
+    );
+    CHECK_THAT(
+        eval(lua, "return json.decode('[1, -1e999]')"),
+        ContainsSubstring("number out of range at byte 5")
+    );
+    CHECK_THAT(eval(lua, "return json.decode('2e308')"), ContainsSubstring("number out of range"));
+    CHECK(
+        eval(lua, "return json.encode(json.decode('[1e308, -1.7976931348623157e308, 1e-999]'))")
+        == "[1e+308,-1.7976931348623157e+308,0.0]"
+    );
+    // A number without fraction and exponent is an integer, so -0 loses its sign.
+    CHECK(
+        eval(lua, "return math.type(json.decode('-0')) .. ' ' .. json.encode(json.decode('-0'))")
+        == "integer 0"
+    );
+    // Floats are written in the shortest form that reads back exactly, and stay floats.
+    CHECK(
+        eval(lua, "return json.encode({1.0, -0.0, 1e15, 1e16, 1e21, 1e-7, 2^63, 1/3})")
+        == "[1.0,-0.0,1000000000000000.0,1e+16,1e+21,1e-07,9.223372036854776e+18,0.3333333333333333]"
+    );
+    CHECK(eval(lua, R"(
+        for _, x in ipairs({0.1, 1/3, 1e15, 1e16, 1e21, 1e-7, 5e-324, 2.2250738585072014e-308,
+                            1.7976931348623157e308, 2^53, 2^53 + 2, 2^63, -0.0, 123456.789}) do
+            local back = json.decode(json.encode(x))
+            assert(math.type(back) == 'float', json.encode(x))
+            assert(back == x and 1 / back == 1 / x, json.encode(x))
+        end
+        return 'ok'
+    )") == "ok");
+}
+
 TEST_CASE("json.encode checks the output limit while it writes", "[lua][json][limits]")
 {
     LuaEngine::PipelineOptions options;
