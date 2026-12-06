@@ -59,6 +59,16 @@ namespace FileLoadingLogic {
 struct ImportedFileData;
 } // namespace FileLoadingLogic
 
+/**
+ * @brief The outcome of saving a project into a file.
+ */
+struct ProjectSaveResult
+{
+    bool saved{false};
+    /// Why the project was not saved, for the user. Empty when it was saved.
+    std::string error;
+};
+
 class NoopUndoProvider : public IUndoProvider
 {
     void take_snapshot(UndoSnapshotType type) {}
@@ -236,13 +246,19 @@ public:
      * @{
      */
     /**
-     * @brief Save project into the file
+     * @brief Save project into the file, see save_project().
      */
-    void save_selected_project(const boost::filesystem::path& file_path, const Store3mfParam& params);
+    ProjectSaveResult
+    save_selected_project(const boost::filesystem::path& file_path, const Store3mfParam& params);
     /**
      * @brief Save project into the file
+     *
+     * A failure to write the file is reported, not thrown: the previous file stays intact, the
+     * project keeps its version, file path and SVG shapes and stays unsaved, and
+     * IProjectsChangedListener gets on_project_save_failed(). Exceptions of the listeners and of
+     * the SVG publishing question are not caught.
      */
-    void save_project(
+    ProjectSaveResult save_project(
         Domain::SelectionId project_id,
         const boost::filesystem::path& file_path,
         const Store3mfParam& params
