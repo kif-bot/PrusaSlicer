@@ -260,17 +260,57 @@ App::InitParams make_project_slice_params(const fs::path& project_path, const fs
 }
 
 /**
- * @brief Returns an override of the output filename format.
+ * @brief Returns the value of the string option @p key given on the command line as @p value, which
+ * may start with a printer name. Converted as the command line converts a string option of the
+ * printer or print settings.
  */
-Domain::ConfigItem make_output_filename_format(const std::string& output_filename_format)
+App::ConfigOptionValue make_string_option(const std::string& key, const std::string& value)
 {
-    const Domain::ConfigPackFDM config_pack;
-    const Domain::ConfigItem* item = config_pack.print.items.find("output_filename_format");
-    REQUIRE(item != nullptr);
-
-    Domain::ConfigItem result{*item};
-    result.set(output_filename_format);
+    App::ConfigOptionValue result;
+    result.option = "--" + key;
+    std::ranges::replace(result.option, '_', '-');
+    result.key       = key;
+    result.arguments = {value};
+    result.job_wide  = key == "output_filename_format";
+    result.convert   = std::make_shared<const App::ConfigOptionConversion>(
+        [key](
+            const Domain::PrinterTechnology technology,
+            const std::vector<std::string>& arguments,
+            bool
+        ) -> tl::expected<std::optional<Domain::ConfigItem>, std::string>
+        {
+            const auto convert =
+                [&key, &arguments](const Domain::ConfigBox& first, const Domain::ConfigBox& second)
+                -> std::optional<Domain::ConfigItem>
+            {
+                const Domain::ConfigItem* item = first.items.find(key);
+                if (item == nullptr) {
+                    item = second.items.find(key);
+                }
+                if (item == nullptr) {
+                    return std::nullopt;
+                }
+                Domain::ConfigItem result{*item};
+                result.set(arguments.at(0));
+                return result;
+            };
+            if (technology == Domain::PrinterTechnology::FFF) {
+                const Domain::ConfigPackFDM config_pack;
+                return convert(config_pack.print, config_pack.printer);
+            }
+            const Domain::ConfigPackSLA config_pack;
+            return convert(config_pack.sla_print_settings, config_pack.sla_printer_settings);
+        }
+    );
     return result;
+}
+
+/**
+ * @brief Returns the output filename format given on the command line as @p value.
+ */
+App::ConfigOptionValue make_output_filename_format(const std::string& value)
+{
+    return make_string_option("output_filename_format", value);
 }
 
 } // namespace
@@ -375,7 +415,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
 
     SECTION("The format with the bed number gets no suffix")
     {
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("part{bed_number}.gcode")
         );
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
@@ -386,7 +426,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
 
     SECTION("The format without the bed number gets the suffix")
     {
-        slice_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
+        slice_params.config_options.push_back(make_output_filename_format("part.gcode"));
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(
             list_file_names(output_dir)
@@ -396,7 +436,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
 
     SECTION("A format reading the bed number only as a text gets the suffix")
     {
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("{\"bed_number\"}.gcode")
         );
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
@@ -408,7 +448,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
 
     SECTION("Names known before slicing that collide are an error before slicing")
     {
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("part{bed_number - bed_number}.gcode")
         );
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
@@ -417,7 +457,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
 
     SECTION("Names made from slicing statistics that collide are an error before any write")
     {
-        slice_params.config_overrides.push_back(make_output_filename_format(
+        slice_params.config_options.push_back(make_output_filename_format(
             "part{bed_number - bed_number}{total_toolchanges * 0}.gcode"
         ));
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
@@ -431,7 +471,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
             existing << "previous result";
         }
         // Bed 1 is named before slicing, bed 2 after slicing.
-        slice_params.config_overrides.push_back(make_output_filename_format(
+        slice_params.config_options.push_back(make_output_filename_format(
             "{if bed_number == 2}part{total_toolchanges * 0}{else}part0{endif}.gcode"
         ));
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
@@ -444,7 +484,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
 
     SECTION("Names differing only in case are one file only where the file system ignores case")
     {
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("{if bed_number == 1}Part{else}part{endif}.gcode")
         );
         if (is_case_sensitive(output_dir)) {
@@ -461,7 +501,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
     SECTION("Names differing by a parent directory reference are one file")
     {
         fs::create_directories(output_dir / "sub");
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("{if bed_number == 1}part{else}sub/../part{endif}.gcode")
         );
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
@@ -476,7 +516,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         if (link_error) {
             SKIP("Symbolic links cannot be created: " << link_error.message());
         }
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("{if bed_number == 1}real{else}alias{endif}/part.gcode")
         );
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
@@ -491,7 +531,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         if (link_error) {
             SKIP("Symbolic links cannot be created: " << link_error.message());
         }
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("{if bed_number == 1}job{else}sub/../job{endif}.gcode")
         );
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
@@ -513,7 +553,7 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         {
             INFO(format);
             App::InitParams params = slice_params;
-            params.config_overrides.push_back(make_output_filename_format(format));
+            params.config_options.push_back(make_output_filename_format(format));
             CHECK(App::CLI::run(params) == EXIT_FAILURE);
             CHECK_FALSE(fs::exists(output_dir / "part.gcode"));
             CHECK(fs::is_symlink(output_dir / "alias.gcode"));
@@ -581,7 +621,7 @@ TEST_CASE("CLI does not export several inputs into one file named by the format"
     };
     slice_params.action.export_gcode = true;
     slice_params.misc.output         = output_dir.string();
-    slice_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
+    slice_params.config_options.push_back(make_output_filename_format("part.gcode"));
 
     CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
     CHECK(list_file_names(output_dir).empty());
@@ -731,7 +771,7 @@ TEST_CASE(
     App::InitParams slice_params     = make_params(resolved_profile_sets().front());
     slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
     slice_params.action.export_gcode = true;
-    slice_params.config_overrides.push_back(make_output_filename_format("stage.gcode"));
+    slice_params.config_options.push_back(make_output_filename_format("stage.gcode"));
     slice_params.misc.output = (output_dir / "job.gcode").string();
 
     REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
@@ -753,7 +793,7 @@ TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli]
 
     SECTION("A binary G-code is binary under a name without extension")
     {
-        slice_params.config_overrides.push_back(make_output_filename_format("job.bgcode"));
+        slice_params.config_options.push_back(make_output_filename_format("job.bgcode"));
         slice_params.misc.output = (output_dir / "job").string();
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job"});
@@ -762,7 +802,7 @@ TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli]
 
     SECTION("An ASCII G-code is ASCII under a binary G-code extension")
     {
-        slice_params.config_overrides.push_back(make_output_filename_format("job.gcode"));
+        slice_params.config_options.push_back(make_output_filename_format("job.gcode"));
         slice_params.misc.output = (output_dir / "job.bgcode").string();
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.bgcode"});
@@ -771,7 +811,7 @@ TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli]
 
     SECTION("A G-code named without extension is ASCII under a binary G-code extension")
     {
-        slice_params.config_overrides.push_back(make_output_filename_format("job"));
+        slice_params.config_options.push_back(make_output_filename_format("job"));
         slice_params.misc.output = (output_dir / "result.bgcode").string();
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.bgcode"});
@@ -1282,7 +1322,7 @@ TEST_CASE(
     App::InitParams slice_params     = make_params(resolved_profile_sets().front());
     slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
     slice_params.action.export_gcode = true;
-    slice_params.config_overrides.push_back(make_output_filename_format("job.gcode"));
+    slice_params.config_options.push_back(make_output_filename_format("job.gcode"));
     slice_params.misc.output = output_dir.string();
 
     const int exit_code = App::CLI::run(slice_params);
@@ -1448,17 +1488,12 @@ write_two_printers_project(const fs::path& directory, const bool keep_first_bed_
 }
 
 /**
- * @brief Returns an override of the start G-code, an option of the printer.
+ * @brief Returns the start G-code, an option of the printer, given on the command line as
+ * @p value, which may start with a printer name.
  */
-Domain::ConfigItem make_start_gcode(const std::string& start_gcode)
+App::ConfigOptionValue make_start_gcode(const std::string& value)
 {
-    const Domain::ConfigPackFDM config_pack;
-    const Domain::ConfigItem* item = config_pack.printer.items.find("start_gcode");
-    REQUIRE(item != nullptr);
-
-    Domain::ConfigItem result{*item};
-    result.set(start_gcode);
-    return result;
+    return make_string_option("start_gcode", value);
 }
 
 /**
@@ -1530,7 +1565,7 @@ TEST_CASE("CLI names the beds of several printers by the output filename format"
 
     SECTION("A format with the printer name and the bed number gets no suffix")
     {
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("{printer_name}-{bed_number}.gcode")
         );
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
@@ -1542,7 +1577,7 @@ TEST_CASE("CLI names the beds of several printers by the output filename format"
 
     SECTION("A format with the bed number only gets the printer name")
     {
-        slice_params.config_overrides.push_back(
+        slice_params.config_options.push_back(
             make_output_filename_format("part{bed_number}.gcode")
         );
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
@@ -1557,9 +1592,7 @@ TEST_CASE("CLI names the beds of several printers by the output filename format"
 
     SECTION("A format with the printer name only gets the bed number")
     {
-        slice_params.config_overrides.push_back(
-            make_output_filename_format("{printer_name}.gcode")
-        );
+        slice_params.config_options.push_back(make_output_filename_format("{printer_name}.gcode"));
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(
             list_file_names(output_dir)
@@ -1570,7 +1603,7 @@ TEST_CASE("CLI names the beds of several printers by the output filename format"
     SECTION("Names that collide are an error before slicing")
     {
         // Reads both placeholders, but makes the same name for both printers.
-        slice_params.config_overrides.push_back(make_output_filename_format(
+        slice_params.config_options.push_back(make_output_filename_format(
             "{if printer_name == \"\"}none{else}part{endif}{bed_number}.gcode"
         ));
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
@@ -1687,44 +1720,46 @@ TEST_CASE(
     {
         const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
         App::InitParams slice_params    = make_project_slice_params(project.path, output_dir);
-        slice_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
+        slice_params.config_options.push_back(make_output_filename_format("part.gcode"));
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"part.gcode"});
     }
 
-    SECTION("The other options change the selected printer only")
+    SECTION("The other options change the printer holding objects only")
     {
         const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
-        const std::string second_start_gcode =
-            fff_option(load_project(project.path), 1, "start_gcode");
-        const std::string start_gcode = "; start of the selected printer\n";
-        REQUIRE(second_start_gcode != start_gcode);
+        const std::string first_start_gcode =
+            fff_option(load_project(project.path), 0, "start_gcode");
+        const std::string start_gcode = "; start of the printer holding objects\n";
+        REQUIRE(first_start_gcode != start_gcode);
 
         const fs::path copy_path = output_dir / "copy.3mf";
         App::InitParams export_params;
         export_params.input.input_files.push_back(project.path.string());
         export_params.action.export_3mf = true;
         export_params.misc.output       = copy_path.string();
-        export_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
-        export_params.config_overrides.push_back(make_start_gcode(start_gcode));
+        export_params.config_options.push_back(make_output_filename_format("part.gcode"));
+        export_params.config_options.push_back(make_start_gcode(start_gcode));
         REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
 
         const Project copy = load_project(copy_path);
         REQUIRE(copy.config_containers().size() == 2);
         CHECK(fff_option(copy, 0, "output_filename_format") == "part.gcode");
         CHECK(fff_option(copy, 1, "output_filename_format") == "part.gcode");
-        CHECK(fff_option(copy, 0, "start_gcode") == start_gcode);
+        CHECK(fff_option(copy, 1, "start_gcode") == start_gcode);
         // The other printer keeps its own start G-code of the project.
-        CHECK(fff_option(copy, 1, "start_gcode") == second_start_gcode);
+        CHECK(fff_option(copy, 0, "start_gcode") == first_start_gcode);
     }
 
     SECTION("To all printers holding objects")
     {
         const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
         App::InitParams slice_params    = make_project_slice_params(project.path, output_dir);
-        slice_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
-        const std::string start_gcode = "; start of the selected printer\n";
-        slice_params.config_overrides.push_back(make_start_gcode(start_gcode));
+        slice_params.config_options.push_back(make_output_filename_format("part.gcode"));
+        const std::string start_gcode = "; start of the first printer\n";
+        slice_params.config_options.push_back(
+            make_start_gcode(project.first_name + ":" + start_gcode)
+        );
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         const fs::path first_path  = output_dir / ("part_" + project.first_name + "_bed1.gcode");
         const fs::path second_path = output_dir / ("part_" + project.second_name + "_bed1.gcode");
@@ -1732,7 +1767,7 @@ TEST_CASE(
             list_file_names(output_dir)
             == sorted({first_path.filename().string(), second_path.filename().string()})
         );
-        // The start G-code given on the command line is the one of the selected printer only.
+        // The start G-code given on the command line is the one of the printer it names only.
         CHECK(read_file(first_path).find(start_gcode) != std::string::npos);
         CHECK(read_file(second_path).find(start_gcode) == std::string::npos);
     }
@@ -2215,6 +2250,63 @@ TEST_CASE("CLI selects the profiles of the printers of a project by name", "[cli
         }
     }
 
+    SECTION("A project with one printer is named as loading it names the printer")
+    {
+        // The printer stored in the project has another name than the installed printer of the
+        // same values, which loading the project selects.
+        const fs::path project_path   = temp_dir.path() / "renamed.3mf";
+        App::InitParams export_params = make_params(*printers.first);
+        export_params.input.input_files.push_back(
+            write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()
+        );
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = project_path.string();
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+        {
+            Project project = load_project(project_path);
+            REQUIRE(project.config_containers().size() == 1);
+            project.config_containers().front()->mutable_selected_preset().hw_config.name =
+                "Renamed printer";
+            store_3mf(project_path.string(), project);
+        }
+
+        // The profile values and --bed name the printer by the name of the installed printer.
+        for (const std::optional<std::string>& bed_printer_name :
+             {std::optional<std::string>{},
+              std::optional<std::string>{printers.first->printer_profile_name}})
+        {
+            INFO(bed_printer_name.value_or("no --bed"));
+            fs::remove_all(output_dir);
+            fs::create_directories(output_dir);
+            App::InitParams slice_params =
+                make_project_slice_params(project_path, output_dir / "print.gcode");
+            add_profiles(slice_params, printers.first->printer_profile_name, *printers.second);
+            if (bed_printer_name.has_value()) {
+                slice_params.misc.beds = {
+                    {.printer_name = bed_printer_name.value(), .bed_number = 1}
+                };
+            }
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+            CHECK(is_sliced_for(
+                output_dir / "print.gcode",
+                printer_model(load_profile_project(*printers.second))
+            ));
+        }
+
+        // The name stored in the file names no printer, the value is a profile name as a whole.
+        fs::remove_all(output_dir);
+        fs::create_directories(output_dir);
+        App::InitParams stored_name_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        add_profiles(stored_name_params, "Renamed printer", *printers.second);
+        const ErrorOutput errors;
+        CHECK(App::CLI::run(stored_name_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+        INFO(errors.text());
+        CHECK(errors.text().find("'Renamed printer:") != std::string::npos);
+    }
+
     SECTION("Two values for one printer are refused")
     {
         const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
@@ -2278,4 +2370,407 @@ TEST_CASE("CLI reads the profile options of model files as before", "[cli][timeo
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
         CHECK(list_file_names(output_dir).empty());
     }
+}
+
+namespace {
+
+/**
+ * @brief Exports @p project_path with the configuration @p options into a copy in
+ * @p output_dir.
+ * @return The copy, nothing when the CLI fails.
+ */
+std::optional<Project> export_with_options(
+    const fs::path& project_path,
+    const fs::path& output_dir,
+    const std::vector<App::ConfigOptionValue>& options
+)
+{
+    const fs::path copy_path = output_dir / "copy.3mf";
+    fs::remove(copy_path);
+    App::InitParams export_params;
+    export_params.input.input_files.push_back(project_path.string());
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = copy_path.string();
+    export_params.config_options    = options;
+    if (App::CLI::run(export_params) != EXIT_SUCCESS) {
+        return std::nullopt;
+    }
+    return load_project(copy_path);
+}
+
+} // namespace
+
+TEST_CASE("CLI gives the configuration options for the printers they name", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    const std::string start_gcode = "; start given on the command line\n";
+
+    SECTION("A value naming a printer is for that printer only")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        const std::string first_start_gcode =
+            fff_option(load_project(project.path), 0, "start_gcode");
+        REQUIRE(first_start_gcode != start_gcode);
+
+        const std::optional<Project> copy = export_with_options(
+            project.path,
+            output_dir,
+            {make_start_gcode(project.second_name + ":" + start_gcode)}
+        );
+        REQUIRE(copy.has_value());
+        CHECK(fff_option(copy.value(), 0, "start_gcode") == first_start_gcode);
+        CHECK(fff_option(copy.value(), 1, "start_gcode") == start_gcode);
+    }
+
+    SECTION("Each printer gets the value naming it")
+    {
+        const TwoPrinterProject project   = write_two_printers_project(temp_dir.path());
+        const std::optional<Project> copy = export_with_options(
+            project.path,
+            output_dir,
+            {make_start_gcode(project.first_name + ":; first\n"),
+             make_start_gcode(project.second_name + ":; second\n")}
+        );
+        REQUIRE(copy.has_value());
+        CHECK(fff_option(copy.value(), 0, "start_gcode") == "; first\n");
+        CHECK(fff_option(copy.value(), 1, "start_gcode") == "; second\n");
+    }
+
+    SECTION("The printer name ends at the first colon, a leading colon names no printer")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
+        const std::string first_start_gcode =
+            fff_option(load_project(project.path), 0, "start_gcode");
+        const std::string text = "M117 " + project.first_name + ": ready\n";
+
+        // Without a printer name for the only printer holding objects, the second one.
+        std::optional<Project> copy =
+            export_with_options(project.path, output_dir, {make_start_gcode(":" + text)});
+        REQUIRE(copy.has_value());
+        CHECK(fff_option(copy.value(), 0, "start_gcode") == first_start_gcode);
+        CHECK(fff_option(copy.value(), 1, "start_gcode") == text);
+
+        copy = export_with_options(
+            project.path,
+            output_dir,
+            {make_start_gcode(project.second_name + ":" + text)}
+        );
+        REQUIRE(copy.has_value());
+        CHECK(fff_option(copy.value(), 1, "start_gcode") == text);
+    }
+
+    SECTION("A value without a printer name is refused when several printers hold objects")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        const ErrorOutput errors;
+        CHECK_FALSE(
+            export_with_options(project.path, output_dir, {make_start_gcode(start_gcode)})
+                .has_value()
+        );
+        INFO(errors.text());
+        CHECK(
+            errors.text()
+                .find("several printers (" + project.first_name + ", " + project.second_name + ")")
+            != std::string::npos
+        );
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("A value given twice for one printer is refused")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        const ErrorOutput errors;
+        CHECK_FALSE(
+            export_with_options(
+                project.path,
+                output_dir,
+                {make_start_gcode(project.second_name + ":; a\n"),
+                 make_start_gcode(project.second_name + ":; b\n")}
+            )
+                .has_value()
+        );
+        INFO(errors.text());
+        CHECK(
+            errors.text().find(
+                "--start-gcode is given more than once for the printer " + project.second_name
+            )
+            != std::string::npos
+        );
+    }
+
+    SECTION("The output filename format takes no printer name")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        const ErrorOutput errors;
+        CHECK_FALSE(
+            export_with_options(
+                project.path,
+                output_dir,
+                {make_output_filename_format(project.first_name + ":part.gcode")}
+            )
+                .has_value()
+        );
+        INFO(errors.text());
+        CHECK(errors.text().find("takes no printer name") != std::string::npos);
+    }
+
+    SECTION("An error converting a value names its printer")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        App::ConfigOptionValue option   = make_start_gcode(project.second_name + ":x");
+        option.convert                  = std::make_shared<const App::ConfigOptionConversion>(
+            [](Domain::PrinterTechnology, const std::vector<std::string>&, bool)
+                -> tl::expected<std::optional<Domain::ConfigItem>, std::string>
+            { return tl::make_unexpected(std::string{"--start-gcode: bad value"}); }
+        );
+        const ErrorOutput errors;
+        CHECK_FALSE(export_with_options(project.path, output_dir, {option}).has_value());
+        INFO(errors.text());
+        CHECK(
+            errors.text()
+                .find("Error for the printer " + project.second_name + ": --start-gcode: bad value")
+            != std::string::npos
+        );
+    }
+}
+
+TEST_CASE("CLI gives the configuration options of a single printer as before", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    const std::string start_gcode     = "M117 " + profile_set.printer_profile_name + ": ready\n";
+
+    SECTION("A project of one printer")
+    {
+        const fs::path project_path = write_two_bed_project(temp_dir.path(), profile_set);
+        for (const std::string& value :
+             {start_gcode, profile_set.printer_profile_name + ":" + start_gcode, ":" + start_gcode})
+        {
+            INFO(value);
+            const std::optional<Project> copy =
+                export_with_options(project_path, output_dir, {make_start_gcode(value)});
+            REQUIRE(copy.has_value());
+            CHECK(fff_option(copy.value(), 0, "start_gcode") == start_gcode);
+        }
+    }
+
+    SECTION("An error converting a value naming the printer of a project of one printer names it")
+    {
+        const fs::path project_path = write_two_bed_project(temp_dir.path(), profile_set);
+        App::ConfigOptionValue option =
+            make_start_gcode(profile_set.printer_profile_name + ":" + start_gcode);
+        option.convert = std::make_shared<const App::ConfigOptionConversion>(
+            [](Domain::PrinterTechnology, const std::vector<std::string>&, bool)
+                -> tl::expected<std::optional<Domain::ConfigItem>, std::string>
+            { return tl::make_unexpected(std::string{"--start-gcode: bad value"}); }
+        );
+        const ErrorOutput errors;
+        CHECK_FALSE(export_with_options(project_path, output_dir, {option}).has_value());
+        INFO(errors.text());
+        CHECK(
+            errors.text().find(
+                "Error for the printer "
+                + profile_set.printer_profile_name
+                + ": --start-gcode: bad value"
+            )
+            != std::string::npos
+        );
+    }
+
+    SECTION("A model file")
+    {
+        const fs::path copy_path      = output_dir / "cube.3mf";
+        App::InitParams export_params = make_params(profile_set);
+        export_params.input.input_files.push_back(
+            write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()
+        );
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = copy_path.string();
+        // The printer of a model file is given by the profiles, the value names no printer.
+        export_params.config_options.push_back(make_start_gcode(start_gcode));
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+        CHECK(fff_option(load_project(copy_path), 0, "start_gcode") == start_gcode);
+    }
+}
+
+TEST_CASE(
+    "CLI refuses a configuration option naming a printer of the other technology",
+    "[cli][sla][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    const std::string fff_name        = resolved_profile_sets().front().printer_profile_name;
+    const std::string sla_name        = resolved_sla_profile_sets().front().printer_profile_name;
+    const std::string start_gcode     = "; start given on the command line\n";
+    const fs::path project_path       = write_fff_and_sla_project(temp_dir.path(), true);
+    const std::string fff_start_gcode = fff_option(load_project(project_path), 0, "start_gcode");
+    REQUIRE(fff_start_gcode != start_gcode);
+
+    SECTION("A value naming the SLA printer is an error")
+    {
+        const ErrorOutput errors;
+        CHECK_FALSE(
+            export_with_options(
+                project_path,
+                output_dir,
+                {make_start_gcode(sla_name + ":" + start_gcode)}
+            )
+                .has_value()
+        );
+        INFO(errors.text());
+        CHECK(
+            errors.text().find(
+                "Error for the printer "
+                + sla_name
+                + ": PrinterTechnology::SLA doesn't contains configuration key: start_gcode"
+            )
+            != std::string::npos
+        );
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("A value naming the FFF printer is applied to it")
+    {
+        const std::optional<Project> copy = export_with_options(
+            project_path,
+            output_dir,
+            {make_start_gcode(fff_name + ":" + start_gcode)}
+        );
+        REQUIRE(copy.has_value());
+        CHECK(fff_option(copy.value(), 0, "start_gcode") == start_gcode);
+    }
+
+    SECTION("A value without a printer name for the SLA printer is skipped as before")
+    {
+        // Only the SLA printer holds objects, the object of the FFF printer is the second one
+        // along X.
+        empty_printers(project_path, {1});
+        const ErrorOutput errors;
+        const std::optional<Project> copy =
+            export_with_options(project_path, output_dir, {make_start_gcode(start_gcode)});
+        REQUIRE(copy.has_value());
+        INFO(errors.text());
+        CHECK(fff_option(copy.value(), 0, "start_gcode") == fff_start_gcode);
+        CHECK(
+            errors.text().find(
+                "Error: PrinterTechnology::SLA doesn't contains configuration key: start_gcode"
+            )
+            != std::string::npos
+        );
+    }
+}
+
+TEST_CASE("CLI reads no printer name in the values for a model file", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    const std::string notes           = profile_set.printer_profile_name + ": verify belt tension";
+    const fs::path copy_path          = temp_dir.path() / "cube.3mf";
+
+    App::InitParams export_params;
+    SECTION("The printer is given by --load")
+    {
+        const fs::path config_path            = temp_dir.path() / "config.json";
+        App::InitParams save_params           = make_params(profile_set);
+        save_params.action.configuration_save = true;
+        save_params.misc.output               = config_path.string();
+        REQUIRE(App::CLI::run(save_params) == EXIT_SUCCESS);
+        export_params.input.config_file = config_path.string();
+    }
+    SECTION("The printer is given by the profiles")
+    {
+        export_params = make_params(profile_set);
+    }
+    export_params.input.input_files.push_back(
+        write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()
+    );
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = copy_path.string();
+    export_params.config_options.push_back(make_string_option("printer_notes", notes));
+    REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+    const Project copy = load_project(copy_path);
+    // The value starts with the name of the printer of the model.
+    REQUIRE(
+        copy.config_containers().front()->selected_preset().hw_config.name
+        == profile_set.printer_profile_name
+    );
+    CHECK(fff_option(copy, 0, "printer_notes") == notes);
+}
+
+namespace {
+
+/**
+ * @brief Returns the layer height given on the command line as @p value, which may start with a
+ * printer name. Converted as the command line converts a number of the print settings.
+ */
+App::ConfigOptionValue make_layer_height(const std::string& value)
+{
+    App::ConfigOptionValue result = make_string_option("layer_height", value);
+    result.convert                = std::make_shared<const App::ConfigOptionConversion>(
+        [](const Domain::PrinterTechnology technology,
+           const std::vector<std::string>& arguments,
+           bool) -> tl::expected<std::optional<Domain::ConfigItem>, std::string>
+        {
+            if (technology != Domain::PrinterTechnology::FFF) {
+                return std::nullopt;
+            }
+            const Domain::ConfigPackFDM config_pack;
+            Domain::ConfigItem item{*config_pack.print.items.find("layer_height")};
+            item.set(std::stod(arguments.at(0)));
+            return item;
+        }
+    );
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("CLI names the printer of a project as loaded before --load", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TwoPrinters& printers = two_printers();
+    const fs::path project_path = write_two_bed_project(temp_dir.path(), *printers.first);
+    const fs::path config_path  = temp_dir.path() / "config.json";
+    const fs::path copy_path    = temp_dir.path() / "copy.3mf";
+
+    App::InitParams save_params           = make_params(*printers.second);
+    save_params.action.configuration_save = true;
+    save_params.misc.output               = config_path.string();
+    REQUIRE(App::CLI::run(save_params) == EXIT_SUCCESS);
+
+    // The value starting with the name of the printer of --load is a value without a printer
+    // name, the printer of the file is named by its name.
+    const std::string notes = printers.second->printer_profile_name + ": verify belt tension";
+    App::InitParams export_params;
+    export_params.input.input_files.push_back(project_path.string());
+    export_params.input.config_file = config_path.string();
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = copy_path.string();
+    export_params.config_options    = {
+        make_string_option("printer_notes", notes),
+        make_layer_height(printers.first->printer_profile_name + ":0.15")
+    };
+    const ErrorOutput errors;
+    REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+    INFO(errors.text());
+
+    const Project copy = load_project(copy_path);
+    // --load replaced the printer of the file.
+    REQUIRE(
+        copy.config_containers().front()->selected_preset().hw_config.name
+        == printers.second->printer_profile_name
+    );
+    CHECK(fff_option(copy, 0, "printer_notes") == notes);
+    const Domain::ConfigPack config_pack = copy.config_containers().front()->build_print_config();
+    CHECK(
+        std::get<Domain::ConfigPackFDM>(config_pack).print.items.opt("layer_height").get<double>()
+        == 0.15
+    );
 }

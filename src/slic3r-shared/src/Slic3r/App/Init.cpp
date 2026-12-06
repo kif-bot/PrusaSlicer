@@ -31,6 +31,15 @@ constexpr bool is_debug_build =
 
 InitParams::InitParams(const int argc, char** argv) : argc(argc), argv(argv) {}
 
+std::string ConfigOptionValue::text() const
+{
+    std::string result;
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
+        result += (index == 0 ? "" : ",") + arguments[index];
+    }
+    return result;
+}
+
 std::optional<LogLevel> log_level_from_env()
 {
     const char* log_level_text = boost::nowide::getenv("SLIC3R_LOGLEVEL");

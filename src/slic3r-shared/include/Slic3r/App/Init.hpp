@@ -8,9 +8,13 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include <tl/expected.hpp>
 
 namespace Slic3r::App {
 
@@ -205,6 +209,70 @@ struct MiscParams
     std::optional<TestModeParams> test_mode;
 };
 
+/**
+ * @brief Splits the arguments of one occurrence of a configuration option (see
+ * ConfigOptionValue::arguments) as the command line splits a value: at the delimiter of the
+ * option, a list in brackets into its items.
+ * @param first_argument_read The printer name or the leading colon was removed from the first
+ * argument, which is then split as an argument given on the command line.
+ */
+using ConfigOptionSplit = std::function<
+    std::vector<std::string>(const std::vector<std::string>& arguments, bool first_argument_read)>;
+
+/**
+ * @brief Converts the arguments of a configuration option given on the command line into the
+ * configuration item of a printer of @p technology, as the command line converts them.
+ * @param arguments The arguments split by ConfigOptionValue::split.
+ * @param named_printer The arguments followed a printer name.
+ * @return The item, nothing when the printers of @p technology have no such option, or the error.
+ */
+using ConfigOptionConversion = std::function<tl::expected<
+    std::optional<Domain::ConfigItem>,
+    std::string>(
+    Domain::PrinterTechnology technology,
+    const std::vector<std::string>& arguments,
+    bool named_printer
+)>;
+
+/**
+ * @brief One occurrence of a configuration option on the command line, e.g. --layer-height.
+ *
+ * The value may start with the name of the printer it is given for, "<printer name>:<value>".
+ * Only the CLI, which knows the printers of a project, reads the printer name and converts the
+ * value for the technology of the printer.
+ */
+struct ConfigOptionValue
+{
+    /** The option, e.g. "--layer-height". */
+    std::string option;
+    /** The name of the configuration item, e.g. "layer_height". */
+    std::string key;
+    /**
+     * The arguments as given on the command line, with the printer name if one is given. Only a
+     * list given in brackets is split into its items.
+     */
+    std::vector<std::string> arguments;
+    /**
+     * The first argument on the command line starts with "[", a list in brackets, which names no
+     * printer: its items are in arguments.
+     */
+    bool starts_with_list{false};
+    /**
+     * Several values given without a printer name for one printer make one value, as the
+     * command line made them: the items of a list option are joined, a flag is counted. Other
+     * options take one value per printer.
+     */
+    bool joins_values{false};
+    /** The option applies to every printer and takes no printer name. */
+    bool job_wide{false};
+    /** Splits the arguments, nullptr to take them as they are. */
+    std::shared_ptr<const ConfigOptionSplit> split;
+    std::shared_ptr<const ConfigOptionConversion> convert;
+
+    /** @return The arguments joined by commas, the value as an error message shows it. */
+    std::string text() const;
+};
+
 class InitParams final
 {
 public:
@@ -216,7 +284,8 @@ public:
     TransformParams transform;
     MiscParams misc;
 
-    std::vector<Domain::ConfigItem> config_overrides;
+    /** The configuration options in the order they are given. */
+    std::vector<ConfigOptionValue> config_options;
 
     int argc    = 0;
     char** argv = nullptr;

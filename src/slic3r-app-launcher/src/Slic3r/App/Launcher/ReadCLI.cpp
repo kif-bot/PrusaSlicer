@@ -5,9 +5,12 @@
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Semver.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <charconv>
+#include <exception>
+#include <map>
 #include <memory>
 #include <optional>
 #include <thread>
@@ -27,6 +30,21 @@ using namespace Slic3r::Domain;
 namespace {
 
 using ConstConfigBoxRefs = std::vector<std::reference_wrapper<const ConfigBox>>;
+
+/** How the profile and configuration options name the printer of a project they are given for. */
+const char* const printer_name_note =
+    "Note: In a project with several printers, a profile or configuration option\n"
+    "is given for one printer as <printer name>:<value>, e.g. --layer-height\n"
+    "\"MK4:0.2\", repeated for every printer. The printer name is given as for\n"
+    "--bed and ends at the first colon; a printer preset name containing a colon\n"
+    "is given by the name used in the output file names. A value without a\n"
+    "printer name is for the only printer holding objects, or for the selected\n"
+    "printer when no printer holds objects; it is an error when objects are on\n"
+    "the beds of several printers. A value starting with a colon names no\n"
+    "printer, the value is the text after the colon, e.g. --start-gcode\n"
+    "\":M117 MK4: ready\". A flag takes the printer as\n"
+    "--<flag>=<printer name>:<true|false>.\n"
+    "--output-filename-format is used for every printer and takes no printer name.\n";
 
 class CustomFormatter : public CLI::Formatter
 {
@@ -53,6 +71,9 @@ public:
         if (group == "Input" && !result.empty()) {
             result +=
                 "\nNote: To load configuration from profiles, you need to set whole bunch of presets\n";
+        }
+        if ((group == "FDM configuration" || group == "SLA configuration") && !result.empty()) {
+            result += std::string{"\n"} + printer_name_note;
         }
 
         return result;
@@ -215,8 +236,10 @@ void add_input_options(CLI::App& app, App::InitParams& params)
     // The printer name a profile option may start with.
     const std::string printer_prefix_help =
         " When the objects of a project are on the beds of several printers, give the printer as "
-        "<printer name>:<profile> (the printer name as for --bed) and repeat the option for every "
-        "printer.";
+        "<printer name>:<profile> and repeat the option for every printer. The printer name is "
+        "given as for --bed and ends at the first colon, a printer preset name containing a colon "
+        "is given by the name used in the output file names. A value starting with a colon names "
+        "no printer, the profile follows the colon.";
 
     app.add_option(
            "--load",
@@ -821,9 +844,513 @@ void add_action_options(CLI::App& app, App::InitParams& params)
         ->group("");
 }
 
+/**
+ * @brief The definitions of a configuration option for the printer technologies having it.
+ */
+struct ConfigOptionDefs
+{
+    struct Def
+    {
+        const ConfigItemDef* def;
+        ConfigLocation location;
+    };
+
+    std::optional<Def> fff;
+    std::optional<Def> sla;
+};
+
+template <typename T>
+struct IsVector : std::false_type
+{};
+
+template <typename T, typename Allocator>
+struct IsVector<std::vector<T, Allocator>> : std::true_type
+{};
+
+/**
+ * @brief Converts @p arguments of the configuration option @p option_name into an item of
+ * @p def, as the command line converted them.
+ * @param named_printer The arguments followed a printer name. A flag then takes one boolean
+ * value ("true", "false", "1", "0", ...), without a printer name a flag counts as the command
+ * line counted it.
+ * @throw CLI::Error as the command line threw for a value it cannot convert.
+ */
+ConfigItem convert_config_option(
+    const std::string& option_name,
+    const ConfigOptionDefs::Def& def,
+    const std::vector<std::string>& arguments,
+    const bool named_printer
+)
+{
+    ConfigItem result{*def.def, def.location};
+    const ConfigItem visited{*def.def, def.location};
+    visited.visit(
+        [&option_name, &arguments, named_printer, &result](const auto& item_value)
+        {
+            using ValueType = std::remove_cvref_t<decltype(item_value)>;
+            // Converts the arguments as an option of the type T does.
+            const auto convert = [&option_name, &arguments]<typename T>()
+            {
+                T value{};
+                if (!CLI::detail::lexical_conversion<T, T>(arguments, value)) {
+                    throw CLI::ConversionError(option_name, arguments);
+                }
+                return value;
+            };
+
+            if constexpr (std::is_same_v<ValueType, EnumWrapper>) {
+                set_option_value(result, option_name, convert.template operator()<std::string>());
+            } else if constexpr (std::is_same_v<ValueType, Domain::EnumVectorWrapper>) {
+                set_option_value(
+                    result,
+                    option_name,
+                    convert.template operator()<std::vector<std::string>>()
+                );
+            } else if constexpr (std::is_same_v<ValueType, Domain::Percentage>) {
+                result.set(
+                    parse_percentage(option_name, convert.template operator()<std::string>())
+                );
+            } else if constexpr (std::is_same_v<ValueType, Domain::FloatOrPercentage>) {
+                result.set(parse_float_or_percentage(
+                    option_name,
+                    convert.template operator()<std::string>()
+                ));
+            } else if constexpr (std::is_same_v<ValueType, bool>) {
+                if (named_printer) {
+                    bool value = false;
+                    if (arguments.size() != 1
+                        || !CLI::detail::lexical_cast(arguments.front(), value)) {
+                        throw CLI::ValidationError(
+                            option_name,
+                            "Expected true or false after the printer name, got '"
+                                + CLI::detail::join(arguments, ",")
+                                + "'"
+                        );
+                    }
+                    result.set(value);
+                } else {
+                    // As the flag of the command line: the occurrences are counted, a count
+                    // other than zero sets the option.
+                    std::int64_t count = 0;
+                    CLI::detail::lexical_cast(CLI::detail::sum_string_vector(arguments), count);
+                    result.set(count != 0);
+                }
+            } else {
+                result.set(convert.template operator()<ValueType>());
+            }
+        }
+    );
+    return result;
+}
+
+/**
+ * @brief How the command line reads the arguments of a configuration option taking values, as
+ * CLI::App::add_option_function<ArgType>() sets the option up.
+ */
+struct ConfigOptionArguments
+{
+    std::string type_name;
+    int type_size_min{1};
+    int type_size_max{1};
+    int expected{1};
+    /** The delimiter splitting a value, '\0' for none. */
+    char delimiter{'\0'};
+
+    template <typename ArgType>
+    static ConfigOptionArguments of(const char delimiter)
+    {
+        return ConfigOptionArguments{
+            .type_name     = CLI::detail::type_name<ArgType>(),
+            .type_size_min = CLI::detail::type_count_min<ArgType>::value,
+            .type_size_max = CLI::detail::type_count<ArgType>::value,
+            .expected      = CLI::detail::expected_count<ArgType>::value,
+            .delimiter     = delimiter
+        };
+    }
+
+    /**
+     * @brief Sets up @p option to read the arguments, splitting a value at @p delimiter.
+     */
+    void set_up(CLI::Option& option, const char delimiter) const
+    {
+        option.type_name(type_name);
+        option.type_size(type_size_min, type_size_max);
+        option.expected(expected);
+        option.delimiter(delimiter);
+    }
+
+    /**
+     * @return An item takes several arguments, the command line completes a partial item with an
+     * empty argument.
+     */
+    bool completes_items() const
+    {
+        return type_size_max != type_size_min;
+    }
+};
+
+/**
+ * @brief Returns @p argument escaped for CLI::Option::add_result() to add it as it is, when it
+ * would be split as a list in brackets otherwise.
+ */
+std::string escape_argument(const std::string& argument)
+{
+    if (argument.size() < 2 || argument.front() != '[' || argument.back() != ']') {
+        return argument;
+    }
+    // "[[" and "]]" around the doubled characters, which the command line reads as the
+    // characters in single brackets.
+    std::string result{"[["};
+    for (std::size_t index = 1; index + 1 < argument.size(); ++index) {
+        result += argument[index];
+        result += argument[index];
+    }
+    return result + "]]";
+}
+
+/**
+ * @brief Splits @p arguments as the command line splits the arguments of one occurrence of an
+ * option read as @p option_arguments, see App::ConfigOptionSplit.
+ *
+ * The arguments were read without a delimiter: they are the arguments of the command line, only a
+ * list in brackets is already split into its items, which are split at the delimiter only.
+ */
+std::vector<std::string> split_config_arguments(
+    const ConfigOptionArguments& option_arguments,
+    const std::vector<std::string>& arguments,
+    const bool first_argument_read
+)
+{
+    CLI::App app;
+    CLI::Option* option =
+        app.add_option("--option", [](const CLI::results_t&) { return true; }, "", false);
+    option_arguments.set_up(*option, option_arguments.delimiter);
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
+        option->add_result(
+            index == 0 && first_argument_read ? arguments[index] : escape_argument(arguments[index])
+        );
+    }
+    const int collected = static_cast<int>(option->results().size());
+    if (option_arguments.completes_items() && collected % option_arguments.type_size_max != 0) {
+        option->add_result(std::string{});
+    }
+    return option->results();
+}
+
+/**
+ * @brief Returns @p arguments split by split_config_arguments() as the command line passes them
+ * to the conversion of the option @p option_name.
+ * @throw CLI::Error as the command line threw, e.g. for too many values.
+ */
+std::vector<std::string> reduce_config_arguments(
+    const std::string& option_name,
+    const ConfigOptionArguments& option_arguments,
+    const std::vector<std::string>& arguments
+)
+{
+    CLI::App app;
+    CLI::Option* option =
+        app.add_option(option_name, [](const CLI::results_t&) { return true; }, "", false);
+    option_arguments.set_up(*option, option_arguments.delimiter);
+    for (const std::string& argument : arguments) {
+        option->add_result(escape_argument(argument));
+    }
+    return option->reduced_results();
+}
+
+/**
+ * @brief The definitions of a configuration option and how the command line reads its arguments.
+ */
+struct ConfigOption
+{
+    ConfigOptionDefs defs;
+    /** Nothing for a flag. */
+    std::optional<ConfigOptionArguments> arguments;
+};
+
+/** The configuration options by the option, e.g. "--layer-height". */
+using ConfigOptionsByName = std::map<std::string, std::shared_ptr<ConfigOption>>;
+
+/**
+ * @brief Converts @p arguments split by split_config_arguments() into an item of @p def, as the
+ * command line converted them.
+ * @throw CLI::Error as the command line threw for a value it cannot convert.
+ */
+ConfigItem convert_config_arguments(
+    const std::string& option_name,
+    const ConfigOption& option,
+    const ConfigOptionDefs::Def& def,
+    const std::vector<std::string>& arguments,
+    const bool named_printer
+)
+{
+    return convert_config_option(
+        option_name,
+        def,
+        option.arguments.has_value() ?
+            reduce_config_arguments(option_name, option.arguments.value(), arguments) :
+            arguments,
+        named_printer
+    );
+}
+
+/**
+ * @brief Splits @p value, see App::ConfigOptionSplit.
+ */
+std::vector<std::string> split_config_option_value(
+    const ConfigOption& option,
+    const std::vector<std::string>& arguments,
+    const bool first_argument_read
+)
+{
+    return option.arguments.has_value() ?
+        split_config_arguments(option.arguments.value(), arguments, first_argument_read) :
+        arguments;
+}
+
+/**
+ * @brief Checks that a value of a configuration option can be converted for a printer: the value
+ * as a whole, or the value after the printer name it may start with (the text of its first
+ * argument up to the first colon). Only the CLI knows the printers and tells which it is.
+ * @param may_name_printer The value may start with a printer name, otherwise only the value as a
+ * whole is checked.
+ * @throw CLI::Error of converting the value as a whole when neither can be converted.
+ */
+void check_config_option_value(
+    const App::ConfigOptionValue& value,
+    const ConfigOption& option,
+    const bool may_name_printer
+)
+{
+    const auto converts =
+        [&value, &option](
+            const std::vector<std::string>& arguments,
+            const bool first_argument_read,
+            std::exception_ptr* error
+        )
+    {
+        for (const std::optional<ConfigOptionDefs::Def>* def : {&option.defs.fff, &option.defs.sla})
+        {
+            if (!def->has_value()) {
+                continue;
+            }
+            try {
+                convert_config_arguments(
+                    value.option,
+                    option,
+                    def->value(),
+                    split_config_option_value(option, arguments, first_argument_read),
+                    first_argument_read
+                );
+                return true;
+            } catch (const CLI::Error&) {
+                if (error != nullptr && *error == nullptr) {
+                    *error = std::current_exception();
+                }
+            }
+        }
+        return false;
+    };
+
+    std::exception_ptr error;
+    if (converts(value.arguments, false, &error)) {
+        return;
+    }
+    if (may_name_printer && !value.starts_with_list && !value.arguments.empty()) {
+        const std::size_t separator = value.arguments.front().find(':');
+        if (separator != std::string::npos) {
+            std::vector<std::string> arguments = value.arguments;
+            arguments.front()                  = arguments.front().substr(separator + 1);
+            if (converts(arguments, true, nullptr)) {
+                return;
+            }
+        }
+    }
+    if (error != nullptr) {
+        std::rethrow_exception(error);
+    }
+}
+
+/**
+ * @return The command line loads the print data (App::CLI::load_print_data()), whose printers the
+ * values of the configuration options may name. The other actions exit before, without printers.
+ */
+bool loads_print_data(const App::InitParams& params)
+{
+    const App::ActionParams& action = params.action;
+    if (action.help_fff
+        || action.help_sla
+        || action.query_printer_models
+        || action.query_print_tool_filament_profiles
+        || action.has_subcommand_action())
+    {
+        return false;
+    }
+    // --cut exports when no action is given.
+    return !action.runs_desktop_app()
+        || (params.transform.cut_z.has_value() && !action.has_any_action());
+}
+
+/**
+ * @brief Checks the values of the configuration options given on the command line @p params, see
+ * check_config_option_value(). Checked after the command line is read, so that --help shows the
+ * help whatever the values are. A value may start with a printer name only for an action loading
+ * the print data. Otherwise the occurrences of an option make one value, as the command line read
+ * them before: e.g. a number given twice is an error.
+ * @throw CLI::Error for the first value that cannot be converted.
+ */
+void check_config_option_values(const App::InitParams& params, const ConfigOptionsByName& options)
+{
+    if (loads_print_data(params)) {
+        for (const App::ConfigOptionValue& value : params.config_options) {
+            const auto option = options.find(value.option);
+            if (option != options.end()) {
+                check_config_option_value(value, *option->second, true);
+            }
+        }
+        return;
+    }
+
+    // The arguments of every occurrence of an option, split, in the order the options are given.
+    std::vector<App::ConfigOptionValue> values;
+    for (const App::ConfigOptionValue& value : params.config_options) {
+        const auto option = options.find(value.option);
+        if (option == options.end()) {
+            continue;
+        }
+        auto joined = std::ranges::find(values, value.option, &App::ConfigOptionValue::option);
+        if (joined == values.end()) {
+            joined = values.insert(values.end(), value);
+            joined->arguments.clear();
+        }
+        const std::vector<std::string> split =
+            split_config_option_value(*option->second, value.arguments, false);
+        joined->arguments.insert(joined->arguments.end(), split.begin(), split.end());
+    }
+    for (const App::ConfigOptionValue& value : values) {
+        check_config_option_value(value, *options.at(value.option), false);
+    }
+}
+
+/**
+ * @brief Tells whether the next occurrence of the option @p option_name on the command line of
+ * @p params starts with "[", a list in brackets, before the command line splits it into its items.
+ * @param next_argument The index of the command line argument to look from, moved after the
+ * occurrence.
+ */
+bool starts_with_list(
+    const App::InitParams& params,
+    const std::string& option_name,
+    std::size_t& next_argument
+)
+{
+    const std::string option_with_value = option_name + "=";
+    for (std::size_t index = std::max<std::size_t>(next_argument, 1);
+         index < static_cast<std::size_t>(params.argc);
+         ++index)
+    {
+        const std::string_view argument{params.argv[index]};
+        if (argument == "--") {
+            break;
+        }
+        std::string_view value;
+        if (argument == option_name) {
+            if (index + 1 < static_cast<std::size_t>(params.argc)) {
+                value = params.argv[index + 1];
+            }
+        } else if (argument.starts_with(option_with_value)) {
+            value = argument.substr(option_with_value.size());
+        } else {
+            continue;
+        }
+        next_argument = index + 1;
+        return value.starts_with('[');
+    }
+    return false;
+}
+
+/**
+ * @brief Adds the configuration option @p option_name taking its arguments as an option read as
+ * @p option_arguments does, keeping the arguments of every occurrence (see App::ConfigOptionValue).
+ *
+ * The arguments are read without the delimiter: the printer name a value may start with is
+ * removed before the value is split, see split_config_arguments().
+ */
+CLI::Option* add_config_option(
+    CLI::App& app,
+    App::InitParams& params,
+    const std::string& option_name,
+    const std::string& description,
+    const ConfigOptionArguments& option_arguments,
+    const std::shared_ptr<const App::ConfigOptionValue>& prototype
+)
+{
+    const auto added_option  = std::make_shared<const CLI::Option*>(nullptr);
+    const auto next_argument = std::make_shared<std::size_t>(0);
+    CLI::Option* option      = app.add_option(
+        option_name,
+        [&params, added_option, next_argument, prototype, option_name, option_arguments](
+            const CLI::results_t&
+        )
+        {
+            App::ConfigOptionValue value = *prototype;
+            value.arguments              = (*added_option)->results();
+            value.starts_with_list       = starts_with_list(params, option_name, *next_argument);
+            // The empty argument completing a partial item is added again when the value is
+            // split.
+            if (option_arguments.completes_items()
+                && value.arguments.size() > 1
+                && value.arguments.back().empty()
+                && (value.arguments.size() - 1) % option_arguments.type_size_max != 0)
+            {
+                value.arguments.pop_back();
+            }
+            params.config_options.push_back(std::move(value));
+            return true;
+        },
+        description,
+        false
+    );
+    option_arguments.set_up(*option, '\0');
+    // The callback gets the arguments of every occurrence on its own.
+    option->trigger_on_parse();
+    *added_option = option;
+    return option;
+}
+
+/**
+ * @brief Adds the flag @p flag_names of a boolean configuration option, keeping the arguments of
+ * every occurrence (see App::ConfigOptionValue).
+ */
+CLI::Option* add_config_flag(
+    CLI::App& app,
+    App::InitParams& params,
+    const std::string& flag_names,
+    const std::string& description,
+    const std::shared_ptr<const App::ConfigOptionValue>& prototype
+)
+{
+    const auto added_option = std::make_shared<const CLI::Option*>(nullptr);
+    CLI::Option* option     = app.add_flag_function(
+        flag_names,
+        [&params, added_option, prototype](std::int64_t)
+        {
+            App::ConfigOptionValue value = *prototype;
+            value.arguments              = (*added_option)->results();
+            params.config_options.push_back(std::move(value));
+        },
+        description
+    );
+    // The callback gets the arguments of every occurrence on its own.
+    option->trigger_on_parse();
+    *added_option = option;
+    return option;
+}
+
 void add_config_item_override(
     CLI::App& app,
     App::InitParams& params,
+    ConfigOptionsByName& config_options,
     const ConfigBox& config_box,
     const ConfigItem& config_item
 )
@@ -864,124 +1391,115 @@ void add_config_item_override(
         return config_item_def.tooltip + " (default: " + option_default_value_str + ")";
     }();
 
+    const ConfigOptionDefs::Def def{&config_item_def, config_box.location};
+    const bool fff_option = std::holds_alternative<FDMConfigLocation>(config_box.location);
     if (app.get_option_no_throw(option_name_with_prefix) != nullptr) {
         // This option was already defined (for the example same option name is used for FDM and SLA).
+        const auto found = config_options.find(option_name_with_prefix);
+        if (found != config_options.end()) {
+            std::optional<ConfigOptionDefs::Def>& technology_def =
+                fff_option ? found->second->defs.fff : found->second->defs.sla;
+            if (!technology_def.has_value()) {
+                technology_def = def;
+            }
+        }
         return;
     };
 
+    const auto config_option = std::make_shared<ConfigOption>();
+    (fff_option ? config_option->defs.fff : config_option->defs.sla) = def;
+    config_options.emplace(option_name_with_prefix, config_option);
+
+    const auto prototype = std::make_shared<App::ConfigOptionValue>();
+    prototype->option    = option_name_with_prefix;
+    prototype->key       = config_item_key;
+    // Output file names are job-wide, one format names the outputs of every printer.
+    prototype->job_wide = config_item_key == "output_filename_format";
+    prototype->split    = std::make_shared<const App::ConfigOptionSplit>(
+        [config_option](const std::vector<std::string>& arguments, const bool first_argument_read)
+        { return split_config_option_value(*config_option, arguments, first_argument_read); }
+    );
+    prototype->convert = std::make_shared<const App::ConfigOptionConversion>(
+        [option_name_with_prefix, config_option](
+            const PrinterTechnology technology,
+            const std::vector<std::string>& arguments,
+            const bool named_printer
+        ) -> tl::expected<std::optional<ConfigItem>, std::string>
+        {
+            const std::optional<ConfigOptionDefs::Def>& technology_def =
+                technology == PrinterTechnology::FFF ?
+                config_option->defs.fff :
+                config_option->defs.sla;
+            if (!technology_def.has_value()) {
+                return std::nullopt;
+            }
+            try {
+                return convert_config_arguments(
+                    option_name_with_prefix,
+                    *config_option,
+                    technology_def.value(),
+                    arguments,
+                    named_printer
+                );
+            } catch (const CLI::Error& error) {
+                return tl::make_unexpected(std::string{error.what()});
+            }
+        }
+    );
+
     config_item.visit(
         [&app,
+         &params,
          &option_name_with_prefix,
          &option_name,
          &option_description,
-         &params,
-         &config_box,
-         config_item_key,
-         &config_item_def](auto&& item_value)
+         &prototype,
+         &config_option](auto&& item_value)
         {
             using ValueType = std::remove_cvref_t<decltype(item_value)>;
+            // Adds the option taking its arguments as an option of the type ArgType does.
+            const auto add = [&]<typename ArgType>(const char delimiter)
+            {
+                config_option->arguments = ConfigOptionArguments::of<ArgType>(delimiter);
+                return add_config_option(
+                    app,
+                    params,
+                    option_name_with_prefix,
+                    option_description,
+                    config_option->arguments.value(),
+                    prototype
+                );
+            };
             if constexpr (std::is_same_v<ValueType, EnumWrapper>) {
-                app.add_option_function<std::string>(
-                       option_name_with_prefix,
-                       [&params,
-                        &config_box,
-                        config_item_key,
-                        &config_item_def,
-                        option_name_with_prefix](const std::string& value)
-                       {
-                           ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           set_option_value(parsed_config_item, option_name_with_prefix, value);
-                           params.config_overrides.emplace_back(parsed_config_item);
-                       },
-                       option_description
-                )
-                    ->option_text("ABCD");
+                add.template operator()<std::string>('\0')->option_text("ABCD");
             } else if constexpr (std::is_same_v<ValueType, Domain::EnumVectorWrapper>) {
-                app.add_option_function<std::vector<std::string>>(
-                       option_name_with_prefix,
-                       [&params,
-                        &config_box,
-                        config_item_key,
-                        &config_item_def,
-                        option_name_with_prefix](const std::vector<std::string>& values)
-                       {
-                           ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           set_option_value(parsed_config_item, option_name_with_prefix, values);
-                           params.config_overrides.emplace_back(parsed_config_item);
-                       },
-                       option_description
-                )
-                    ->option_text("ABCD")
-                    ->delimiter(',');
-            } else if constexpr (std::is_same_v<ValueType, Domain::Percentage>) {
-                app.add_option_function<std::string>(
-                       option_name_with_prefix,
-                       [&params,
-                        &config_box,
-                        config_item_key,
-                        &config_item_def,
-                        option_name_with_prefix](const std::string& value)
-                       {
-                           ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           parsed_config_item.set(parse_percentage(option_name_with_prefix, value));
-                           params.config_overrides.emplace_back(parsed_config_item);
-                       },
-                       option_description
-                )
-                    ->type_name("N");
-            } else if constexpr (std::is_same_v<ValueType, Domain::FloatOrPercentage>) {
-                app.add_option_function<std::string>(
-                       option_name_with_prefix,
-                       [&params,
-                        &config_box,
-                        config_item_key,
-                        &config_item_def,
-                        option_name_with_prefix](const std::string& value)
-                       {
-                           ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           parsed_config_item.set(
-                               parse_float_or_percentage(option_name_with_prefix, value)
-                           );
-                           params.config_overrides.emplace_back(parsed_config_item);
-                       },
-                       option_description
-                )
-                    ->type_name("N");
+                prototype->joins_values = true;
+                add.template operator()<std::vector<std::string>>(',')->option_text("ABCD");
+            } else if constexpr (std::is_same_v<ValueType, Domain::Percentage>
+                                 || std::is_same_v<ValueType, Domain::FloatOrPercentage>)
+            {
+                add.template operator()<std::string>('\0')->type_name("N");
             } else if constexpr (std::is_same_v<ValueType, bool>) {
-                app.add_flag_function(
+                prototype->joins_values = true;
+                add_config_flag(
+                    app,
+                    params,
                     option_name_with_prefix + ",--no-" + option_name,
-                    [&params, &config_box, config_item_key, &config_item_def](const size_t& value)
-                    {
-                        ConfigItem parsed_config_item{config_item_def, config_box.location};
-                        parsed_config_item.set(static_cast<bool>(value));
-                        params.config_overrides.emplace_back(parsed_config_item);
-                    },
-                    option_description
+                    option_description,
+                    prototype
                 );
             } else {
-                CLI::Option* option = app.add_option_function<ValueType>(
-                    option_name_with_prefix,
-                    [&params, &config_box, config_item_key, &config_item_def](
-                        const ValueType& value
-                    )
-                    {
-                        ConfigItem parsed_config_item{config_item_def, config_box.location};
-                        parsed_config_item.set(value);
-                        params.config_overrides.emplace_back(parsed_config_item);
-                    },
-                    option_description
-                );
-
+                prototype->joins_values = IsVector<ValueType>::value;
                 if constexpr (std::is_same_v<ValueType, std::string>) {
-                    option->option_text("ABCD");
+                    add.template operator()<ValueType>('\0')->option_text("ABCD");
                 } else if constexpr (std::is_same_v<ValueType, std::vector<std::string>>) {
-                    option->option_text("ABCD")->delimiter(',');
+                    add.template operator()<ValueType>(',')->option_text("ABCD");
                 } else if constexpr (std::is_same_v<ValueType, Vec2d>
                                      || std::is_same_v<ValueType, std::vector<Vec2d>>)
                 {
-                    option->type_name("X,Y")->delimiter(',');
+                    add.template operator()<ValueType>(',')->type_name("X,Y");
                 } else {
-                    option->delimiter(',');
+                    add.template operator()<ValueType>(',');
                 }
             }
         }
@@ -991,6 +1509,7 @@ void add_config_item_override(
 void add_config_boxes_overrides(
     CLI::App& app,
     App::InitParams& params,
+    ConfigOptionsByName& config_options,
     const ConstConfigBoxRefs& config_boxes
 )
 {
@@ -1003,12 +1522,16 @@ void add_config_boxes_overrides(
                 continue;
             }
 
-            add_config_item_override(app, params, config_box, config_item);
+            add_config_item_override(app, params, config_options, config_box, config_item);
         }
     }
 }
 
-void add_fdm_config_boxes_overrides(CLI::App& app, App::InitParams& params)
+void add_fdm_config_boxes_overrides(
+    CLI::App& app,
+    App::InitParams& params,
+    ConfigOptionsByName& config_options
+)
 {
     app.option_defaults()->group("FDM configuration");
 
@@ -1021,10 +1544,14 @@ void add_fdm_config_boxes_overrides(CLI::App& app, App::InitParams& params)
         fdm_config_pack.project
     };
 
-    add_config_boxes_overrides(app, params, config_boxes);
+    add_config_boxes_overrides(app, params, config_options, config_boxes);
 }
 
-void add_sla_config_boxes_overrides(CLI::App& app, App::InitParams& params)
+void add_sla_config_boxes_overrides(
+    CLI::App& app,
+    App::InitParams& params,
+    ConfigOptionsByName& config_options
+)
 {
     app.option_defaults()->group("SLA configuration");
 
@@ -1036,7 +1563,7 @@ void add_sla_config_boxes_overrides(CLI::App& app, App::InitParams& params)
         sla_config_pack.sla_project_settings
     };
 
-    add_config_boxes_overrides(app, params, config_boxes);
+    add_config_boxes_overrides(app, params, config_options, config_boxes);
 }
 
 template <typename ActionParamsType>
@@ -1225,8 +1752,9 @@ InitParams read_cli(::CLI::App& app, const std::string& app_version, const int a
     ::add_action_options(app, init_params);
     ::add_transform_options(app, init_params);
     ::add_misc_options(app, init_params);
-    ::add_fdm_config_boxes_overrides(app, init_params);
-    ::add_sla_config_boxes_overrides(app, init_params);
+    ConfigOptionsByName config_options;
+    ::add_fdm_config_boxes_overrides(app, init_params, config_options);
+    ::add_sla_config_boxes_overrides(app, init_params, config_options);
     ::add_plugin_subcommand(app, init_params);
 
     app.footer(
@@ -1235,13 +1763,18 @@ InitParams read_cli(::CLI::App& app, const std::string& app_version, const int a
         "\t           (highest priority, overwrites everything below)\n"
         "\t2) Config files loaded with --load\n"
         "\t3) Config values loaded from 3mf files\n\n"
-        "Run --help-fff / --help-sla to see the full listing of print options."
+        "Run --help-fff / --help-sla to see the full listing of print options.\n\n"
+        + std::string{printer_name_note}
     );
 
     try {
         app.parse(argc, argv);
+        // Checked once the command line is read, --help shows the help whatever the values are.
+        ::check_config_option_values(init_params, config_options);
     } catch (const CLI::ParseError& e) {
         init_params.exit_code = app.exit(e, std::cerr, std::cerr);
+        // The values of a refused command line are not used.
+        init_params.config_options.clear();
         return init_params;
     }
 

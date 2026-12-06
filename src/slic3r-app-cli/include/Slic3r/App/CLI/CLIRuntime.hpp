@@ -85,11 +85,14 @@ public:
 
     void load_standard_preset_bundle();
 
+    const Domain::Preset::Bundle& preset_bundle() const;
+
     void wait_until(const std::function<bool()>& predicate);
 
     /**
-     * @brief Records the printer preset names of the printers of a loaded project before the
-     * profile options changed them. The printer names given to --bed refer to these printers.
+     * @brief Records the printer preset names of the printers of a project read from a 3MF file,
+     * before the profile options changed them. The printer names given to --bed and to the
+     * configuration options refer to these printers.
      */
     void set_input_printer_preset_names(
         Domain::SelectionId project_id,
@@ -97,17 +100,36 @@ public:
     );
 
     /**
-     * @return The printer preset names recorded for the project, nullptr when none are recorded:
-     * the printer names given to --bed then refer to the printers of the project as they are.
+     * @return The printer preset names recorded for the project, nullptr when none are recorded,
+     * as for a model file, whose printers do not come from the input: the printer names given to
+     * --bed then refer to the printers of the project as they are, the configuration options name
+     * no printer.
      */
     const std::vector<std::string>*
     input_printer_preset_names(Domain::SelectionId project_id) const;
+
+    /**
+     * @brief Records the printer preset names of the printers of a project read from a 3MF file as
+     * loaded, before --load changed them. The configuration options refer to these printers.
+     */
+    void set_loaded_printer_preset_names(
+        Domain::SelectionId project_id,
+        std::vector<std::string> preset_names
+    );
+
+    /**
+     * @return The printer preset names the configuration options refer to: those recorded by
+     * set_loaded_printer_preset_names(), otherwise input_printer_preset_names().
+     */
+    const std::vector<std::string>*
+    config_option_printer_preset_names(Domain::SelectionId project_id) const;
 
 private:
     CLIThumbnailImageGenerator m_thumbnail_image_generator;
     Domain::Workbench m_workbench;
     std::optional<Biz::ProjectInteractor> m_project_interactor;
     std::map<Domain::SelectionId, std::vector<std::string>> m_input_printer_preset_names;
+    std::map<Domain::SelectionId, std::vector<std::string>> m_loaded_printer_preset_names;
 };
 
 } // namespace Slic3r::App::CLI
