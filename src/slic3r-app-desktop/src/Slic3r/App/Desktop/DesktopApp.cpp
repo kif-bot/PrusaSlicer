@@ -79,7 +79,10 @@ namespace {
 
 #ifdef WIN32
 
-void register_win32_device_notification_event()
+/**
+ * @brief Before the window is published to other instances, see AppInstanceMessageHandlerWin32::init().
+ */
+void register_win32_instance_message_handler()
 {
     wxWindow::MSWRegisterMessageHandler(
         WM_COPYDATA,
@@ -97,7 +100,10 @@ void register_win32_device_notification_event()
             return true;
         }
     );
+}
 
+void register_win32_device_notification_event()
+{
     wxWindow::MSWRegisterMessageHandler(
         WM_DEVICECHANGE,
         [](wxWindow* win, WXUINT /* nMsg */, WXWPARAM wParam, WXLPARAM lParam)
@@ -529,6 +535,10 @@ bool DesktopApp::OnInit()
         m_main_frame->show_testing_title(m_init_params.misc.test_mode->port);
         Yoga::Item::set_test_mode(true);
     }
+#ifdef WIN32
+    // Another instance may send its files as soon as init() lets it find this window.
+    register_win32_instance_message_handler();
+#endif
     platform_services.app_instance_message_handler().init(m_main_frame->GetHandle());
     Platform::WX::WXRenderCanvas& canvas = m_main_frame->get_render_canvas();
     m_gl_context                         = canvas.release_context();
