@@ -989,7 +989,10 @@ void write_file(const T& val, const char* filename)
     }
     file.write(data.data(), data.size());
     file.close();
-
+    if (file.fail()) {
+        // E.g. the disk is full: the buffered data is written only on closing the file.
+        throw SerializationError(fmt::format("Cannot write file {}", filename), filename);
+    }
 }
 
 namespace Details {

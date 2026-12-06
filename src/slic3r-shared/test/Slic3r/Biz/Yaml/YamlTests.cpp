@@ -430,6 +430,18 @@ TEST_CASE("Floating point values are written exactly", "[yaml]")
     }
 }
 
+#ifdef __linux__
+TEST_CASE("Writing a file fails if the data cannot be written", "[yaml]")
+{
+    // The device accepts opening and buffering the data, the write fails when the file is closed,
+    // as on a full disk.
+    CHECK_THROWS_AS(
+        Slic3r::Biz::Yaml::write_file(0.25, "/dev/full"),
+        Slic3r::Biz::Yaml::SerializationError
+    );
+}
+#endif
+
 TEST_CASE("Nested roundtrip", "[yaml]")
 {
     using namespace Slic3r::Biz::Yaml;
