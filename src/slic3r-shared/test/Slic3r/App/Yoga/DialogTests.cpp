@@ -178,6 +178,30 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: header drag detaches until closed")
     require_close(pos(), initial + Vec2f{200.f, 0.f});
 }
 
+TEST_CASE_METHOD(DialogFixture, "Dialog: header drag area shows a move cursor")
+{
+    open_and_settle();
+    mouse_move(header_point().x(), header_point().y());
+    render();
+    render();
+    REQUIRE(ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow);
+
+    dialog->set_resizable(true);
+    render();
+    render();
+    mouse_move(header_point().x(), header_point().y());
+    render();
+    render();
+    REQUIRE(ImGui::GetMouseCursor() == ImGuiMouseCursor_ResizeAll);
+
+    click(dialog->maximize_button());
+    mouse_move(header_point().x(), header_point().y());
+    render();
+    render();
+    REQUIRE(dialog->maximized());
+    REQUIRE(ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow);
+}
+
 TEST_CASE_METHOD(DialogFixture, "Dialog: corner resize respects min and max size")
 {
     dialog->set_resizable(true);

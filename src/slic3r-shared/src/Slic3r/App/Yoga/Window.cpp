@@ -94,8 +94,8 @@ Window::Window(const std::string& window_name) : Item()
     m_resize_grip->set_position_type(YGPositionTypeAbsolute);
     m_resize_grip->set_right(2_fpx);
     m_resize_grip->set_bottom(2_fpx);
-    m_resize_grip->set_width(10_fpx);
-    m_resize_grip->set_height(10_fpx);
+    m_resize_grip->set_width(14_fpx);
+    m_resize_grip->set_height(14_fpx);
     m_resize_grip->set_z(-1);
     m_resize_grip->set_visible(false);
 }
