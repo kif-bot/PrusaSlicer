@@ -26,6 +26,7 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/MiniZErrorTranslation.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/Domain/Image.hpp"
 #include "Slic3r/Utils.hpp" // ScopeGuard
 
@@ -777,13 +778,9 @@ Loaded3MF load_3mf(const std::string& filepath_3mf)
     return loaded_3mf;
 }
 
-void store_3mf(const std::string& filepath, const Domain::Project& project, const Store3mfParam& param)
+namespace {
+void write_3mf(const std::string& filepath, const Domain::Project& project, const Store3mfParam& param)
 {
-    // check input
-    assert(!filepath.empty());
-    if (filepath.empty())
-        throw boost::filesystem::filesystem_error("Empty filepath", {});
-
     // All export should use "C" locales for number formatting.
     CNumericLocalesSetter locales_setter;
 
@@ -834,6 +831,37 @@ void store_3mf(const std::string& filepath, const Domain::Project& project, cons
 
     if (!archive.close()) {
         throw boost::filesystem::filesystem_error("Unable to close zip writer.", {});
+    }
+}
+} // namespace
+
+void store_3mf(const std::string& filepath, const Domain::Project& project, const Store3mfParam& param)
+{
+    // check input
+    assert(!filepath.empty());
+    if (filepath.empty())
+        throw boost::filesystem::filesystem_error("Empty filepath", {});
+
+    // The archive is written to a temporary file, which then replaces the target. A failed write
+    // (a full disk, an object which cannot be stored) leaves the previous file intact.
+    const std::error_code error = Biz::Utils::write_file_atomically_with(
+        boost::filesystem::path(filepath),
+        [&](const boost::filesystem::path& temporary)
+        { write_3mf(temporary.string(), project, param); }
+    );
+    if (error) {
+        // generic: an errno value, system: a Windows error code.
+        const boost::system::error_code boost_error(
+            error.value(),
+            error.category() == std::generic_category() ?
+                boost::system::generic_category() :
+                boost::system::system_category()
+        );
+        throw boost::filesystem::filesystem_error(
+            "Unable to save the file",
+            boost::filesystem::path(filepath),
+            boost_error
+        );
     }
 }
 
