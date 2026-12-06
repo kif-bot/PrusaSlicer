@@ -3654,26 +3654,27 @@ std::string GCodeGenerator::travel_to_first_position(
     std::string gcode;
 
     const Vec3d gcode_point = to_3d(this->point_to_gcode(point.head<2>()), unscaled(point.z()));
+    const std::string comment{"move to first layer point"};
 
-    if (!config.travel_ramping_lift.at(m_writer.extruder()->id()) && this->last_position) {
+    if (this->last_position && *this->last_position != point.head<2>()) {
+        // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
+        // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
         gcode = this->travel_to(
             from, point, role, "travel to first layer point", insert_gcode, config, EnforceFirstZ::True
         );
     } else {
-        const double lift{get_travel_lift(config, m_writer.extruder()->id(), gcode_point.z())};
-
-        if (config.retract_length.at(m_writer.extruder()->id()) > 0 && !this->last_position) {
-            if (!this->last_position || config.retract_before_travel.at(m_writer.extruder()->id()) < (this->point_to_gcode(*this->last_position) - gcode_point.head<2>()).norm()) {
-                gcode += this->writer().retract();
-                gcode += this->writer().travel_to_z_force(from_z + lift, "lift");
-            }
+        if (this->last_position) {
+            // Already above the first point, e.g. after a ramping layer change.
+            gcode += insert_gcode();
+        } else {
+            // The position is unknown, e.g. after a tool change, the travel may cross the print.
+            gcode += this->writer().retract();
+            gcode += this->lift_to_travel_height(from_z, config, "lift");
+            gcode += insert_gcode();
+            // The writer does not know the XY position either, a move it considers redundant may be needed.
+            gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
         }
-
-        const std::string comment{"move to first layer point"};
-
-        gcode += insert_gcode();
-        gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
         gcode += this->writer().travel_to_z_force(gcode_point.z(), comment);
 
         this->m_avoid_crossing_perimeters.reset_once_modifiers();
