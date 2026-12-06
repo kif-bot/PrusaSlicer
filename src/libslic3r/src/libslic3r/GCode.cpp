@@ -3627,6 +3627,20 @@ static double get_travel_lift(
         config.retract_lift.at(extruder_id);
 }
 
+/**
+ * @brief Whether the writer emits a retraction for a travel which needs one.
+ *
+ * The firmware retraction ignores the configured retraction length, the writer emits it even if the length is zero.
+ */
+static bool retracts_travel(
+    const GCodeWriter& writer,
+    const Biz::Slicing::ExtrudeConfig& config,
+    const unsigned int extruder_id
+)
+{
+    return writer.config.use_firmware_retraction || config.retract_length.at(extruder_id) > 0.;
+}
+
 std::string GCodeGenerator::lift_to_travel_height(
     const double z,
     const Biz::Slicing::ExtrudeConfig& config,
@@ -3636,7 +3650,7 @@ std::string GCodeGenerator::lift_to_travel_height(
     // Travels are lifted only when they are retracted.
     const unsigned int extruder_id{m_writer.extruder()->id()};
     const double lift{get_travel_lift(config, extruder_id, z)};
-    if (lift <= 0. || config.retract_length.at(extruder_id) <= 0.) {
+    if (lift <= 0. || !retracts_travel(m_writer, config, extruder_id)) {
         return {};
     }
 
@@ -4261,8 +4275,7 @@ std::string GCodeGenerator::travel_to(
     this->m_avoid_crossing_perimeters.reset_once_modifiers();
 
     const unsigned extruder_id = this->m_writer.extruder()->id();
-    const double retract_length = config.retract_length.at(extruder_id);
-    bool can_be_flat{!needs_retraction || retract_length == 0};
+    bool can_be_flat{!needs_retraction || !retracts_travel(m_writer, config, extruder_id)};
 
     const double upper_limit = config.retract_lift_below.at(extruder_id);
     const double lower_limit = config.retract_lift_above.at(extruder_id);
