@@ -9,15 +9,14 @@
 #include <libqhullcpp/QhullVertex.h>
 #include <oneapi/tbb/blocked_range.h>
 #include <oneapi/tbb/concurrent_vector.h>
+#include <oneapi/tbb/enumerable_thread_specific.h>
 #include <oneapi/tbb/parallel_for.h>
 #include <boost/container/small_vector.hpp>
 #include <cmath>
-#include <atomic>
 #include <limits>
 #include <numeric>
 #include <optional>
 #include <span>
-#include <tuple>
 #include <vector>
 #include <utility>
 #include <algorithm>
@@ -67,29 +66,6 @@ using Domain::RepairedMeshErrors;
 using Domain::IndexedTriangleSetType;
 using Domain::AdditionalMeshInfo;
 
-/**
- * @brief Number of face edges without a neighbor running along the edge in the opposite direction,
- * the same as its_num_open_edges(its_face_neighbors(its)).
- * @param face_neighbors The index created with NeighborOrientation::Any.
- */
-static size_t
-num_open_edges(const indexed_triangle_set& its, const std::vector<Index3>& face_neighbors)
-{
-    size_t count = 0;
-    for (size_t face_idx = 0; face_idx < face_neighbors.size(); ++face_idx) {
-        for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
-            const int neighbor        = face_neighbors[face_idx][edge_idx];
-            const Domain::Index2 edge = its_triangle_edge(its.indices[face_idx], edge_idx);
-            if (neighbor < 0
-                || its_triangle_edge_index(its.indices[neighbor], {edge[1], edge[0]}) < 0)
-            {
-                ++count;
-            }
-        }
-    }
-    return count;
-}
-
 TriangleMeshStats calculate_stats(const indexed_triangle_set& its)
 {
     TriangleMeshStats result;
@@ -100,9 +76,11 @@ TriangleMeshStats calculate_stats(const indexed_triangle_set& its)
     result.size = result.max - result.min;
 
     // The parts do not depend on the orientation of the faces, the open edges do.
-    const std::vector<Index3> face_neighbors = its_face_neighbors(its, NeighborOrientation::Any);
+    size_t open_edges                        = 0;
+    const std::vector<Index3> face_neighbors = meshsplit_detail::
+        create_face_neighbors_index(its, NeighborOrientation::Any, false, &open_edges);
     result.number_of_parts = its_number_of_patches(its, face_neighbors);
-    result.open_edges                        = num_open_edges(its, face_neighbors);
+    result.open_edges      = open_edges;
     return result;
 }
 
@@ -1639,30 +1617,38 @@ Difference difference(const double a, const double b)
 }
 
 /**
- * @brief Sign of the exact sum of the terms.
+ * @brief An exact sum of doubles.
  */
-int sign_of_sum(const Terms& terms)
+class Sum
 {
-    // A nonoverlapping expansion in the order of increasing magnitude (Grow-Expansion with zero elimination),
-    // so its last component determines the sign.
-    Terms expansion;
-    for (const double term : terms) {
+public:
+    void add(const double term)
+    {
+        // Grow-Expansion with zero elimination.
         double sum   = term;
         size_t count = 0;
-        for (size_t i = 0; i < expansion.size(); ++i) {
+        for (size_t i = 0; i < m_expansion.size(); ++i) {
             double error = 0.;
-            two_sum(sum, expansion[i], sum, error);
+            two_sum(sum, m_expansion[i], sum, error);
             if (error != 0.) {
-                expansion[count++] = error;
+                m_expansion[count++] = error;
             }
         }
-        expansion.resize(count);
+        m_expansion.resize(count);
         if (sum != 0.) {
-            expansion.push_back(sum);
+            m_expansion.push_back(sum);
         }
     }
-    return expansion.empty() ? 0 : (expansion.back() > 0. ? 1 : -1);
-}
+
+    int sign() const
+    {
+        return m_expansion.empty() ? 0 : (m_expansion.back() > 0. ? 1 : -1);
+    }
+
+private:
+    /// A nonoverlapping expansion in the order of increasing magnitude, so its last component determines the sign.
+    Terms m_expansion;
+};
 
 /// A coordinate of a point, from which the same coordinate of the origin of the polynomial is subtracted.
 struct Factor
@@ -1705,6 +1691,39 @@ std::optional<int> filtered_sign(const double approximation, const double magnit
 }
 
 /**
+ * @brief Adds the monomial, in which the origin is subtracted from each factor, to the sum exactly.
+ */
+void add_monomial(Sum& sum, const Vec3f& origin, const Monomial& monomial)
+{
+    Terms product{monomial.sign};
+    Terms next;
+    for (int i = 0; i < monomial.degree; ++i) {
+        const Factor& factor = monomial.factors[i];
+        const Difference difference =
+            exact::difference((*factor.point)[factor.axis], origin[factor.axis]);
+        next.clear();
+        for (const double term : product) {
+            for (const double component : {difference.high, difference.low}) {
+                if (component == 0.) {
+                    continue;
+                }
+                double value = 0.;
+                double error = 0.;
+                two_product(term, component, value, error);
+                next.push_back(value);
+                if (error != 0.) {
+                    next.push_back(error);
+                }
+            }
+        }
+        product.swap(next);
+    }
+    for (const double term : product) {
+        sum.add(term);
+    }
+}
+
+/**
  * @brief Sign of the sum of the monomials, in which the origin is subtracted from each factor.
  */
 int polynomial_sign(const Vec3f& origin, std::span<const Monomial> monomials)
@@ -1723,36 +1742,11 @@ int polynomial_sign(const Vec3f& origin, std::span<const Monomial> monomials)
     if (const std::optional<int> sign = filtered_sign(approximation, magnitude)) {
         return *sign;
     }
-
-    Terms terms;
-    Terms product;
-    Terms next;
+    Sum sum;
     for (const Monomial& monomial : monomials) {
-        product.assign(1, monomial.sign);
-        for (int i = 0; i < monomial.degree; ++i) {
-            const Factor& factor = monomial.factors[i];
-            const Difference difference =
-                exact::difference((*factor.point)[factor.axis], origin[factor.axis]);
-            next.clear();
-            for (const double term : product) {
-                for (const double component : {difference.high, difference.low}) {
-                    if (component == 0.) {
-                        continue;
-                    }
-                    double value = 0.;
-                    double error = 0.;
-                    two_product(term, component, value, error);
-                    next.push_back(value);
-                    if (error != 0.) {
-                        next.push_back(error);
-                    }
-                }
-            }
-            product.swap(next);
-        }
-        terms.insert(terms.end(), product.begin(), product.end());
+        add_monomial(sum, origin, monomial);
     }
-    return sign_of_sum(terms);
+    return sum.sign();
 }
 
 } // namespace exact
@@ -1913,308 +1907,589 @@ private:
     int m_k{0};
 };
 
-} // namespace
+using Units = boost::container::small_vector<int, 8>;
 
-void pair_edge_facets(
-    const Vec3f& first,
-    const Vec3f& second,
-    std::span<const EdgeFacet> facets,
-    std::span<int> partners
+/**
+ * @brief Pairs units given in the order of increasing angle with one reading of their orientation: each closing
+ * unit with the nearest preceding unpaired opening unit around the edge (like parentheses around the cycle), then
+ * the units left, which all have the same orientation, with each other in this order.
+ * @param order The units in the order of increasing angle.
+ * @param closes closes[u]: the unit u closes a solid wedge in this reading.
+ * @param partner Output, the unit paired with each unit, or -1.
+ */
+void pair_like_parentheses(
+    std::span<const int> order,
+    std::span<const char> closes,
+    std::span<int> partner
 )
 {
-    assert(partners.size() == facets.size());
-    std::fill(partners.begin(), partners.end(), -1);
-    const size_t count = facets.size();
-    const auto pair    = [](std::span<int> result, const size_t lhs, const size_t rhs)
+    std::fill(partner.begin(), partner.end(), -1);
+    const auto pair = [&partner](const int lhs, const int rhs)
     {
-        result[lhs] = int(rhs);
-        result[rhs] = int(lhs);
+        partner[lhs] = rhs;
+        partner[rhs] = lhs;
     };
-
-    // 1. Pair the two facets of each patch passing the edge once.
-    boost::container::small_vector<size_t, 8> by_patch;
-    for (size_t i = 0; i < count; ++i) {
-        if (facets[i].patch >= 0) {
-            by_patch.push_back(i);
-        }
-    }
-    std::sort(
-        by_patch.begin(),
-        by_patch.end(),
-        [&facets](const size_t lhs, const size_t rhs)
-        { return std::make_pair(facets[lhs].patch, lhs) < std::make_pair(facets[rhs].patch, rhs); }
-    );
-    for (size_t begin = 0; begin < by_patch.size();) {
-        size_t end = begin + 1;
-        while (
-            end < by_patch.size() && facets[by_patch[end]].patch == facets[by_patch[begin]].patch
-        )
-        {
-            ++end;
-        }
-        if (end - begin == 2) {
-            pair(partners, by_patch[begin], by_patch[begin + 1]);
-        }
-        begin = end;
-    }
-
-    // 2. Sort the remaining facets by their angle around the edge directed from its lexicographically lower end
-    // point, so that the result does not depend on the order of the end points.
-    const bool swapped = lexicographically_less(second, first);
-    const AngularOrder angular(swapped ? second : first, swapped ? first : second);
-    struct SortedFacet
-    {
-        size_t index;
-        AngularOrder::Half half;
-    };
-    boost::container::small_vector<SortedFacet, 8> sorted;
-    for (size_t i = 0; i < count; ++i) {
-        if (partners[i] == -1) {
-            sorted.push_back({i, angular.half(facets[i].opposite_vertex)});
-        }
-    }
-    if (sorted.size() < 2) {
-        return;
-    }
-    const auto angle_less = [&angular, &facets](const SortedFacet& lhs, const SortedFacet& rhs)
-    {
-        return angular.less(
-            facets[lhs.index].opposite_vertex,
-            lhs.half,
-            facets[rhs.index].opposite_vertex,
-            rhs.half
-        );
-    };
-    std::sort(sorted.begin(), sorted.end(), angle_less);
-    // Facets with equal angles get the same angle class.
-    boost::container::small_vector<int, 8> angle_class(count, -1);
-    int classes = 0;
-    for (size_t i = 0; i < sorted.size(); ++i) {
-        if (i == 0 || angle_less(sorted[i - 1], sorted[i])) {
-            ++classes;
-        }
-        angle_class[sorted[i].index] = classes - 1;
-    }
-
-    // The facet runs along the directed edge, so its normal points in the direction of increasing angle and it
-    // closes a solid wedge. If flipped, the facets are read reversed.
-    const auto closes = [&facets, swapped](const size_t i, const bool flipped)
-    { return (facets[i].reversed == swapped) != flipped; };
-
-    // Pairs the facets with one reading of their orientation, returns the number of pairs of coincident facets.
-    boost::container::small_vector<size_t, 8> sequence;
-    boost::container::small_vector<size_t, 8> open;
-    const auto pair_reading = [&](const bool flipped, std::span<int> result)
-    {
-        sequence.clear();
-        for (const SortedFacet& facet : sorted) {
-            sequence.push_back(facet.index);
-        }
-        std::sort(
-            sequence.begin(),
-            sequence.end(),
-            [&](const size_t lhs, const size_t rhs)
-            {
-                if (angle_class[lhs] != angle_class[rhs]) {
-                    return angle_class[lhs] < angle_class[rhs];
-                }
-                // The closing facets first, so that a wedge is closed before the next one opens.
-                if (closes(lhs, flipped) != closes(rhs, flipped)) {
-                    return closes(lhs, flipped);
-                }
-                const EdgeFacet& l = facets[lhs];
-                const EdgeFacet& r = facets[rhs];
-                if (lexicographically_less(l.opposite_vertex, r.opposite_vertex)) {
-                    return true;
-                }
-                if (lexicographically_less(r.opposite_vertex, l.opposite_vertex)) {
-                    return false;
-                }
-                return std::make_tuple(l.patch_key, l.patch, lhs)
-                    < std::make_tuple(r.patch_key, r.patch, rhs);
-            }
-        );
-
-        // Pair the closing facets with the opening ones like parentheses around the cycle. The second pass pairs
-        // the closing facets left at the start with the opening facets left at the end.
-        open.clear();
-        for (int pass = 0; pass < 2; ++pass) {
-            for (const size_t facet : sequence) {
-                if (result[facet] != -1) {
-                    continue;
-                }
-                if (!closes(facet, flipped)) {
-                    if (pass == 0) {
-                        open.push_back(facet);
-                    }
-                } else if (!open.empty()) {
-                    pair(result, open.back(), facet);
-                    open.pop_back();
-                }
-            }
-        }
-
-        // 3. The facets left unpaired all have the same orientation. Pair them in the sorted order.
-        int unpaired = -1;
-        for (const size_t facet : sequence) {
-            if (result[facet] != -1) {
+    Units open;
+    // The second pass pairs the closing units left at the start with the opening units left at the end.
+    for (int pass = 0; pass < 2; ++pass) {
+        for (const int unit : order) {
+            if (partner[unit] != -1) {
                 continue;
             }
-            if (unpaired == -1) {
-                unpaired = int(facet);
-            } else {
-                assert(facets[unpaired].reversed == facets[facet].reversed);
-                pair(result, size_t(unpaired), facet);
-                unpaired = -1;
+            if (!closes[unit]) {
+                if (pass == 0) {
+                    open.push_back(unit);
+                }
+            } else if (!open.empty()) {
+                pair(open.back(), unit);
+                open.pop_back();
             }
         }
-
-        // Coincident facets of opposite orientation paired with each other.
-        size_t coincident = 0;
-        for (const size_t facet : sequence) {
-            const int partner = result[facet];
-            coincident += partner > int(facet)
-                && angle_class[partner] == angle_class[facet]
-                && facets[partner].reversed != facets[facet].reversed;
+    }
+    int unpaired = -1;
+    for (const int unit : order) {
+        if (partner[unit] != -1) {
+            continue;
         }
-        return coincident;
-    };
-
-    boost::container::small_vector<int, 8> flipped(partners.begin(), partners.end());
-    const size_t given_coincident = pair_reading(false, partners);
-    // The reversed reading wins only if it pairs fewer coincident facets.
-    if (given_coincident > 0 && pair_reading(true, flipped) < given_coincident) {
-        std::copy(flipped.begin(), flipped.end(), partners.begin());
+        if (unpaired == -1) {
+            unpaired = unit;
+        } else {
+            pair(unpaired, unit);
+            unpaired = -1;
+        }
     }
 }
 
-namespace {
+/**
+ * @brief Expands a pairing of units to their facets, see EdgeFacetPairing.
+ * @param members The facets of the units, unit u has the facets members[begin[u]] to members[begin[u + 1] - 1].
+ */
+void expand_unit_pairing(
+    std::span<const int> unit_partner,
+    std::span<const int> members,
+    std::span<const int> begin,
+    std::span<int> partners,
+    std::span<int> groups
+)
+{
+    std::fill(partners.begin(), partners.end(), -1);
+    std::fill(groups.begin(), groups.end(), -1);
+    const auto pair = [&partners](const int lhs, const int rhs)
+    {
+        partners[lhs] = rhs;
+        partners[rhs] = lhs;
+    };
+    for (int unit = 0; unit + 1 < int(begin.size()); ++unit) {
+        const int other = unit_partner[unit];
+        if (other != -1 && other < unit) {
+            continue;
+        }
+        const std::span<const int> facets =
+            members.subspan(begin[unit], begin[unit + 1] - begin[unit]);
+        const std::span<const int> other_facets = other == -1 ?
+            std::span<const int>{} :
+            members.subspan(begin[other], begin[other + 1] - begin[other]);
+        // The copies are paired one by one, the copies left are paired with each other.
+        Units left;
+        for (size_t i = 0; i < std::max(facets.size(), other_facets.size()); ++i) {
+            if (i < facets.size() && i < other_facets.size()) {
+                pair(facets[i], other_facets[i]);
+            } else {
+                left.push_back(i < facets.size() ? facets[i] : other_facets[i]);
+            }
+        }
+        for (size_t i = 0; i + 1 < left.size(); i += 2) {
+            pair(left[i], left[i + 1]);
+        }
+        if (facets.size() + other_facets.size() > 1) {
+            int group = facets.front();
+            for (const int facet : other_facets) {
+                group = std::min(group, facet);
+            }
+            for (const std::span<const int> part : {facets, other_facets}) {
+                for (const int facet : part) {
+                    groups[facet] = group;
+                }
+            }
+        }
+    }
+}
 
 /**
- * @brief Hash of the geometry of a facet, independent of which of its vertices is stored first.
+ * @brief See pair_edge_facets(), writes the pairings into the spans.
+ * @return The pairing read as given differs from the pairing read reversed.
  */
-uint64_t facet_hash(const std::array<const Vec3f*, 3>& vertices)
+bool pair_edge_facets_into(
+    const Vec3f& first,
+    const Vec3f& second,
+    std::span<const EdgeFacet> facets,
+    std::span<int> given_partners,
+    std::span<int> given_groups,
+    std::span<int> reversed_partners,
+    std::span<int> reversed_groups
+)
 {
-    // Start with the lexicographically lowest rotation, which keeps the orientation.
-    const auto rotation_less = [&vertices](const int lhs, const int rhs)
+    // Direct the edge from its lexicographically lower end point, so that the result does not depend on the order
+    // of the end points.
+    const bool swapped = lexicographically_less(second, first);
+    const AngularOrder angular(swapped ? second : first, swapped ? first : second);
+
+    struct Item
     {
-        for (int i = 0; i < 3; ++i) {
-            const Vec3f& l = *vertices[(lhs + i) % 3];
-            const Vec3f& r = *vertices[(rhs + i) % 3];
+        int facet;
+        AngularOrder::Half half;
+        /// The facet runs along the directed edge, so its normal points in the direction of increasing angle and
+        /// it closes a solid wedge (in the given reading).
+        bool closes;
+    };
+
+    boost::container::small_vector<Item, 8> items;
+    for (size_t i = 0; i < facets.size(); ++i) {
+        items.push_back(
+            {int(i), angular.half(facets[i].opposite_vertex), facets[i].reversed == swapped}
+        );
+    }
+    const auto angle_less = [&angular, &facets](const Item& lhs, const Item& rhs)
+    {
+        return angular.less(
+            facets[lhs.facet].opposite_vertex,
+            lhs.half,
+            facets[rhs.facet].opposite_vertex,
+            rhs.half
+        );
+    };
+    std::sort(
+        items.begin(),
+        items.end(),
+        [&](const Item& lhs, const Item& rhs)
+        {
+            if (angle_less(lhs, rhs)) {
+                return true;
+            }
+            if (angle_less(rhs, lhs)) {
+                return false;
+            }
+            // At equal angles the closing facets first, so that a wedge is closed before the next one opens.
+            if (lhs.closes != rhs.closes) {
+                return lhs.closes;
+            }
+            const Vec3f& l = facets[lhs.facet].opposite_vertex;
+            const Vec3f& r = facets[rhs.facet].opposite_vertex;
             if (lexicographically_less(l, r)) {
                 return true;
             }
             if (lexicographically_less(r, l)) {
                 return false;
             }
+            return lhs.facet < rhs.facet;
         }
-        return false;
-    };
-    int first = 0;
-    for (int rotation = 1; rotation < 3; ++rotation) {
-        if (rotation_less(rotation, first)) {
-            first = rotation;
+    );
+
+    // Units: the facets with equal orientation and opposite vertex, i.e. copies of the same facet. A unit is paired
+    // as a whole, so the result does not depend on the order of the copies.
+    Units members;
+    Units begin;
+    Units angle_class;
+    boost::container::small_vector<char, 8> closes;
+    bool distinct_angles = true;
+    for (size_t i = 0; i < items.size(); ++i) {
+        const Item& item     = items[i];
+        const bool new_angle = i == 0 || angle_less(items[i - 1], item);
+        const bool new_unit =
+            new_angle
+            || item.closes != items[i - 1].closes
+            || lexicographically_less(
+                facets[items[i - 1].facet].opposite_vertex,
+                facets[item.facet].opposite_vertex
+            );
+        if (new_unit) {
+            distinct_angles = distinct_angles && new_angle;
+            begin.push_back(int(members.size()));
+            angle_class.push_back(new_angle ? int(begin.size()) - 1 : angle_class.back());
+            closes.push_back(item.closes);
+        }
+        distinct_angles = distinct_angles && item.half != AngularOrder::Half::Undefined;
+        members.push_back(item.facet);
+    }
+    const int count = int(closes.size());
+    begin.push_back(int(members.size()));
+
+    Units given(count, -1);
+    Units reversed(count, -1);
+    const auto expand =
+        [&](const Units& unit_partner, std::span<int> partners, std::span<int> groups)
+    { expand_unit_pairing(unit_partner, members, begin, partners, groups); };
+
+    // Closed shells, each consistently oriented: the two facets of each shell are next to each other around the
+    // edge, opening and closing its wedge (outward) or closing and opening it (reversed).
+    if (count >= 4 && count % 2 == 0 && distinct_angles) {
+        std::array<bool, 2> consistent{true, true};
+        for (int unit = 0; unit < count; ++unit) {
+            if (closes[unit] == closes[(unit + 1) % count]) {
+                consistent[unit % 2] = false;
+            }
+        }
+        if (consistent[0] != consistent[1]) {
+            // Only one pairing of neighboring units pairs opposite orientations: the shells are not all
+            // oriented alike and the edge alone decides.
+            for (int unit = consistent[0] ? 0 : 1; unit < count; unit += 2) {
+                given[unit]               = (unit + 1) % count;
+                given[(unit + 1) % count] = unit;
+            }
+            expand(given, given_partners, given_groups);
+            std::copy(given_partners.begin(), given_partners.end(), reversed_partners.begin());
+            std::copy(given_groups.begin(), given_groups.end(), reversed_groups.begin());
+            return false;
         }
     }
-    std::array<uint64_t, 5> words{};
-    for (int i = 0; i < 9; ++i) {
-        // Equal coordinates get equal bits: -0 is stored as +0.
-        const float coordinate = (*vertices[(first + i / 3) % 3])[i % 3] + 0.f;
-        uint32_t bits          = 0;
-        std::memcpy(&bits, &coordinate, sizeof(bits));
-        // Two coordinates in each word.
-        words[i / 2] |= uint64_t(bits) << (32 * (i % 2));
+
+    // The solid wedges of both readings. In the reversed reading the closing and opening facets swap, also in the
+    // order at equal angles.
+    Units order(count);
+    std::iota(order.begin(), order.end(), 0);
+    pair_like_parentheses(order, closes, given);
+    boost::container::small_vector<char, 8> reversed_closes(count);
+    for (int unit = 0; unit < count; ++unit) {
+        reversed_closes[unit] = !closes[unit];
     }
-    uint64_t hash = 0x9E3779B97F4A7C15ull;
-    for (const uint64_t word : words) {
-        // SplitMix64 finalizer.
-        hash ^= word;
-        hash ^= hash >> 30;
-        hash *= 0xBF58476D1CE4E5B9ull;
-        hash ^= hash >> 27;
-        hash *= 0x94D049BB133111EBull;
-        hash ^= hash >> 31;
+    for (int start = 0; start < count;) {
+        int end = start + 1;
+        while (end < count && angle_class[end] == angle_class[start]) {
+            ++end;
+        }
+        std::stable_partition(
+            order.begin() + start,
+            order.begin() + end,
+            [&reversed_closes](const int unit) { return reversed_closes[unit] != 0; }
+        );
+        start = end;
     }
-    return hash;
+    pair_like_parentheses(order, reversed_closes, reversed);
+    expand(given, given_partners, given_groups);
+    expand(reversed, reversed_partners, reversed_groups);
+    return given != reversed;
 }
 
 /**
- * @brief The patches of the facets of a mesh, see EdgeFacet::patch.
+ * @brief Calls fn(i) for i in [0, count), in parallel if requested.
  */
-struct FacetPatches
+template <class Fn>
+void for_each_index(const size_t count, const bool parallel, const Fn& fn)
 {
-    /// The patch of each facet, the index of one of its facets.
-    std::vector<int> patch;
-    /// The key of each patch at the index of the patch: the sum of the hashes of its facets, so it does not
-    /// depend on the order of the facets.
-    std::vector<uint64_t> key;
-};
-
-/**
- * @brief Finds the patches of the facets.
- * @param neighbor neighbor(facet, edge) is the facet sharing the edge if it is shared by exactly two facets,
- * otherwise a negative value.
- * @param vertex vertex(facet, i) is the i-th vertex of the facet.
- */
-template <class NeighborFn, class VertexFn>
-FacetPatches find_facet_patches(
-    const size_t facet_count,
-    const NeighborFn& neighbor,
-    const VertexFn& vertex,
-    const bool parallel = false
-)
-{
-    FacetPatches result;
-    std::vector<int>& parent = result.patch;
-    parent.resize(facet_count);
-    std::iota(parent.begin(), parent.end(), 0);
-    const auto find = [&parent](int facet)
-    {
-        while (parent[facet] != facet) {
-            parent[facet] = parent[parent[facet]];
-            facet         = parent[facet];
-        }
-        return facet;
-    };
-    for (size_t facet = 0; facet < facet_count; ++facet) {
-        for (int edge = 0; edge < 3; ++edge) {
-            const int other = neighbor(facet, edge);
-            if (other > int(facet)) {
-                const int lhs = find(int(facet));
-                const int rhs = find(other);
-                if (lhs != rhs) {
-                    parent[std::max(lhs, rhs)] = std::min(lhs, rhs);
-                }
-            }
-        }
-    }
-    for (size_t facet = 0; facet < facet_count; ++facet) {
-        parent[facet] = find(int(facet));
-    }
-    // The hashes of the facets, summed into the keys of their patches.
-    std::vector<uint64_t> hashes(facet_count);
-    const auto hash = [&hashes, &vertex](const size_t facet)
-    { hashes[facet] = facet_hash({&vertex(facet, 0), &vertex(facet, 1), &vertex(facet, 2)}); };
     if (parallel) {
         tbb::parallel_for(
-            tbb::blocked_range<size_t>(0, facet_count),
-            [&hash](const tbb::blocked_range<size_t>& range)
+            tbb::blocked_range<size_t>(0, count),
+            [&fn](const tbb::blocked_range<size_t>& range)
             {
-                for (size_t facet = range.begin(); facet < range.end(); ++facet) {
-                    hash(facet);
+                for (size_t i = range.begin(); i < range.end(); ++i) {
+                    fn(i);
                 }
             }
         );
     } else {
-        for (size_t facet = 0; facet < facet_count; ++facet) {
-            hash(facet);
+        for (size_t i = 0; i < count; ++i) {
+            fn(i);
         }
     }
-    result.key.assign(facet_count, 0);
-    for (size_t facet = 0; facet < facet_count; ++facet) {
-        result.key[size_t(parent[facet])] += hashes[facet];
+}
+
+/**
+ * @brief Disjoint sets of facets (union-find).
+ */
+class DisjointSets
+{
+public:
+    explicit DisjointSets(const size_t count) : m_parent(count)
+    {
+        std::iota(m_parent.begin(), m_parent.end(), size_t{0});
     }
+
+    size_t find(size_t element)
+    {
+        while (m_parent[element] != element) {
+            m_parent[element] = m_parent[m_parent[element]];
+            element           = m_parent[element];
+        }
+        return element;
+    }
+
+    void unite(const size_t lhs, const size_t rhs)
+    {
+        const size_t l = find(lhs);
+        const size_t r = find(rhs);
+        if (l != r) {
+            m_parent[std::max(l, r)] = std::min(l, r);
+        }
+    }
+
+private:
+    std::vector<size_t> m_parent;
+};
+
+/**
+ * @brief The monomials of six times the signed volume of the tetrahedron spanned by the origin and the facet.
+ */
+std::array<exact::Monomial, 6> volume_monomials(const Vec3f& a, const Vec3f& b, const Vec3f& c)
+{
+    return {{
+        {1., {{{&a, 0}, {&b, 1}, {&c, 2}}}, 3},
+        {-1., {{{&a, 0}, {&b, 2}, {&c, 1}}}, 3},
+        {-1., {{{&a, 1}, {&b, 0}, {&c, 2}}}, 3},
+        {1., {{{&a, 1}, {&b, 2}, {&c, 0}}}, 3},
+        {1., {{{&a, 2}, {&b, 0}, {&c, 1}}}, 3},
+        {-1., {{{&a, 2}, {&b, 1}, {&c, 0}}}, 3},
+    }};
+}
+
+/**
+ * @brief The sign of the total signed volume of a set of facets relative to an origin, evaluated in double precision
+ * first and exactly if the result is too close to zero.
+ */
+struct ClusterVolume
+{
+    Vec3f origin;
+    bool finite{true};
+    double approximation{0.};
+    double magnitude{0.};
+    size_t terms{0};
+    std::optional<int> sign;
+
+    void add(const Vec3f& a, const Vec3f& b, const Vec3f& c)
+    {
+        finite = finite && a.allFinite() && b.allFinite() && c.allFinite();
+        for (const exact::Monomial& monomial : volume_monomials(a, b, c)) {
+            double value = monomial.sign;
+            for (const exact::Factor& factor : monomial.factors) {
+                value *= double((*factor.point)[factor.axis]) - double(origin[factor.axis]);
+            }
+            approximation += value;
+            magnitude += std::abs(value);
+        }
+        terms += 6;
+    }
+
+    /// The sign, if the evaluation in double precision decides it.
+    std::optional<int> filtered_sign() const
+    {
+        if (!finite) {
+            return 0;
+        }
+        // Each term has a relative error of at most 5 units in the last place (three rounded differences, two
+        // products), summing the terms adds at most terms - 1 more.
+        const double bound = double(terms + 8) * std::numeric_limits<double>::epsilon() * magnitude;
+        if (approximation > bound) {
+            return 1;
+        }
+        if (-approximation > bound) {
+            return -1;
+        }
+        if (magnitude == 0.) {
+            return 0;
+        }
+        return std::nullopt;
+    }
+};
+
+} // namespace
+
+EdgeFacetPairings
+pair_edge_facets(const Vec3f& first, const Vec3f& second, std::span<const EdgeFacet> facets)
+{
+    EdgeFacetPairings result;
+    for (EdgeFacetPairing* pairing : {&result.given, &result.reversed}) {
+        pairing->partners.assign(facets.size(), -1);
+        pairing->groups.assign(facets.size(), -1);
+    }
+    pair_edge_facets_into(
+        first,
+        second,
+        facets,
+        result.given.partners,
+        result.given.groups,
+        result.reversed.partners,
+        result.reversed.groups
+    );
     return result;
+}
+
+namespace {
+
+/**
+ * @brief The edges shared by more than two facets of a mesh with their facets, and how the facets are paired.
+ */
+struct SharedEdges
+{
+    /// The end points of each edge.
+    std::vector<std::array<Vec3f, 2>> ends;
+    /// The facets of the edge e are facets[offsets[e]] to facets[offsets[e + 1] - 1].
+    std::vector<size_t> offsets{0};
+    std::vector<EdgeFacet> facets;
+    /// The index of each of the facets in the mesh.
+    std::vector<size_t> facet_ids;
+    /// Output: the facet paired with each facet as an index relative to offsets[e], or -1.
+    std::vector<int> partners;
+    /// Output: the group of each facet as an index relative to offsets[e], or -1, see EdgeFacetPairing::groups.
+    std::vector<int> groups;
+
+    size_t size() const
+    {
+        return ends.size();
+    }
+
+    void add_edge(const Vec3f& first, const Vec3f& second)
+    {
+        ends.push_back({first, second});
+        offsets.push_back(offsets.back());
+    }
+
+    void add_facet(const EdgeFacet& facet, const size_t facet_id)
+    {
+        facets.push_back(facet);
+        facet_ids.push_back(facet_id);
+        ++offsets.back();
+    }
+};
+
+/**
+ * @brief Pairs the facets of the shared edges, see its_face_neighbors().
+ *
+ * Each edge is paired by pair_edge_facets(). An edge whose two readings differ (ambiguous) can only be decided by
+ * the orientation of the shells around it. The clusters are the sets of facets connected through the edges shared
+ * by two facets, the pairs of the edges which are not ambiguous and all the facets of each ambiguous edge. The
+ * ambiguous edges of a cluster with a negative total signed volume are read reversed, the others as given.
+ * @param for_each_link for_each_link(fn) calls fn(facet, other) for each two facets that are neighbors across an
+ * edge shared by exactly these two facets, regardless of their orientation.
+ * @param vertex vertex(facet, i) is the i-th vertex of the facet.
+ */
+template <class ForEachLink, class VertexFn>
+void pair_shared_edges(
+    SharedEdges& edges,
+    const size_t facet_count,
+    const ForEachLink& for_each_link,
+    const VertexFn& vertex,
+    const bool parallel
+)
+{
+    edges.partners.assign(edges.facets.size(), -1);
+    edges.groups.assign(edges.facets.size(), -1);
+    std::vector<int> reversed_partners(edges.facets.size(), -1);
+    std::vector<int> reversed_groups(edges.facets.size(), -1);
+    std::vector<char> ambiguous(edges.size(), 0);
+    for_each_index(
+        edges.size(),
+        parallel,
+        [&](const size_t edge)
+        {
+            const size_t begin = edges.offsets[edge];
+            const size_t count = edges.offsets[edge + 1] - begin;
+            const auto part    = [begin, count](std::vector<int>& values)
+            { return std::span<int>(values.data() + begin, count); };
+            ambiguous[edge] = pair_edge_facets_into(
+                edges.ends[edge][0],
+                edges.ends[edge][1],
+                std::span<const EdgeFacet>(edges.facets.data() + begin, count),
+                part(edges.partners),
+                part(edges.groups),
+                part(reversed_partners),
+                part(reversed_groups)
+            );
+        }
+    );
+    if (std::find(ambiguous.begin(), ambiguous.end(), 1) == ambiguous.end()) {
+        return;
+    }
+
+    DisjointSets sets(facet_count);
+    for_each_link([&sets](const size_t facet, const size_t other) { sets.unite(facet, other); });
+    for (size_t edge = 0; edge < edges.size(); ++edge) {
+        const size_t begin = edges.offsets[edge];
+        for (size_t i = begin; i < edges.offsets[edge + 1]; ++i) {
+            if (ambiguous[edge]) {
+                sets.unite(edges.facet_ids[begin], edges.facet_ids[i]);
+            } else if (edges.groups[i] >= 0) {
+                sets.unite(edges.facet_ids[begin + size_t(edges.groups[i])], edges.facet_ids[i]);
+            }
+        }
+    }
+
+    // The clusters with an ambiguous edge. The origin of the volume of a cluster is the lowest end point of its
+    // ambiguous edges, so that it does not depend on the order of the facets.
+    std::vector<int> cluster_of_root(facet_count, -1);
+    std::vector<ClusterVolume> clusters;
+    std::vector<int> edge_cluster(edges.size(), -1);
+    for (size_t edge = 0; edge < edges.size(); ++edge) {
+        if (!ambiguous[edge]) {
+            continue;
+        }
+        const size_t root  = sets.find(edges.facet_ids[edges.offsets[edge]]);
+        const Vec3f& lower = std::min(
+            edges.ends[edge][0],
+            edges.ends[edge][1],
+            [](const Vec3f& lhs, const Vec3f& rhs) { return lexicographically_less(lhs, rhs); }
+        );
+        if (cluster_of_root[root] == -1) {
+            cluster_of_root[root] = int(clusters.size());
+            clusters.push_back({lower});
+        } else if (ClusterVolume& cluster = clusters[size_t(cluster_of_root[root])];
+                   lexicographically_less(lower, cluster.origin))
+        {
+            cluster.origin = lower;
+        }
+        edge_cluster[edge] = cluster_of_root[root];
+    }
+    std::vector<int> facet_cluster(facet_count, -1);
+    for (size_t facet = 0; facet < facet_count; ++facet) {
+        const int cluster = cluster_of_root[sets.find(facet)];
+        if (cluster >= 0) {
+            facet_cluster[facet] = cluster;
+            clusters[size_t(cluster)].add(vertex(facet, 0), vertex(facet, 1), vertex(facet, 2));
+        }
+    }
+    std::vector<exact::Sum> exact_volumes;
+    for (ClusterVolume& cluster : clusters) {
+        cluster.sign = cluster.filtered_sign();
+        if (!cluster.sign && exact_volumes.empty()) {
+            exact_volumes.resize(clusters.size());
+        }
+    }
+    if (!exact_volumes.empty()) {
+        for (size_t facet = 0; facet < facet_count; ++facet) {
+            const int cluster = facet_cluster[facet];
+            if (cluster >= 0 && !clusters[size_t(cluster)].sign) {
+                for (const exact::Monomial& monomial :
+                     volume_monomials(vertex(facet, 0), vertex(facet, 1), vertex(facet, 2)))
+                {
+                    exact::add_monomial(
+                        exact_volumes[size_t(cluster)],
+                        clusters[size_t(cluster)].origin,
+                        monomial
+                    );
+                }
+            }
+        }
+        for (size_t cluster = 0; cluster < clusters.size(); ++cluster) {
+            if (!clusters[cluster].sign) {
+                clusters[cluster].sign = exact_volumes[cluster].sign();
+            }
+        }
+    }
+
+    for (size_t edge = 0; edge < edges.size(); ++edge) {
+        if (ambiguous[edge] && *clusters[size_t(edge_cluster[edge])].sign < 0) {
+            const size_t begin = edges.offsets[edge];
+            const size_t end   = edges.offsets[edge + 1];
+            std::copy(
+                reversed_partners.begin() + begin,
+                reversed_partners.begin() + end,
+                edges.partners.begin() + begin
+            );
+            std::copy(
+                reversed_groups.begin() + begin,
+                reversed_groups.begin() + end,
+                edges.groups.begin() + begin
+            );
+        }
+    }
 }
 
 } // namespace
@@ -2226,24 +2501,38 @@ FacetPatches find_facet_patches(
  */
 static void pair_stl_shared_edges(const stl_file& stl, std::vector<stl_shared_edge>& edges)
 {
-    const FacetPatches patches = find_facet_patches(
-        stl.stats.number_of_facets,
-        [&stl](const size_t facet, const int edge)
-        { return stl.neighbors_start[facet].neighbor[edge]; },
-        [&stl](const size_t facet, const int i) -> const Vec3f&
-        { return stl.facet_start[facet].vertex[i]; }
-    );
-    boost::container::small_vector<EdgeFacet, 8> facets;
-    for (stl_shared_edge& edge : edges) {
-        facets.clear();
+    SharedEdges shared;
+    for (const stl_shared_edge& edge : edges) {
+        shared.add_edge(edge.first, edge.second);
         for (const stl_edge_facet& facet : edge.facets) {
-            const int patch = patches.patch[size_t(facet.facet)];
-            facets.push_back(
-                {facet.opposite_vertex, facet.reversed, patch, patches.key[size_t(patch)]}
-            );
+            shared.add_facet({facet.opposite_vertex, facet.reversed}, size_t(facet.facet));
         }
-        edge.partners.resize(edge.facets.size());
-        pair_edge_facets(edge.first, edge.second, facets, edge.partners);
+    }
+    const size_t facet_count = stl.stats.number_of_facets;
+    pair_shared_edges(
+        shared,
+        facet_count,
+        [&stl, facet_count](const auto& link)
+        {
+            for (size_t facet = 0; facet < facet_count; ++facet) {
+                for (const int other : stl.neighbors_start[facet].neighbor) {
+                    if (other > int(facet)) {
+                        link(facet, size_t(other));
+                    }
+                }
+            }
+        },
+        [&stl](const size_t facet, const int i) -> const Vec3f&
+        { return stl.facet_start[facet].vertex[i]; },
+        false
+    );
+    // Copies of a facet are interchangeable in admesh, which matches the edges by their position, so the groups are
+    // not needed.
+    for (size_t edge = 0; edge < edges.size(); ++edge) {
+        edges[edge].partners.assign(
+            shared.partners.begin() + shared.offsets[edge],
+            shared.partners.begin() + shared.offsets[edge + 1]
+        );
     }
 }
 
@@ -2278,20 +2567,11 @@ std::vector<Vec3f> its_face_normals(const indexed_triangle_set &its)
 namespace Slic3r::meshsplit_detail {
 
 using Biz::Algorithms::TriangleMesh::EdgeFacet;
-using Biz::Algorithms::TriangleMesh::FacetPatches;
-using Biz::Algorithms::TriangleMesh::find_facet_patches;
-using Biz::Algorithms::TriangleMesh::its_triangle_vertex_index;
 using Biz::Algorithms::TriangleMesh::NeighborOrientation;
+using Biz::Algorithms::TriangleMesh::SharedEdges;
 using Biz::Algorithms::TriangleMesh::VertexFaceIndex;
 
 namespace {
-
-/// Slot of a face neighbor index not computed yet.
-constexpr int unknown_neighbor = -2;
-/// Slot of an edge shared by more than two faces, which this face (the one with the lowest index) pairs.
-constexpr int shared_edge_owner = -3;
-/// Slot of an edge shared by more than two faces, which another face pairs.
-constexpr int shared_edge = -4;
 
 bool is_degenerate(const Domain::Index3& face)
 {
@@ -2299,223 +2579,100 @@ bool is_degenerate(const Domain::Index3& face)
 }
 
 /**
- * @brief Neighbor slot of a face across its edge between the two vertices.
+ * @brief A face sharing an edge with the vertex being processed.
  */
-int& neighbor_slot(
-    const indexed_triangle_set& its,
-    std::vector<Domain::Index3>& neighbors,
-    const size_t face_idx,
-    const int vertex_a,
-    const int vertex_b
-)
+struct FanEdge
 {
-    const int a_idx = its_triangle_vertex_index(its.indices[face_idx], vertex_a);
-    const int b_idx = its_triangle_vertex_index(its.indices[face_idx], vertex_b);
-    assert(a_idx >= 0 && b_idx >= 0);
-    return neighbors[face_idx][(a_idx + 1) % 3 == b_idx ? a_idx : b_idx];
-}
-
-/**
- * @brief The face runs along its edge between the two vertices from vertex_a to vertex_b.
- */
-bool runs_from(const Domain::Index3& face, const int vertex_a, const int vertex_b)
-{
-    return face[(its_triangle_vertex_index(face, vertex_a) + 1) % 3] == vertex_b;
-}
-
-/**
- * @brief Calls fn(face) for each non-degenerate face other than face_idx sharing the edge between the vertices.
- * @param skip_lower Skip the faces with a lower index than face_idx.
- */
-template <class Fn>
-void for_each_face_sharing_edge(
-    const indexed_triangle_set& its,
-    const VertexFaceIndex& vertex_faces,
-    const size_t face_idx,
-    const int vertex_a,
-    const int vertex_b,
-    const bool skip_lower,
-    const Fn& fn
-)
-{
-    for (const size_t other_idx : vertex_faces[size_t(vertex_a)]) {
-        if (other_idx == face_idx || (skip_lower && other_idx < face_idx)) {
-            continue;
-        }
-        const Domain::Index3& other = its.indices[other_idx];
-        if (its_triangle_vertex_index(other, vertex_b) >= 0 && !is_degenerate(other)) {
-            fn(other_idx);
-        }
-    }
-}
-
-/// Facts found while creating the index, written concurrently.
-struct IndexFlags
-{
-    /// Some edge is shared by more than two faces.
-    std::atomic<bool> shared{false};
-    /// Some faces are neighbors running along their shared edge in the same direction.
-    std::atomic<bool> inconsistent{false};
+    /// The other end point of the edge.
+    int other;
+    /// The face.
+    int face;
+    /// The index of the edge in the face.
+    int slot;
+    /// The face runs along the edge from the vertex being processed to the other end point.
+    bool forward;
 };
 
 /**
- * @brief Computes the slots of a face holding unknown_neighbor: the neighbor of each edge shared by two faces
- * (regardless of the orientation), -1 for an edge of no other face and shared_edge_owner or shared_edge for an
- * edge shared by more faces.
- * @param assign_other_faces Assign the slots of the other faces sharing the edges as well, only allowed if the
- * faces are processed sequentially in the order of their indices.
+ * @brief The state of the creation of a face neighbor index, one for each thread.
  */
-void find_face_neighbors(
+struct IndexState
+{
+    boost::container::small_vector<FanEdge, 32> fan;
+    /// The number of face edges with a neighbor in the orientation consistent index.
+    size_t linked{0};
+    /// The edges shared by more than two faces: the end points of each, and its faces.
+    std::vector<std::array<int, 2>> shared_ends;
+    std::vector<size_t> shared_counts;
+    std::vector<FanEdge> shared_faces;
+    /// Neighbors running along their edge in the same direction, which the orientation consistent index leaves out.
+    std::vector<std::array<int, 2>> inconsistent;
+};
+
+/**
+ * @brief Finds the faces sharing the edges from the vertex to the vertices with a higher index. Assigns the
+ * neighbors across the edges shared by two faces, collects the edges shared by more faces.
+ *
+ * Each edge is processed from its end point with the lower index only, and only its faces are written, so the
+ * vertices can be processed in parallel.
+ */
+void process_vertex(
     const indexed_triangle_set& its,
     const VertexFaceIndex& vertex_faces,
-    const size_t face_idx,
-    const bool assign_other_faces,
+    const int vertex,
+    const NeighborOrientation orientation,
     std::vector<Domain::Index3>& neighbors,
-    IndexFlags& flags
+    IndexState& state
 )
 {
-    const Domain::Index3& face = its.indices[face_idx];
-    if (is_degenerate(face)) {
-        neighbors[face_idx] = Domain::Index3{-1, -1, -1};
-        return;
-    }
-    for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
-        int& slot = neighbors[face_idx][edge_idx];
-        if (slot != unknown_neighbor) {
-            // Assigned already when processing a face with a lower index.
+    auto& fan = state.fan;
+    fan.clear();
+    for (const size_t face_idx : vertex_faces[size_t(vertex)]) {
+        const Domain::Index3& face = its.indices[face_idx];
+        if (is_degenerate(face)) {
             continue;
         }
-        const int start = face[edge_idx];
-        const int end   = face[(edge_idx + 1) % 3];
-        // When assigning the other faces, a face with a lower index sharing this edge would have assigned this
-        // slot already.
-        int other_count   = 0;
-        size_t other_face = 0;
-        bool lowest       = true;
-        for_each_face_sharing_edge(
-            its,
-            vertex_faces,
-            face_idx,
-            start,
-            end,
-            assign_other_faces,
-            [&](const size_t other_idx)
-            {
-                ++other_count;
-                other_face = other_idx;
-                lowest     = lowest && other_idx > face_idx;
-            }
-        );
-
-        if (other_count == 0) {
-            slot = -1;
-        } else if (other_count == 1) {
-            slot = int(other_face);
-            if (assign_other_faces) {
-                neighbor_slot(its, neighbors, other_face, start, end) = int(face_idx);
-            }
-            if (!runs_from(its.indices[other_face], end, start)) {
-                flags.inconsistent.store(true, std::memory_order_relaxed);
-            }
-        } else {
-            slot = lowest ? shared_edge_owner : shared_edge;
-            if (lowest) {
-                flags.shared.store(true, std::memory_order_relaxed);
-            }
-            if (assign_other_faces) {
-                for_each_face_sharing_edge(
-                    its,
-                    vertex_faces,
-                    face_idx,
-                    start,
-                    end,
-                    true,
-                    [&](const size_t other_idx)
-                    { neighbor_slot(its, neighbors, other_idx, start, end) = shared_edge; }
-                );
-            }
+        const int pos  = face[0] == vertex ? 0 : (face[1] == vertex ? 1 : 2);
+        const int next = face[(pos + 1) % 3];
+        const int prev = face[(pos + 2) % 3];
+        if (next > vertex) {
+            fan.push_back({next, int(face_idx), pos, true});
+        }
+        if (prev > vertex) {
+            fan.push_back({prev, int(face_idx), (pos + 2) % 3, false});
         }
     }
-}
-
-/**
- * @brief Pairs the faces sharing an edge shared by more than two faces, see pair_edge_facets().
- * @param face_idx The face with the lowest index sharing the edge.
- * @param edge_idx The edge of the face.
- */
-void pair_shared_edge(
-    const indexed_triangle_set& its,
-    const VertexFaceIndex& vertex_faces,
-    const FacetPatches& patches,
-    const size_t face_idx,
-    const int edge_idx,
-    std::vector<Domain::Index3>& neighbors,
-    IndexFlags& flags
-)
-{
-    const Domain::Index3& face = its.indices[face_idx];
-    // Direct the edge independently of the face being processed. pair_edge_facets() orders the end points by
-    // their position, the order of their indices only matters if they are at the same position.
-    const int first  = std::min(face[edge_idx], face[(edge_idx + 1) % 3]);
-    const int second = std::max(face[edge_idx], face[(edge_idx + 1) % 3]);
-
-    boost::container::small_vector<size_t, 8> faces{face_idx};
-    for_each_face_sharing_edge(
-        its,
-        vertex_faces,
-        face_idx,
-        first,
-        second,
-        false,
-        [&faces](const size_t other_idx) { faces.push_back(other_idx); }
+    std::sort(
+        fan.begin(),
+        fan.end(),
+        [](const FanEdge& lhs, const FanEdge& rhs)
+        { return lhs.other < rhs.other || (lhs.other == rhs.other && lhs.face < rhs.face); }
     );
-    boost::container::small_vector<EdgeFacet, 8> edge_facets;
-    for (const size_t facet_idx : faces) {
-        const Domain::Index3& facet = its.indices[facet_idx];
-        const int first_idx         = its_triangle_vertex_index(facet, first);
-        const int second_idx        = its_triangle_vertex_index(facet, second);
-        const int patch             = patches.patch[facet_idx];
-        edge_facets.push_back(
-            {its.vertices[facet[3 - first_idx - second_idx]],
-             (first_idx + 1) % 3 != second_idx,
-             patch,
-             patches.key[size_t(patch)]}
-        );
-    }
-
-    boost::container::small_vector<int, 8> partners(edge_facets.size());
-    Biz::Algorithms::TriangleMesh::
-        pair_edge_facets(its.vertices[first], its.vertices[second], edge_facets, partners);
-    for (size_t i = 0; i < faces.size(); ++i) {
-        const int partner = partners[i];
-        if (partner >= 0 && edge_facets[partner].reversed == edge_facets[i].reversed) {
-            flags.inconsistent.store(true, std::memory_order_relaxed);
+    for (size_t begin = 0; begin < fan.size();) {
+        size_t end = begin + 1;
+        while (end < fan.size() && fan[end].other == fan[begin].other) {
+            ++end;
         }
-        neighbor_slot(its, neighbors, faces[i], first, second) =
-            partner >= 0 ? int(faces[partner]) : -1;
-    }
-}
-
-/**
- * @brief Calls fn(i) for i in [0, count), in parallel if requested.
- */
-template <class Fn>
-void for_each_index(const size_t count, const bool parallel, const Fn& fn)
-{
-    if (parallel) {
-        tbb::parallel_for(
-            tbb::blocked_range<size_t>(0, count),
-            [&fn](const tbb::blocked_range<size_t>& range)
-            {
-                for (size_t i = range.begin(); i < range.end(); ++i) {
-                    fn(i);
-                }
+        if (end - begin == 2) {
+            const FanEdge& a      = fan[begin];
+            const FanEdge& b      = fan[begin + 1];
+            const bool consistent = a.forward != b.forward;
+            if (consistent || orientation == NeighborOrientation::Any) {
+                neighbors[size_t(a.face)][a.slot] = b.face;
+                neighbors[size_t(b.face)][b.slot] = a.face;
             }
-        );
-    } else {
-        for (size_t i = 0; i < count; ++i) {
-            fn(i);
+            if (consistent) {
+                state.linked += 2;
+            } else if (orientation != NeighborOrientation::Any) {
+                state.inconsistent.push_back({a.face, b.face});
+            }
+        } else if (end - begin > 2) {
+            state.shared_ends.push_back({vertex, fan[begin].other});
+            state.shared_counts.push_back(end - begin);
+            state.shared_faces
+                .insert(state.shared_faces.end(), fan.begin() + begin, fan.begin() + end);
         }
+        begin = end;
     }
 }
 
@@ -2524,90 +2681,130 @@ void for_each_index(const size_t count, const bool parallel, const Fn& fn)
 std::vector<Domain::Index3> create_face_neighbors_index(
     const indexed_triangle_set& its,
     const NeighborOrientation orientation,
-    const bool parallel
+    const bool parallel,
+    size_t* const open_edges
 )
 {
     if (its.indices.empty()) {
+        if (open_edges != nullptr) {
+            *open_edges = 0;
+        }
         return {};
     }
     assert(!its.vertices.empty());
 
     const VertexFaceIndex vertex_faces{its};
-    std::vector<Domain::Index3> neighbors(
-        its.indices.size(),
-        Domain::Index3{unknown_neighbor, unknown_neighbor, unknown_neighbor}
-    );
-    IndexFlags flags;
+    std::vector<Domain::Index3> neighbors(its.indices.size(), Domain::Index3{-1, -1, -1});
+    tbb::enumerable_thread_specific<IndexState> states;
+    const auto process = [&](const size_t begin, const size_t end)
+    {
+        IndexState& state = states.local();
+        for (size_t vertex = begin; vertex < end; ++vertex) {
+            process_vertex(its, vertex_faces, int(vertex), orientation, neighbors, state);
+        }
+    };
+    if (parallel) {
+        tbb::parallel_for(
+            tbb::blocked_range<size_t>(0, its.vertices.size()),
+            [&process](const tbb::blocked_range<size_t>& range)
+            { process(range.begin(), range.end()); }
+        );
+    } else {
+        process(0, its.vertices.size());
+    }
 
-    // The edges shared by at most two faces. Processed sequentially, each such edge is found once and assigned to
-    // both faces. Processed in parallel, each face writes only its own slots.
-    for_each_index(
-        its.indices.size(),
-        parallel,
-        [&](const size_t face_idx)
-        { find_face_neighbors(its, vertex_faces, face_idx, !parallel, neighbors, flags); }
-    );
+    size_t linked = 0;
+    SharedEdges shared;
+    std::vector<int> shared_slots;
+    std::vector<std::array<int, 2>> inconsistent;
+    for (const IndexState& state : states) {
+        linked += state.linked;
+        inconsistent
+            .insert(inconsistent.end(), state.inconsistent.begin(), state.inconsistent.end());
+        size_t face = 0;
+        for (size_t edge = 0; edge < state.shared_ends.size(); ++edge) {
+            const int first  = state.shared_ends[edge][0];
+            const int second = state.shared_ends[edge][1];
+            shared.add_edge(its.vertices[size_t(first)], its.vertices[size_t(second)]);
+            for (size_t i = 0; i < state.shared_counts[edge]; ++i, ++face) {
+                const FanEdge& fan_edge       = state.shared_faces[face];
+                const Domain::Index3& indices = its.indices[size_t(fan_edge.face)];
+                shared.add_facet(
+                    {its.vertices[size_t(indices[(fan_edge.slot + 2) % 3])], !fan_edge.forward},
+                    size_t(fan_edge.face)
+                );
+                shared_slots.push_back(fan_edge.slot);
+            }
+        }
+    }
 
-    // The edges shared by more faces, each paired once by the face with the lowest index sharing it.
-    if (flags.shared.load()) {
-        const FacetPatches patches = find_facet_patches(
+    if (shared.size() > 0) {
+        Biz::Algorithms::TriangleMesh::pair_shared_edges(
+            shared,
             its.indices.size(),
-            [&neighbors](const size_t face, const int edge) { return neighbors[face][edge]; },
+            [&neighbors, &inconsistent](const auto& link)
+            {
+                for (size_t face = 0; face < neighbors.size(); ++face) {
+                    for (const int other : neighbors[face]) {
+                        if (other > int(face)) {
+                            link(face, size_t(other));
+                        }
+                    }
+                }
+                for (const std::array<int, 2>& pair : inconsistent) {
+                    link(size_t(pair[0]), size_t(pair[1]));
+                }
+            },
             [&its](const size_t face, const int i) -> const Domain::Vec3f&
             { return its.vertices[size_t(its.indices[face][i])]; },
             parallel
         );
-        // Collected first: pairing an edge writes the slots of the other faces sharing it.
-        std::vector<std::pair<size_t, int>> owners;
-        for (size_t face_idx = 0; face_idx < neighbors.size(); ++face_idx) {
-            for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
-                if (neighbors[face_idx][edge_idx] == shared_edge_owner) {
-                    owners.emplace_back(face_idx, edge_idx);
+        // Each edge writes only the slots of its faces.
+        Biz::Algorithms::TriangleMesh::for_each_index(
+            shared.size(),
+            parallel,
+            [&](const size_t edge)
+            {
+                const size_t begin = shared.offsets[edge];
+                const size_t count = shared.offsets[edge + 1] - begin;
+                for (size_t i = 0; i < count; ++i) {
+                    int neighbor = -1;
+                    if (orientation == NeighborOrientation::Opposite) {
+                        const int partner = shared.partners[begin + i];
+                        if (partner >= 0
+                            && shared.facets[begin + size_t(partner)].reversed
+                                != shared.facets[begin + i].reversed)
+                        {
+                            neighbor = int(shared.facet_ids[begin + size_t(partner)]);
+                        }
+                    } else if (const int group = shared.groups[begin + i]; group >= 0) {
+                        // The faces of a group form a cycle: each one refers to the next one.
+                        size_t next = size_t(group);
+                        for (size_t j = i + 1; j < count; ++j) {
+                            if (shared.groups[begin + j] == group) {
+                                next = j;
+                                break;
+                            }
+                        }
+                        neighbor = int(shared.facet_ids[begin + next]);
+                    }
+                    neighbors[shared.facet_ids[begin + i]][shared_slots[begin + i]] = neighbor;
                 }
+            }
+        );
+        for (size_t edge = 0; edge < shared.size(); ++edge) {
+            const size_t begin = shared.offsets[edge];
+            for (size_t i = begin; i < shared.offsets[edge + 1]; ++i) {
+                const int partner = shared.partners[i];
+                linked += partner >= 0
+                    && shared.facets[begin + size_t(partner)].reversed != shared.facets[i].reversed;
             }
         }
-        for_each_index(
-            owners.size(),
-            parallel,
-            [&](const size_t i)
-            {
-                pair_shared_edge(
-                    its,
-                    vertex_faces,
-                    patches,
-                    owners[i].first,
-                    owners[i].second,
-                    neighbors,
-                    flags
-                );
-            }
-        );
     }
 
-    // Remove the neighbors running along the shared edge in the same direction.
-    if (orientation == NeighborOrientation::Opposite && flags.inconsistent.load()) {
-        for_each_index(
-            its.indices.size(),
-            parallel,
-            [&its, &neighbors](const size_t face_idx)
-            {
-                const Domain::Index3& face = its.indices[face_idx];
-                for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
-                    int& neighbor = neighbors[face_idx][edge_idx];
-                    if (neighbor >= 0
-                        && !runs_from(
-                            its.indices[size_t(neighbor)],
-                            face[(edge_idx + 1) % 3],
-                            face[edge_idx]
-                        ))
-                    {
-                        neighbor = -1;
-                    }
-                }
-            }
-        );
+    if (open_edges != nullptr) {
+        *open_edges = 3 * its.indices.size() - linked;
     }
-
     return neighbors;
 }
 

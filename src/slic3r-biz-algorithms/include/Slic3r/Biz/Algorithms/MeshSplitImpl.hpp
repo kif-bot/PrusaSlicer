@@ -40,11 +40,14 @@ template<> struct ItsWithNeighborsIndex_<indexed_triangle_set> {
 
 /**
  * @brief Creates the face neighbor index, see its_face_neighbors().
+ * @param open_edges If not null, set to the number of face edges without a neighbor in the
+ * NeighborOrientation::Opposite index, whichever orientation is requested.
  */
 std::vector<Domain::Index3> create_face_neighbors_index(
     const indexed_triangle_set& its,
     Biz::Algorithms::TriangleMesh::NeighborOrientation orientation,
-    bool parallel
+    bool parallel,
+    size_t* open_edges = nullptr
 );
 
 // Discover connected patches of facets one by one.

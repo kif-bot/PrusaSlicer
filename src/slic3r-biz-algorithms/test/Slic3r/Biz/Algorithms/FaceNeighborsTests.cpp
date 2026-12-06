@@ -304,7 +304,8 @@ Partition consecutive_groups(const size_t facet_count, const size_t group_size)
 }
 
 /**
- * @brief Checks that the neighbor index is symmetric and that each neighbor shares the edge.
+ * @brief Checks that each neighbor shares the edge. The orientation consistent index must be symmetric, in the other
+ * one the neighbors across an edge may form a cycle (copies of a facet with their partners).
  */
 void check_neighbors_consistent(
     const indexed_triangle_set& its,
@@ -328,11 +329,31 @@ void check_neighbors_consistent(
             const int same = TriMesh::its_triangle_edge_index(its.indices[neighbor], shared);
             if (opposite_only) {
                 REQUIRE(opposite >= 0);
-            } else {
-                REQUIRE((opposite >= 0 || same >= 0));
+                CHECK(neighbors[neighbor][opposite] == int(facet));
+                continue;
             }
-            const int back_edge = opposite >= 0 ? opposite : same;
-            CHECK(neighbors[neighbor][back_edge] == int(facet));
+            REQUIRE((opposite >= 0 || same >= 0));
+            // Following the neighbors across the edge leads back to the facet.
+            size_t current   = facet;
+            int current_edge = edge;
+            for (size_t step = 0; step < its.indices.size(); ++step) {
+                const int next = neighbors[current][current_edge];
+                REQUIRE(next >= 0);
+                const int next_edge = std::max(
+                    TriMesh::its_triangle_edge_index(
+                        its.indices[next],
+                        Domain::Index2{shared[1], shared[0]}
+                    ),
+                    TriMesh::its_triangle_edge_index(its.indices[next], shared)
+                );
+                REQUIRE(next_edge >= 0);
+                current      = size_t(next);
+                current_edge = next_edge;
+                if (current == facet) {
+                    break;
+                }
+            }
+            CHECK(current == facet);
         }
     }
 }
@@ -484,8 +505,7 @@ void check_parts_for_any_facet_order(
 }
 
 /**
- * @brief The facets of the mesh sharing the edge between the two vertices, as seen by pair_edge_facets()
- * with unknown patches (so only their geometry decides).
+ * @brief The facets of the mesh sharing the edge between the two vertices, as seen by pair_edge_facets().
  * @param facet_ids Output, the logical index of each of the facets.
  */
 std::vector<TriMesh::EdgeFacet> facets_around_edge(
@@ -513,8 +533,8 @@ std::vector<TriMesh::EdgeFacet> facets_around_edge(
 }
 
 /**
- * @brief Checks that pair_edge_facets() pairs the facets of each tetrahedron (four consecutive logical
- * facets) around the edge for all the orders of the facets and both directions of the edge.
+ * @brief Checks that pair_edge_facets() read as given pairs the facets of each outward tetrahedron (four
+ * consecutive logical facets) around the edge for all the orders of the facets and both directions of the edge.
  */
 void check_edge_pairs_tetrahedra(const FacetList& mesh, const int first, const int second)
 {
@@ -529,13 +549,13 @@ void check_edge_pairs_tetrahedra(const FacetList& mesh, const int first, const i
                 ordered_facets.push_back(facets[i]);
                 ordered_facets.back().reversed = facets[i].reversed != swap_end_points;
             }
-            std::vector<int> partners(facets.size());
-            TriMesh::pair_edge_facets(
-                mesh.vertices[swap_end_points ? second : first],
-                mesh.vertices[swap_end_points ? first : second],
-                ordered_facets,
-                partners
-            );
+            const std::vector<int> partners =
+                TriMesh::pair_edge_facets(
+                    mesh.vertices[swap_end_points ? second : first],
+                    mesh.vertices[swap_end_points ? first : second],
+                    ordered_facets
+                )
+                    .given.partners;
             for (size_t i = 0; i < order.size(); ++i) {
                 REQUIRE(partners[i] >= 0);
                 CHECK(facet_ids[order[i]] / 4 == facet_ids[order[size_t(partners[i])]] / 4);
@@ -791,8 +811,9 @@ TEST_CASE("The parts do not depend on the facet order", "[its][face_neighbors]")
     }
     SECTION("overlapping shells with coincident facets of different vertex fans")
     {
+        // The coincident facets are copies of one facet, which are always connected.
         const FacetList mesh = tetrahedra_with_coincident_facets();
-        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 8), 2, 1);
     }
     SECTION("shells with coplanar facets on an oblique edge")
     {
@@ -817,7 +838,6 @@ TEST_CASE(
     "[its][face_neighbors][pair_edge_facets]"
 )
 {
-    // Only the geometry decides: the patches of the facets are unknown.
     SECTION("coplanar facets on an oblique edge")
     {
         check_edge_pairs_tetrahedra(tetrahedra_with_coplanar_facets(), 0, 1);
@@ -833,23 +853,58 @@ TEST_CASE(
 }
 
 TEST_CASE(
-    "The facets of a patch passing an edge once are paired",
+    "The edge alone decides the pairing unless all the shells around it are oriented alike",
     "[its][face_neighbors][pair_edge_facets]"
 )
 {
-    // Two reversed tetrahedra: read from the edge alone, their facets bound the gaps between them.
-    const FacetList tetrahedra = tetrahedra_around_edge({0.f, 180.f});
-    const FacetList mesh       = reversed_facets(tetrahedra, all_facets(tetrahedra));
-    std::vector<size_t> facet_ids;
-    std::vector<TriMesh::EdgeFacet> facets = facets_around_edge(mesh, 0, 1, facet_ids);
-    REQUIRE(facets.size() == 4);
-    for (size_t i = 0; i < facets.size(); ++i) {
-        facets[i].patch = int(facet_ids[i] / 4);
+    const FacetList outward = tetrahedra_around_edge({0.f, 120.f, 240.f});
+    for (unsigned reversed = 0; reversed < 8; ++reversed) {
+        CAPTURE(reversed);
+        std::vector<size_t> reversed_facets_ids;
+        for (size_t facet = 0; facet < outward.facets.size(); ++facet) {
+            if ((reversed >> (facet / 4)) & 1u) {
+                reversed_facets_ids.push_back(facet);
+            }
+        }
+        const FacetList mesh = reversed_facets(outward, reversed_facets_ids);
+        std::vector<size_t> facet_ids;
+        const std::vector<TriMesh::EdgeFacet> facets = facets_around_edge(mesh, 0, 1, facet_ids);
+        REQUIRE(facets.size() == 6);
+        const TriMesh::EdgeFacetPairings pairings =
+            TriMesh::pair_edge_facets(mesh.vertices[0], mesh.vertices[1], facets);
+        const bool alike = reversed == 0 || reversed == 7;
+        CHECK(pairings.ambiguous() == alike);
+        // The reading matching the orientation of the shells pairs the facets of each shell.
+        const TriMesh::EdgeFacetPairing& pairing =
+            reversed == 7 ? pairings.reversed : pairings.given;
+        for (size_t i = 0; i < facets.size(); ++i) {
+            REQUIRE(pairing.partners[i] >= 0);
+            CHECK(facet_ids[i] / 4 == facet_ids[size_t(pairing.partners[i])] / 4);
+            CHECK(pairing.groups[i] == int(std::min(i, size_t(pairing.partners[i]))));
+        }
     }
-    std::vector<int> partners(facets.size());
-    TriMesh::pair_edge_facets(mesh.vertices[0], mesh.vertices[1], facets, partners);
-    for (size_t i = 0; i < facets.size(); ++i) {
-        REQUIRE(partners[i] >= 0);
-        CHECK(facet_ids[i] / 4 == facet_ids[size_t(partners[i])] / 4);
-    }
+}
+
+TEST_CASE(
+    "Copies of a facet around an edge are paired as one",
+    "[its][face_neighbors][pair_edge_facets]"
+)
+{
+    // Two copies of the facet at 0 degrees opening a wedge closed at 90 degrees, and a reversed wedge, so the edge
+    // alone decides.
+    const Vec3f first{0.f, 0.f, 0.f};
+    const Vec3f second{0.f, 0.f, 1.f};
+    const std::vector<TriMesh::EdgeFacet> facets{
+        {Vec3f{1.f, 0.f, 0.5f}, true},
+        {Vec3f{0.f, 1.f, 0.5f}, false},
+        {Vec3f{1.f, 0.f, 0.5f}, true},
+        {Vec3f{-1.f, 0.f, 0.5f}, false},
+        {Vec3f{0.f, -1.f, 0.5f}, true},
+    };
+    const TriMesh::EdgeFacetPairings pairings = TriMesh::pair_edge_facets(first, second, facets);
+    CHECK_FALSE(pairings.ambiguous());
+    const TriMesh::EdgeFacetPairing& pairing = pairings.given;
+    // One copy is paired with the closing facet, the other copy is left. All three are in one group.
+    CHECK(pairing.partners == std::vector<int>{1, 0, -1, 4, 3});
+    CHECK(pairing.groups == std::vector<int>{0, 0, 0, 3, 3});
 }

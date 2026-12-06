@@ -218,54 +218,71 @@ struct EdgeFacet
     Domain::Vec3f opposite_vertex;
     /// The facet runs along the edge from its second end point to the first one.
     bool reversed{false};
-    /// The patch of the facet: facets connected through edges shared by exactly two facets have the same patch.
-    /// Only compared for equality, -1 if unknown (the facet is then the only facet of its patch).
-    int patch{-1};
-    /// A key of the patch computed from the geometry of its facets only, independently of their order. It orders
-    /// geometrically identical facets of different patches.
-    uint64_t patch_key{0};
 };
 
 /**
- * @brief Pairs the facets sharing one edge into neighbors.
+ * @brief How the facets sharing one edge are connected, see pair_edge_facets().
+ */
+struct EdgeFacetPairing
+{
+    /// For each facet, the index of the facet paired with it, or -1. The pairing is symmetric. A partner running
+    /// along the edge in the same direction (EdgeFacet::reversed equal) is a pair of inconsistently oriented facets.
+    std::vector<int> partners;
+    /// For each facet, the index of the first facet of its group, or -1 for a facet without a partner and without
+    /// copies. A group is a pair together with the copies of its facets (facets with the same orientation and
+    /// opposite vertex), all of which are connected. Without copies the groups are the pairs.
+    std::vector<int> groups;
+
+    bool operator==(const EdgeFacetPairing& other) const = default;
+};
+
+/**
+ * @brief The pairings of the facets sharing one edge: with the facets read as given and read reversed.
+ */
+struct EdgeFacetPairings
+{
+    EdgeFacetPairing given;
+    EdgeFacetPairing reversed;
+
+    /// The edge alone does not decide the pairing, the orientation of the shells around it does.
+    bool ambiguous() const
+    {
+        return !(given == reversed);
+    }
+};
+
+/**
+ * @brief Pairs the facets sharing one edge into neighbors, as far as the edge alone decides.
  *
- * This is the rule deciding which facets are neighbors across an edge shared by more than two facets
- * (a non-manifold edge). Shells touching only along the edge must stay separate parts, so the facets of
- * each shell have to be paired with each other. The result depends neither on the order of the facets nor
- * on the order of the end points of the edge:
- * 1. Shells: the two facets of a patch passing the edge exactly once (the patch has exactly two facets
- *    sharing the edge) are paired. The patches are known from the rest of the mesh, so this holds
- *    whatever the orientation of the shells is and wherever their facets lie around the edge.
- * 2. Solid wedges: the remaining facets are sorted by their angle around the edge, compared with exact
- *    arithmetic. A facet bounds the solid on the side its normal does not point to, so going around the
- *    edge in the order of increasing angle, a facet running along the edge one way opens a solid wedge and
- *    a facet running the other way closes it. Each closing facet is paired with the nearest preceding
- *    unpaired opening facet (like parentheses around the cycle), so the facets bounding the same solid
- *    wedge become neighbors. At equal angles the closing facets come first, so that a wedge is closed
- *    before the next one opens.
- *    The edge alone cannot tell which side of a shell is its inside when all the shells around it are
- *    reversed, so the pairing is also computed with all the facets read reversed. Coincident facets of
- *    opposite orientation are two shells touching along a face; the reading pairing fewer of them with
- *    each other is used, the given orientation if both pair equally many.
- * 3. Inconsistent orientation: the facets left unpaired by 2. all run along the edge in the same
- *    direction. They are paired with each other in the order of increasing angle, starting from a
- *    reference direction given by the edge only; with an odd number of them, the last one stays unpaired.
+ * This is the local part of the rule deciding which facets are neighbors across an edge shared by more than two
+ * facets (a non-manifold edge), see its_face_neighbors() for the whole rule and what it guarantees.
+ * 1. The facets are sorted by their angle around the edge directed from its lexicographically lower end point,
+ *    starting from a reference direction given by the edge only, compared with exact arithmetic. At equal angles
+ *    the facets closing a solid wedge (see 3.) come first, then they are ordered by their opposite vertex
+ *    (lexicographically). Facets with equal orientation and opposite vertex (copies of one facet) form one unit,
+ *    which is paired as a whole.
+ * 2. Shells: if the units have distinct angles, their number is even and at least four, and exactly one of the two
+ *    pairings of units next to each other around the edge pairs every unit with a unit of the opposite
+ *    orientation, that pairing is used for both readings. The two facets of a closed, consistently oriented shell
+ *    touching the other shells only along the edge are next to each other; the orientations then alternate around
+ *    the edge (and both pairings qualify) only if all the shells are oriented alike, outward or reversed.
+ * 3. Otherwise solid wedges: a facet bounds the solid on the side its normal does not point to, so going around
+ *    the edge in the order of increasing angle, a facet running along the edge one way opens a solid wedge and a
+ *    facet running the other way closes it. Each closing unit is paired with the nearest preceding unpaired
+ *    opening unit (like parentheses around the cycle); the units left all have the same orientation and are
+ *    paired with each other in the sorted order. This is done with the facets read as given and read reversed
+ *    (opening and closing swapped, also in the order at equal angles).
  * .
- * Facets with equal angles and orientation are ordered by their opposite vertex (lexicographically), then by
- * their patch key and patch. Only geometrically identical facets of geometrically identical patches (or of unknown
- * patches) remain tied, their order in facets decides.
+ * Copies of a facet are paired one by one with the copies of the paired facet, the copies left with each other.
+ * The result depends neither on the order of the facets nor on the order of the end points of the edge.
  * @param first First end point of the edge.
  * @param second Second end point of the edge.
  * @param facets The facets sharing the edge.
- * @param partners Output, the same size as facets: index of the facet paired with each facet, or -1.
- * The pairing is symmetric. A partner running along the edge in the same direction (EdgeFacet::reversed
- * equal) is a pair of inconsistently oriented facets.
  */
-void pair_edge_facets(
+EdgeFacetPairings pair_edge_facets(
     const Domain::Vec3f& first,
     const Domain::Vec3f& second,
-    std::span<const EdgeFacet> facets,
-    std::span<int> partners
+    std::span<const EdgeFacet> facets
 );
 
 /**
@@ -275,17 +292,40 @@ enum class NeighborOrientation
 {
     /// Only facets running along the shared edge in opposite directions (consistently oriented facets).
     Opposite,
-    /// Also the facets left unpaired by the above, which run along the shared edge in the same direction
-    /// (inconsistently oriented facets). For finding connected parts independently of the facet orientation.
+    /// Also the facets running along the shared edge in the same direction (inconsistently oriented facets), and
+    /// all the copies of a facet together with its partners. For finding connected parts independently of the
+    /// facet orientation.
     Any
 };
 
 /**
  * @brief Creates the index of the neighbor faces across each edge of each face, -1 for no neighbor.
  *
- * The faces around an edge shared by more than two faces are paired by pair_edge_facets(), so the index
- * does not depend on the order of the faces. A face with a repeated vertex index has no neighbors and is
- * no neighbor of any face.
+ * A face with a repeated vertex index has no neighbors and is no neighbor of any face. Two faces sharing an edge
+ * are neighbors. The faces around an edge shared by more than two faces are paired by pair_edge_facets(); where
+ * its two readings differ (the edge is ambiguous), the orientation of the shells decides: the clusters are the sets
+ * of faces connected through the edges shared by two faces, the pairs of the edges which are not ambiguous and all
+ * the faces of each ambiguous edge. The ambiguous edges of a cluster whose faces have a negative total signed
+ * volume (evaluated exactly) are read reversed, the others as given.
+ *
+ * Guarantees for the connected parts of NeighborOrientation::Any (Split, the part count):
+ * - G1, for any mesh: the parts do not depend on the order of the faces or on the numbering of the vertices,
+ *   neither does the number of open edges (-1 in the NeighborOrientation::Opposite index).
+ * - G2: the parts are the shells of a mesh made of closed shells, where
+ *   - each shell is a closed, edge-connected surface of non-degenerate faces, each of its edges is an edge of
+ *     exactly two of its faces running along it in opposite directions, and its faces meet only in their shared
+ *     edges and vertices;
+ *   - each shell is oriented either outward or entirely reversed, chosen per shell;
+ *   - the solids bounded by the shells have disjoint interiors (no shell inside another one) and two shells meet
+ *     only in edges and vertices, never in a part of a face.
+ *   Then each pair of neighbors also runs along its edge in opposite directions and the index has no open edges.
+ * - G3, any other mesh (e.g. shells sharing a part of a face, a shell inside another one touching it, inconsistently
+ *   oriented or open surfaces): the parts satisfy G1 and are otherwise unspecified. Copies of a face sharing an
+ *   edge are always in the same part.
+ *
+ * In NeighborOrientation::Any, the faces of a group (see EdgeFacetPairing::groups) of more than two faces form a
+ * cycle: each refers to the next one, so the index is not symmetric there. NeighborOrientation::Opposite is
+ * symmetric.
  */
 std::vector<Domain::Index3> its_face_neighbors(
     const indexed_triangle_set& its,
