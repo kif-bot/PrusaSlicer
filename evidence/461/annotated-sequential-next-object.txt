@@ -1,0 +1,46 @@
+[l99 z20 r6 k1 o0 t0 s2 d-1 n-1 p0 i0] G1 X101.421 Y93.349 E34.93172
+[l99 z20 r6 k1 o0 t0 s2 d-1 n-1 p0 i0] G1 X101.421 Y92.841 E34.94688
+[l99 z20 r6 k1 o0 t0 s2 d-1 n-1 p0 i0] G1 X102.841 Y91.421 E35.00682
+[l99 z20 r6 k1 o0 t0 s2 d-1 n-1 p0 i0] G1 X102.333 Y91.421 E35.02198
+[l99 z20 r6 k1 o0 t0 s2 d-1 n-1 p0 i0] G1 X101.421 Y92.333 E35.06048
+[l99 z20 r6 k1 o0 t0 s2 d-1 n-1 p0 i0] G1 X101.421 Y91.826 E35.07561
+[l99 z20 r6 k1 o0 t0 s2 d-1 n-1 p0 i0] G1 X101.986 Y91.261 E35.09946
+[l99 z20 r6 k3 o0 t0 s2 d-1 n-1 p0 i0] G1 E33.09946 F2400
+[l99 z20 r6 k0 o0 t0 s2 d-1 n-1 p0 i0] G92 E0
+[l99 z20 r6 k0 o0 t0 s2 d-1 n-1 p0 i0] ; stop printing object object.stl id:0 copy 0
+[l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] G1 Z20 F7800
+[l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] G1 Z20 F7800
+[l99 z20 r6 k2 o-1 t0 s2 d-1 n-1 p0 i0] G1 X90 Y100 F7800
+[l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] M104 S200 ; set temperature
+[l99 z20 r6 k0 o-1 t0 s11 d-1 n-1 p0 i0] ;BETWEEN_OBJECTS_MARK
+[l99 z20 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] M107
+[l0 z0.2 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;LAYER_CHANGE
+[l0 z0.2 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;Z:0.2
+[l0 z0.2 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;HEIGHT:0.2
+[l0 z0.2 r6 k0 o-1 t0 s2 d-1 n-1 p0 i0] G1 Z20 F7800
+[l0 z0.2 r6 k0 o1 t0 s2 d-1 n-1 p0 i0] ; printing object object.stl id:0 copy 1
+[l0 z0.2 r6 k0 o1 t0 s2 d-1 n-1 p0 i0] G92 E0
+[l0 z0.2 r6 k2 o1 t0 s2 d-1 n-1 p0 i0] G1 X98.586 Y108.586
+[l0 z0.2 r6 k0 o1 t0 s2 d-1 n-1 p0 i0] G1 Z.2
+[l0 z0.2 r6 k4 o1 t0 s2 d-1 n-1 p0 i0] G1 E2 F2400
+[l0 z0.2 r1 k0 o1 t0 s2 d2 n0 p1 i0] ;TYPE:Perimeter
+[l0 z0.2 r1 k0 o1 t0 s2 d2 n0 p1 i0] ;WIDTH:0.599999
+[l0 z0.2 r1 k0 o1 t0 s2 d2 n0 p1 i0] G1 F1800
+[l0 z0.2 r1 k1 o1 t0 s2 d2 n0 p1 i0] G1 X81.414 Y108.586 E2.79543
+[l0 z0.2 r1 k1 o1 t0 s2 d2 n0 p1 i0] G1 X81.414 Y91.414 E3.59086
+[l0 z0.2 r1 k1 o1 t0 s2 d2 n0 p1 i0] G1 X98.586 Y91.414 E4.38629
+[l0 z0.2 r1 k1 o1 t0 s2 d2 n0 p1 i0] G1 X98.586 Y108.526 E5.17894
+[l0 z0.2 r1 k2 o1 t0 s2 d2 n0 p1 i0] G1 X99.143 Y109.143 F7800
+[l0 z0.2 r1 k0 o1 t0 s2 d1 n1 p1 i0] G1 F1800
+[l0 z0.2 r1 k1 o1 t0 s2 d1 n1 p1 i0] G1 X80.857 Y109.143 E6.02597
+[l0 z0.2 r1 k1 o1 t0 s2 d1 n1 p1 i0] G1 X80.857 Y90.857 E6.873
+[l0 z0.2 r1 k1 o1 t0 s2 d1 n1 p1 i0] G1 X99.143 Y90.857 E7.72003
+[l0 z0.2 r1 k1 o1 t0 s2 d1 n1 p1 i0] G1 X99.143 Y109.083 E8.56428
+[l0 z0.2 r1 k2 o1 t0 s2 d1 n1 p1 i0] G1 X99.7 Y109.7 F7800
+[l0 z0.2 r2 k0 o1 t0 s2 d0 n2 p1 i0] ;TYPE:External perimeter
+[l0 z0.2 r2 k0 o1 t0 s2 d0 n2 p1 i0] G1 F1800
+[l0 z0.2 r2 k1 o1 t0 s2 d0 n2 p1 i0] G1 X80.3 Y109.7 E9.46291
+[l0 z0.2 r2 k1 o1 t0 s2 d0 n2 p1 i0] G1 X80.3 Y90.3 E10.36154
+[l0 z0.2 r2 k1 o1 t0 s2 d0 n2 p1 i0] G1 X99.7 Y90.3 E11.26017
+[l0 z0.2 r2 k1 o1 t0 s2 d0 n2 p1 i0] G1 X99.7 Y109.64 E12.15602
+[l0 z0.2 r2 k2 o1 t0 s2 d0 n2 p1 i0] G1 X99.304 Y109.699 F7800

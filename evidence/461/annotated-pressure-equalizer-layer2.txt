@@ -1,0 +1,43 @@
+[l2 z0.6 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ;LAYER_CHANGE
+[l2 z0.6 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ;Z:0.6
+[l2 z0.6 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ;HEIGHT:0.2
+[l2 z0.6 r5 k0 o0 t0 s5 d-1 n-1 p0 i0] ;BEFORE_LAYER_MARK 2
+[l2 z0.6 r5 k3 o0 t0 s2 d-1 n-1 p0 i0] G1 E.1128 F2400
+[l2 z0.6 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] G92 E0
+[l2 z0.6 r5 k6 o0 t0 s2 d-1 n-1 p0 i0] G1 Z.6 F7800
+[l2 z0.6 r5 k0 o0 t0 s6 d-1 n-1 p0 i0] ;LAYER_MARK 2
+[l2 z0.6 r5 k0 o0 t0 s6 d-1 n-1 p0 i0] 
+[l2 z0.6 r5 k2 o0 t0 s2 d-1 n-1 p0 i0] G1 X94.257 Y94.261
+[l2 z0.6 r5 k4 o0 t0 s2 d-1 n-1 p0 i0] G1 E2 F2400
+[l2 z0.6 r1 k0 o0 t0 s2 d2 n0 p2 i0] ;TYPE:Perimeter
+[l2 z0.6 r1 k0 o0 t0 s2 d2 n0 p2 i0] ;WIDTH:0.449999
+[l2 z0.6 r1 k0 o0 t0 s2 d2 n0 p2 i0] G1 F3446.732
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.259 Y94.259 E2.0001
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.456 Y94.105 E2.00856
+[l2 z0.6 r1 k0 o0 t0 s2 d2 n0 p2 i0] G1 F3600
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.844 Y93.961 E2.02257
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.021 Y93.961 E2.36705
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.297 Y93.999 E2.37648
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.544 Y94.105 E2.38558
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.741 Y94.259 E2.39404
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.895 Y94.456 E2.4025
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X106.001 Y94.703 E2.4116
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X106.039 Y94.979 E2.42103
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X106.039 Y105.021 E2.76094
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X106.001 Y105.297 E2.77037
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.895 Y105.544 E2.77947
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.741 Y105.741 E2.78793
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.544 Y105.895 E2.79639
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X105.156 Y106.039 E2.8104
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.979 Y106.039 E3.15488
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.703 Y106.001 E3.16431
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.456 Y105.895 E3.17341
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.259 Y105.741 E3.18187
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X94.105 Y105.544 E3.19033
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X93.961 Y105.156 E3.20434
+[l2 z0.6 r1 k0 o0 t0 s2 d2 n0 p2 i0] G1 F3552.728
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X93.961 Y101.764 E3.31917
+[l2 z0.6 r1 k0 o0 t0 s2 d2 n0 p2 i0] G1 F3466.177
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X93.961 Y98.371 E3.43399
+[l2 z0.6 r1 k0 o0 t0 s2 d2 n0 p2 i0] G1 F3336.351
+[l2 z0.6 r1 k1 o0 t0 s2 d2 n0 p2 i0] G1 X93.961 Y94.979 E3.54882

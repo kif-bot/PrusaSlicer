@@ -1,0 +1,10 @@
+Base (fork master 415eddc52e) vs head: exported G-code of the corpus with markers enabled.
+Masked lines: the export time (normalized by the test) and the per-process random config_id UUID.
+arc_fitting: 8472 lines, base sha256 bb3e293275797d06, head sha256 bb3e293275797d06, differing lines 0
+color_change__pause_and_custom_G_code: 15684 lines, base sha256 986b125cb2807013, head sha256 986b125cb2807013, differing lines 0
+cooling_slowdown: 2470 lines, base sha256 982cf89714c2fc64, head sha256 982cf89714c2fc64, differing lines 0
+gcode_substitutions: 8459 lines, base sha256 1eff387a74cd0ee5, head sha256 1eff387a74cd0ee5, differing lines 0
+multi_tool_with_wipe_tower: 19461 lines, base sha256 e77b799b1082a13a, head sha256 e77b799b1082a13a, differing lines 0
+pressure_equalizer: 12933 lines, base sha256 3858a4f0695a9629, head sha256 3858a4f0695a9629, differing lines 0
+sequential_print: 15768 lines, base sha256 d87401d7296c2568, head sha256 d87401d7296c2568, differing lines 0
+vase_mode: 2372 lines, base sha256 d3ebaf26d7f574c3, head sha256 d3ebaf26d7f574c3, differing lines 0
