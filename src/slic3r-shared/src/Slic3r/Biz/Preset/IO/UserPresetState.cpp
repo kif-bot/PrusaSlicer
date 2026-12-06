@@ -8,6 +8,7 @@
 #include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <ctime>
 #include <iterator>
 
@@ -65,18 +66,26 @@ tl::expected<std::optional<ordered_json>, std::string> read_versioned_object(con
     return std::make_optional(std::move(json));
 }
 
-std::string config_name(const ordered_json& entry)
+/** @brief The string member @p key of @p json, empty when there is none. */
+std::string string_member(const ordered_json& json, const char* key)
 {
-    if (!entry.is_object()) {
+    if (!json.is_object()) {
         return {};
     }
+    const auto it = json.find(key);
+    return it != json.end() && it->is_string() ? it->get<std::string>() : std::string{};
+}
+
+std::string config_name(const ordered_json& entry)
+{
     // "name" is the member of the layout written until 2025-09, see Config::load_hw_config().
-    for (const char* key : {"config_name", "name"}) {
-        if (const auto it = entry.find(key); it != entry.end() && it->is_string()) {
-            return it->get<std::string>();
-        }
-    }
-    return {};
+    std::string name = string_member(entry, "config_name");
+    return name.empty() ? string_member(entry, "name") : name;
+}
+
+bool is_newer_version(const ordered_json& json)
+{
+    return json.at("version").get<unsigned>() > FILE_VERSION;
 }
 
 tl::expected<StoredPresetRef, std::string> load_ref(const ordered_json& json, const char* key)
@@ -149,33 +158,86 @@ tl::expected<UserPrinterConfigs, std::string> load_user_printer_configs(const fs
         if (config) {
             result.configs.push_back(std::move(*config));
         } else {
-            result.kept.push_back(
-                KeptPrinterConfig{
-                    .json   = dump(entry),
-                    .name   = config_name(entry),
-                    .reason = config.error()
-                }
+            result.not_loaded.push_back(
+                NotLoadedPrinterConfig{.name = config_name(entry), .reason = config.error()}
             );
         }
     }
     return result;
 }
 
-std::string serialize_user_printer_configs(
+std::optional<StoredFileError> check_stored_file(const fs::path& path)
+{
+    tl::expected<std::optional<ordered_json>, std::string> json = read_versioned_object(path);
+    if (!json) {
+        return StoredFileError::Damaged;
+    }
+    if (json->has_value() && is_newer_version(**json)) {
+        return StoredFileError::NewerVersion;
+    }
+    return std::nullopt;
+}
+
+tl::expected<std::string, StoredFileError> update_user_printer_configs(
+    const fs::path& path,
     const std::vector<Domain::Preset::HwPrinterConfig>& configs,
-    const std::vector<KeptPrinterConfig>& kept
+    const std::set<std::string>& skip_if_template_stored,
+    bool replace_damaged
 )
 {
-    ordered_json entries = ordered_json::array();
+    const ordered_json
+        new_file{{"version", FILE_VERSION}, {"printer_configs", ordered_json::array()}};
+    tl::expected<std::optional<ordered_json>, std::string> json = read_versioned_object(path);
+    ordered_json root;
+    if (!json) {
+        if (!replace_damaged) {
+            return tl::unexpected{StoredFileError::Damaged};
+        }
+        root = new_file;
+    } else if (!json->has_value()) {
+        root = new_file;
+    } else {
+        root = std::move(**json);
+        if (is_newer_version(root)) {
+            return tl::unexpected{StoredFileError::NewerVersion};
+        }
+        if (const auto it = root.find("printer_configs"); it == root.end() || !it->is_array()) {
+            if (!replace_damaged) {
+                return tl::unexpected{StoredFileError::Damaged};
+            }
+            root = new_file;
+        }
+    }
+
+    ordered_json& entries = root["printer_configs"];
     for (const Domain::Preset::HwPrinterConfig& config : configs) {
-        entries.push_back(ordered_json(config));
+        const auto same_id = std::ranges::find_if(
+            entries,
+            [&config](const ordered_json& entry)
+            { return string_member(entry, "config_id") == config.id; }
+        );
+        if (same_id != entries.end()) {
+            *same_id = ordered_json(config);
+        } else if (!skip_if_template_stored.contains(config.id)
+                   || std::ranges::none_of(
+                       entries,
+                       [&config](const ordered_json& entry)
+                       {
+                           return string_member(entry, "vendor_id") == config.vendor_id
+                               && string_member(entry, "template_id")
+                               == config.template_id.value_or("");
+                       }
+                   ))
+        {
+            entries.push_back(ordered_json(config));
+        }
     }
-    for (const KeptPrinterConfig& entry : kept) {
-        // Read from the file before, so it is valid JSON.
-        entries.push_back(ordered_json::parse(entry.json, nullptr, false));
-    }
-    const ordered_json json{{"version", FILE_VERSION}, {"printer_configs", std::move(entries)}};
-    return dump(json, 4) + "\n";
+    return dump(root, 4) + "\n";
+}
+
+std::string printer_config_json(const Domain::Preset::HwPrinterConfig& config)
+{
+    return dump(ordered_json(config));
 }
 
 std::string keep_copy_of_damaged_file(const fs::path& path)

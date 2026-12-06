@@ -96,7 +96,8 @@ private:
      */
     void report_preset_state_restore(const Biz::Preset::PresetStateRestoreReport& report);
     /**
-     * @brief Stores the printer configurations and the selected presets when they changed.
+     * @brief Stores the printer configurations and the selected presets when they changed, and
+     * tells the user once when they cannot be stored.
      */
     void save_user_preset_state();
 
@@ -150,6 +151,7 @@ private:
 
     static constexpr int settings_save_interval_ms{1000};
     wxTimer m_settings_save_timer;
+    bool m_preset_state_save_failure_reported{false};
 };
 
 } // namespace Slic3r::App::Desktop

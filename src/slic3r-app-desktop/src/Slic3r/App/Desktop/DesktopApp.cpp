@@ -809,7 +809,9 @@ DesktopApp::~DesktopApp()
     // Here and not only when the settings are destroyed at exit, so that a failure in the
     // teardown below does not lose them.
     AppServices::instance().app_config().save_if_changed();
-    save_user_preset_state();
+    if (m_project_interactor) {
+        m_project_interactor->preset_interactor().save_user_preset_state();
+    }
 
     m_test_mode.reset();
     m_mouse_3d_backend.reset();
@@ -960,7 +962,9 @@ void DesktopApp::report_preset_state_restore(const Biz::Preset::PresetStateResto
     }
     if (!report.not_loaded_printer_configs.empty()) {
         std::vector<std::string> names;
-        for (const Biz::Preset::IO::KeptPrinterConfig& config : report.not_loaded_printer_configs) {
+        for (const Biz::Preset::IO::NotLoadedPrinterConfig& config :
+             report.not_loaded_printer_configs)
+        {
             // TRN A printer configuration without a name, in a list of printers.
             names.push_back(config.name.empty() ? Biz::_u8L("unnamed") : config.name);
         }
@@ -1048,9 +1052,26 @@ void DesktopApp::report_preset_state_restore(const Biz::Preset::PresetStateResto
 
 void DesktopApp::save_user_preset_state()
 {
-    if (m_project_interactor) {
-        m_project_interactor->preset_interactor().save_user_preset_state();
+    if (!m_project_interactor
+        || m_project_interactor->preset_interactor().save_user_preset_state()
+        || m_preset_state_save_failure_reported)
+    {
+        return;
     }
+    // Retried every second: told once per run.
+    m_preset_state_save_failure_reported = true;
+    AppServices::instance().pop_notification_center().upsert_notification(
+        PopNotification::PopNotificationData{
+            PopNotification::PopNotificationType::Custom,
+            PopNotification::PopNotificationLevel::Warning,
+            std::chrono::seconds{0},
+            PopNotification::PopNotificationLayoutText{Biz::_u8L(
+                "Your printers and the selected presets could not be saved. PrusaSlicer keeps "
+                "trying; the log tells why."
+            )}
+        },
+        PopNotification::never_equal_matcher
+    );
 }
 
 void DesktopApp::report_settings_load(const AppConfig& app_config)

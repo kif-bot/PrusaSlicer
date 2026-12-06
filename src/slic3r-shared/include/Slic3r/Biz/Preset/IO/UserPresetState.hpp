@@ -6,6 +6,7 @@
 #include <tl/expected.hpp>
 
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -13,7 +14,8 @@
  * @file
  * Files of the data folder which keep the printer configurations of the user and the last
  * selected presets between runs of the application. Both are JSON objects with a "version": a
- * newer version is read for the members this version knows, and unknown members are ignored.
+ * newer version is read for the members this version knows, but never written, so that nothing
+ * a newer version stored is lost.
  */
 
 namespace Slic3r::Biz::Preset::IO {
@@ -25,13 +27,10 @@ inline constexpr const char* PRESET_SELECTION_FILE_NAME = "preset_selection.json
 
 /**
  * @brief An entry of the file of the printer configurations which is not used in this run (it
- * could not be read, or its printer is not available). It is written back unchanged, so that
- * nothing the user configured is lost.
+ * could not be read, or its printer is not available). The entry stays in the file unchanged.
  */
-struct KeptPrinterConfig
+struct NotLoadedPrinterConfig
 {
-    /** @brief The entry as read, JSON. */
-    std::string json;
     /** @brief The name of the configuration, if it could be read, otherwise empty. */
     std::string name;
     /** @brief Why the configuration is not used. */
@@ -43,7 +42,7 @@ struct UserPrinterConfigs
     /** @brief Configurations read from the file, not checked against the preset bundle yet. */
     std::vector<Domain::Preset::HwPrinterConfig> configs;
     /** @brief Entries which could not be read. */
-    std::vector<KeptPrinterConfig> kept;
+    std::vector<NotLoadedPrinterConfig> not_loaded;
 };
 
 /**
@@ -54,14 +53,39 @@ struct UserPrinterConfigs
 tl::expected<UserPrinterConfigs, std::string>
 load_user_printer_configs(const boost::filesystem::path& path);
 
+/** @brief Why an existing file must not be written over. */
+enum class StoredFileError
+{
+    /** @brief The file cannot be read, or it is not a file of this kind. */
+    Damaged,
+    /** @brief The file was written by a newer version, which may store more than this one reads. */
+    NewerVersion,
+};
+
 /**
- * @brief Returns the content of the file of the printer configurations: @p configs followed by
- * the @p kept entries.
+ * @brief Checks whether the file @p path may be written over: it does not exist, or it is a file
+ * of a version this version writes.
  */
-std::string serialize_user_printer_configs(
+std::optional<StoredFileError> check_stored_file(const boost::filesystem::path& path);
+
+/**
+ * @brief Returns the content of the file of the printer configurations at @p path with
+ * @p configs written into it. A configuration replaces the entry with its id, or it is appended,
+ * except a configuration whose id is in @p skip_if_template_stored when the file has an entry of
+ * the same vendor and template already (a configuration which another instance made from the
+ * template meanwhile). All other entries and members of the file stay as they are.
+ * @param replace_damaged When the file is damaged, return a new file instead of the error.
+ * @return check_stored_file() of @p path when it is not empty, unless @p replace_damaged.
+ */
+tl::expected<std::string, StoredFileError> update_user_printer_configs(
+    const boost::filesystem::path& path,
     const std::vector<Domain::Preset::HwPrinterConfig>& configs,
-    const std::vector<KeptPrinterConfig>& kept
+    const std::set<std::string>& skip_if_template_stored,
+    bool replace_damaged
 );
+
+/** @brief The JSON of @p config as update_user_printer_configs() writes it. */
+std::string printer_config_json(const Domain::Preset::HwPrinterConfig& config);
 
 /**
  * @brief Copies @p path to a new file "<file name>.damaged-<UTC time>" in the same folder, so that

@@ -313,10 +313,14 @@ void PresetInteractor::update_vendor_presets(std::mutex& mut, Domain::Preset::Bu
 
 namespace {
 
-std::string kept_printer_config_json(const Domain::Preset::HwPrinterConfig& hw_config)
+template <typename Fdm, typename Sla>
+std::string
+get_string(const Domain::Preset::EvaluatedPreset<Fdm, Sla>& p, const std::string& item_name)
 {
-    return nlohmann::ordered_json(hw_config)
-        .dump(-1, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
+    const auto* item = p.config_box().items.find(item_name);
+    if (item == nullptr)
+        return "";
+    return item->value().template get<std::string>();
 }
 
 bool contains_preset(const PresetItemObservableList& presets, const std::string& id)
@@ -328,6 +332,28 @@ bool contains_preset(const PresetItemObservableList& presets, const std::string&
         }
     }
     return false;
+}
+
+/**
+ * @brief Id of the preset of @p presets which a new project selects as the default named
+ * @p default_name: the one with that name, otherwise the first one.
+ */
+std::string
+default_preset_id(const PresetItemObservableList& presets, const std::string& default_name)
+{
+    const auto& items = presets.items();
+    for (size_t i = 0, n = items.size(); i < n; ++i) {
+        if (!default_name.empty() && items.at(i).name == default_name) {
+            return items.at(i).id;
+        }
+    }
+    return items.size() > 0 ? items.at(0).id : std::string{};
+}
+
+/** @brief Whether @p epp can be selected: it has print presets. */
+bool is_printable(const Domain::Preset::EvaluatedPrinterPreset& epp)
+{
+    return !epp.prints.empty();
 }
 
 IO::StoredPresetRef stored_ref(const std::string& id, const std::string& name)
@@ -365,6 +391,16 @@ bool write_state_file(
     return false;
 }
 
+/** @brief Logs @p message for @p path once, while the same @p last_error stays. */
+void
+log_once(const boost::filesystem::path& path, const std::string& message, std::string& last_error)
+{
+    if (message != last_error) {
+        SPDLOG_WARN("{} is not written: {}", path.string(), message);
+        last_error = message;
+    }
+}
+
 } // namespace
 
 void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
@@ -373,7 +409,12 @@ void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
 #if !defined(NDEBUG) && !DEBUG_CONDITION_EVAL && SLIC3R_DEBUG_PRESET_CACHE
     namespace fs = boost::filesystem;
     const std::string bundle_cache_filename = fs::path(fs::path(Slic3r::data_dir()) / "cache" / "bundle_cache").string();
-    preset_bundle_opt = IO::deserialize_bundle(bundle_cache_filename, bundle_paths, Slic3r::VERSION);
+    // The cache does not know the printer configurations stored by the user: with them, it would
+    // restore old printer configurations, and it would hand them to the command line.
+    if (!bundle_paths.user_printer_configs) {
+        preset_bundle_opt =
+            IO::deserialize_bundle(bundle_cache_filename, bundle_paths, Slic3r::VERSION);
+    }
 #endif
     if (! preset_bundle_opt) {
         if (bundle_paths.populate_local_bundle) {
@@ -381,38 +422,40 @@ void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
         }
         preset_bundle_opt = std::make_optional(IO::load_bundle(bundle_paths));
         Domain::Preset::Bundle& preset_bundle = *preset_bundle_opt;
-        std::set<std::string> stored_config_ids;
+        const bool first_load                 = !m_workbench.has_preset_bundle();
         // copy over printer configs from original bundle, so these are not lost on reload
-        if (m_workbench.has_preset_bundle()) {
+        if (!first_load) {
             // Copy over original hw_configs (to preserve them between loads
-            for (const auto& [id, hw_config] : m_workbench.preset_bundle().printer_configs) {
-                // filter out removed vendors
-                if (preset_bundle.vendor_bundles.contains(hw_config.vendor_id)) {
-                    preset_bundle.printer_configs.emplace(id, hw_config);
-                } else if (bundle_paths.user_printer_configs) {
-                    // Still stored, the vendor may come back.
-                    m_kept_printer_configs.push_back(
-                        IO::KeptPrinterConfig{
-                            .json   = kept_printer_config_json(hw_config),
-                            .name   = hw_config.name,
-                            .reason = fmt::format("Unknown vendor: {}", hw_config.vendor_id)
+            std::ranges::copy(
+                m_workbench.preset_bundle().printer_configs
+                    | std::views::filter(
+                        [&preset_bundle](const auto& hw_config)
+                        {
+                            // filter out removed vendors
+                            return preset_bundle.vendor_bundles.contains(
+                                hw_config.second.vendor_id
+                            );
                         }
-                    );
-                }
-            }
+                    ),
+                std::inserter(preset_bundle.printer_configs, preset_bundle.printer_configs.end())
+            );
 
             for (const auto& hw_config : preset_bundle.printer_configs | std::views::values) {
                 auto& vendor_bundle = preset_bundle.vendor_bundles.at(hw_config.vendor_id);
                 vendor_bundle.printer_configs.push_back(hw_config);
             }
-        } else if (bundle_paths.user_printer_configs) {
-            stored_config_ids = load_user_printer_configs(preset_bundle, bundle_paths);
+        }
+        std::set<std::string> stored_config_ids;
+        if (bundle_paths.user_printer_configs) {
+            stored_config_ids = load_user_printer_configs(preset_bundle, bundle_paths, first_load);
         }
 
         // TODO: remove this when config wizard is ready
         // A configuration of each vendor template no configuration was made from yet: at the first
         // start, and for a printer which a preset update added.
+        const auto add_template_configs = [this, &preset_bundle]()
         {
+            std::set<std::string> vendors;
             HwConfigEvaluator config_eval;
             for (auto& [vendor, vendor_bundle] : preset_bundle.vendor_bundles) {
                 for (const auto& hw_printer_template : vendor_bundle.vendor_data.printer_configs) {
@@ -431,11 +474,15 @@ void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
                         hw_printer_template,
                         vendor_bundle.vendor_data
                     );
+                    m_generated_config_ids.insert(printer_config.id);
                     preset_bundle.printer_configs.emplace(printer_config.id, printer_config);
                     vendor_bundle.printer_configs.emplace_back(std::move(printer_config));
+                    vendors.insert(vendor);
                 }
             }
-        }
+            return vendors;
+        };
+        add_template_configs();
 
         preset_bundle.evaluated_presets.clear();
         std::mutex mut;
@@ -444,8 +491,10 @@ void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
             update_vendor_presets(mut, preset_bundle, vendor_id);
         }
 
-        // A stored configuration without printer presets (e.g. after a preset update) cannot be
-        // selected; it stays stored.
+        // A stored configuration without printer presets which have print presets (e.g. after a
+        // preset update) cannot be selected; it stays in the file. Its template gets a
+        // configuration again, as the stored one no longer stands for it.
+        bool removed_stored_config = false;
         for (const std::string& id : stored_config_ids) {
             const auto evaluated = preset_bundle.evaluated_presets.find(id);
             if (evaluated != preset_bundle.evaluated_presets.end()
@@ -454,29 +503,60 @@ void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
                     [](const Domain::Preset::EvaluatedPrinterPreset& epp)
                     {
                         return epp.preset.origin == Domain::Preset::PresetOrigin::System
-                            && !epp.prints.empty();
+                            && is_printable(epp);
                     }
                 ))
             {
                 continue;
             }
             const Domain::Preset::HwPrinterConfig& hw_config = preset_bundle.printer_configs.at(id);
-            IO::KeptPrinterConfig kept{
-                .json   = kept_printer_config_json(hw_config),
-                .name   = hw_config.name,
-                .reason = "No printer presets are available for it."
-            };
-            m_printer_configs_load_report.not_loaded_printer_configs.push_back(kept);
-            m_kept_printer_configs.push_back(std::move(kept));
+            SPDLOG_WARN(
+                "Stored printer configuration '{}' is not used: no printer presets",
+                hw_config.name
+            );
+            if (first_load) {
+                m_printer_configs_load_report.not_loaded_printer_configs.push_back(
+                    IO::NotLoadedPrinterConfig{
+                        .name   = hw_config.name,
+                        .reason = "No printer presets are available for it."
+                    }
+                );
+            }
             std::erase_if(
                 preset_bundle.vendor_bundles.at(hw_config.vendor_id).printer_configs,
                 [&id](const Domain::Preset::HwPrinterConfig& config) { return config.id == id; }
             );
             preset_bundle.evaluated_presets.erase(id);
             preset_bundle.printer_configs.erase(id);
+            m_loaded_config_ids.erase(id);
+            removed_stored_config = true;
+        }
+        if (removed_stored_config) {
+            for (const std::string& vendor_id : add_template_configs()) {
+                update_vendor_presets(mut, preset_bundle, vendor_id);
+            }
+        }
+        if (m_preset_state_restored) {
+            // A reload: remember the configurations it read like restore_preset_selection() does.
+            std::erase_if(
+                stored_config_ids,
+                [&preset_bundle](const std::string& id)
+                { return !preset_bundle.printer_configs.contains(id); }
+            );
+            for (const std::string& id : stored_config_ids) {
+                m_stored_config_json[id] =
+                    IO::printer_config_json(preset_bundle.printer_configs.at(id));
+            }
         }
 #if !defined(NDEBUG) && !DEBUG_CONDITION_EVAL && SLIC3R_DEBUG_PRESET_CACHE
-        IO::serialize_bundle(bundle_cache_filename, *preset_bundle_opt, bundle_paths, Slic3r::VERSION);
+        if (!bundle_paths.user_printer_configs) {
+            IO::serialize_bundle(
+                bundle_cache_filename,
+                *preset_bundle_opt,
+                bundle_paths,
+                Slic3r::VERSION
+            );
+        }
 #endif
     }
 
@@ -510,7 +590,8 @@ void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
 
 std::set<std::string> PresetInteractor::load_user_printer_configs(
     Domain::Preset::Bundle& preset_bundle,
-    const IO::BundlePaths& bundle_paths
+    const IO::BundlePaths& bundle_paths,
+    bool first_load
 )
 {
     PresetStateRestoreReport& report = m_printer_configs_load_report;
@@ -519,48 +600,111 @@ std::set<std::string> PresetInteractor::load_user_printer_configs(
 
     tl::expected<IO::UserPrinterConfigs, std::string> loaded = IO::load_user_printer_configs(path);
     if (!loaded) {
-        SPDLOG_ERROR(
-            "Unable to read the printer configurations {}: {}",
-            path.string(),
-            loaded.error()
-        );
-        report.printer_configs_error = loaded.error();
-        report.printer_configs_copy  = IO::keep_copy_of_damaged_file(path);
-        // Nothing may overwrite what could not be read.
-        m_printer_configs_saving_disabled = report.printer_configs_copy.empty();
+        if (first_load) {
+            SPDLOG_ERROR(
+                "Unable to read the printer configurations {}: {}",
+                path.string(),
+                loaded.error()
+            );
+            report.printer_configs_error = loaded.error();
+            if (keep_copy_before_overwrite(
+                    bundle_paths.user_config_path,
+                    IO::USER_PRINTER_CONFIGS_FILE_NAME
+                ))
+            {
+                report.printer_configs_copy =
+                    m_damaged_file_copies.at(IO::USER_PRINTER_CONFIGS_FILE_NAME);
+            }
+        }
         return {};
     }
 
     std::set<std::string> ids;
-    m_kept_printer_configs = std::move(loaded->kept);
+    std::vector<IO::NotLoadedPrinterConfig> not_loaded = std::move(loaded->not_loaded);
     for (Domain::Preset::HwPrinterConfig& hw_config : loaded->configs) {
-        const std::string stored_json = kept_printer_config_json(hw_config);
-        std::string reason;
         if (preset_bundle.printer_configs.contains(hw_config.id)) {
-            reason = "Duplicate id: " + hw_config.id;
-        } else if (tl::expected<bool, std::string> migrated =
-                       migrate_hw_config(preset_bundle, hw_config);
-                   !migrated)
+            // A reload: loaded before. The first load: the file has the id twice.
+            if (first_load) {
+                not_loaded.push_back(
+                    {.name = hw_config.name, .reason = "Duplicate id: " + hw_config.id}
+                );
+            }
+            continue;
+        }
+        std::string reason;
+        if (tl::expected<bool, std::string> migrated = migrate_hw_config(preset_bundle, hw_config);
+            !migrated)
         {
             reason = migrated.error();
         } else if (std::optional<std::string> issue = Config::get_hw_config_issue(hw_config)) {
             reason = *issue;
         }
         if (!reason.empty()) {
-            m_kept_printer_configs.push_back(
-                IO::KeptPrinterConfig{.json = stored_json, .name = hw_config.name, .reason = reason}
-            );
+            not_loaded.push_back({.name = hw_config.name, .reason = reason});
             continue;
         }
         ids.insert(hw_config.id);
         preset_bundle.vendor_bundles.at(hw_config.vendor_id).printer_configs.push_back(hw_config);
         preset_bundle.printer_configs.emplace(hw_config.id, std::move(hw_config));
     }
-    report.not_loaded_printer_configs = m_kept_printer_configs;
-    for (const IO::KeptPrinterConfig& kept : m_kept_printer_configs) {
-        SPDLOG_WARN("Stored printer configuration '{}' is not used: {}", kept.name, kept.reason);
+    if (first_load) {
+        for (const IO::NotLoadedPrinterConfig& entry : not_loaded) {
+            SPDLOG_WARN(
+                "Stored printer configuration '{}' is not used: {}",
+                entry.name,
+                entry.reason
+            );
+        }
+        report.not_loaded_printer_configs = std::move(not_loaded);
     }
+    m_loaded_config_ids.insert(ids.begin(), ids.end());
     return ids;
+}
+
+bool PresetInteractor::
+    keep_copy_before_overwrite(const std::string& user_config_path, const std::string& file_name)
+{
+    if (m_damaged_file_copies.contains(file_name)) {
+        return true;
+    }
+    const std::string copy =
+        IO::keep_copy_of_damaged_file(boost::filesystem::path{user_config_path} / file_name);
+    if (copy.empty()) {
+        return false;
+    }
+    m_damaged_file_copies[file_name] = copy;
+    return true;
+}
+
+void PresetInteractor::remember_stored_printer_configs(const std::set<std::string>& ids)
+{
+    const Domain::Preset::PrinterConfigs& configs = m_workbench.preset_bundle().printer_configs;
+    for (const std::string& id : ids) {
+        if (const auto it = configs.find(id); it != configs.end()) {
+            m_stored_config_json[id] = IO::printer_config_json(it->second);
+        }
+    }
+}
+
+void PresetInteractor::
+    select_printer_with_defaults(const std::string& hw_config_id, const std::string& printer_id)
+{
+    ListenerInvokeLaterBag bag;
+    Domain::Project& project = m_workbench.project(m_selected_project_id);
+    Domain::ConfigContainer* cc =
+        project.find_config_container(selected_config_container_context().config_container_id);
+    ASSERT(cc != nullptr);
+    // As a new project: the print, tool and material presets are the defaults of the printer.
+    fill_config_container_with_selected_preset(*cc, hw_config_id, printer_id, false, bag);
+
+    const bool found_and_selected = m_printer_configs.set_selected(
+        [&hw_config_id](const auto& hwc) { return hwc.hw_printer_config_id == hw_config_id; }
+    );
+    ASSERT(found_and_selected);
+    fill_printer_presets(false, bag);
+    // Keeps the presets selected above, as they are in the lists.
+    select_printer_preset_internal(hw_config_id, printer_id, false, bag);
+    bag.add([this] { invoke_slicing_input_changed(); });
 }
 
 PresetStateRestoreReport PresetInteractor::restore_preset_selection()
@@ -568,8 +712,6 @@ PresetStateRestoreReport PresetInteractor::restore_preset_selection()
     using Slot = PresetStateRestoreReport::Slot;
 
     PresetStateRestoreReport report = m_printer_configs_load_report;
-    m_selection_restored            = true;
-
     const boost::filesystem::path path =
         boost::filesystem::path{m_bundle_paths.user_config_path} / IO::PRESET_SELECTION_FILE_NAME;
     const tl::expected<std::optional<IO::StoredPresetSelection>, std::string> loaded =
@@ -581,68 +723,103 @@ PresetStateRestoreReport PresetInteractor::restore_preset_selection()
             loaded.error()
         );
         report.selection_error = loaded.error();
-        return report;
-    }
-    if (!loaded->has_value()) {
-        return report;
-    }
-    const IO::StoredPresetSelection& stored = **loaded;
-    m_stored_selection                      = stored;
-
-    const auto not_restored = [&report](Slot slot, size_t index, const IO::StoredPresetRef& ref)
-    {
-        report.not_restored_presets.push_back(
-            PresetStateRestoreReport::NotRestoredPreset{
-                .slot  = slot,
-                .index = index,
-                .name  = ref.name.empty() ? ref.id : ref.name
-            }
-        );
-    };
-
-    if (!m_workbench.preset_bundle().printer_configs.contains(stored.printer_config.id)) {
-        not_restored(Slot::PrinterConfig, 0, stored.printer_config);
-        return report;
-    }
-    select_printer_config(stored.printer_config.id);
-    report.printer_config_restored = true;
-
-    // The lists of the print, tool and material presets depend on the selected printer preset,
-    // and the tool presets on the print preset as well. A stored preset which is missing because
-    // the preset it depends on was not restored follows that fallback, and is not reported.
-    const bool printer_restored = contains_preset(m_printer_presets, stored.printer.id);
-    if (printer_restored) {
-        select_printer_preset(stored.printer_config.id, stored.printer.id);
-    } else {
-        not_restored(Slot::Printer, 0, stored.printer);
-    }
-
-    const bool print_restored = contains_preset(m_print_presets, stored.print.id);
-    if (print_restored) {
-        select_print_preset(stored.print.id);
-    } else if (printer_restored) {
-        not_restored(Slot::Print, 0, stored.print);
-    }
-
-    for (size_t i = 0; i < stored.tool_prints.size(); ++i) {
-        const IO::StoredPresetRef& ref = stored.tool_prints[i];
-        if (i < m_tool_print_presets.size() && contains_preset(m_tool_print_presets.at(i), ref.id))
+        keep_copy_before_overwrite(m_bundle_paths.user_config_path, IO::PRESET_SELECTION_FILE_NAME);
+    } else if (loaded->has_value()) {
+        const IO::StoredPresetSelection& stored = **loaded;
+        const auto not_restored = [&report](Slot slot, size_t index, const IO::StoredPresetRef& ref)
         {
-            select_tool_print_preset(i, ref.id);
-        } else if (printer_restored && print_restored) {
-            not_restored(Slot::ToolPrint, i, ref);
+            report.not_restored_presets.push_back(
+                PresetStateRestoreReport::NotRestoredPreset{
+                    .slot  = slot,
+                    .index = index,
+                    .name  = ref.name.empty() ? ref.id : ref.name
+                }
+            );
+        };
+
+        // The stored printer preset when it can be selected, otherwise one which can.
+        std::string printer_id;
+        const auto& evaluated = m_workbench.preset_bundle().evaluated_presets;
+        if (const auto it = evaluated.find(stored.printer_config.id); it != evaluated.end()) {
+            for (const Domain::Preset::EvaluatedPrinterPreset& epp : it->second) {
+                if (epp.preset.id == stored.printer.id && is_printable(epp)) {
+                    printer_id = epp.preset.id;
+                    break;
+                }
+                if (printer_id.empty()
+                    && epp.preset.origin == Domain::Preset::PresetOrigin::System
+                    && is_printable(epp))
+                {
+                    printer_id = epp.preset.id;
+                }
+            }
+        }
+
+        if (!m_workbench.preset_bundle().printer_configs.contains(stored.printer_config.id)
+            || printer_id.empty())
+        {
+            not_restored(Slot::PrinterConfig, 0, stored.printer_config);
+        } else {
+            if (printer_id != stored.printer.id) {
+                not_restored(Slot::Printer, 0, stored.printer);
+            }
+            select_printer_with_defaults(stored.printer_config.id, printer_id);
+            report.printer_config_restored = true;
+
+            if (!contains_preset(m_print_presets, stored.print.id)) {
+                not_restored(Slot::Print, 0, stored.print);
+            } else if (selected_printer_preset().print.id != stored.print.id) {
+                select_print_preset(stored.print.id);
+            }
+
+            // The print preset may have changed the tool and material presets: each one is the
+            // stored one or the default of the print preset.
+            for (size_t i = 0; i < m_tool_print_presets.size(); ++i) {
+                const PresetItemObservableList& presets = m_tool_print_presets.at(i);
+                std::string id;
+                if (i < stored.tool_prints.size()
+                    && contains_preset(presets, stored.tool_prints[i].id))
+                {
+                    id = stored.tool_prints[i].id;
+                } else {
+                    if (i < stored.tool_prints.size()) {
+                        not_restored(Slot::ToolPrint, i, stored.tool_prints[i]);
+                    }
+                    id = default_preset_id(
+                        presets,
+                        get_string(selected_printer_preset().print, "default_tool_print")
+                    );
+                }
+                if (!id.empty() && selected_printer_preset().tools.at(i).id != id) {
+                    select_tool_print_preset(i, id);
+                }
+            }
+            for (size_t i = 0; i < m_material_presets.size(); ++i) {
+                const PresetItemObservableList& presets = m_material_presets.at(i);
+                std::string id;
+                if (i < stored.materials.size() && contains_preset(presets, stored.materials[i].id))
+                {
+                    id = stored.materials[i].id;
+                } else {
+                    if (i < stored.materials.size()) {
+                        not_restored(Slot::Material, i, stored.materials[i]);
+                    }
+                    id = default_preset_id(
+                        presets,
+                        get_string(selected_printer_preset().print, "default_material")
+                    );
+                }
+                if (!id.empty() && selected_printer_preset().materials.at(i).id != id) {
+                    select_material_preset(i, id);
+                }
+            }
         }
     }
 
-    for (size_t i = 0; i < stored.materials.size(); ++i) {
-        const IO::StoredPresetRef& ref = stored.materials[i];
-        if (i < m_material_presets.size() && contains_preset(m_material_presets.at(i), ref.id)) {
-            select_material_preset(i, ref.id);
-        } else if (printer_restored) {
-            not_restored(Slot::Material, i, ref);
-        }
-    }
-
+    // From here on, only what changes is stored.
+    m_stored_selection = selection_to_store();
+    remember_stored_printer_configs(m_loaded_config_ids);
+    m_preset_state_restored = true;
     return report;
 }
 
@@ -694,52 +871,105 @@ std::optional<IO::StoredPresetSelection> PresetInteractor::selection_to_store() 
 
 bool PresetInteractor::save_user_preset_state()
 {
-    if (!m_bundle_paths.user_printer_configs || !m_workbench.has_preset_bundle()) {
+    if (!m_bundle_paths.user_printer_configs
+        || !m_workbench.has_preset_bundle()
+        || !m_preset_state_restored)
+    {
         return true;
     }
-    const boost::filesystem::path dir{m_bundle_paths.user_config_path};
     bool saved = true;
     // Called by a timer and when the application closes: nothing may escape.
     try {
-        if (!m_printer_configs_saving_disabled) {
-            std::vector<Domain::Preset::HwPrinterConfig> configs;
-            for (const auto& hw_config :
-                 m_workbench.preset_bundle().printer_configs | std::views::values)
-            {
-                // Config::load_hw_config() would not read it back. Not stored, as before.
-                if (!Config::get_hw_config_issue(hw_config)) {
-                    configs.push_back(hw_config);
-                }
+        const boost::filesystem::path dir{m_bundle_paths.user_config_path};
+
+        // The configurations which changed or were made since they were last read or stored.
+        std::vector<Domain::Preset::HwPrinterConfig> changed;
+        std::vector<std::string> changed_json;
+        for (const auto& hw_config :
+             m_workbench.preset_bundle().printer_configs | std::views::values)
+        {
+            // Config::load_hw_config() would not read it back. Not stored, as before.
+            if (Config::get_hw_config_issue(hw_config)) {
+                continue;
             }
-            std::string content =
-                IO::serialize_user_printer_configs(configs, m_kept_printer_configs);
-            if (content != m_stored_printer_configs) {
-                if (write_state_file(
-                        dir / IO::USER_PRINTER_CONFIGS_FILE_NAME,
-                        content,
-                        m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME]
-                    ))
-                {
-                    m_stored_printer_configs = std::move(content);
-                } else {
-                    saved = false;
+            std::string json  = IO::printer_config_json(hw_config);
+            const auto stored = m_stored_config_json.find(hw_config.id);
+            if (stored == m_stored_config_json.end() || stored->second != json) {
+                changed.push_back(hw_config);
+                changed_json.push_back(std::move(json));
+            }
+        }
+        if (!changed.empty()) {
+            const boost::filesystem::path path = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
+            std::string& last_error            = m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME];
+            tl::expected<std::string, IO::StoredFileError> content =
+                IO::update_user_printer_configs(path, changed, m_generated_config_ids, false);
+            if (!content
+                && content.error() == IO::StoredFileError::Damaged
+                && keep_copy_before_overwrite(
+                    m_bundle_paths.user_config_path,
+                    IO::USER_PRINTER_CONFIGS_FILE_NAME
+                ))
+            {
+                content =
+                    IO::update_user_printer_configs(path, changed, m_generated_config_ids, true);
+            }
+            if (!content) {
+                log_once(
+                    path,
+                    content.error() == IO::StoredFileError::NewerVersion ?
+                        "it was written by a newer version" :
+                        "it cannot be read and no copy of it could be made",
+                    last_error
+                );
+                saved = content.error() == IO::StoredFileError::NewerVersion;
+            } else if (write_state_file(path, *content, last_error)) {
+                for (size_t i = 0; i < changed.size(); ++i) {
+                    m_stored_config_json[changed[i].id] = std::move(changed_json[i]);
+                    m_generated_config_ids.erase(changed[i].id);
                 }
+                m_damaged_file_copies.erase(IO::USER_PRINTER_CONFIGS_FILE_NAME);
+            } else {
+                saved = false;
             }
         }
 
-        if (m_selection_restored) {
-            std::optional<IO::StoredPresetSelection> selection = selection_to_store();
-            if (selection.has_value() && selection != m_stored_selection) {
-                if (write_state_file(
-                        dir / IO::PRESET_SELECTION_FILE_NAME,
-                        IO::serialize_preset_selection(*selection),
-                        m_save_errors[IO::PRESET_SELECTION_FILE_NAME]
-                    ))
-                {
-                    m_stored_selection = std::move(selection);
-                } else {
-                    saved = false;
-                }
+        std::optional<IO::StoredPresetSelection> selection = selection_to_store();
+        // Not before its printer configuration is stored: it would not be restored.
+        if (selection.has_value()
+            && selection != m_stored_selection
+            && m_stored_config_json.contains(selection->printer_config.id))
+        {
+            const boost::filesystem::path path = dir / IO::PRESET_SELECTION_FILE_NAME;
+            std::string& last_error            = m_save_errors[IO::PRESET_SELECTION_FILE_NAME];
+            std::optional<IO::StoredFileError> error = IO::check_stored_file(path);
+            if (error == IO::StoredFileError::Damaged
+                && keep_copy_before_overwrite(
+                    m_bundle_paths.user_config_path,
+                    IO::PRESET_SELECTION_FILE_NAME
+                ))
+            {
+                error = std::nullopt;
+            }
+            if (error.has_value()) {
+                log_once(
+                    path,
+                    *error == IO::StoredFileError::NewerVersion ?
+                        "it was written by a newer version" :
+                        "it cannot be read and no copy of it could be made",
+                    last_error
+                );
+                saved = saved && *error == IO::StoredFileError::NewerVersion;
+            } else if (write_state_file(
+                           path,
+                           IO::serialize_preset_selection(*selection),
+                           last_error
+                       ))
+            {
+                m_stored_selection = std::move(selection);
+                m_damaged_file_copies.erase(IO::PRESET_SELECTION_FILE_NAME);
+            } else {
+                saved = false;
             }
         }
     } catch (const std::exception& e) {
@@ -750,14 +980,6 @@ bool PresetInteractor::save_user_preset_state()
 }
 
 namespace {
-template <typename Fdm, typename Sla>
-std::string get_string(const Domain::Preset::EvaluatedPreset<Fdm, Sla>& p, const std::string& item_name)
-{
-    const auto* item = p.config_box().items.find(item_name);
-    if (item == nullptr)
-        return "";
-    return item->value().template get<std::string>();
-}
 
 template <typename FdmConfigT, typename SlaConfigT>
 const std::string* get_system_counterpart_id(
