@@ -20,11 +20,14 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdio>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <regex>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -1119,6 +1122,27 @@ TEST_CASE(
         CHECK(values.back() == 100);
         CHECK(values[values.size() - 2] < 100);
     }
+    SECTION("a post-processor removing the layer placeholders")
+    {
+        auto hook = std::make_shared<FakeHook>(
+            [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                std::string text{input.body.str()};
+                boost::algorithm::replace_all(
+                    text,
+                    ";" + std::string{GCode::LAYER_PROGRESS_PLACEHOLDER} + "\n",
+                    ""
+                );
+                PostProcessOutput output;
+                output.body = LineView{std::move(text)};
+                return output;
+            }
+        );
+        Plate plate{hook, config};
+        const FDMResultPayload payload = plate.export_gcode(plan({plan_entry("org.test.strip")}));
+        // Only the end placeholder is left, it still gives 100 %.
+        CHECK(progress_values(payload.result.const_gcode()->str()) == std::vector<int>{100});
+    }
 }
 
 TEST_CASE("The statistics of the generator follow the post-processed G-code", "[PostProcessHook]")
@@ -1183,6 +1207,62 @@ TEST_CASE("The statistics of the generator follow the post-processed G-code", "[
         values_of(text, "; total toolchanges = ")
         == std::vector<std::string>{std::to_string(after.total_toolchanges)}
     );
+}
+
+TEST_CASE(
+    "The wipe tower totals are 0 when a post-processor removes the wipe tower extrusions",
+    "[PostProcessHook]"
+)
+{
+    TestConfig config = plate_config(2);
+    config.print.items.opt("wipe_tower").set(true);
+    // The wipe tower requires relative extrusions with a reset at each layer.
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.printer.items.opt("layer_gcode").set(std::string{"G92 E0"});
+    config.print.items.opt("support_material_extruder").set(0);
+    config.print.items.opt("support_material_interface_extruder").set(0);
+    for (int i = 0; i < 2; ++i) {
+        config.filament[i].items.opt("filament_density").set(1.25);
+        config.filament[i].items.opt("filament_cost").set(20.);
+    }
+    // The moves of the wipe tower do not extrude.
+    auto hook = std::make_shared<FakeHook>(
+        [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+        {
+            std::ostringstream body;
+            bool wipe_tower{false};
+            for (const std::string_view line : input.body) {
+                if (boost::algorithm::starts_with(line, ";TYPE:"))
+                    wipe_tower = boost::algorithm::starts_with(line, ";TYPE:Wipe tower");
+                if (wipe_tower && boost::algorithm::starts_with(line, "G1 ")) {
+                    // Without the E parameter (relative extrusions).
+                    body << std::regex_replace(std::string{line}, std::regex{" E[-0-9.]+"}, "");
+                } else {
+                    body << line;
+                }
+            }
+            PostProcessOutput output;
+            output.body = LineView{body.str()};
+            return output;
+        }
+    );
+    Plate plate{hook, config, {TestMesh::cube_20x20x20, TestMesh::cube_20x20x20}};
+    for (size_t i = 0; i < plate.model.objects.size(); ++i)
+        plate.model.objects[i]->volumes.front()->volume_settings.overrides.set(
+            "extruder",
+            int(i) + 1
+        );
+    const FDMResultPayload payload = plate.export_gcode(plan({plan_entry("org.test.no-tower")}));
+    REQUIRE(payload.before);
+    const Domain::FullPrintStatistics& before = full_statistics(*payload.before);
+    const Domain::FullPrintStatistics& after  = full_statistics(payload.result);
+    REQUIRE(before.total_used_filament_for_wipe_tower_mm > 0.f);
+    REQUIRE(sum(before.used_filament_for_wipe_tower_per_extruder_mm) > 0.f);
+    CHECK(sum(after.used_filament_for_wipe_tower_per_extruder_mm) == 0.f);
+    CHECK(after.total_used_filament_for_wipe_tower_mm == 0.f);
+    CHECK(after.total_used_filament_for_wipe_tower_cm3 == 0.f);
+    CHECK(after.total_used_filament_for_wipe_tower_g == 0.f);
+    CHECK(after.total_wipe_tower_cost == 0.);
 }
 
 TEST_CASE("Metadata lines of the post-processors do not replace the slicer's", "[PostProcessHook]")

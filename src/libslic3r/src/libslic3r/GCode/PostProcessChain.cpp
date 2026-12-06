@@ -350,6 +350,8 @@ progress_edits(const LineView& gcode, const unsigned int layers, const PostProce
 {
     std::vector<EditingItem> edits;
     unsigned int layer{0};
+    // Without layer placeholders left, the end placeholder still gives 100 %.
+    const unsigned int end_count{std::max(layers, 1u)};
     const auto edit = [&](const size_t index, const std::string& command)
     {
         if (command.empty()) {
@@ -364,7 +366,7 @@ progress_edits(const LineView& gcode, const unsigned int layers, const PostProce
             // The generator counts the layers from 0, see GCodeGenerator::change_layer().
             edit(i, setup.flavor_progress ? setup.flavor_progress(layer++, layers, false) : "");
         } else if (is_tag_line(line, END_PROGRESS_PLACEHOLDER)) {
-            edit(i, setup.flavor_progress ? setup.flavor_progress(layers, layers, true) : "");
+            edit(i, setup.flavor_progress ? setup.flavor_progress(end_count, end_count, true) : "");
         }
     }
     return edits;
@@ -509,6 +511,25 @@ Domain::ExtraPrintStatistics final_extra_statistics(
         result.total_wipe_tower_filament_volume += volume * 0.001;
         result.total_wipe_tower_filament_weight += weight;
         result.total_wipe_tower_cost += weight * extruder.filament_cost() * 0.001;
+    }
+    // The generator and the analysis measure the wipe tower slightly differently: when the
+    // post-processors removed all wipe tower extrusions the totals are 0, and they never go
+    // below 0.
+    const auto has_wipe_tower = [](const AnalysisFacts& facts)
+    {
+        return std::ranges::any_of(
+            facts.wipe_tower_volumes,
+            [](const auto& volume) { return volume.second > 0.f; }
+        );
+    };
+    const bool wipe_tower_removed{has_wipe_tower(before) && !has_wipe_tower(after)};
+    for (double* total :
+         {&result.total_wipe_tower_filament,
+          &result.total_wipe_tower_filament_volume,
+          &result.total_wipe_tower_filament_weight,
+          &result.total_wipe_tower_cost})
+    {
+        *total = wipe_tower_removed ? 0. : std::max(0., *total);
     }
 
     const auto filament_types{config.get<std::vector<std::string>>("filament_type")};
