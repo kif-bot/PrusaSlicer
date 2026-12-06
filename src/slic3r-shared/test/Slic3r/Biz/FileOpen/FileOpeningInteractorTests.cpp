@@ -14,6 +14,7 @@
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
+#include "Slic3r/TestUtils/InvalidUtf8Names.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
@@ -546,6 +547,9 @@ TEST_CASE_METHOD(
     "[FileOpen][FileOpeningInteractor]"
 )
 {
+    if (!::Tests::accepts_invalid_utf8_names(temp.path())) {
+        SKIP("The file system does not store a name which is not valid UTF-8 as it is.");
+    }
     const fs::path invalid = stl_file("part-\xff.stl");
     const fs::path stl     = stl_file("part.stl");
     CHECK(split_openable_files({invalid}).invalid_name == std::vector<fs::path>{invalid});
@@ -567,6 +571,9 @@ TEST_CASE("paths_from_command_line names a file by its valid name", "[FileOpen]"
 {
     // Started in a directory whose name is not valid UTF-8, with "../part.stl".
     ::Tests::TestTempDir temp;
+    if (!::Tests::accepts_invalid_utf8_names(temp.path())) {
+        SKIP("The file system does not store a name which is not valid UTF-8 as it is.");
+    }
     const fs::path base = fs::canonical(temp.path());
     write_file(base / "part.stl", make_stl_bytes());
     const fs::path invalid_directory = base / "dir-\xff";

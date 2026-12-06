@@ -8,6 +8,7 @@
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
+#include "Slic3r/TestUtils/InvalidUtf8Names.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 
 #include <boost/filesystem/operations.hpp>
@@ -183,6 +184,9 @@ TEST_CASE("A file name which is not valid UTF-8 is not forwarded", "[AppInstance
 {
     // Windows names are UTF-16, they reach the application as valid UTF-8.
     ::Tests::TestTempDir sender;
+    if (!::Tests::accepts_invalid_utf8_names(sender.path())) {
+        SKIP("The file system does not store a name which is not valid UTF-8 as it is.");
+    }
     // Two different files: the first name has the byte 0xFF, the second one U+FFFD, which a JSON
     // encoder puts in place of that byte.
     const std::string invalid     = "part-\xff.stl";
@@ -214,6 +218,9 @@ TEST_CASE("A file name which is not valid UTF-8 is not forwarded", "[AppInstance
 TEST_CASE("A path is checked for UTF-8 once it is resolved", "[AppInstance]")
 {
     ::Tests::TestTempDir temp;
+    if (!::Tests::accepts_invalid_utf8_names(temp.path())) {
+        SKIP("The file system does not store a name which is not valid UTF-8 as it is.");
+    }
     const fs::path base = fs::canonical(temp.path());
     std::ofstream((base / "part.stl").string()) << "part";
     const fs::path invalid_directory = base / "dir-\xff";

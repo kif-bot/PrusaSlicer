@@ -1813,6 +1813,7 @@ if(SLIC3R_BUILD_TESTS)
 
         test/Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp
         test/Slic3r/TestUtils/DispatchUtils.hpp
+        test/Slic3r/TestUtils/InvalidUtf8Names.hpp
         test/Slic3r/TestUtils/JobManagerScope.hpp
         test/Slic3r/TestUtils/MemorySecretStore.hpp
         test/Slic3r/TestUtils/ScopedThreadDispatcher.hpp
