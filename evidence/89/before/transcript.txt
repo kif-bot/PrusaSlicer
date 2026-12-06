@@ -1,0 +1,8 @@
+1. Profile as after a first run that disabled the services:
+{'initialized': True, 'enable_prusa_account': False, 'enable_printables': False, 'theme': None}
+2. Printables and Prusa Account enabled in Preferences, 3 s later the app ends without a normal close (crash, forced quit):
+{'initialized': True, 'enable_prusa_account': False, 'enable_printables': False, 'theme': None}
+3. Settings file after the app ended:
+{'initialized': True, 'enable_prusa_account': False, 'enable_printables': False, 'theme': None}
+4. After the restart:
+{'initialized': True, 'enable_prusa_account': False, 'enable_printables': False, 'theme': None}

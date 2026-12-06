@@ -1,0 +1,13 @@
+1. Settings saved by a normal exit (Printables enabled):
+{'initialized': True, 'enable_prusa_account': False, 'enable_printables': True, 'theme': 'dark'}
+2. The settings file is cut to half its size, as an interrupted in-place write leaves it:
+settings file unreadable: JSONDecodeError
+PrusaSlicer.json
+PrusaSlicer.json.bak
+RepositoryManifest.json
+3. After the restart:
+{'initialized': True, 'enable_prusa_account': False, 'enable_printables': True, 'theme': 'dark'}
+PrusaSlicer.json
+PrusaSlicer.json.bak
+PrusaSlicer.json.damaged-<time>
+RepositoryManifest.json

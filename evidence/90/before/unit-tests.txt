@@ -1,0 +1,87 @@
+=== Every setting keeps a changed value after a restart
+exit=0
+Filters: "Every setting keeps a changed value after a restart"
+Randomness seeded to: <seed>
+===============================================================================
+=== A settings file cut short by an interrupted save keeps the settings
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:272: FAILED:
+  CHECK_FALSE( app_config->get<bool>("show_splash_screen") )
+with expansion:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:273: FAILED:
+  CHECK( app_config->get<std::string>("last_used_physical_printer") == "printer-uuid" )
+with expansion:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:276: FAILED:
+  CHECK( any_file_has_content(data_dir.settings_dir(), cut_short) )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 4 | 1 passed | 3 failed
+
+=== An empty settings file keeps the settings
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:290: FAILED:
+  CHECK( app_config->get<bool>("initialized") )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+=== A settings file which cannot be read is not overwritten
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:306: FAILED:
+  CHECK( any_file_has_content(data_dir.settings_dir(), unreadable) )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+=== A settings file without its advanced part keeps the settings
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:320: FAILED:
+  CHECK_FALSE( app_config->get<bool>("show_splash_screen") )
+with expansion:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:321: FAILED:
+  CHECK( app_config->get<bool>("initialized") )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+=== A setting with an unreadable value does not reset the others
+exit=42
+Filters: "A setting with an unreadable value does not reset the others"
+Randomness seeded to: <seed>
+
+A setting with an unreadable value does not reset the others
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:324
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:348: FAILED:
+  CHECK( any_file_has_content(data_dir.settings_dir(), original) )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+
+=== Settings of another version are kept
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:379: FAILED:
+  REQUIRE( saved[settings_name].contains("setting_of_a_newer_version") )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+=== An instance which changed nothing does not overwrite the settings at exit
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:403: FAILED:
+  CHECK_FALSE( restarted->get<bool>("show_splash_screen") )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+
+=== A settings section which is not an object does not lose the file
+(shell) Aborted                    ./build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests "$t" > one.log 2>&1
+exit=134
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:351: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

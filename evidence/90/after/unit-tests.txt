@@ -1,0 +1,36 @@
+=== Every setting keeps a changed value after a restart
+exit=0
+All tests passed (241 assertions in 1 test case)
+
+=== A settings file cut short by an interrupted save keeps the settings
+exit=0
+All tests passed (4 assertions in 1 test case)
+
+=== An empty settings file keeps the settings
+exit=0
+All tests passed (2 assertions in 1 test case)
+
+=== A settings file which cannot be read is not overwritten
+exit=0
+All tests passed (1 assertion in 1 test case)
+
+=== A settings file without its advanced part keeps the settings
+exit=0
+All tests passed (2 assertions in 1 test case)
+
+=== A setting with an unreadable value does not reset the others
+exit=0
+All tests passed (3 assertions in 1 test case)
+
+=== Settings of another version are kept
+exit=0
+All tests passed (3 assertions in 1 test case)
+
+=== An instance which changed nothing does not overwrite the settings at exit
+exit=0
+All tests passed (3 assertions in 1 test case)
+
+=== A settings section which is not an object does not lose the file
+exit=0
+All tests passed (1 assertion in 1 test case)
+

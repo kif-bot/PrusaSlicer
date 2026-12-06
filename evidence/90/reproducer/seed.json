@@ -1,0 +1,14 @@
+{
+  "app_config_settings": {
+    "initialized": true,
+    "show_splash_screen": false,
+    "enable_prusa_account": false,
+    "enable_printables": false,
+    "enable_preset_update": false
+  },
+  "app_settings_advanced": {
+    "printer_favorite_presets": [],
+    "material_favorite_presets": [],
+    "recent_projects": []
+  }
+}
