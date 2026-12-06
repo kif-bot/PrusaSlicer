@@ -8,6 +8,7 @@
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp> // uuid to stream
 #include <boost/algorithm/string.hpp>
+#include <boost/filesystem.hpp> // storing exception
 #include <expat.h>
 #include <fmt/format.h>
 #include "Slic3r/Biz/Format/Metadata.hpp"
@@ -1556,6 +1557,8 @@ enum class ZipBackend
     Uncompressed, // stored, no compression
 };
 
+// Collects the content of one archive entry, commit() adds it into the archive. Nothing is added
+// when the content is not committed, for example when its writing throws.
 class ZipContextScoped
 {
 public:
@@ -1574,13 +1577,21 @@ public:
         m_sink   = ZipSink{m_buffer.get(), &m_running_crc};
     }
 
-    ~ZipContextScoped()
+    /**
+     * @brief Adds the written content as an entry into the archive.
+     * @throws boost::filesystem::filesystem_error when the entry cannot be added.
+     */
+    void commit()
     {
-        ASSERT(!exceeds_non_zip64_limit());
-        if (m_backend == ZipBackend::Uncompressed) {
-            ASSERT(m_archive.add_entry_no_compression(m_filepath, m_buffer->data(), m_buffer->size()));
-        } else {
-            ASSERT(m_archive.add_entry(m_filepath, m_buffer->data(), m_buffer->size()));
+        const std::string error = "Unable to add \"" + m_filepath + "\" file into archive";
+        if (exceeds_non_zip64_limit()) {
+            throw boost::filesystem::filesystem_error(error + ": too large without zip64.", {});
+        }
+        const bool added = m_backend == ZipBackend::Uncompressed ?
+            m_archive.add_entry_no_compression(m_filepath, m_buffer->data(), m_buffer->size()) :
+            m_archive.add_entry(m_filepath, m_buffer->data(), m_buffer->size());
+        if (!added) {
+            throw boost::filesystem::filesystem_error(error + ".", {});
         }
     }
 
@@ -1656,7 +1667,7 @@ MeshToObjectid store_separate_meshes(
             ++object_id;
 
             write_chunk(context.sink(), separated_mesh_model_file_tail.data(), separated_mesh_model_file_tail.size());
-
+            context.commit();
         }
     }
     return stored_meshes;
@@ -1951,6 +1962,7 @@ StoredStructure Slic3r::store_model3mf(ZipArchive &archive, const Domain::Model 
         stream << "</" << MODEL_TAG << ">\n";
         write_to_context(context.sink(), stream);
     }
+    context.commit();
 
     return result;
 }

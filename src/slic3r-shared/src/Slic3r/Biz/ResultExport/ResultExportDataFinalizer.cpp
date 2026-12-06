@@ -99,9 +99,17 @@ void from_ascii_to_binary_wrapper(const libpgcode::LineView& input, const boost:
 
 void write_lineview_to_path(const libpgcode::LineView& input, const boost::filesystem::path& target_path)
 {
+    // The temporary folder may have been removed while the application runs.
     boost::system::error_code ec;
-    ASSERT(boost::filesystem::exists(target_path.parent_path(), ec) && !ec);
-    
+    const boost::filesystem::path folder = target_path.parent_path();
+    if (!boost::filesystem::is_directory(folder, ec)) {
+        throw std::runtime_error(
+            "The temporary folder does not exist: "
+            + folder.string()
+            + (ec ? " (" + ec.message() + ")" : "")
+        );
+    }
+
     FileGuard file_guard {fopen(target_path.string().c_str(), "wb")};
     if (!file_guard.file) {
         throw std::runtime_error("Failed to open file for writing: " + target_path.string());
@@ -142,6 +150,20 @@ boost::filesystem::path get_temporary_file_path(const std::string& extension)
     return temp_path / (to_string(uuid) + extension);
 }
 
+// Does not leave a partially written result in the temporary folder: nobody would ever use or
+// delete it. A failure to remove it must not hide the original error.
+void remove_temporary_file(const boost::filesystem::path& path)
+{
+    if (path.empty()) {
+        return;
+    }
+    boost::system::error_code ec;
+    boost::filesystem::remove(path, ec);
+    if (ec) {
+        SPDLOG_WARN("Cannot remove the temporary file {}: {}", path.string(), ec.message());
+    }
+}
+
 } // namespace
 
 
@@ -150,9 +172,14 @@ void ResultExportDataFinalizer::finalize(PhysicalPrinter::PhysicalPrinterConfig&
     JThread::JThread thread = JThread::JThread([this, config = std::move(config),  data = std::move(data)](JThread::StopToken stop_token) mutable {
         const std::string format_extension =
             data.format_extension.value_or(data.dest_path.extension().string());
-        data.source_path = get_temporary_file_path(format_extension);
+        // Stays empty when no temporary file is chosen, nothing is removed on a failure then.
+        data.source_path.clear();
         try
         {
+            // Throws when the temporary folder cannot be determined, for example when TMPDIR does
+            // not name a folder. An exception must not leave the thread, it would terminate the
+            // application.
+            data.source_path = get_temporary_file_path(format_extension);
             std::visit([&data, &format_extension](auto&& arg)
             {
                 using T = std::decay_t<decltype(arg)>;
@@ -171,14 +198,14 @@ void ResultExportDataFinalizer::finalize(PhysicalPrinter::PhysicalPrinterConfig&
         }
         catch (const std::exception& e)
         {
-            // Do not leave a partially written result in the temporary folder: nobody would ever
-            // use or delete it. A failure to remove it must not hide the original error.
-            boost::system::error_code ec;
-            boost::filesystem::remove(data.source_path, ec);
-            if (ec) {
-                SPDLOG_WARN("Cannot remove the temporary file {}: {}", data.source_path.string(), ec.message());
-            }
+            remove_temporary_file(data.source_path);
             dispatch_fail(e.what());
+            return;
+        }
+        catch (...)
+        {
+            remove_temporary_file(data.source_path);
+            dispatch_fail("Unknown error");
             return;
         }
 

@@ -9,6 +9,9 @@
 #include "Slic3r/Biz/Config/3mf_legacy.hpp"
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
+#include "Slic3r/Log.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
+#include "Slic3r/TestUtils/TestTempDir.hpp"
 
 #include <boost/filesystem.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -720,3 +723,25 @@ TEST_CASE("3MF with malformed volume or layer range settings is loaded with an i
         CHECK(loaded_object.volumes.front()->volume_settings.overrides.get("fill_density"));
     }
 }
+
+#ifndef _WIN32
+TEST_CASE("3MF store reports a failure to write the model into the archive", "[3mf]")
+{
+    // Large enough not to fit into the buffer of the file stream nor below the size limit.
+    Project project;
+    project.model() = Test::generate_cubes(1000, 40);
+
+    Store3mfParam param;
+    param.use_production_extension = GENERATE(false, true);
+    param.use_uncompressed_version = GENERATE(false, true);
+    CAPTURE(param.use_production_extension, param.use_uncompressed_version);
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "full_disk.3mf";
+
+    // The relationships and the content types fit below the limit, the model does not, as when
+    // the disk gets full while the model is written.
+    const Tests::ScopedFileSizeLimit file_size_limit(2048);
+    CHECK_THROWS_AS(store_3mf(file_path.string(), project, param), fs::filesystem_error);
+}
+#endif
