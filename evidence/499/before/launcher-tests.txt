@@ -1,0 +1,36 @@
+Filters: "Reproducer: a configuration value may name its printer"
+Randomness seeded to: 3259081437
+Could not convert: --layer-height = MK4:0.2
+Run with --help for more information.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-launcher-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Reproducer: a configuration value may name its printer
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:155
+...............................................................................
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:157: FAILED:
+  CHECK_FALSE( read_cli({"--layer-height", "MK4:0.2"}).exit_code.has_value() )
+with expansion:
+  !true
+
+--layer-height: At Most 1 required but received 2
+Run with --help for more information.
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:158: FAILED:
+  CHECK_FALSE( read_cli({"--layer-height", "MK4:0.2", "--layer-height", "XL:0.3"}) .exit_code.has_value() )
+with expansion:
+  !true
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:163: FAILED:
+  CHECK( params.config_overrides.front().get<bool>() )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 1 passed | 3 failed
+

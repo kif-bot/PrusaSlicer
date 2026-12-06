@@ -1,0 +1,81 @@
+# two_printers.3mf: printers "Prusa MK3 0.4" and "Prusa MK3.9S 0.4 HF", each holding an object
+# A value for each printer.
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --start-gcode Prusa\ MK3\ 0.4:M117\ first --start-gcode Prusa\ MK3.9S\ 0.4\ HF:M117\ second --layer-height Prusa\ MK3\ 0.4:0.15 --layer-height Prusa\ MK3.9S\ 0.4\ HF:0.3
+--layer-height: At Most 1 required but received 2
+Run with --help for more information.
+exit code: 114
+
+# A value without a printer name while both printers hold objects.
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --start-gcode M117\ both
+Slicing result exported to out/print_Prusa MK3 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+exit code: 0
+  wrote out/print_Prusa MK3 0.4_bed1.gcode
+    ; printer_model = MK3
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: M117 both|
+  wrote out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+    ; printer_model = MK3.9S
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: 
+
+# A flag for one printer.
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --gcode-comments=Prusa\ MK3.9S\ 0.4\ HF:true
+Slicing result exported to out/print_Prusa MK3 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+exit code: 0
+  wrote out/print_Prusa MK3 0.4_bed1.gcode
+    ; printer_model = MK3
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: 
+  wrote out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+    ; printer_model = MK3.9S
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: 
+
+# A flag without a printer name, read as before (--no-gcode-comments sets it too).
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --no-gcode-comments --bed Prusa\ MK3\ 0.4:1
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3
+    ; layer_height = 0.2, ; gcode_comments = 1
+    M117 lines: 
+
+# The output filename format is job-wide.
+$ prusa-slicer two_printers.3mf --export-gcode -o out --output-filename-format Prusa\ MK3\ 0.4:x.gcode
+Slicing result exported to out/Prusa MK3 0.4:x_Prusa MK3 0.4_bed1.gcode
+Slicing result exported to out/Prusa MK3 0.4:x_Prusa MK3.9S 0.4 HF_bed1.gcode
+exit code: 0
+  wrote out/Prusa MK3 0.4:x_Prusa MK3 0.4_bed1.gcode
+    ; printer_model = MK3
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: 
+  wrote out/Prusa MK3 0.4:x_Prusa MK3.9S 0.4 HF_bed1.gcode
+    ; printer_model = MK3.9S
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: 
+
+# second_printer_only.3mf: only "Prusa MK3.9S 0.4 HF" holds an object; a leading colon names no printer.
+$ prusa-slicer second_printer_only.3mf --export-gcode -o out/print.gcode --start-gcode :M117\ Prusa\ MK3\ 0.4:\ ready
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3.9S
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: 
+
+# renamed_one_printer.3mf: one printer "Prusa MK3 0.4", stored as "Renamed printer"; profiles of "Prusa MK3.9S 0.4 HF".
+$ prusa-slicer renamed_one_printer.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4:Prusa\ MK3.9S\ 0.4\ HF --print-profile Prusa\ MK3\ 0.4:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Prusa\ MK3\ 0.4:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4 --bed Prusa\ MK3\ 0.4:1
+Error while loading config from profiles: 
+Printer profile 'Prusa MK3 0.4:Prusa MK3.9S 0.4 HF' wasn't found.
+exit code: 1
+
+$ prusa-slicer renamed_one_printer.3mf --export-gcode -o out/print.gcode --printer-profile Renamed\ printer:Prusa\ MK3.9S\ 0.4\ HF --print-profile Renamed\ printer:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Renamed\ printer:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3.9S
+    ; layer_height = 0.2, ; gcode_comments = 0
+    M117 lines: 
+

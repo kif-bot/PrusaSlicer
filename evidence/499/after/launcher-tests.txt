@@ -1,0 +1,25 @@
+Filters: "CLI keeps a configuration value that may start with a printer name","CLI reads a flag naming a printer as a boolean value","CLI reads a flag without a printer name as before","CLI converts a value naming a printer for that printer","CLI converts a configuration value for the technology of its printer","CLI rejects a configuration value converting neither as a whole nor after a colon","--help tells how to give an option for one printer of a project","CLI accepts a known enum value of a config option","CLI rejects an unknown enum value of a config option","CLI rejects an unknown enum value in a list of a config option","CLI accepts a float or percentage config option","CLI rejects a malformed number"
+Randomness seeded to: 2479692071
+--support-material: Invalid value 'off', accepted values are: none, enforcers_only, everywhere
+Run with --help for more information.
+--tower-speed: Invalid value 'fastest', accepted values are: layer1, layer2, layer3, layer4, layer5, layer8, layer11, layer14, layer18, layer22, layer24
+Run with --help for more information.
+--seam-gap-distance: Expected a number, got 'wide'
+Run with --help for more information.
+--seam-gap-distance: Expected a number, got '40%%'
+Run with --help for more information.
+--scarf-seam-start-height: Expected a number, got 'half'
+Run with --help for more information.
+--scale: Expected a number, got 'big'
+Run with --help for more information.
+Could not convert: --keysize = large
+Run with --help for more information.
+Could not convert: --layer-height = MK4:thick
+Run with --help for more information.
+--support-material: Invalid value 'MK4:off', accepted values are: none, enforcers_only, everywhere
+Run with --help for more information.
+--seam-gap-distance: Expected a number, got 'MK4:wide'
+Run with --help for more information.
+===============================================================================
+All tests passed (170 assertions in 12 test cases)
+

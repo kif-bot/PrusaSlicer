@@ -1,0 +1,31 @@
+                              G-code. (default: 200) 
+
+Note: In a project with several printers, a profile or configuration option
+is given for one printer as <printer name>:<value>, e.g. --layer-height
+"MK4:0.2", repeated for every printer. The printer name is given as for
+--bed and ends at the first colon; a printer preset name containing a colon
+is given by the name used in the output file names. A value without a
+printer name is for the only printer holding objects, or for the selected
+printer when no printer holds objects; it is an error when objects are on
+the beds of several printers. A value starting with a colon names no
+printer, the value is the text after the colon, e.g. --start-gcode
+":M117 MK4: ready". A flag takes the printer as
+--<flag>=<printer name>:<true|false>.
+--output-filename-format is used for every printer and takes no printer name.
+  
+--
+Run --help-fff / --help-sla to see the full listing of print options. 
+
+Note: In a project with several printers, a profile or configuration option 
+is given for one printer as <printer name>:<value>, e.g. --layer-height 
+"MK4:0.2", repeated for every printer. The printer name is given as for 
+--bed and ends at the first colon; a printer preset name containing a colon 
+is given by the name used in the output file names. A value without a 
+printer name is for the only printer holding objects, or for the selected 
+printer when no printer holds objects; it is an error when objects are on 
+the beds of several printers. A value starting with a colon names no 
+printer, the value is the text after the colon, e.g. --start-gcode 
+":M117 MK4: ready". A flag takes the printer as 
+--<flag>=<printer name>:<true|false>. 
+--output-filename-format is used for every printer and takes no printer name. 
+

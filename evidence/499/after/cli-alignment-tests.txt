@@ -1,0 +1,34 @@
+Filters: "CLI selects the profiles of the printers of a project by name"
+Randomness seeded to: 3708981370
+File exported to /tmp/slic3r-cli-test-be90-6996/cube.3mf
+File exported to /tmp/slic3r-cli-test-51c2-858e/cube.3mf
+File exported to /tmp/slic3r-cli-test-714c-a379/cube.3mf
+File exported to /tmp/slic3r-cli-test-778e-2ac8/cube.3mf
+File exported to /tmp/slic3r-cli-test-c49d-8c1d/cube.3mf
+File exported to /tmp/slic3r-cli-test-fe2e-b053/cube.3mf
+File exported to /tmp/slic3r-cli-test-795f-eef7/cube.3mf
+File exported to /tmp/slic3r-cli-test-f51e-81d5/cube.3mf
+File exported to /tmp/slic3r-cli-test-8262-091d/cube.3mf
+File exported to /tmp/slic3r-cli-test-47ad-f520/cube.3mf
+File exported to /tmp/slic3r-cli-test-ab3e-dd20/cube.3mf
+File exported to /tmp/slic3r-cli-test-7f71-a351/cube.3mf
+File exported to /tmp/slic3r-cli-test-4d12-887d/cube.3mf
+File exported to /tmp/slic3r-cli-test-f6ac-1b72/cube.3mf
+File exported to /tmp/slic3r-cli-test-8105-16cf/cube.3mf
+File exported to /tmp/slic3r-cli-test-eb20-16b8/cube.3mf
+File exported to /tmp/slic3r-cli-test-5f73-b71c/cube.3mf
+File exported to /tmp/slic3r-cli-test-2010-9bc2/cube.3mf
+File exported to /tmp/slic3r-cli-test-e558-74fd/cube.3mf
+File exported to /tmp/slic3r-cli-test-3d1b-934b/cube.3mf
+File exported to /tmp/slic3r-cli-test-16e1-9399/cube.3mf
+File exported to /tmp/slic3r-cli-test-f5f6-8531/cube.3mf
+File exported to /tmp/slic3r-cli-test-3092-a922/cube.3mf
+File exported to /tmp/slic3r-cli-test-2b30-eee1/cube.3mf
+File exported to /tmp/slic3r-cli-test-81c3-212c/renamed.3mf
+Slicing result exported to /tmp/slic3r-cli-test-81c3-212c/out/print.gcode
+File exported to /tmp/slic3r-cli-test-4c03-fc5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-81c3-212c/out/print.gcode
+File exported to /tmp/slic3r-cli-test-6c59-0851/cube.3mf
+===============================================================================
+All tests passed (41 assertions in 1 test case)
+

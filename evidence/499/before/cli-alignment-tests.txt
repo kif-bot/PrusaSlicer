@@ -1,0 +1,52 @@
+Filters: "CLI selects the profiles of the printers of a project by name"
+Randomness seeded to: 3691326111
+File exported to /tmp/slic3r-cli-test-0f1b-5b38/cube.3mf
+File exported to /tmp/slic3r-cli-test-d826-654d/cube.3mf
+File exported to /tmp/slic3r-cli-test-78fe-105c/cube.3mf
+File exported to /tmp/slic3r-cli-test-9401-799c/cube.3mf
+File exported to /tmp/slic3r-cli-test-ca94-0562/cube.3mf
+File exported to /tmp/slic3r-cli-test-a7c7-34a8/cube.3mf
+File exported to /tmp/slic3r-cli-test-8883-bef2/cube.3mf
+File exported to /tmp/slic3r-cli-test-ca48-8f04/cube.3mf
+File exported to /tmp/slic3r-cli-test-80a1-7712/cube.3mf
+File exported to /tmp/slic3r-cli-test-bd56-9999/cube.3mf
+File exported to /tmp/slic3r-cli-test-e8f9-7d24/cube.3mf
+File exported to /tmp/slic3r-cli-test-f81f-cf92/cube.3mf
+File exported to /tmp/slic3r-cli-test-bc76-cbdf/cube.3mf
+File exported to /tmp/slic3r-cli-test-b841-9171/cube.3mf
+File exported to /tmp/slic3r-cli-test-9be9-b400/cube.3mf
+File exported to /tmp/slic3r-cli-test-eb33-1f6f/cube.3mf
+File exported to /tmp/slic3r-cli-test-7653-faf1/cube.3mf
+File exported to /tmp/slic3r-cli-test-e933-fa7b/cube.3mf
+File exported to /tmp/slic3r-cli-test-38ac-37af/cube.3mf
+File exported to /tmp/slic3r-cli-test-692b-df83/cube.3mf
+File exported to /tmp/slic3r-cli-test-9986-1e0e/cube.3mf
+File exported to /tmp/slic3r-cli-test-5cc5-8db3/cube.3mf
+File exported to /tmp/slic3r-cli-test-ceeb-8a52/cube.3mf
+File exported to /tmp/slic3r-cli-test-1a3b-7a9f/cube.3mf
+File exported to /tmp/slic3r-cli-test-7daf-73e8/renamed.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa CORE One & One+ 0.4 HF:Prusa Signature Oak 0.4 HF' wasn't found.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  A project with one printer is named as loading it names the printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2216
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2252: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  1 == 0
+with message:
+  no --bed
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 35 | 34 passed | 1 failed
+

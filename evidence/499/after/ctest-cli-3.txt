@@ -1,0 +1,7 @@
+Test project build-499-final
+    Start 10: slic3r-app-cli-tests
+1/1 Test #10: slic3r-app-cli-tests .............   Passed  225.40 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) = 225.40 sec

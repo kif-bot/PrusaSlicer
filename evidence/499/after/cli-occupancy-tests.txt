@@ -1,0 +1,34 @@
+Filters: "CLI applies the output filename format given on the command line to every printer"
+Randomness seeded to: 1117043310
+File exported to /tmp/slic3r-cli-test-2e9b-598b/cube.3mf
+File exported to /tmp/slic3r-cli-test-ec9e-df23/cube.3mf
+File exported to /tmp/slic3r-cli-test-147a-da47/cube.3mf
+File exported to /tmp/slic3r-cli-test-2c5a-f543/cube.3mf
+File exported to /tmp/slic3r-cli-test-edae-7346/cube.3mf
+File exported to /tmp/slic3r-cli-test-9c25-7594/cube.3mf
+File exported to /tmp/slic3r-cli-test-71e6-c199/cube.3mf
+File exported to /tmp/slic3r-cli-test-f410-2545/cube.3mf
+File exported to /tmp/slic3r-cli-test-8182-0edb/cube.3mf
+File exported to /tmp/slic3r-cli-test-9756-4564/cube.3mf
+File exported to /tmp/slic3r-cli-test-2938-5de1/cube.3mf
+File exported to /tmp/slic3r-cli-test-06cf-8451/cube.3mf
+File exported to /tmp/slic3r-cli-test-a7de-1045/cube.3mf
+File exported to /tmp/slic3r-cli-test-f228-68e6/cube.3mf
+File exported to /tmp/slic3r-cli-test-69f9-1c0b/cube.3mf
+File exported to /tmp/slic3r-cli-test-545d-43ab/cube.3mf
+File exported to /tmp/slic3r-cli-test-5d71-e606/cube.3mf
+File exported to /tmp/slic3r-cli-test-ebe1-cc74/cube.3mf
+File exported to /tmp/slic3r-cli-test-7f7e-47f8/cube.3mf
+File exported to /tmp/slic3r-cli-test-4f41-40bc/cube.3mf
+File exported to /tmp/slic3r-cli-test-4ff4-2060/cube.3mf
+File exported to /tmp/slic3r-cli-test-e2e9-dbe9/cube.3mf
+File exported to /tmp/slic3r-cli-test-5aec-73a0/cube.3mf
+File exported to /tmp/slic3r-cli-test-f3ff-2ce7/cube.3mf
+File exported to /tmp/slic3r-cli-test-8dcc-fee8/cube.3mf
+File exported to /tmp/slic3r-cli-test-cbf0-5d78/cube.3mf
+File exported to /tmp/slic3r-cli-test-08a3-119f/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-2f48-a640/cube.3mf
+File exported to /tmp/slic3r-cli-test-08a3-119f/out/copy.3mf
+===============================================================================
+All tests passed (42 assertions in 1 test case)
+

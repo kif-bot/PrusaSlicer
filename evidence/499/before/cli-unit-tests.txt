@@ -1,0 +1,53 @@
+Filters: "A profile value may start with the name of a printer"
+Randomness seeded to: 3241301729
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A profile value may start with the name of a printer
+  The printer name ends at the first colon
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp:84
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp:41: FAILED:
+  REQUIRE( result.has_value() )
+with expansion:
+  false
+with message:
+  A:B:X
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp:89: FAILED:
+  CHECK( read(project, "A:B:X").printer_index == 2 )
+due to unexpected exception with messages:
+  A:B:X
+  Exception translation was disabled by CATCH_CONFIG_FAST_COMPILE
+
+-------------------------------------------------------------------------------
+A profile value may start with the name of a printer
+  A leading colon gives no printer, the value follows it
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp:99
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp:103: FAILED:
+  CHECK( read(project, ":MK4:PLA").profile == "MK4:PLA" )
+with expansion:
+  ":MK4:PLA" == "MK4:PLA"
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp:105: FAILED:
+  CHECK( read(project, "::PLA").profile == ":PLA" )
+with expansion:
+  "::PLA" == ":PLA"
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp:106: FAILED:
+  CHECK( read(project, ":").profile.empty() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 56 | 51 passed | 5 failed
+
