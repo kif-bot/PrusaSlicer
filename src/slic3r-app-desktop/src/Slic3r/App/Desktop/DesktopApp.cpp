@@ -60,6 +60,7 @@
 #include <Slic3r/App/WX/I18N.hpp>
 
 #include <cstdint>
+#include <map>
 #include <span>
 
 #ifdef WIN32
@@ -928,8 +929,8 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
         break;
     case FileState::RestoredFromBackup:
         message += Biz::_u8L(
-            "The settings file was damaged or missing. PrusaSlicer restored the settings from its "
-            "backup copy, which holds the settings as they were last saved."
+            "The settings file was damaged or missing. PrusaSlicer restored the settings from the "
+            "last backup copy it saved, so the latest changes may be missing."
         );
         break;
     case FileState::Unreadable:
@@ -941,17 +942,27 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
     }
 
     if (!report.unreadable_keys.empty()) {
+        const std::map<std::string, std::string> advanced_names{
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced",
+             Biz::_u8L("favorite presets, recent projects and dialog positions")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.printer_favorite_presets", Biz::_u8L("favorite printers")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.material_favorite_presets", Biz::_u8L("favorite materials")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.recent_projects", Biz::_u8L("recent projects")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.pinned_dialogs", Biz::_u8L("some or all dialog positions")},
+        };
         std::vector<std::string> names;
         for (const std::string& key : report.unreadable_keys) {
-            const Domain::ConfigItem* item = key == "app_settings_advanced" ?
-                nullptr :
-                app_config.get_config_box().find(key).item;
-            if (item == nullptr) {
-                // TRN Settings which could not be read at startup, in a list of setting names.
-                names.push_back(
-                    Biz::_u8L("favorite presets, recent projects and dialog positions")
-                );
-            } else if (!item->def().label.empty()) {
+            if (const auto it = advanced_names.find(key); it != advanced_names.end()) {
+                names.push_back(it->second);
+                continue;
+            }
+            const Domain::ConfigItem* item = app_config.get_config_box().find(key).item;
+            if (item != nullptr && !item->def().label.empty()) {
                 names.push_back(Biz::_u8(item->def().label));
             } else {
                 names.push_back(key);
@@ -968,16 +979,28 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
         );
     }
 
-    if (!report.kept_copy.empty()) {
-        message += "\n\n";
+    if (!report.kept_copies.empty()) {
+        if (!message.empty()) {
+            message += "\n\n";
+        }
         message += fmt::format(
             fmt::runtime(
                 Biz::_u8L(
-                    "The original file was kept as \"{0}\" in the folder of the settings, nothing was "
-                    "deleted."
+                    "What was not loaded was kept in the folder of the settings as: {0}. Nothing "
+                    "was deleted."
                 )
             ),
-            report.kept_copy
+            boost::algorithm::join(report.kept_copies, ", ")
+        );
+    }
+
+    if (report.saving_disabled) {
+        if (!message.empty()) {
+            message += "\n\n";
+        }
+        message += Biz::_u8L(
+            "PrusaSlicer could not keep a copy of the settings file, or its path is not a file. "
+            "To not overwrite it, changes to the settings will not be saved in this session."
         );
     }
 

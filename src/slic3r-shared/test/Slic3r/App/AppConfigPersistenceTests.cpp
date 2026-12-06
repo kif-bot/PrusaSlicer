@@ -402,3 +402,67 @@ TEST_CASE(
     const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config();
     CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
 }
+
+TEST_CASE("Sections and members of another version are kept", "[AppConfig][Persistence]")
+{
+    TemporaryDataDir data_dir;
+    nlohmann::ordered_json json;
+    json[settings_name] = {{"show_splash_screen", false}};
+    json["app_settings_advanced"] =
+        {{"printer_favorite_presets", {"printer-a"}}, {"member_of_a_newer_version", "value"}};
+    json["section_of_a_newer_version"] = {{"key", 1}};
+    write_file(data_dir.settings_file(), json.dump(2));
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        app_config->set<bool>("restore_win_position", false);
+        REQUIRE(app_config->save());
+    }
+    const nlohmann::ordered_json saved =
+        nlohmann::ordered_json::parse(read_file(data_dir.settings_file()));
+    CHECK(saved["section_of_a_newer_version"] == json["section_of_a_newer_version"]);
+    CHECK(saved["app_settings_advanced"]["member_of_a_newer_version"] == "value");
+}
+
+TEST_CASE(
+    "An advanced setting which cannot be read does not reset the others",
+    "[AppConfig][Persistence]"
+)
+{
+    TemporaryDataDir data_dir;
+    nlohmann::ordered_json json;
+    json[settings_name] = {{"show_splash_screen", false}};
+    // No material favorites (a file of another version), and one dialog position not readable.
+    json["app_settings_advanced"] = {
+        {"printer_favorite_presets", {"printer-a"}},
+        {"recent_projects", nlohmann::ordered_json::array()},
+        {"pinned_dialogs",
+         {{"Broken", {{"left", "not a number"}}},
+          {"Dialog", {{"left", 1.0}, {"top", 2.0}, {"width", 3.0}, {"height", 4.0}}}}}
+    };
+    write_file(data_dir.settings_file(), json.dump(2));
+
+    const std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+    const AppSettingsAdvanced& advanced         = app_config->app_settings_advanced();
+    CHECK(advanced.printer_favorite_presets.contains("printer-a"));
+    CHECK(advanced.dialog_geometry("Dialog").has_value());
+}
+
+TEST_CASE("Settings restored from the backup stay after a restart", "[AppConfig][Persistence]")
+{
+    TemporaryDataDir data_dir;
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        app_config->set<bool>("show_splash_screen", false);
+        REQUIRE(app_config->save());
+    }
+    write_file(data_dir.settings_file(), "");
+    {
+        std::unique_ptr<AppConfig> restored = AppConfig::create_app_config();
+        CHECK_FALSE(restored->get<bool>("show_splash_screen"));
+        restored->set<bool>("restore_win_position", false);
+        REQUIRE(restored->save());
+    }
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config();
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+    CHECK_FALSE(restarted->get<bool>("restore_win_position"));
+}

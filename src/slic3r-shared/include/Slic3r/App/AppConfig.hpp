@@ -73,17 +73,29 @@ struct AppConfigLoadReport
     };
 
     FileState file_state{FileState::Loaded};
-    /** @brief Settings whose stored value could not be read, they have their default value. */
+    /**
+     * @brief Settings whose stored value could not be read, they have their default value. A member
+     * of app_settings_advanced is named "app_settings_advanced.<member>", the whole section
+     * "app_settings_advanced".
+     */
     std::vector<std::string> unreadable_keys;
     /**
-     * @brief File name (without directory) of the copy of the settings file kept beside it, because
-     * it holds something that was not loaded. Empty when no copy was made.
+     * @brief File names (without directory) of the copies kept beside the settings file, of the
+     * settings file or its backup, because they hold something that was not loaded.
      */
-    std::string kept_copy;
+    std::vector<std::string> kept_copies;
+    /**
+     * @brief The settings are not saved in this run: the settings path is not a file, or a copy of
+     * a file which was not fully loaded could not be made, and saving would overwrite it.
+     */
+    bool saving_disabled{false};
 
     bool empty() const
     {
-        return file_state == FileState::Loaded && unreadable_keys.empty() && kept_copy.empty();
+        return file_state == FileState::Loaded
+            && unreadable_keys.empty()
+            && kept_copies.empty()
+            && !saving_disabled;
     }
 };
 
@@ -109,10 +121,11 @@ public:
      * when the file is missing or unreadable, and sets the file name to save to.
      *
      * Nothing the user stored is discarded silently: a setting with an unreadable value gets its
-     * default and is listed in load_report(), and a file that was not fully loaded is kept beside
-     * the settings as a copy (see AppConfigLoadReport::kept_copy) before it can be overwritten.
-     * Settings this version does not know (stored by a newer or an older version) are kept and
-     * saved back unchanged.
+     * default and is listed in load_report(), and the settings file and the backup are kept beside
+     * the settings as copies (see AppConfigLoadReport::kept_copies) before they can be overwritten,
+     * unless everything they hold was loaded. When a copy cannot be made, the settings are not saved
+     * at all. Settings this version does not know (stored by a newer or an older version, in any
+     * section) are kept and saved back unchanged.
      */
     static std::unique_ptr<AppConfig> create_app_config(const std::string& filename);
 
@@ -122,7 +135,8 @@ public:
      * @brief Writes the settings to the file name and to its backup copy. Each file is replaced
      * atomically (see Biz::Utils::write_file_atomically()), so an interrupted save leaves at least
      * one of them complete.
-     * @return false when the settings file could not be written; it keeps its previous content then.
+     * @return false when the settings file could not be written (it keeps its previous content then)
+     * or saving is disabled, see AppConfigLoadReport::saving_disabled.
      */
     bool save() const;
 
@@ -254,9 +268,15 @@ private:
     AppSettings m_app_settings;
     AppSettingsAdvanced m_app_settings_advanced;
     std::string m_filename;
-    /** @brief Stored settings this version does not know, saved back unchanged. */
-    nlohmann::ordered_json m_unknown_settings = nlohmann::ordered_json::object();
-    /** @brief The settings as last loaded or saved, see save_if_changed(). */
+    /**
+     * @brief The settings file as loaded. What this version does not read from it (settings of
+     * another version, sections it does not know) is saved back from here unchanged.
+     */
+    nlohmann::ordered_json m_loaded = nlohmann::ordered_json::object();
+    /**
+     * @brief The settings as last loaded or saved (serialize()), see save_if_changed(). Empty when
+     * all settings are to be written.
+     */
     mutable std::string m_saved_content;
     AppConfigLoadReport m_load_report;
 

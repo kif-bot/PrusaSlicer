@@ -737,22 +737,43 @@ boost::filesystem::path backup_path(const boost::filesystem::path& path)
 }
 
 /**
+ * @brief The content of the file @p path, nullopt when it is not a regular file or cannot be read.
+ */
+std::optional<std::string> read_file(const boost::filesystem::path& path)
+{
+    try {
+        boost::system::error_code error;
+        if (!boost::filesystem::is_regular_file(path, error)) {
+            return std::nullopt;
+        }
+        boost::nowide::ifstream file_stream(path.string(), std::ios::binary);
+        if (!file_stream) {
+            SPDLOG_ERROR("Unable to open the settings file {}", path.string());
+            return std::nullopt;
+        }
+        std::string
+            content{std::istreambuf_iterator<char>(file_stream), std::istreambuf_iterator<char>()};
+        if (file_stream.bad()) {
+            SPDLOG_ERROR("Unable to read the settings file {}", path.string());
+            return std::nullopt;
+        }
+        return content;
+    } catch (const std::exception& error) {
+        SPDLOG_ERROR("Unable to read the settings file {}: {}", path.string(), error.what());
+        return std::nullopt;
+    }
+}
+
+/**
  * @brief The parsed content of a settings file, nullopt when it is missing, empty or not JSON.
  */
 std::optional<nlohmann::ordered_json> read_json(const boost::filesystem::path& path)
 {
-    boost::system::error_code error;
-    if (!boost::filesystem::is_regular_file(path, error)) {
+    const std::optional<std::string> content = read_file(path);
+    if (!content) {
         return std::nullopt;
     }
-    boost::nowide::ifstream file_stream(path.string(), std::ios::binary);
-    if (!file_stream) {
-        SPDLOG_ERROR("Unable to open the settings file {}", path.string());
-        return std::nullopt;
-    }
-    const std::string
-        content{std::istreambuf_iterator<char>(file_stream), std::istreambuf_iterator<char>()};
-    nlohmann::ordered_json json = nlohmann::ordered_json::parse(content, nullptr, false);
+    nlohmann::ordered_json json = nlohmann::ordered_json::parse(*content, nullptr, false);
     if (json.is_discarded()) {
         SPDLOG_ERROR("The settings file {} is not valid JSON", path.string());
         return std::nullopt;
@@ -761,8 +782,20 @@ std::optional<nlohmann::ordered_json> read_json(const boost::filesystem::path& p
 }
 
 /**
+ * @brief Whether @p path may be written. Opens it for writing without truncating it.
+ */
+bool may_be_written(const boost::filesystem::path& path)
+{
+    boost::nowide::fstream file(path.string(), std::ios::in | std::ios::out | std::ios::binary);
+    return file.is_open();
+}
+
+/**
  * @brief Copies (or moves) a settings file which was not fully loaded to a new file beside it, so
- * that saving the settings cannot destroy what it holds.
+ * that saving the settings cannot destroy what it holds. A link (to a settings file shared by
+ * several profiles, say) is never moved: the content of the file it points to is copied, and the
+ * link stays, so that the next save repairs the shared file. A file which may not be written (a
+ * read-only settings file) is not moved either: it stays where it is, unchanged, and is copied.
  * @return The file name of the copy, empty when it could not be made.
  */
 std::string keep_copy(const boost::filesystem::path& path, bool move)
@@ -772,17 +805,20 @@ std::string keep_copy(const boost::filesystem::path& path, bool move)
     char timestamp[32];
     std::strftime(timestamp, sizeof(timestamp), "%Y%m%d-%H%M%S", std::gmtime(&now));
     const std::string base_name = path.filename().string() + ".damaged-" + timestamp;
-    boost::system::error_code error;
     for (int attempt = 0; attempt < 100; ++attempt) {
         const std::string name =
             attempt == 0 ? base_name : base_name + "-" + std::to_string(attempt + 1);
         const fs::path copy = path.parent_path() / name;
-        if (fs::exists(copy, error)) {
+        boost::system::error_code error;
+        if (fs::exists(fs::symlink_status(copy, error))) {
             continue;
         }
-        if (move) {
+        if (move && !fs::is_symlink(path, error) && may_be_written(path)) {
             fs::rename(path, copy, error);
         } else {
+            // Copies the file a link points to. Fails when the copy exists, so that nothing is
+            // overwritten.
+            error.clear();
             fs::copy_file(path, copy, error);
         }
         if (error) {
@@ -798,12 +834,6 @@ std::string keep_copy(const boost::filesystem::path& path, bool move)
     return {};
 }
 
-bool report_needs_copy(const AppConfigLoadReport& report)
-{
-    return report.file_state != AppConfigLoadReport::FileState::Loaded
-        || !report.unreadable_keys.empty();
-}
-
 } // namespace
 
 bool AppConfig::load(const nlohmann::ordered_json& json)
@@ -813,33 +843,45 @@ bool AppConfig::load(const nlohmann::ordered_json& json)
     };
     // A settings file always has the settings object. Without it this is not a settings file, and
     // loading nothing from it would replace all settings with their defaults.
-    if (!json.is_object() || !json.contains(location) || !json[location].is_object()) {
+    if (!json.is_object() || !json.contains(location) || !json.at(location).is_object()) {
         return false;
     }
 
-    for (const auto& [key, issue] : Biz::Config::load_box(json[location], m_app_settings)) {
-        switch (issue.type) {
-        case Biz::Config::ItemParsingIssueType::NotFound:
-            // Settings added after the file was saved get their default.
-            break;
-        case Biz::Config::ItemParsingIssueType::ExtraKey:
-            m_unknown_settings[key] = json[location][key];
-            break;
-        case Biz::Config::ItemParsingIssueType::InvalidFormat:
-            SPDLOG_ERROR("Unable to read the setting {}: {}", key, issue.message);
-            m_load_report.unreadable_keys.push_back(key);
-            break;
+    try {
+        m_loaded = json;
+        for (const auto& [key, issue] : Biz::Config::load_box(json.at(location), m_app_settings)) {
+            switch (issue.type) {
+            case Biz::Config::ItemParsingIssueType::NotFound:
+                // Settings added after the file was saved get their default.
+                break;
+            case Biz::Config::ItemParsingIssueType::ExtraKey:
+                // Saved back from m_loaded.
+                break;
+            case Biz::Config::ItemParsingIssueType::InvalidFormat:
+                SPDLOG_ERROR("Unable to read the setting {}: {}", key, issue.message);
+                m_load_report.unreadable_keys.push_back(key);
+                break;
+            }
         }
-    }
 
-    if (const auto it = json.find(app_settings_advanced_name); it != json.end()) {
-        try {
-            m_app_settings_advanced = it->get<AppSettingsAdvanced>();
-        } catch (const nlohmann::json::exception& error) {
-            SPDLOG_ERROR("Unable to read {}: {}", app_settings_advanced_name, error.what());
-            m_app_settings_advanced = AppSettingsAdvanced{};
-            m_load_report.unreadable_keys.push_back(app_settings_advanced_name);
+        if (const auto it = json.find(app_settings_advanced_name); it != json.end()) {
+            if (it->is_object()) {
+                for (const std::string& member :
+                     load_app_settings_advanced(*it, m_app_settings_advanced))
+                {
+                    m_load_report.unreadable_keys.push_back(
+                        app_settings_advanced_name + "." + member
+                    );
+                }
+            } else {
+                SPDLOG_ERROR("Unable to read {}: not an object", app_settings_advanced_name);
+                m_load_report.unreadable_keys.push_back(app_settings_advanced_name);
+            }
         }
+    } catch (const std::exception& error) {
+        // Not expected; the caller treats the file as unreadable and keeps it.
+        SPDLOG_ERROR("Unable to load the settings: {}", error.what());
+        return false;
     }
     return true;
 }
@@ -906,37 +948,77 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
     const fs::path path{filename};
     const fs::path backup{backup_path(path)};
     boost::system::error_code error;
-    const bool file_exists = fs::exists(path, error);
+    const fs::file_status status = fs::status(path, error);
+    const bool file_exists       = fs::exists(status);
+    const bool backup_exists     = fs::exists(backup, error);
 
-    auto app_config             = std::make_unique<AppConfig>();
-    AppConfigLoadReport& report = app_config->m_load_report;
-    if (const std::optional<nlohmann::ordered_json> json = read_json(path);
-        json && app_config->load(*json))
+    auto app_config = std::make_unique<AppConfig>();
+    if (file_exists && !fs::is_regular_file(status)) {
+        // Not a file (a folder, say): it is neither read, moved nor replaced.
+        SPDLOG_ERROR("The settings path {} is not a file, the settings are not saved.", filename);
+        app_config->m_load_report.file_state      = FileState::Unreadable;
+        app_config->m_load_report.saving_disabled = true;
+        AppConfig::handle_legacy_config(*app_config);
+        return app_config;
+    }
+
+    // Copies of the files that saving would overwrite and whose content was not fully loaded.
+    bool all_kept   = true;
+    const auto keep = [&](const fs::path& file, bool move)
     {
+        const std::string copy = keep_copy(file, move);
+        if (copy.empty()) {
+            all_kept = false;
+        } else {
+            app_config->m_load_report.kept_copies.push_back(copy);
+        }
+    };
+
+    const std::optional<std::string> content = read_file(path);
+    std::optional<nlohmann::ordered_json> json;
+    if (content) {
+        json = nlohmann::ordered_json::parse(*content, nullptr, false);
+        if (json->is_discarded()) {
+            SPDLOG_ERROR("The settings file {} is not valid JSON", filename);
+            json.reset();
+        }
+    }
+
+    if (json && app_config->load(*json)) {
         // The settings as they are in the file, so that only a change is saved.
         app_config->m_saved_content = app_config->serialize();
-        if (!report.unreadable_keys.empty()) {
-            report.kept_copy = keep_copy(path, false);
+        if (!app_config->m_load_report.unreadable_keys.empty()) {
+            keep(path, false);
+            // The backup may still hold the values which could not be read.
+            if (backup_exists && read_file(backup) != content) {
+                keep(backup, false);
+            }
         }
-    } else if (file_exists || fs::exists(backup, error)) {
+    } else if (file_exists || backup_exists) {
         // A fresh instance: nothing of the unreadable file may stay in it.
         app_config = std::make_unique<AppConfig>();
-        AppConfigLoadReport& backup_report                      = app_config->m_load_report;
+        AppConfigLoadReport& report                             = app_config->m_load_report;
         const std::optional<nlohmann::ordered_json> backup_json = read_json(backup);
-        backup_report.file_state = backup_json && app_config->load(*backup_json) ?
+        report.file_state = backup_json && app_config->load(*backup_json) ?
             FileState::RestoredFromBackup :
             FileState::Unreadable;
-        if (backup_report.file_state == FileState::Unreadable) {
+        if (report.file_state == FileState::Unreadable) {
             app_config                           = std::make_unique<AppConfig>();
             app_config->m_load_report.file_state = FileState::Unreadable;
         }
         if (file_exists) {
             // Moved aside, so that the settings written next cannot destroy it.
-            app_config->m_load_report.kept_copy = keep_copy(path, true);
+            keep(path, true);
+        }
+        if (backup_exists
+            && (app_config->m_load_report.file_state == FileState::Unreadable
+                || !app_config->m_load_report.unreadable_keys.empty()))
+        {
+            keep(backup, false);
         }
         SPDLOG_ERROR(
             "The settings file {} could not be read, {}.",
-            path.string(),
+            filename,
             app_config->m_load_report.file_state == FileState::RestoredFromBackup ?
                 "the settings were restored from its backup copy" :
                 "default settings are used"
@@ -944,12 +1026,10 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
     }
 
     AppConfig::handle_legacy_config(*app_config);
-    if (file_exists
-        && report_needs_copy(app_config->m_load_report)
-        && app_config->m_load_report.kept_copy.empty())
-    {
+    if (!all_kept) {
         // Saving would overwrite what could not be loaded, and there is no copy of it.
         SPDLOG_ERROR("The settings are not saved, so that {} is not overwritten.", filename);
+        app_config->m_load_report.saving_disabled = true;
         return app_config;
     }
     app_config->set_filename(filename);
@@ -958,15 +1038,46 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
 
 std::string AppConfig::serialize() const
 {
-    nlohmann::ordered_json json;
-    nlohmann::ordered_json& settings = json[Domain::get_location_name(m_app_settings.location)];
-    settings                         = m_app_settings;
-    for (const auto& [key, value] : m_unknown_settings.items()) {
-        if (!settings.contains(key)) {
-            settings[key] = value;
+    // Starts from the file as loaded, so that what this version does not know is saved back.
+    nlohmann::ordered_json json =
+        m_loaded.is_object() ? m_loaded : nlohmann::ordered_json::object();
+    const auto merge_into =
+        [&json](const std::string& section, const nlohmann::ordered_json& values)
+    {
+        nlohmann::ordered_json& target = json[section];
+        if (!target.is_object()) {
+            target = nlohmann::ordered_json::object();
         }
-    }
-    json[app_settings_advanced_name] = m_app_settings_advanced;
+        for (const auto& [key, value] : values.items()) {
+            nlohmann::ordered_json saved = value;
+            // Fields of an entry which this version does not know (a field another version added
+            // to the position of a dialog, say) are saved back too.
+            if (const auto loaded = target.find(key);
+                loaded != target.end() && loaded->is_object() && saved.is_object())
+            {
+                for (auto& [entry, entry_value] : saved.items()) {
+                    const auto loaded_entry = loaded->find(entry);
+                    if (!entry_value.is_object()
+                        || loaded_entry == loaded->end()
+                        || !loaded_entry->is_object())
+                    {
+                        continue;
+                    }
+                    for (const auto& [field, field_value] : loaded_entry->items()) {
+                        if (!entry_value.contains(field)) {
+                            entry_value[field] = field_value;
+                        }
+                    }
+                }
+            }
+            target[key] = std::move(saved);
+        }
+    };
+    merge_into(
+        Domain::get_location_name(m_app_settings.location),
+        nlohmann::ordered_json(m_app_settings)
+    );
+    merge_into(app_settings_advanced_name, nlohmann::ordered_json(m_app_settings_advanced));
     // A string which is not valid UTF-8 (a path from a broken file system, say) must not make all
     // settings unsaveable, so it is saved with the invalid bytes replaced.
     return json.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
@@ -974,6 +1085,9 @@ std::string AppConfig::serialize() const
 
 bool AppConfig::write(const std::string& content) const
 {
+    if (m_load_report.saving_disabled) {
+        return false;
+    }
     if (m_filename.empty()) {
         return true;
     }
