@@ -1607,6 +1607,254 @@ static bool lexicographically_less(const Vec3f& lhs, const Vec3f& rhs)
     return false;
 }
 
+namespace {
+
+/**
+ * @brief Exact signs of polynomials in the coordinates of points with float coordinates.
+ *
+ * A polynomial is first evaluated in double precision. If the result is too close to zero for its sign to be
+ * certain, it is evaluated exactly as a sum of doubles (an expansion), see J. R. Shewchuk: Adaptive Precision
+ * Floating-Point Arithmetic and Fast Robust Geometric Predicates. The polynomials are at most cubic in the
+ * differences of float coordinates, so their exact terms neither overflow nor underflow in double precision.
+ */
+namespace exact {
+
+using Terms = boost::container::small_vector<double, 32>;
+
+/// sum + error == a + b exactly.
+void two_sum(const double a, const double b, double& sum, double& error)
+{
+    sum              = a + b;
+    const double b_v = sum - a;
+    const double a_v = sum - b_v;
+    error            = (a - a_v) + (b - b_v);
+}
+
+/// product + error == a * b exactly.
+void two_product(const double a, const double b, double& product, double& error)
+{
+    product = a * b;
+    error   = std::fma(a, b, -product);
+}
+
+/// A difference of two coordinates given exactly as the sum of two doubles.
+struct Difference
+{
+    double high;
+    double low;
+};
+
+Difference difference(const double a, const double b)
+{
+    Difference result{};
+    two_sum(a, -b, result.high, result.low);
+    return result;
+}
+
+/**
+ * @brief Sign of the exact sum of the terms.
+ */
+int sign_of_sum(const Terms& terms)
+{
+    // A nonoverlapping expansion in the order of increasing magnitude (Grow-Expansion with zero elimination),
+    // so its last component determines the sign.
+    Terms expansion;
+    for (const double term : terms) {
+        double sum   = term;
+        size_t count = 0;
+        for (size_t i = 0; i < expansion.size(); ++i) {
+            double error = 0.;
+            two_sum(sum, expansion[i], sum, error);
+            if (error != 0.) {
+                expansion[count++] = error;
+            }
+        }
+        expansion.resize(count);
+        if (sum != 0.) {
+            expansion.push_back(sum);
+        }
+    }
+    return expansion.empty() ? 0 : (expansion.back() > 0. ? 1 : -1);
+}
+
+/// A coordinate of a point, from which the same coordinate of the origin of the polynomial is subtracted.
+struct Factor
+{
+    const Vec3f* point;
+    int axis;
+};
+
+/// A product of up to three factors multiplied by a sign.
+struct Monomial
+{
+    double sign;
+    std::array<Factor, 3> factors;
+    int degree;
+};
+
+/// Relative error bound of the evaluation of a polynomial in double precision. Generous, which is safe: values
+/// within the bound are evaluated exactly.
+constexpr double filter_error = 1e-14;
+
+/**
+ * @brief Sign of the sum of the monomials, in which the origin is subtracted from each factor.
+ */
+int polynomial_sign(const Vec3f& origin, std::span<const Monomial> monomials)
+{
+    double approximation = 0.;
+    double magnitude     = 0.;
+    for (const Monomial& monomial : monomials) {
+        double value = monomial.sign;
+        for (int i = 0; i < monomial.degree; ++i) {
+            const Factor& factor = monomial.factors[i];
+            value *= double((*factor.point)[factor.axis]) - double(origin[factor.axis]);
+        }
+        approximation += value;
+        magnitude += std::abs(value);
+    }
+    const double bound = filter_error * magnitude;
+    if (approximation > bound) {
+        return 1;
+    }
+    if (-approximation > bound) {
+        return -1;
+    }
+    if (magnitude == 0.) {
+        // Each monomial has a zero factor: a rounded difference of floats is zero only if they are equal.
+        return 0;
+    }
+
+    Terms terms;
+    Terms product;
+    Terms next;
+    for (const Monomial& monomial : monomials) {
+        product.assign(1, monomial.sign);
+        for (int i = 0; i < monomial.degree; ++i) {
+            const Factor& factor = monomial.factors[i];
+            const Difference difference =
+                exact::difference((*factor.point)[factor.axis], origin[factor.axis]);
+            next.clear();
+            for (const double term : product) {
+                for (const double component : {difference.high, difference.low}) {
+                    if (component == 0.) {
+                        continue;
+                    }
+                    double value = 0.;
+                    double error = 0.;
+                    two_product(term, component, value, error);
+                    next.push_back(value);
+                    if (error != 0.) {
+                        next.push_back(error);
+                    }
+                }
+            }
+            product.swap(next);
+        }
+        terms.insert(terms.end(), product.begin(), product.end());
+    }
+    return sign_of_sum(terms);
+}
+
+} // namespace exact
+
+/**
+ * @brief Angular order of directions around a directed edge, see pair_edge_facets().
+ *
+ * The angle of a point is measured from the reference direction (the coordinate axis least parallel to the
+ * edge, projected to the plane perpendicular to the edge) in the right handed rotation around the edge.
+ * The order is evaluated exactly.
+ */
+class AngularOrder
+{
+public:
+    /// Position of a point around the edge, in the order of increasing angle.
+    enum class Half
+    {
+        /// On the line of the edge, or not finite: no angle.
+        Undefined,
+        /// The angle is zero.
+        Zero,
+        /// The angle is between zero and pi.
+        Upper,
+        /// The angle is pi.
+        Pi,
+        /// The angle is between pi and two pi.
+        Lower
+    };
+
+    AngularOrder(const Vec3f& origin, const Vec3f& end) : m_origin(origin), m_end(end)
+    {
+        m_finite         = origin.allFinite() && end.allFinite();
+        const Vec3d axis = end.cast<double>() - origin.cast<double>();
+        int reference    = 0;
+        for (int i = 1; i < 3; ++i) {
+            if (std::abs(axis[i]) < std::abs(axis[reference])) {
+                reference = i;
+            }
+        }
+        m_k = reference;
+        m_i = (reference + 1) % 3;
+        m_j = (reference + 2) % 3;
+    }
+
+    Half half(const Vec3f& point) const
+    {
+        if (!m_finite || !point.allFinite()) {
+            return Half::Undefined;
+        }
+        // The sign of the sine of the angle: point . (edge x e_k).
+        const std::array<exact::Monomial, 2> sine{{
+            {1., {{{&point, m_i}, {&m_end, m_j}}}, 2},
+            {-1., {{{&point, m_j}, {&m_end, m_i}}}, 2},
+        }};
+        if (const int sign = exact::polynomial_sign(m_origin, sine); sign != 0) {
+            return sign > 0 ? Half::Upper : Half::Lower;
+        }
+        // The sign of the cosine of the angle in the plane of the edge and e_k:
+        // point[k] * (edge[i]^2 + edge[j]^2) - edge[k] * (point[i] * edge[i] + point[j] * edge[j]).
+        const std::array<exact::Monomial, 4> cosine{{
+            {1., {{{&point, m_k}, {&m_end, m_i}, {&m_end, m_i}}}, 3},
+            {1., {{{&point, m_k}, {&m_end, m_j}, {&m_end, m_j}}}, 3},
+            {-1., {{{&m_end, m_k}, {&point, m_i}, {&m_end, m_i}}}, 3},
+            {-1., {{{&m_end, m_k}, {&point, m_j}, {&m_end, m_j}}}, 3},
+        }};
+        const int sign = exact::polynomial_sign(m_origin, cosine);
+        return sign > 0 ? Half::Zero : (sign < 0 ? Half::Pi : Half::Undefined);
+    }
+
+    /// The angle of lhs is lower than the angle of rhs, given their halves.
+    bool less(const Vec3f& lhs, const Half lhs_half, const Vec3f& rhs, const Half rhs_half) const
+    {
+        if (lhs_half != rhs_half) {
+            return lhs_half < rhs_half;
+        }
+        if ((lhs_half != Half::Upper && lhs_half != Half::Lower) || lhs == rhs) {
+            return false;
+        }
+        // Within an open half plane, rhs follows lhs if det(edge, lhs, rhs) > 0.
+        const Vec3f& e = m_end;
+        const std::array<exact::Monomial, 6> determinant{{
+            {1., {{{&e, 0}, {&lhs, 1}, {&rhs, 2}}}, 3},
+            {-1., {{{&e, 0}, {&lhs, 2}, {&rhs, 1}}}, 3},
+            {1., {{{&e, 1}, {&lhs, 2}, {&rhs, 0}}}, 3},
+            {-1., {{{&e, 1}, {&lhs, 0}, {&rhs, 2}}}, 3},
+            {1., {{{&e, 2}, {&lhs, 0}, {&rhs, 1}}}, 3},
+            {-1., {{{&e, 2}, {&lhs, 1}, {&rhs, 0}}}, 3},
+        }};
+        return exact::polynomial_sign(m_origin, determinant) > 0;
+    }
+
+private:
+    Vec3f m_origin;
+    Vec3f m_end;
+    bool m_finite{true};
+    int m_i{0};
+    int m_j{0};
+    int m_k{0};
+};
+
+} // namespace
+
 void pair_edge_facets(
     const Vec3f& first,
     const Vec3f& second,
@@ -1617,61 +1865,43 @@ void pair_edge_facets(
     assert(partners.size() == facets.size());
     std::fill(partners.begin(), partners.end(), -1);
 
-    // Measure the angles around the edge directed from its lexicographically lower end point, so that
-    // the result does not depend on the order of the end points.
-    const bool swapped       = lexicographically_less(second, first);
-    const Vec3d origin       = (swapped ? second : first).cast<double>();
-    const Vec3d axis         = (swapped ? first : second).cast<double>() - origin;
-    const double axis_length = axis.norm();
-    // The zero angle is in the direction of the coordinate axis least parallel to the edge.
-    int reference_axis = 0;
-    for (int i = 1; i < 3; ++i) {
-        if (std::abs(axis[i]) < std::abs(axis[reference_axis])) {
-            reference_axis = i;
-        }
-    }
-    Vec3d reference = Vec3d::Unit(reference_axis);
-    Vec3d binormal  = Vec3d::Zero();
-    if (axis_length > 0.) {
-        reference -= axis * (axis[reference_axis] / (axis_length * axis_length));
-        // Angles increase in the right handed rotation around the edge direction.
-        binormal = axis.cross(reference) / axis_length;
-    }
+    // Measure the angles around the edge directed from its lexicographically lower end point, so that the result
+    // does not depend on the order of the end points.
+    const bool swapped = lexicographically_less(second, first);
+    const AngularOrder angular(swapped ? second : first, swapped ? first : second);
 
     struct SortedFacet
     {
-        double angle;
-        // The facet runs along the edge from the lower end point to the higher one. Its normal points
-        // in the direction of increasing angle, so it closes a solid wedge.
-        bool closes;
         size_t index;
+        AngularOrder::Half half;
+        // The facet runs along the directed edge. Its normal points in the direction of increasing angle, so it
+        // closes a solid wedge.
+        bool closes;
     };
 
     boost::container::small_vector<SortedFacet, 8> sorted;
     sorted.reserve(facets.size());
     for (size_t i = 0; i < facets.size(); ++i) {
-        const Vec3d wing = facets[i].opposite_vertex.cast<double>() - origin;
-        const double x   = wing.dot(reference);
-        const double y   = wing.dot(binormal);
-        // A facet without a defined direction from the edge (degenerate or with NaN coordinates)
-        // gets the zero angle.
-        const double angle =
-            (x == 0. && y == 0.) || std::isnan(x) || std::isnan(y) ? 0. : std::atan2(y, x);
-        sorted.push_back({angle, facets[i].reversed == swapped, i});
+        sorted.push_back(
+            {i, angular.half(facets[i].opposite_vertex), facets[i].reversed == swapped}
+        );
     }
     std::sort(
         sorted.begin(),
         sorted.end(),
-        [&facets](const SortedFacet& lhs, const SortedFacet& rhs)
+        [&angular, &facets](const SortedFacet& lhs, const SortedFacet& rhs)
         {
-            if (lhs.angle != rhs.angle) {
-                return lhs.angle < rhs.angle;
+            const Vec3f& lhs_vertex = facets[lhs.index].opposite_vertex;
+            const Vec3f& rhs_vertex = facets[rhs.index].opposite_vertex;
+            if (angular.less(lhs_vertex, lhs.half, rhs_vertex, rhs.half)) {
+                return true;
+            }
+            if (angular.less(rhs_vertex, rhs.half, lhs_vertex, lhs.half)) {
+                return false;
             }
             if (lhs.closes != rhs.closes) {
                 return lhs.closes;
             }
-            const Vec3f& lhs_vertex = facets[lhs.index].opposite_vertex;
-            const Vec3f& rhs_vertex = facets[rhs.index].opposite_vertex;
             if (lexicographically_less(lhs_vertex, rhs_vertex)) {
                 return true;
             }

@@ -226,7 +226,8 @@ struct EdgeFacet
  * This is the rule deciding which facets are neighbors across an edge shared by more than two facets
  * (a non-manifold edge). The result depends neither on the order of the facets nor on the order of
  * the end points of the edge, only on the geometry:
- * - The facets are sorted by their angle around the edge. A facet bounds the solid on the side its
+ * - The facets are sorted by their angle around the edge, compared with exact arithmetic, so that equal angles
+ *   are recognized as equal and different angles as different. A facet bounds the solid on the side its
  *   normal does not point to, so going around the edge in the order of increasing angle, a facet
  *   running along the edge one way opens a solid wedge and a facet running the other way closes it.
  * - Each closing facet is paired with the nearest preceding unpaired opening facet (like parentheses

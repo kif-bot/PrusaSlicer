@@ -8,8 +8,11 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <map>
 #include <numbers>
 #include <numeric>
+#include <optional>
+#include <random>
 #include <set>
 #include <vector>
 
@@ -121,6 +124,56 @@ FacetList reversed_facets(FacetList mesh, const std::vector<size_t>& facets)
 {
     for (const size_t facet : facets) {
         std::swap(mesh.facets[facet][1], mesh.facets[facet][2]);
+    }
+    return mesh;
+}
+
+/**
+ * @brief Two tetrahedra sharing the oblique edge from (0, 0, 0) to (1, 1, 1). A facet of each lies in the
+ * same plane on the same side of the edge (their opposite vertices differ by the edge vector), so the two
+ * facets have exactly equal angles around the edge.
+ */
+FacetList tetrahedra_with_coplanar_facets()
+{
+    FacetList mesh;
+    const int origin = add_vertex(mesh, Vec3f{0.f, 0.f, 0.f});
+    const int end    = add_vertex(mesh, Vec3f{1.f, 1.f, 1.f});
+    add_tetrahedron(
+        mesh,
+        {origin,
+         end,
+         add_vertex(mesh, Vec3f{-8.f, 4.f, 2.f}),
+         add_vertex(mesh, Vec3f{-3.f, -2.f, 3.f})}
+    );
+    add_tetrahedron(
+        mesh,
+        {origin,
+         end,
+         add_vertex(mesh, Vec3f{-2.f, -1.f, 4.f}),
+         add_vertex(mesh, Vec3f{3.f, -7.f, 5.f})}
+    );
+    return mesh;
+}
+
+/**
+ * @brief Two thin wedges on the edge from (0, 0, 0) to (0, 0, 10), on opposite sides of the edge. The
+ * directions of the facets of each wedge differ by about 1e-17 radians, so their angles round to the same
+ * double. Each wedge is opened by its first facet and closed by its second facet in the order of
+ * increasing angle around the edge (directed upwards).
+ */
+FacetList thin_wedges()
+{
+    FacetList mesh;
+    const int bottom = add_vertex(mesh, Vec3f{0.f, 0.f, 0.f});
+    const int top    = add_vertex(mesh, Vec3f{0.f, 0.f, 10.f});
+    for (const float side : {1.f, -1.f}) {
+        const int opening = add_vertex(mesh, Vec3f{side * 1e-16f, side * 10.f, 5.f});
+        const int closing = add_vertex(mesh, Vec3f{0.f, side * 10.f, 5.f});
+        // A closed shell: the facet closing the wedge runs upwards along the edge.
+        mesh.facets.push_back({top, bottom, opening});
+        mesh.facets.push_back({bottom, top, closing});
+        mesh.facets.push_back({closing, top, opening});
+        mesh.facets.push_back({bottom, closing, opening});
     }
     return mesh;
 }
@@ -244,6 +297,213 @@ void check_neighbors_consistent(
     }
 }
 
+/**
+ * @brief sample_orders() and random permutations of the facets.
+ */
+std::vector<std::vector<size_t>> test_orders(const size_t count)
+{
+    std::vector<std::vector<size_t>> orders = sample_orders(count);
+    for (unsigned seed = 1; seed <= 16; ++seed) {
+        std::mt19937 generator(seed);
+        std::vector<size_t> order = identity_order(count);
+        std::shuffle(order.begin(), order.end(), generator);
+        orders.push_back(order);
+    }
+    return orders;
+}
+
+/**
+ * @brief The connected components of a face neighbor index, as sets of logical facet indices.
+ */
+Partition index_partition(const std::vector<Index3>& neighbors, const std::vector<size_t>& order)
+{
+    Partition partition;
+    std::vector<bool> visited(neighbors.size(), false);
+    for (size_t seed = 0; seed < neighbors.size(); ++seed) {
+        if (visited[seed]) {
+            continue;
+        }
+        std::set<size_t> component;
+        std::vector<size_t> stack{seed};
+        visited[seed] = true;
+        while (!stack.empty()) {
+            const size_t facet = stack.back();
+            stack.pop_back();
+            component.insert(order[facet]);
+            for (const int neighbor : neighbors[facet]) {
+                if (neighbor >= 0 && !visited[size_t(neighbor)]) {
+                    visited[size_t(neighbor)] = true;
+                    stack.push_back(size_t(neighbor));
+                }
+            }
+        }
+        partition.insert(component);
+    }
+    return partition;
+}
+
+std::vector<stl_facet> stl_facets(const FacetList& mesh, const std::vector<size_t>& order)
+{
+    std::vector<stl_facet> facets;
+    for (const size_t facet : order) {
+        stl_facet stl_facet{};
+        for (int i = 0; i < 3; ++i) {
+            stl_facet.vertex[i] = mesh.vertices[mesh.facets[facet][i]];
+        }
+        stl_facet.normal =
+            (stl_facet.vertex[1] - stl_facet.vertex[0])
+                .cross(stl_facet.vertex[2] - stl_facet.vertex[0])
+                .normalized();
+        facets.push_back(stl_facet);
+    }
+    return facets;
+}
+
+/// A facet given by the coordinates of its vertices, starting with the lowest vertex.
+using FacetGeometry = std::array<float, 9>;
+/// The facets of each part of a mesh.
+using GeometricPartition = std::multiset<std::multiset<FacetGeometry>>;
+
+/**
+ * @brief The parts found by Split described by their geometry only.
+ */
+GeometricPartition geometric_partition(const Domain::TriangleMesh& mesh)
+{
+    GeometricPartition partition;
+    for (const TriMesh::TriangleMeshWithSourceFacets& component :
+         TriMesh::split_to_components(mesh))
+    {
+        std::multiset<FacetGeometry> facets;
+        for (const Index3& face : component.mesh.its.indices) {
+            std::array<FacetGeometry, 3> rotations{};
+            for (int rotation = 0; rotation < 3; ++rotation) {
+                for (int i = 0; i < 3; ++i) {
+                    const Vec3f& vertex = component.mesh.its.vertices[face[(rotation + i) % 3]];
+                    for (int axis = 0; axis < 3; ++axis) {
+                        rotations[rotation][3 * i + axis] = vertex[axis];
+                    }
+                }
+            }
+            facets.insert(*std::min_element(rotations.begin(), rotations.end()));
+        }
+        partition.insert(facets);
+    }
+    return partition;
+}
+
+/**
+ * @brief Checks the parts of the mesh stored in many facet orders: the parts found in the neighbor indices
+ * of both builders, the part count of the mesh statistics and Split, and after the repair on import the part
+ * count and the Split result.
+ * @param expected The parts as sets of logical facet indices.
+ * @param open_edges The expected number of open edges.
+ * @param repaired_parts The expected number of parts after the repair on import.
+ */
+void check_parts_for_any_facet_order(
+    const FacetList& mesh,
+    const Partition& expected,
+    const size_t open_edges,
+    const size_t repaired_parts
+)
+{
+    std::optional<GeometricPartition> repaired_reference;
+    for (const std::vector<size_t>& order : test_orders(mesh.facets.size())) {
+        CAPTURE(order);
+        const indexed_triangle_set its = ordered(mesh, order);
+
+        const std::vector<Index3> any =
+            TriMesh::its_face_neighbors(its, TriMesh::NeighborOrientation::Any);
+        const std::vector<Index3> any_par =
+            TriMesh::its_face_neighbors_par(its, TriMesh::NeighborOrientation::Any);
+        CHECK(any == any_par);
+        CHECK(index_partition(any, order) == expected);
+        CHECK(index_partition(any_par, order) == expected);
+        check_neighbors_consistent(its, any, false);
+
+        const std::vector<Index3> opposite = TriMesh::its_face_neighbors(its);
+        CHECK(opposite == TriMesh::its_face_neighbors_par(its));
+        check_neighbors_consistent(its, opposite, true);
+
+        const Domain::TriangleMeshStats stats = TriMesh::calculate_stats(its);
+        CHECK(stats.number_of_parts == expected.size());
+        CHECK(stats.open_edges == open_edges);
+        CHECK(TriMesh::its_number_of_patches(its) == expected.size());
+        CHECK(TriMesh::its_is_splittable(its) == (expected.size() > 1));
+        CHECK(split_partition(mesh, order) == expected);
+
+        const Domain::TriangleMesh repaired = TriMesh::construct(stl_facets(mesh, order), true);
+        CHECK(repaired.stats().number_of_parts == repaired_parts);
+        const GeometricPartition repaired_parts_geometry = geometric_partition(repaired);
+        CHECK(repaired_parts_geometry.size() == repaired_parts);
+        if (!repaired_reference) {
+            repaired_reference = repaired_parts_geometry;
+        } else {
+            CHECK(repaired_parts_geometry == *repaired_reference);
+        }
+    }
+}
+
+/**
+ * @brief The facets of the mesh sharing the edge between the two vertices, as seen by pair_edge_facets()
+ * with unknown patches (so only their geometry decides).
+ * @param facet_ids Output, the logical index of each of the facets.
+ */
+std::vector<TriMesh::EdgeFacet> facets_around_edge(
+    const FacetList& mesh,
+    const int first,
+    const int second,
+    std::vector<size_t>& facet_ids
+)
+{
+    std::vector<TriMesh::EdgeFacet> facets;
+    for (size_t facet = 0; facet < mesh.facets.size(); ++facet) {
+        const Index3& face   = mesh.facets[facet];
+        const int first_idx  = TriMesh::its_triangle_vertex_index(face, first);
+        const int second_idx = TriMesh::its_triangle_vertex_index(face, second);
+        if (first_idx < 0 || second_idx < 0) {
+            continue;
+        }
+        TriMesh::EdgeFacet edge_facet;
+        edge_facet.opposite_vertex = mesh.vertices[face[3 - first_idx - second_idx]];
+        edge_facet.reversed        = (first_idx + 1) % 3 != second_idx;
+        facets.push_back(edge_facet);
+        facet_ids.push_back(facet);
+    }
+    return facets;
+}
+
+/**
+ * @brief Checks that pair_edge_facets() pairs the facets of each tetrahedron (four consecutive logical
+ * facets) around the edge for all the orders of the facets and both directions of the edge.
+ */
+void check_edge_pairs_tetrahedra(const FacetList& mesh, const int first, const int second)
+{
+    std::vector<size_t> facet_ids;
+    const std::vector<TriMesh::EdgeFacet> facets =
+        facets_around_edge(mesh, first, second, facet_ids);
+    std::vector<size_t> order = identity_order(facets.size());
+    do {
+        for (const bool swap_end_points : {false, true}) {
+            std::vector<TriMesh::EdgeFacet> ordered_facets;
+            for (const size_t i : order) {
+                ordered_facets.push_back(facets[i]);
+                ordered_facets.back().reversed = facets[i].reversed != swap_end_points;
+            }
+            std::vector<int> partners(facets.size());
+            TriMesh::pair_edge_facets(
+                mesh.vertices[swap_end_points ? second : first],
+                mesh.vertices[swap_end_points ? first : second],
+                ordered_facets,
+                partners
+            );
+            for (size_t i = 0; i < order.size(); ++i) {
+                REQUIRE(partners[i] >= 0);
+                CHECK(facet_ids[order[i]] / 4 == facet_ids[order[size_t(partners[i])]] / 4);
+                CHECK(ordered_facets[i].reversed != ordered_facets[size_t(partners[i])].reversed);
+            }
+        }
+    } while (std::next_permutation(order.begin(), order.end()));
+}
 } // namespace
 
 TEST_CASE(
@@ -437,5 +697,70 @@ TEST_CASE(
         // No tetrahedron was turned inside out by the repair.
         CHECK_THAT(repaired.stats().volume, Catch::Matchers::WithinRel(200.f, 1e-4f));
         CHECK(TriMesh::split(repaired).size() == 2);
+    }
+}
+
+TEST_CASE("The parts do not depend on the facet order", "[its][face_neighbors]")
+{
+    SECTION("shells touching along an edge")
+    {
+        const FacetList mesh = tetrahedra_around_edge({0.f, 180.f});
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
+    }
+    SECTION("three shells around an edge")
+    {
+        const FacetList mesh = tetrahedra_around_edge({0.f, 120.f, 240.f});
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 3);
+    }
+    SECTION("shells touching at a vertex")
+    {
+        const FacetList mesh = tetrahedra_sharing_vertex();
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
+    }
+    SECTION("shells sharing a face")
+    {
+        const FacetList mesh = cubes_sharing_face();
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 12), 0, 2);
+    }
+    SECTION("an inverted shell touching another one along an edge")
+    {
+        const FacetList mesh = reversed_facets(tetrahedra_around_edge({0.f, 180.f}), {4, 5, 6, 7});
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
+    }
+    SECTION("shells with coplanar facets on an oblique edge")
+    {
+        const FacetList mesh = tetrahedra_with_coplanar_facets();
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
+    }
+    SECTION("thin wedges")
+    {
+        const FacetList mesh = thin_wedges();
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
+    }
+    SECTION("a facet with an inconsistent orientation")
+    {
+        const indexed_triangle_set cube = TriMesh::its_make_cube(10., 10., 10.);
+        const FacetList mesh = reversed_facets(FacetList{cube.vertices, cube.indices}, {5});
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 12), 6, 1);
+    }
+}
+
+TEST_CASE(
+    "Facets with equal angles around an edge are paired by their orientation",
+    "[its][face_neighbors][pair_edge_facets]"
+)
+{
+    // Only the geometry decides: the patches of the facets are unknown.
+    SECTION("coplanar facets on an oblique edge")
+    {
+        check_edge_pairs_tetrahedra(tetrahedra_with_coplanar_facets(), 0, 1);
+    }
+    SECTION("thin wedges, whose facets differ in angle by less than the precision of a double")
+    {
+        check_edge_pairs_tetrahedra(thin_wedges(), 0, 1);
+    }
+    SECTION("tetrahedra around an edge")
+    {
+        check_edge_pairs_tetrahedra(tetrahedra_around_edge({0.f, 120.f, 240.f}), 0, 1);
     }
 }
