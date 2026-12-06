@@ -8,6 +8,7 @@ namespace Slic3r::App::Yoga {
 
 class Text;
 class LayoutButton;
+class Rectangle;
 class RectangleButton;
 class Separator;
 
@@ -142,7 +143,7 @@ private:
     Item* m_content              = nullptr;
     Item* m_top_row              = nullptr;
     Item* m_tab_container        = nullptr;
-    Item* m_buttons_rect         = nullptr;
+    Rectangle* m_buttons_rect       = nullptr;
     size_t m_current_tab_index   = 0;
 
     std::vector<LayoutButton*> m_tab_buttons;

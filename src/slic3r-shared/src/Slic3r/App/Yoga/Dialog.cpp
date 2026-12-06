@@ -70,7 +70,9 @@ Dialog::Dialog(const std::string& name)
     buttons_rect->set_padding(dialog_padding);
     buttons_rect->set_fill(m_theme->color_imgui(Platform::Color::WindowBgAlternate));
     buttons_rect->set_flex_grow(1);
-    buttons_rect->set_rounding(0);
+    // Rounds the top right corner like the window, the top left one too without tabs
+    buttons_rect->set_rounding(window->rounding());
+    buttons_rect->set_flags(ImDrawFlags_RoundCornersTop);
 
     // Empty part of the header, shows a move cursor and a hover state where it can be dragged
     m_drag_handle = buttons_rect->emplace_back<RectangleButton>();
@@ -208,6 +210,7 @@ LayoutButton* Dialog::append_tab(const std::string& tab)
     if (m_tab_buttons.empty()) {
         tab_button->set_checked(true);
         tab_button->set_draw_flags(ImDrawFlags_RoundCornersTopLeft);
+        m_buttons_rect->set_flags(ImDrawFlags_RoundCornersTopRight);
     } else {
         tab_button->set_rounding(0);
     }
@@ -225,6 +228,9 @@ void Dialog::remove_tab(size_t index)
     m_tab_button_group.remove_button(button);
     m_tab_container->remove(m_tab_container->get_item(index));
     m_tab_buttons.erase(m_tab_buttons.cbegin() + index);
+    if (m_tab_buttons.empty()) {
+        m_buttons_rect->set_flags(ImDrawFlags_RoundCornersTop);
+    }
 }
 
 void Dialog::set_current_tab(size_t current_index)
