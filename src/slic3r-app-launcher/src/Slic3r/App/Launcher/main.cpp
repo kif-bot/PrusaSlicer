@@ -134,7 +134,7 @@ int main(int argc, char** argv)
     }
 #endif
 
-    if (!init_params.action.has_any_action() || init_params.action.gcode_viewer) {
+    if (init_params.action.runs_desktop_app()) {
         if constexpr (has_gui_support) {
 #ifdef _WIN32
             // We are a console-subsystem exe so that CLI usage from an existing
