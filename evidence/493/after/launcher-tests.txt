@@ -1,5 +1,5 @@
 Filters: "Profile options keep one value per occurrence"
-Randomness seeded to: 1061203303
+Randomness seeded to: 638347886
 ===============================================================================
-All tests passed (11 assertions in 1 test case)
+All tests passed (18 assertions in 1 test case)
 

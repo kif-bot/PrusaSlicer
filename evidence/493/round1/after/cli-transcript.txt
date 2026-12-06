@@ -1,0 +1,16 @@
+# two_printers.3mf: printers "Prusa MK3 0.4" (object box_a.stl) and "Prusa MK3.9S 0.4 HF" (object box_b.stl)
+# The printers swap their presets; --bed names the printer "Prusa MK3 0.4" of the input file.
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4:Prusa\ MK3.9S\ 0.4\ HF --print-profile Prusa\ MK3\ 0.4:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Prusa\ MK3\ 0.4:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4 --printer-profile Prusa\ MK3.9S\ 0.4\ HF:Prusa\ MK3\ 0.4 --print-profile Prusa\ MK3.9S\ 0.4\ HF:0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusa\ MK3.9S\ 0.4\ HF:Prusament\ PLA\ @MK2.5_MK3\ 0.4 --bed Prusa\ MK3\ 0.4:1
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode  (; printer_model = MK3.9S; objects: box_a.stl )
+
+# second_printer_only.3mf: the same printers, only "Prusa MK3.9S 0.4 HF" holds an object
+# Profiles for the empty printer "Prusa MK3 0.4".
+$ prusa-slicer second_printer_only.3mf --export-3mf -o out/copy.3mf --printer-profile Prusa\ MK3\ 0.4:Prusa\ MK3.9S\ 0.4\ HF --print-profile Prusa\ MK3\ 0.4:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Prusa\ MK3\ 0.4:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4
+File exported to out/copy.3mf
+exit code: 0
+  wrote out/copy.3mf, printers:
+    printer 1: Prusa MK3.9S 0.4 HF / 0.20mm SPEED @MK4S 0.4HF / Prusament PLA @MK4S HF0.4@MK4S 0.4
+    printer 2: Prusa MK3.9S 0.4 HF / 0.20mm SPEED @MK4S 0.4HF / Prusament PLA @MK4S HF0.4@MK4S 0.4
+

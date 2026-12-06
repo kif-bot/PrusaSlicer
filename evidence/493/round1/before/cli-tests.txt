@@ -1,0 +1,141 @@
+Filters: "CLI selects the profiles of the printers of a project by name"
+Randomness seeded to: 466419069
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Slicing result exported to out/print_Prusa MK3S & MK3S+ 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK3S & MK3S+ 0.4_2_bed1.gcode
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Slicing result exported to out/print_Prusa MK3S & MK3S+ 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK2S 0.4_bed1.gcode
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Slicing result exported to out/print.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  --bed names the printers as the input project does
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2035
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2051: FAILED:
+  CHECK( is_sliced_for(path, project.second_model) )
+with expansion:
+  false
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2052: FAILED:
+  CHECK( max_layer_z(path) > 4. )
+with expansion:
+  2.0 > 4.0
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+File exported to out/copy.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Slicing result exported to out/print.gcode
+Slicing result exported to out/print.gcode
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: --printer-profile "Prusa MK3S & MK3S+ 0.4:Prusa MK2S 0.4": The printer Prusa MK3S & MK3S+ 0.4 holds no objects. The objects are on the beds of: Prusa MK2S 0.4.
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  Profiles for a printer holding no objects change that printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2093
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2103: FAILED:
+  REQUIRE( App::CLI::run(export_params) == 0 )
+with expansion:
+  1 == 0
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: --printer-profile is given more than once.
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  Profiles for every printer when no printer holds objects
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2117
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2129: FAILED:
+  REQUIRE( App::CLI::run(export_params) == 0 )
+with expansion:
+  1 == 0
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  A project of several printers that does not load as a project is refused
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2143
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2152: FAILED:
+  CHECK( App::CLI::run(slice_params) == 1 )
+due to unexpected exception with message:
+  Unknown exception
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2155: FAILED:
+  CHECK( errors.text().find("The configuration is missing") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+File exported to cube.3mf
+Slicing result exported to out/print.gcode
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: --print-profile is given more than once for the printer Prusa MK2S 0.4.
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles for the printer Prusa MK3S & MK3S+ 0.4: 
+Request is not completed. All of Print/Material/Printer profiles have to be entered
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 230 | 224 passed | 6 failed
+

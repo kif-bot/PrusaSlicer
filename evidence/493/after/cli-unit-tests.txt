@@ -1,5 +1,5 @@
 Filters: "A profile value may start with the name of a printer","A profile list is split at commas as the command line did","Profile values are assigned to the printers"
-Randomness seeded to: 2150440764
+Randomness seeded to: 1724466357
 ===============================================================================
-All tests passed (81 assertions in 3 test cases)
+All tests passed (98 assertions in 3 test cases)
 
