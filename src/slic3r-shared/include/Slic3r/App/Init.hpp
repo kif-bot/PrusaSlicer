@@ -128,6 +128,8 @@ struct InputParams
 struct TransformParams
 {
     std::optional<Domain::Vec2d> align_xy;
+    /** Lets the arrange rotate the objects, like the "Rotations" toggle of the arrange dialog. */
+    std::optional<bool> arrange_rotations;
     std::optional<Domain::Vec2d> center;
     std::optional<double> cut_z;
     std::optional<bool> dont_arrange;
@@ -157,6 +159,8 @@ struct MiscParams
     std::optional<std::string> datadir;
     std::optional<LogLevel> loglevel;
     std::optional<std::string> output;
+    /** 1-based numbers of the beds to slice. Every bed holding an object is sliced when empty. */
+    std::vector<uint32_t> beds;
     std::optional<std::string> config_model_json_file;
 
     std::optional<bool> delete_after_load;

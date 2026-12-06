@@ -838,6 +838,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/ResultExport/ExportActions.cpp
         include/Slic3r/Biz/ResultExport/ExportNameParser.hpp
         src/Slic3r/Biz/ResultExport/ExportNameParser.cpp
+        include/Slic3r/Biz/ResultExport/BedExport.hpp
+        src/Slic3r/Biz/ResultExport/BedExport.cpp
 
         include/Slic3r/App/ConfigModelDump.hpp
         src/Slic3r/App/ConfigModelDump.cpp
@@ -1795,6 +1797,7 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/Biz/ProjectInteractorTests.cpp
             test/Slic3r/Biz/ExportGcodeTests.cpp
+            test/Slic3r/Biz/ResultExport/BedExportTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectTests.cpp

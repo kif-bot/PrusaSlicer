@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/ResultExport/ExportNameParser.hpp"
 
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/ResultExport/BedExport.hpp"
 #include "Slic3r/Domain/PrintStatistics.hpp"
 #include "Slic3r/Biz/Parser/PlaceholderParser.hpp"
 #include "Slic3r/Biz/Units.hpp"
@@ -9,6 +10,8 @@
 
 #include <boost/filesystem/path.hpp>
 #include <algorithm>
+#include <set>
+#include <string>
 
 namespace Slic3r::Biz::ExportNameParser {
 
@@ -24,54 +27,28 @@ std::string remove_spaces(std::string s) {
     return s;
 }
 
-ExportNameData parse_fdm_export_name(
-    const std::string& project_name,
-    const std::string& output_filename_format,
-    Domain::ConfigPackFDM& fdm_config,
-    const Biz::ProjectInteractor& project_interactor 
+/**
+ * @brief Feeds @p parser with the statistics of the slicing result of the selected bed.
+ * @return False when the statistics are not available.
+ */
+bool set_fdm_statistics(
+    Biz::Parser::PlaceholderParser& parser,
+    const Biz::ProjectInteractor& project_interactor
 )
 {
-    const Domain::SelectionId project_id = project_interactor.selected_bed_slicing_id().project_id;
-    const auto& project            = project_interactor.workbench().project(project_id);
-    const auto* bed_instance       = project.find_bed_instance_by_id(
-        project_interactor.selected_bed_slicing_id().bed_instance_id
-    );
-    ASSERT(bed_instance != nullptr);
-
-    const Biz::Slicing::BackgroundProcessState* background_process_state{
-        project_interactor.slicing_interactor().find_process_state(
-            {project_id, bed_instance->id().id})};
-
-    const static std::vector<unsigned> empty_extruder_candidates;
-    const std::vector<unsigned>& extruder_candidates{
-        background_process_state ?
-            background_process_state->extruder_candidates :
-            empty_extruder_candidates};
-
-    ExportNameData result {Technology::Fdm, project_name, resolve_preferred_extension(output_filename_format)};
-    auto full_config{std::make_shared<Domain::FullConfigFDM>(
-        fdm_config,
-        extruder_candidates,
-        project_interactor.preset_interactor().current_printer_config()
-    )};
-    Domain::ConfigView view{full_config, {}};
-    view.finalize();
-    Biz::Parser::IO::Config io_config = Biz::Parser::IO::get_parser_config(view);
-    Biz::Parser::PlaceholderParser parser{io_config};
     const std::optional<Biz::FDMResultRef> fdm_result_opt{project_interactor.fdm_result_cache().get_result(project_interactor.selected_bed_slicing_id())};
     if (!fdm_result_opt) {
          SPDLOG_ERROR("Failed to parse output filename: Failed to retrieve FDM slicing result.");
-        return result;
+        return false;
     }
     const Biz::FDMResultRef fdm_result = fdm_result_opt.value();
 
-    parser.set("input_filename_base", project_name);
     const auto* print_statistics_ptr = std::get_if<Domain::FullPrintStatistics>(&fdm_result.get().print_statistics);
     if (!print_statistics_ptr) {
         // We could also fill just basic. The filename will look bad though.
         // Extra stats are present only after slicing.
         SPDLOG_ERROR("Failed to parse output filename: FDM Statistics are incomplete.");
-        return result;
+        return false;
     }
     const Domain::FullPrintStatistics& print_statistics{*print_statistics_ptr};
 
@@ -110,6 +87,52 @@ ExportNameData parse_fdm_export_name(
     parser.set("total_wipe_tower_filament", (double)print_statistics.total_used_filament_for_wipe_tower_g);
     parser.set("initial_filament_type", print_statistics.initial_filament_type);
     parser.set("total_toolchanges", print_statistics.total_toolchanges);
+    return true;
+}
+
+/**
+ * @param with_statistics Feed the parser with the statistics of the slicing result. Without them,
+ * a format using them fails to parse.
+ */
+ExportNameData parse_fdm_export_name(
+    const std::string& project_name,
+    const std::string& output_filename_format,
+    Domain::ConfigPackFDM& fdm_config,
+    const Biz::ProjectInteractor& project_interactor,
+    const bool with_statistics
+)
+{
+    const Domain::SelectionId project_id = project_interactor.selected_bed_slicing_id().project_id;
+    const auto& project            = project_interactor.workbench().project(project_id);
+    const auto* bed_instance       = project.find_bed_instance_by_id(
+        project_interactor.selected_bed_slicing_id().bed_instance_id
+    );
+    ASSERT(bed_instance != nullptr);
+
+    const Biz::Slicing::BackgroundProcessState* background_process_state{
+        project_interactor.slicing_interactor().find_process_state(
+            {project_id, bed_instance->id().id})};
+
+    const static std::vector<unsigned> empty_extruder_candidates;
+    const std::vector<unsigned>& extruder_candidates{
+        background_process_state ?
+            background_process_state->extruder_candidates :
+            empty_extruder_candidates};
+
+    ExportNameData result {Technology::Fdm, project_name, resolve_preferred_extension(output_filename_format)};
+    auto full_config{std::make_shared<Domain::FullConfigFDM>(
+        fdm_config,
+        extruder_candidates,
+        project_interactor.preset_interactor().current_printer_config()
+    )};
+    Domain::ConfigView view{full_config, {}};
+    view.finalize();
+    Biz::Parser::IO::Config io_config = Biz::Parser::IO::get_parser_config(view);
+    Biz::Parser::PlaceholderParser parser{io_config};
+    parser.set("input_filename_base", project_name);
+    if (with_statistics && !set_fdm_statistics(parser, project_interactor)) {
+        return result;
+    }
 
     const auto& ccc     = project_interactor.preset_interactor().selected_config_container_context();
     const auto* cc      = project.find_config_container(ccc.config_container_id);
@@ -147,20 +170,62 @@ ExportNameData parse_fdm_export_name(
     parser.set("filament_preset", filament_name);
     parser.set("num_objects", (int)names.size());
     parser.set("num_instances", (int)bed_instance->model_instances.size());
+    parser.set(
+        std::string{ResultExport::BED_NUMBER_PLACEHOLDER},
+        static_cast<int>(bed_instance->index())
+    );
 
     // TODO
     //physical_printer_preset
 
     // This line might throw PlaceholderParserError
-    result.filename = parser.process(output_filename_format);
+    std::set<std::string> variables_read;
+    result.filename = parser.process(output_filename_format, variables_read);
+    result.uses_bed_number =
+        variables_read.contains(std::string{ResultExport::BED_NUMBER_PLACEHOLDER});
     return result;
 }
+
+/**
+ * @brief Feeds @p parser with the statistics of the slicing result of the selected bed.
+ * @return False when the statistics are not available.
+ */
+bool set_sla_statistics(
+    Biz::Parser::PlaceholderParser& parser,
+    const Biz::ProjectInteractor& project_interactor
+)
+{
+    const Biz::SLAResultOptRef sla_result_opt{project_interactor.sla_result_cache().get_result(project_interactor.selected_bed_slicing_id())};
+    if (!sla_result_opt) {
+        SPDLOG_ERROR("Failed to parse output filename: Failed to retrieve SLA slicing result.");
+        return false;
+    }
+    const Biz::SLAResultRef sla_result = sla_result_opt.value();
+
+    const std::optional<Domain::SLA::PrintStatistics> print_statistics = sla_result.get().export_data->print_statistics;
+    if (!print_statistics) {
+        SPDLOG_ERROR("Failed to parse output filename: Failed to retrieve SLA print statistics.");
+        return false;
+    }
+    parser.set("print_time", remove_spaces(Biz::format_time_dhms_short(print_statistics.value().estimated_print_time)));
+    parser.set("total_cost", print_statistics.value().total_cost);
+    parser.set("total_weight", print_statistics.value().total_weight);
+    parser.set("objects_used_material", print_statistics.value().objects_used_material);
+    parser.set("support_used_material", print_statistics.value().support_used_material);
+    return true;
 }
+} // namespace
+
+/**
+ * @param with_statistics Feed the parser with the statistics of the slicing result. Without them,
+ * a format using them fails to parse.
+ */
 ExportNameData parse_sla_export_name(
     const std::string& project_name,
     const std::string& output_filename_format,
     Domain::ConfigPackSLA& sla_config,
-    const Biz::ProjectInteractor& project_interactor
+    const Biz::ProjectInteractor& project_interactor,
+    const bool with_statistics
 )
 {
     ExportNameData result {Technology::Sla, project_name, resolve_preferred_extension(output_filename_format)};
@@ -173,25 +238,11 @@ ExportNameData parse_sla_export_name(
 
     Biz::Parser::IO::Config io_config = Biz::Parser::IO::get_parser_config(view);
     Biz::Parser::PlaceholderParser parser{io_config};
-    const Biz::SLAResultOptRef sla_result_opt{project_interactor.sla_result_cache().get_result(project_interactor.selected_bed_slicing_id())};
-    if (!sla_result_opt) {
-        SPDLOG_ERROR("Failed to parse output filename: Failed to retrieve SLA slicing result.");
-        return result;
-    }
-    const Biz::SLAResultRef sla_result = sla_result_opt.value();
-
     parser.set("input_filename_base", project_name);
-    const std::optional<Domain::SLA::PrintStatistics> print_statistics = sla_result.get().export_data->print_statistics;
-    if (!print_statistics) {
-        SPDLOG_ERROR("Failed to parse output filename: Failed to retrieve SLA print statistics.");
+    if (with_statistics && !set_sla_statistics(parser, project_interactor)) {
         return result;
     }
-    parser.set("print_time", remove_spaces(Biz::format_time_dhms_short(print_statistics.value().estimated_print_time)));
-    parser.set("total_cost", print_statistics.value().total_cost);
-    parser.set("total_weight", print_statistics.value().total_weight);
-    parser.set("objects_used_material", print_statistics.value().objects_used_material);
-    parser.set("support_used_material", print_statistics.value().support_used_material);
-    
+
     Domain::SelectionId project_id = project_interactor.selected_bed_slicing_id().project_id;
     const auto& project = project_interactor.workbench().project(project_id);
     const auto* bed_instance = project.find_bed_instance_by_id(project_interactor.selected_bed_slicing_id().bed_instance_id);
@@ -209,13 +260,23 @@ ExportNameData parse_sla_export_name(
 
     parser.set("num_objects", (int)names.size());
     parser.set("num_instances", (int)bed_instance->model_instances.size());
+    parser.set(
+        std::string{ResultExport::BED_NUMBER_PLACEHOLDER},
+        static_cast<int>(bed_instance->index())
+    );
 
     // This line might throw PlaceholderParserError
-    result.filename = parser.process(output_filename_format);
+    std::set<std::string> variables_read;
+    result.filename = parser.process(output_filename_format, variables_read);
+    result.uses_bed_number =
+        variables_read.contains(std::string{ResultExport::BED_NUMBER_PLACEHOLDER});
     return result;
 }
 
-ExportNameData parse_export_name(const Biz::ProjectInteractor& project_interactor)
+namespace {
+
+ExportNameData
+parse_export_name(const Biz::ProjectInteractor& project_interactor, const bool with_statistics)
 {
     Domain::SelectionId project_id = project_interactor.selected_project_id();
     std::string project_name = project_interactor.get_project_save_name(project_id);
@@ -231,13 +292,47 @@ ExportNameData parse_export_name(const Biz::ProjectInteractor& project_interacto
     Domain::ConfigPack config = project_interactor.preset_interactor().selected_printer_preset().config();
 
     if (auto* fdm_config = std::get_if<Domain::ConfigPackFDM>(&config)) {        
-        return ExportNameParser::parse_fdm_export_name(project_name, output_filename_format, *fdm_config, project_interactor);
+        return ExportNameParser::parse_fdm_export_name(
+            project_name,
+            output_filename_format,
+            *fdm_config,
+            project_interactor,
+            with_statistics
+        );
     } else if (auto* sla_config = std::get_if<Domain::ConfigPackSLA>(&config)) {
-        return ExportNameParser::parse_sla_export_name(project_name, output_filename_format, *sla_config, project_interactor);
+        return ExportNameParser::parse_sla_export_name(
+            project_name,
+            output_filename_format,
+            *sla_config,
+            project_interactor,
+            with_statistics
+        );
     } else {
         SPDLOG_ERROR("Failed to parse output filename: Failed to retrieve a slicing result.");
     }
     return {Technology::Fdm, project_name, resolve_preferred_extension(output_filename_format)};
+}
+
+} // namespace
+
+ExportNameData parse_export_name(const Biz::ProjectInteractor& project_interactor)
+{
+    return parse_export_name(project_interactor, true);
+}
+
+std::optional<ExportNameData>
+parse_export_name_before_slicing(const Biz::ProjectInteractor& project_interactor)
+{
+    try {
+        ExportNameData result = parse_export_name(project_interactor, false);
+        if (result.filename.empty()) {
+            return std::nullopt;
+        }
+        return result;
+    } catch (const Slic3r::PlaceholderParserError&) {
+        // The format uses the statistics of the slicing result, or it is invalid.
+        return std::nullopt;
+    }
 }
 
 ExportNameData error_state_export_name(const Biz::ProjectInteractor& project_interactor)

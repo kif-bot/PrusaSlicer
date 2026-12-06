@@ -22,7 +22,10 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <ranges>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
 using namespace Slic3r;
@@ -33,6 +36,7 @@ using Slic3r::App::TransformParams;
 using Slic3r::Biz::Scene::ObjectSelection;
 using Slic3r::Biz::Scene::SceneInteractor;
 using Slic3r::Biz::Scene::SelectionMode;
+using Slic3r::Domain::BedInstance;
 using Slic3r::Domain::BoundingBox3d;
 using Slic3r::Domain::ConfigContainer;
 using Slic3r::Domain::ConfigPack;
@@ -151,16 +155,23 @@ void center_selected_project_around_point(CLIRuntime& runtime, const Vec2d& cent
         return;
     }
 
+    // Objects that are not printable are not sliced, they do not decide the placement.
     BoundingBox3d instances_bounding_box;
     for (const ModelObject* model_object : project.model().objects) {
         for (size_t instance_index = 0; instance_index < model_object->instances.size();
              ++instance_index)
         {
+            if (!model_object->instances[instance_index]->is_printable()) {
+                continue;
+            }
             instances_bounding_box = Algorithms::BoundingBox::merge(
                 instances_bounding_box,
                 Algorithms::ModelObject::instance_bounding_box(*model_object, instance_index, false)
             );
         }
+    }
+    if (!instances_bounding_box.defined) {
+        return;
     }
 
     const Vec2d center_shift = center_point
@@ -178,7 +189,109 @@ void center_selected_project_around_point(CLIRuntime& runtime, const Vec2d& cent
     );
 }
 
-void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id)
+void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d& center_point)
+{
+    ProjectInteractor& project_interactor = runtime.project_interactor();
+    SceneInteractor& scene_interactor     = project_interactor.scene_interactor();
+    const Project& project                = project_interactor.selected_project();
+    const ConfigContainer& selected_config_container =
+        project_interactor.selected_config_container();
+
+    // The instances of a bed, centered together in the coordinates of the bed.
+    struct BedGroup
+    {
+        Vec2d bed_offset;
+        std::vector<const ModelInstance*> instances;
+    };
+
+    std::vector<BedGroup> bed_groups;
+    std::optional<size_t> first_bed_group;
+    std::unordered_set<const ModelInstance*> instances_on_beds;
+    for (const std::unique_ptr<ConfigContainer>& config_container : project.config_containers()) {
+        for (const std::unique_ptr<BedInstance>& bed_instance : config_container->bed_instances()) {
+            if (config_container.get() == &selected_config_container && bed_instance->index() == 1)
+            {
+                first_bed_group = bed_groups.size();
+            }
+
+            BedGroup& bed_group = bed_groups.emplace_back();
+            bed_group.bed_offset =
+                Algorithms::Point::to_2d(bed_instance->transformation.get_offset());
+            // Instances partially outside of the bed stay with it.
+            bed_group.instances
+                .assign(bed_instance->model_instances.begin(), bed_instance->model_instances.end());
+            bed_group.instances.insert(
+                bed_group.instances.end(),
+                bed_instance->colliding_instances.begin(),
+                bed_instance->colliding_instances.end()
+            );
+            instances_on_beds.insert(bed_group.instances.begin(), bed_group.instances.end());
+        }
+    }
+    if (!first_bed_group.has_value()) {
+        first_bed_group = bed_groups.size();
+        bed_groups.push_back(BedGroup{Vec2d::Zero(), {}});
+    }
+
+    // Instances on no bed are centered together with the first bed, as the whole project was
+    // centered before there were several beds. Those that are not printable are not sliced, they
+    // stay where they are.
+    for (const ModelObject* model_object : project.model().objects) {
+        for (const ModelInstance* model_instance : model_object->instances) {
+            if (model_instance->is_printable() && !instances_on_beds.contains(model_instance)) {
+                bed_groups[first_bed_group.value()].instances.push_back(model_instance);
+            }
+        }
+    }
+
+    // Collect the moves first, moving the instances updates the instance lists of the beds.
+    std::vector<std::pair<ObjectSelection, Vec3d>> bed_moves;
+    for (const BedGroup& bed_group : bed_groups) {
+        if (bed_group.instances.empty()) {
+            continue;
+        }
+
+        // Objects that are not printable move with their bed, but they are not sliced, so they do
+        // not decide the placement.
+        ObjectSelection bed_selection{SelectionMode::Instance, {}};
+        BoundingBox3d instances_bounding_box;
+        for (const ModelInstance* model_instance : bed_group.instances) {
+            const ModelObject& model_object = *model_instance->get_object();
+            bed_selection.elements.push_back({model_object.id().id, model_instance->id().id});
+            if (model_instance->is_printable()) {
+                instances_bounding_box = Algorithms::BoundingBox::merge(
+                    instances_bounding_box,
+                    Algorithms::ModelObject::
+                        instance_bounding_box(model_object, *model_instance, false)
+                );
+            }
+        }
+        if (!instances_bounding_box.defined) {
+            continue;
+        }
+
+        const Vec2d center_shift = center_point
+            + bed_group.bed_offset
+            - Algorithms::Point::to_2d(Algorithms::BoundingBox::center(instances_bounding_box));
+        if (std::abs(center_shift.x()) < Domain::EPSILON
+            && std::abs(center_shift.y()) < Domain::EPSILON)
+        {
+            continue; // No significant shift, don't do anything.
+        }
+        bed_moves
+            .emplace_back(std::move(bed_selection), Vec3d{center_shift.x(), center_shift.y(), 0.});
+    }
+
+    for (const auto& [bed_selection, translation_vector] : bed_moves) {
+        scene_interactor.set_object_selection(bed_selection);
+
+        Transform3d translation_transform{Transform3d::Identity()};
+        translation_transform.translate(translation_vector);
+        scene_interactor.transform_selection(translation_transform.matrix(), false);
+    }
+}
+
+void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id, const bool allow_rotations)
 {
     ProjectInteractor& project_interactor{runtime.project_interactor()};
     const ConfigContainer& config_container{project_interactor.selected_config_container()};
@@ -204,12 +317,14 @@ void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id)
 
     bool arrange_finished{false};
     ArrangeInteractor& arrange_interactor{project_interactor.arrange_interactor()};
-    arrange_interactor.arrange(project_interactor.selected_project_id(),
-                               beds,
-                               config_container.id().id,
-                               instances,
-                               Arrange::Settings{.scaled_offset = scaled_offset},
-                               [&arrange_finished]() { arrange_finished = true; });
+    arrange_interactor.arrange(
+        project_interactor.selected_project_id(),
+        beds,
+        config_container.id().id,
+        instances,
+        Arrange::Settings{.scaled_offset = scaled_offset, .allow_rotations = allow_rotations},
+        [&arrange_finished]() { arrange_finished = true; }
+    );
 
     runtime.wait_until([&arrange_finished]() { return arrange_finished; });
 }
@@ -221,6 +336,7 @@ void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id)
 static void apply_merge(
     CLIRuntime& runtime,
     const bool rearrange_after_merge,
+    const bool allow_rotations,
     std::vector<SelectionId>& project_ids
 )
 {
@@ -244,7 +360,7 @@ static void apply_merge(
     // Rearrange instances unless --dont-arrange is supplied.
     if (rearrange_after_merge) {
         project_interactor.select_project(merged_project_id);
-        arrange_and_wait(runtime, merged_project_id);
+        arrange_and_wait(runtime, merged_project_id, allow_rotations);
     }
 
     project_ids.resize(1);
@@ -256,6 +372,7 @@ static void apply_merge(
 static void apply_duplicate(
     CLIRuntime& runtime,
     const uint32_t duplicate_count,
+    const bool allow_rotations,
     const std::vector<SelectionId>& project_ids
 )
 {
@@ -270,7 +387,7 @@ static void apply_duplicate(
         scene_interactor.set_object_selection(all_instances_selection);
         scene_interactor.set_selected_objects_instance_count(static_cast<int>(duplicate_count));
 
-        arrange_and_wait(runtime, project_id);
+        arrange_and_wait(runtime, project_id, allow_rotations);
     }
 }
 
@@ -360,20 +477,25 @@ static void apply_center(
     for (const SelectionId project_id : project_ids) {
         project_interactor.select_project(project_id);
 
-        center_selected_project_around_point(runtime, center_point);
+        center_selected_project_beds_around_point(runtime, center_point);
 
-        // We are interested in the Z span only, therefore, it is enough to measure
-        // the bounding box of the 1st instance only.
+        // We are interested in the Z span of the printable instances only, the others are not
+        // sliced.
         const Project& project = project_interactor.project(project_id);
         BoundingBox3d z_span_bounding_box;
         for (const ModelObject* model_object : project.model().objects) {
-            z_span_bounding_box = Algorithms::BoundingBox::merge(
-                z_span_bounding_box,
-                Algorithms::ModelObject::instance_bounding_box(*model_object, 0, false)
-            );
+            for (const ModelInstance* model_instance : model_object->instances) {
+                if (model_instance->is_printable()) {
+                    z_span_bounding_box = Algorithms::BoundingBox::merge(
+                        z_span_bounding_box,
+                        Algorithms::ModelObject::
+                            instance_bounding_box(*model_object, *model_instance, false)
+                    );
+                }
+            }
         }
 
-        if (z_span_bounding_box.min.z() != 0.) {
+        if (z_span_bounding_box.defined && z_span_bounding_box.min.z() != 0.) {
             translate_selected_project_instances(
                 scene_interactor,
                 project,
@@ -627,13 +749,14 @@ bool process_transform(
 )
 {
     const TransformParams& transform = init_params.transform;
+    const bool allow_rotations       = transform.arrange_rotations.value_or(false);
 
     if (transform.merge.has_value() && transform.merge.value() && !project_ids.empty()) {
-        apply_merge(runtime, !transform.dont_arrange.value_or(false), project_ids);
+        apply_merge(runtime, !transform.dont_arrange.value_or(false), allow_rotations, project_ids);
     }
 
     if (transform.duplicate.has_value()) {
-        apply_duplicate(runtime, transform.duplicate.value(), project_ids);
+        apply_duplicate(runtime, transform.duplicate.value(), allow_rotations, project_ids);
     }
 
     if (transform.duplicate_grid.has_value()) {

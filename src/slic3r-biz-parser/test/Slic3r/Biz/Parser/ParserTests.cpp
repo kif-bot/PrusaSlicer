@@ -3,6 +3,9 @@
 
 #include "Slic3r/Biz/Parser/PlaceholderParser.hpp"
 
+#include <set>
+#include <string>
+
 using namespace Catch;
 
 using Slic3r::Biz::Parser::PlaceholderParser;
@@ -328,4 +331,29 @@ TEST_CASE("Placeholder parser - optionals and vectors of optionals", "[Placehold
     REQUIRE(parser.process("{is_nil(vec_ints[1])}") == "true");
     REQUIRE(parser.process("{is_nil(vec_bools[0])}") == "false");
     REQUIRE(parser.process("{is_nil(vec_bools[1])}") == "true");
+}
+
+TEST_CASE("Placeholder parser reports the variables a template reads", "[PlaceholderParser]") {
+    Config config;
+    config.set("temperature", std::vector<int>{357, 359});
+
+    PlaceholderParser parser(config);
+    parser.set("bed_number", 2);
+    parser.set("name", std::string{"part"});
+
+    const auto variables_read = [&parser](const std::string &templ) {
+        std::set<std::string> result;
+        parser.process(templ, result);
+        return result;
+    };
+
+    using Names = std::set<std::string>;
+    CHECK(variables_read("{name}_{bed_number}") == Names{"bed_number", "name"});
+    CHECK(variables_read("[name]_[bed_number]") == Names{"bed_number", "name"});
+    CHECK(variables_read("[temperature_1]") == Names{"temperature"});
+    CHECK(variables_read("{temperature[0]}") == Names{"temperature"});
+    CHECK(variables_read("{if bed_number > 1}more{endif}") == Names{"bed_number"});
+    CHECK(variables_read("{if false}{bed_number}{endif}").empty());
+    CHECK(variables_read("{\"bed_number\"}").empty());
+    CHECK(variables_read("bed_number.gcode").empty());
 }

@@ -205,6 +205,23 @@ boost::filesystem::path write_cube_stl(
     return stl_path;
 }
 
+boost::filesystem::path write_box_stl(
+    const boost::filesystem::path& directory,
+    const std::string& file_name,
+    const Domain::Vec3d& size,
+    const Domain::Vec3d& origin
+)
+{
+    const boost::filesystem::path stl_path = directory / file_name;
+    indexed_triangle_set box =
+        Algorithms::TriangleMesh::its_make_cube(size.x(), size.y(), size.z());
+    for (stl_vertex& vertex : box.vertices) {
+        vertex += origin.cast<float>();
+    }
+    store_stl(stl_path.string(), Algorithms::TriangleMesh::construct(std::move(box)), true);
+    return stl_path;
+}
+
 InitParams make_params(const TestProfileSet& profile_set)
 {
     InitParams init_params;
@@ -231,6 +248,20 @@ std::size_t count_gcode_files(const boost::filesystem::path& directory)
     }
 
     return gcode_file_count;
+}
+
+std::vector<std::string> list_file_names(const boost::filesystem::path& directory)
+{
+    std::vector<std::string> file_names;
+    for (const boost::filesystem::directory_entry& directory_entry :
+         boost::filesystem::directory_iterator(directory))
+    {
+        if (boost::filesystem::is_regular_file(directory_entry.path())) {
+            file_names.push_back(directory_entry.path().filename().string());
+        }
+    }
+    std::ranges::sort(file_names);
+    return file_names;
 }
 
 std::vector<boost::filesystem::path> find_sla_archives(const boost::filesystem::path& directory)

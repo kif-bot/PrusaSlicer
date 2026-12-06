@@ -807,6 +807,8 @@ namespace client
         size_t                   current_extruder_id    = 0;
         // Random number generator and optionally global variables.
         PlaceholderParser::ContextData *context_data    = nullptr;
+        // If defined, collects the names of the variables read from the configs above.
+        std::set<std::string>   *variables_read         = nullptr;
         // If false, the macro_processor will evaluate a full macro.
         // If true, the macro processor will evaluate just a boolean condition using the full expressive power of the macro processor.
         bool                     just_boolean_expression = false;
@@ -856,7 +858,12 @@ namespace client
             return opt;
         }
 
-        const IO::Value*     resolve_symbol(const std::string &opt_key) const { return this->optptr(opt_key); }
+        const IO::Value*     resolve_symbol(const std::string &opt_key) const {
+            const IO::Value *opt = this->optptr(opt_key);
+            if (opt != nullptr && this->variables_read != nullptr)
+                this->variables_read->insert(opt_key);
+            return opt;
+        }
         IO::Value*           resolve_output_symbol(const std::string &opt_key) const {
             IO::Value *out = nullptr;
             if (this->config_outputs)
@@ -2384,6 +2391,15 @@ std::string PlaceholderParser::process(const std::string &templ, unsigned int cu
     context.config_outputs      = config_outputs;
     context.current_extruder_id = current_extruder_id;
     context.context_data        = context_data;
+    return process_macro(templ, context);
+}
+
+std::string PlaceholderParser::process(const std::string &templ, std::set<std::string> &variables_read) const
+{
+    client::MyContext context;
+    context.external_config = &m_external_config;
+    context.config          = &m_config;
+    context.variables_read  = &variables_read;
     return process_macro(templ, context);
 }
 

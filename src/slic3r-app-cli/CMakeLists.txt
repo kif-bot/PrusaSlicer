@@ -11,6 +11,8 @@ set(SLIC3R_APP_CLI_FILES
         include/Slic3r/App/CLI/ProcessActions.hpp
         src/Slic3r/App/CLI/LoadPrintData.cpp
         include/Slic3r/App/CLI/LoadPrintData.hpp
+        src/Slic3r/App/CLI/OutputFileReservations.cpp
+        include/Slic3r/App/CLI/OutputFileReservations.hpp
         src/Slic3r/App/CLI/ProfilesSharingUtils.cpp
         include/Slic3r/App/CLI/ProfilesSharingUtils.hpp
         src/Slic3r/App/CLI/ProfilePresetSelection.cpp
@@ -38,7 +40,9 @@ if (SLIC3R_BUILD_TESTS)
             test/Slic3r/App/CLI/CLITestUtils.hpp
             test/Slic3r/App/CLI/CLITestUtils.cpp
             test/Slic3r/App/CLI/CLIExitCodeTests.cpp
+            test/Slic3r/App/CLI/CLIMultiBedTests.cpp
             test/Slic3r/App/CLI/CLISliceTests.cpp
+            test/Slic3r/App/CLI/OutputFileReservationsTests.cpp
     )
 
     target_include_directories(slic3r-app-cli-tests PRIVATE test src)

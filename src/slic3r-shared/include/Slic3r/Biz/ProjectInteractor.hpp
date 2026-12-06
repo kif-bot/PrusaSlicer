@@ -519,11 +519,14 @@ public:
      * PrintHostData copies gcode data from m_fdm_result_cache.
      * PhysicalPrinter::PhysicalPrinterConfig origin is yet to be decided.
      * @param job_name Name stored inside of formats that have one (SL1), the stem of dest_path when empty.
+     * @param format_extension Extension deciding the format of the exported data (binary or ASCII
+     * G-code), the extension of dest_path when not set. An empty extension is a format of its own.
      */
     void do_result_export(
         const Domain::SlicingId id,
         const boost::filesystem::path& dest_path,
-        const std::string& job_name = {}
+        const std::string& job_name                        = {},
+        const std::optional<std::string>& format_extension = std::nullopt
     );
 
     /**
