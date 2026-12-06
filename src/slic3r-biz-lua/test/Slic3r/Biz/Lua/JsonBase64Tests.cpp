@@ -231,3 +231,117 @@ TEST_CASE("Encoders respect the output limit", "[lua][json][base64]")
     CHECK(eval(lua, "return tostring(#json.encode({string.rep('a', 1000)}))") == "1004");
     CHECK(eval(lua, "return tostring(#base64.encode(string.rep('a', 768)))") == "1024");
 }
+
+TEST_CASE("json nesting is limited to 128 levels", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    const auto arrays = [](int levels)
+    {
+        return "string.rep('[', "
+            + std::to_string(levels)
+            + ") .. string.rep(']', "
+            + std::to_string(levels)
+            + ")";
+    };
+    const auto objects = [](int levels)
+    {
+        return "string.rep('{\"a\":', "
+            + std::to_string(levels - 1)
+            + ") .. '{}' .. string.rep('}', "
+            + std::to_string(levels - 1)
+            + ")";
+    };
+    const auto nested = [](int levels)
+    {
+        return "(function() local t = {} for i = 2, "
+            + std::to_string(levels)
+            + " do t = {t} end return t end)()";
+    };
+
+    for (int levels : {1, 2, 64, 127, 128}) {
+        CAPTURE(levels);
+        CHECK(eval(lua, "return type(json.decode(" + arrays(levels) + "))") == "table");
+        CHECK(eval(lua, "return type(json.decode(" + objects(levels) + "))") == "table");
+        CHECK(eval(lua, "return type(json.encode(" + nested(levels) + "))") == "string");
+    }
+    for (int levels : {129, 130, 1000}) {
+        CAPTURE(levels);
+        CHECK_THAT(
+            eval(lua, "return json.decode(" + arrays(levels) + ")"),
+            ContainsSubstring("nesting deeper")
+        );
+        CHECK_THAT(
+            eval(lua, "return json.decode(" + objects(levels) + ")"),
+            ContainsSubstring("nesting deeper")
+        );
+        CHECK_THAT(
+            eval(lua, "return json.encode(" + nested(levels) + ")"),
+            ContainsSubstring("nesting deeper")
+        );
+    }
+    // Wide values on every level of a deep document (strings, numbers and keys use stack slots).
+    CHECK(eval(lua, R"(
+        local function build(depth)
+            local level = {name = 'level ' .. depth, values = {1, 2.5, 'x', true, json.null}}
+            if depth < 127 then level.child = build(depth + 1) end
+            return level
+        end
+        local text = json.encode(build(1))
+        local back = json.decode(text)
+        assert(json.encode(back) == text)
+        local node, depth = back, 1
+        while node.child do node, depth = node.child, depth + 1 end
+        assert(depth == 127 and node.values[3] == 'x' and node.values[5] == json.null)
+        return 'ok'
+    )") == "ok");
+}
+
+TEST_CASE("json errors report the position", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    CHECK_THAT(eval(lua, "return json.decode('[1, 2,]')"), ContainsSubstring("at byte 7"));
+    CHECK_THAT(eval(lua, "return json.decode('{\"a\" 1}')"), ContainsSubstring("expected ':'"));
+    CHECK_THAT(eval(lua, "return json.decode('\"\\\\ud800\"')"), ContainsSubstring("surrogate"));
+    CHECK_THAT(
+        eval(lua, "return json.decode('\"a\\tb\"')"),
+        ContainsSubstring("control character")
+    );
+    CHECK_THAT(eval(lua, "return json.decode('01')"), ContainsSubstring("unexpected data"));
+    CHECK_THAT(eval(lua, "return json.decode('1.')"), ContainsSubstring("invalid number"));
+    CHECK_THAT(
+        eval(lua, "return json.decode(string.rep('1', 600))"),
+        ContainsSubstring("too long")
+    );
+    CHECK(eval(lua, "return tostring(json.decode('-0.0e+1'))") == "-0.0");
+    CHECK(
+        eval(lua, "return json.decode('\"\\\\u00e9\\\\ud83d\\\\ude00\\\\/\"')")
+        == "\xc3\xa9\xf0\x9f\x98\x80/"
+    );
+}
+
+TEST_CASE("json.encode checks the output limit while it writes", "[lua][json][limits]")
+{
+    LuaEngine::PipelineOptions options;
+    options.output_limit = 1024 * 1024;
+    LuaEngine lua{std::move(options)};
+
+    // A small Lua value whose JSON form is large: the shared string is written 100000 times.
+    CHECK_THAT(
+        eval(
+            lua,
+            "local s = string.rep('a', 1000) local t = {} for i = 1, 100000 do t[i] = s end "
+            "return json.encode(t)"
+        ),
+        ContainsSubstring("exceeds the output limit")
+    );
+    CHECK(
+        eval(
+            lua,
+            "local s = string.rep('a', 1000) local t = {} for i = 1, 1000 do t[i] = s end "
+            "return tostring(#json.encode(t))"
+        )
+        == "1003001"
+    );
+}
