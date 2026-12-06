@@ -1,0 +1,31 @@
+fff_print_tests "[PostProcessHook]", 10 runs at the head 31f1500e24:
+run 1 rc=0
+run 2 rc=0
+run 3 rc=0
+run 4 rc=0
+run 5 rc=0
+run 6 rc=0
+run 7 rc=0
+run 8 rc=0
+run 9 rc=0
+run 10 rc=0
+
+fff_print_tests (all 189 cases), 8 runs at the head 31f1500e24, machine A:
+run 1 rc=0 76s All tests passed (239912 assertions in 189 test cases)
+run 2 rc=0 76s All tests passed (239912 assertions in 189 test cases)
+run 3 rc=0 76s All tests passed (239912 assertions in 189 test cases)
+run 4 rc=0 76s All tests passed (239912 assertions in 189 test cases)
+run 5 rc=0 86s All tests passed (239912 assertions in 189 test cases)
+run 6 rc=0 85s All tests passed (239912 assertions in 189 test cases)
+run 7 rc=0 86s All tests passed (239912 assertions in 189 test cases)
+run 8 rc=0 86s All tests passed (239912 assertions in 189 test cases)
+
+fff_print_tests (all 189 cases), 8 runs at the intermediate commit bdad372876, machine B:
+run 1 rc=0 85s All tests passed (239912 assertions in 189 test cases)
+run 2 rc=0 96s All tests passed (239912 assertions in 189 test cases)
+run 3 rc=0 130s All tests passed (239912 assertions in 189 test cases)
+run 4 rc=0 140s All tests passed (239912 assertions in 189 test cases)
+run 5 rc=0 109s All tests passed (239912 assertions in 189 test cases)
+run 6 rc=0 93s All tests passed (239912 assertions in 189 test cases)
+run 7 rc=0 116s All tests passed (239912 assertions in 189 test cases)
+run 8 rc=0 154s All tests passed (239912 assertions in 189 test cases)

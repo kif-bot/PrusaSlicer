@@ -1,0 +1,51 @@
+== base <job>_with_markers.gcode vs head <job>_with_markers.gcode
+arc_fitting: 8472 / 8476 lines, base sha256 bb3e293275797d06674cfa36a6c1cf620742f23047f177c11686e93a86c2f850, head sha256 bb3e293275797d06674cfa36a6c1cf620742f23047f177c11686e93a86c2f850, differing lines 0
+color_change__pause_and_custom_G_code: 15685 / 15689 lines, base sha256 92d8d264d12922cf15d0b9ff0d7f4d49e04a74853ba6ede3a8c5ad6e927e6a80, head sha256 92d8d264d12922cf15d0b9ff0d7f4d49e04a74853ba6ede3a8c5ad6e927e6a80, differing lines 0
+cooling_slowdown: 2571 / 2575 lines, base sha256 15e3db680fc640706c1a6086d4345136a335197b5b005dfcc512b480026f282e, head sha256 15e3db680fc640706c1a6086d4345136a335197b5b005dfcc512b480026f282e, differing lines 0
+gcode_substitutions: 8460 / 8464 lines, base sha256 f7f22b5a8933a7c8de92e2a7c807657dc032807aa28a4186a933ada9bbc034ea, head sha256 f7f22b5a8933a7c8de92e2a7c807657dc032807aa28a4186a933ada9bbc034ea, differing lines 0
+labels_disabled__line_count_changing_substitutions: 8457 / 8461 lines, base sha256 36975cb62e080d39dc9dd7035ef9c3629eb57f37cd3d45dfac0d97319fa96cf2, head sha256 36975cb62e080d39dc9dd7035ef9c3629eb57f37cd3d45dfac0d97319fa96cf2, differing lines 0
+multi_tool_split_island: 8902 / 8906 lines, base sha256 48f8d922034267874f5a24eb3209ba51b2c1903de3539bc3ab1c4c358e71689d, head sha256 48f8d922034267874f5a24eb3209ba51b2c1903de3539bc3ab1c4c358e71689d, differing lines 0
+multi_tool_with_wipe_tower__escaped_tool_change_G_code: 19871 / 19875 lines, base sha256 d66b5a79dfc26b3ca43a14b52d655f8efda67ac261ad94af786f960f41755245, head sha256 d66b5a79dfc26b3ca43a14b52d655f8efda67ac261ad94af786f960f41755245, differing lines 0
+multi_tool_with_wipe_tower: 19564 / 19568 lines, base sha256 878a55c8ba8a3e77f7e94f5705f8a46622e7c02a890867c47042eb8dacad9b4f, head sha256 878a55c8ba8a3e77f7e94f5705f8a46622e7c02a890867c47042eb8dacad9b4f, differing lines 0
+pressure_equalizer: 12933 / 12937 lines, base sha256 3858a4f0695a962968c0bd56881808338efd089e6f6b3dc1e0a7271416d0bfc6, head sha256 3858a4f0695a962968c0bd56881808338efd089e6f6b3dc1e0a7271416d0bfc6, differing lines 0
+relative_extrusion__custom_positioning__lower_case_tool_selection: 20466 / 20470 lines, base sha256 2351e45507eb375f086d96b3d49da2e6ca5e8dceb55254fd42c444ebf141154d, head sha256 2351e45507eb375f086d96b3d49da2e6ca5e8dceb55254fd42c444ebf141154d, differing lines 0
+sequential_print: 15768 / 15772 lines, base sha256 d87401d7296c25684be61394f3bdff8e3a075e1f0680bb14e229b0ab34fbb6eb, head sha256 d87401d7296c25684be61394f3bdff8e3a075e1f0680bb14e229b0ab34fbb6eb, differing lines 0
+vase_mode: 2372 / 2376 lines, base sha256 d3ebaf26d7f574c360001c4f11f65a1c2992e082dfb2359bcae0fdf4cbde8068, head sha256 d3ebaf26d7f574c360001c4f11f65a1c2992e082dfb2359bcae0fdf4cbde8068, differing lines 0
+== base <job>_with_markers.gcode vs head <job>_identity_hook.gcode
+arc_fitting: 8472 / 8476 lines, base sha256 bb3e293275797d06674cfa36a6c1cf620742f23047f177c11686e93a86c2f850, head sha256 bb3e293275797d06674cfa36a6c1cf620742f23047f177c11686e93a86c2f850, differing lines 0
+color_change__pause_and_custom_G_code: 15685 / 15689 lines, base sha256 92d8d264d12922cf15d0b9ff0d7f4d49e04a74853ba6ede3a8c5ad6e927e6a80, head sha256 92d8d264d12922cf15d0b9ff0d7f4d49e04a74853ba6ede3a8c5ad6e927e6a80, differing lines 0
+cooling_slowdown: 2571 / 2575 lines, base sha256 15e3db680fc640706c1a6086d4345136a335197b5b005dfcc512b480026f282e, head sha256 15e3db680fc640706c1a6086d4345136a335197b5b005dfcc512b480026f282e, differing lines 0
+gcode_substitutions: 8460 / 8464 lines, base sha256 f7f22b5a8933a7c8de92e2a7c807657dc032807aa28a4186a933ada9bbc034ea, head sha256 f7f22b5a8933a7c8de92e2a7c807657dc032807aa28a4186a933ada9bbc034ea, differing lines 0
+labels_disabled__line_count_changing_substitutions: 8457 / 8461 lines, base sha256 36975cb62e080d39dc9dd7035ef9c3629eb57f37cd3d45dfac0d97319fa96cf2, head sha256 36975cb62e080d39dc9dd7035ef9c3629eb57f37cd3d45dfac0d97319fa96cf2, differing lines 0
+multi_tool_split_island: 8902 / 8906 lines, base sha256 48f8d922034267874f5a24eb3209ba51b2c1903de3539bc3ab1c4c358e71689d, head sha256 48f8d922034267874f5a24eb3209ba51b2c1903de3539bc3ab1c4c358e71689d, differing lines 0
+multi_tool_with_wipe_tower__escaped_tool_change_G_code: 19871 / 19875 lines, base sha256 d66b5a79dfc26b3ca43a14b52d655f8efda67ac261ad94af786f960f41755245, head sha256 d66b5a79dfc26b3ca43a14b52d655f8efda67ac261ad94af786f960f41755245, differing lines 0
+multi_tool_with_wipe_tower: 19564 / 19568 lines, base sha256 878a55c8ba8a3e77f7e94f5705f8a46622e7c02a890867c47042eb8dacad9b4f, head sha256 878a55c8ba8a3e77f7e94f5705f8a46622e7c02a890867c47042eb8dacad9b4f, differing lines 0
+pressure_equalizer: 12933 / 12937 lines, base sha256 3858a4f0695a962968c0bd56881808338efd089e6f6b3dc1e0a7271416d0bfc6, head sha256 3858a4f0695a962968c0bd56881808338efd089e6f6b3dc1e0a7271416d0bfc6, differing lines 0
+relative_extrusion__custom_positioning__lower_case_tool_selection: 20466 / 20470 lines, base sha256 2351e45507eb375f086d96b3d49da2e6ca5e8dceb55254fd42c444ebf141154d, head sha256 2351e45507eb375f086d96b3d49da2e6ca5e8dceb55254fd42c444ebf141154d, differing lines 0
+sequential_print: 15768 / 15772 lines, base sha256 d87401d7296c25684be61394f3bdff8e3a075e1f0680bb14e229b0ab34fbb6eb, head sha256 d87401d7296c25684be61394f3bdff8e3a075e1f0680bb14e229b0ab34fbb6eb, differing lines 0
+vase_mode: 2372 / 2376 lines, base sha256 d3ebaf26d7f574c360001c4f11f65a1c2992e082dfb2359bcae0fdf4cbde8068, head sha256 d3ebaf26d7f574c360001c4f11f65a1c2992e082dfb2359bcae0fdf4cbde8068, differing lines 0
+== the masked lines of the new keys in each head file (expected: 4 per file, none in base)
+arc_fitting_identity_hook.gcode: 4 head, 0 base
+arc_fitting_with_markers.gcode: 4 head, 0 base
+color_change__pause_and_custom_G_code_identity_hook.gcode: 4 head, 0 base
+color_change__pause_and_custom_G_code_with_markers.gcode: 4 head, 0 base
+cooling_slowdown_identity_hook.gcode: 4 head, 0 base
+cooling_slowdown_with_markers.gcode: 4 head, 0 base
+gcode_substitutions_identity_hook.gcode: 4 head, 0 base
+gcode_substitutions_with_markers.gcode: 4 head, 0 base
+labels_disabled__line_count_changing_substitutions_identity_hook.gcode: 4 head, 0 base
+labels_disabled__line_count_changing_substitutions_with_markers.gcode: 4 head, 0 base
+multi_tool_split_island_identity_hook.gcode: 4 head, 0 base
+multi_tool_split_island_with_markers.gcode: 4 head, 0 base
+multi_tool_with_wipe_tower__escaped_tool_change_G_code_identity_hook.gcode: 4 head, 0 base
+multi_tool_with_wipe_tower__escaped_tool_change_G_code_with_markers.gcode: 4 head, 0 base
+multi_tool_with_wipe_tower_identity_hook.gcode: 4 head, 0 base
+multi_tool_with_wipe_tower_with_markers.gcode: 4 head, 0 base
+pressure_equalizer_identity_hook.gcode: 4 head, 0 base
+pressure_equalizer_with_markers.gcode: 4 head, 0 base
+relative_extrusion__custom_positioning__lower_case_tool_selection_identity_hook.gcode: 4 head, 0 base
+relative_extrusion__custom_positioning__lower_case_tool_selection_with_markers.gcode: 4 head, 0 base
+sequential_print_identity_hook.gcode: 4 head, 0 base
+sequential_print_with_markers.gcode: 4 head, 0 base
+vase_mode_identity_hook.gcode: 4 head, 0 base
+vase_mode_with_markers.gcode: 4 head, 0 base

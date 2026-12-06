@@ -63,3 +63,7 @@ After masking the random `config_id` and the 4 config-block lines of the two new
 - every job is byte-identical between the base and the head, through the identity hook.
 
 Each head file has exactly those 4 new key lines (2 in the JSON config block, 2 in the INI block).
+
+## Review round 1
+
+See [`review-r1/README.md`](review-r1/README.md) for the fixes of round 1 and the head `31f1500e24`.
