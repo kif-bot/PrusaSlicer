@@ -1,0 +1,81 @@
+#pragma once
+
+#include "Slic3r/Biz/libpgcode/LineContext.hpp"
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace Slic3r::Biz::libpgcode {
+
+class LineView;
+
+/**
+ * @brief Derives LineContext::kind of G-code lines from the parsed commands.
+ *
+ * G0/G1/G2/G3 with XY and positive E: Extrude; with XY and no E movement: Travel; E only, negative:
+ * Retract; E only, positive: Unretract; Z only, upwards: ZHop; any move between ";WIPE_START" and
+ * ";WIPE_END": Wipe; anything else: Other. Tracks G90/G91, M82/M83 and G92.
+ */
+class MoveKindClassifier
+{
+public:
+    /**
+     * @brief Classifies one line (without or with its trailing newline) and updates the tracked state.
+     */
+    MoveKind classify(std::string_view line);
+
+private:
+    bool m_absolute_xyz{true};
+    bool m_absolute_e{true};
+    bool m_wiping{false};
+    double m_z{0.};
+    double m_e{0.};
+};
+
+/**
+ * @brief Strips the context markers from the generated G-code and stamps every remaining line
+ * with the running context.
+ */
+class LineContextCollector
+{
+public:
+    LineContextCollector();
+
+    /**
+     * @brief Processes a chunk of complete lines: removes the marker lines from `gcode` in place,
+     * applies them to the running context and records one context per remaining line.
+     */
+    void process(std::string& gcode);
+
+    /**
+     * @brief Number of lines recorded so far.
+     */
+    size_t size() const
+    {
+        return m_ids.size();
+    }
+
+    /**
+     * @brief Moves the recorded contexts and the object table into `gcode`.
+     *
+     * Returns false and leaves `gcode` without contexts if the number of recorded lines does not
+     * match the number of lines of `gcode`.
+     */
+    bool attach_to(LineView& gcode, ObjectTable objects);
+
+private:
+    LineContext m_state;
+    MoveKindClassifier m_kinds;
+    std::shared_ptr<LineContextTable> m_table;
+    std::vector<uint32_t> m_ids;
+    // Interned ids of m_state combined with each MoveKind, invalidated when m_state changes.
+    std::array<uint32_t, size_t(MoveKind::Count)> m_kind_ids;
+
+    uint32_t context_id(MoveKind kind);
+};
+
+} // namespace Slic3r::Biz::libpgcode

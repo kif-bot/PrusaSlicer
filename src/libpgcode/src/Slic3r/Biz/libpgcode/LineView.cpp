@@ -130,6 +130,7 @@ size_t LineView::size_in_bytes() const
 {
     size_t ret = m_line_indices.capacity() * sizeof(uint32_t);
     ret += m_content.capacity();
+    ret += m_ctx.capacity() * sizeof(uint32_t);
     return ret;
 }
 
@@ -294,6 +295,8 @@ void LineView::clear()
 {
     m_content.clear(); 
     m_line_indices.clear();
+    this->clear_contexts();
+    m_objects.reset();
 }
 
 void LineView::reserve(size_t n)
@@ -305,6 +308,7 @@ void LineView::shrink_to_fit()
 {
     m_content.shrink_to_fit();
     m_line_indices.shrink_to_fit();
+    m_ctx.shrink_to_fit();
 };
 
 void LineView::apply_edits(const std::vector<EditingItem>& edits)
@@ -316,11 +320,188 @@ void LineView::apply_edits(const std::vector<EditingItem>& edits)
     std::vector<LineShift> deletions;
 
     check_edits(edits);
+    std::vector<uint32_t> ctx = edited_context_ids(edits);
     create_ins_and_del(edits, insertions, deletions);
     apply_deletions(deletions);
     reindex_insertions(insertions, deletions);
     calculate_insertions_shifts(insertions);
     apply_insertions(insertions);
+
+    if (!m_ctx.empty()) {
+        if (ctx.size() != m_line_indices.size())
+            throw std::runtime_error(
+                "LineView internal error: Line contexts do not match the edited lines."
+            );
+        m_ctx = std::move(ctx);
+    }
+}
+
+std::vector<uint32_t> LineView::edited_context_ids(const std::vector<EditingItem>& edits) const
+{
+    std::vector<uint32_t> ctx;
+    if (m_ctx.empty())
+        return ctx;
+
+    size_t added = 0;
+    for (const EditingItem& edit : edits)
+        added += edit.lines.size();
+    ctx.reserve(m_ctx.size() + added);
+
+    // Edits are ordered and unique (check_edits()). Each string of EditingItem::lines is one line.
+    auto edit_it = edits.begin();
+    for (size_t line_idx = 0; line_idx < m_ctx.size(); ++line_idx) {
+        const uint32_t id = m_ctx[line_idx];
+        if (edit_it == edits.end() || edit_it->gcode_line_id != line_idx) {
+            ctx.emplace_back(id);
+            continue;
+        }
+        switch (edit_it->type) {
+        case EditingType::Insertion:
+            ctx.insert(ctx.end(), edit_it->lines.size() + 1, id);
+            break;
+        case EditingType::Replacement:
+            ctx.insert(ctx.end(), edit_it->lines.size(), id);
+            break;
+        case EditingType::Deletion:
+            break;
+        }
+        ++edit_it;
+    }
+    return ctx;
+}
+
+LineView LineView::slice(size_t first, size_t last) const
+{
+    if (first > last || last > m_line_indices.size())
+        throw std::out_of_range("LineView: Slice out of range");
+
+    LineView out;
+    out.m_objects = m_objects;
+    if (first == last)
+        return out;
+
+    const uint32_t content_begin = m_line_indices[first];
+    const size_t content_end =
+        last < m_line_indices.size() ? m_line_indices[last] : m_content.size();
+    out.m_content.assign(m_content, content_begin, content_end - content_begin);
+    out.m_line_indices.reserve(last - first);
+    for (size_t i = first; i < last; ++i)
+        out.m_line_indices.emplace_back(m_line_indices[i] - content_begin);
+    if (!m_ctx.empty()) {
+        out.m_ctx.assign(m_ctx.begin() + first, m_ctx.begin() + last);
+        out.m_ctx_table = m_ctx_table;
+    }
+    return out;
+}
+
+void LineView::append(const LineView& other)
+{
+    if (!m_objects || m_objects->empty())
+        m_objects = other.m_objects;
+    if (other.empty())
+        return;
+
+    const size_t old_size = m_line_indices.size();
+    if (this->has_contexts() || other.has_contexts()) {
+        if (old_size == 0) {
+            m_ctx       = other.m_ctx;
+            m_ctx_table = other.m_ctx_table;
+        } else if (m_ctx_table && m_ctx_table == other.m_ctx_table) {
+            m_ctx.insert(m_ctx.end(), other.m_ctx.begin(), other.m_ctx.end());
+        } else {
+            // Merge the context tables, the lines of a view without contexts get the unknown context.
+            auto table = m_ctx_table ?
+                std::make_shared<LineContextTable>(*m_ctx_table) :
+                std::make_shared<LineContextTable>();
+            if (m_ctx.empty())
+                m_ctx.assign(old_size, table->intern(unknown_line_context()));
+            if (other.m_ctx.empty()) {
+                m_ctx.insert(m_ctx.end(), other.size(), table->intern(unknown_line_context()));
+            } else {
+                std::vector<uint32_t> remap(other.m_ctx_table->size());
+                for (uint32_t i = 0; i < remap.size(); ++i)
+                    remap[i] = table->intern((*other.m_ctx_table)[i]);
+                for (const uint32_t id : other.m_ctx)
+                    m_ctx.emplace_back(remap[id]);
+            }
+            m_ctx_table = std::move(table);
+        }
+    }
+
+    const uint32_t content_offset = uint32_t(m_content.size());
+    m_content += other.m_content;
+    m_line_indices.reserve(old_size + other.m_line_indices.size());
+    for (const uint32_t idx : other.m_line_indices)
+        m_line_indices.emplace_back(idx + content_offset);
+}
+
+bool LineView::has_contexts() const
+{
+    return !m_ctx.empty();
+}
+
+const LineContext& LineView::context(size_t index) const
+{
+    if (index >= m_line_indices.size())
+        throw std::out_of_range("LineView: Index out of range");
+    return m_ctx.empty() ? unknown_line_context() : (*m_ctx_table)[m_ctx[index]];
+}
+
+uint32_t LineView::context_id(size_t index) const
+{
+    if (index >= m_ctx.size())
+        throw std::out_of_range("LineView: Context index out of range");
+    return m_ctx[index];
+}
+
+const std::vector<uint32_t>& LineView::context_ids() const
+{
+    return m_ctx;
+}
+
+const std::shared_ptr<const LineContextTable>& LineView::context_table() const
+{
+    return m_ctx_table;
+}
+
+void
+LineView::set_contexts(std::shared_ptr<const LineContextTable> table, std::vector<uint32_t>&& ids)
+{
+    if (ids.size() != m_line_indices.size())
+        throw std::runtime_error(
+            "LineView internal error: The number of line contexts does not match the number of lines."
+        );
+    if (!ids.empty()) {
+        if (!table)
+            throw std::runtime_error(
+                "LineView internal error: Line contexts without a context table."
+            );
+        if (std::any_of(
+                ids.begin(),
+                ids.end(),
+                [&table](uint32_t id) { return id >= table->size(); }
+            ))
+            throw std::runtime_error("LineView internal error: Line context out of range.");
+    }
+    m_ctx       = std::move(ids);
+    m_ctx_table = m_ctx.empty() ? nullptr : std::move(table);
+}
+
+void LineView::clear_contexts()
+{
+    m_ctx.clear();
+    m_ctx_table.reset();
+}
+
+const ObjectTable& LineView::objects() const
+{
+    static const ObjectTable empty;
+    return m_objects ? *m_objects : empty;
+}
+
+void LineView::set_objects(ObjectTable objects)
+{
+    m_objects = std::make_shared<const ObjectTable>(std::move(objects));
 }
 
 LineViewIterator LineView::begin() const { return const_iterator(this, 0); }
@@ -351,6 +532,10 @@ void LineView::push_lines(const std::string& lines)
     }
 
     m_content.insert(m_content.end(), lines.begin(), lines.end());
+
+    // Lines pushed into a view with contexts inherit the context of the previous last line.
+    if (!m_ctx.empty())
+        m_ctx.resize(m_line_indices.size(), m_ctx.back());
 }
 
 size_t LineView::line_length(size_t i) const
