@@ -92,8 +92,10 @@ if (SLIC3R_BUILD_TESTS)
 
     # The output tests run the launcher executable of the build tree. Only on Linux, where HOME
     # and XDG_CONFIG_HOME keep the run away from the profile (and the log file) of the user
-    # running the tests, and only when the launcher finds the resources next to itself.
-    if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT SLIC3R_FHS)
+    # running the tests, and only when the launcher finds the resources of the build tree
+    # (not installed to a FHS prefix, not in a per-configuration folder).
+    get_property(_launcher_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT SLIC3R_FHS AND NOT _launcher_multi_config)
         target_sources(slic3r-app-launcher-tests PRIVATE
             test/Slic3r/App/Launcher/LauncherOutputTests.cpp
         )

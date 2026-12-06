@@ -203,7 +203,9 @@ TEST_CASE("Launcher keeps stdout clean when the log file cannot be opened", "[la
         CHECK(output.exit_code == 0);
         CHECK_FALSE(contains_log_line(output.out));
         CHECK(nlohmann::json::accept(output.out));
-        CHECK(output.err.find("[error]") != std::string::npos);
+        // spdlog reports "Failed opening file <path> for writing".
+        CHECK(output.err.find("Failed opening file") != std::string::npos);
+        CHECK(output.err.find("log.txt") != std::string::npos);
     }
 
     SECTION("--loglevel 0 suppresses the failure")
