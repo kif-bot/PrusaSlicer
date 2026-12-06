@@ -12,7 +12,14 @@
 namespace Slic3r::Biz::libpgcode {
 
 /**
- * @brief Kind of a G-code line, derived from the parsed command (never carried by context markers).
+ * @brief Kind of a G-code line, the move the G-code processor detects on it (never carried by context
+ * markers, see ProcessorConfig::line_kinds_enabled).
+ *
+ * Extrude: a move extruding in XY; Travel: a move without extrusion, or retracting while moving;
+ * Retract: a retraction without a move (including a firmware retraction); Unretract: a priming without
+ * an XY move, or while moving if the move is tagged as such; Wipe: a move between the wipe tags; ZHop:
+ * a travel upwards in Z only; Other: anything else, including the moves which do not change the
+ * position.
  */
 enum class MoveKind : uint8_t
 {

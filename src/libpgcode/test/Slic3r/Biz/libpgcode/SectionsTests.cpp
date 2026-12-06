@@ -26,7 +26,7 @@ LineView make_generated()
     LineContextCollector collector;
     collector.process(gcode);
     LineView view(std::move(gcode));
-    REQUIRE(collector.attach_to(view, {}));
+    REQUIRE(collector.attach_to(view, {}, std::vector<MoveKind>(view.size(), MoveKind::Other)));
     return view;
 }
 

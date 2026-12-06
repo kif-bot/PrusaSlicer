@@ -143,6 +143,7 @@ void ProcessorConfig::reset()
     spiral_vase_enabled = false;
     sequential_print = false;
     single_extruder_multi_material = false;
+    line_kinds_enabled = false;
     z_offset = 0.0f;
     max_print_height = 0.0f;
     first_layer_height = 0.0f;

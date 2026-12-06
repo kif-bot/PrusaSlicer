@@ -46,6 +46,9 @@ struct ProcessorResult
 
     PrintSettings print_settings;
     std::optional<std::pair<std::string, std::string>> sequential_collision_detected;
+    // The move kind of each line of gcode() processed by Processor::process_buffer(), if
+    // ProcessorConfig::line_kinds_enabled.
+    std::vector<MoveKind> line_kinds;
     bool contained_in_bed{ true };
 
     uint32_t id() const;

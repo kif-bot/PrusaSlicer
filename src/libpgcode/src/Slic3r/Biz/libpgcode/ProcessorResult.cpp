@@ -69,6 +69,7 @@ void ProcessorResult::reset()
     custom_gcode_per_print_z.clear();
     print_statistics = {};
     print_settings.reset();
+    line_kinds.clear();
 }
 
 } // namespace Slic3r::Biz::libpgcode

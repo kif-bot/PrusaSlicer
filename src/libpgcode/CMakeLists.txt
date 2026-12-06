@@ -50,7 +50,7 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(libpgcode PUBLIC boost_headeronly)
 endif ()
 target_link_libraries(libpgcode PUBLIC slic3r-domain slic3r-gcode-reader slic3r-base)
-target_link_libraries(libpgcode PRIVATE localesutils fastfloat)
+target_link_libraries(libpgcode PRIVATE localesutils)
 
 if(SLIC3R_BUILD_TESTS)
     add_executable(libpgcode-tests

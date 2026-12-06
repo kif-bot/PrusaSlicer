@@ -102,7 +102,7 @@ TEST_CASE("New lines which are not moves get the move kind Other", "[LineContext
     view.set_contexts(shared, std::vector<uint32_t>{e, e, t});
 
     view.apply_edits({
-        {EditingType::Insertion, 1, {"M73 P10 R2\n", "N5 G1 X5 E5*12\n"}},
+        {EditingType::Insertion, 1, {"M73 P10 R2\n", "G1 X5 E5\n", "N5 G1 X6 E6*12\n"}},
         {EditingType::Replacement, 2, {"; replaced\n"}},
     });
 
@@ -111,7 +111,8 @@ TEST_CASE("New lines which are not moves get the move kind Other", "[LineContext
         == std::vector<std::string>{
             "G1 X1 E1\n",
             "M73 P10 R2\n",
-            "N5 G1 X5 E5*12\n",
+            "G1 X5 E5\n",
+            "N5 G1 X6 E6*12\n",
             "G1 X2 E2\n",
             "; replaced\n"
         }
@@ -119,13 +120,15 @@ TEST_CASE("New lines which are not moves get the move kind Other", "[LineContext
     std::vector<MoveKind> kinds;
     for (size_t i = 0; i < view.size(); ++i)
         kinds.emplace_back(view.context(i).kind);
-    // A new move keeps the inherited kind, its kind depends on the state of the preceding lines.
+    // A new move keeps the inherited kind, its kind depends on the state of the preceding lines. The
+    // G-code processor does not read a numbered line as a move.
     CHECK(
         kinds
         == std::vector<MoveKind>{
             MoveKind::Extrude,
             MoveKind::Other,
             MoveKind::Extrude,
+            MoveKind::Other,
             MoveKind::Extrude,
             MoveKind::Other,
         }
@@ -137,12 +140,15 @@ TEST_CASE("New lines which are not moves get the move kind Other", "[LineContext
     CHECK(shared->size() == 2);
 }
 
-TEST_CASE("Move commands are recognized with a line number", "[LineContext]")
+TEST_CASE("Move commands are the ones the G-code processor reads", "[LineContext]")
 {
     CHECK(is_move_command("G1 X1"));
-    CHECK(is_move_command("G0X1"));
-    CHECK(is_move_command("  N12 G3 X1 Y1 I1 J0*55"));
+    CHECK(is_move_command("  G3 X1 Y1 I1 J0\n"));
+    CHECK(is_move_command("G0;comment"));
     CHECK(is_move_command("g2 x1 y1 i1 j0"));
+    // The command is the first word.
+    CHECK(!is_move_command("G0X1"));
+    CHECK(!is_move_command("N12 G3 X1 Y1 I1 J0*55"));
     CHECK(!is_move_command("G28"));
     CHECK(!is_move_command("G10"));
     CHECK(!is_move_command("G1.1"));

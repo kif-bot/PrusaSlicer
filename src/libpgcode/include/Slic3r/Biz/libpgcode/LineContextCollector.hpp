@@ -2,10 +2,8 @@
 
 #include "Slic3r/Biz/libpgcode/LineContext.hpp"
 
-#include <array>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -15,46 +13,15 @@ namespace Slic3r::Biz::libpgcode {
 class LineView;
 
 /**
- * @brief True if the line is a move command (G0, G1, G2 or G3, with an optional line number).
+ * @brief True if the line is a move command the G-code processor processes: its first word is G0, G1, G2
+ * or G3 (or the same in lower case).
  */
 bool is_move_command(std::string_view line);
 
 /**
- * @brief Derives LineContext::kind of G-code lines from the parsed commands.
- *
- * G0/G1/G2/G3 with XY and positive E: Extrude; with XY and no E movement: Travel; E only, negative:
- * Retract; E only, positive: Unretract; Z only, upwards: ZHop; any move between ";WIPE_START" and
- * ";WIPE_END": Wipe; anything else: Other. Tracks G90/G91, M82/M83 and G92.
- *
- * The words of a command may be separated by blanks or written without them (`G1X10E1`). E stands
- * for the configured extrusion axis.
- */
-class MoveKindClassifier
-{
-public:
-    /**
-     * @brief Classifies one line (without or with its trailing newline) and updates the tracked state.
-     */
-    MoveKind classify(std::string_view line);
-
-    /**
-     * @brief Sets the letter of the extrusion axis (case-insensitive), '\0' if the G-code does not
-     * extrude.
-     */
-    void set_extrusion_axis(char axis);
-
-private:
-    char m_extrusion_axis{'E'};
-    bool m_absolute_xyz{true};
-    bool m_absolute_e{true};
-    bool m_wiping{false};
-    double m_z{0.};
-    double m_e{0.};
-};
-
-/**
  * @brief Strips the context markers from the generated G-code and stamps every remaining line
- * with the running context.
+ * with the running context. The move kinds of the lines come from the G-code processor (see
+ * attach_to()).
  */
 class LineContextCollector
 {
@@ -68,14 +35,6 @@ public:
     void process(std::string& gcode);
 
     /**
-     * @brief See MoveKindClassifier::set_extrusion_axis().
-     */
-    void set_extrusion_axis(const char axis)
-    {
-        m_kinds.set_extrusion_axis(axis);
-    }
-
-    /**
      * @brief Number of lines recorded so far.
      */
     size_t size() const
@@ -84,22 +43,23 @@ public:
     }
 
     /**
-     * @brief Moves the recorded contexts and the object table into `gcode`.
+     * @brief Moves the recorded contexts with the move kinds of the lines and the object table into
+     * `gcode`. The kinds are the ones the G-code processor detects on the lines (see
+     * ProcessorResult::line_kinds).
      *
      * Returns false and leaves `gcode` without contexts if the number of recorded lines does not
-     * match the number of lines of `gcode`.
+     * match the number of lines of `gcode` or the number of kinds.
      */
-    bool attach_to(LineView& gcode, ObjectTable objects);
+    bool attach_to(LineView& gcode, ObjectTable objects, std::vector<MoveKind> kinds);
 
 private:
     LineContext m_state;
-    MoveKindClassifier m_kinds;
     std::shared_ptr<LineContextTable> m_table;
+    // Interned id of m_state, invalidated when m_state changes.
+    uint32_t m_state_id;
     std::vector<uint32_t> m_ids;
-    // Interned ids of m_state combined with each MoveKind, invalidated when m_state changes.
-    std::array<uint32_t, size_t(MoveKind::Count)> m_kind_ids;
 
-    uint32_t context_id(MoveKind kind);
+    uint32_t context_id();
 };
 
 } // namespace Slic3r::Biz::libpgcode

@@ -75,6 +75,8 @@ private:
     bool m_seams_detection_enabled{ false };
     uint32_t m_line_id{ 0 };
     uint32_t m_last_line_id{ 0 };
+    // The kind of the last move stored for the current line (see ProcessorConfig::line_kinds_enabled).
+    MoveKind m_line_kind{ MoveKind::Other };
     uint32_t m_g1_line_id{ 0 };
     uint32_t m_layer_id{ 0 };
     uint32_t m_last_default_color_id{ 0 };

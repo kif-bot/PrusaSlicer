@@ -17,23 +17,13 @@ using Slic3r::Domain::GCodeFlavor;
 
 namespace {
 
-std::vector<MoveKind>
-classify(const std::vector<std::string>& lines, const char extrusion_axis = 'E')
-{
-    MoveKindClassifier classifier;
-    classifier.set_extrusion_axis(extrusion_axis);
-    std::vector<MoveKind> out;
-    for (const std::string& line : lines)
-        out.emplace_back(classifier.classify(line));
-    return out;
-}
-
 ProcessorConfig processor_config(const GCodeFlavor flavor, const uint8_t tools)
 {
     ProcessorConfig config;
     config.producer           = GCodeProducer::PrusaSlicer;
     config.flavor             = flavor;
     config.extruders.count    = tools;
+    config.line_kinds_enabled = true;
     return config;
 }
 
@@ -43,6 +33,33 @@ std::string joined(const std::vector<std::string>& lines)
     for (const std::string& line : lines)
         gcode += line + "\n";
     return gcode;
+}
+
+// The move kinds of the lines with their contexts: the G-code goes through the collector and the
+// processor the way the G-code export writes it.
+std::vector<MoveKind> kinds(
+    const std::vector<std::string>& lines,
+    const GCodeFlavor flavor = GCodeFlavor::gcfMarlinFirmware
+)
+{
+    LineContextCollector collector;
+    Processor processor(processor_config(flavor, 1));
+    // Two chunks, the processor records the kinds of each.
+    std::string first =
+        joined(std::vector<std::string>(lines.begin(), lines.begin() + lines.size() / 2));
+    std::string second =
+        joined(std::vector<std::string>(lines.begin() + lines.size() / 2, lines.end()));
+    for (std::string* chunk : {&first, &second}) {
+        collector.process(*chunk);
+        processor.process_buffer(std::move(*chunk));
+    }
+    ProcessorResult result = processor.finalize();
+    REQUIRE(result.line_kinds.size() == lines.size());
+    REQUIRE(collector.attach_to(result.gcode(), {}, std::move(result.line_kinds)));
+    std::vector<MoveKind> out;
+    for (size_t i = 0; i < result.gcode().size(); ++i)
+        out.emplace_back(result.gcode().context(i).kind);
+    return out;
 }
 
 // Line index -> tool, for each line on which the processor changes the tool.
@@ -84,10 +101,10 @@ selected_tool_changes(const std::vector<std::string>& lines, const GCodeFlavor f
 
 } // namespace
 
-TEST_CASE("Move kind with relative extrusion", "[LineContext]")
+TEST_CASE("Move kinds with relative extrusion", "[LineContext]")
 {
     CHECK(
-        classify({
+        kinds({
             "M83",
             "G1 X10 Y10 E0.5",
             "G1 X20 Y10",
@@ -98,8 +115,9 @@ TEST_CASE("Move kind with relative extrusion", "[LineContext]")
             "G1 Z0.4",
             "G1 F1800",
             "G1 X1 Y1 E0",
-            "G2 X5 Y5 I1 J1 E0.2",
-            "G3 X5 Y6 I1 J1",
+            "G2 X3 Y1 I1 J0 E0.2",
+            "G3 X1 Y1 I-1 J0",
+            "G1 X2 Y2 E-0.2",
             "M106 S255",
             "; comment",
             "",
@@ -112,10 +130,12 @@ TEST_CASE("Move kind with relative extrusion", "[LineContext]")
             MoveKind::Retract,
             MoveKind::Unretract,
             MoveKind::ZHop,
-            MoveKind::Other,
+            MoveKind::Travel,
             MoveKind::Other,
             MoveKind::Travel,
             MoveKind::Extrude,
+            MoveKind::Travel,
+            // A retraction while moving.
             MoveKind::Travel,
             MoveKind::Other,
             MoveKind::Other,
@@ -124,10 +144,10 @@ TEST_CASE("Move kind with relative extrusion", "[LineContext]")
     );
 }
 
-TEST_CASE("Move kind with absolute extrusion and G92", "[LineContext]")
+TEST_CASE("Move kinds with absolute extrusion and G92", "[LineContext]")
 {
     CHECK(
-        classify({
+        kinds({
             "G90",
             "M82",
             "G92 E0",
@@ -144,6 +164,9 @@ TEST_CASE("Move kind with absolute extrusion and G92", "[LineContext]")
             "G1 Z-1",
             "G1 E-1",
             "G1 X1 E1",
+            // An extrusion to the current position primes.
+            "G90",
+            "G1 X31 Y10 E2",
         })
         == std::vector<MoveKind>{
             MoveKind::Other,
@@ -159,187 +182,122 @@ TEST_CASE("Move kind with absolute extrusion and G92", "[LineContext]")
             MoveKind::Other,
             MoveKind::Other,
             MoveKind::ZHop,
-            MoveKind::Other,
+            MoveKind::Travel,
             MoveKind::Retract,
             MoveKind::Extrude,
+            MoveKind::Other,
+            MoveKind::Unretract,
         }
     );
 }
 
-TEST_CASE("Move kind of commands without blanks between the words", "[LineContext]")
+TEST_CASE("Move kinds keep the relative extrusion over a positioning change", "[LineContext]")
 {
-    // An exponent is not a part of a G-code number: X10E1 are two words.
+    // M83 makes the extrusion relative regardless of G90, which only resets the positioning of the axes.
+    const std::vector<std::string> lines{
+        "G90",
+        "M83",
+        "G1 X1 Y1 E1",
+        "G91",
+        "G1 Z0.2",
+        "G90",
+        "G1 X2 E0.5",
+        "G1 X3 E-0.1",
+        "M82",
+        "G92 E0",
+        "G1 X4 E0.5",
+    };
+    const std::vector<MoveKind> expected{
+        MoveKind::Other,
+        MoveKind::Other,
+        MoveKind::Extrude,
+        MoveKind::Other,
+        MoveKind::ZHop,
+        MoveKind::Other,
+        MoveKind::Extrude,
+        MoveKind::Travel,
+        MoveKind::Other,
+        MoveKind::Other,
+        MoveKind::Extrude,
+    };
+    for (const GCodeFlavor flavor :
+         {GCodeFlavor::gcfKlipper,
+          GCodeFlavor::gcfMarlinFirmware,
+          GCodeFlavor::gcfRepRapFirmware,
+          GCodeFlavor::gcfSailfish})
+    {
+        CAPTURE(int(flavor));
+        CHECK(kinds(lines, flavor) == expected);
+    }
+}
+
+TEST_CASE("Move kinds of lines the processor does not read as moves", "[LineContext]")
+{
+    // The processor reads the command up to the first blank: compact words, line numbers and
+    // parenthesized comments before the first blank are not moves. It reads the E axis for all flavors.
     CHECK(
-        classify({
+        kinds({
             "M83",
             "G1X10E1",
-            "G1X10Y5E.5F1800",
-            "G1E-0.8",
-            "G1E+0.8",
-            "G1Z0.6",
-            "G0X1Y1",
-            "G92E0",
-            "G1X5E-1 ; comment",
-        })
-        == std::vector<MoveKind>{
-            MoveKind::Other,
-            MoveKind::Extrude,
-            MoveKind::Extrude,
-            MoveKind::Retract,
-            MoveKind::Unretract,
-            MoveKind::ZHop,
-            MoveKind::Travel,
-            MoveKind::Other,
-            MoveKind::Other,
-        }
-    );
-    CHECK(
-        classify({
-            "G90",
-            "M82",
-            "G92E5",
-            "G1X10E6",
-            "G1E5.2",
-            "G92E0",
-            "G1X20E0.5",
-        })
-        == std::vector<MoveKind>{
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Extrude,
-            MoveKind::Retract,
-            MoveKind::Other,
-            MoveKind::Extrude,
-        }
-    );
-}
-
-TEST_CASE("Move kind with another extrusion axis", "[LineContext]")
-{
-    // Mach3/LinuxCNC and Machinekit extrude on the A axis, E is not an extrusion there.
-    CHECK(
-        classify(
-            {
-                "G90",
-                "M82",
-                "G92 A0",
-                "G1 X10 Y10 A1.5",
-                "G1 A0.7",
-                "G1 A1.5",
-                "G1 X20 Y10 E5",
-                "G92 A0",
-                "G1X30A0.4",
-                "G1 Z5",
-            },
-            'A'
-        )
-        == std::vector<MoveKind>{
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Extrude,
-            MoveKind::Retract,
-            MoveKind::Unretract,
-            MoveKind::Travel,
-            MoveKind::Other,
-            MoveKind::Extrude,
-            MoveKind::ZHop,
-        }
-    );
-    // A lower case axis letter is accepted.
-    CHECK(
-        classify({"M83", "G1 X1 Y1 A0.2", "G1 A-0.5"}, 'a')
-        == std::vector<MoveKind>{MoveKind::Other, MoveKind::Extrude, MoveKind::Retract}
-    );
-    // Without an extrusion axis nothing extrudes.
-    CHECK(
-        classify({"M83", "G1 X1 Y1 E0.2", "G1 E-0.5", "G1 Z1"}, '\0')
-        == std::vector<MoveKind>{
-            MoveKind::Other,
-            MoveKind::Travel,
-            MoveKind::Other,
-            MoveKind::ZHop,
-        }
-    );
-}
-
-TEST_CASE("Move kind ignores comments, line numbers and checksums", "[LineContext]")
-{
-    CHECK(
-        classify({
-            "M83",
-            // Parenthesized comments do not contain words.
-            "G1 X10 (1E2)",
-            "G1 X10 (comment E2 )",
-            "G1(move)X10(to x)E1",
-            "G1 X10 (unterminated E2",
-            // A semicolon inside a parenthesized comment does not start a comment.
-            "G1 X10 (a; b) E1",
-            "G1 X10 ; E1",
-            // Line numbers and checksums.
             "N42 G1 X20 E.5*26",
-            "N43 G1 E-0.8*90",
-            "N44 G1 X1 Y1*17 E1",
-            "n45 g1 x1 e1",
-            "(only a comment)",
-            "N46",
-            "N47 (comment) G1 X1 E1",
+            "G1(move) X10 E1",
+            "g1 x1 e1",
+            "G1 X10 Y10 A1",
+            "G1 X11 E1",
+            "G1.1 X12 E1",
         })
         == std::vector<MoveKind>{
             MoveKind::Other,
-            MoveKind::Travel,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
             MoveKind::Travel,
             MoveKind::Extrude,
+            MoveKind::Other,
+        }
+    );
+    CHECK(
+        kinds({"M83", "G1 X1 Y1 A0.5", "G1 X2 E0.5"}, GCodeFlavor::gcfMach3)
+        == std::vector<MoveKind>{MoveKind::Other, MoveKind::Travel, MoveKind::Extrude}
+    );
+}
+
+TEST_CASE("Move kinds inside a wipe block and of firmware retractions", "[LineContext]")
+{
+    CHECK(
+        kinds({
+            "M83",
+            ";WIPE_START",
+            "G1 F8640",
+            "G1 X1 Y2 E-0.3",
+            "G1 X2 Y2 E-0.1",
+            ";WIPE_END",
+            "G1 X5 Y5",
+            "G10",
+            "G1 X6 Y5",
+        })
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Wipe,
+            MoveKind::Wipe,
+            MoveKind::Other,
             MoveKind::Travel,
-            MoveKind::Extrude,
-            MoveKind::Travel,
-            MoveKind::Extrude,
             MoveKind::Retract,
             MoveKind::Travel,
-            MoveKind::Extrude,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Extrude,
         }
     );
-    // Numbered modal commands change the mode of the following lines.
+}
+
+TEST_CASE("Move kinds of lines ended by a lone carriage return", "[LineContext]")
+{
+    // The processor reads two lines, the line of the G-code is one: it gets the kind of the last move.
     CHECK(
-        classify({
-            "N1 M83*20",
-            "N2 G1 X1 E0.5*40",
-            "N3 M82*21",
-            "N4 G92 E10*17",
-            "N5 G1 X2 E9*30",
-            "N6 G91*33",
-            "N7 G1 Z1*12",
-            "N8 G90 (absolute)",
-            "N9 G1 Z0.5",
-        })
-        == std::vector<MoveKind>{
-            MoveKind::Other,
-            MoveKind::Extrude,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::ZHop,
-            MoveKind::Other,
-            MoveKind::Other,
-        }
-    );
-    // Commands which are not moves, or not a valid code.
-    CHECK(
-        classify({"M83", "G1.5 X1 E1", "G+1 X1 E1", "GX1 E1", "T1", "G28 X0", "G1 X1 E1"})
-        == std::vector<MoveKind>{
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Extrude,
-        }
+        kinds({"M83", "G1 X1 Y1 E1\rG1 X2", "G1 X3 E1\r", "G1 E-1"})
+        == std::vector<
+            MoveKind>{MoveKind::Other, MoveKind::Travel, MoveKind::Extrude, MoveKind::Retract}
     );
 }
 
@@ -440,30 +398,6 @@ TEST_CASE("Tool selections agree with the processor", "[LineContext]")
     }
 }
 
-TEST_CASE("Move kind inside a wipe block", "[LineContext]")
-{
-    CHECK(
-        classify({
-            "M83",
-            ";WIPE_START",
-            "G1 F8640",
-            "G1 X1 Y2 E-0.3",
-            "G1 X2 Y2 E-0.1",
-            ";WIPE_END",
-            "G1 X5 Y5",
-        })
-        == std::vector<MoveKind>{
-            MoveKind::Other,
-            MoveKind::Other,
-            MoveKind::Wipe,
-            MoveKind::Wipe,
-            MoveKind::Wipe,
-            MoveKind::Other,
-            MoveKind::Travel,
-        }
-    );
-}
-
 TEST_CASE("Collector strips markers and stamps lines", "[LineContext]")
 {
     LineContextCollector collector;
@@ -488,7 +422,17 @@ TEST_CASE("Collector strips markers and stamps lines", "[LineContext]")
     LineView view(chunk1 + chunk2 + chunk4);
     REQUIRE(collector.size() == view.size());
     ObjectTable objects{ObjectInfo{0, "cube", 0, {}}};
-    REQUIRE(collector.attach_to(view, objects));
+    // The kinds detected by the processor.
+    REQUIRE(collector.attach_to(
+        view,
+        objects,
+        {MoveKind::Other,
+         MoveKind::Other,
+         MoveKind::Extrude,
+         MoveKind::Extrude,
+         MoveKind::Travel,
+         MoveKind::Other}
+    ));
     REQUIRE(view.has_contexts());
     REQUIRE(view.objects() == objects);
 
@@ -510,9 +454,9 @@ TEST_CASE("Collector strips markers and stamps lines", "[LineContext]")
     CHECK(view.context(5).kind == MoveKind::Other);
     CHECK(view.context(5).layer == 1);
 
-    // Equal contexts share one table entry.
+    // Equal contexts share one table entry: the five recorded contexts and three of them with a kind.
     CHECK(view.context_id(4) != view.context_id(5));
-    CHECK(view.context_table()->size() == 6);
+    CHECK(view.context_table()->size() == 8);
 }
 
 TEST_CASE("Collector refuses to attach to a different text", "[LineContext]")
@@ -521,6 +465,16 @@ TEST_CASE("Collector refuses to attach to a different text", "[LineContext]")
     std::string chunk = "G1 X1\nG1 X2\n";
     collector.process(chunk);
     LineView view(std::string("G1 X1\n"));
-    CHECK(!collector.attach_to(view, {}));
+    CHECK(!collector.attach_to(view, {}, {MoveKind::Other}));
     CHECK(!view.has_contexts());
+
+    // The kinds have to match the lines as well.
+    LineContextCollector other;
+    std::string line = "G1 X1\n";
+    other.process(line);
+    LineView same(std::string("G1 X1\n"));
+    CHECK(!other.attach_to(same, {}, {}));
+    CHECK(!same.has_contexts());
+    CHECK(other.attach_to(same, {}, {MoveKind::Travel}));
+    CHECK(same.context(0).kind == MoveKind::Travel);
 }

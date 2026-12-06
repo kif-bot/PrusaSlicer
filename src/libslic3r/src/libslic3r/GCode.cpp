@@ -752,6 +752,8 @@ Biz::libpgcode::ProcessorResult GCodeGenerator::do_export(
         print->config(),
         print->config().hw_config()
     );
+    // The move kinds of the line contexts.
+    processor_config.line_kinds_enabled = true;
     Processor processor(std::move(processor_config));
     GCodeOutputStream file(processor);
 
@@ -773,7 +775,11 @@ Biz::libpgcode::ProcessorResult GCodeGenerator::do_export(
 
     SPDLOG_DEBUG("Start processing gcode, {}", log_memory_info());
     ProcessorResult result{processor.finalize()};
-    if (!file.line_contexts().attach_to(result.gcode(), std::move(m_line_context_object_table)))
+    if (!file.line_contexts().attach_to(
+            result.gcode(),
+            std::move(m_line_context_object_table),
+            std::move(result.line_kinds)
+        ))
         SPDLOG_ERROR("The line contexts do not match the generated G-code, they are dropped.");
     PostProcessorConfig post_processor_config = processor.post_processor_config();
     result                                    = GCode::post_process(
@@ -1078,9 +1084,6 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
     // The prologue, see Biz::libpgcode::find_sections().
     this->init_line_contexts(print);
-    // The move kinds follow the extrusion axis of the flavor (A for Mach3/LinuxCNC and Machinekit).
-    const std::string extrusion_axis = m_writer.extrusion_axis();
-    file.line_contexts().set_extrusion_axis(extrusion_axis.empty() ? '\0' : extrusion_axis.front());
     m_line_context.source = Biz::libpgcode::LineSource::Prologue;
     file.write_line_context(this->line_context_marker(true));
 

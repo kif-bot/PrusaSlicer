@@ -69,11 +69,37 @@ void ProcessorImpl::process_buffer(std::string&& buffer, std::function<void(floa
     assert(!m_result.moves().empty());
     Progress progress(progress_callback, uint64_t(buffer.length()));
 
-    m_parser.parse_buffer(buffer, [this, &progress, progress_callback](GCodeReader&, const GCodeReader::GCodeLine& line) {
+    auto process_line =
+        [this, &progress, progress_callback](GCodeReader&, const GCodeReader::GCodeLine& line)
+    {
         process_gcode_line(line);
         if (progress_callback != nullptr)
             progress.update(uint64_t(1 + line.raw().length()));
-    });
+    };
+    if (m_config.line_kinds_enabled) {
+        // The same loop as GCodeReader::parse_buffer(). A line of the result ends with a newline, the
+        // reader also ends a line at a lone carriage return: the kind of the last move of the reader's
+        // lines is recorded for the line of the result.
+        std::vector<MoveKind>& line_kinds = m_result.line_kinds;
+        const size_t lines_end =
+            line_kinds.size() + size_t(std::count(buffer.begin(), buffer.end(), '\n'));
+        const char* ptr       = buffer.c_str();
+        const char* const end = ptr + buffer.size();
+        GCodeReader::GCodeLine gline;
+        m_line_kind = MoveKind::Other;
+        while (*ptr != 0) {
+            gline.reset();
+            ptr = m_parser.parse_line(ptr, end, gline, process_line);
+            if (ptr == end || ptr[-1] == '\n') {
+                line_kinds.emplace_back(m_line_kind);
+                m_line_kind = MoveKind::Other;
+            }
+        }
+        // The reader stops at a null character, the rest of the buffer are lines without a move.
+        assert(line_kinds.size() <= lines_end);
+        line_kinds.resize(lines_end, MoveKind::Other);
+    } else
+        m_parser.parse_buffer(buffer, process_line);
 
     LineView& gcode_ref = m_result.gcode();
     if (gcode_ref.empty()) {
@@ -2757,6 +2783,37 @@ void ProcessorImpl::store_move(MoveType type, bool internal_only)
 {
     m_last_line_id = (type == MoveType::ColorChange || type == MoveType::PausePrint || type == MoveType::CustomGCode) ? m_line_id + 1 :
                      (type == MoveType::Seam) ? m_last_line_id : m_line_id;
+
+    if (m_config.line_kinds_enabled && m_last_line_id == m_line_id) {
+        const Vec4f delta_pos = m_end_position - m_start_position;
+        switch (type) {
+        case MoveType::Extrude:
+            m_line_kind = MoveKind::Extrude;
+            break;
+        case MoveType::MovingUnretract:
+            m_line_kind = MoveKind::Unretract;
+            break;
+        case MoveType::Retract:
+            m_line_kind = MoveKind::Retract;
+            break;
+        case MoveType::Unretract:
+            m_line_kind = MoveKind::Unretract;
+            break;
+        case MoveType::Wipe:
+            m_line_kind = MoveKind::Wipe;
+            break;
+        case MoveType::Travel:
+            m_line_kind = delta_pos[X] == 0.0f
+                    && delta_pos[Y] == 0.0f
+                    && delta_pos[E] == 0.0f
+                    && delta_pos[Z] > 0.0f ?
+                MoveKind::ZHop :
+                MoveKind::Travel;
+            break;
+        default:
+            break;
+        }
+    }
 
     // Extrusions between FLUSH_START/FLUSH_END are stored with a dedicated move type, so they can be
     // hidden from the G-code preview.
