@@ -680,9 +680,10 @@ bool PhysicalPrinterInteractor::is_printer_compatible(
 ) const
 {
     const PhysicalPrinterConfig& printer = m_observable_list.at(index);
-    // Connect printer with incomplete data has no hw config to compare
+    // Connect printer with incomplete data has no hw config to compare. One whose hardware cannot
+    // be used is never compatible, as select_uuid() refuses it.
     if (is_connect_printer(printer) && !printer.hw_config.has_value()) {
-        return true;
+        return printer.hw_config_issue.empty();
     }
     return is_physical_printer_compatible(printer, config);
 }
