@@ -11,6 +11,7 @@
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/ResultLoad3mf.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
+#include "Slic3r/Biz/Preset/ProjectPresetView.hpp"
 #include "Slic3r/Biz/ResultExport/BedExport.hpp"
 #include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -294,21 +295,46 @@ static std::optional<Project> read_input_project(
 }
 
 /**
+ * @brief Returns the printer preset name of the printer of @p config_container, read from a
+ * project file, as loading the project names it: by the installed printer configuration of the
+ * same values, if there is one (see PresetInteractor::load_selected_preset_from_3mf()).
+ */
+static std::string
+loaded_printer_preset_name(CLIRuntime& runtime, const ConfigContainer& config_container)
+{
+    HwPrinterConfig hw_config = config_container.selected_preset().hw_config;
+    if (!runtime.project_interactor().preset_interactor().migrate_hw_config(hw_config).has_value())
+    {
+        // Loading the project fails too.
+        return hw_config.name;
+    }
+    // A loaded project has no printer configurations of its own yet.
+    const Biz::Preset::RuntimePresets no_runtime_presets;
+    const Biz::Preset::HwPrinterConfigProjectView
+        printer_configs{runtime.preset_bundle(), no_runtime_presets};
+    const HwPrinterConfig* same_hw_config = printer_configs.find_with_same_values(hw_config);
+    return same_hw_config != nullptr ? same_hw_config->name : hw_config.name;
+}
+
+/**
  * @brief Assigns the profile options to the printers of @p project.
  *
  * @param project The project whose printers the profile options may name, nullptr for an input
  * without printers.
+ * @param printer_preset_names The printer preset names the profile options name the printers of
+ * @p project by.
  * @param selected_printer The index of the selected printer of @p project.
  * @return Nothing when the profile options are wrong, the error is printed.
  */
 static std::optional<std::vector<PrinterProfilePresets>> assign_profiles(
     const InitParams& init_params,
     const Project* project,
+    const std::vector<std::string>& printer_preset_names,
     const std::size_t selected_printer
 )
 {
-    tl::expected<std::vector<PrinterProfilePresets>, std::string> assigned =
-        App::assign_profile_presets(init_params.input, project, selected_printer);
+    tl::expected<std::vector<PrinterProfilePresets>, std::string> assigned = App::
+        assign_profile_presets(init_params.input, project, printer_preset_names, selected_printer);
     if (!assigned.has_value()) {
         boost::nowide::cerr
             << "Error while loading config from profiles: "
@@ -368,21 +394,25 @@ static bool process_input_files(
             std::optional<SelectionId> project_id;
             std::optional<std::vector<PrinterProfilePresets>> project_profile_presets;
             if (profiles_requested && !keeps_printers) {
+                // The values and --bed name the printer read from the file as the loaded project
+                // names it, also after the profiles changed it.
+                std::optional<std::vector<std::string>> input_printer_preset_names;
+                if (input_project.has_value() && input_project->config_containers().size() == 1) {
+                    const std::string name = loaded_printer_preset_name(
+                        runtime,
+                        *input_project->config_containers().front()
+                    );
+                    input_printer_preset_names = std::vector<std::string>{name};
+                }
                 // The values may name the printer read from the file, which is the selected one.
                 project_profile_presets = assign_profiles(
                     init_params,
-                    input_project.has_value() ? &input_project.value() : nullptr,
+                    input_printer_preset_names.has_value() ? &input_project.value() : nullptr,
+                    input_printer_preset_names.value_or(std::vector<std::string>{}),
                     0
                 );
                 if (!project_profile_presets.has_value()) {
                     return false;
-                }
-                // --bed names the printer as the profile values do, also after the profiles
-                // changed it.
-                std::optional<std::vector<std::string>> input_printer_preset_names;
-                if (input_project.has_value() && input_project->config_containers().size() == 1) {
-                    input_printer_preset_names =
-                        ResultExport::printer_preset_names(input_project.value());
                 }
                 // Released before the file is read again.
                 input_project.reset();
@@ -434,6 +464,7 @@ static bool process_input_files(
                     project_profile_presets = assign_profiles(
                         init_params,
                         &project,
+                        ResultExport::printer_preset_names(project),
                         static_cast<std::size_t>(selected_it - project.config_containers().begin())
                     );
                     if (!project_profile_presets.has_value()) {
@@ -763,7 +794,7 @@ bool load_print_data(
     if (projects_to_configure.empty()) {
         if (profiles_requested) {
             std::optional<std::vector<PrinterProfilePresets>> config_holder_profile_presets =
-                assign_profiles(init_params, nullptr, 0);
+                assign_profiles(init_params, nullptr, {}, 0);
             if (!config_holder_profile_presets.has_value()) {
                 return false;
             }

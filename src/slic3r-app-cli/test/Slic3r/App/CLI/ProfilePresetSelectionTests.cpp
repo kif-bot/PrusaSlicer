@@ -2,6 +2,7 @@
 
 #include "Slic3r/App/CLI/ProfilePresetSelection.hpp"
 #include "Slic3r/App/Init.hpp"
+#include "Slic3r/Biz/ResultExport/BedExport.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Project.hpp"
 
@@ -52,6 +53,26 @@ std::string read_error(const Project& project, const std::string& value)
     INFO(value);
     REQUIRE_FALSE(result.has_value());
     return result.error();
+}
+
+/**
+ * @brief Assigns the profile values of @p input to the printers of @p project, named by the names
+ * the project has.
+ */
+tl::expected<std::vector<PrinterProfilePresets>, std::string> assign(
+    const Slic3r::App::InputParams& input,
+    const Project* project,
+    const std::size_t selected_printer
+)
+{
+    return Slic3r::App::assign_profile_presets(
+        input,
+        project,
+        project == nullptr ?
+            std::vector<std::string>{} :
+            Slic3r::Biz::ResultExport::printer_preset_names(*project),
+        selected_printer
+    );
 }
 
 } // namespace
@@ -141,7 +162,7 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         input.tool_profile_presets     = {"T0", "T1"};
 
         const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
-            Slic3r::App::assign_profile_presets(input, nullptr, 0);
+            assign(input, nullptr, 0);
         REQUIRE(result.has_value());
         REQUIRE(result->size() == 1);
         const PrinterProfilePresets& presets = result->front();
@@ -162,7 +183,7 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         input.material_profile_presets = {"MK4:PLA,PETG"};
 
         const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
-            Slic3r::App::assign_profile_presets(input, &project, 0);
+            assign(input, &project, 0);
         REQUIRE(result.has_value());
         REQUIRE(result->size() == 1);
         const PrinterProfilePresets& presets = result->front();
@@ -179,7 +200,7 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         const auto error      = [&project](const Slic3r::App::InputParams& input)
         {
             const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
-                Slic3r::App::assign_profile_presets(input, &project, 0);
+                assign(input, &project, 0);
             REQUIRE_FALSE(result.has_value());
             return result.error();
         };
@@ -213,7 +234,7 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         Slic3r::App::InputParams lists;
         lists.material_profile_presets = {"PLA", "PETG"};
         const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
-            Slic3r::App::assign_profile_presets(lists, &project, 0);
+            assign(lists, &project, 0);
         REQUIRE(result.has_value());
         CHECK(result->front().request.material_profile_names == Values{"PLA", "PETG"});
     }
@@ -227,7 +248,7 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         input.material_profile_presets = {"MK4:PLA", "XL:PETG"};
 
         const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
-            Slic3r::App::assign_profile_presets(input, &project, 0);
+            assign(input, &project, 0);
         REQUIRE(result.has_value());
         REQUIRE(result->size() == 2);
         CHECK(result->at(0).printer_index == 0);
@@ -252,11 +273,26 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         input.print_profile_presets   = {"XL:0.20mm SPEED"};
 
         const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
-            Slic3r::App::assign_profile_presets(input, &project, 1);
+            assign(input, &project, 1);
         REQUIRE(result.has_value());
         REQUIRE(result->size() == 1);
         CHECK(result->front().printer_index == 1);
         CHECK(result->front().request.printer_profile_name == "Original Prusa XL");
+        CHECK(result->front().request.print_profile_name == "0.20mm SPEED");
+    }
+
+    SECTION("The values name the printers by the given names, not by the names of the project")
+    {
+        const Project project = make_project({"Renamed MK4"});
+        Slic3r::App::InputParams input;
+        input.print_profile_presets = {"MK4:0.20mm SPEED"};
+
+        const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
+            Slic3r::App::assign_profile_presets(input, &project, {"MK4"}, 0);
+        REQUIRE(result.has_value());
+        REQUIRE(result->size() == 1);
+        CHECK(result->front().printer_index == 0);
+        CHECK(result->front().printer_name == "MK4");
         CHECK(result->front().request.print_profile_name == "0.20mm SPEED");
     }
 
@@ -266,7 +302,7 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         Slic3r::App::InputParams input;
         input.print_profile_presets = {"Bench/XL:X"};
         const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
-            Slic3r::App::assign_profile_presets(input, &project, 0);
+            assign(input, &project, 0);
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error().starts_with("--print-profile \"Bench/XL:X\": "));
     }

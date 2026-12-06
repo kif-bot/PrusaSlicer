@@ -222,6 +222,11 @@ void CLIRuntime::wait_until(const std::function<bool()>& predicate)
     }
 }
 
+const Domain::Preset::Bundle& CLIRuntime::preset_bundle() const
+{
+    return m_workbench.preset_bundle();
+}
+
 void CLIRuntime::set_input_printer_preset_names(
     const Domain::SelectionId project_id,
     std::vector<std::string> preset_names

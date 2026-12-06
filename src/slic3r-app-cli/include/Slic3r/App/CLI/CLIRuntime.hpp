@@ -85,6 +85,8 @@ public:
 
     void load_standard_preset_bundle();
 
+    const Domain::Preset::Bundle& preset_bundle() const;
+
     void wait_until(const std::function<bool()>& predicate);
 
     /**

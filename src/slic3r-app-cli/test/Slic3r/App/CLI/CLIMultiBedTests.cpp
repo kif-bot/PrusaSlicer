@@ -2215,6 +2215,63 @@ TEST_CASE("CLI selects the profiles of the printers of a project by name", "[cli
         }
     }
 
+    SECTION("A project with one printer is named as loading it names the printer")
+    {
+        // The printer stored in the project has another name than the installed printer of the
+        // same values, which loading the project selects.
+        const fs::path project_path   = temp_dir.path() / "renamed.3mf";
+        App::InitParams export_params = make_params(*printers.first);
+        export_params.input.input_files.push_back(
+            write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()
+        );
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = project_path.string();
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+        {
+            Project project = load_project(project_path);
+            REQUIRE(project.config_containers().size() == 1);
+            project.config_containers().front()->mutable_selected_preset().hw_config.name =
+                "Renamed printer";
+            store_3mf(project_path.string(), project);
+        }
+
+        // The profile values and --bed name the printer by the name of the installed printer.
+        for (const std::optional<std::string>& bed_printer_name :
+             {std::optional<std::string>{},
+              std::optional<std::string>{printers.first->printer_profile_name}})
+        {
+            INFO(bed_printer_name.value_or("no --bed"));
+            fs::remove_all(output_dir);
+            fs::create_directories(output_dir);
+            App::InitParams slice_params =
+                make_project_slice_params(project_path, output_dir / "print.gcode");
+            add_profiles(slice_params, printers.first->printer_profile_name, *printers.second);
+            if (bed_printer_name.has_value()) {
+                slice_params.misc.beds = {
+                    {.printer_name = bed_printer_name.value(), .bed_number = 1}
+                };
+            }
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+            CHECK(is_sliced_for(
+                output_dir / "print.gcode",
+                printer_model(load_profile_project(*printers.second))
+            ));
+        }
+
+        // The name stored in the file names no printer, the value is a profile name as a whole.
+        fs::remove_all(output_dir);
+        fs::create_directories(output_dir);
+        App::InitParams stored_name_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        add_profiles(stored_name_params, "Renamed printer", *printers.second);
+        const ErrorOutput errors;
+        CHECK(App::CLI::run(stored_name_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+        INFO(errors.text());
+        CHECK(errors.text().find("'Renamed printer:") != std::string::npos);
+    }
+
     SECTION("Two values for one printer are refused")
     {
         const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
