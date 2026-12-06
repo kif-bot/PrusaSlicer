@@ -15,6 +15,7 @@
 #include <atomic>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <span>
 #include <tuple>
 #include <vector>
@@ -1683,6 +1684,27 @@ struct Monomial
 constexpr double filter_error = 1e-14;
 
 /**
+ * @brief Sign of a polynomial evaluated in double precision, if it is certain.
+ * @param approximation The sum of the monomials evaluated in double precision.
+ * @param magnitude The sum of their absolute values.
+ */
+std::optional<int> filtered_sign(const double approximation, const double magnitude)
+{
+    const double bound = filter_error * magnitude;
+    if (approximation > bound) {
+        return 1;
+    }
+    if (-approximation > bound) {
+        return -1;
+    }
+    if (magnitude == 0.) {
+        // Each monomial has a zero factor: a rounded difference of floats is zero only if they are equal.
+        return 0;
+    }
+    return std::nullopt;
+}
+
+/**
  * @brief Sign of the sum of the monomials, in which the origin is subtracted from each factor.
  */
 int polynomial_sign(const Vec3f& origin, std::span<const Monomial> monomials)
@@ -1698,16 +1720,8 @@ int polynomial_sign(const Vec3f& origin, std::span<const Monomial> monomials)
         approximation += value;
         magnitude += std::abs(value);
     }
-    const double bound = filter_error * magnitude;
-    if (approximation > bound) {
-        return 1;
-    }
-    if (-approximation > bound) {
-        return -1;
-    }
-    if (magnitude == 0.) {
-        // Each monomial has a zero factor: a rounded difference of floats is zero only if they are equal.
-        return 0;
+    if (const std::optional<int> sign = filtered_sign(approximation, magnitude)) {
+        return *sign;
     }
 
     Terms terms;
@@ -1778,9 +1792,10 @@ public:
                 reference = i;
             }
         }
-        m_k = reference;
-        m_i = (reference + 1) % 3;
-        m_j = (reference + 2) % 3;
+        m_k    = reference;
+        m_i    = (reference + 1) % 3;
+        m_j    = (reference + 2) % 3;
+        m_edge = difference(end);
     }
 
     Half half(const Vec3f& point) const
@@ -1788,24 +1803,44 @@ public:
         if (!m_finite || !point.allFinite()) {
             return Half::Undefined;
         }
+        // The monomials are evaluated in double precision first and only built for the exact evaluation if
+        // needed, as building them costs more than the evaluation.
+        const Vec3d p = difference(point);
+        const Vec3d& e = m_edge;
+
         // The sign of the sine of the angle: point . (edge x e_k).
-        const std::array<exact::Monomial, 2> sine{{
-            {1., {{{&point, m_i}, {&m_end, m_j}}}, 2},
-            {-1., {{{&point, m_j}, {&m_end, m_i}}}, 2},
-        }};
-        if (const int sign = exact::polynomial_sign(m_origin, sine); sign != 0) {
-            return sign > 0 ? Half::Upper : Half::Lower;
+        const std::array<double, 2> sine_terms{p[m_i] * e[m_j], -p[m_j] * e[m_i]};
+        std::optional<int> sine = filtered_sign(sine_terms);
+        if (!sine) {
+            const std::array<exact::Monomial, 2> sine_monomials{{
+                {1., {{{&point, m_i}, {&m_end, m_j}}}, 2},
+                {-1., {{{&point, m_j}, {&m_end, m_i}}}, 2},
+            }};
+            sine = exact::polynomial_sign(m_origin, sine_monomials);
         }
+        if (*sine != 0) {
+            return *sine > 0 ? Half::Upper : Half::Lower;
+        }
+
         // The sign of the cosine of the angle in the plane of the edge and e_k:
         // point[k] * (edge[i]^2 + edge[j]^2) - edge[k] * (point[i] * edge[i] + point[j] * edge[j]).
-        const std::array<exact::Monomial, 4> cosine{{
-            {1., {{{&point, m_k}, {&m_end, m_i}, {&m_end, m_i}}}, 3},
-            {1., {{{&point, m_k}, {&m_end, m_j}, {&m_end, m_j}}}, 3},
-            {-1., {{{&m_end, m_k}, {&point, m_i}, {&m_end, m_i}}}, 3},
-            {-1., {{{&m_end, m_k}, {&point, m_j}, {&m_end, m_j}}}, 3},
-        }};
-        const int sign = exact::polynomial_sign(m_origin, cosine);
-        return sign > 0 ? Half::Zero : (sign < 0 ? Half::Pi : Half::Undefined);
+        const std::array<double, 4> cosine_terms{
+            p[m_k] * e[m_i] * e[m_i],
+            p[m_k] * e[m_j] * e[m_j],
+            -e[m_k] * p[m_i] * e[m_i],
+            -e[m_k] * p[m_j] * e[m_j],
+        };
+        std::optional<int> cosine = filtered_sign(cosine_terms);
+        if (!cosine) {
+            const std::array<exact::Monomial, 4> cosine_monomials{{
+                {1., {{{&point, m_k}, {&m_end, m_i}, {&m_end, m_i}}}, 3},
+                {1., {{{&point, m_k}, {&m_end, m_j}, {&m_end, m_j}}}, 3},
+                {-1., {{{&m_end, m_k}, {&point, m_i}, {&m_end, m_i}}}, 3},
+                {-1., {{{&m_end, m_k}, {&point, m_j}, {&m_end, m_j}}}, 3},
+            }};
+            cosine = exact::polynomial_sign(m_origin, cosine_monomials);
+        }
+        return *cosine > 0 ? Half::Zero : (*cosine < 0 ? Half::Pi : Half::Undefined);
     }
 
     /// The angle of lhs is lower than the angle of rhs, given their halves.
@@ -1818,6 +1853,20 @@ public:
             return false;
         }
         // Within an open half plane, rhs follows lhs if det(edge, lhs, rhs) > 0.
+        const Vec3d& d = m_edge;
+        const Vec3d l  = difference(lhs);
+        const Vec3d r  = difference(rhs);
+        const std::array<double, 6> terms{
+            d[0] * l[1] * r[2],
+            -d[0] * l[2] * r[1],
+            d[1] * l[2] * r[0],
+            -d[1] * l[0] * r[2],
+            d[2] * l[0] * r[1],
+            -d[2] * l[1] * r[0],
+        };
+        if (const std::optional<int> sign = filtered_sign(terms)) {
+            return *sign > 0;
+        }
         const Vec3f& e = m_end;
         const std::array<exact::Monomial, 6> determinant{{
             {1., {{{&e, 0}, {&lhs, 1}, {&rhs, 2}}}, 3},
@@ -1831,8 +1880,32 @@ public:
     }
 
 private:
+    /// The differences of the coordinates of the point and the origin, each rounded to double precision like the
+    /// factors of exact::polynomial_sign().
+    Vec3d difference(const Vec3f& point) const
+    {
+        return {
+            double(point[0]) - double(m_origin[0]),
+            double(point[1]) - double(m_origin[1]),
+            double(point[2]) - double(m_origin[2])
+        };
+    }
+
+    /// The sign of the sum of the terms, if certain, see exact::filtered_sign().
+    template <size_t N> static std::optional<int> filtered_sign(const std::array<double, N>& terms)
+    {
+        double approximation = 0.;
+        double magnitude     = 0.;
+        for (const double term : terms) {
+            approximation += term;
+            magnitude += std::abs(term);
+        }
+        return exact::filtered_sign(approximation, magnitude);
+    }
+
     Vec3f m_origin;
     Vec3f m_end;
+    Vec3d m_edge;
     bool m_finite{true};
     int m_i{0};
     int m_j{0};
@@ -2006,12 +2079,12 @@ void pair_edge_facets(
         return coincident;
     };
 
-    boost::container::small_vector<int, 8> given(partners.begin(), partners.end());
     boost::container::small_vector<int, 8> flipped(partners.begin(), partners.end());
-    const size_t given_coincident   = pair_reading(false, given);
-    const size_t flipped_coincident = pair_reading(true, flipped);
-    const auto& chosen              = flipped_coincident < given_coincident ? flipped : given;
-    std::copy(chosen.begin(), chosen.end(), partners.begin());
+    const size_t given_coincident = pair_reading(false, partners);
+    // The reversed reading wins only if it pairs fewer coincident facets.
+    if (given_coincident > 0 && pair_reading(true, flipped) < given_coincident) {
+        std::copy(flipped.begin(), flipped.end(), partners.begin());
+    }
 }
 
 namespace {
@@ -2042,21 +2115,24 @@ uint64_t facet_hash(const std::array<const Vec3f*, 3>& vertices)
             first = rotation;
         }
     }
+    std::array<uint64_t, 5> words{};
+    for (int i = 0; i < 9; ++i) {
+        // Equal coordinates get equal bits: -0 is stored as +0.
+        const float coordinate = (*vertices[(first + i / 3) % 3])[i % 3] + 0.f;
+        uint32_t bits          = 0;
+        std::memcpy(&bits, &coordinate, sizeof(bits));
+        // Two coordinates in each word.
+        words[i / 2] |= uint64_t(bits) << (32 * (i % 2));
+    }
     uint64_t hash = 0x9E3779B97F4A7C15ull;
-    for (int i = 0; i < 3; ++i) {
-        for (int axis = 0; axis < 3; ++axis) {
-            // Equal coordinates get equal bits: -0 is stored as +0.
-            const float coordinate = (*vertices[(first + i) % 3])[axis] + 0.f;
-            uint32_t bits          = 0;
-            std::memcpy(&bits, &coordinate, sizeof(bits));
-            // SplitMix64 finalizer.
-            hash ^= bits;
-            hash ^= hash >> 30;
-            hash *= 0xBF58476D1CE4E5B9ull;
-            hash ^= hash >> 27;
-            hash *= 0x94D049BB133111EBull;
-            hash ^= hash >> 31;
-        }
+    for (const uint64_t word : words) {
+        // SplitMix64 finalizer.
+        hash ^= word;
+        hash ^= hash >> 30;
+        hash *= 0xBF58476D1CE4E5B9ull;
+        hash ^= hash >> 27;
+        hash *= 0x94D049BB133111EBull;
+        hash ^= hash >> 31;
     }
     return hash;
 }
@@ -2080,8 +2156,12 @@ struct FacetPatches
  * @param vertex vertex(facet, i) is the i-th vertex of the facet.
  */
 template <class NeighborFn, class VertexFn>
-FacetPatches
-find_facet_patches(const size_t facet_count, const NeighborFn& neighbor, const VertexFn& vertex)
+FacetPatches find_facet_patches(
+    const size_t facet_count,
+    const NeighborFn& neighbor,
+    const VertexFn& vertex,
+    const bool parallel = false
+)
 {
     FacetPatches result;
     std::vector<int>& parent = result.patch;
@@ -2107,12 +2187,31 @@ find_facet_patches(const size_t facet_count, const NeighborFn& neighbor, const V
             }
         }
     }
+    for (size_t facet = 0; facet < facet_count; ++facet) {
+        parent[facet] = find(int(facet));
+    }
+    // The hashes of the facets, summed into the keys of their patches.
+    std::vector<uint64_t> hashes(facet_count);
+    const auto hash = [&hashes, &vertex](const size_t facet)
+    { hashes[facet] = facet_hash({&vertex(facet, 0), &vertex(facet, 1), &vertex(facet, 2)}); };
+    if (parallel) {
+        tbb::parallel_for(
+            tbb::blocked_range<size_t>(0, facet_count),
+            [&hash](const tbb::blocked_range<size_t>& range)
+            {
+                for (size_t facet = range.begin(); facet < range.end(); ++facet) {
+                    hash(facet);
+                }
+            }
+        );
+    } else {
+        for (size_t facet = 0; facet < facet_count; ++facet) {
+            hash(facet);
+        }
+    }
     result.key.assign(facet_count, 0);
     for (size_t facet = 0; facet < facet_count; ++facet) {
-        const int patch = find(int(facet));
-        parent[facet]   = patch;
-        result.key[size_t(patch)] +=
-            facet_hash({&vertex(facet, 0), &vertex(facet, 1), &vertex(facet, 2)});
+        result.key[size_t(parent[facet])] += hashes[facet];
     }
     return result;
 }
@@ -2454,7 +2553,8 @@ std::vector<Domain::Index3> create_face_neighbors_index(
             its.indices.size(),
             [&neighbors](const size_t face, const int edge) { return neighbors[face][edge]; },
             [&its](const size_t face, const int i) -> const Domain::Vec3f&
-            { return its.vertices[size_t(its.indices[face][i])]; }
+            { return its.vertices[size_t(its.indices[face][i])]; },
+            parallel
         );
         // Collected first: pairing an edge writes the slots of the other faces sharing it.
         std::vector<std::pair<size_t, int>> owners;
