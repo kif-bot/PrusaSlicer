@@ -129,6 +129,23 @@ FacetList reversed_facets(FacetList mesh, const std::vector<size_t>& facets)
 }
 
 /**
+ * @brief Two tetrahedra on the edge from (0, 0, 0) to (0, 0, 10) overlapping near the edge. Their facets
+ * with the vertex (10, 0, 5) coincide, but each tetrahedron has its own vertex there, so the facets belong
+ * to different indexed vertex fans.
+ */
+FacetList tetrahedra_with_coincident_facets()
+{
+    FacetList mesh;
+    const int bottom = add_vertex(mesh, Vec3f{0.f, 0.f, 0.f});
+    const int top    = add_vertex(mesh, Vec3f{0.f, 0.f, 10.f});
+    const int first  = add_vertex(mesh, Vec3f{10.f, 0.f, 5.f});
+    add_tetrahedron(mesh, {bottom, top, first, add_vertex(mesh, Vec3f{10.f, 2.f, 5.f})});
+    const int second = add_vertex(mesh, Vec3f{10.f, 0.f, 5.f});
+    add_tetrahedron(mesh, {bottom, top, second, add_vertex(mesh, Vec3f{10.f, 4.f, 5.f})});
+    return mesh;
+}
+
+/**
  * @brief Two tetrahedra sharing the oblique edge from (0, 0, 0) to (1, 1, 1). A facet of each lies in the
  * same plane on the same side of the edge (their opposite vertices differ by the edge vector), so the two
  * facets have exactly equal angles around the edge.
@@ -176,6 +193,29 @@ FacetList thin_wedges()
         mesh.facets.push_back({bottom, closing, opening});
     }
     return mesh;
+}
+
+/**
+ * @brief Adds an outward tetrahedron far from the other shells, so that the total volume of a mesh with
+ * reversed shells stays positive and the repair does not reverse all its facets.
+ */
+FacetList with_far_tetrahedron(FacetList mesh)
+{
+    add_tetrahedron(
+        mesh,
+        {add_vertex(mesh, Vec3f{100.f, 0.f, 0.f}),
+         add_vertex(mesh, Vec3f{130.f, 0.f, 0.f}),
+         add_vertex(mesh, Vec3f{100.f, 30.f, 0.f}),
+         add_vertex(mesh, Vec3f{100.f, 0.f, 30.f})}
+    );
+    return mesh;
+}
+
+std::vector<size_t> all_facets(const FacetList& mesh)
+{
+    std::vector<size_t> facets(mesh.facets.size());
+    std::iota(facets.begin(), facets.end(), size_t{0});
+    return facets;
 }
 
 /**
@@ -700,6 +740,28 @@ TEST_CASE(
     }
 }
 
+TEST_CASE(
+    "Reversed shells touching along an edge are separate parts for any facet order",
+    "[its][face_neighbors]"
+)
+{
+    // Both tetrahedra face inwards, so their opening and closing facets around the shared edge swap.
+    const FacetList tetrahedra = tetrahedra_around_edge({0.f, 180.f});
+    const FacetList mesh =
+        with_far_tetrahedron(reversed_facets(tetrahedra, all_facets(tetrahedra)));
+    check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 3);
+}
+
+TEST_CASE(
+    "Reversed shells sharing a face with coincident facets are separate parts",
+    "[its][face_neighbors]"
+)
+{
+    const FacetList cubes = cubes_sharing_face();
+    const FacetList mesh  = reversed_facets(cubes, all_facets(cubes));
+    check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 12), 0, 2);
+}
+
 TEST_CASE("The parts do not depend on the facet order", "[its][face_neighbors]")
 {
     SECTION("shells touching along an edge")
@@ -725,6 +787,11 @@ TEST_CASE("The parts do not depend on the facet order", "[its][face_neighbors]")
     SECTION("an inverted shell touching another one along an edge")
     {
         const FacetList mesh = reversed_facets(tetrahedra_around_edge({0.f, 180.f}), {4, 5, 6, 7});
+        check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
+    }
+    SECTION("overlapping shells with coincident facets of different vertex fans")
+    {
+        const FacetList mesh = tetrahedra_with_coincident_facets();
         check_parts_for_any_facet_order(mesh, consecutive_groups(mesh.facets.size(), 4), 0, 2);
     }
     SECTION("shells with coplanar facets on an oblique edge")
@@ -762,5 +829,27 @@ TEST_CASE(
     SECTION("tetrahedra around an edge")
     {
         check_edge_pairs_tetrahedra(tetrahedra_around_edge({0.f, 120.f, 240.f}), 0, 1);
+    }
+}
+
+TEST_CASE(
+    "The facets of a patch passing an edge once are paired",
+    "[its][face_neighbors][pair_edge_facets]"
+)
+{
+    // Two reversed tetrahedra: read from the edge alone, their facets bound the gaps between them.
+    const FacetList tetrahedra = tetrahedra_around_edge({0.f, 180.f});
+    const FacetList mesh       = reversed_facets(tetrahedra, all_facets(tetrahedra));
+    std::vector<size_t> facet_ids;
+    std::vector<TriMesh::EdgeFacet> facets = facets_around_edge(mesh, 0, 1, facet_ids);
+    REQUIRE(facets.size() == 4);
+    for (size_t i = 0; i < facets.size(); ++i) {
+        facets[i].patch = int(facet_ids[i] / 4);
+    }
+    std::vector<int> partners(facets.size());
+    TriMesh::pair_edge_facets(mesh.vertices[0], mesh.vertices[1], facets, partners);
+    for (size_t i = 0; i < facets.size(); ++i) {
+        REQUIRE(partners[i] >= 0);
+        CHECK(facet_ids[i] / 4 == facet_ids[size_t(partners[i])] / 4);
     }
 }

@@ -188,32 +188,37 @@ struct HashTableEdges {
 	}
 
 	// Connects the facets sharing an edge shared by more than two facets.
-	static void pair_shared_edges(stl_file *stl, const std::vector<std::vector<HashEdge>> &shared_edges, const stl_shared_edge_pairing &pair_shared_edge)
+	static void pair_shared_edges(stl_file *stl, const std::vector<std::vector<HashEdge>> &shared_edges, const stl_shared_edge_pairing &pairing)
 	{
-		std::vector<stl_edge_facet> facets;
-		std::vector<int>            partners;
-		for (const std::vector<HashEdge> &edges : shared_edges) {
-			partners.assign(edges.size(), -1);
-			if (pair_shared_edge) {
-				facets.clear();
-				for (const HashEdge &edge : edges)
-					facets.push_back({ stl->facet_start[edge.facet_number].vertex[(edge.which_edge + 2) % 3], edge.which_edge > 2 });
-				const HashEdge &edge   = edges.front();
-				const stl_facet &facet = stl->facet_start[edge.facet_number];
-				const stl_vertex &start = facet.vertex[edge.which_edge % 3];
-				const stl_vertex &end   = facet.vertex[(edge.which_edge + 1) % 3];
-				pair_shared_edge(edge.which_edge > 2 ? end : start, edge.which_edge > 2 ? start : end, facets, partners);
-			} else {
+		std::vector<stl_shared_edge> edges(shared_edges.size());
+		for (size_t i = 0; i < shared_edges.size(); ++ i) {
+			stl_shared_edge &edge = edges[i];
+			// All the records of an edge store it in the same direction, see load_exact().
+			const HashEdge  &front = shared_edges[i].front();
+			const stl_facet &facet = stl->facet_start[front.facet_number];
+			const int        start = front.which_edge % 3;
+			const int        end   = (start + 1) % 3;
+			edge.first  = facet.vertex[front.which_edge > 2 ? end : start];
+			edge.second = facet.vertex[front.which_edge > 2 ? start : end];
+			for (const HashEdge &hash_edge : shared_edges[i])
+				edge.facets.push_back({ hash_edge.facet_number, stl->facet_start[hash_edge.facet_number].vertex[(hash_edge.which_edge + 2) % 3], hash_edge.which_edge > 2 });
+			edge.partners.assign(edge.facets.size(), -1);
+			if (! pairing)
 				// Pair the facets in their order.
-				for (size_t i = 0; i + 1 < edges.size(); i += 2) {
-					partners[i]     = int(i + 1);
-					partners[i + 1] = int(i);
+				for (size_t j = 0; j + 1 < edge.facets.size(); j += 2) {
+					edge.partners[j]     = int(j + 1);
+					edge.partners[j + 1] = int(j);
 				}
-			}
-			for (size_t i = 0; i < edges.size(); ++ i)
-				if (partners[i] > int(i)) {
-					assert(partners[partners[i]] == int(i));
-					record_neighbors(stl, edges[i], edges[partners[i]]);
+		}
+		if (pairing)
+			pairing(*stl, edges);
+		for (size_t i = 0; i < shared_edges.size(); ++ i) {
+			const std::vector<int> &partners = edges[i].partners;
+			assert(partners.size() == shared_edges[i].size());
+			for (size_t j = 0; j < partners.size(); ++ j)
+				if (partners[j] > int(j)) {
+					assert(partners[partners[j]] == int(j));
+					record_neighbors(stl, shared_edges[i][j], shared_edges[i][partners[j]]);
 				}
 		}
 	}
@@ -523,7 +528,7 @@ private:
 // This function builds the neighbors list.  No modifications are made
 // to any of the facets.  The edges are said to match only if all six
 // floats of the first edge matches all six floats of the second edge.
-void stl_check_facets_exact(stl_file *stl, const stl_shared_edge_pairing &pair_shared_edge)
+void stl_check_facets_exact(stl_file *stl, const stl_shared_edge_pairing &pairing)
 {
 	assert(stl->facet_start.size() == stl->neighbors_start.size());
 
@@ -567,7 +572,7 @@ void stl_check_facets_exact(stl_file *stl, const stl_shared_edge_pairing &pair_s
 	}
 
 	if (! shared_edges.empty()) {
-		HashTableEdges::pair_shared_edges(stl, shared_edges, pair_shared_edge);
+		HashTableEdges::pair_shared_edges(stl, shared_edges, pairing);
 		// The facets sharing an edge with more facets were connected, disconnected and connected again.
 		stl->stats.connected_edges         = 0;
 		stl->stats.connected_facets_1_edge = 0;

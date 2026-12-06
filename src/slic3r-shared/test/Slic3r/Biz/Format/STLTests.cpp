@@ -407,6 +407,34 @@ TEST_CASE("STL import separates shells touching along an edge for any facet orde
     CHECK(std::abs(mesh->stats().volume - 200.f) < 1e-3f);
 }
 
+TEST_CASE("STL import separates reversed shells touching along an edge", "[stl]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path                               = temp_dir.path() / "mesh.stl";
+    const std::array<std::vector<Triangle>, 2> tetrahedra = tetrahedra_sharing_edge();
+    // Both tetrahedra face inwards. An outward tetrahedron far away keeps the total volume positive, so that
+    // the repair does not reverse all the facets.
+    std::vector<Triangle> reversed = joined(tetrahedra[0], tetrahedra[1]);
+    for (size_t i = 0; i < reversed.size(); ++i) {
+        reversed = with_reversed_triangle(reversed, i);
+    }
+    const Vertex apex{100.f, 0.f, 0.f};
+    const std::vector<Triangle> far_tetrahedron{
+        {apex, Vertex{100.f, 30.f, 0.f}, Vertex{130.f, 0.f, 0.f}},
+        {apex, Vertex{130.f, 0.f, 0.f}, Vertex{100.f, 0.f, 30.f}},
+        {apex, Vertex{100.f, 0.f, 30.f}, Vertex{100.f, 30.f, 0.f}},
+        {Vertex{130.f, 0.f, 0.f}, Vertex{100.f, 30.f, 0.f}, Vertex{100.f, 0.f, 30.f}},
+    };
+    write_binary_stl(stl_path, joined(reversed, far_tetrahedron));
+
+    const auto mesh = Biz::load_stl(stl_path.string());
+    REQUIRE(mesh);
+    CHECK(mesh->stats().number_of_parts == 3);
+    CHECK(mesh->stats().manifold());
+    // 4500 mm^3 of the outward tetrahedron minus 100 mm^3 of each of the inward ones.
+    CHECK(std::abs(mesh->stats().volume - 4300.f) < 1e-2f);
+}
+
 TEST_CASE("STL import of a non-manifold mesh does not print to the standard output", "[stl]")
 {
     const ScopedTempDir temp_dir;

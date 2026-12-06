@@ -218,29 +218,42 @@ struct EdgeFacet
     Domain::Vec3f opposite_vertex;
     /// The facet runs along the edge from its second end point to the first one.
     bool reversed{false};
+    /// The patch of the facet: facets connected through edges shared by exactly two facets have the same patch.
+    /// Only compared for equality, -1 if unknown (the facet is then the only facet of its patch).
+    int patch{-1};
+    /// A key of the patch computed from the geometry of its facets only, independently of their order. It orders
+    /// geometrically identical facets of different patches.
+    uint64_t patch_key{0};
 };
 
 /**
  * @brief Pairs the facets sharing one edge into neighbors.
  *
  * This is the rule deciding which facets are neighbors across an edge shared by more than two facets
- * (a non-manifold edge). The result depends neither on the order of the facets nor on the order of
- * the end points of the edge, only on the geometry:
- * - The facets are sorted by their angle around the edge, compared with exact arithmetic, so that equal angles
- *   are recognized as equal and different angles as different. A facet bounds the solid on the side its
- *   normal does not point to, so going around the edge in the order of increasing angle, a facet
- *   running along the edge one way opens a solid wedge and a facet running the other way closes it.
- * - Each closing facet is paired with the nearest preceding unpaired opening facet (like parentheses
- *   around the cycle), so the facets bounding the same solid wedge become neighbors. Shells touching
- *   only along the edge are therefore not connected through it.
- * - Facets with equal angles: the closing facets come first, so that a wedge is closed before the
- *   next one opens and coincident facets of shells touching along a face are not paired. Further ties
- *   are broken by the opposite vertex (lexicographically) and finally by the order in facets, which
- *   only matters for identical facets.
- * - The facets left unpaired then all run along the edge in the same direction (their orientation is
- *   inconsistent). They are paired with each other in the order of increasing angle, starting from a
- *   reference direction given by the edge only; with an odd number of them, the last one stays unpaired.
+ * (a non-manifold edge). Shells touching only along the edge must stay separate parts, so the facets of
+ * each shell have to be paired with each other. The result depends neither on the order of the facets nor
+ * on the order of the end points of the edge:
+ * 1. Shells: the two facets of a patch passing the edge exactly once (the patch has exactly two facets
+ *    sharing the edge) are paired. The patches are known from the rest of the mesh, so this holds
+ *    whatever the orientation of the shells is and wherever their facets lie around the edge.
+ * 2. Solid wedges: the remaining facets are sorted by their angle around the edge, compared with exact
+ *    arithmetic. A facet bounds the solid on the side its normal does not point to, so going around the
+ *    edge in the order of increasing angle, a facet running along the edge one way opens a solid wedge and
+ *    a facet running the other way closes it. Each closing facet is paired with the nearest preceding
+ *    unpaired opening facet (like parentheses around the cycle), so the facets bounding the same solid
+ *    wedge become neighbors. At equal angles the closing facets come first, so that a wedge is closed
+ *    before the next one opens.
+ *    The edge alone cannot tell which side of a shell is its inside when all the shells around it are
+ *    reversed, so the pairing is also computed with all the facets read reversed. Coincident facets of
+ *    opposite orientation are two shells touching along a face; the reading pairing fewer of them with
+ *    each other is used, the given orientation if both pair equally many.
+ * 3. Inconsistent orientation: the facets left unpaired by 2. all run along the edge in the same
+ *    direction. They are paired with each other in the order of increasing angle, starting from a
+ *    reference direction given by the edge only; with an odd number of them, the last one stays unpaired.
  * .
+ * Facets with equal angles and orientation are ordered by their opposite vertex (lexicographically), then by
+ * their patch key and patch. Only geometrically identical facets of geometrically identical patches (or of unknown
+ * patches) remain tied, their order in facets decides.
  * @param first First end point of the edge.
  * @param second Second end point of the edge.
  * @param facets The facets sharing the edge.
