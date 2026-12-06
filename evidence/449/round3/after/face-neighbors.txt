@@ -1,0 +1,45 @@
+Filters: [face_neighbors]
+Randomness seeded to: 1473012049
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Generated shells touching along edges and at vertices are separate parts
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:878
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:925: 
+warning:
+  G2: 7000 meshes, 499254 faces; meshes with an edge of three or more shells:
+  1655, with an edge of only reversed shells: 4637, with an edge of shells of
+  both orientations: 3417, with a face whose edges are all shared with other
+  shells: 2743
+  Split: 0 failed
+  both builders equal: 0 failed
+  index (parallel): 0 failed
+  index (sequential): 0 failed
+  orientation consistent index: 0 failed
+  repair: admesh neighbors: 0 failed
+  repair: parts of the imported mesh: 0 failed
+  statistics: 0 failed
+
+-------------------------------------------------------------------------------
+Generated meshes outside of closed shells give parts independent of the face
+order
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:1038
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:1056: warning:
+  G1:
+  G1: Split: 0 failed
+  G1: index (parallel): 0 failed
+  G1: index (sequential): 0 failed
+  G1: statistics: 0 failed
+
+===============================================================================
+All tests passed (556032 assertions in 20 test cases)
+

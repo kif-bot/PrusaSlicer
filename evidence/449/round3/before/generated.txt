@@ -1,0 +1,119 @@
+Filters: [generated]
+Randomness seeded to: 3725560048
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Generated shells touching along edges and at vertices are separate parts
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:852
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:895: 
+warning:
+  G2: 7000 meshes, 499254 faces; meshes with an edge of three or more shells:
+  1655, with an edge of only reversed shells: 4637, with an edge of shells of
+  both orientations: 3417, with a face whose edges are all shared with other
+  shells: 2743
+  Split: 1379 failed (first: reversed jittered seed 1 variant 5)
+  both builders equal: 0 failed
+  index (parallel): 1379 failed (first: reversed jittered seed 1 variant 5)
+  index (sequential): 1379 failed (first: reversed jittered seed 1 variant 5)
+  orientation consistent index: 1379 failed (first: reversed jittered seed 1
+  variant 5)
+  repair: admesh neighbors: 1559 failed (first: reversed jittered seed 1
+  variant 5)
+  repair: parts of the imported mesh: 1010 failed (first: mixed transformed
+  seed 2 variant 6)
+  statistics: 1278 failed (first: mixed transformed seed 2 variant 6)
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:903: FAILED:
+  CHECK( failures.total() == 0 )
+with expansion:
+  9363 (0x2493) == 0
+with message:
+  Split: 1379 failed (first: reversed jittered seed 1 variant 5)
+  both builders equal: 0 failed
+  index (parallel): 1379 failed (first: reversed jittered seed 1 variant 5)
+  index (sequential): 1379 failed (first: reversed jittered seed 1 variant 5)
+  orientation consistent index: 1379 failed (first: reversed jittered seed 1
+  variant 5)
+  repair: admesh neighbors: 1559 failed (first: reversed jittered seed 1
+  variant 5)
+  repair: parts of the imported mesh: 1010 failed (first: mixed transformed
+  seed 2 variant 6)
+  statistics: 1278 failed (first: mixed transformed seed 2 variant 6)
+
+-------------------------------------------------------------------------------
+Review fixture: edge-only tetrahedra in every orientation are separate parts
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:911
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:931: FAILED:
+  CHECK( failures.total() == 0 )
+with expansion:
+  864 (0x360) == 0
+with message:
+  Split: 144 failed (first: orientation mask 3, given order)
+  both builders equal: 0 failed
+  index (parallel): 144 failed (first: orientation mask 3, given order)
+  index (sequential): 144 failed (first: orientation mask 3, given order)
+  orientation consistent index: 144 failed (first: orientation mask 3, given
+  order)
+  repair: admesh neighbors: 144 failed (first: orientation mask 3, given order)
+  repair: parts of the imported mesh: 0 failed
+  statistics: 144 failed (first: orientation mask 3, given order)
+
+-------------------------------------------------------------------------------
+Review fixture: coincident faces of different vertex fans give parts
+                independent of the face order
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:934
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:946: FAILED:
+  CHECK( parts_of(to_its(mesh)) == parts_of(to_its(swapped)) )
+with expansion:
+  {?} == {?}
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:954: FAILED:
+  CHECK( failures.total() == 0 )
+with expansion:
+  148 == 0
+with message:
+  G1: Split: 37 failed (first: order 1)
+  G1: index (parallel): 37 failed (first: order 1)
+  G1: index (sequential): 37 failed (first: order 1)
+  G1: statistics: 37 failed (first: order 1)
+
+-------------------------------------------------------------------------------
+Generated meshes outside of closed shells give parts independent of the face
+order
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:976
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:991: warning:
+  G1:
+  G1: Split: 640 failed (first: perturbed seed 2 variant 0)
+  G1: index (parallel): 640 failed (first: perturbed seed 2 variant 0)
+  G1: index (sequential): 640 failed (first: perturbed seed 2 variant 0)
+  G1: statistics: 565 failed (first: perturbed seed 2 variant 0)
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:992: FAILED:
+  CHECK( failures.total() == 0 )
+with expansion:
+  2485 (0x9b5) == 0
+with message:
+  G1: Split: 640 failed (first: perturbed seed 2 variant 0)
+  G1: index (parallel): 640 failed (first: perturbed seed 2 variant 0)
+  G1: index (sequential): 640 failed (first: perturbed seed 2 variant 0)
+  G1: statistics: 565 failed (first: perturbed seed 2 variant 0)
+
+===============================================================================
+test cases:  5 | 1 passed | 4 failed
+assertions: 11 | 6 passed | 5 failed
+
