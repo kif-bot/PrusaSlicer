@@ -1,0 +1,5 @@
+prusa-slicer --info tetra.stl                   : critical=0 error=6 warning=1 info=9 debug=0 trace=0 
+prusa-slicer --loglevel 3 --info tetra.stl      : critical=0 error=6 warning=1 info=7 debug=0 trace=0 
+SLIC3R_LOGLEVEL=3 prusa-slicer --info tetra.stl : critical=0 error=6 warning=1 info=7 debug=0 trace=0 
+SLIC3R_LOGLEVEL=3 prusa-slicer --loglevel 1 --info tetra.stl: critical=0 error=6 warning=0 info=0 debug=0 trace=0 
+prusa-slicer (desktop app)                      : critical=0 error=1 warning=3 info=69 debug=0 trace=0 
