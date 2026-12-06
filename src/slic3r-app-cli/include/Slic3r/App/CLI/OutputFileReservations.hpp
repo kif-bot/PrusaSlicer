@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -8,8 +9,8 @@
 namespace Slic3r::App::CLI {
 
 /**
- * @brief Output files reserved before any of them is written, so that no two outputs are written
- * into one file.
+ * @brief Output files reserved while they are compared, before any of them is written, so that no
+ * two outputs are written into one file.
  *
  * Whether two paths name one file is decided by the file system: by symbolic and hard links, "..",
  * and on some file systems by the case or the Unicode normalization of the names (e.g. NTFS and
@@ -18,8 +19,16 @@ namespace Slic3r::App::CLI {
  * is created empty, failing when the name exists already. The files are then compared by their
  * identity.
  *
- * The files created by the reservation are removed again unless they were written (keep()), so a
- * failure leaves nothing behind. Files that existed before are never removed.
+ * The reservations last only while the files are compared: the files created by them are removed
+ * when the reservations are destroyed, which has to happen before any output is written. The
+ * writers then create their files exactly as without the reservations (permissions, ownership,
+ * their own temporary file and rename). Files that existed before are never removed.
+ *
+ * A created file is removed only while it is still the empty file the reservation created: a file
+ * that another process wrote into the name, or moved onto it, is left alone. On Windows, the
+ * created file is removed through its handle, so no other file can be removed. Elsewhere, the name
+ * is compared with the created file right before removing it; another process replacing the file
+ * between this comparison and the removal is not detected.
  */
 class OutputFileReservations final
 {
@@ -29,7 +38,7 @@ public:
         Reserved,
         /** The file is the file of an earlier reservation. */
         Collision,
-        /** The file cannot be created or cannot be written into. */
+        /** The file cannot be created, or the path does not name a file. */
         Failed
     };
 
@@ -40,7 +49,7 @@ public:
         std::string error;
     };
 
-    OutputFileReservations() = default;
+    OutputFileReservations();
     ~OutputFileReservations();
 
     OutputFileReservations(const OutputFileReservations&)            = delete;
@@ -54,23 +63,15 @@ public:
      */
     Result reserve(const boost::filesystem::path& path);
 
-    /**
-     * @brief The file at @p path was written, it is not removed any more.
-     */
-    void keep(const boost::filesystem::path& path);
-
-    /**
-     * @brief Ends the reservation of the file at @p path, the file is removed when the reservation
-     * created it.
-     */
-    void release(const boost::filesystem::path& path);
-
 private:
+    class CreatedFile;
+
     struct Reservation
     {
-        boost::filesystem::path path;
-        /** The file was created by the reservation and was not written since. */
-        bool created{false};
+        /** The reserved path, absolute. */
+        boost::filesystem::path file;
+        /** The file was created by the reservation. */
+        std::unique_ptr<CreatedFile> created;
     };
 
     std::vector<Reservation> m_reservations;

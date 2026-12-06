@@ -61,32 +61,66 @@ TEST_CASE("Output file reservations create the missing files", "[cli]")
     CHECK_FALSE(fs::exists(path));
 }
 
-TEST_CASE("Output file reservations keep the written files", "[cli]")
+// On Windows, the reservation keeps the created file open, so that it removes exactly that file.
+// Other writers cannot replace the file or write into it meanwhile.
+#ifndef _WIN32
+TEST_CASE("Output file reservations remove only the empty files they created", "[cli]")
 {
     const ScopedTempDir temp_dir;
-    const fs::path kept_path     = temp_dir.path() / "kept.gcode";
-    const fs::path released_path = temp_dir.path() / "released.gcode";
-    const fs::path other_path    = temp_dir.path() / "other.gcode";
+    const fs::path path = temp_dir.path() / "job.gcode";
 
+    SECTION("Another writer replaces the created file by its own empty file")
     {
-        OutputFileReservations reservations;
-        REQUIRE(reservations.reserve(kept_path).status == Status::Reserved);
-        REQUIRE(reservations.reserve(released_path).status == Status::Reserved);
-        REQUIRE(reservations.reserve(other_path).status == Status::Reserved);
-
-        write_text(kept_path, "written");
-        reservations.keep(kept_path);
-
-        reservations.release(released_path);
-        CHECK_FALSE(fs::exists(released_path));
-        // A released file can be reserved again.
-        CHECK(reservations.reserve(released_path).status == Status::Reserved);
-        CHECK(fs::exists(other_path));
+        {
+            OutputFileReservations reservations;
+            REQUIRE(reservations.reserve(path).status == Status::Reserved);
+            // E.g. another process exports into the name: it writes a temporary file and moves it
+            // onto the name. The file is empty, only its identity tells it apart.
+            write_text(temp_dir.path() / "other.tmp", "");
+            fs::rename(temp_dir.path() / "other.tmp", path);
+        }
+        CHECK(fs::exists(path));
     }
-    CHECK(read_text(kept_path) == "written");
-    CHECK_FALSE(fs::exists(released_path));
-    CHECK_FALSE(fs::exists(other_path));
+
+    SECTION("Another writer replaces the created file by its result")
+    {
+        {
+            OutputFileReservations reservations;
+            REQUIRE(reservations.reserve(path).status == Status::Reserved);
+            write_text(temp_dir.path() / "other.tmp", "other result");
+            fs::rename(temp_dir.path() / "other.tmp", path);
+        }
+        CHECK(read_text(path) == "other result");
+    }
+
+    SECTION("Another writer writes into the created file")
+    {
+        {
+            OutputFileReservations reservations;
+            REQUIRE(reservations.reserve(path).status == Status::Reserved);
+            write_text(path, "other result");
+        }
+        CHECK(read_text(path) == "other result");
+    }
+
+    SECTION("Another writer replaces the created file by a symbolic link")
+    {
+        write_text(temp_dir.path() / "target.gcode", "");
+        {
+            OutputFileReservations reservations;
+            REQUIRE(reservations.reserve(path).status == Status::Reserved);
+            fs::remove(path);
+            boost::system::error_code link_error;
+            fs::create_symlink(temp_dir.path() / "target.gcode", path, link_error);
+            if (link_error) {
+                SKIP("Symbolic links cannot be created: " << link_error.message());
+            }
+        }
+        CHECK(fs::is_symlink(path));
+        CHECK(fs::exists(temp_dir.path() / "target.gcode"));
+    }
 }
+#endif
 
 TEST_CASE("Output file reservations never remove existing files", "[cli]")
 {
@@ -98,7 +132,6 @@ TEST_CASE("Output file reservations never remove existing files", "[cli]")
         OutputFileReservations reservations;
         CHECK(reservations.reserve(existing_path).status == Status::Reserved);
         CHECK(reservations.reserve(existing_path).status == Status::Collision);
-        reservations.release(existing_path);
     }
     CHECK(read_text(existing_path) == "previous result");
 }
@@ -147,7 +180,6 @@ TEST_CASE("Output file reservations find one file under several names", "[cli]")
         fs::current_path(output_dir);
         const Status relative_status = reservations.reserve("job.gcode").status;
         const Status absolute_status = reservations.reserve(output_dir / "job.gcode").status;
-        reservations.release("job.gcode");
         fs::current_path(previous_path);
         CHECK(relative_status == Status::Reserved);
         CHECK(absolute_status == Status::Collision);

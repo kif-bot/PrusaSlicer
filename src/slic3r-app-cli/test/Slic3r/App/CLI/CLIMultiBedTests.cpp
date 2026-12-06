@@ -27,6 +27,11 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 
+#ifndef _WIN32
+#include <sys/stat.h>
+#include <sys/types.h>
+#endif
+
 using Slic3r::Domain::Project;
 using Slic3r::Domain::Vec2d;
 using Slic3r::Domain::Vec3d;
@@ -1035,3 +1040,124 @@ TEST_CASE("CLI centers the printable objects only", "[cli][timeout]")
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
     }
 }
+
+#ifndef _WIN32
+namespace {
+
+/**
+ * @brief Sets the file mode creation mask of the process for the scope.
+ */
+class ScopedUmask final
+{
+public:
+    explicit ScopedUmask(const mode_t mask) : m_previous(::umask(mask)) {}
+
+    ~ScopedUmask()
+    {
+        ::umask(m_previous);
+    }
+
+    ScopedUmask(const ScopedUmask&)            = delete;
+    ScopedUmask& operator=(const ScopedUmask&) = delete;
+    ScopedUmask(ScopedUmask&&)                 = delete;
+    ScopedUmask& operator=(ScopedUmask&&)      = delete;
+
+private:
+    mode_t m_previous;
+};
+
+/**
+ * @brief Returns the permission bits of the file at @p path.
+ */
+mode_t file_permissions(const fs::path& path)
+{
+    struct stat status{};
+    REQUIRE(::stat(path.c_str(), &status) == 0);
+    return status.st_mode & 07777;
+}
+
+} // namespace
+
+TEST_CASE("CLI writers create their output files as without the output check", "[cli][timeout]")
+{
+    // The output files are compared before any of them is written. Their writers must still create
+    // them as they would without the comparison: with a umask removing the write permission, a
+    // writer creates a read-only file and writes into it through the descriptor it created it with.
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+
+    const auto make_export_params = [&cube_stl_path](const TestProfileSet& profile_set)
+    {
+        App::InitParams params = make_params(profile_set);
+        params.input.input_files.push_back(cube_stl_path.string());
+        return params;
+    };
+
+    App::InitParams params = make_export_params(resolved_profile_sets().front());
+    // The model writers create the file at its name, their file keeps the mode they create it with.
+    bool direct_writer = true;
+
+    SECTION("STL")
+    {
+        params.action.export_stl = true;
+    }
+
+    SECTION("OBJ")
+    {
+        params.action.export_obj = true;
+    }
+
+    SECTION("3MF")
+    {
+        params.action.export_3mf = true;
+    }
+
+    // The slicing results are written into a temporary file and moved into place.
+    SECTION("G-code")
+    {
+        params.action.export_gcode = true;
+        direct_writer              = false;
+    }
+
+    SECTION("SLA archive")
+    {
+        params                   = make_export_params(resolved_sla_profile_sets().front());
+        params.action.export_sla = true;
+        direct_writer            = false;
+    }
+
+    params.misc.output = output_dir.string();
+    {
+        const ScopedUmask umask(0222);
+        REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+    }
+    const std::vector<std::string> file_names = list_file_names(output_dir);
+    REQUIRE(file_names.size() == 1);
+    const fs::path output_path = output_dir / file_names.front();
+    CHECK(fs::file_size(output_path) > 0);
+    if (direct_writer) {
+        CHECK(file_permissions(output_path) == 0444);
+    }
+}
+
+TEST_CASE("CLI writers keep the mode of an existing output file", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    const fs::path output_path = output_dir / "cube.stl";
+    boost::nowide::ofstream(output_path.string()).close();
+    fs::permissions(output_path, fs::owner_read | fs::owner_write);
+
+    App::InitParams params = make_params(resolved_profile_sets().front());
+    params.input.input_files.push_back(write_cube_stl(temp_dir.path(), "cube.stl", 20.).string());
+    params.action.export_stl = true;
+    params.misc.output       = output_path.string();
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+
+    CHECK(fs::file_size(output_path) > 0);
+    CHECK(file_permissions(output_path) == 0600);
+}
+#endif
