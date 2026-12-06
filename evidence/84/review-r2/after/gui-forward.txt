@@ -1,0 +1,113 @@
+##### collision
+first instance: {"frame":8,"ready":true,"screen":[1600,1000],"version":1,"window":[1600,1000]}
+closed: Slic3r-app-launcher Warning
+second instance: still running, {"frame":7,"ready":true,"screen":[1600,1000],"version":1,"window":[1600,1000]}
+second canvas screenshot rc=0
+first canvas screenshot rc=0
+== first instance (running before)
+tree texts naming the files:
+  class: SaveProjectButton
+  id: SaveProjectButton_1
+  text: New project
+  class: CloseProjectButton
+  id: CloseProjectButton_1
+  class: ProjectButton
+  id: ProjectButton_1
+  class: AddProjectButton
+  id: AddProjectButton_1
+  class: CubeView
+  id: CubeView_1
+log:
+  (nothing about the files)
+dialogs:
+{"log":[],"pending":[]}
+== second instance (started on its own)
+tree texts naming the files:
+  class: SaveProjectButton
+  id: SaveProjectButton_1
+  text: New project
+  class: CloseProjectButton
+  id: CloseProjectButton_1
+  class: ProjectButton
+  id: ProjectButton_1
+  class: AddProjectButton
+  id: AddProjectButton_1
+  class: CubeView
+  id: CubeView_1
+  text: This file can't be opened, its name is not valid UTF-8:
+  text: part-_.stl
+log:
+  b"Can't hand over exactly to the running instance: part-\xff.stl"
+  b'Another instance is running, this one starts and opens the inputs itself.'
+  b'File name is not valid UTF-8, not opening <dir>/part-\xff.stl'
+dialogs:
+{"log":[],"pending":[]}
+##### deleted-cwd
+first instance: {"frame":10,"ready":true,"screen":[1600,1000],"version":1,"window":[1600,1000]}
+second instance: still running, {"frame":7,"ready":true,"screen":[1600,1000],"version":1,"window":[1600,1000]}
+second canvas screenshot rc=0
+first canvas screenshot rc=0
+== first instance (running before)
+tree texts naming the files:
+  class: SaveProjectButton
+  id: SaveProjectButton_1
+  text: New project
+  class: CloseProjectButton
+  id: CloseProjectButton_1
+  class: ProjectButton
+  id: ProjectButton_1
+  class: AddProjectButton
+  id: AddProjectButton_1
+  class: CubeView
+  id: CubeView_1
+log:
+  (nothing about the files)
+dialogs:
+{"log":[],"pending":[]}
+== second instance (started on its own)
+tree texts naming the files:
+  class: SaveProjectButton
+  id: SaveProjectButton_1
+  text: New project
+  class: CloseProjectButton
+  id: CloseProjectButton_1
+  class: ProjectButton
+  id: ProjectButton_1
+  class: AddProjectButton
+  id: AddProjectButton_1
+  class: CubeView
+  id: CubeView_1
+  text: This file can't be opened, it does not exist:
+  text: part.stl
+log:
+  b"Can't hand over exactly to the running instance: part.stl"
+  b'Another instance is running, this one starts and opens the inputs itself.'
+  b'File does not exist, not opening part.stl'
+dialogs:
+{"log":[],"pending":[]}
+##### no-receiver
+first instance: {"frame":10,"ready":true,"screen":[1600,1000],"version":1,"window":[1600,1000]}
+lock file: cache1079328698573152307.lock
+lock held
+second instance: still running, {"frame":7,"ready":true,"screen":[1600,1000],"version":1,"window":[1600,1000]}
+second canvas screenshot rc=0
+== second instance (started on its own)
+tree texts naming the files:
+  class: SaveProjectButton
+  id: SaveProjectButton_1
+  text: New project
+  class: CloseProjectButton
+  id: CloseProjectButton_1
+  class: ProjectButton
+  id: ProjectButton_1
+  class: AddProjectButton
+  id: AddProjectButton_1
+  text: part.stl
+  class: CubeView
+  id: CubeView_1
+  text: Part
+  label: Part
+log:
+  b'Another instance holds the lock but did not receive the message, this one starts and opens the inputs itself.'
+dialogs:
+{"log":[],"pending":[]}

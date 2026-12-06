@@ -1,0 +1,2 @@
+terminate called after throwing an instance of 'boost::filesystem::filesystem_error'
+  what():  boost::filesystem::current_path: No such file or directory [system:2]

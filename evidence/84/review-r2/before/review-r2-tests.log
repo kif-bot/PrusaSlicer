@@ -1,0 +1,110 @@
+Filters: [R2]
+Randomness seeded to: 1684694862
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+[R2] finding 3: another tab selected during the load, both stay
+-------------------------------------------------------------------------------
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:723
+...............................................................................
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:735: FAILED:
+  CHECK( project_exists(original) )
+with expansion:
+  false
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:737: FAILED:
+  CHECK( workbench.projects().size() == 3 )
+with expansion:
+  2 == 3
+
+-------------------------------------------------------------------------------
+[R2] finding 4: a settings-only project from a ZIP is kept
+-------------------------------------------------------------------------------
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:740
+...............................................................................
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:763: FAILED:
+  CHECK_FALSE( project_interactor->is_disposable_project(from_archive) )
+with expansion:
+  !true
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:768: FAILED:
+  CHECK( project_exists(from_archive) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+[R2] finding 5: project.3mf parts.zip, the 3mf opens as the project and gets
+                the part
+-------------------------------------------------------------------------------
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:771
+...............................................................................
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:783: FAILED:
+  CHECK( selected_project().loaded_file_path() == file )
+with expansion:
+  ""
+  ==
+  "/tmp/catch2_test_d5564b6c-d50e-4e6f-8a6c-97fd57a59b74/project.3mf"
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:784: FAILED:
+  CHECK( workbench.projects().size() == 1 )
+with expansion:
+  2 == 1
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:785: FAILED:
+  CHECK( selected_objects().size() == 2 )
+with expansion:
+  1 == 2
+
+-------------------------------------------------------------------------------
+[R2] a command-line name which is not valid UTF-8 is skipped, the project can
+be stored
+-------------------------------------------------------------------------------
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:789
+...............................................................................
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:798: FAILED:
+  CHECK( opened == std::vector<fs::path>{stl} )
+with expansion:
+  { "/tmp/catch2_test_6ee26c56-fdf7-4d4b-8c97-c65533eb5e7a/part-m.stl", "/tmp/
+  catch2_test_6ee26c56-fdf7-4d4b-8c97-c65533eb5e7a/part.stl" }
+  ==
+  { "/tmp/catch2_test_6ee26c56-fdf7-4d4b-8c97-c65533eb5e7a/part.stl" }
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:801: FAILED:
+  CHECK_NOTHROW( Slic3r::store_3mf((temp.path() / "stored.3mf").string(), selected_project()) )
+due to unexpected exception with message:
+  [json.exception.type_error.316] invalid UTF-8 byte at index 59: 0xFF
+
+-------------------------------------------------------------------------------
+[R2] finding 1: part-<FF>.stl does not open part-<U+FFFD>.stl
+-------------------------------------------------------------------------------
+<src>/src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:217
+...............................................................................
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:231: FAILED:
+  CHECK( path.filename().string() != "part-\xef\xbf\xbd.stl" )
+with expansion:
+  "part-�.stl" != "part-�.stl"
+
+-------------------------------------------------------------------------------
+[R2] finding 2: a sender in a deleted directory does not open the receiver's
+                file
+-------------------------------------------------------------------------------
+<src>/src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:236
+...............................................................................
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:256: FAILED:
+  CHECK_FALSE( fs::exists(receiver / path.filename()) )
+with expansion:
+  !true
+
+===============================================================================
+test cases:  6 |  0 passed |  6 failed
+assertions: 23 | 12 passed | 11 failed
+
