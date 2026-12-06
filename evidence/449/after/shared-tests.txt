@@ -1,0 +1,31 @@
+$ ctest -j<N> --output-on-failure        (summary lines)
+ 1/15 Test  #2: slic3r-domain-tests ................   Passed    0.04 sec
+ 2/15 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.23 sec
+ 3/15 Test #11: slic3r-app-desktop-tests ...........   Passed    0.44 sec
+ 4/15 Test  #7: slic3r-biz-arrange-tests ...........   Passed    0.08 sec
+ 5/15 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
+ 6/15 Test  #1: slic3r-base-tests ..................   Passed    0.01 sec
+ 7/15 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.05 sec
+ 8/15 Test #12: thumbnails_tests ...................   Passed    0.01 sec
+ 9/15 Test  #3: slic3r-biz-algorithms-tests ........   Passed    1.09 sec
+10/15 Test  #9: slic3r-platform-tests ..............   Passed    2.54 sec
+11/15 Test #13: libslic3r_tests ....................   Passed    3.92 sec
+12/15 Test #15: sla_print_tests ....................   Passed   22.75 sec
+13/15 Test #14: fff_print_tests ....................   Passed   70.29 sec
+14/15 Test  #8: slic3r-app-cli-tests ...............   Passed  465.18 sec
+15/15 Test #10: slic3r-shared-tests ................***Failed  522.68 sec
+
+slic3r-shared-tests failure:
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ListenersTests.cpp:87: FAILED:
+  REQUIRE( wait_for_status(dispatcher, status_listener, 5s, [](const StatusEvents &events){ return beds_count == std::ranges::count_if(events, [](const StatusEvent& event){ return event.status_code == StatusCode::Finished; }); }) )
+with expansion:
+  false
+test cases:   835 |   834 passed | 1 failed
+
+$ slic3r-shared-tests "~Slice N beds"
+===============================================================================
+All tests passed (10089 assertions in 834 test cases)
+
+$ slic3r-shared-tests "Slice N beds" -d yes
+3.482 s: Slice N beds
+All tests passed (13 assertions in 1 test case)

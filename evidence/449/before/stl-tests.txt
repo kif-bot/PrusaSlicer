@@ -1,0 +1,41 @@
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+STL import separates shells touching along an edge for any facet order
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:374
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:403: FAILED:
+  CHECK( mesh->stats().number_of_parts == 2 )
+with expansion:
+  1 == 2
+
+-------------------------------------------------------------------------------
+STL import separates shells touching along an edge for any facet order
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:374
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:403: FAILED:
+  CHECK( mesh->stats().number_of_parts == 2 )
+with expansion:
+  1 == 2
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:405: FAILED:
+  CHECK( mesh->stats().repaired_errors.facets_reversed == 0 )
+with expansion:
+  4 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STLTests.cpp:407: FAILED:
+  CHECK( std::abs(mesh->stats().volume - 200.f) < 1e-3f )
+with expansion:
+  200.0f < 0.001f
+
+===============================================================================
+test cases:  5 |  4 passed | 1 failed
+assertions: 64 | 60 passed | 4 failed
+

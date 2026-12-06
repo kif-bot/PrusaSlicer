@@ -1,0 +1,50 @@
+$ prusa-slicer --info models/tetrahedra-order-a.stl
+[tetrahedra-order-a.stl]
+size_x = 20.000000
+size_y = 6.000000
+size_z = 10.000000
+min_x = -10.000000
+min_y = -3.000000
+min_z = 0.000000
+max_x = 10.000000
+max_y = 3.000000
+max_z = 10.000000
+number_of_facets = 8
+manifold = yes
+number_of_parts =  2
+volume = 199.000000
+exit code: 0
+
+$ prusa-slicer --info models/tetrahedra-order-b.stl
+[tetrahedra-order-b.stl]
+size_x = 20.000000
+size_y = 6.000000
+size_z = 10.000000
+min_x = -10.000000
+min_y = -3.000000
+min_z = 0.000000
+max_x = 10.000000
+max_y = 3.000000
+max_z = 10.000000
+number_of_facets = 8
+manifold = yes
+number_of_parts =  2
+volume = 199.000000
+exit code: 0
+
+$ prusa-slicer --info models/tetrahedra-order-c.stl
+[tetrahedra-order-c.stl]
+size_x = 20.000000
+size_y = 6.000000
+size_z = 10.000000
+min_x = -10.000000
+min_y = -3.000000
+min_z = 0.000000
+max_x = 10.000000
+max_y = 3.000000
+max_z = 10.000000
+number_of_facets = 8
+manifold = yes
+number_of_parts =  2
+volume = 199.000000
+exit code: 0

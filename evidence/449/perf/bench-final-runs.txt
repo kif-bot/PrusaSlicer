@@ -1,0 +1,30 @@
+== base (master 415eddc52e)
+BENCH sphere       stl_check_facets_exact=1160.0ms
+BENCH sphere       facets=1310720 its_face_neighbors=117.3ms its_face_neighbors_par=87.8ms calculate_stats=160.9ms(parts=1) its_number_of_patches=125.2ms(1) construct_repair=1476.0ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=107.0ms
+BENCH voxels       facets=768000 its_face_neighbors=27.7ms its_face_neighbors_par=24.6ms calculate_stats=44.5ms(parts=64000) its_number_of_patches=33.7ms(63999) construct_repair=13313.6ms(parts=64000) [0]
+== head (a2f979059f)
+BENCH sphere       stl_check_facets_exact=649.6ms
+BENCH sphere       facets=1310720 its_face_neighbors=164.2ms its_face_neighbors_par=95.9ms calculate_stats=249.0ms(parts=1) its_number_of_patches=195.6ms(1) construct_repair=1158.0ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=392.0ms
+BENCH voxels       facets=768000 its_face_neighbors=103.0ms its_face_neighbors_par=259.7ms calculate_stats=108.5ms(parts=64000) its_number_of_patches=218.1ms(64000) construct_repair=8349.6ms(parts=64000) [0]
+== base (master 415eddc52e)
+BENCH sphere       stl_check_facets_exact=1138.5ms
+BENCH sphere       facets=1310720 its_face_neighbors=130.2ms its_face_neighbors_par=87.6ms calculate_stats=190.9ms(parts=1) its_number_of_patches=160.4ms(1) construct_repair=1479.7ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=113.2ms
+BENCH voxels       facets=768000 its_face_neighbors=38.1ms its_face_neighbors_par=54.1ms calculate_stats=45.2ms(parts=64000) its_number_of_patches=35.9ms(64000) construct_repair=13009.1ms(parts=64000) [0]
+== head (a2f979059f)
+BENCH sphere       stl_check_facets_exact=693.7ms
+BENCH sphere       facets=1310720 its_face_neighbors=208.0ms its_face_neighbors_par=220.3ms calculate_stats=252.7ms(parts=1) its_number_of_patches=170.9ms(1) construct_repair=1022.2ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=384.9ms
+BENCH voxels       facets=768000 its_face_neighbors=85.9ms its_face_neighbors_par=205.7ms calculate_stats=106.6ms(parts=64000) its_number_of_patches=297.6ms(64000) construct_repair=8181.7ms(parts=64000) [0]
+== base (master 415eddc52e)
+BENCH sphere       stl_check_facets_exact=1175.1ms
+BENCH sphere       facets=1310720 its_face_neighbors=122.5ms its_face_neighbors_par=77.2ms calculate_stats=159.4ms(parts=1) its_number_of_patches=126.9ms(1) construct_repair=1487.8ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=98.3ms
+BENCH voxels       facets=768000 its_face_neighbors=29.4ms its_face_neighbors_par=24.4ms calculate_stats=40.2ms(parts=64000) its_number_of_patches=24.9ms(64000) construct_repair=13002.8ms(parts=64000) [0]
+== head (a2f979059f)
+BENCH sphere       stl_check_facets_exact=727.6ms
+BENCH sphere       facets=1310720 its_face_neighbors=185.2ms its_face_neighbors_par=121.4ms calculate_stats=227.1ms(parts=1) its_number_of_patches=176.2ms(1) construct_repair=1102.0ms(parts=1) [0]
+BENCH voxels       stl_check_facets_exact=474.4ms
+BENCH voxels       facets=768000 its_face_neighbors=101.3ms its_face_neighbors_par=399.7ms calculate_stats=115.7ms(parts=64000) its_number_of_patches=359.9ms(64000) construct_repair=8793.9ms(parts=64000) [0]
