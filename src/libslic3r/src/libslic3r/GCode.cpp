@@ -1013,6 +1013,40 @@ static inline std::optional<std::string> find_M84(const std::string &gcode) {
     return std::nullopt;
 }
 
+/**
+ * @brief Height of a lifted travel above the given Z, zero if a travel at that Z is not lifted.
+ */
+static double get_travel_lift(
+    const Biz::Slicing::ExtrudeConfig& config,
+    const unsigned int extruder_id,
+    const double z
+)
+{
+    const double upper_limit{config.retract_lift_below.at(extruder_id)};
+    const double lower_limit{config.retract_lift_above.at(extruder_id)};
+    if ((lower_limit > 0 && z < lower_limit) || (upper_limit > 0 && z > upper_limit)) {
+        return 0.;
+    }
+
+    return config.travel_ramping_lift.at(extruder_id) ?
+        config.travel_max_lift.at(extruder_id) :
+        config.retract_lift.at(extruder_id);
+}
+
+/**
+ * @brief Whether the writer emits a retraction for a travel which needs one.
+ *
+ * The firmware retraction ignores the configured retraction length, the writer emits it even if the length is zero.
+ */
+static bool retracts_travel(
+    const GCodeWriter& writer,
+    const Biz::Slicing::ExtrudeConfig& config,
+    const unsigned int extruder_id
+)
+{
+    return writer.config.use_firmware_retraction || config.retract_length.at(extruder_id) > 0.;
+}
+
 Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
     Print& print,
     GCodeOutputStream& file,
@@ -1427,15 +1461,30 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             this->writer().update_position(new_position);
 
             if (print.config().get<bool>("single_extruder_multi_material_priming")) {
-                // The start G-code may leave the print head at any height, e.g. at the homed Z. The priming
-                // lines are printed at the first layer height on the empty bed, the move to them comes after.
+                // The priming lines are printed on the empty bed at the Z of the first layer, shifted by z_offset
+                // like the first layer. The start G-code may leave the print head at any height, e.g. at the homed
+                // Z. The move to the priming lines runs at the travel height above them, the priming tool change
+                // lowers the nozzle at the priming lines to the Z the writer knows.
+                const double priming_z{first_layer_height + print.config().get<double>("z_offset")};
+                const Biz::Slicing::ExtrudeConfig priming_config{print.config()};
+                const unsigned int priming_extruder_id{tool_ordering.all_extruders().front()};
+                const double priming_lift{
+                    retracts_travel(m_writer, priming_config, priming_extruder_id) ?
+                        get_travel_lift(priming_config, priming_extruder_id, priming_z) :
+                        0.
+                };
                 file.write(this->writer().travel_to_z_force(
-                    first_layer_height,
-                    "move to the first layer height"
+                    priming_z + priming_lift,
+                    "move to the travel height above the priming lines"
                 ));
+                this->writer().update_position(to_3d(new_position.head<2>(), priming_z));
                 file.write(this->wipe_tower_gcode(
                     [this, &print]() { return m_wipe_tower->prime(*this, print.config()); }
                 ));
+                // The first layer change shifts the Z of the writer by z_offset.
+                this->writer().update_position(
+                    to_3d(this->writer().get_position().head<2>(), first_layer_height)
+                );
                 // Verify, whether the print overaps the priming extrusions.
                 BoundingBoxf bbox_print(get_print_extrusions_extents(print));
                 double twolayers_printz = ((layers_to_print.size() == 1) ? layers_to_print.front() : layers_to_print[1]).first + EPSILON;
@@ -3637,40 +3686,6 @@ void GCodeGenerator::GCodeOutputStream::write_format(const char* format, ...)
         free(bufptr);
 
     va_end(args);
-}
-
-/**
- * @brief Height of a lifted travel above the given Z, zero if a travel at that Z is not lifted.
- */
-static double get_travel_lift(
-    const Biz::Slicing::ExtrudeConfig& config,
-    const unsigned int extruder_id,
-    const double z
-)
-{
-    const double upper_limit{config.retract_lift_below.at(extruder_id)};
-    const double lower_limit{config.retract_lift_above.at(extruder_id)};
-    if ((lower_limit > 0 && z < lower_limit) || (upper_limit > 0 && z > upper_limit)) {
-        return 0.;
-    }
-
-    return config.travel_ramping_lift.at(extruder_id) ?
-        config.travel_max_lift.at(extruder_id) :
-        config.retract_lift.at(extruder_id);
-}
-
-/**
- * @brief Whether the writer emits a retraction for a travel which needs one.
- *
- * The firmware retraction ignores the configured retraction length, the writer emits it even if the length is zero.
- */
-static bool retracts_travel(
-    const GCodeWriter& writer,
-    const Biz::Slicing::ExtrudeConfig& config,
-    const unsigned int extruder_id
-)
-{
-    return writer.config.use_firmware_retraction || config.retract_length.at(extruder_id) > 0.;
 }
 
 std::string GCodeGenerator::travel_to_travel_height(
