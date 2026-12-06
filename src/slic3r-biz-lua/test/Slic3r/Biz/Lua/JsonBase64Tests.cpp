@@ -147,10 +147,10 @@ TEST_CASE("json.decode rejects invalid input", "[lua][json]")
         eval(lua, "return json.decode(string.rep('[', 200) .. string.rep(']', 200))"),
         ContainsSubstring("nesting deeper")
     );
-    // An empty array decodes to an empty table, which encodes as an object.
+    // Decoded arrays keep their array mark, so 128 levels of empty arrays encode back the same.
     CHECK(
         eval(lua, "return json.encode(json.decode(string.rep('[', 128) .. string.rep(']', 128)))")
-        == std::string(127, '[') + "{}" + std::string(127, ']')
+        == std::string(128, '[') + std::string(128, ']')
     );
 }
 
@@ -170,7 +170,7 @@ TEST_CASE("json round trips", "[lua][json]")
             eval(lua, "return json.encode(json.decode([==[" + text + "]==]))");
         CHECK(eval(lua, "return json.encode(json.decode([==[" + canonical + "]==]))") == canonical);
     }
-    CHECK(eval(lua, "return json.encode(json.decode('[[],{}]'))") == "[{},{}]");
+    CHECK(eval(lua, "return json.encode(json.decode('[[],{}]'))") == "[[],{}]");
     CHECK(eval(lua, R"(
         local v = {name = 'brick', layers = {1, 2, 3}, opts = {z = 0.2, on = true}}
         local back = json.decode(json.encode(v))
@@ -319,6 +319,84 @@ TEST_CASE("json errors report the position", "[lua][json]")
         eval(lua, "return json.decode('\"\\\\u00e9\\\\ud83d\\\\ude00\\\\/\"')")
         == "\xc3\xa9\xf0\x9f\x98\x80/"
     );
+}
+
+TEST_CASE("json keeps empty arrays apart from empty objects", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    // An unmarked empty table is still an object.
+    CHECK(eval(lua, "return json.encode({})") == "{}");
+    CHECK(eval(lua, "return json.encode({a = {}})") == R"({"a":{}})");
+    // The sentinel.
+    CHECK(eval(lua, "return json.encode(json.empty_array)") == "[]");
+    CHECK(
+        eval(lua, "return json.encode({a = json.empty_array, b = {json.empty_array}})")
+        == R"({"a":[],"b":[[]]})"
+    );
+    CHECK(eval(lua, "assert(json.empty_array ~= json.null) return 'ok'") == "ok");
+    // The mark.
+    CHECK(eval(lua, "local t = {} assert(json.as_array(t) == t) return json.encode(t)") == "[]");
+    CHECK(eval(lua, "return json.encode(json.as_array({1, 'x'}))") == R"([1,"x"])");
+    CHECK(eval(lua, "return json.encode({json.as_array({}), {}})") == "[[],{}]");
+    CHECK_THAT(
+        eval(lua, "return json.encode(json.as_array({a = 1}))"),
+        ContainsSubstring("marked as an array has string keys")
+    );
+    CHECK_THAT(
+        eval(lua, "return json.encode(json.as_array({1, nil, 3}))"),
+        ContainsSubstring("holes")
+    );
+    CHECK_THAT(eval(lua, "return json.as_array('x')"), ContainsSubstring("table expected"));
+    // The mark is not visible to the plugin and survives a metatable set later.
+    CHECK(eval(lua, R"(
+        local t = json.as_array({})
+        assert(next(t) == nil and getmetatable(t) == nil)
+        setmetatable(t, {__index = function() return 1 end})
+        return json.encode(t)
+    )") == "[]");
+    // Decoded arrays carry the mark, so [] round trips at any depth.
+    for (const std::string text : {R"({"a":[],"b":[[]]})", "[]", "[[],{}]", R"([{"x":[]},[[[]]]])"})
+    {
+        CAPTURE(text);
+        CHECK(eval(lua, "return json.encode(json.decode([==[" + text + "]==]))") == text);
+    }
+    // The mark belongs to the table: it stays when the plugin fills or empties the table.
+    CHECK(eval(lua, "local t = json.decode('[]') t[1] = 'x' return json.encode(t)") == R"(["x"])");
+    CHECK(
+        eval(lua, "local t = json.decode('[1, 2]') t[2] = nil t[1] = nil return json.encode(t)")
+        == "[]"
+    );
+    CHECK_THAT(
+        eval(lua, "local t = json.decode('[]') t.k = 1 return json.encode(t)"),
+        ContainsSubstring("marked as an array has string keys")
+    );
+    // An object stays an object when it is emptied.
+    CHECK(eval(lua, R"(local t = json.decode('{"a":1}') t.a = nil return json.encode(t))") == "{}");
+    // A marked table that contains itself is caught by the nesting limit.
+    CHECK_THAT(
+        eval(lua, "local t = json.as_array({}) t[1] = t return json.encode(t)"),
+        ContainsSubstring("nesting deeper than 128 levels")
+    );
+    CHECK_THAT(
+        eval(lua, "local t = json.decode('[[]]') t[1][1] = t return json.encode(t)"),
+        ContainsSubstring("nesting deeper than 128 levels")
+    );
+}
+
+TEST_CASE("json array marks do not keep their tables alive", "[lua][json][limits]")
+{
+    // Every mark is an entry of a weak-keyed table; without weak keys these marks alone would
+    // need far more than the limit.
+    LuaEngine::PipelineOptions options;
+    options.memory_limit = 16 * 1024 * 1024;
+    LuaEngine lua{std::move(options)};
+    CHECK(eval(lua, R"(
+        for i = 1, 500000 do json.as_array({}) end
+        for i = 1, 2000 do json.decode('[[],[],[],[],[],[],[],[],[],[]]') end
+        return 'ok'
+    )") == "ok");
+    CHECK(lua.abort_reason() == Slic3r::Biz::Lua::AbortReason::None);
 }
 
 TEST_CASE("json numbers keep their type and stay in range", "[lua][json]")

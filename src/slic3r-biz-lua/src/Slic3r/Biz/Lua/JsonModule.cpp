@@ -21,9 +21,13 @@
 // iteration order. Other tables (mixed keys, holes, other key types), functions and userdata
 // are rejected. Tables are read raw (metamethods are ignored). Nesting is limited to 128
 // levels, which also rejects cycles.
+// json.empty_array encodes as []. json.as_array(t) marks the table t to encode as an array and
+// returns t: an empty marked table encodes as [], a non-empty one must have the keys 1..n. The
+// mark belongs to the table (later changes to its contents keep it) and is kept in a weak-keyed
+// table in the registry, out of reach of the plugin: it is neither a key nor a metatable.
 // json.decode(string) -> value
 // Strict RFC 8259 JSON (no comments, UTF-8). Objects and arrays become tables, null becomes
-// json.null. Integers that do not fit a Lua integer become floats; numbers beyond the float
+// json.null. Every array is marked as by json.as_array, so json.encode writes [] back as []. Integers that do not fit a Lua integer become floats; numbers beyond the float
 // range (such as 1e999) are rejected, so whatever json.decode returns, json.encode accepts. A
 // number is an integer when it has no fraction and no exponent, so -0 decodes as the integer 0
 // (use -0.0 to keep the sign). The input is limited to
@@ -39,6 +43,11 @@
 namespace Slic3r::Biz::Lua {
 
 namespace {
+
+/// Addresses used as unique keys and values: the registry key of the table of array marks and
+/// the light userdata of json.empty_array (json.null is the NULL light userdata).
+char array_marks_key = 0;
+char empty_array_tag = 0;
 
 constexpr int max_depth = 128;
 /// Units of work between two checks of cancellation and deadline: one unit per value, per key
@@ -124,8 +133,25 @@ struct Encoder
 {
     lua_State* L{nullptr};
     Output out;
+    /// Stack slot of the table of array marks.
+    int marks{0};
     std::uint64_t work{0};
 };
+
+/// Pushes the table of array marks (weak keys: the table -> true).
+void push_array_marks(lua_State* L)
+{
+    lua_rawgetp(L, LUA_REGISTRYINDEX, &array_marks_key);
+}
+
+/// Whether the table at `table` is marked as an array; `marks` is the table of marks.
+bool is_marked_array(lua_State* L, int marks, int table)
+{
+    lua_pushvalue(L, table);
+    const bool marked = lua_rawget(L, marks) != LUA_TNIL;
+    lua_pop(L, 1);
+    return marked;
+}
 
 void reserve(Encoder& e, std::size_t extra)
 {
@@ -315,10 +341,14 @@ void encode_table(Encoder& e, int table, int depth)
         }
         count_work(L, e.work, 1);
     }
+    const bool marked = is_marked_array(L, e.marks, table);
+    if (marked && string_keys > 0) {
+        luaL_error(L, "json.encode: a table marked as an array has string keys");
+    }
     if (integer_keys > 0 && string_keys > 0) {
         luaL_error(L, "json.encode: a table mixes array and object keys");
     }
-    if (integer_keys > 0) {
+    if (integer_keys > 0 || marked) {
         if (max_integer_key != integer_keys) {
             luaL_error(L, "json.encode: an array has holes");
         }
@@ -422,6 +452,10 @@ void encode_value(Encoder& e, int index, int depth)
             write(e, "null", 4);
             return;
         }
+        if (lua_touserdata(L, index) == &empty_array_tag) {
+            write(e, "[]", 2);
+            return;
+        }
         break;
     case LUA_TTABLE:
         encode_table(e, index, depth);
@@ -437,10 +471,12 @@ int encode(lua_State* L)
     Sandbox::raise_if_aborted(L);
     luaL_checkany(L, 1);
     lua_settop(L, 1);
-    luaL_checkstack(L, 4, "json.encode");
+    luaL_checkstack(L, 5, "json.encode");
     Encoder e;
     e.L         = L;
     e.out.limit = Sandbox::of(L).options().output_limit;
+    push_array_marks(L);
+    e.marks = lua_gettop(L);
     lua_pushnil(L); // the slot of the output buffer
     e.out.slot = lua_gettop(L);
     encode_value(e, 1, 0);
@@ -456,6 +492,8 @@ struct Decoder
     const char* begin{nullptr};
     const char* p{nullptr};
     const char* end{nullptr};
+    /// Stack slot of the table of array marks.
+    int marks{0};
     std::uint64_t work{0};
 };
 
@@ -703,6 +741,10 @@ void parse_array(Decoder& d, int depth)
     check_depth(d, depth);
     ++d.p; // [
     lua_newtable(d.L);
+    // Marked like json.as_array, so an empty array encodes as [] again.
+    lua_pushvalue(d.L, -1);
+    lua_pushboolean(d.L, 1);
+    lua_rawset(d.L, d.marks);
     skip_whitespace(d);
     if (d.p != d.end && *d.p == ']') {
         ++d.p;
@@ -813,12 +855,14 @@ int decode(lua_State* L)
         );
     }
     lua_settop(L, 1);
-    luaL_checkstack(L, 6, "json.decode");
+    luaL_checkstack(L, 7, "json.decode");
+    push_array_marks(L);
     Decoder d;
     d.L     = L;
     d.begin = text;
     d.p     = text;
     d.end   = text + size;
+    d.marks = lua_gettop(L);
     parse_value(d, 0);
     skip_whitespace(d);
     if (d.p != d.end) {
@@ -827,17 +871,42 @@ int decode(lua_State* L)
     return 1;
 }
 
+int as_array(lua_State* L)
+{
+    Sandbox::raise_if_aborted(L);
+    luaL_checktype(L, 1, LUA_TTABLE);
+    lua_settop(L, 1);
+    push_array_marks(L);
+    lua_pushvalue(L, 1);
+    lua_pushboolean(L, 1);
+    lua_rawset(L, 2);
+    lua_settop(L, 1);
+    return 1;
+}
+
 } // namespace
 
 void open_json(lua_State* L)
 {
-    lua_createtable(L, 0, 3);
+    // The table of array marks: weak keys, so a mark does not keep its table alive.
+    lua_newtable(L);
+    lua_createtable(L, 0, 1);
+    lua_pushliteral(L, "k");
+    lua_setfield(L, -2, "__mode");
+    lua_setmetatable(L, -2);
+    lua_rawsetp(L, LUA_REGISTRYINDEX, &array_marks_key);
+
+    lua_createtable(L, 0, 5);
     lua_pushcfunction(L, encode);
     lua_setfield(L, -2, "encode");
     lua_pushcfunction(L, decode);
     lua_setfield(L, -2, "decode");
+    lua_pushcfunction(L, as_array);
+    lua_setfield(L, -2, "as_array");
     lua_pushlightuserdata(L, nullptr);
     lua_setfield(L, -2, "null");
+    lua_pushlightuserdata(L, &empty_array_tag);
+    lua_setfield(L, -2, "empty_array");
     lua_setglobal(L, "json");
 }
 
