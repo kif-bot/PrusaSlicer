@@ -154,13 +154,29 @@ struct TestModeParams
     std::string password;
 };
 
+/**
+ * @brief A bed selected by --bed.
+ */
+struct BedSelection
+{
+    /**
+     * Name of the printer of the bed (its name in output file names or its printer preset name),
+     * nothing to select a bed of the only printer holding objects.
+     */
+    std::optional<std::string> printer_name;
+    /** 1-based number of the bed of the printer. */
+    uint32_t bed_number{0};
+
+    bool operator==(const BedSelection&) const = default;
+};
+
 struct MiscParams
 {
     std::optional<std::string> datadir;
     std::optional<LogLevel> loglevel;
     std::optional<std::string> output;
-    /** 1-based numbers of the beds to slice. Every bed holding an object is sliced when empty. */
-    std::vector<uint32_t> beds;
+    /** The beds to slice. Every bed holding an object is sliced when empty. */
+    std::vector<BedSelection> beds;
     std::optional<std::string> config_model_json_file;
 
     std::optional<bool> delete_after_load;

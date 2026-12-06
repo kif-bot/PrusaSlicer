@@ -13,6 +13,7 @@
 #include <iostream>
 #include <vector>
 #include <string>
+#include <string_view>
 
 #include <boost/nowide/iostream.hpp>
 #include <boost/optional.hpp>
@@ -319,21 +320,116 @@ void add_transform_options(CLI::App& app, App::InitParams& params)
     );
 }
 
+/**
+ * @brief Returns @p text without the spaces at its ends.
+ */
+std::string trim_spaces(const std::string_view text)
+{
+    const std::size_t begin = text.find_first_not_of(' ');
+    if (begin == std::string_view::npos) {
+        return {};
+    }
+    return std::string{text.substr(begin, text.find_last_not_of(' ') + 1 - begin)};
+}
+
+/**
+ * @brief Parses one bed of --bed, "N" or "<printer name>:N".
+ * @return Nothing when @p text is not a bed.
+ */
+std::optional<App::BedSelection> parse_bed_selection(const std::string_view text)
+{
+    // A printer name may contain a colon, the bed number cannot.
+    const std::size_t separator = text.rfind(':');
+    const std::string number_text =
+        trim_spaces(separator == std::string_view::npos ? text : text.substr(separator + 1));
+
+    // A leading zero is refused: CLI11 read "010" as the octal number 8, a decimal reading would
+    // silently select another bed.
+    if (number_text.size() > 1 && number_text.front() == '0') {
+        return std::nullopt;
+    }
+
+    App::BedSelection result;
+    const char* const number_end = number_text.data() + number_text.size();
+    const auto [parsed_end, parse_error] =
+        std::from_chars(number_text.data(), number_end, result.bed_number);
+    if (number_text.empty()
+        || parse_error != std::errc{}
+        || parsed_end != number_end
+        || result.bed_number == 0)
+    {
+        return std::nullopt;
+    }
+
+    if (separator != std::string_view::npos) {
+        result.printer_name = trim_spaces(text.substr(0, separator));
+        if (result.printer_name->empty()) {
+            return std::nullopt;
+        }
+    }
+    return result;
+}
+
+/**
+ * @brief Parses the comma-separated beds of one --bed argument.
+ *
+ * Every comma separates two beds. A printer name in output file names has no comma, a printer
+ * whose printer preset name has one is given by its name in output file names.
+ * @throws CLI::ValidationError When the text is not a list of beds.
+ */
+std::vector<App::BedSelection> parse_bed_selections(const std::string& text)
+{
+    std::vector<App::BedSelection> result;
+    std::size_t begin = 0;
+    while (begin <= text.size()) {
+        std::size_t end = text.find(',', begin);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        const std::string_view item = std::string_view{text}.substr(begin, end - begin);
+        std::optional<App::BedSelection> bed_selection = parse_bed_selection(item);
+        if (!bed_selection.has_value()) {
+            throw CLI::ValidationError(
+                "--bed",
+                "Expected N or <printer name>:N with a 1-based bed number N, got '"
+                    + std::string{item}
+                    + "'"
+            );
+        }
+        result.push_back(std::move(bed_selection.value()));
+        begin = end + 1;
+    }
+    return result;
+}
+
 void add_misc_options(CLI::App& app, App::InitParams& params)
 {
     app.option_defaults()->group("Other options");
 
-    app.add_option(
+    app.add_option_function<std::vector<std::string>>(
            "--bed",
-           params.misc.beds,
-           "Slice only the given beds (1-based numbers, comma-separated). By default, every bed "
+           [&params](const std::vector<std::string>& values)
+           {
+               for (const std::string& value : values) {
+                   std::vector<App::BedSelection> bed_selections = parse_bed_selections(value);
+                   params.misc.beds.insert(
+                       params.misc.beds.end(),
+                       bed_selections.begin(),
+                       bed_selections.end()
+                   );
+               }
+           },
+           "Slice only the given beds (comma-separated). A bed is given by its 1-based number N "
+           "(decimal, without leading zeros), "
+           "or as <printer name>:N when the objects are on the beds of several printers. The "
+           "printer name is the one used in the output file names, or the printer preset name "
+           "when no other printer has it. A printer preset name containing a comma cannot be "
+           "used, give the name used in the output file names instead. By default, every bed "
            "holding an object is sliced. With a single bed given, --output is used as it is."
     )
-        ->type_name("N[,M...]")
+        ->type_name("[PRINTER:]N[,...]")
         // One comma-separated argument, the following arguments are input files.
-        ->allow_extra_args(false)
-        ->delimiter(',')
-        ->check(CLI::PositiveNumber);
+        ->allow_extra_args(false);
 
     // TODO: --config-compatibility is not implemented yet.
 
@@ -423,7 +519,11 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
            params.misc.output,
            "The file where the output will be written (if not specified, it will be based on the input file). "
            "When several beds are sliced, one file per bed is written and the bed number is appended "
-           "to the file name, e.g. out_bed2.gcode, unless the output filename format uses [bed_number]."
+           "to the file name, e.g. out_bed2.gcode. When the objects are on the beds of several "
+           "printers, the printer name is appended too, e.g. out_MK4_bed2.gcode. A file name made "
+           "from the output filename format (when --output is a directory or not given) gets no "
+           "bed number when the format uses [bed_number] and no printer name when it uses "
+           "[printer_name]."
     )
         ->type_name("ABCD");
 

@@ -20,10 +20,13 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
+#include <initializer_list>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -80,6 +83,18 @@ write_boxes_for_two_beds(const fs::path& directory, const TestProfileSet& profil
         write_box_stl(directory, "box_a.stl", Vec3d{size.x(), size.y(), 2.}).string(),
         write_box_stl(directory, "box_b.stl", Vec3d{size.x(), size.y(), 2.}).string()
     };
+}
+
+/**
+ * @brief Returns the selection of the beds @p numbers, as --bed gives them without printer names.
+ */
+std::vector<App::BedSelection> bed_numbers(const std::initializer_list<uint32_t> numbers)
+{
+    std::vector<App::BedSelection> result;
+    for (const uint32_t number : numbers) {
+        result.push_back({.printer_name = std::nullopt, .bed_number = number});
+    }
+    return result;
 }
 
 /**
@@ -269,14 +284,14 @@ TEST_CASE("CLI slices the beds selected by --bed", "[cli][timeout]")
 
     SECTION("A single bed is exported exactly into --output")
     {
-        slice_params.misc.beds = {2};
+        slice_params.misc.beds = bed_numbers({2});
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
     }
 
     SECTION("Several beds get the bed number")
     {
-        slice_params.misc.beds = {2, 1, 2};
+        slice_params.misc.beds = bed_numbers({2, 1, 2});
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(
             list_file_names(output_dir)
@@ -286,7 +301,7 @@ TEST_CASE("CLI slices the beds selected by --bed", "[cli][timeout]")
 
     SECTION("A bed that does not exist is an error")
     {
-        slice_params.misc.beds = {1, 3};
+        slice_params.misc.beds = bed_numbers({1, 3});
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
         CHECK(list_file_names(output_dir).empty());
     }
@@ -338,7 +353,7 @@ TEST_CASE("CLI keeps the bed numbers of a project with an empty bed", "[cli][tim
 
     SECTION("Selecting the empty bed is an error")
     {
-        slice_params.misc.beds = {2};
+        slice_params.misc.beds = bed_numbers({2});
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
         CHECK(list_file_names(output_dir).empty());
     }
@@ -895,20 +910,29 @@ TEST_CASE("CLI fails only the bed with an object partially outside of it", "[cli
 
     SECTION("A bed that is not selected does not matter")
     {
-        slice_params.misc.beds = {1};
+        slice_params.misc.beds = bed_numbers({1});
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
     }
 
     SECTION("The selected bed fails")
     {
-        slice_params.misc.beds = {2};
+        slice_params.misc.beds = bed_numbers({2});
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
         CHECK(list_file_names(output_dir).empty());
     }
 }
 
 namespace {
+
+/**
+ * @brief Returns the text of the file @p path.
+ */
+std::string read_file(const fs::path& path)
+{
+    boost::nowide::ifstream file(path.string(), std::ios::binary);
+    return std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
 
 /**
  * @brief Writes a project with two printers, each with one bed, from the two-bed project
@@ -980,14 +1004,23 @@ TEST_CASE("CLI slices the beds of a project with several printers", "[cli][timeo
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
     }
 
-    SECTION("Objects on the beds of several printers are an error, nothing is exported")
+    SECTION("Objects on the beds of two printers of one printer preset are exported")
     {
+        // Both printers have the printer preset name of the profile set.
+        const std::string printer_name = resolved_profile_sets().front().printer_profile_name;
+        REQUIRE(printer_name.find_first_of("<>:\"/\\|?*,") == std::string::npos);
         const fs::path project_path =
             write_two_printer_project(two_bed_path, temp_dir.path() / "two_printers.3mf", true);
         App::InitParams slice_params =
             make_project_slice_params(project_path, output_dir / "print.gcode");
-        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
-        CHECK(list_file_names(output_dir).empty());
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+
+        std::vector<std::string> expected_names{
+            "print_" + printer_name + "_bed1.gcode",
+            "print_" + printer_name + "_2_bed1.gcode"
+        };
+        std::ranges::sort(expected_names);
+        CHECK(list_file_names(output_dir) == expected_names);
     }
 }
 
@@ -1035,7 +1068,7 @@ TEST_CASE("CLI centers the objects of a bed in the coordinates of that bed", "[c
 
         SECTION("The last bed keeps its objects")
         {
-            slice_params.misc.beds = {3};
+            slice_params.misc.beds = bed_numbers({3});
             REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
             CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
         }
@@ -1051,7 +1084,7 @@ TEST_CASE("CLI centers the objects of a bed in the coordinates of that bed", "[c
         App::InitParams slice_params =
             make_project_slice_params(project_path, output_dir / "print.gcode");
         slice_params.transform.center = (bed.min + bed.max) / 2.;
-        slice_params.misc.beds        = {2};
+        slice_params.misc.beds        = bed_numbers({2});
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
     }
@@ -1417,7 +1450,204 @@ std::string fff_option(const Project& project, const std::size_t index, const st
     return fdm_config_pack.print.items.opt(key).get<std::string>();
 }
 
+/**
+ * @brief Returns @p names sorted, as list_file_names() lists them.
+ */
+std::vector<std::string> sorted(std::vector<std::string> names)
+{
+    std::ranges::sort(names);
+    return names;
+}
+
+/**
+ * @brief Tells whether the G-code @p path was sliced for the printer model @p model.
+ */
+bool is_sliced_for(const fs::path& path, const std::string& model)
+{
+    return read_file(path).find("\n; printer_model = " + model + "\n") != std::string::npos;
+}
+
 } // namespace
+
+TEST_CASE("CLI names the beds of several printers by the printer and the bed", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+    const fs::path output_dir       = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    const fs::path first_path  = output_dir / ("print_" + project.first_name + "_bed1.gcode");
+    const fs::path second_path = output_dir / ("print_" + project.second_name + "_bed1.gcode");
+
+    SECTION("Each file gets the printer name and the bed number of that printer")
+    {
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir)
+            == sorted({first_path.filename().string(), second_path.filename().string()})
+        );
+        // Each bed is sliced with the configuration of its printer.
+        CHECK(is_sliced_for(first_path, project.first_model));
+        CHECK(is_sliced_for(second_path, project.second_model));
+    }
+}
+
+TEST_CASE("CLI names the beds of several printers by the output filename format", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+    const fs::path output_dir       = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    App::InitParams slice_params = make_project_slice_params(project.path, output_dir);
+
+    SECTION("A format with the printer name and the bed number gets no suffix")
+    {
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{printer_name}-{bed_number}.gcode")
+        );
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir)
+            == sorted({project.first_name + "-1.gcode", project.second_name + "-1.gcode"})
+        );
+    }
+
+    SECTION("A format with the bed number only gets the printer name")
+    {
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("part{bed_number}.gcode")
+        );
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir)
+            == sorted(
+                {"part1_" + project.first_name + ".gcode",
+                 "part1_" + project.second_name + ".gcode"}
+            )
+        );
+    }
+
+    SECTION("A format with the printer name only gets the bed number")
+    {
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{printer_name}.gcode")
+        );
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir)
+            == sorted({project.first_name + "_bed1.gcode", project.second_name + "_bed1.gcode"})
+        );
+    }
+
+    SECTION("Names that collide are an error before slicing")
+    {
+        // Reads both placeholders, but makes the same name for both printers.
+        slice_params.config_overrides.push_back(make_output_filename_format(
+            "{if printer_name == \"\"}none{else}part{endif}{bed_number}.gcode"
+        ));
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+}
+
+TEST_CASE("CLI selects the beds of several printers by --bed", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+    const fs::path output_dir       = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    App::InitParams slice_params =
+        make_project_slice_params(project.path, output_dir / "print.gcode");
+
+    SECTION("A single bed given by the printer name is exported exactly into --output")
+    {
+        slice_params.misc.beds = {{.printer_name = project.second_name, .bed_number = 1}};
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+        CHECK(is_sliced_for(output_dir / "print.gcode", project.second_model));
+    }
+
+    SECTION("Several beds given by the printer names get the printer name and the bed number")
+    {
+        slice_params.misc.beds = {
+            {.printer_name = project.second_name, .bed_number = 1},
+            {.printer_name = project.first_name, .bed_number = 1},
+            {.printer_name = project.second_name, .bed_number = 1}
+        };
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir)
+            == sorted(
+                {"print_" + project.first_name + "_bed1.gcode",
+                 "print_" + project.second_name + "_bed1.gcode"}
+            )
+        );
+    }
+
+    SECTION("A bed number without a printer name is an error")
+    {
+        slice_params.misc.beds = bed_numbers({1});
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("An unknown printer name is an error")
+    {
+        slice_params.misc.beds = {{.printer_name = "No such printer", .bed_number = 1}};
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("A bed that the printer does not have is an error")
+    {
+        slice_params.misc.beds = {{.printer_name = project.first_name, .bed_number = 2}};
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+}
+
+TEST_CASE("CLI selects the beds of a printer by --bed", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    SECTION("The names in output file names select printers sharing a name")
+    {
+        const fs::path two_bed_path =
+            write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+        const fs::path project_path =
+            write_two_printer_project(two_bed_path, temp_dir.path() / "twins.3mf", true);
+        const std::string name = resolved_profile_sets().front().printer_profile_name;
+
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        slice_params.misc.beds = {
+            {.printer_name = name + "_2", .bed_number = 1},
+            {.printer_name = name, .bed_number = 1}
+        };
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir)
+            == sorted({"print_" + name + "_bed1.gcode", "print_" + name + "_2_bed1.gcode"})
+        );
+    }
+
+    SECTION("A single printer holding objects is selected without its name")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        slice_params.misc.beds = bed_numbers({1});
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+        CHECK(is_sliced_for(output_dir / "print.gcode", project.second_model));
+    }
+}
 
 TEST_CASE(
     "CLI applies the output filename format given on the command line to every printer",
@@ -1461,5 +1691,98 @@ TEST_CASE(
         CHECK(fff_option(copy, 0, "start_gcode") == start_gcode);
         // The other printer keeps its own start G-code of the project.
         CHECK(fff_option(copy, 1, "start_gcode") == second_start_gcode);
+    }
+
+    SECTION("To all printers holding objects")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        App::InitParams slice_params    = make_project_slice_params(project.path, output_dir);
+        slice_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
+        const std::string start_gcode = "; start of the selected printer\n";
+        slice_params.config_overrides.push_back(make_start_gcode(start_gcode));
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        const fs::path first_path  = output_dir / ("part_" + project.first_name + "_bed1.gcode");
+        const fs::path second_path = output_dir / ("part_" + project.second_name + "_bed1.gcode");
+        CHECK(
+            list_file_names(output_dir)
+            == sorted({first_path.filename().string(), second_path.filename().string()})
+        );
+        // The start G-code given on the command line is the one of the selected printer only.
+        CHECK(read_file(first_path).find(start_gcode) != std::string::npos);
+        CHECK(read_file(second_path).find(start_gcode) == std::string::npos);
+    }
+}
+
+namespace {
+
+/**
+ * @brief Writes a project with an FFF printer and an SLA printer, each holding an object on its
+ * bed 1, into @p directory.
+ * @param fff_first The FFF printer is the first one, otherwise the SLA printer is.
+ */
+fs::path write_fff_and_sla_project(const fs::path& directory, const bool fff_first)
+{
+    const Project fff_project = load_profile_project(resolved_profile_sets().front());
+    // The objects fit the bed of the SLA printer, which is smaller. The bed of the FFF printer
+    // takes the place of the second bed of the SLA printer, where it overlaps no other bed.
+    const fs::path two_bed_path =
+        write_two_bed_project(directory, resolved_sla_profile_sets().front());
+    const fs::path project_path =
+        write_two_printer_project(two_bed_path, directory / "fff_and_sla.3mf", true, &fff_project);
+    if (fff_first) {
+        Project project = load_project(project_path);
+        std::swap(project.config_containers()[0], project.config_containers()[1]);
+        store_3mf(project_path.string(), project);
+    }
+
+    const Project project = load_project(project_path);
+    REQUIRE(project.config_containers().size() == 2);
+    CHECK(
+        project.config_containers()[fff_first ? 0 : 1]->print_technology()
+        == Domain::PrinterTechnology::FFF
+    );
+    CHECK(
+        project.config_containers()[fff_first ? 1 : 0]->print_technology()
+        == Domain::PrinterTechnology::SLA
+    );
+    return project_path;
+}
+
+} // namespace
+
+TEST_CASE("CLI checks the printer technology of the beds of every printer", "[cli][sla][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    const std::string fff_name = resolved_profile_sets().front().printer_profile_name;
+    const std::string sla_name = resolved_sla_profile_sets().front().printer_profile_name;
+
+    SECTION("G-code of an FFF printer first and an SLA printer")
+    {
+        const fs::path project_path = write_fff_and_sla_project(temp_dir.path(), true);
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+
+        slice_params.misc.beds = {{.printer_name = fff_name, .bed_number = 1}};
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+
+    SECTION("SLA archives of an SLA printer first and an FFF printer")
+    {
+        const fs::path project_path = write_fff_and_sla_project(temp_dir.path(), false);
+        App::InitParams slice_params;
+        slice_params.input.input_files.push_back(project_path.string());
+        slice_params.action.export_sla = true;
+        slice_params.misc.output       = (output_dir / "print.sl1").string();
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+
+        slice_params.misc.beds = {{.printer_name = sla_name, .bed_number = 1}};
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.sl1"});
     }
 }
