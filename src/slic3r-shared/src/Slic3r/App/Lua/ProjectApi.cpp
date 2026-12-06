@@ -181,8 +181,14 @@ bool set_param(Domain::ConfigBox& settings, const std::string& name, const sol::
                 {
                     dest_val = parse_float_or_percentage(val);
                 },
-                [&val, &it](Domain::EnumWrapper& dest_val)
+                [&val, &it, &success](Domain::EnumWrapper& dest_val)
                 {
+                    // Converting another Lua type than a string or a number is undefined.
+                    if (!val.is<std::string>()) {
+                        SPDLOG_ERROR("The value of {} is not a string", it.item->def().name);
+                        success = false;
+                        return;
+                    }
                     std::string enum_name = val.as<std::string>();
                     const bool contains   = std::ranges::any_of(
                         dest_val.def(),
@@ -245,6 +251,10 @@ void update_volume_from_def(Domain::ModelVolume* added_vol, const sol::table& de
             [&](const sol::object& key, const sol::object& val)
             {
                 auto& settings = added_vol->volume_settings;
+                if (!key.is<std::string>()) {
+                    SPDLOG_ERROR("Cannot set volume settings: the name is not a string");
+                    return;
+                }
                 auto name      = key.as<std::string>();
                 if (!set_param(settings, name, val)) {
                     SPDLOG_ERROR("Cannot set volume settings '{}': not found", name);
@@ -262,6 +272,10 @@ void update_object_from_def(Domain::ModelObject& mo, const sol::table& def)
             [&](const sol::object& key, const sol::object& val)
             {
                 auto& settings = mo.object_settings;
+                if (!key.is<std::string>()) {
+                    SPDLOG_ERROR("Cannot set object settings: the name is not a string");
+                    return;
+                }
                 auto name      = key.as<std::string>();
                 if (!set_param(settings, name, val)) {
                     SPDLOG_ERROR("Cannot set object settings '{}': not found", name);

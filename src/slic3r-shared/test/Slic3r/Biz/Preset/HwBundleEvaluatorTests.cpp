@@ -1,6 +1,7 @@
 #include <fstream>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <boost/filesystem/path.hpp>
 #include <nlohmann/json.hpp>
 
@@ -109,7 +110,7 @@ TEST_CASE_METHOD(
             continue;
         }
         INFO("Printer: " << printer.value("name", std::string()));
-        const std::optional<Domain::Preset::HwPrinterConfig> hw_config =
+        const tl::expected<Domain::Preset::HwPrinterConfig, std::string> hw_config =
             Biz::PhysicalPrinter::hw_config_from_connect_json(printer.dump());
         REQUIRE(hw_config.has_value());
         CHECK(hw_config->model.model == printer["model"].get<std::string>());
@@ -120,4 +121,31 @@ TEST_CASE_METHOD(
         ++evaluated;
     }
     CHECK(evaluated == 3);
+}
+
+TEST_CASE_METHOD(
+    HwBundleEvaluatorFixture,
+    "A Connect HW config with a feeder not attached to a tool is not evaluated",
+    "[preset]"
+)
+{
+    Biz::Preset::HwBundleEvaluator hw_bundle_evaluator{workbench.preset_bundle()};
+
+    // An MK4 with an MMU3 at its tool.
+    auto hw_config{Biz::PhysicalPrinter::hw_config_from_connect_json(read_json("printer_6.json"))};
+    REQUIRE(hw_config.has_value());
+    const Domain::Preset::Address tool_address{0};
+    REQUIRE(hw_config->feeders.contains(tool_address));
+    REQUIRE(hw_bundle_evaluator.evaluate_config(*hw_config).has_value());
+
+    const Domain::Preset::Address address{GENERATE(
+        // Under a slot of a missing feeder.
+        Domain::Preset::Address{0, 0},
+        // At a missing tool.
+        Domain::Preset::Address{1}
+    )};
+    hw_config->feeders[address] = hw_config->feeders.at(tool_address);
+    hw_config->feeders.erase(tool_address);
+
+    CHECK_FALSE(hw_bundle_evaluator.evaluate_config(*hw_config).has_value());
 }

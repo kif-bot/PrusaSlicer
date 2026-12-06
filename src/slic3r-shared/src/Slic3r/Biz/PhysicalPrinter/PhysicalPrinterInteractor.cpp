@@ -20,6 +20,7 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <fmt/format.h>
 
 #include <algorithm>
 #include <memory>
@@ -46,13 +47,23 @@ PhysicalPrinterConfig connect_printer_config(const ConnectPrinter::ConnectPrinte
     ConnectUpload upload;
     upload.printer_uuid = printer.uuid;
     upload.state        = printer.state;
-    return {
+    PhysicalPrinterConfig config{
         std::move(upload),
         {},
         printer.name.empty() ? printer.model : printer.name,
         printer.uuid,
-        hw_config_from_connect_json(printer.json)
     };
+    tl::expected<Domain::Preset::HwPrinterConfig, std::string> hw_config =
+        hw_config_from_connect_json(printer.json);
+    if (hw_config.has_value()) {
+        config.hw_config = std::move(hw_config.value());
+    } else if (!printer.model.empty()) {
+        // A printer without a model (incomplete data) can still be used for uploads, its
+        // hardware is unknown. Hardware reported but malformed is never applied.
+        config.hw_config_issue      = hw_config.error();
+        config.hw_config_unreadable = true;
+    }
+    return config;
 }
 
 } // namespace
@@ -168,8 +179,14 @@ bool PhysicalPrinterInteractor::apply_selection(const std::string& uuid, bool ap
                 physical_printer.name,
                 result.error()
             );
-            // TRN Warning shown when a picked printer has no matching printer profile.
-            m_printer_preset_selector.warn(_u8L("No local printer profile matches the selected printer."));
+            m_printer_preset_selector.warn(
+                fmt::format(
+                    "{}\n{}",
+                    // TRN Warning shown when a picked printer has no matching printer profile.
+                    _u8L("No local printer profile matches the selected printer."),
+                    result.error()
+                )
+            );
             return false;
         }
 
@@ -247,7 +264,40 @@ bool PhysicalPrinterInteractor::can_apply_hw_config(const PhysicalPrinterConfig&
 
 bool PhysicalPrinterInteractor::select_uuid(const std::string& uuid)
 {
-    if (!can_apply_hw_config(printer_config_at(index_of(uuid)))) {
+    const PhysicalPrinterConfig& printer = printer_config_at(index_of(uuid));
+    if (!printer.hw_config_issue.empty()) {
+        if (!is_upload_only_match(printer, m_preset_interactor.current_printer_config())) {
+            m_printer_preset_selector.warn(
+                fmt::format(
+                    // TRN Warning shown when a picked Connect printer reported hardware which
+                    // cannot be used. 1st {} is the printer name, 2nd {} is the reason (in English).
+                    fmt::runtime(_u8L("The printer \"{}\" cannot be selected: {}")),
+                    printer.name,
+                    printer.hw_config_issue
+                )
+            );
+            return false;
+        }
+        // The printer is used for uploads, the current printer profile is kept.
+        if (!select_uuid_internal(uuid)) {
+            return false;
+        }
+        m_printer_preset_selector.warn(
+            fmt::format(
+                // TRN Warning shown when a picked Connect printer reported hardware which cannot be
+                // read, but it is the same printer as the current printer profile. 1st {} is the
+                // printer name, 2nd {} is the reason (in English).
+                fmt::runtime(_u8L(
+                    "The hardware of the printer \"{}\" could not be applied, the "
+                    "current printer profile is kept: {}"
+                )),
+                printer.name,
+                printer.hw_config_issue
+            )
+        );
+        return true;
+    }
+    if (!can_apply_hw_config(printer)) {
         return false;
     }
     return select_uuid_internal(uuid);
@@ -522,8 +572,13 @@ PhysicalPrinterConfig PhysicalPrinterInteractor::create_connect_printer_config(
             printer.name,
             full_hw_config.error()
         );
+        // The reported configuration is not checked, it must not be used.
+        config.hw_config.reset();
+        config.hw_config_issue = full_hw_config.error();
         return config;
     }
+    // The evaluated configuration passed get_hw_config_issue(). The entry keeps the features that
+    // the printer reported, and takes the tool count, the tool ids and the feeders from it.
     Domain::Preset::HwPrinterConfig& hw_config = *config.hw_config;
     hw_config.printer_id = full_hw_config->printer_id;
     hw_config.repo_id    = full_hw_config->repo_id;
@@ -594,6 +649,7 @@ void PhysicalPrinterInteractor::on_updated(const IndexRange& index_range)
             || std::get<ConnectUpload>(config.payload).state
                 != std::get<ConnectUpload>(current.payload).state
             || config.hw_config.has_value() != current.hw_config.has_value()
+            || config.hw_config_issue != current.hw_config_issue
             || (config.hw_config.has_value()
                 && config.hw_config->printer_id != current.hw_config->printer_id))
         {
@@ -645,11 +701,26 @@ bool PhysicalPrinterInteractor::is_printer_compatible(
 ) const
 {
     const PhysicalPrinterConfig& printer = m_observable_list.at(index);
-    // Connect printer with incomplete data has no hw config to compare
+    // Connect printer with incomplete data has no hw config to compare. One whose hardware cannot
+    // be used is compatible only as select_uuid() accepts it.
     if (is_connect_printer(printer) && !printer.hw_config.has_value()) {
-        return true;
+        return printer.hw_config_issue.empty() || is_upload_only_match(printer, config);
     }
     return is_physical_printer_compatible(printer, config);
+}
+
+bool PhysicalPrinterInteractor::is_upload_only_match(
+    const PhysicalPrinterConfig& printer,
+    const Domain::Preset::HwPrinterConfig& config
+) const
+{
+    const auto* upload = std::get_if<ConnectUpload>(&printer.payload);
+    if (upload == nullptr || !printer.hw_config_unreadable) {
+        return false;
+    }
+    const ConnectPrinter::ConnectPrinter* connect_printer =
+        m_connect_printer_service.find(upload->printer_uuid);
+    return connect_printer != nullptr && connect_printer_matches(connect_printer->json, config);
 }
 
 void PhysicalPrinterInteractor::on_selected_config_container_changed(

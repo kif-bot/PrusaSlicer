@@ -57,7 +57,8 @@ namespace Slic3r::App::CLI {
 
 static std::optional<PresetAndConfig> load_config_file(const std::string& file_path)
 {
-    nlohmann::ordered_json json_document;
+    // Only Config::load_preset_and_config() creates a PresetAndConfig, there is no empty one.
+    std::optional<tl::expected<PresetAndConfig, std::string>> preset_and_config;
     try {
         std::ifstream file(file_path);
         if (!file.is_open()) {
@@ -68,7 +69,9 @@ static std::optional<PresetAndConfig> load_config_file(const std::string& file_p
             return std::nullopt;
         }
 
+        nlohmann::ordered_json json_document;
         file >> json_document;
+        preset_and_config.emplace(Config::load_preset_and_config(json_document));
     } catch (const std::exception& exception) {
         boost::nowide::cerr
             << "Error while reading config file \""
@@ -79,14 +82,12 @@ static std::optional<PresetAndConfig> load_config_file(const std::string& file_p
         return std::nullopt;
     }
 
-    tl::expected<PresetAndConfig, std::string> preset_and_config =
-        Config::load_preset_and_config(json_document);
-    if (!preset_and_config.has_value()) {
-        boost::nowide::cerr << file_path << ": " << preset_and_config.error() << std::endl;
+    if (!preset_and_config->has_value()) {
+        boost::nowide::cerr << file_path << ": " << preset_and_config->error() << std::endl;
         return std::nullopt;
     }
 
-    return std::move(preset_and_config.value());
+    return std::move(preset_and_config->value());
 }
 
 /**
@@ -98,10 +99,7 @@ static std::optional<SelectionId>
 add_project_with_selected_preset(CLIRuntime& runtime, const PresetAndConfig& preset_and_config)
 {
     const tl::expected<SelectionId, std::string> project_id =
-        runtime.project_interactor().new_project_with_preset(
-            preset_and_config.preset_metadata,
-            preset_and_config.config_pack
-        );
+        runtime.project_interactor().new_project_with_preset(preset_and_config);
 
     if (!project_id.has_value()) {
         boost::nowide::cerr << project_id.error() << std::endl;
@@ -162,8 +160,7 @@ static bool apply_preset_and_config(CLIRuntime& runtime, const PresetAndConfig& 
     PresetInteractor& preset_interactor   = project_interactor.preset_interactor();
 
     // The presets have to be registered in the project before they can be selected.
-    SelectedPreset preset_to_select =
-        SelectedPreset::make(preset_and_config.preset_metadata, preset_and_config.config_pack);
+    SelectedPreset preset_to_select = preset_and_config.make_selected_preset();
     const tl::expected<void, std::string> registration_result =
         preset_interactor.load_selected_preset_from_3mf(
             project_interactor.selected_project_id(),
@@ -204,7 +201,7 @@ static bool apply_preset_and_config(CLIRuntime& runtime, const PresetAndConfig& 
                     config_pack_sla.sla_project_settings;
             }
         },
-        preset_and_config.config_pack
+        preset_and_config.config_pack()
     );
 
     return true;

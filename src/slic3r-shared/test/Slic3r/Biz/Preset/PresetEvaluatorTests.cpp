@@ -1,11 +1,19 @@
 #include <iostream>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 #include "Slic3r/Biz/Preset/IO/HwConfigLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/Yaml/Yaml.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
+
+#include <boost/filesystem/operations.hpp>
+#include <boost/nowide/fstream.hpp>
+
+#include <functional>
+#include <sstream>
+#include <utility>
 
 TEST_CASE("Preset Evaluator", "[preset]")
 {
@@ -221,5 +229,160 @@ TEST_CASE("Preset Eval feature propagation", "[preset]")
                 );
             }
         }
+    }
+}
+
+namespace {
+/**
+ * @brief Loads the test profiles like a vendor bundle would be loaded, with every occurrence of
+ * @p value replaced by @p replacement and without the files for which @p skip returns true.
+ * @return The loader and the number of replaced occurrences.
+ */
+std::pair<Slic3r::Biz::Preset::IO::PresetLoader, std::size_t> load_test_profiles(
+    const std::string& value,
+    const std::string& replacement,
+    const std::function<bool(const std::string& file_name)>& skip = {}
+)
+{
+    namespace fs = boost::filesystem;
+
+    Slic3r::Biz::Preset::IO::PresetLoader loader;
+    const fs::path dir{Tests::get_datadir() / "presets/prusa-research-fff/PrusaResearch"};
+    std::size_t replaced{0};
+    for (const fs::directory_entry& entry : fs::directory_iterator{dir}) {
+        const fs::path& path{entry.path()};
+        if (path.extension() != ".yaml"
+            || path.filename() == "vendor.yaml"
+            || (skip && skip(path.filename().string())))
+        {
+            continue;
+        }
+        boost::nowide::ifstream file{path.string()};
+        REQUIRE(bool(file));
+        std::stringstream content;
+        content << file.rdbuf();
+        std::string yaml{content.str()};
+        for (std::size_t position{yaml.find(value)};
+             !value.empty() && position != std::string::npos;
+             position = yaml.find(value, position + replacement.size()))
+        {
+            yaml.replace(position, value.size(), replacement);
+            ++replaced;
+        }
+        loader.load_from_string(yaml);
+    }
+    return {std::move(loader), replaced};
+}
+
+const Slic3r::Domain::Preset::HwPrinterConfig coreone_hw_config{
+    .technology = Slic3r::Domain::PrinterTechnology::FFF,
+    .model      = {.model = "COREONE", .base_model = "COREONE"},
+    .tool_count = 1,
+    .features   = {},
+    .tools =
+        {{.features = {
+              std::make_pair("nozzle_diameter", Slic3r::Domain::Preset::FeatureValue{0.4}),
+              std::make_pair("nozzle_high_flow", Slic3r::Domain::Preset::FeatureValue{false}),
+          }}}
+};
+} // namespace
+
+TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // Profiles are updated independently of the application, so a profile may contain a value
+    // which this version does not know, e.g. a value of a newer version of an enum.
+    const auto [loader, replaced] = load_test_profiles(
+        "  arc_fitting: emit_center\n",
+        "  arc_fitting: emit_from_a_newer_profile\n"
+    );
+    REQUIRE(replaced > 0);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+
+    const auto printer_presets = eval.evaluate(coreone_hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        REQUIRE_FALSE(printer_preset.prints.empty());
+        for (const auto& print_preset : printer_preset.prints) {
+            const auto& print_values{
+                std::get<Slic3r::Domain::PrintSettings>(print_preset.preset.values)
+            };
+            // The value which could not be used is left at its default.
+            CHECK(
+                print_values.find("arc_fitting")
+                    .item->value()
+                    .get<Slic3r::Domain::EnumWrapper>()
+                    .get_string()
+                == "disabled"
+            );
+        }
+    }
+}
+
+TEST_CASE("Preset Evaluator keeps the default of an empty extruder offset of a profile", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // The extruder offset has a value per tool, an empty list has no value to repeat. The YAML
+    // loader reads "extruder_offset: []" as an empty list of the first sequence type, Bools.
+    const auto [loader, replaced] = load_test_profiles("", "");
+    PresetCollection presets{loader.presets()};
+    std::size_t emptied{0};
+    for (RootPresetNode& printer : presets.at(PresetKind::FdmPrinter)) {
+        for (PresetNode& variant : printer.variants) {
+            if (variant.name == "Prusa CORE One") {
+                variant.values["extruder_offset"] = Bools{};
+                ++emptied;
+            }
+        }
+    }
+    REQUIRE(emptied == 1);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(presets, vendor_info);
+
+    PresetEvaluator::EvaluatedPrinterPresets printer_presets;
+    REQUIRE_NOTHROW(printer_presets = eval.evaluate(coreone_hw_config));
+    REQUIRE(printer_presets.size() == 1);
+    const auto& printer_values{
+        std::get<Slic3r::Domain::PrinterSettings>(printer_presets.front().preset.values)
+    };
+    CHECK(
+        printer_values.find("extruder_offset").item->get<std::vector<Slic3r::Domain::Vec2d>>()
+        == std::vector{Slic3r::Domain::Vec2d{0, 0}}
+    );
+    CHECK_FALSE(printer_presets.front().prints.empty());
+}
+
+TEST_CASE("Preset Evaluator offers no print of a bundle without some kind of presets", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // A vendor bundle may lack the tool print or the material presets, then no print preset
+    // can be used.
+    const std::string missing_prefix =
+        GENERATE(std::string{"preset-tool-"}, std::string{"preset-filament-"});
+    INFO(missing_prefix);
+    const auto [loader, replaced] = load_test_profiles(
+        "",
+        "",
+        [&missing_prefix](const std::string& file_name)
+        { return file_name.starts_with(missing_prefix); }
+    );
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+
+    PresetEvaluator::EvaluatedPrinterPresets printer_presets;
+    REQUIRE_NOTHROW(printer_presets = eval.evaluate(coreone_hw_config));
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        CHECK(printer_preset.prints.empty());
     }
 }

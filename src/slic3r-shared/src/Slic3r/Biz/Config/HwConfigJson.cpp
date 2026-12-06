@@ -1,5 +1,7 @@
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include <fmt/ranges.h>
+#include <algorithm>
+#include <cstdint>
 #include <tl/expected.hpp>
 #include <variant>
 #include "Slic3r/Biz/JsonValueJson.hpp"
@@ -29,6 +31,15 @@ void to_json(ordered_json& j, const MaterialConfig& v);
 void from_json(const ordered_json& j, MaterialConfig& v);
 } // namespace Slic3r::Domain::Preset
 
+namespace Slic3r::Biz::Config {
+template <>
+tl::expected<void, std::string> is_valid<HwToolConfig>(const ordered_json& json_value);
+template <>
+tl::expected<void, std::string> is_valid<HwFeederConfig>(const ordered_json& json_value);
+template <>
+tl::expected<void, std::string> is_valid<MaterialConfig>(const ordered_json& json_value);
+} // namespace Slic3r::Biz::Config
+
 namespace {
 using PartiallyParsedToolConfigs     = std::map<std::string, HwToolConfig>;
 using PartiallyParsedFeederConfigs   = std::map<std::string, HwFeederConfig>;
@@ -37,17 +48,18 @@ using PartiallyParsedMaterialConfigs = std::map<std::string, MaterialConfig>;
 using Slic3r::Domain::Preset::Address;
 using Slic3r::Domain::Preset::to_address;
 
-uint8_t address_from_legacy_public(uint8_t address)
-{
-    ASSERT(address > 0);
-    return address - 1;
-}
-
-Address address_from_legacy_public(const Address& address)
+/**
+ * @brief Converts an address counted from 1 to the one counted from 0.
+ */
+tl::expected<Address, std::string> address_counted_from_zero(const Address& address)
 {
     Address ret;
-    for (const auto component : address)
-        ret.push_back(address_from_legacy_public(component));
+    for (const auto component : address) {
+        if (component == 0) {
+            return tl::unexpected{std::string{"A component counted from 1 is 0."}};
+        }
+        ret.push_back(component - 1);
+    }
     return ret;
 }
 
@@ -275,11 +287,17 @@ tl::expected<ToolsNodeLoadedResult, std::string> parse_tools(const ordered_json&
         bool parsed = false;
         if (v.contains("type")) {
             // read tool definition
+            if (const auto valid{Biz::Config::is_valid<HwToolConfig>(v)}; !valid) {
+                return tl::unexpected{fmt::format("Invalid tool \"{}\": {}", k, valid.error())};
+            }
             ret.tools.insert({k, v.get<HwToolConfig>()});
             parsed = true;
         }
         if (v.contains("feeder")) {
             // read feeder definition
+            if (const auto valid{Biz::Config::is_valid<HwFeederConfig>(v.at("feeder"))}; !valid) {
+                return tl::unexpected{fmt::format("Invalid feeder \"{}\": {}", k, valid.error())};
+            }
             ret.feeders.insert({k, v.at("feeder").get<HwFeederConfig>()});
             parsed = true;
         }
@@ -292,8 +310,22 @@ tl::expected<ToolsNodeLoadedResult, std::string> parse_tools(const ordered_json&
             MaterialConfig mat;
             if (v.contains("slicer_material")) {
                 const auto& mat_node = v.at("slicer_material");
+                if (const auto valid{Biz::Config::is_valid<MaterialConfig>(mat_node)}; !valid) {
+                    return tl::unexpected{
+                        fmt::format("Invalid material \"{}\": {}", k, valid.error())
+                    };
+                }
                 // read material definition
                 mat = mat_node.get<MaterialConfig>();
+            }
+            for (const char* structure_key : {MATERIAL_STRUCTURE_KEY, MATERIAL_STRUCTURE_OLD_KEY}) {
+                if (v.contains(structure_key) && !v.at(structure_key).is_object()) {
+                    return tl::unexpected{fmt::format(
+                        "Invalid material \"{}\": '{}' is not an object",
+                        k,
+                        structure_key
+                    )};
+                }
             }
             if (v.contains(MATERIAL_STRUCTURE_KEY)) {
                 const auto& matdb_node = v.at(MATERIAL_STRUCTURE_KEY);
@@ -381,7 +413,6 @@ tl::expected<void, std::string> is_valid<HwPrinterConfig>(const nlohmann::ordere
              "repo_id",
              "repo_version",
              "config_name",
-             "config_short_name",
              "technology",
              "model",
              "base_model",
@@ -500,6 +531,15 @@ tl::expected<void, std::string> is_valid<HwFeederConfig>(const nlohmann::ordered
     if (!json_value.at("slot_count").is_number_unsigned()) {
         return tl::unexpected{"'slot_count' is not an unsigned number"};
     }
+    // Checked before from_json() narrows it to the slot count.
+    const std::uint64_t slot_count{json_value.at("slot_count").get<std::uint64_t>()};
+    if (slot_count < 1 || slot_count > Domain::Preset::MAX_FEEDER_SLOT_COUNT) {
+        return tl::unexpected{fmt::format(
+            "'slot_count' {} is not from 1 to {}",
+            slot_count,
+            Domain::Preset::MAX_FEEDER_SLOT_COUNT
+        )};
+    }
 
     if (!json_value.contains("features")) {
         return tl::unexpected{"'features' are not present"};
@@ -542,7 +582,131 @@ tl::expected<void, std::string> is_valid<HwSheetConfig>(const nlohmann::ordered_
     return tl::expected<void, std::string>{};
 }
 
-tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& json)
+std::optional<std::string> get_hw_config_issue(const HwPrinterConfig& hw_config)
+{
+    if (std::optional<std::string> issue{Domain::Preset::get_consistency_issue(hw_config)}) {
+        return issue;
+    }
+    // serialize_as_legacy_config() assigns the values of a tool either to the material slot of the
+    // same index, or to all material slots of the only tool.
+    if (hw_config.tool_count > 1 && hw_config.material_slot_count() != hw_config.tool_count) {
+        return std::string{
+            "A printer with several tools and a feeder of several slots is not supported."
+        };
+    }
+    // The configuration of an SLA printer has one material (Domain::ConfigPackSLA).
+    if (hw_config.technology == PrinterTechnology::SLA && hw_config.material_slot_count() != 1) {
+        return std::string{"An SLA printer has to have one tool and no feeder."};
+    }
+    return std::nullopt;
+}
+
+namespace {
+
+/**
+ * @brief Moves the model of a printer or of a feeder written as an object into "model" and
+ * "base_model" strings.
+ */
+void flatten_model(ordered_json& json)
+{
+    if (json.contains("model") && json.at("model").is_object()) {
+        const ordered_json model = json.at("model");
+        json["model"]            = model.at("model");
+        json["base_model"]       = model.at("base_model");
+    }
+}
+
+/**
+ * @brief Converts the JSON of a hardware configuration written by an earlier version to the
+ * current layout. Addresses are converted by parse_hw_config().
+ *
+ * - Until 2025-08, "tools" is an array of the tools, and the feeders and materials are in separate
+ *   "feeders" and "materials" objects keyed by address (null without any). The model of the
+ *   printer and of a feeder is an object.
+ * - Until 2025-09, "id" and "name" are written instead of "config_id" and "config_name",
+ *   "repo_version" is missing (and "repo_id" until 2025-08), a tool has no "name" until 2025-08,
+ *   and a material is a "material" object of its "id", "type" and "features", with some of the
+ *   features (MATERIAL_KEYS_TO_EXTRACT) moved next to them.
+ */
+ordered_json upgrade_layout(ordered_json json)
+{
+    if (json.contains("tools") && json.at("tools").is_array()) {
+        ordered_json tools = ordered_json::object();
+        const ordered_json& tool_array{json.at("tools")};
+        for (std::size_t i{}; i < tool_array.size(); ++i) {
+            ordered_json tool        = tool_array.at(i);
+            tool["type"]             = PRINTER_TOOL_TYPE;
+            tools[std::to_string(i)] = std::move(tool);
+        }
+        if (json.contains("feeders") && json.at("feeders").is_object()) {
+            for (const auto& [key, feeder_json] : json.at("feeders").items()) {
+                ordered_json feeder = feeder_json;
+                flatten_model(feeder);
+                tools[key]["feeder"] = std::move(feeder);
+            }
+        }
+        if (json.contains("materials") && json.at("materials").is_object()) {
+            for (const auto& [key, material] : json.at("materials").items()) {
+                tools[key][Domain::Preset::MATERIAL_STRUCTURE_OLD_KEY] = material;
+            }
+        }
+        json["tools"] = std::move(tools);
+        json.erase("feeders");
+        json.erase("materials");
+        flatten_model(json);
+    }
+
+    if (!json.contains("config_id") && json.contains("id")) {
+        json["config_id"] = json.at("id");
+        json.erase("id");
+        if (json.contains("name")) {
+            json["config_name"] = json.at("name");
+            json.erase("name");
+        }
+        for (const char* key : {"repo_id", "repo_version"}) {
+            if (!json.contains(key)) {
+                json[key] = std::string{};
+            }
+        }
+        if (json.contains("tools") && json.at("tools").is_object()) {
+            for (auto& [key, node] : json.at("tools").items()) {
+                if (!node.is_object()) {
+                    continue;
+                }
+                if (node.contains("type") && !node.contains("name")) {
+                    node["name"] = std::string{};
+                }
+                const char* const material_key{Domain::Preset::MATERIAL_STRUCTURE_OLD_KEY};
+                if (node.contains(material_key)
+                    && node.at(material_key).is_object()
+                    && !node.contains("slicer_material"))
+                {
+                    const ordered_json& material{node.at(material_key)};
+                    ordered_json slicer_material{
+                        {"id", material.contains("id") ? material.at("id") : ordered_json("")}
+                    };
+                    if (material.contains("type")) {
+                        slicer_material["type"] = material.at("type");
+                    }
+                    ordered_json features = material.contains("features") ?
+                        material.at("features") :
+                        ordered_json::object();
+                    for (const KeyDesc& extracted : MATERIAL_KEYS_TO_EXTRACT) {
+                        if (material.contains(extracted.key)) {
+                            features[extracted.key] = material.at(extracted.key);
+                        }
+                    }
+                    slicer_material["features"] = std::move(features);
+                    node["slicer_material"]     = std::move(slicer_material);
+                    node.erase(material_key);
+                }
+            }
+        }
+    }
+    return json;
+}
+
+tl::expected<HwPrinterConfig, std::string> parse_hw_config(const ordered_json& json)
 {
     HwPrinterConfig result;
 
@@ -602,7 +766,12 @@ tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& js
     }
     result.name = name.value();
 
-    const auto short_name{parse<std::string>(json.at("config_short_name"))};
+    // Written since 2026-04.
+    const auto short_name{
+        json.contains("config_short_name") ?
+            parse<std::string>(json.at("config_short_name")) :
+            tl::unexpected{std::string{}}
+    };
     result.short_name = short_name.has_value() ? short_name.value() : result.name;
 
     const auto technology{parse<std::string>(json.at("technology"))};
@@ -668,18 +837,41 @@ tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& js
         )};
     }
 
-    HwToolConfigs& tools = result.tools;
-    tools.resize(*tool_count);
-
-    const bool legacy_public_address_used =
-        tools_result->tools.contains("1") && !tools_result->tools.contains("0");
-
-    for (const auto& [key, value] : tools_result->tools) {
-        const auto address{to_address(key)};
+    // Until 2026-03 the enum values were written in upper case, and a material was keyed by the
+    // index of its material slot instead of the address of the slot. From 2025-09 to 2026-03 the
+    // addresses of tools and materials were counted from 1, the ones of feeders from 0.
+    const bool written_before_2026_03{
+        std::ranges::any_of(*technology, [](const char c) { return c >= 'A' && c <= 'Z'; })
+    };
+    const bool counted_from_one{
+        written_before_2026_03 && !tools_result->tools.empty() && !tools_result->tools.contains("0")
+    };
+    const auto parse_address =
+        [counted_from_one](const std::string& key, const bool kind_counted_from_one)
+        -> tl::expected<Address, std::string>
+    {
+        auto address{to_address(key)};
         if (!address) {
             return tl::unexpected{
                 "Address could not be parsed from '" + key + "': " + address.error()
             };
+        }
+        if (counted_from_one && kind_counted_from_one) {
+            address = address_counted_from_zero(*address);
+            if (!address) {
+                return tl::unexpected{"Invalid address '" + key + "': " + address.error()};
+            }
+        }
+        return address;
+    };
+
+    HwToolConfigs& tools = result.tools;
+    tools.resize(*tool_count);
+    std::vector<bool> tool_loaded(*tool_count, false);
+    for (const auto& [key, value] : tools_result->tools) {
+        const auto address{parse_address(key, true)};
+        if (!address) {
+            return tl::unexpected{address.error()};
         }
         if (address->size() != 1) {
             return tl::unexpected{fmt::format(
@@ -688,39 +880,49 @@ tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& js
                 address->size()
             )};
         }
-        auto slicer_address = address->at(0);
-        if (legacy_public_address_used) {
-            // shift address by -1
-            slicer_address = address_from_legacy_public(slicer_address);
+        const uint8_t tool_index{address->front()};
+        if (tool_index >= tools.size() || tool_loaded[tool_index]) {
+            return tl::unexpected{fmt::format(
+                "Invalid address \"{}\" for tools, expecting a distinct address lower than the tool count {}",
+                key,
+                tools.size()
+            )};
         }
-        tools[slicer_address] = value;
+        tools[tool_index]       = value;
+        tool_loaded[tool_index] = true;
     }
 
     HwFeederConfigs& feeders = result.feeders;
     for (const auto& [key, value] : tools_result->feeders) {
-        const auto address{to_address(key)};
+        const auto address{parse_address(key, false)};
         if (!address) {
-            return tl::unexpected{
-                "Address could not be parsed from '" + key + "': " + address.error()
-            };
+            return tl::unexpected{address.error()};
         }
-        feeders.insert({*address, value});
+        if (!feeders.insert({*address, value}).second) {
+            return tl::unexpected{"Duplicate address \"" + key + "\" for feeders"};
+        }
+    }
+
+    // Material slots are known once the tools and feeders are.
+    if (const std::optional<std::string> issue{get_hw_config_issue(result)}) {
+        return tl::unexpected{*issue};
     }
 
     HwMaterialConfigs& materials = result.materials;
     for (const auto& [key, value] : tools_result->materials) {
-        const auto address{to_address(key)};
+        auto address{parse_address(key, true)};
         if (!address) {
-            return tl::unexpected{
-                "Address could not be parsed from '" + key + "': " + address.error()
-            };
+            return tl::unexpected{address.error()};
         }
-        auto slicer_address = *address;
-        if (legacy_public_address_used) {
-            // shift address by -1
-            slicer_address = address_from_legacy_public(slicer_address);
+        if (written_before_2026_03 && address->size() == 1) {
+            const std::size_t slot_index{address->front()};
+            if (slot_index >= result.material_slot_count()) {
+                return tl::unexpected{"Invalid address \"" + key + "\" for materials"};
+            }
+            address =
+                Domain::Preset::MaterialIterator::from_slot_index(result, slot_index).address();
         }
-        materials.insert({slicer_address, value});
+        materials.insert({*address, value});
     }
 
     const auto sheet{parse<HwSheetConfig>(json.at("sheet"))};
@@ -730,6 +932,17 @@ tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& js
     result.sheet = sheet.value();
 
     return result;
+}
+
+} // namespace
+
+tl::expected<HwPrinterConfig, std::string> load_hw_config(const ordered_json& json)
+{
+    try {
+        return parse_hw_config(upgrade_layout(json));
+    } catch (const nlohmann::ordered_json::exception& e) {
+        return tl::unexpected{std::string{"Invalid hardware configuration: "} + e.what()};
+    }
 }
 
 tl::expected<HwModel, std::string> load_hw_model(const ordered_json& json)

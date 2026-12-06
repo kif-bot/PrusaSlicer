@@ -6,6 +6,7 @@
 #include <vector>
 #include <optional>
 #include <iterator>
+#include <limits>
 #include <cstddef>
 
 #include <tl/expected.hpp>
@@ -32,9 +33,16 @@ using Address = std::vector<uint8_t>;
 /**
  * @brief Parses an Address from its dot separated textual form (e.g. "2.0").
  *
+ * Each component is a decimal number from 0 to 255.
+ *
  * @return The parsed address or an error description when the input is not a valid address.
  */
 tl::expected<Address, std::string> to_address(const std::string& input);
+
+/**
+ * @brief The maximum number of slots of a feeder, the slots are addressed by an Address component.
+ */
+inline constexpr uint32_t MAX_FEEDER_SLOT_COUNT{256};
 
 /**
  * @brief Model information of a hardware component (like printer or feeder).
@@ -199,6 +207,23 @@ struct HwPrinterConfig
 };
 
 using HwPrinterConfigs = std::vector<HwPrinterConfig>;
+
+/**
+ * @brief Checks the invariants that MaterialIterator, HwPrinterConfig::material_slot_count() and
+ * the configuration of the tools and material slots (SquashedConfig) rely on.
+ *
+ * - There is a tool configuration for each tool (tool_count).
+ * - An FFF printer has a tool, and each of its tools has a nozzle diameter.
+ * - Each feeder has 1 to MAX_FEEDER_SLOT_COUNT slots.
+ * - Each feeder is attached to a material slot: to an existing tool, or to a slot of another
+ *   feeder. So MaterialIterator visits exactly material_slot_count() material slots.
+ *
+ * A configuration from outside the application (a project, a physical printer) has to be checked
+ * before it is used.
+ *
+ * @return Description of the first violated invariant, nothing for a consistent configuration.
+ */
+std::optional<std::string> get_consistency_issue(const HwPrinterConfig& hw_config);
 
 struct FeatureDef
 {
@@ -516,7 +541,17 @@ std::optional<T> get_feature(const Preset::FeatureValueMap& features, const std:
     int temp_value{};
     const T* feature{nullptr};
     if constexpr (std::is_same_v<T, int>) {
-        temp_value = int(*std::get_if<double>(&feature_it->second));
+        const double* number{std::get_if<double>(&feature_it->second)};
+        // A number out of the range of int (or NaN) is no value, the conversion would be undefined.
+        if (!number
+            || !(
+                *number >= double(std::numeric_limits<int>::min())
+                && *number <= double(std::numeric_limits<int>::max())
+            ))
+        {
+            return std::nullopt;
+        }
+        temp_value = int(*number);
         feature    = &temp_value;
     } else {
         feature = std::get_if<T>(&feature_it->second);

@@ -346,11 +346,10 @@ static Domain::Vec3d get_bed_translation(int id, double size_x, double size_y, b
 // The following is only used to convert projects from PS 2.x.
 // The function fills in bed_offsets in Loaded3MF based on
 // instance positions, just like PS 2.x would.
-static void infer_bed_positions_and_create_beds(Loaded3MF& loaded_3mf)
+static void infer_bed_positions_and_create_beds(Loaded3MF& loaded_3mf, const Domain::ConfigPack& cp)
 {
     if (loaded_3mf.config_containers_data.size() != 1)
         return;
-    const auto& cp = loaded_3mf.config_containers_data.front().config_pack;
     std::vector<Vec2d> pts;
     double max_height = 0.;
     if (std::holds_alternative<Domain::ConfigPackFDM>(cp)) {
@@ -589,7 +588,7 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
     Loaded3MF loaded_3mf;
     loaded_3mf.config_containers_data.emplace_back();
 
-    auto& config_pack = loaded_3mf.config_containers_data.back().config_pack;
+    Domain::ConfigPack config_pack;
     LegacyPresetMetadata hw_printer;
     std::string error_message;
     if (!Slic3rLegacy::load_3mf_legacy(
@@ -615,50 +614,60 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
     if (bundle.has_value()) {
         auto result =
             Preset::IO::load_legacy_preset_metadata(hw_printer, config_pack, bundle->get());
-        if (result.has_value()) {
-            auto& preset_metadata = loaded_3mf.config_containers_data.front().preset;
-            // FIXME: get relevant metadata from DynamicPrintConfig
-            // preset_metadata.printer.name = config_pack;
-            preset_metadata = result.value();
-            const size_t n_tools = preset_metadata.hw_config.tool_count;
-            ASSERT(preset_metadata.tools.size() == n_tools);
-            if (std::holds_alternative<ConfigPackFDM>(config_pack)) {
-                auto& fdm_config = std::get<ConfigPackFDM>(config_pack);
-                if (fdm_config.tool.size() > n_tools) {
-                    fdm_config.tool.resize(n_tools);
-                    hw_printer.tools.resize(n_tools);
-                    fdm_config.resize_tool_parity_items(n_tools, true);
-                }
-                ASSERT(fdm_config.tool.size() == preset_metadata.tools.size());
-                ASSERT(hw_printer.tools.size() == preset_metadata.tools.size());
-            }
-
-            const std::size_t slot_count{preset_metadata.hw_config.material_slot_count()};
-            // If there is a single material for a multi slot printer,
-            // copy the first material to all the slots.
-            if (preset_metadata.materials.size() == 1 && slot_count > 1) {
-                Domain::ConfigPackFDM* config_pack_fdm{std::get_if<Domain::ConfigPackFDM>(&config_pack)};
-                while (preset_metadata.materials.size() < slot_count) {
-                    preset_metadata.materials.push_back(preset_metadata.materials.front());
-                    if (config_pack_fdm) {
-                        config_pack_fdm->filament.push_back(config_pack_fdm->filament.front());
-                    }
-                }
-            }
-
-            ASSERT(preset_metadata.materials.size() == slot_count);
-        } else
+        if (!result.has_value()) {
             throw Loaded3MFException(
                 Read3mfIssue(Read3mfIssueType::legacy_loader_failed, result.error())
             );
+        }
+        Domain::Preset::SelectedPresetMetadata& preset_metadata = result.value();
+        // FIXME: get relevant metadata from DynamicPrintConfig
+        // preset_metadata.printer.name = config_pack;
+        const size_t n_tools = preset_metadata.hw_config.tool_count;
+        if (std::holds_alternative<ConfigPackFDM>(config_pack)) {
+            auto& fdm_config = std::get<ConfigPackFDM>(config_pack);
+            if (fdm_config.tool.size() > n_tools) {
+                fdm_config.tool.resize(n_tools);
+                hw_printer.tools.resize(n_tools);
+                fdm_config.resize_tool_parity_items(n_tools, true);
+            }
+        }
+
+        const std::size_t slot_count{preset_metadata.hw_config.material_slot_count()};
+        // If there is a single material for a multi slot printer,
+        // copy the first material to all the slots.
+        if (preset_metadata.materials.size() == 1 && slot_count > 1) {
+            Domain::ConfigPackFDM* config_pack_fdm{
+                std::get_if<Domain::ConfigPackFDM>(&config_pack)
+            };
+            while (preset_metadata.materials.size() < slot_count) {
+                preset_metadata.materials.push_back(preset_metadata.materials.front());
+                if (config_pack_fdm) {
+                    config_pack_fdm->filament.push_back(config_pack_fdm->filament.front());
+                }
+            }
+        }
+
+        // The project may describe a printer differently from the matched one, e.g. with fewer
+        // extruders: such a project is reported instead of being used.
+        loaded_3mf.config_containers_data.back().preset_and_config =
+            Biz::Config::PresetAndConfig::check(std::move(preset_metadata), config_pack);
+        if (!loaded_3mf.config_containers_data.back().preset_and_config) {
+            throw Loaded3MFException(Read3mfIssue(
+                Read3mfIssueType::legacy_loader_failed,
+                loaded_3mf.config_containers_data.back().preset_and_config.error()
+            ));
+        }
+    } else {
+        loaded_3mf.config_containers_data.back().preset_and_config =
+            tl::unexpected{std::string{"Loading legacy 3MF projects is not supported yet."}};
     }
     //
     // This will provide enough info to create a complete Preset further down the road.
 
     // Old project did not store bed positions explicitly.
     if (loaded_3mf.version && *loaded_3mf.version < Semver(3, 0, 0)) {
-        infer_bed_positions_and_create_beds(loaded_3mf);
-    
+        infer_bed_positions_and_create_beds(loaded_3mf, config_pack);
+
         // Old project contain baked tranformation matrix of the volumes.
         fix_svg_and_text_transformation(loaded_3mf);
     }
@@ -1065,16 +1074,14 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
         return project;
     }
 
-    if (loaded_3mf.config_containers_data.front().preset.hw_config.id.empty()) {
-        // If we are here, then legacy project was loaded.
-        // Implementation of the config loading is not completed jet, so we can't create a correct project
-        if (dialog_provider) {
-            dialog_provider->show_info_dialog(
-                "Loading legacy 3MF projects is not supported yet.",
-                "Load legacy 3mf file."
-            );
+    // A project is used only with the configuration of each of its containers.
+    for (const Loaded3MF::ConfigContainerData& cc_data : loaded_3mf.config_containers_data) {
+        if (!cc_data.preset_and_config) {
+            throw Loaded3MFException(Read3mfIssue(
+                Read3mfIssueType::project_config_issue,
+                cc_data.preset_and_config.error()
+            ));
         }
-        return project;
     }
 
     if (dialog_provider
@@ -1094,11 +1101,13 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
         project.config_containers().emplace_back(std::make_unique<Domain::ConfigContainer>());
         ConfigContainer& cc           = *project.config_containers().back().get();
         auto& mutable_selected_preset = cc.mutable_selected_preset();
-        mutable_selected_preset =
-            Domain::Preset::SelectedPreset::make(cc_data.preset, cc_data.config_pack);
+        const Biz::Config::PresetAndConfig& preset_and_config{*cc_data.preset_and_config};
+        mutable_selected_preset         = preset_and_config.make_selected_preset();
         cc.physical_printer_selection() = cc_data.physical_printer;
 
-        if (const auto& fdm_config_pack = std::get_if<Domain::ConfigPackFDM>(&cc_data.config_pack)) {
+        if (const auto& fdm_config_pack =
+                std::get_if<Domain::ConfigPackFDM>(&preset_and_config.config_pack()))
+        {
             cc.project_settings() = fdm_config_pack->project;
             if (!cc_data.virtual_extruders_config.virtual_extruders.empty()) {
                 cc.virtual_extruders() = Algorithms::VirtualExtruder::compatible_virtual_extruders(
@@ -1108,7 +1117,9 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
                     static_cast<unsigned int>(cc.selected_preset().hw_config.material_slot_count())
                 );
             }
-        } else if (const auto& sla_config_pack = std::get_if<Domain::ConfigPackSLA>(&cc_data.config_pack)) {
+        } else if (const auto& sla_config_pack =
+                       std::get_if<Domain::ConfigPackSLA>(&preset_and_config.config_pack()))
+        {
             cc.sla_project_settings() = sla_config_pack->sla_project_settings;
         } else {
             PANIC("Unhandled variant of config pack");

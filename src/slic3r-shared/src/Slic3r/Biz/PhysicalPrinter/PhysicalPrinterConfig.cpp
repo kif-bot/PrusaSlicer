@@ -5,8 +5,10 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdint>
 
 namespace Slic3r::Biz::PhysicalPrinter {
 
@@ -42,14 +44,49 @@ bool is_connect_printer(const PhysicalPrinterConfig& printer)
     return std::holds_alternative<ConnectUpload>(printer.payload);
 }
 
-std::optional<Domain::Preset::HwPrinterConfig> hw_config_from_connect_json(std::string_view json)
+tl::expected<Domain::Preset::HwPrinterConfig, std::string>
+hw_config_from_connect_json(std::string_view json)
 {
     auto result = Preset::IO::load_external_hw_config(json);
     if (!result.has_value()) {
         SPDLOG_WARN("Failed load external hw_config from json: {}", result.error());
-        return std::nullopt;
     }
-    return result.value();
+    return result;
+}
+
+bool connect_printer_matches(
+    std::string_view printer_json,
+    const Domain::Preset::HwPrinterConfig& hw_config
+)
+{
+    try {
+        const nlohmann::json j = nlohmann::json::parse(printer_json);
+
+        const std::string j_model       = j.value("model", "");
+        const std::string j_base_model  = j.value("base_model", "");
+        const size_t j_tools_array_size = j.contains("tools") ? j.at("tools").size() : 0;
+
+        // The count is compared at full width, converting it to the type of the tool count could
+        // wrap it (257 would match one tool) or be undefined (a large float).
+        std::uint64_t j_tool_count{0};
+        if (const auto it = j.find("tool_count"); it != j.end()) {
+            if (it->is_number_unsigned()) {
+                j_tool_count = it->get<std::uint64_t>();
+            } else if (it->is_number_integer() && it->get<std::int64_t>() >= 0) {
+                j_tool_count = static_cast<std::uint64_t>(it->get<std::int64_t>());
+            } else {
+                return false;
+            }
+        }
+
+        return hw_config.model.model == j_model
+            && hw_config.model.base_model == j_base_model
+            && std::uint64_t{hw_config.tool_count} == j_tool_count
+            && hw_config.material_slot_count() == j_tools_array_size;
+    } catch (const nlohmann::json::exception& e) {
+        SPDLOG_ERROR("Failed to parse printer json: {}", e.what());
+    }
+    return false;
 }
 
 bool has_unresolved_model(const PhysicalPrinterConfig& printer)

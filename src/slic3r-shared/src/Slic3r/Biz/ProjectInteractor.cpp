@@ -53,7 +53,6 @@ using Slic3r::Domain::SelectionId;
 using Slic3r::Domain::VirtualExtruder;
 using Slic3r::Domain::VirtualExtruders;
 using Slic3r::Domain::Preset::SelectedPreset;
-using Slic3r::Domain::Preset::SelectedPresetMetadata;
 using Slic3r::Domain::TriangleSelector::TRIANGLE_STATE_TYPE_COUNT;
 using Slic3r::Domain::TriangleSelector::TriangleStateType;
 
@@ -206,17 +205,26 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
         project_id                            = this->add_project(std::move(project), bag);
         Project& added_project{m_workbench.project(project_id)};
 
+        const auto clean_up = [&]()
+        {
+            this->select_project(original_project_id);
+            this->remove_project(project_id);
+        };
         for (std::unique_ptr<ConfigContainer>& config_container : added_project.config_containers())
         {
-            const tl::expected<void, std::string> result =
-                m_preset_interactor.load_selected_preset_from_3mf(
+            tl::expected<void, std::string> result;
+            try {
+                result = m_preset_interactor.load_selected_preset_from_3mf(
                     project_id,
                     config_container->mutable_selected_preset()
                 );
+            } catch (...) {
+                // The caller reports the exception, the project is not left half loaded.
+                clean_up();
+                throw;
+            }
             if (!result.has_value()) {
-                // clean up project state
-                this->select_project(original_project_id);
-                this->remove_project(project_id);
+                clean_up();
 
                 // invoke error listener and quit
                 return report_error(result.error());
@@ -606,16 +614,15 @@ void ProjectInteractor::load_projects(
     state->next();
 }
 
-tl::expected<SelectionId, std::string> ProjectInteractor::new_project_with_preset(
-    const SelectedPresetMetadata& preset_metadata,
-    const ConfigPack& config_pack
-)
+tl::expected<SelectionId, std::string>
+ProjectInteractor::new_project_with_preset(const Config::PresetAndConfig& preset_and_config)
 {
     Project project;
     project.config_containers().emplace_back(std::make_unique<ConfigContainer>());
     ConfigContainer& config_container = *project.config_containers().front();
 
-    config_container.mutable_selected_preset() = SelectedPreset::make(preset_metadata, config_pack);
+    const ConfigPack& config_pack{preset_and_config.config_pack()};
+    config_container.mutable_selected_preset() = preset_and_config.make_selected_preset();
     if (const ConfigPackFDM* config_pack_fdm = std::get_if<ConfigPackFDM>(&config_pack)) {
         config_container.project_settings() = config_pack_fdm->project;
     } else if (const ConfigPackSLA* config_pack_sla = std::get_if<ConfigPackSLA>(&config_pack)) {

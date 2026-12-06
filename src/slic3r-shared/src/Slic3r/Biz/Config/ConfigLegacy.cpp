@@ -240,7 +240,29 @@ static void convert_enums(const Slic3rLegacy::ConfigOption* co, Domain::ConfigIt
     item.set(enum_vector_wrapper);
 }
 
+// Converts a single value of an old enum vector into a new enum value.
+static bool
+convert_enums_value(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& item, size_t index)
+{
+    ASSERT(co->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>());
+    const std::string old_str = co->serialize();
+    if (old_str.empty())
+        return false;
+    std::vector<std::string> old_strs;
+    boost::split(old_strs, old_str, boost::is_any_of(","));
+    // A missing value is taken from the first one, as ConfigOptionVector::get_at() does.
+    // The value is matched by its name, the old and new enum values do not have to be the same.
+    const std::string& value = index < old_strs.size() ? old_strs[index] : old_strs.front();
 
+    EnumWrapper enum_wrapper{item.get<EnumWrapper>()};
+    try {
+        enum_wrapper.set_string(value);
+    } catch (const Domain::InvalidConfigValue&) {
+        return false;
+    }
+    item.set(enum_wrapper);
+    return true;
+}
 
 static Slic3rLegacy::DynamicPrintConfig load_legacy_config_from_legacy_file(const std::string& filename)
 {
@@ -254,6 +276,12 @@ static Slic3rLegacy::DynamicPrintConfig load_legacy_config_from_legacy_file(cons
 
 static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::ConfigItem& item, int filament_id = -1)
 {
+    // An item with tool parity repeats its values for every tool, an empty vector has none.
+    if (item.def().require_tool_parity
+        && opt->is_vector()
+        && static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->empty())
+        return false;
+
     if (opt->type() == Slic3rLegacy::coBool && item.holds_alternative<bool>())
         item.set(opt->getBool());
     else if (opt->type() == Slic3rLegacy::coInt && item.holds_alternative<int>())
@@ -294,6 +322,8 @@ static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::Co
     else if (opt->is_vector() && filament_id != -1) {
         // This vector actually contains scalar values to be assigned to
         // different print / toolprint settings.
+        if (static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->empty())
+            return false;
         if (opt->type() == Slic3rLegacy::coBools && item.holds_alternative<bool>())
             item.set(static_cast<const Slic3rLegacy::ConfigOptionBools*>(opt)->get_at(filament_id));
         else if (opt->type() == Slic3rLegacy::coInts && item.holds_alternative<int>())
@@ -317,13 +347,13 @@ static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::Co
             item.set(fop);
         }
         else if (opt->type() == Slic3rLegacy::coPoints && item.holds_alternative<Domain::Vec2d>()) {
-            item.set(Domain::Vec2d(static_cast<const Slic3rLegacy::ConfigOptionPoints*>(opt)->values[filament_id]));
-        } else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>()) {
-            EnumWrapper enum_wrapper{item.get<EnumWrapper>()};
-            enum_wrapper.set_index(
-                static_cast<const Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id]
+            item.set(
+                Domain::Vec2d(
+                    static_cast<const Slic3rLegacy::ConfigOptionPoints*>(opt)->get_at(filament_id)
+                )
             );
-            item.set(enum_wrapper);
+        } else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>()) {
+            return convert_enums_value(opt, item, filament_id);
         } else {
             // Old and new types do not match.
             return false;
@@ -392,10 +422,13 @@ static bool convert_new_to_old(const Domain::ConfigItem& item, Slic3rLegacy::Con
     }
     else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumVectorWrapper>()) {
         const auto& strs = item.get<EnumVectorWrapper>().get_strings();
+        if (strs.empty()) {
+            // The old option keeps its default value, it cannot be empty.
+            return false;
+        }
         std::string serialized;
         for (const auto& str_serialized : strs)
             serialized += std::string(str_serialized) + ",";
-        ASSERT(! serialized.empty());
         serialized.pop_back();
         static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->deserialize(serialized);
     }
@@ -501,7 +534,10 @@ static void fill_config_box_from_legacy(
             if (legacy.printer_technology_str == "FFF")
                 if (filament_id == -1
                     || !opt->is_vector()
-                    || static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->is_nil(filament_id))
+                    // An empty vector has no value of any filament, is_nil() would read one.
+                    || static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)->empty()
+                    || static_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(opt)
+                           ->is_nil(filament_id))
                     continue;
             if (legacy.printer_technology_str == "SLA") {
                 ASSERT(filament_id == -1);
@@ -608,7 +644,10 @@ void convert_legacy_extrusion_width_options(Slic3rLegacy::DynamicPrintConfig& co
 
 static int get_extruder_num(const Slic3rLegacy::DynamicPrintConfig& cfg)
 {
-    return cfg.has("nozzle_diameter") ? int(cfg.option<Slic3rLegacy::ConfigOptionFloats>("nozzle_diameter")->size()) : 1;
+    // An empty value describes no extruder, there is one at least.
+    return cfg.has("nozzle_diameter") ?
+        std::max(1, int(cfg.option<Slic3rLegacy::ConfigOptionFloats>("nozzle_diameter")->size())) :
+        1;
 }
 
 static void split_raft_first_layer_params(Slic3rLegacy::DynamicPrintConfig& cfg)
@@ -667,6 +706,13 @@ ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig&
             }
 
             fill_config_box_from_legacy(cfg, out.printer, legacy_data);
+            for (ConfigItem& item : out.printer.items.all_items()) {
+                if (item.def().require_tool_parity) {
+                    // Not empty, convert_old_to_new() keeps the default value instead of an empty one.
+                    const bool fitted = Domain::fit_to_tool_count(item, extruder_num);
+                    ASSERT(fitted);
+                }
+            }
             fill_config_box_from_legacy(cfg, out.print, legacy_data);
 
             for (int i = 0; i < extruder_num; ++i) {
@@ -747,10 +793,11 @@ LegacyPresetMetadata extract_legacy_preset_metadata(Slic3rLegacy::DynamicPrintCo
         const auto* nozzle_high_flow = cfg.option<Slic3rLegacy::ConfigOptionBools>("nozzle_high_flow");
         for (int i = 0; i < num; ++i) {
             LegacyHwToolConfig tool_config;
-            if (nozzle_diameter) {
+            // An empty value has no value for any extruder, get_at() would read past it.
+            if (nozzle_diameter && !nozzle_diameter->values.empty()) {
                 tool_config.nozzle_diameter = nozzle_diameter->get_at(i);
             }
-            if (nozzle_high_flow) {
+            if (nozzle_high_flow && !nozzle_high_flow->values.empty()) {
                 tool_config.nozzle_high_flow = nozzle_high_flow->get_at(i);
             }
             ret.tools.emplace_back(tool_config);

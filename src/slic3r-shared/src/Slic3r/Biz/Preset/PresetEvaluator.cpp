@@ -5,6 +5,7 @@
 #include <fmt/ranges.h>
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
 #include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
+#include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Uuid.hpp"
 #include "Slic3r/TypeInfo.hpp"
 #include "Slic3r/Log.hpp"
@@ -155,6 +156,27 @@ struct ConfigValueSetterVisitor
         is_override(result.is_override)
     {}
 
+    /**
+     * @brief Sets a serialized value (e.g. an enum value name) which the item may reject, as
+     * profiles may contain values unknown to this version of the application.
+     */
+    template <typename ValueType>
+    bool set_serialized(const ValueType& v)
+    {
+        try {
+            item.set(v);
+        } catch (const Domain::InvalidConfigValue& error) {
+            SPDLOG_ERROR(
+                "[{}]: Invalid value of item {}: {}",
+                fmt_last_location(),
+                item.name(),
+                error.what()
+            );
+            return false;
+        }
+        return true;
+    }
+
     /*
     std::monostate,
     Bools, Doubles, Ints, OptInts, FloatOrPercentages, Vec2ds, Strings,
@@ -193,8 +215,7 @@ struct ConfigValueSetterVisitor
             );
             return false;
         }
-        item.set(v);
-        return true;
+        return set_serialized(v);
     }
 
     template <typename ValueType>
@@ -218,7 +239,7 @@ struct ConfigValueSetterVisitor
             );
             return false;
         } else
-            item.set(v);
+            return set_serialized(v);
         return true;
     }
 
@@ -328,34 +349,35 @@ ConfigType config_values(
             continue;
         }
 
+        // An item with tool parity repeats its values for every tool, an empty value has none.
+        const bool is_empty_vector = std::visit(
+            []<typename T>(const T& value)
+            {
+                if constexpr (Domain::is_std_vector_v<T>)
+                    return value.empty();
+                else
+                    return false;
+            },
+            v
+        );
+        if (q.item->def().require_tool_parity && is_empty_vector) {
+            SPDLOG_ERROR(
+                "[{}]: Empty value of item {}, a value per tool is required",
+                fmt_last_location(),
+                q.item->name()
+            );
+            continue;
+        }
+
         if (std::visit(ConfigValueSetterVisitor{q}, v) ) {
             // if value was written and this is override, we need to enable that override
             if (q.is_override) {
                 config.overrides.enable(q.item->name());
             }
             if (q.item->def().require_tool_parity) {
-                q.item->visit(
-                    Domain::overloaded{
-                        [n = hw_config.tool_count]<typename T>(std::vector<T>& val)
-                        {
-                            if (val.size() > n) {
-                                // shrink original values
-                                val.resize(n);
-                            } else if (val.size() < n) {
-                                // repeat original values
-                                const size_t original_size = val.size();
-                                while (val.size() < n) {
-                                    const size_t idx = (val.size() - original_size) % original_size;
-                                    val.push_back(val.at(idx));
-                                }
-                            }
-                        },
-                        [](auto& val)
-                        {
-                            PANIC("Unsupported type for tool_parity: {}", type_name(val));
-                        }
-                    }
-                );
+                // The value is not empty, it was checked above.
+                const bool fitted = Domain::fit_to_tool_count(*q.item, hw_config.tool_count);
+                ASSERT(fitted);
             }
         }
     }
@@ -547,13 +569,26 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
         printer_tools_values.emplace_back(tool_values);
     }
 
+    // A vendor bundle does not have to contain presets of every kind, a missing kind has no
+    // presets.
+    const auto collection_eval = [this, &hw_config](PresetKind kind)
+    {
+        static const Domain::Preset::Presets no_presets;
+        static const IdentifiedPresets no_preset_ids;
+        const auto presets_it = m_presets.find(kind);
+        const auto ids_it     = m_preset_ids.find(kind);
+        return PresetCollectionEvaluator{
+            presets_it != m_presets.end() ? presets_it->second : no_presets,
+            ids_it != m_preset_ids.end() ? ids_it->second : no_preset_ids,
+            m_eval,
+            {},
+            hw_config.name
+        };
+    };
+
     // 1. Printer preset
     PresetKind printer_kind = Domain::Preset::printer_kind(hw_config.technology);
-    auto printers_it        = m_presets.find(printer_kind);
-    auto printer_names_it   = m_preset_ids.find(printer_kind);
-    ASSERT(printers_it != m_presets.end() && printer_names_it != m_preset_ids.end());
-
-    PresetCollectionEvaluator printer_eval(printers_it->second, printer_names_it->second, m_eval, {}, hw_config.name);
+    const PresetCollectionEvaluator printer_eval = collection_eval(printer_kind);
     auto printer_presets = printer_eval.eval_preset({printer_tools_values});
     if (printer_presets.empty())
         SPDLOG_ERROR(
@@ -584,20 +619,12 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
 
         // 2. Print preset
         PresetKind print_kind = Domain::Preset::print_kind(hw_config.technology);
-        auto prints_it        = m_presets.find(print_kind);
-        auto print_names_it   = m_preset_ids.find(print_kind);
-        ASSERT(prints_it != m_presets.end() && print_names_it != m_preset_ids.end());
-
-        PresetCollectionEvaluator
-            print_eval(prints_it->second, print_names_it->second, m_eval, {}, hw_config.name);
+        const PresetCollectionEvaluator print_eval = collection_eval(print_kind);
         auto print_presets = print_eval.eval_preset(printer_preset_eval_values);
 
         // 3. Tool print presets
         // for each tool
         PresetKind tool_kind = Domain::Preset::tool_print_kind(hw_config.technology);
-        auto tool_it         = m_presets.find(tool_kind);
-        auto tool_names_it   = m_preset_ids.find(tool_kind);
-        ASSERT(hw_config.technology == Domain::PrinterTechnology::SLA || (tool_it != m_presets.end() && tool_names_it != m_preset_ids.end()));
 
         for (const auto& print_preset : print_presets) {
             auto evaluated_print_preset = preset_from_context<Domain::PrintSettings, Domain::SLAPrintSettings>(
@@ -625,8 +652,7 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
             );
 
             if (hw_config.technology == Domain::PrinterTechnology::FFF) {
-                PresetCollectionEvaluator
-                    tool_eval(tool_it->second, tool_names_it->second, m_eval, {}, hw_config.name);
+                const PresetCollectionEvaluator tool_eval = collection_eval(tool_kind);
                 for (const auto& tool : hw_config.tools) {
                     Expr::ValueMap tool_values = print_values;
                     append_tool_values(tool_values, tool);
@@ -655,9 +681,6 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
 
             // 4. Material
             PresetKind mat_kind = Domain::Preset::material_kind(hw_config.technology);
-            auto mats_it        = m_presets.find(mat_kind);
-            auto mat_names_it   = m_preset_ids.find(mat_kind);
-            ASSERT(mats_it != m_presets.end() && mat_names_it != m_preset_ids.end());
 
             Domain::Preset::AllToolsEvaluatedMaterialPresets materials;
 
@@ -691,13 +714,7 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
                     }
                 }
 
-                PresetCollectionEvaluator material_eval(
-                    mats_it->second,
-                    mat_names_it->second,
-                    m_eval,
-                    {},
-                    hw_config.name
-                );
+                const PresetCollectionEvaluator material_eval = collection_eval(mat_kind);
                 auto mat_presets = material_eval.eval_preset({tool_values});
                 for (const auto& mat : mat_presets) {
                     variants.emplace_back(
@@ -715,20 +732,21 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
                 materials.emplace_back(std::move(variants));
             }
 
-            // For FFF add only prints with tools filled
-            const bool drop_prints_wo_tools =
-                hw_config.technology != Domain::PrinterTechnology::FFF || hw_config.tool_count > 1;
-            if (!drop_prints_wo_tools
-                || std::ranges::all_of(tools, [](const auto& t) { return !t.empty(); }))
+            // For FFF add only prints with tools filled. A tool without tool print presets
+            // happens e.g. for a print preset whose layer height none of the tool print presets
+            // supports, and such a print preset cannot be selected. The same applies to a material
+            // slot without material presets.
+            const auto is_empty = [](const auto& presets) { return presets.empty(); };
+            if (std::ranges::none_of(tools, is_empty) && std::ranges::none_of(materials, is_empty))
             {
                 ep.prints.emplace_back(
                     std::move(evaluated_print_preset),
                     std::move(tools),
                     std::move(materials)
                 );
-            } else if (drop_prints_wo_tools) {
+            } else {
                 SPDLOG_WARN(
-                    "Print preset {} for printer {} was removed as it has at least one tool without tool print presets",
+                    "Print preset {} for printer {} was removed as it has at least one tool without tool print presets or one material slot without material presets",
                     evaluated_print_preset.name,
                     printer_preset.name
                 );
@@ -760,10 +778,17 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
                     auto preset = p.get();
                     // assert that all preset values for same
                     DEBUG_ASSERT(print.preset.values == preset.preset.values);
-                    // assert that all tool print presets has same size
+                    // Both have a list of tool print presets for every tool of the printer.
                     ASSERT(print.tools.size() == preset.tools.size());
+                    // Profiles may define two different print presets with the same name.
                     for (size_t i = 0; i < print.tools.size(); ++i) {
-                        ASSERT(print.tools[i].size() == preset.tools[i].size());
+                        if (print.tools[i].size() != preset.tools[i].size()) {
+                            SPDLOG_WARN(
+                                "Print preset {} is defined more than once with different tool print presets, the first definition is used",
+                                print.preset.name
+                            );
+                            break;
+                        }
                     }
                 });
 

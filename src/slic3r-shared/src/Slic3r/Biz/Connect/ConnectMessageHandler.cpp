@@ -94,26 +94,15 @@ std::string ConnectMessageHandler::uuid_for_upload()
 
 std::string ConnectMessageHandler::uuid_if_compatible(const std::string& printer_json)
 {
-    if (printer_json.empty()) {
+    if (printer_json.empty()
+        || !PhysicalPrinter::
+               connect_printer_matches(printer_json, m_preset_interactor.current_printer_config()))
+    {
         return {};
     }
 
     try {
-        nlohmann::json j = nlohmann::json::parse(printer_json);
-        const auto& current_config = m_preset_interactor.current_printer_config();
-
-        std::string j_model        = j.value("model", "");
-        std::string j_base_model   = j.value("base_model", "");
-        uint8_t j_tool_count       = j.value("tool_count", static_cast<uint8_t>(0));
-        size_t j_tools_array_size  = j.contains("tools") ? j["tools"].size() : 0;
-
-        if (current_config.model.model == j_model
-            && current_config.model.base_model == j_base_model
-            && current_config.tool_count == j_tool_count
-            && current_config.material_slot_count() == j_tools_array_size)
-        {
-            return j.value("uuid", "");
-        }
+        return nlohmann::json::parse(printer_json).value("uuid", "");
     } catch (const nlohmann::json::exception& e) {
         SPDLOG_ERROR("Failed to parse printer json: {}", e.what());
     }

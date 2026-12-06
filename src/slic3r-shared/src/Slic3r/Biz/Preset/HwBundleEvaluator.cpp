@@ -1,6 +1,8 @@
 #include <ranges>
 #include "Slic3r/Biz/Preset/HwBundleEvaluator.hpp"
-#include "Slic3r/Assert.hpp"
+#include "Slic3r/Biz/Config/HwConfigJson.hpp"
+
+#include <magic_enum/magic_enum.hpp>
 
 namespace Slic3r::Biz::Preset {
 
@@ -104,15 +106,33 @@ HwBundleEvaluator::evaluate_config(const Domain::Preset::HwPrinterConfig& extern
         }
     }
 
-    const auto& vendor_bundle = m_preset_bundle.vendor_bundles.at(vid.vendor_id);
-    const auto& vendor_data   = vendor_bundle.vendor_data;
-    const auto& defs          = vendor_data.defs.at(external_config.technology);
-    auto template_it          = std::ranges::find_if(
+    // The vendor and the technology come from outside, they need not be in the local bundle.
+    const auto vendor_bundle_it = m_preset_bundle.vendor_bundles.find(vid.vendor_id);
+    if (vendor_bundle_it == m_preset_bundle.vendor_bundles.end()) {
+        return tl::unexpected{fmt::format("Cannot find vendor bundle '{}'", vid.vendor_id)};
+    }
+    const auto& vendor_data = vendor_bundle_it->second.vendor_data;
+    const auto defs_it      = vendor_data.defs.find(external_config.technology);
+    if (defs_it == vendor_data.defs.end()) {
+        return tl::unexpected{fmt::format(
+            "Vendor bundle '{}' has no {} printers",
+            vid.vendor_id,
+            magic_enum::enum_name(external_config.technology)
+        )};
+    }
+    const auto& defs = defs_it->second;
+    if (external_config.tools.size() != external_config.tool_count) {
+        return tl::unexpected{std::string{"The number of tools does not match the tool count."}};
+    }
+    auto template_it = std::ranges::find_if(
         vendor_data.printer_configs,
         [&](const auto& printer)
         {
+            // A template of a printer of another technology of the vendor does not match.
             auto printer_def_it = defs.printers.find(printer.printer);
-            ASSERT(printer_def_it != defs.printers.end());
+            if (printer_def_it == defs.printers.end()) {
+                return false;
+            }
             const auto& printer_def = printer_def_it->second;
             return printer_def.model == external_config.model
                 && printer.tool_count.value_or(printer_def.tool_count)
@@ -182,6 +202,11 @@ HwBundleEvaluator::evaluate_config(const Domain::Preset::HwPrinterConfig& extern
             )};
         }
         hw_config.feeders[addr] = from_def(vendor_data, *feeder_def);
+    }
+
+    // The feeders are placed at the addresses of the external configuration.
+    if (const std::optional<std::string> issue{Config::get_hw_config_issue(hw_config)}) {
+        return tl::unexpected{*issue};
     }
 
     hw_config.name       = Domain::Preset::suggest_name(hw_config, vendor_data, false);

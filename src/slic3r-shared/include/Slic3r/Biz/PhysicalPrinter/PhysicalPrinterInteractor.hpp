@@ -100,6 +100,12 @@ public:
 
     void remove_uuid(const std::string& uuid);
 
+    /// Stored physical printer files which could not be loaded at startup and were kept.
+    const std::vector<StoredPrinterLoadFailure>& stored_printer_load_failures() const
+    {
+        return m_storage.load_failures();
+    }
+
     std::string selected_uuid() const
     {
         return m_selected_uuid;
@@ -167,6 +173,14 @@ private:
     /// True if the printer may be selected (a Connect printer needs a login).
     bool can_be_selected_at(size_t index) const;
     bool is_printer_compatible(size_t index, const Domain::Preset::HwPrinterConfig& config) const;
+    /**
+     * @brief Whether the Connect printer whose hardware cannot be read reports the model and the
+     * counts of @p config, so that it can be used for uploads without applying its hardware.
+     */
+    bool is_upload_only_match(
+        const PhysicalPrinterConfig& printer,
+        const Domain::Preset::HwPrinterConfig& config
+    ) const;
     /// Selects the printer and remembers it in the current config container.
     bool apply_selection(const std::string& uuid, bool apply_hw_config);
     /// Same as select_uuid(), but without the check of unsaved changes.

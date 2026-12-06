@@ -614,8 +614,10 @@ TEST_CASE_METHOD(
     fs::remove_all(temp_dir, cleanup_error);
 
     REQUIRE(loaded.config_containers_data.size() == 1);
-    const auto* config_pack =
-        std::get_if<Domain::ConfigPackSLA>(&loaded.config_containers_data.front().config_pack);
+    REQUIRE(loaded.config_containers_data.front().preset_and_config.has_value());
+    const auto* config_pack = std::get_if<Domain::ConfigPackSLA>(
+        &loaded.config_containers_data.front().preset_and_config->config_pack()
+    );
     REQUIRE(config_pack != nullptr);
     CHECK(
         config_pack->sla_project_settings.items.opt("resin_colour").get<std::string>() == "#123456"

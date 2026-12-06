@@ -100,25 +100,61 @@ CLI::Option* add_vec3d_option(
         ->delimiter(',');
 }
 
-Percentage parse_percentage(const std::string& str)
+/**
+ * @brief Parses @p number, which has to be a number as a whole.
+ * @throw CLI::ValidationError naming @p option_name and its @p argument if @p number is not
+ * a number.
+ */
+double
+parse_number(const std::string& option_name, const std::string& number, const std::string& argument)
+{
+    std::size_t parsed_length = 0;
+    double value              = 0.;
+    try {
+        value = std::stod(number, &parsed_length);
+    } catch (const std::logic_error&) {
+        // std::invalid_argument or std::out_of_range
+        parsed_length = 0;
+    }
+    if (parsed_length == 0 || parsed_length != number.length()) {
+        throw CLI::ValidationError(option_name, "Expected a number, got '" + argument + "'");
+    }
+    return value;
+}
+
+Percentage parse_percentage(const std::string& option_name, const std::string& str)
 {
     if (str.ends_with("%")) {
-        const double value = std::stod(str.substr(0, str.length() - 1));
+        const double value = parse_number(option_name, str.substr(0, str.length() - 1), str);
         return {Percentage{value}};
     } else {
-        const double value = std::stod(str);
+        const double value = parse_number(option_name, str, str);
         return Percentage{value};
     }
 }
 
-FloatOrPercentage parse_float_or_percentage(const std::string& str)
+FloatOrPercentage parse_float_or_percentage(const std::string& option_name, const std::string& str)
 {
     if (str.ends_with("%")) {
-        const double value = std::stod(str.substr(0, str.length() - 1));
+        const double value = parse_number(option_name, str.substr(0, str.length() - 1), str);
         return {Percentage{value}};
     } else {
-        const double value = std::stod(str);
+        const double value = parse_number(option_name, str, str);
         return {value};
+    }
+}
+
+/**
+ * @brief Sets @p value given to the command line option @p option_name into @p item.
+ * @throw CLI::ValidationError naming @p option_name if @p item does not accept @p value.
+ */
+template <typename T>
+void set_option_value(ConfigItem& item, const std::string& option_name, const T& value)
+{
+    try {
+        item.set(value);
+    } catch (const InvalidConfigValue& error) {
+        throw CLI::ValidationError(option_name, error.what());
     }
 }
 
@@ -262,7 +298,7 @@ void add_transform_options(CLI::App& app, App::InitParams& params)
     app.add_option_function<std::string>(
            "--scale",
            [&params](const std::string& str)
-           { params.transform.scale = parse_float_or_percentage(str); },
+           { params.transform.scale = parse_float_or_percentage("--scale", str); },
            "Scaling factor or percentage."
     )
         ->type_name("N");
@@ -681,12 +717,14 @@ void add_config_item_override(
             if constexpr (std::is_same_v<ValueType, EnumWrapper>) {
                 app.add_option_function<std::string>(
                        option_name_with_prefix,
-                       [&params, &config_box, config_item_key, &config_item_def](
-                           const std::string& value
-                       )
+                       [&params,
+                        &config_box,
+                        config_item_key,
+                        &config_item_def,
+                        option_name_with_prefix](const std::string& value)
                        {
                            ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           parsed_config_item.set(value);
+                           set_option_value(parsed_config_item, option_name_with_prefix, value);
                            params.config_overrides.emplace_back(parsed_config_item);
                        },
                        option_description
@@ -695,12 +733,14 @@ void add_config_item_override(
             } else if constexpr (std::is_same_v<ValueType, Domain::EnumVectorWrapper>) {
                 app.add_option_function<std::vector<std::string>>(
                        option_name_with_prefix,
-                       [&params, &config_box, config_item_key, &config_item_def](
-                           const std::vector<std::string>& values
-                       )
+                       [&params,
+                        &config_box,
+                        config_item_key,
+                        &config_item_def,
+                        option_name_with_prefix](const std::vector<std::string>& values)
                        {
                            ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           parsed_config_item.set(values);
+                           set_option_value(parsed_config_item, option_name_with_prefix, values);
                            params.config_overrides.emplace_back(parsed_config_item);
                        },
                        option_description
@@ -710,12 +750,14 @@ void add_config_item_override(
             } else if constexpr (std::is_same_v<ValueType, Domain::Percentage>) {
                 app.add_option_function<std::string>(
                        option_name_with_prefix,
-                       [&params, &config_box, config_item_key, &config_item_def](
-                           const std::string& value
-                       )
+                       [&params,
+                        &config_box,
+                        config_item_key,
+                        &config_item_def,
+                        option_name_with_prefix](const std::string& value)
                        {
                            ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           parsed_config_item.set(parse_percentage(value));
+                           parsed_config_item.set(parse_percentage(option_name_with_prefix, value));
                            params.config_overrides.emplace_back(parsed_config_item);
                        },
                        option_description
@@ -724,12 +766,16 @@ void add_config_item_override(
             } else if constexpr (std::is_same_v<ValueType, Domain::FloatOrPercentage>) {
                 app.add_option_function<std::string>(
                        option_name_with_prefix,
-                       [&params, &config_box, config_item_key, &config_item_def](
-                           const std::string& value
-                       )
+                       [&params,
+                        &config_box,
+                        config_item_key,
+                        &config_item_def,
+                        option_name_with_prefix](const std::string& value)
                        {
                            ConfigItem parsed_config_item{config_item_def, config_box.location};
-                           parsed_config_item.set(parse_float_or_percentage(value));
+                           parsed_config_item.set(
+                               parse_float_or_percentage(option_name_with_prefix, value)
+                           );
                            params.config_overrides.emplace_back(parsed_config_item);
                        },
                        option_description
@@ -912,7 +958,12 @@ void add_plugin_subcommand(CLI::App& app, App::InitParams& params)
 
                 auto& action_params =
                     std::get<PluginKeygenActionParams>(params.action.subcommand_action);
-                action_params.key_size = std::stoi(opts.at(0), &processed_chars);
+                try {
+                    action_params.key_size = std::stoi(opts.at(0), &processed_chars);
+                } catch (const std::logic_error&) {
+                    // std::invalid_argument or std::out_of_range
+                    return false;
+                }
                 if (processed_chars == 0 || processed_chars != opts.at(0).size()) {
                     return false;
                 }

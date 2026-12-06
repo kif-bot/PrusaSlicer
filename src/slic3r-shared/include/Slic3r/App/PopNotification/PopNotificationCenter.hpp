@@ -130,6 +130,8 @@ public:
     void on_plugin_uninstallation_succeeded(const std::string& bundle_id, const std::string& version) override;
 
 private:
+    void notify_stored_printer_load_failures();
+
     void on_job_progress(
         const JobNotificationSpec& spec,
         const std::string& job_key,

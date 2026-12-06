@@ -2,6 +2,7 @@
 #include <nlohmann/json.hpp>
 #include <tl/expected.hpp>
 #include "Slic3r/Biz/Config/ConfigJson.hpp" // IWYU pragma: keep
+#include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
 
@@ -104,7 +105,19 @@ tl::expected<void, ItemParsingIssue> fill_item(ConfigItem& item, const ordered_j
         [&](auto& box_value) -> tl::expected<void, ItemParsingIssue> {
             using ValueType = std::remove_cvref_t<decltype(box_value)>;
             return parse<ValueType>(json_value)
-                .map([&](const ValueType& value) { box_value = value; })
+                .and_then(
+                    [&](const ValueType& value) -> tl::expected<void, std::string>
+                    {
+                        if constexpr (is_std_vector_v<ValueType>) {
+                            // The values are repeated for every tool, there has to be one at least.
+                            if (item.def().require_tool_parity && value.empty()) {
+                                return tl::unexpected{"Value per tool is required!"};
+                            }
+                        }
+                        box_value = value;
+                        return {};
+                    }
+                )
                 .map_error(map_error);
         }
     ));
@@ -172,6 +185,51 @@ BoxesLoadResult<Settings> load_boxes(const ordered_json& json)
 bool is_object(const std::string& location_name, const ordered_json& json)
 {
     return json.contains(location_name) && json[location_name].is_object();
+}
+
+/**
+ * @brief Checks that the preset metadata and the configuration describe the same printer, as
+ * Domain::Preset::SelectedPreset::make() and the users of the selected preset require.
+ *
+ * The hardware configuration itself is checked by get_hw_config_issue() before.
+ */
+std::optional<std::string> get_consistency_issue(
+    const Domain::Preset::SelectedPresetMetadata& metadata,
+    const Domain::ConfigPack& config
+)
+{
+    const Domain::Preset::HwPrinterConfig& hw_config{metadata.hw_config};
+    if (const auto* config_fdm{std::get_if<ConfigPackFDM>(&config)}) {
+        if (hw_config.technology != Domain::PrinterTechnology::FFF) {
+            return "The printer technology of the preset and of the configuration differ.";
+        }
+        if (metadata.tools.size() != hw_config.tools.size()
+            || config_fdm->tool.size() != hw_config.tools.size())
+        {
+            return "The number of tool print presets does not match the tool count.";
+        }
+        if (metadata.materials.size() != hw_config.material_slot_count()
+            || config_fdm->filament.size() != hw_config.material_slot_count())
+        {
+            return "The number of materials does not match the material slot count.";
+        }
+    } else {
+        if (hw_config.technology != Domain::PrinterTechnology::SLA) {
+            return "The printer technology of the preset and of the configuration differ.";
+        }
+        // The hardware has one material slot (get_hw_config_issue()).
+        if (metadata.materials.size() != hw_config.material_slot_count()) {
+            return "An SLA preset has to have one material.";
+        }
+    }
+    // SelectedPreset::material_matdb_uuid() reads the identifier of a material slot.
+    if (!metadata.material_matdb_uuids.empty()
+        && metadata.material_matdb_uuids.size() != metadata.materials.size())
+    {
+        return "The number of material database identifiers does not match the number of "
+               "materials.";
+    }
+    return std::nullopt;
 }
 
 bool is_empty(const std::vector<BoxIssues>& issues)
@@ -271,6 +329,15 @@ load_fdm(const ordered_json& json, const Domain::Preset::HwPrinterConfig& hw_con
             tool_load_result.settings.resize(hw_config.tool_count);
         } else {
             return tl::unexpected{GlobalParsingIssue::FilamentsAndToolsCountIsNotEqual};
+        }
+    }
+    // A value per tool of the configuration.
+    for (ConfigItem& item : printer_settings.items.all_items()) {
+        if (item.def().require_tool_parity) {
+            // Not empty, load_box() keeps the default value instead of an empty one.
+            const bool fitted =
+                Domain::fit_to_tool_count(item, tool_load_result.settings.size());
+            ASSERT(fitted);
         }
     }
 
@@ -493,10 +560,33 @@ tl::expected<PresetAndConfig, std::string> load_preset_and_config(
         return tl::make_unexpected(std::string{"The configuration data could not be parsed."});
     }
 
-    return PresetAndConfig{
-        .preset_metadata = std::move(preset_metadata.value()),
-        .config_pack     = std::move(config.value().config)
-    };
+    return PresetAndConfig::
+        check(std::move(preset_metadata.value()), std::move(config.value().config));
+}
+
+PresetAndConfig::PresetAndConfig(
+    Domain::Preset::SelectedPresetMetadata preset_metadata,
+    Domain::ConfigPack config_pack
+) :
+    m_preset_metadata(std::move(preset_metadata)),
+    m_config_pack(std::move(config_pack))
+{}
+
+tl::expected<PresetAndConfig, std::string> PresetAndConfig::
+    check(Domain::Preset::SelectedPresetMetadata preset_metadata, Domain::ConfigPack config_pack)
+{
+    if (std::optional<std::string> issue{get_hw_config_issue(preset_metadata.hw_config)}) {
+        return tl::make_unexpected(*issue);
+    }
+    if (std::optional<std::string> issue{get_consistency_issue(preset_metadata, config_pack)}) {
+        return tl::make_unexpected(*issue);
+    }
+    return PresetAndConfig{std::move(preset_metadata), std::move(config_pack)};
+}
+
+Domain::Preset::SelectedPreset PresetAndConfig::make_selected_preset() const
+{
+    return Domain::Preset::SelectedPreset::make(m_preset_metadata, m_config_pack);
 }
 
 } // namespace Slic3r::Biz::Config

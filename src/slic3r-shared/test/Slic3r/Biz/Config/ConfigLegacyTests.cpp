@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <iostream>
 
@@ -24,7 +25,9 @@
 
 #include "boost/nowide/fstream.hpp"
 #include "boost/filesystem.hpp"
+#include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include "miniz.h"
 
@@ -416,6 +419,186 @@ TEST_CASE("Legacy spiral_vase is converted to the vase mode layer", "[config]")
     CHECK(layer.overrides.overrides.get("spiral_vase"));
     CHECK(layer.slot_overrides.size() == fdm.filament.size());
     CHECK(layer == Domain::make_vase_mode_layer(fdm.filament.size()));
+}
+
+TEST_CASE("Legacy per filament enum is converted by name for every filament", "[config]")
+{
+    const std::string cooling_slowdown_logic{GENERATE(
+        std::string{},
+        std::string{"consistent_surface"},
+        std::string{
+            "consistent_surface,consistent_surface,uniform_cooling,consistent_surface,uniform_cooling"
+        }
+    )};
+    boost::nowide::ifstream input((fs::path(TEST_DATA_DIR) / "test_fdm.ini").string());
+    REQUIRE(bool(input));
+    std::string ini;
+    bool value_found{false};
+    for (std::string line; std::getline(input, line);) {
+        if (line.starts_with("cooling_slowdown_logic")) {
+            // A file written by another application may hold fewer values than there are extruders.
+            line        = "cooling_slowdown_logic = " + cooling_slowdown_logic;
+            value_found = true;
+        }
+        ini += line + "\n";
+    }
+    REQUIRE(value_found);
+
+    TempFile tmp_file;
+    {
+        boost::nowide::ofstream output(tmp_file.get_path());
+        output << ini;
+    }
+
+    std::vector<std::string> expected_values;
+    boost::split(expected_values, cooling_slowdown_logic, boost::is_any_of(","));
+    if (cooling_slowdown_logic.empty()) {
+        // No value at all, the default is used.
+        expected_values = {"uniform_cooling"};
+    }
+
+    const Domain::ConfigPack cfg{Biz::load_config_from_legacy_file(tmp_file.get_path())};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    REQUIRE(fdm.filament.size() == 5);
+    for (std::size_t i{}; i < fdm.filament.size(); ++i) {
+        const std::string& expected{
+            expected_values.size() == 1 ? expected_values.front() : expected_values[i]
+        };
+        CHECK(
+            fdm.filament[i]
+                .items.opt("cooling_slowdown_logic")
+                .get<Domain::EnumWrapper>()
+                .get_string()
+            == expected
+        );
+    }
+}
+
+namespace {
+// Loads test_fdm.ini with the value of @p key replaced by @p value.
+Domain::ConfigPack load_test_fdm_ini_with(const std::string& key, const std::string& value)
+{
+    boost::nowide::ifstream input((fs::path(TEST_DATA_DIR) / "test_fdm.ini").string());
+    REQUIRE(bool(input));
+    std::string ini;
+    bool value_found{false};
+    for (std::string line; std::getline(input, line);) {
+        if (line.starts_with(key + " =")) {
+            line        = key + " = " + value;
+            value_found = true;
+        }
+        ini += line + "\n";
+    }
+    REQUIRE(value_found);
+
+    TempFile tmp_file;
+    {
+        boost::nowide::ofstream output(tmp_file.get_path());
+        output << ini;
+    }
+    return Biz::load_config_from_legacy_file(tmp_file.get_path());
+}
+} // namespace
+
+TEST_CASE("Legacy empty per filament override is not used", "[config]")
+{
+    // A per filament override is read for every filament, an empty list has no value of any.
+    const Domain::ConfigPack cfg{load_test_fdm_ini_with("filament_retract_length", "")};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    REQUIRE(fdm.filament.size() == 5);
+    for (const Domain::FilamentSettings& filament : fdm.filament) {
+        CHECK_FALSE(filament.overrides.get("retract_length"));
+    }
+}
+
+TEST_CASE("Legacy extruder offset has a value per extruder", "[config]")
+{
+    const Domain::ConfigPack cfg{load_test_fdm_ini_with(
+        "extruder_offset",
+        GENERATE(
+            std::string{},
+            std::string{"1x2"},
+            std::string{"1x2,3x4"},
+            std::string{"1x2,3x4,5x6,7x8,9x10,11x12"}
+        )
+    )};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    REQUIRE(fdm.tool.size() == 5);
+    const auto& extruder_offset{
+        fdm.printer.items.opt("extruder_offset").get<std::vector<Domain::Vec2d>>()
+    };
+    // Missing values repeat the given ones, an empty value keeps the default.
+    CHECK(extruder_offset.size() == 5);
+}
+
+TEST_CASE("Legacy empty nozzle diameter describes one extruder", "[config]")
+{
+    const Domain::ConfigPack cfg{load_test_fdm_ini_with("nozzle_diameter", "")};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    CHECK(fdm.tool.size() == 1);
+    CHECK(fdm.filament.size() == 1);
+}
+
+TEST_CASE("Legacy 3MF with an empty nozzle value has no nozzle value of any tool", "[config]")
+{
+    // The value of the key in the configuration of the project is empty, "; key = ".
+    const std::string key{
+        GENERATE(std::string{"nozzle_diameter"}, std::string{"nozzle_high_flow"})
+    };
+    INFO(key);
+
+    const fs::path original_path{fs::path(TEST_DATA_DIR) / "fdm_roundtrip1.3mf"};
+    const Zip original{original_path.string().c_str()};
+    TempFile tmp_file;
+    {
+        Biz::Algorithms::ZipArchive writer{Biz::Algorithms::ZipArchive::open(
+            tmp_file.get_path(),
+            Biz::Algorithms::ZipArchive::Mode::Write
+        )};
+        REQUIRE(writer.is_open());
+        bool value_found{false};
+        for (const auto& [name, data] : original.files()) {
+            std::string content{to_string(data)};
+            if (name == config_file) {
+                const std::string line_start{"; " + key + " = "};
+                const std::size_t begin{content.find("\n" + line_start)};
+                REQUIRE(begin != std::string::npos);
+                const std::size_t value_begin{begin + 1 + line_start.size()};
+                content.erase(value_begin, content.find('\n', value_begin) - value_begin);
+                value_found = true;
+            }
+            REQUIRE(writer.add_entry(name, content.data(), content.size()));
+        }
+        REQUIRE(value_found);
+    }
+
+    Domain::Model model;
+    Domain::ConfigPack cfg;
+    Biz::LegacyPresetMetadata preset_metadata;
+    boost::optional<Slic3r::Semver> prusaslicer_generator_version;
+    Domain::WipeTowersOnBeds wipe_towers;
+    Domain::CustomGCodesOnBeds custom_gcodes;
+    Biz::VirtualExtrudersConfig virtual_extruders_config;
+    Slic3rLegacy::load_3mf_legacy(
+        tmp_file.get_path().c_str(),
+        cfg,
+        preset_metadata,
+        &model,
+        true,
+        prusaslicer_generator_version,
+        wipe_towers,
+        custom_gcodes,
+        virtual_extruders_config
+    );
+
+    REQUIRE_FALSE(preset_metadata.tools.empty());
+    for (const Biz::LegacyHwToolConfig& tool : preset_metadata.tools) {
+        if (key == "nozzle_diameter") {
+            CHECK_FALSE(tool.nozzle_diameter.has_value());
+        } else {
+            CHECK_FALSE(tool.nozzle_high_flow.has_value());
+        }
+    }
 }
 
 TEST_CASE("Legacy FDM 3MF roundtrip", "[config]")

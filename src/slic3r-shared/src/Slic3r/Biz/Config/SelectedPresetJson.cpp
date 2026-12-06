@@ -3,6 +3,7 @@
 #include "Slic3r/Biz/JsonValueJson.hpp"
 #include "Slic3r/Biz/Expr/Parser.hpp"
 #include "Slic3r/Biz/Expr/Eval.hpp"
+#include <fmt/format.h>
 #include <nlohmann/json.hpp>
 #include <yaml-cpp/exceptions.h>
 
@@ -24,12 +25,12 @@ namespace Slic3r::Domain::Preset {
 
 void from_json(const nlohmann::ordered_json& j, EvaluatedPresetMetadata& v)
 {
-    v.name       = j["name"].get<std::string>();
-    v.id         = j["id"].get<std::string>();
-    v.root_id    = j["root_id"].get<std::string>();
-    v.conditions = j["conditions"].get<std::vector<std::string>>();
+    v.name       = j.at("name").get<std::string>();
+    v.id         = j.at("id").get<std::string>();
+    v.root_id    = j.at("root_id").get<std::string>();
+    v.conditions = j.at("conditions").get<std::vector<std::string>>();
     if (j.contains("features")) {
-        v.features = j["features"].get<FeatureValueMap>();
+        v.features = j.at("features").get<FeatureValueMap>();
     }
 }
 
@@ -68,6 +69,8 @@ tl::expected<Domain::Preset::EvaluatedPresetMetadata, std::string> load_evaluate
         return j.get<Domain::Preset::EvaluatedPresetMetadata>();
     } catch (const Biz::Expr::ParseError& e) {
         return tl::unexpected{e.what()};
+    } catch (const nlohmann::json::exception& e) {
+        return tl::unexpected{e.what()};
     }
 }
 
@@ -86,6 +89,19 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_preset_me
     const nlohmann::ordered_json& j
 )
 {
+    for (const char* key : {"hw_config", "printer", "print", "tools", "materials"}) {
+        if (!j.contains(key)) {
+            return tl::unexpected{fmt::format("The preset metadata has no \"{}\".", key)};
+        }
+    }
+    for (const char* key : {"tools", "materials"}) {
+        if (!j.at(key).is_array()) {
+            return tl::unexpected{
+                fmt::format("The \"{}\" of the preset metadata is not an array.", key)
+            };
+        }
+    }
+
     Domain::Preset::SelectedPresetMetadata ret;
     if (auto res = load_hw_config(j.at("hw_config")); !res) {
         return tl::unexpected{res.error()};

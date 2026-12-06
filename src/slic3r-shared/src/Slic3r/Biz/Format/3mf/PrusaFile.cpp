@@ -1234,17 +1234,27 @@ void load_volume(const json &volume_json, const VolumeMap &volume_map, Read3mfIs
         }
     }
 
-    
-    for (ModelVolume* mv : mvs) {
-        Domain::VolumeSettings volume_settings;
-        auto issues = Biz::Config::load_box(volume_json[VOLUME_SETTINGS], volume_settings);
-        mv->volume_settings = volume_settings;
-        if (! issues.empty()) {
-            // TODO Handle errors.
-            // RT issue = RT::project_volume_config_issue;
+    if (auto settings_json_it = volume_json.find(VOLUME_SETTINGS);
+        settings_json_it != volume_json.end())
+    {
+        if (!settings_json_it->is_object()) {
+            // The volume keeps its default settings.
+            collected_issues.add_issue(
+                Read3mfIssue(RT::project_volume_config_issue, settings_json_it->dump())
+            );
+        } else {
+            for (ModelVolume* mv : mvs) {
+                Domain::VolumeSettings volume_settings;
+                auto issues         = Biz::Config::load_box(*settings_json_it, volume_settings);
+                mv->volume_settings = volume_settings;
+                if (!issues.empty()) {
+                    // TODO Handle errors.
+                    // RT issue = RT::project_volume_config_issue;
+                }
+            }
         }
     }
-  
+
     if (auto source_json_it = volume_json.find(SOURCE);
         source_json_it != volume_json.end()){
         // Volumes in mvs may share the same underlying TriangleMesh via shared_ptr.
@@ -1362,7 +1372,14 @@ void ranges_from_json(const json &ranges_json, Domain::LayerConfigRanges &ranges
     for (const json& range_json : ranges_json) {
         if(!is_valid(range_json, RANGES_NAMES, collected_issues, RT::project_object_range_unknown_property))
             continue;
-        const json& z_range_json = range_json[Z_RANGE];
+        const auto z_range_json_it = range_json.find(Z_RANGE);
+        if (z_range_json_it == range_json.end()) {
+            collected_issues.add_issue(
+                Read3mfIssue(RT::project_object_range_bad_z1, range_json.dump())
+            );
+            continue;
+        }
+        const json& z_range_json = *z_range_json_it;
         if (!z_range_json.is_array() || z_range_json.size() != 2 ) {
             collected_issues.add_issue(Read3mfIssue(RT::project_object_range_bad_z1, z_range_json.dump()));
             continue;
@@ -1374,9 +1391,15 @@ void ranges_from_json(const json &ranges_json, Domain::LayerConfigRanges &ranges
             continue;
         }
 
-        ASSERT(range_json.contains(CONFIGURATION));
+        const auto config_json_it = range_json.find(CONFIGURATION);
+        if (config_json_it == range_json.end() || !config_json_it->is_object()) {
+            collected_issues.add_issue(
+                Read3mfIssue(RT::project_object_range_config_issue, range_json.dump())
+            );
+            continue;
+        }
         Domain::VolumeSettings volume_settings;
-        auto issues = Biz::Config::load_box(range_json[CONFIGURATION], volume_settings);
+        auto issues     = Biz::Config::load_box(*config_json_it, volume_settings);
         ranges[z_range] = volume_settings;
         if (! issues.empty()) {
             // TODO Handle errors.
@@ -1783,16 +1806,22 @@ void load(
     }
 
     // TODO: handle multiple config containers, add check that the keys exist in the JSON.
-    for (const nlohmann::ordered_json& config_container : project_json[CONFIG_CONTAINERS]) {
+    const auto config_containers_it = project_json.find(CONFIG_CONTAINERS);
+    if (config_containers_it == project_json.end()) {
+        collected_issues.add_issue(RT::project_config_issue);
+        return;
+    }
+    for (const nlohmann::ordered_json& config_container : *config_containers_it) {
         config_containers_data.emplace_back();
 
-        tl::expected<Biz::Config::PresetAndConfig, std::string> preset_and_config =
+        // The reason is kept for the user, the container cannot be used without its configuration.
+        config_containers_data.back().preset_and_config =
             Biz::Config::load_preset_and_config(config_container);
-        if (!preset_and_config) {
-            collected_issues.add_issue(RT::project_config_issue);
-        } else {
-            config_containers_data.back().preset = std::move(preset_and_config->preset_metadata);
-            config_containers_data.back().config_pack = std::move(preset_and_config->config_pack);
+        if (!config_containers_data.back().preset_and_config) {
+            collected_issues.add_issue(Read3mfIssue(
+                RT::project_config_issue,
+                config_containers_data.back().preset_and_config.error()
+            ));
         }
 
         if (config_container.contains(VIRTUAL_EXTRUDERS)) {

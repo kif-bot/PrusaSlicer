@@ -137,7 +137,16 @@ void PhysicalPrinterSettingsButton::update_tooltip()
     if (const auto* upload = std::get_if<Biz::PhysicalPrinter::ConnectUpload>(&m_state->payload)) {
         tooltip += "\n" + Biz::ConnectPrinter::connect_printer_state_to_string(upload->state);
     }
-    if (Biz::PhysicalPrinter::has_unresolved_model(*m_state)) {
+    if (!m_state->hw_config_issue.empty()) {
+        tooltip +=
+            "\n"
+            + fmt::format(
+                // TRN Tooltip of a Connect printer whose reported hardware cannot be used, {} is
+                // the reason (in English).
+                fmt::runtime(Biz::_u8L("The printer reported hardware which cannot be used: {}")),
+                m_state->hw_config_issue
+            );
+    } else if (Biz::PhysicalPrinter::has_unresolved_model(*m_state)) {
         tooltip += "\n"
             + fmt::format(
                   // TRN Tooltip of a Connect printer that did not report its model, {} is the name

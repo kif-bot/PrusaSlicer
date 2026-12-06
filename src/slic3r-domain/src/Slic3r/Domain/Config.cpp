@@ -598,8 +598,11 @@ static SquashResult squash_boxes(const BoxOrBoxesVector& boxes, std::size_t mate
     return result;
 }
 
-static void ensure_slot_parity(SquashResult& squash_result, const std::size_t size)
+static void
+ensure_slot_parity(SquashResult& squash_result, const Preset::HwPrinterConfig& hw_config)
 {
+    const std::size_t size{hw_config.material_slot_count()};
+    const std::vector<std::size_t> tool_slot_counts{get_tool_slot_counts(hw_config)};
     for (auto& [_, item] : squash_result.squashed_values) {
         if (!item.def || !item.def->require_tool_parity) {
             continue;
@@ -611,8 +614,19 @@ static void ensure_slot_parity(SquashResult& squash_result, const std::size_t si
                 if (vector.size() == size) {
                     return;
                 }
-                ASSERT(vector.size() == 1);
-                vector.resize(size, vector.front());
+                if (vector.size() == tool_slot_counts.size()) {
+                    // A value per tool, every slot of a tool gets the value of the tool.
+                    std::vector<T> slot_values;
+                    for (std::size_t tool_index{}; tool_index < vector.size(); ++tool_index) {
+                        const T tool_value{vector[tool_index]};
+                        slot_values
+                            .resize(slot_values.size() + tool_slot_counts[tool_index], tool_value);
+                    }
+                    vector = std::move(slot_values);
+                } else {
+                    ASSERT(vector.size() == 1);
+                    vector.resize(size, vector.front());
+                }
                 squash_result.effective_values[item.def->name].modifications.push_back(
                     {EffectiveValue::SlotParityEnsured{}, ConfigValue{vector}});
             },
@@ -1192,7 +1206,7 @@ SquashedConfig::SquashedConfig(
             {EffectiveValue::SetBy{FDMConfigLocation::Printer}, nozzle_high_flow});
     }
 
-    ensure_slot_parity(squashed_boxes, hw_config.material_slot_count());
+    ensure_slot_parity(squashed_boxes, hw_config);
 
     expand_parameters(squashed_boxes, material_slot_count);
 

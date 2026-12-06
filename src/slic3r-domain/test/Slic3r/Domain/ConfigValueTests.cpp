@@ -7,10 +7,10 @@
 using namespace Catch;
 
 using Slic3r::Domain::ConfigValue;
-using Slic3r::Domain::EnumWrapper;
-using Slic3r::Domain::EnumVectorWrapper;
 using Slic3r::Domain::EnumValueDefs;
-
+using Slic3r::Domain::EnumVectorWrapper;
+using Slic3r::Domain::EnumWrapper;
+using Slic3r::Domain::InvalidConfigValue;
 
 enum class TestEnum {
     One,
@@ -89,4 +89,47 @@ TEST_CASE("ConfigValue can be visited", "[ConfigValue]") {
 
     CHECK(ConfigValue{EnumWrapper{TestEnum::One, &enum_def}}.visit(visitor));
     CHECK(!ConfigValue{10}.visit(visitor));
+}
+
+TEST_CASE("Enum rejects an unknown serialized value", "[ConfigValue]")
+{
+    EnumWrapper value{TestEnum::Two, &enum_def};
+
+    value.set_string("one");
+    CHECK(value.get<TestEnum>() == TestEnum::One);
+
+    try {
+        value.set_string("off");
+        FAIL("InvalidConfigValue expected");
+    } catch (const InvalidConfigValue& error) {
+        CHECK(error.value() == "off");
+        CHECK(error.accepted_values() == std::vector<std::string>{"one", "two"});
+        CHECK(std::string{error.what()} == "Invalid value 'off', accepted values are: one, two");
+    }
+    CHECK(value.get<TestEnum>() == TestEnum::One);
+}
+
+TEST_CASE("ConfigValue holding an enum rejects an unknown serialized value", "[ConfigValue]")
+{
+    ConfigValue value{EnumWrapper{TestEnum::Two, &enum_def}};
+
+    CHECK_THROWS_AS(value.set(std::string{"three"}), InvalidConfigValue);
+    CHECK(value.get<TestEnum>() == TestEnum::Two);
+}
+
+TEST_CASE("Enum vector rejects an unknown serialized value", "[ConfigValue]")
+{
+    EnumVectorWrapper values{std::vector{TestEnum::Two}, &enum_def};
+
+    values.set_strings({"one", "two"});
+    CHECK(values.get<std::vector<TestEnum>>() == std::vector{TestEnum::One, TestEnum::Two});
+
+    // The unknown value is not the first one, the values before it must not hide it.
+    CHECK_THROWS_AS(values.set_strings({"one", "three"}), InvalidConfigValue);
+    CHECK_THROWS_AS(values.set_strings({"three", "one"}), InvalidConfigValue);
+    CHECK(values.get<std::vector<TestEnum>>() == std::vector{TestEnum::One, TestEnum::Two});
+
+    ConfigValue value{values};
+    CHECK_THROWS_AS(value.set(std::vector<std::string>{"two", "three"}), InvalidConfigValue);
+    CHECK(value.get<std::vector<TestEnum>>() == std::vector{TestEnum::One, TestEnum::Two});
 }
