@@ -1,0 +1,2955 @@
+Filters: [face_neighbors]
+Randomness seeded to: 4226066737
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Generated shells touching along edges and at vertices are separate parts
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:919
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:966: 
+warning:
+  G2: 7000 meshes, 499254 faces; meshes with an edge of three or more shells:
+  1655, with an edge of only reversed shells: 4637, with an edge of shells of
+  both orientations: 3417, with a face whose edges are all shared with other
+  shells: 2743
+  Split: 0 failed
+  both builders equal: 0 failed
+  index (parallel): 0 failed
+  index (sequential): 0 failed
+  orientation consistent index: 0 failed
+  repair: admesh neighbors: 0 failed
+  repair: parts of the imported mesh: 0 failed
+  statistics: 0 failed
+
+-------------------------------------------------------------------------------
+Generated meshes outside of closed shells give parts independent of the face
+order
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:1079
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:1101: warning:
+  G1:
+  G1: Split: 945 failed (first: perturbed seed 1 variant 0)
+  G1: index (parallel): 945 failed (first: perturbed seed 1 variant 0)
+  G1: index (sequential): 945 failed (first: perturbed seed 1 variant 0)
+  G1: statistics: 544 failed (first: perturbed seed 1 variant 0)
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp:1102: FAILED:
+  CHECK( failures.total() == 0 )
+with expansion:
+  3379 (0xd33) == 0
+with messages:
+  G1: Split: 945 failed (first: perturbed seed 1 variant 0)
+  G1: index (parallel): 945 failed (first: perturbed seed 1 variant 0)
+  G1: index (sequential): 945 failed (first: perturbed seed 1 variant 0)
+  G1: statistics: 544 failed (first: perturbed seed 1 variant 0)
+  meshes with a collapsed edge of more than two faces: 718
+
+-------------------------------------------------------------------------------
+Renumbering the end points of an edge whose end points coincide keeps the parts
+and open edges
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:912
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 2, 3, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 2, 3, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 2, 3, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 1, 2, 3, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 0, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 0, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 0, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 1, 0, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 4, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 2, 1, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 2, 1, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 2, 1, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 3, 2, 1, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 3, 1, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 3, 1, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 3, 1, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 3, 1, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 0, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 0, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 0, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 1, 0, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 0, 2, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 0, 2, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 0, 2, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 3, 0, 2, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 3, 4, 0, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 1, 2, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 0, 1, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 0, 1, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 0, 1, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 3, 0, 1, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 1, 2, 0, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 1, 2, 0, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 1, 2, 0, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 4, 1, 2, 0, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 2, 3, 4, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 3, 1, 2, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 3, 1, 2, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 4, 3, 1, 2, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 4, 3, 1, 2, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 3, 4, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 2, 4, 1, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 2, 1, 0, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 4, 2, 3, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 4, 2, 3, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 0, 4, 2, 3, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 0, 4, 2, 3, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 4, 0, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 4, 0, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 1, 2, 3, 4 } }
+  ==
+  { { 0, 3, 4 }, { 1, 2 } }
+with messages:
+  order := { 1, 4, 0, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  1 == 2
+with messages:
+  order := { 1, 4, 0, 2, 3 }
+  swap := true
+
+-------------------------------------------------------------------------------
+Renumbering the end points of an edge whose end points coincide keeps the parts
+and open edges
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:912
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 1, 2, 3, 4, 5, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 1, 2, 3, 4, 5, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 1, 2, 3, 4, 5, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 1, 2, 3, 4, 5, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 1, 2, 3, 4, 5, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 1, 2, 3, 4, 5, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 5, 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 5, 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 5, 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 6, 5, 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 5, 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 5, 4, 3, 2, 1, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 2, 3, 4, 5, 6, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 2, 3, 4, 5, 6, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 2, 3, 4, 5, 6, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 1, 2, 3, 4, 5, 6, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 1, 2, 3, 4, 5, 6, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 1, 2, 3, 4, 5, 6, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 6, 5, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 6, 5, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 6, 5, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 6, 5, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 6, 5, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 6, 5, 4, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 3, 4, 5, 6, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 3, 4, 5, 6, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 3, 4, 5, 6, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 2, 3, 4, 5, 6, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 3, 4, 5, 6, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 3, 4, 5, 6, 0, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 0, 6, 5, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 0, 6, 5, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 0, 6, 5, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 1, 0, 6, 5, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 1, 0, 6, 5, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 1, 0, 6, 5, 4, 3, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 4, 5, 6, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 4, 5, 6, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 4, 5, 6, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 3, 4, 5, 6, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 4, 5, 6, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 4, 5, 6, 0, 1, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 1, 0, 6, 5, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 1, 0, 6, 5, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 1, 0, 6, 5, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 2, 1, 0, 6, 5, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 1, 0, 6, 5, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 1, 0, 6, 5, 4, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 5, 6, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 5, 6, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 5, 6, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 4, 5, 6, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 4, 5, 6, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 4, 5, 6, 0, 1, 2, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 2, 1, 0, 6, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 2, 1, 0, 6, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 2, 1, 0, 6, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 3, 2, 1, 0, 6, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 2, 1, 0, 6, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 2, 1, 0, 6, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 6, 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 6, 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 6, 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 5, 6, 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 5, 6, 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 5, 6, 0, 1, 2, 3, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 3, 2, 1, 0, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 3, 2, 1, 0, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 3, 2, 1, 0, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 4, 3, 2, 1, 0, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 4, 3, 2, 1, 0, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 4, 3, 2, 1, 0, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 0, 1, 2, 3, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 0, 1, 2, 3, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 0, 1, 2, 3, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 6, 0, 1, 2, 3, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 0, 1, 2, 3, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 0, 1, 2, 3, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 4, 3, 2, 1, 0, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 4, 3, 2, 1, 0, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 4, 3, 2, 1, 0, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 5, 4, 3, 2, 1, 0, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 5, 4, 3, 2, 1, 0, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 5, 4, 3, 2, 1, 0, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 3, 6, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 3, 6, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 3, 6, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 3, 6, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 3, 6, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 3, 6, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 3, 1, 6, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 3, 1, 6, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 3, 1, 6, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 5, 3, 1, 6, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 5, 3, 1, 6, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 5, 3, 1, 6, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 4, 1, 5, 2, 6, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 4, 1, 5, 2, 6, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 4, 1, 5, 2, 6, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 4, 1, 5, 2, 6, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 4, 1, 5, 2, 6, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 4, 1, 5, 2, 6, 3 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 0, 6, 3, 5, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 0, 6, 3, 5, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 1, 0, 6, 3, 5, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 1, 0, 6, 3, 5, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 1, 0, 6, 3, 5, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 1, 0, 6, 3, 5, 4, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 6, 2, 4, 1, 3, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 6, 2, 4, 1, 3, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 5, 6, 2, 4, 1, 3, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 5, 6, 2, 4, 1, 3, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 5, 6, 2, 4, 1, 3, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 5, 6, 2, 4, 1, 3, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 6, 0, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 6, 0, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 6, 0, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 3, 6, 0, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 6, 0, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 6, 0, 2, 5, 1, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 6, 2, 5, 3, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 6, 2, 5, 3, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 6, 2, 5, 3, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 6, 2, 5, 3, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 6, 2, 5, 3, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 6, 2, 5, 3, 4, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 6, 0, 1, 2, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 6, 0, 1, 2, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 6, 0, 1, 2, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 3, 6, 0, 1, 2, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 6, 0, 1, 2, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 6, 0, 1, 2, 5, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 2, 4, 3, 1, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 2, 4, 3, 1, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 2, 4, 3, 1, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 5, 2, 4, 3, 1, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 5, 2, 4, 3, 1, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 5, 2, 4, 3, 1, 6 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 0, 1, 2, 6, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 0, 1, 2, 6, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 3, 0, 1, 2, 6, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 3, 0, 1, 2, 6, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 0, 1, 2, 6, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 3, 0, 1, 2, 6, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 1, 2, 0, 3, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 1, 2, 0, 3, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 4, 1, 2, 0, 3, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 4, 1, 2, 0, 3, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 4, 1, 2, 0, 3, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 4, 1, 2, 0, 3, 6, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 3, 4, 5, 1, 0, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 3, 4, 5, 1, 0, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 3, 4, 5, 1, 0, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 6, 3, 4, 5, 1, 0, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 3, 4, 5, 1, 0, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 3, 4, 5, 1, 0, 2 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 3, 1, 2, 0, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 3, 1, 2, 0, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 3, 1, 2, 0, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 6, 3, 1, 2, 0, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 3, 1, 2, 0, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 3, 1, 2, 0, 4, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 4, 0, 1, 2, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 4, 0, 1, 2, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 4, 0, 1, 2, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 6, 4, 0, 1, 2, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 4, 0, 1, 2, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 4, 0, 1, 2, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 3, 1, 6, 5, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 3, 1, 6, 5, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 3, 1, 6, 5, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 2, 3, 1, 6, 5, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 3, 1, 6, 5, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 3, 1, 6, 5, 0, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 6, 1, 3, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 6, 1, 3, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 0, 5, 6, 1, 3, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 0, 5, 6, 1, 3, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 5, 6, 1, 3, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 0, 5, 6, 1, 3, 2, 4 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 1, 0, 4, 6, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 1, 0, 4, 6, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 2, 1, 0, 4, 6, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 2, 1, 0, 4, 6, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 1, 0, 4, 6, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 2, 1, 0, 4, 6, 3, 5 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 5, 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 5, 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 5, 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 6, 5, 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 5, 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 5, 2, 3, 1, 4, 0 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:982: FAILED:
+  CHECK( actual.sequential == reference.sequential )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 4, 0, 5, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:983: FAILED:
+  CHECK( actual.parallel == reference.parallel )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 4, 0, 5, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:984: FAILED:
+  CHECK( actual.split == reference.split )
+with expansion:
+  { { 0, 3, 4, 5 }, { 1, 2, 6 } }
+  ==
+  { { 0, 1, 2, 3, 4, 5, 6 } }
+with messages:
+  order := { 6, 4, 0, 5, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:985: FAILED:
+  CHECK( actual.parts == reference.parts )
+with expansion:
+  2 == 1
+with messages:
+  order := { 6, 4, 0, 5, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:986: FAILED:
+  CHECK( actual.open_edges == reference.open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 4, 0, 5, 3, 2, 1 }
+  swap := true
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:987: FAILED:
+  CHECK( actual.opposite_open_edges == reference.opposite_open_edges )
+with expansion:
+  15 == 13
+with messages:
+  order := { 6, 4, 0, 5, 3, 2, 1 }
+  swap := true
+
+===============================================================================
+test cases:     22 |     20 passed |   2 failed
+assertions: 556924 | 556609 passed | 315 failed
+

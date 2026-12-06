@@ -1,0 +1,52 @@
+=================================================================
+==159==ERROR: AddressSanitizer: invalid-pointer-pair: 0x6f1e4bde0208 0x6f1e4bde0200
+    #0 0x63fe41c97408 in sort_vertex_edges<Slic3r::meshsplit_detail::(anonymous namespace)::PackedFaceEdge> src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2846
+    #1 0x63fe41c97408 in operator() src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2883
+    #2 0x63fe41ca12e0 in link_face_edges<Slic3r::meshsplit_detail::(anonymous namespace)::PackedFaceEdge> src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2920
+    #3 0x63fe41cb3861 in Slic3r::meshsplit_detail::create_face_neighbors_index(indexed_triangle_set const&, Slic3r::Biz::Algorithms::TriangleMesh::NeighborOrientation, bool, unsigned long*) src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2976
+    #4 0x63fe41c4444f in Slic3r::Biz::Algorithms::TriangleMesh::calculate_stats(indexed_triangle_set const&) src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:83
+    #5 0x63fe41b36b05 in CATCH2_INTERNAL_TEST_1 src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:582
+    #6 0x63fe423ae5de in Catch::RunContext::invokeActiveTestCase() (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0xb635de) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+    #7 0x63fe423af78d in Catch::RunContext::runCurrentTest() (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0xb6478d) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+    #8 0x63fe423afb51 in Catch::RunContext::runTest(Catch::TestCaseHandle const&) (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0xb64b51) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+    #9 0x63fe42380309 in Catch::Session::runInternal() (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0xb35309) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+    #10 0x63fe423806ab in Catch::Session::run() (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0xb356ab) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+    #11 0x63fe419c39b8 in main (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0x1789b8) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+    #12 0x721e4cb80600  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a600) (BuildId: 9851d79b1f32e900a27f8d0a68e29d750303f0c6)
+    #13 0x721e4cb80717 in __libc_start_main (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a717) (BuildId: 9851d79b1f32e900a27f8d0a68e29d750303f0c6)
+    #14 0x63fe419c4a04 in _start (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0x179a04) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+
+0x6f1e4bde0208 is located 8 bytes after 192-byte region [0x6f1e4bde0140,0x6f1e4bde0200)
+allocated by thread T0 here:
+    #0 0x721e4d2e873f in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:109
+    #1 0x63fe41ca2528 in std::__new_allocator<Slic3r::Domain::Advanced::Vec<int, 2> >::allocate(unsigned long, void const*) /usr/include/c++/15/bits/new_allocator.h:151
+    #2 0x63fe41ca2528 in allocate /usr/include/c++/15/bits/allocator.h:203
+    #3 0x63fe41ca2528 in allocate /usr/include/c++/15/bits/alloc_traits.h:614
+    #4 0x63fe41ca2528 in _M_allocate /usr/include/c++/15/bits/stl_vector.h:387
+    #5 0x63fe41ca2528 in _M_default_append /usr/include/c++/15/bits/vector.tcc:845
+    #6 0x63fe41ca2528 in resize /usr/include/c++/15/bits/stl_vector.h:1146
+    #7 0x63fe41ca2528 in VertexEdges src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2809
+    #8 0x63fe41ca2528 in link_face_edges<Slic3r::meshsplit_detail::(anonymous namespace)::PackedFaceEdge> src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2873
+    #9 0x63fe41cb3861 in Slic3r::meshsplit_detail::create_face_neighbors_index(indexed_triangle_set const&, Slic3r::Biz::Algorithms::TriangleMesh::NeighborOrientation, bool, unsigned long*) src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2976
+    #10 0x63fe41c4444f in Slic3r::Biz::Algorithms::TriangleMesh::calculate_stats(indexed_triangle_set const&) src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:83
+    #11 0x63fe41b36b05 in CATCH2_INTERNAL_TEST_1 src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:582
+    #12 0x63fe423ae5de in Catch::RunContext::invokeActiveTestCase() (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0xb635de) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+
+0x6f1e4bde0200 is located 0 bytes after 192-byte region [0x6f1e4bde0140,0x6f1e4bde0200)
+allocated by thread T0 here:
+    #0 0x721e4d2e873f in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:109
+    #1 0x63fe41ca2528 in std::__new_allocator<Slic3r::Domain::Advanced::Vec<int, 2> >::allocate(unsigned long, void const*) /usr/include/c++/15/bits/new_allocator.h:151
+    #2 0x63fe41ca2528 in allocate /usr/include/c++/15/bits/allocator.h:203
+    #3 0x63fe41ca2528 in allocate /usr/include/c++/15/bits/alloc_traits.h:614
+    #4 0x63fe41ca2528 in _M_allocate /usr/include/c++/15/bits/stl_vector.h:387
+    #5 0x63fe41ca2528 in _M_default_append /usr/include/c++/15/bits/vector.tcc:845
+    #6 0x63fe41ca2528 in resize /usr/include/c++/15/bits/stl_vector.h:1146
+    #7 0x63fe41ca2528 in VertexEdges src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2809
+    #8 0x63fe41ca2528 in link_face_edges<Slic3r::meshsplit_detail::(anonymous namespace)::PackedFaceEdge> src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2873
+    #9 0x63fe41cb3861 in Slic3r::meshsplit_detail::create_face_neighbors_index(indexed_triangle_set const&, Slic3r::Biz::Algorithms::TriangleMesh::NeighborOrientation, bool, unsigned long*) src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2976
+    #10 0x63fe41c4444f in Slic3r::Biz::Algorithms::TriangleMesh::calculate_stats(indexed_triangle_set const&) src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:83
+    #11 0x63fe41b36b05 in CATCH2_INTERNAL_TEST_1 src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp:582
+    #12 0x63fe423ae5de in Catch::RunContext::invokeActiveTestCase() (build-asan/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests+0xb635de) (BuildId: 9aae84827617a9577513fce5f0138962f0ed9148)
+
+SUMMARY: AddressSanitizer: invalid-pointer-pair src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp:2846 in sort_vertex_edges<Slic3r::meshsplit_detail::(anonymous namespace)::PackedFaceEdge>
+==159==ABORTING
