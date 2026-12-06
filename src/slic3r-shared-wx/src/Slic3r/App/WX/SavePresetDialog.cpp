@@ -142,7 +142,10 @@ SavePresetDialog::Item::Item(
     std::string init_name;
     for (const Domain::Preset::PresetName& preset_name : as_const(m_validator.preset_names())) {
         if (preset_name.name == name) {
-            init_name = preset_name.origin == Domain::Preset::PresetOrigin::System ?
+            // A preset saved with the print preset gets a new name also when it is a user preset,
+            // so that the print presets saved with it before keep it as it is.
+            init_name = preset_name.origin == Domain::Preset::PresetOrigin::System
+                    || parent->is_saved_with_print(m_kind, m_slot_index) ?
                 fmt::format("{} - {}", name, suffix) :
                 name;
             break;
