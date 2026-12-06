@@ -1,0 +1,1233 @@
+Filters: [ToolChangeMotion]
+Randomness seeded to: 3657999965
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Tool change leaves the G-code at a known Z and feed rate
+  tool changer with a travel lift and a wipe tower
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2056
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:1301: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+
+-------------------------------------------------------------------------------
+Tool change leaves the G-code at a known Z and feed rate
+  tool changer with a ramping travel lift and a wipe tower
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2063
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:1301: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+
+-------------------------------------------------------------------------------
+Tool change leaves the G-code at a known Z and feed rate
+  single extruder multi material with a ramping travel lift
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2079
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:1301: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+
+-------------------------------------------------------------------------------
+Travel from the wipe tower after a tool change without ramming is retracted and
+lifted
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2124
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2141: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+
+-------------------------------------------------------------------------------
+Wipe tower travel compensating different tool offsets has its own feed rate
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2176
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2205: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+
+-------------------------------------------------------------------------------
+Priming starts at the travel height above the priming lines shifted by z_offset
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2334
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2367: FAILED:
+  CHECK( std::abs(*check.first_xy_move_z - (calibrated_first_layer_z + lift)) < EPSILON )
+with expansion:
+  0.29999999701976776 < 0.0001
+with message:
+  XY move height: line 39 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.5
+  XY move height: line 50 "G1 X63.625 E63.0000 F1590": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 50 "G1 X63.625 E63.0000 F1590": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 51 "G1 X4.000 E9.0000 F1113": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 51 "G1 X4.000 E9.0000 F1113": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 54 "G1 X64.000 E2.2804 F1584": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 54 "G1 X64.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 55 "G1 X63.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 55 "G1 X63.250 Y0.760 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 56 "G1 X4.000 E2.2519 F1800": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 56 "G1 X4.000 E2.2519 F1800": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 57 "G1 X4.750 Y1.260 E0.0343": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 57 "G1 X4.750 Y1.260 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 58 "G1 X63.250 E2.2234 F2198": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 58 "G1 X63.250 E2.2234 F2198": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 59 "G1 Y1.760 E0.0190": XY move at Z0.2 below the first
+  layer Z0.5
+  extrusion position: line 59 "G1 Y1.760 E0.0190": extrusion from Z0.2 to Z0.2
+  of the priming lines at Z0.5
+  XY move height: line 60 "G1 X4.750 E2.2234 F4200": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 60 "G1 X4.750 E2.2234 F4200": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 64 "G1 X4.500 Y2.560": XY move at Z0.2 below the first
+  layer Z0.5
+
+tests/fff_print/test_tool_change_motion.cpp:2369: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 39 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.5
+  XY move height: line 50 "G1 X63.625 E63.0000 F1590": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 50 "G1 X63.625 E63.0000 F1590": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 51 "G1 X4.000 E9.0000 F1113": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 51 "G1 X4.000 E9.0000 F1113": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 54 "G1 X64.000 E2.2804 F1584": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 54 "G1 X64.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 55 "G1 X63.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 55 "G1 X63.250 Y0.760 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 56 "G1 X4.000 E2.2519 F1800": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 56 "G1 X4.000 E2.2519 F1800": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 57 "G1 X4.750 Y1.260 E0.0343": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 57 "G1 X4.750 Y1.260 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 58 "G1 X63.250 E2.2234 F2198": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 58 "G1 X63.250 E2.2234 F2198": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 59 "G1 Y1.760 E0.0190": XY move at Z0.2 below the first
+  layer Z0.5
+  extrusion position: line 59 "G1 Y1.760 E0.0190": extrusion from Z0.2 to Z0.2
+  of the priming lines at Z0.5
+  XY move height: line 60 "G1 X4.750 E2.2234 F4200": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 60 "G1 X4.750 E2.2234 F4200": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 64 "G1 X4.500 Y2.560": XY move at Z0.2 below the first
+  layer Z0.5
+
+-------------------------------------------------------------------------------
+Priming starts at the travel height above the priming lines shifted by z_offset
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2334
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2367: FAILED:
+  CHECK( std::abs(*check.first_xy_move_z - (calibrated_first_layer_z + lift)) < EPSILON )
+with expansion:
+  0.89999999701976785 < 0.0001
+with message:
+  XY move height: line 39 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.1
+  XY move height: line 50 "G1 X63.625 E63.0000 F1590": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 50 "G1 X63.625 E63.0000 F1590": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 51 "G1 X4.000 E9.0000 F1113": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 51 "G1 X4.000 E9.0000 F1113": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 54 "G1 X64.000 E2.2804 F1584": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 54 "G1 X64.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 55 "G1 X63.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 55 "G1 X63.250 Y0.760 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 56 "G1 X4.000 E2.2519 F1800": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 56 "G1 X4.000 E2.2519 F1800": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 57 "G1 X4.750 Y1.260 E0.0343": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 57 "G1 X4.750 Y1.260 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 58 "G1 X63.250 E2.2234 F2198": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 58 "G1 X63.250 E2.2234 F2198": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 59 "G1 Y1.760 E0.0190": XY move at Z0.2 below the first
+  layer Z0.5
+  extrusion position: line 59 "G1 Y1.760 E0.0190": extrusion from Z0.2 to Z0.2
+  of the priming lines at Z0.5
+  XY move height: line 60 "G1 X4.750 E2.2234 F4200": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 60 "G1 X4.750 E2.2234 F4200": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 64 "G1 X4.500 Y2.560": XY move at Z0.2 below the first
+  layer Z0.5
+
+tests/fff_print/test_tool_change_motion.cpp:2369: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 39 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.1
+  XY move height: line 50 "G1 X63.625 E63.0000 F1590": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 50 "G1 X63.625 E63.0000 F1590": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 51 "G1 X4.000 E9.0000 F1113": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 51 "G1 X4.000 E9.0000 F1113": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 54 "G1 X64.000 E2.2804 F1584": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 54 "G1 X64.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 55 "G1 X63.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 55 "G1 X63.250 Y0.760 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 56 "G1 X4.000 E2.2519 F1800": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 56 "G1 X4.000 E2.2519 F1800": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 57 "G1 X4.750 Y1.260 E0.0343": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 57 "G1 X4.750 Y1.260 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 58 "G1 X63.250 E2.2234 F2198": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 58 "G1 X63.250 E2.2234 F2198": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 59 "G1 Y1.760 E0.0190": XY move at Z0.2 below the first
+  layer Z0.5
+  extrusion position: line 59 "G1 Y1.760 E0.0190": extrusion from Z0.2 to Z0.2
+  of the priming lines at Z0.5
+  XY move height: line 60 "G1 X4.750 E2.2234 F4200": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 60 "G1 X4.750 E2.2234 F4200": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 64 "G1 X4.500 Y2.560": XY move at Z0.2 below the first
+  layer Z0.5
+
+-------------------------------------------------------------------------------
+Priming starts at the travel height above the priming lines shifted by z_offset
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2334
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2367: FAILED:
+  CHECK( std::abs(*check.first_xy_move_z - (calibrated_first_layer_z + lift)) < EPSILON )
+with expansion:
+  0.89999999701976785 < 0.0001
+with message:
+  XY move height: line 41 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.1
+  XY move height: line 48 "G1 X4.000 Y0.260": XY move at Z0.8 below the travel
+  height Z1.1
+  XY move height: line 53 "G1 X64.000 E2.2804 F1584": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 53 "G1 X64.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 54 "G1 X63.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 54 "G1 X63.250 Y0.760 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 55 "G1 X4.000 E2.2519 F1800": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 55 "G1 X4.000 E2.2519 F1800": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 56 "G1 X4.750 Y1.260 E0.0343": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 56 "G1 X4.750 Y1.260 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 57 "G1 X63.250 E2.2234 F2198": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 57 "G1 X63.250 E2.2234 F2198": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 58 "G1 Y1.760 E0.0190": XY move at Z0.2 below the first
+  layer Z0.5
+  extrusion position: line 58 "G1 Y1.760 E0.0190": extrusion from Z0.2 to Z0.2
+  of the priming lines at Z0.5
+  XY move height: line 59 "G1 X4.750 E2.2234 F4200": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 59 "G1 X4.750 E2.2234 F4200": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 65 "G1 X64.000 Y0.260 F7200": XY move at Z0.2 below the
+  first layer Z0.5
+  XY move height: line 84 "G1 X124.000 E2.2804 F1584": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 84 "G1 X124.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 85 "G1 X123.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+
+tests/fff_print/test_tool_change_motion.cpp:2369: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 41 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.1
+  XY move height: line 48 "G1 X4.000 Y0.260": XY move at Z0.8 below the travel
+  height Z1.1
+  XY move height: line 53 "G1 X64.000 E2.2804 F1584": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 53 "G1 X64.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 54 "G1 X63.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 54 "G1 X63.250 Y0.760 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 55 "G1 X4.000 E2.2519 F1800": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 55 "G1 X4.000 E2.2519 F1800": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 56 "G1 X4.750 Y1.260 E0.0343": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 56 "G1 X4.750 Y1.260 E0.0343": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 57 "G1 X63.250 E2.2234 F2198": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 57 "G1 X63.250 E2.2234 F2198": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 58 "G1 Y1.760 E0.0190": XY move at Z0.2 below the first
+  layer Z0.5
+  extrusion position: line 58 "G1 Y1.760 E0.0190": extrusion from Z0.2 to Z0.2
+  of the priming lines at Z0.5
+  XY move height: line 59 "G1 X4.750 E2.2234 F4200": XY move at Z0.2 below the
+  first layer Z0.5
+  extrusion position: line 59 "G1 X4.750 E2.2234 F4200": extrusion from Z0.2 to
+  Z0.2 of the priming lines at Z0.5
+  XY move height: line 65 "G1 X64.000 Y0.260 F7200": XY move at Z0.2 below the
+  first layer Z0.5
+  XY move height: line 84 "G1 X124.000 E2.2804 F1584": XY move at Z0.2 below
+  the first layer Z0.5
+  extrusion position: line 84 "G1 X124.000 E2.2804 F1584": extrusion from Z0.2
+  to Z0.2 of the priming lines at Z0.5
+  XY move height: line 85 "G1 X123.250 Y0.760 E0.0343": XY move at Z0.2 below
+  the first layer Z0.5
+
+-------------------------------------------------------------------------------
+Tool change below the print without sparse wipe tower layers returns at the
+travel height of the print
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2386
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2405: FAILED:
+  CHECK( check.violations.empty() )
+with expansion:
+  false
+with message:
+  XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+
+-------------------------------------------------------------------------------
+Motion invariants hold over the tool change configuration matrix
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2408
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2423: FAILED:
+  CHECK( result.failed_configurations == 0 )
+with expansion:
+  180 == 0
+with message:
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, lift,
+  slicer retraction, relative E: [XY move height x1] first: XY move height:
+  line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, lift,
+  slicer retraction, relative E, custom G-code with relative moves: [XY move
+  height x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, lift,
+  firmware retraction, relative E: [XY move height x1] first: XY move height:
+  line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, lift,
+  firmware retraction, relative E, custom G-code with relative moves: [XY move
+  height x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, vertical
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, vertical
+  ramping lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, vertical
+  ramping lift, firmware retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, vertical
+  ramping lift, firmware retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, sloped
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, sloped
+  ramping lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, sloped
+  ramping lift, firmware retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower, sloped
+  ramping lift, firmware retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, lift, slicer
+  retraction, relative E: [XY move height x1] first: XY move height: line 40
+  "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, lift, slicer
+  retraction, relative E, custom G-code with relative moves: [XY move height
+  x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, lift, firmware
+  retraction, relative E: [XY move height x1] first: XY move height: line 40
+  "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, lift, firmware
+  retraction, relative E, custom G-code with relative moves: [XY move height
+  x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, vertical
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, vertical
+  ramping lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, vertical
+  ramping lift, firmware retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, vertical
+  ramping lift, firmware retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, sloped ramping
+  lift, slicer retraction, relative E: [XY move height x1] first: XY move
+  height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, sloped ramping
+  lift, slicer retraction, relative E, custom G-code with relative moves: [XY
+  move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY
+  move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, sloped ramping
+  lift, firmware retraction, relative E: [XY move height x1] first: XY move
+  height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower, sloped ramping
+  lift, firmware retraction, relative E, custom G-code with relative moves: [XY
+  move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY
+  move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, lift, firmware retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, lift, firmware retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, vertical ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, vertical ramping lift, slicer retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, vertical ramping lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, vertical ramping lift, firmware retraction, relative E, custom G-
+  code with relative moves: [XY move height x1] first: XY move height: line 43
+  "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, sloped ramping lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, sloped ramping lift, slicer retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, sloped ramping lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, optimized ordering, wipe tower with
+  ramming, sloped ramping lift, firmware retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  lift, slicer retraction, relative E: [XY move height x1] first: XY move
+  height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  lift, slicer retraction, relative E, custom G-code with relative moves: [XY
+  move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY
+  move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  lift, firmware retraction, relative E: [XY move height x1] first: XY move
+  height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  lift, firmware retraction, relative E, custom G-code with relative moves: [XY
+  move height x1] first: XY move height: line 43 "G1 X4.000 Y0.260 F7200": XY
+  move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  vertical ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  vertical ramping lift, firmware retraction, relative E: [XY move height x1]
+  first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  vertical ramping lift, firmware retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  sloped ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  sloped ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  sloped ramping lift, firmware retraction, relative E: [XY move height x1]
+  first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, tool changer, cyclic ordering, wipe tower with ramming,
+  sloped ramping lift, firmware retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 43 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, lift, slicer retraction, relative E: [XY move height x1] first:
+  XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, lift, firmware retraction, relative E: [XY move height x1] first:
+  XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, lift, firmware retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 43 "G1 X1.000
+  Y2.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, vertical ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, vertical ramping lift, slicer retraction, relative E, custom G-
+  code with relative moves: [XY move height x1] first: XY move height: line 43
+  "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, vertical ramping lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, vertical ramping lift, firmware retraction, relative E, custom G-
+  code with relative moves: [XY move height x1] first: XY move height: line 43
+  "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, sloped ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, sloped ramping lift, slicer retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, sloped ramping lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower, sloped ramping lift, firmware retraction, relative E, custom G-
+  code with relative moves: [XY move height x1] first: XY move height: line 43
+  "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, lift, slicer retraction, relative E: [XY move height x1] first:
+  XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 43 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, lift, firmware retraction, relative E: [XY move height x1] first:
+  XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, lift, firmware retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 43 "G1 X1.000
+  Y2.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, vertical ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, vertical ramping lift, slicer retraction, relative E, custom G-
+  code with relative moves: [XY move height x1] first: XY move height: line 43
+  "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, vertical ramping lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, vertical ramping lift, firmware retraction, relative E, custom G-
+  code with relative moves: [XY move height x1] first: XY move height: line 43
+  "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, sloped ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, sloped ramping lift, slicer retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, sloped ramping lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower, sloped ramping lift, firmware retraction, relative E, custom G-
+  code with relative moves: [XY move height x1] first: XY move height: line 43
+  "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, lift, slicer retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, lift, firmware retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, vertical ramping lift, slicer retraction, relative
+  E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, vertical ramping lift, slicer retraction, relative
+  E, custom G-code with relative moves: [XY move height x1] first: XY move
+  height: line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, vertical ramping lift, firmware retraction, relative
+  E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, vertical ramping lift, firmware retraction, relative
+  E, custom G-code with relative moves: [XY move height x1] first: XY move
+  height: line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, sloped ramping lift, slicer retraction, relative E:
+  [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200":
+  XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, sloped ramping lift, slicer retraction, relative E,
+  custom G-code with relative moves: [XY move height x1] first: XY move height:
+  line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.
+  7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, sloped ramping lift, firmware retraction, relative
+  E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, optimized ordering,
+  wipe tower with ramming, sloped ramping lift, firmware retraction, relative
+  E, custom G-code with relative moves: [XY move height x1] first: XY move
+  height: line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, lift, slicer retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, lift, firmware retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, lift, firmware retraction, relative E, custom G-code
+  with relative moves: [XY move height x1] first: XY move height: line 43 "G1
+  X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, vertical ramping lift, slicer retraction, relative
+  E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, vertical ramping lift, slicer retraction, relative
+  E, custom G-code with relative moves: [XY move height x1] first: XY move
+  height: line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, vertical ramping lift, firmware retraction, relative
+  E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, vertical ramping lift, firmware retraction, relative
+  E, custom G-code with relative moves: [XY move height x1] first: XY move
+  height: line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, sloped ramping lift, slicer retraction, relative E:
+  [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200":
+  XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, sloped ramping lift, slicer retraction, relative E,
+  custom G-code with relative moves: [XY move height x1] first: XY move height:
+  line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel height Z1.
+  7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, sloped ramping lift, firmware retraction, relative
+  E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, tool changer with offsets and slow Z, cyclic ordering,
+  wipe tower with ramming, sloped ramping lift, firmware retraction, relative
+  E, custom G-code with relative moves: [XY move height x1] first: XY move
+  height: line 43 "G1 X1.000 Y2.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower, lift,
+  slicer retraction, relative E: [XY move height x1] first: XY move height:
+  line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower, lift,
+  slicer retraction, relative E, custom G-code with relative moves: [XY move
+  height x1] first: XY move height: line 41 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower, lift,
+  firmware retraction, relative E: [XY move height x1] first: XY move height:
+  line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower, lift,
+  firmware retraction, relative E, custom G-code with relative moves: [XY move
+  height x1] first: XY move height: line 41 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  vertical ramping lift, firmware retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  vertical ramping lift, firmware retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  sloped ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  sloped ramping lift, slicer retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  sloped ramping lift, firmware retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, optimized ordering, wipe tower,
+  sloped ramping lift, firmware retraction, relative E, custom G-code with
+  relative moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, lift,
+  slicer retraction, relative E: [XY move height x1] first: XY move height:
+  line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, lift,
+  slicer retraction, relative E, custom G-code with relative moves: [XY move
+  height x1] first: XY move height: line 41 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, lift,
+  firmware retraction, relative E: [XY move height x1] first: XY move height:
+  line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, lift,
+  firmware retraction, relative E, custom G-code with relative moves: [XY move
+  height x1] first: XY move height: line 41 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z0.8
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, vertical
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, vertical
+  ramping lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, vertical
+  ramping lift, firmware retraction, relative E: [XY move height x1] first: XY
+  move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, vertical
+  ramping lift, firmware retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, sloped
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, sloped
+  ramping lift, slicer retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, sloped
+  ramping lift, firmware retraction, relative E: [XY move height x1] first: XY
+  move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED two cubes, single extruder MM, cyclic ordering, wipe tower, sloped
+  ramping lift, firmware retraction, relative E, custom G-code with relative
+  moves: [XY move height x1] first: XY move height: line 41 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer, optimized ordering, wipe tower, lift,
+  slicer retraction, relative E: [XY move height x1] first: XY move height:
+  line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED unequal cubes, tool changer, optimized ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer, optimized ordering, wipe tower, sloped
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED unequal cubes, tool changer, cyclic ordering, wipe tower, lift,
+  slicer retraction, relative E: [XY move height x1] first: XY move height:
+  line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED unequal cubes, tool changer, cyclic ordering, wipe tower, vertical
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED unequal cubes, tool changer, cyclic ordering, wipe tower, sloped
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED unequal cubes, tool changer, optimized ordering, wipe tower with
+  ramming, lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED unequal cubes, tool changer, optimized ordering, wipe tower with
+  ramming, vertical ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer, optimized ordering, wipe tower with
+  ramming, sloped ramping lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer, cyclic ordering, wipe tower with
+  ramming, lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED unequal cubes, tool changer, cyclic ordering, wipe tower with
+  ramming, vertical ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer, cyclic ordering, wipe tower with
+  ramming, sloped ramping lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower, lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower, vertical ramping lift, slicer retraction, relative E:
+  [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200":
+  XY move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower, sloped ramping lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower, lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower, vertical ramping lift, slicer retraction, relative E:
+  [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200":
+  XY move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower, sloped ramping lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower with ramming, lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z0.8
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower with ramming, vertical ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower with ramming, sloped ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower with ramming, lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 40 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z0.8
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower with ramming, vertical ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower with ramming, sloped ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 40 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED unequal cubes, single extruder MM, optimized ordering, wipe tower,
+  lift, slicer retraction, relative E: [XY move height x1] first: XY move
+  height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED unequal cubes, single extruder MM, optimized ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED unequal cubes, single extruder MM, optimized ordering, wipe tower,
+  sloped ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED unequal cubes, single extruder MM, cyclic ordering, wipe tower,
+  lift, slicer retraction, relative E: [XY move height x1] first: XY move
+  height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED unequal cubes, single extruder MM, cyclic ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED unequal cubes, single extruder MM, cyclic ordering, wipe tower,
+  sloped ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 38 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer, optimized ordering, wipe tower,
+  lift, slicer retraction, relative E: [XY move height x1] first: XY move
+  height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED intermittent tool, tool changer, optimized ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer, optimized ordering, wipe tower,
+  sloped ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer, cyclic ordering, wipe tower, lift,
+  slicer retraction, relative E: [XY move height x1] first: XY move height:
+  line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z0.
+  8
+  VIOLATED intermittent tool, tool changer, cyclic ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer, cyclic ordering, wipe tower, sloped
+  ramping lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED intermittent tool, tool changer, optimized ordering, wipe tower with
+  ramming, lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED intermittent tool, tool changer, optimized ordering, wipe tower with
+  ramming, vertical ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer, optimized ordering, wipe tower with
+  ramming, sloped ramping lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer, cyclic ordering, wipe tower with
+  ramming, lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED intermittent tool, tool changer, cyclic ordering, wipe tower with
+  ramming, vertical ramping lift, slicer retraction, relative E: [XY move
+  height x1] first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer, cyclic ordering, wipe tower with
+  ramming, sloped ramping lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower, lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower, vertical ramping lift, slicer retraction, relative E:
+  [XY move height x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200":
+  XY move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower, sloped ramping lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower, lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower, vertical ramping lift, slicer retraction, relative E:
+  [XY move height x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200":
+  XY move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower, sloped ramping lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower with ramming, lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z0.8
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower with ramming, vertical ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 48 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, optimized
+  ordering, wipe tower with ramming, sloped ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 48 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower with ramming, lift, slicer retraction, relative E: [XY
+  move height x1] first: XY move height: line 48 "G1 X1.000 Y2.260 F7200": XY
+  move at Z0.2 below the travel height Z0.8
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower with ramming, vertical ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 48 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, tool changer with offsets and slow Z, cyclic
+  ordering, wipe tower with ramming, sloped ramping lift, slicer retraction,
+  relative E: [XY move height x1] first: XY move height: line 48 "G1 X1.000 Y2.
+  260 F7200": XY move at Z0.2 below the travel height Z1.7
+  VIOLATED intermittent tool, single extruder MM, optimized ordering, wipe
+  tower, lift, slicer retraction, relative E: [XY move height x1] first: XY
+  move height: line 46 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED intermittent tool, single extruder MM, optimized ordering, wipe
+  tower, vertical ramping lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 46 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, single extruder MM, optimized ordering, wipe
+  tower, sloped ramping lift, slicer retraction, relative E: [XY move height
+  x1] first: XY move height: line 46 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, single extruder MM, cyclic ordering, wipe tower,
+  lift, slicer retraction, relative E: [XY move height x1] first: XY move
+  height: line 46 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED intermittent tool, single extruder MM, cyclic ordering, wipe tower,
+  vertical ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 46 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED intermittent tool, single extruder MM, cyclic ordering, wipe tower,
+  sloped ramping lift, slicer retraction, relative E: [XY move height x1]
+  first: XY move height: line 46 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  180 of 480 configurations violate a motion invariant. extrusion position: 0.
+  XY move at an unknown Z: 0. XY move height: 180. feed rate: 0. lift after a
+  tool change: 0. travel from the wipe tower: 0. travel to the wipe tower: 0.
+  travel across a tool change: 0. travel: 0.
+
+-------------------------------------------------------------------------------
+Motion invariants hold over targeted tool change configurations
+-------------------------------------------------------------------------------
+tests/fff_print/test_tool_change_motion.cpp:2432
+...............................................................................
+
+tests/fff_print/test_tool_change_motion.cpp:2546: FAILED:
+  CHECK( result.failed_configurations == 0 )
+with expansion:
+  27 == 0
+with message:
+  VIOLATED lift below 1 mm, lift, wipe tower: [XY move height x1] first: XY
+  move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED lift below 1 mm, sloped ramping lift, wipe tower: [XY move height
+  x1] first: XY move height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED per tool lift, optimized ordering, wipe tower: [XY move height x1]
+  first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z0.6
+  VIOLATED per tool lift, cyclic ordering, wipe tower: [XY move height x1]
+  first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z0.6
+  VIOLATED XL, wipe tower, two cubes: [XY move height x1] first: XY move
+  height: line 41 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z1.7
+  VIOLATED XL, wipe tower, intermittent tool: [XY move height x1] first: XY
+  move height: line 49 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED CORE One INDX, wipe tower, two cubes: [XY move height x1] first: XY
+  move height: line 42 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z1.7
+  VIOLATED CORE One INDX, wipe tower, intermittent tool: [XY move height x1]
+  first: XY move height: line 50 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED MK4S MMU3, wipe tower, two cubes: [XY move height x1] first: XY move
+  height: line 39 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED MK4S MMU3, wipe tower, intermittent tool: [XY move height x1] first:
+  XY move height: line 47 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED arc fitting, lift, wipe tower: [XY move height x1] first: XY move
+  height: line 40 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel
+  height Z0.8
+  VIOLATED priming, z_offset, no lift, tool changer: [extrusion position x12]
+  [XY move height x16] first: XY move height: line 41 "G1 X4.000 Y0.260 F7200":
+  XY move at Z0.2 below the travel height Z0.5
+  VIOLATED priming, z_offset, no lift, tool changer, Marlin: [extrusion
+  position x12] [XY move height x16] first: XY move height: line 42 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z0.5
+  VIOLATED priming, z_offset, lift, tool changer: [extrusion position x12] [XY
+  move height x15] first: XY move height: line 41 "G1 X4.000 Y0.260 F7200": XY
+  move at Z0.2 below the travel height Z1.1
+  VIOLATED priming, z_offset, lift, tool changer, Marlin: [extrusion position
+  x12] [XY move height x15] first: XY move height: line 42 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.1
+  VIOLATED priming, z_offset, sloped ramping lift, tool changer: [extrusion
+  position x12] [XY move height x15] first: XY move height: line 41 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z2
+  VIOLATED priming, z_offset, sloped ramping lift, tool changer, Marlin:
+  [extrusion position x12] [XY move height x15] first: XY move height: line 42
+  "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z2
+  VIOLATED priming, z_offset, no lift, single extruder MM: [extrusion position
+  x79] [XY move height x91] first: XY move height: line 39 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z0.5
+  VIOLATED priming, z_offset, no lift, single extruder MM, Marlin: [extrusion
+  position x79] [XY move height x91] first: XY move height: line 40 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z0.5
+  VIOLATED priming, z_offset, lift, single extruder MM: [extrusion position
+  x79] [XY move height x91] first: XY move height: line 39 "G1 X4.000 Y0.260
+  F7200": XY move at Z0.2 below the travel height Z1.1
+  VIOLATED priming, z_offset, lift, single extruder MM, Marlin: [extrusion
+  position x79] [XY move height x91] first: XY move height: line 40 "G1 X4.000
+  Y0.260 F7200": XY move at Z0.2 below the travel height Z1.1
+  VIOLATED priming, z_offset, sloped ramping lift, single extruder MM:
+  [extrusion position x79] [XY move height x91] first: XY move height: line 39
+  "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z2
+  VIOLATED priming, z_offset, sloped ramping lift, single extruder MM, Marlin:
+  [extrusion position x79] [XY move height x91] first: XY move height: line 40
+  "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the travel height Z2
+  VIOLATED no sparse layers, lift, tool changer: [XY move height x1] first: XY
+  move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2 below the
+  travel height Z0.8
+  VIOLATED no sparse layers, lift, single extruder MM: [XY move height x2]
+  first: XY move height: line 46 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z0.8
+  VIOLATED no sparse layers, sloped ramping lift, tool changer: [XY move height
+  x1] first: XY move height: line 48 "G1 X4.000 Y0.260 F7200": XY move at Z0.2
+  below the travel height Z1.7
+  VIOLATED no sparse layers, sloped ramping lift, single extruder MM: [XY move
+  height x2] first: XY move height: line 46 "G1 X4.000 Y0.260 F7200": XY move
+  at Z0.2 below the travel height Z1.7
+  27 of 42 configurations violate a motion invariant. extrusion position: 12.
+  XY move at an unknown Z: 0. XY move height: 27. feed rate: 0. lift after a
+  tool change: 0. travel from the wipe tower: 0. travel to the wipe tower: 0.
+  travel across a tool change: 0. travel: 0.
+
+===============================================================================
+test cases:   14 |    7 passed |  7 failed
+assertions: 1691 | 1677 passed | 14 failed
+

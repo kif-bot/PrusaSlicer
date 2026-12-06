@@ -1,0 +1,32 @@
+; single extruder MM, wipe tower, priming all extruders, first layer 0.2 mm, z_offset +0.3 mm, start G-code ending at G1 Z5, no lift
+; line number: G-code, from the start G-code to the first priming extrusions
+23: ; TEST_CUSTOM_START
+24: G28
+25: G1 Z5 F600
+26: ; TEST_CUSTOM_END
+28: G21 ; set units to millimeters
+29: G90 ; use absolute coordinates
+30: M83 ; use relative distances for extrusion
+31: G1 Z.2 F15000
+35: ;--------------------
+36: ; CP PRIMING START
+37: ;--------------------
+38: M220 S100
+39: G1 X4.000 Y0.260 F7200
+40: T1 ; TEST_TOOLCHANGE
+41: ;_TOOLCHANGE_END
+42: ; Filament gcode
+44: G1 F15000
+45: G1 X4.000 Y0.260
+46: G1 Z.2 F15000
+47: G4 S0
+48: ; CP TOOLCHANGE LOAD
+49: G1 E18.0000 F180
+50: G1 X63.625 E63.0000 F1590
+51: G1 X4.000 E9.0000 F1113
+52: ; CP TOOLCHANGE WIPE
+54: G1 X64.000 E2.2804 F1584
+55: G1 X63.250 Y0.760 E0.0343
+56: G1 X4.000 E2.2519 F1800
+57: G1 X4.750 Y1.260 E0.0343
+58: G1 X63.250 E2.2234 F2198

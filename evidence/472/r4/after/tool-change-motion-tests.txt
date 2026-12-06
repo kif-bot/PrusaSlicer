@@ -1,0 +1,5 @@
+Filters: [ToolChangeMotion]
+Randomness seeded to: 3395515264
+===============================================================================
+All tests passed (1691 assertions in 14 test cases)
+
