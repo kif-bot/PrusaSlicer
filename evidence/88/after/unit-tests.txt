@@ -1,16 +1,23 @@
 Filters: [PresetStatePersistence]
-1.169 s: A changed printer configuration keeps its tools and its id after a restart
-0.886 s: The selected presets survive a restart
-0.832 s: print preset
-0.833 s: A stored preset which no longer exists falls back for its slot only
-0.875 s: material preset
-0.875 s: A stored preset which no longer exists falls back for its slot only
-0.713 s: A stored printer which no longer exists falls back to the default printer
-1.173 s: A damaged selection file does not stop the start
-0.653 s: A damaged file of printer configurations is kept as a copy and does not stop the start
-0.678 s: Stored printer configurations which cannot be used are kept stored
-0.000 s: The files of a newer version are read for what this version knows
+Randomness seeded to: 4233258958
+1.031 s: A changed printer configuration keeps its tools and its id after a restart
+0.777 s: The selected presets survive a restart
+0.759 s: print preset
+0.760 s: A stored preset which no longer exists is replaced by its default
+0.765 s: tool preset
+0.765 s: A stored preset which no longer exists is replaced by its default
+0.761 s: material preset
+0.762 s: A stored preset which no longer exists is replaced by its default
+0.711 s: A stored printer which no longer exists falls back to the default printer
+1.078 s: A damaged selection file is kept as a copy and does not stop the start
+0.612 s: A damaged file of printer configurations is kept as a copy and does not stop the start
+0.641 s: Stored printer configurations which cannot be used stay stored unchanged
+0.038 s: A stored printer configuration without printer presets gives way to its template
+0.770 s: An instance which changes nothing writes nothing, and keeps what another one stored
+0.919 s: The files of a newer version are read, but not written
+0.407 s: A selection is not stored before its printer configuration is
+0.000 s: The selection file of a newer version is read for what this version knows
 ===============================================================================
-All tests passed (133 assertions in 8 test cases)
+All tests passed (225 assertions in 12 test cases)
 
 TEST_EXIT=0

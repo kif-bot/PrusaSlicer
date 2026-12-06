@@ -1,7 +1,8 @@
 # #88: Printers and selected presets are lost between runs
 
-Base ("before"): fork master `b9474888d8`. Fix ("after"): `2e575509de` (branch
-`epic/5-88-preset-selection`).
+Base ("before"): fork master `b9474888d8`. Fix ("after"): `5e1569e7c8` (branch
+`epic/5-88-preset-selection`, after review round 1). The "after" runs were repeated on it; the
+"before" runs are unchanged.
 
 ## Desktop app
 
@@ -32,21 +33,27 @@ After the restart: [before](before/2-after-restart.png), [after](after/2-after-r
 
 Fallback (`reproducer/run-fallback.sh`, after only): the stored selection of the "after" pair is
 changed so that its print preset and the material of tool 5 no longer exist, and the app is
-started again. The XL 5T stays selected, the print preset and material 5 fall back to the
-defaults of the printer, and one notification names both:
+started again. The XL 5T stays selected, and the print preset falls back to the default of the
+printer (0.20mm). The stored tool presets were those of the 0.25mm print preset and are not
+available with the 0.20mm one, so the tools get the defaults of the 0.20mm print preset. Material
+5 gets the default material. One notification names every slot whose stored preset is not
+selected:
 
 ![missing presets](after/3-missing-presets.png)
 
 ## Unit tests
 
 `src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp` (tag
-`[PresetStatePersistence]`, 8 test cases) runs the application's preset part several times on one
-data folder with the profiles shipped with the application.
+`[PresetStatePersistence]`, 12 test cases) runs the application's preset part several times on
+one data folder with the profiles shipped with the application.
 
-- before (`before/unit-tests.txt`): the base commit plus the new tests, the new file readers and
-  the two new methods of `PresetInteractor` as no-ops (base behaviour). 7 of 8 test cases fail
-  (11 failed assertions). The one that passes tests only the new file reader.
-- after (`after/unit-tests.txt`): all 8 test cases pass (133 assertions).
+- before (`before/unit-tests.txt`, the first 8 test cases): the base commit plus the tests, the
+  new file readers and the two new methods of `PresetInteractor` as no-ops (base behaviour). 7 of
+  8 test cases fail (11 failed assertions). The one that passes tests only the new file reader.
+- review round 1 (`after/round1-mutations.txt`): each round-1 fix reverted on its own. Each fix
+  but two makes at least one test case fail. The two exceptions are the exact tool and material
+  defaults and the printer preset without print presets: the shipped profiles cannot show them.
+- after (`after/unit-tests.txt`): all 12 test cases pass (225 assertions).
 - Full test suite on a clean build of the fix: 18 of 18 suites pass (`after/ctest-summary.txt`).
 
 ## Run it

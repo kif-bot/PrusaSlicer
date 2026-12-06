@@ -1,0 +1,34 @@
+Review round 1: each fix reverted on its own in the head, then
+slic3r-shared-tests "[PresetStatePersistence]" (12 test cases) run.
+
+B2, no new template configuration after a stored one is rejected
+  12 | 11 passed | 1 failed
+  FAIL: A stored printer configuration without printer presets gives way to its template
+B5, no baseline of the configurations at the restore
+  12 | 11 passed | 1 failed
+  FAIL: An instance which changes nothing writes nothing, and keeps what another one stored
+B5, no baseline of the selection at the restore
+  12 | 11 passed | 1 failed
+  FAIL: An instance which changes nothing writes nothing, and keeps what another one stored
+B5, every configuration written at each save
+  12 | 11 passed | 1 failed
+  FAIL: An instance which changes nothing writes nothing, and keeps what another one stored
+B6, files of a newer version written
+  12 | 10 passed | 2 failed
+  FAIL: The files of a newer version are read, but not written
+  FAIL: The selection file of a newer version is read for what this version knows
+B6, entries not changed by this run dropped from the file
+  12 | 9 passed | 3 failed
+  FAIL: A stored printer configuration without printer presets gives way to its template
+  FAIL: An instance which changes nothing writes nothing, and keeps what another one stored
+  FAIL: Stored printer configurations which cannot be used stay stored unchanged
+Selection stored before its printer configuration
+  12 | 11 passed | 1 failed
+  FAIL: A selection is not stored before its printer configuration is
+No copy of a damaged selection file
+  12 | 11 passed | 1 failed
+  FAIL: A damaged selection file is kept as a copy and does not stop the start
+B4, tool and material slots keep the startup selection
+  All tests passed: with the shipped profiles the startup selection is the default.
+B3, a stored printer preset without print presets restored
+  All tests passed: no printer preset of the shipped profiles lacks print presets.
