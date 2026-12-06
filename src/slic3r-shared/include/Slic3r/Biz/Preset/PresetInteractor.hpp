@@ -1046,7 +1046,17 @@ private:
 
     const std::string& selected_hw_config_id() const;
 
-    void save_user_preset_internal(Domain::Preset::PresetKind kind, size_t slot_index, const KeySet& item_names_to_omit, std::string new_name, InvokeLaterBag& bag);
+    /**
+     * @brief Saves the selected preset of @p kind as @p new_name. Returns false and tells the
+     * user if it could not be saved, the preset then stays as it was.
+     */
+    bool save_user_preset_internal(
+        Domain::Preset::PresetKind kind,
+        size_t slot_index,
+        const KeySet& item_names_to_omit,
+        std::string new_name,
+        InvokeLaterBag& bag
+    );
     /**
      * @brief Returns the values of the other presets which the conditions of the selected preset
      * of @p kind refer to, as it was evaluated and as it is evaluated after the presets being

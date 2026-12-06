@@ -193,6 +193,11 @@ public:
     {
         return {};
     }
+
+    void show_save_error(const std::string& message) override
+    {
+        SPDLOG_ERROR("{}", message);
+    }
 };
 
 int run(InitParams& init_params)

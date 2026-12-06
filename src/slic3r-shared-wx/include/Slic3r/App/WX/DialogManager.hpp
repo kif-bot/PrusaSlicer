@@ -103,6 +103,7 @@ public:
         const SlotsPerKindMap& slots_saved_with_print,
         const Biz::Preset::PresetInteractor& preset_interactor
     ) override;
+    void show_save_error(const std::string& message) override;
 
     std::string show_ramming_dialog(const std::string& ramming_parameters) override;
 

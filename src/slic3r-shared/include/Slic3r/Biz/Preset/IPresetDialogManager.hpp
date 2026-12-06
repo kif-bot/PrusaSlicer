@@ -71,5 +71,10 @@ public:
         const SlotsPerKindMap& slots_saved_with_print,
         const PresetInteractor& preset_interactor
     ) = 0;
+
+    /**
+     * @brief Tells that a preset could not be saved, @p message says which one and why.
+     */
+    virtual void show_save_error(const std::string& message) = 0;
 };
 } // namespace Slic3r::Biz::Preset

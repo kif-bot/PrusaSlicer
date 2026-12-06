@@ -1,3 +1,4 @@
+#include <fstream>
 #include <optional>
 #include <set>
 
@@ -182,7 +183,13 @@ public:
         return new_print_tool_names;
     }
 
+    void show_save_error(const std::string& message) override
+    {
+        save_errors.push_back(message);
+    }
+
     Slic3r::Biz::Preset::PresetDiffOperation operation = Slic3r::Biz::Preset::PresetDiffOperation::Save;
+    std::vector<std::string> save_errors;
     size_t unsaved_changes_dialog_calls{0};
     std::string new_name{"test"};
     NamesPerKindMap new_print_tool_names = {
@@ -1160,6 +1167,69 @@ TEST_CASE_METHOD(
         CHECK(is_subset(selected_b.tool_ids, saved_b.tool_ids));
         CHECK(tool_perimeter_speed(selected_b.preset) == tool_perimeter_speed(saved_b.preset));
     }
+}
+
+TEST_CASE_METHOD(
+    BundledProfilesInteractorFixture,
+    "A preset which cannot be saved stays as it was",
+    "[PresetInteractor][preset][SaveInvariant]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto* printer     = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [](const auto& item) { return item.name.starts_with("Prusa XL 0.4"); }
+    );
+    REQUIRE(printer != nullptr);
+    preset_interactor.select_printer_config(printer->hw_printer_config_id);
+    const auto print_kind = Slic3r::Domain::Preset::PresetKind::FdmPrint;
+    const auto save       = [&]
+    {
+        preset_dialog_manager.new_name = "print A";
+        preset_dialog_manager.print_tool_names_provider =
+            [&](const auto& original, const auto& required)
+        { return suggested_names(preset_interactor, original, required, "print A"); };
+        preset_interactor.save_user_tool_print_presets();
+    };
+
+    set_print_layer_height(preset_interactor, 0.17);
+    save();
+    const SelectedState saved{preset_interactor.selected_printer_preset()};
+    REQUIRE(Slic3r::Domain::Preset::short_name(saved.print_name) == "print A");
+    const auto path = preset_interactor.selected_user_preset_path(print_kind, "print A");
+    REQUIRE(fs::exists(path));
+    const auto read_file = [](const fs::path& file)
+    {
+        std::ifstream stream{file.string(), std::ios::binary};
+        return std::string{std::istreambuf_iterator<char>{stream}, {}};
+    };
+    const std::string saved_file = read_file(path);
+
+    // The file cannot be written, so replacing the saved preset fails: it is the case also when
+    // the disk is full, see the test of writing files.
+    fs::path staged = path;
+    staged += ".saving";
+    fs::create_directory(staged);
+    set_print_layer_height(preset_interactor, 0.13);
+    save();
+
+    CHECK(preset_dialog_manager.save_errors.size() == 1);
+    CHECK(read_file(path) == saved_file);
+    const SelectedState selected{preset_interactor.selected_printer_preset()};
+    CHECK(selected.print_id == saved.print_id);
+    CHECK(selected.print_name == saved.print_name);
+    // The changes are kept, so that they can be saved again.
+    CHECK(print_layer_height(selected.preset) == 0.13);
+
+    fs::remove(staged);
+    save();
+    CHECK(preset_dialog_manager.save_errors.size() == 1);
+    CHECK(read_file(path) != saved_file);
+    CHECK(!fs::exists(staged));
+    const auto print_a_id = find_print_preset_id(preset_interactor, "print A");
+    REQUIRE(print_a_id.has_value());
+    CHECK(*print_a_id == saved.print_id);
 }
 
 namespace {

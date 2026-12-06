@@ -285,6 +285,12 @@ void DialogManager::show_warning_dialog(const std::string& text, const std::stri
         .ShowModal();
 }
 
+void DialogManager::show_save_error(const std::string& message)
+{
+    MessageDialog(nullptr, from_u8(message), _L("Saving presets failed"), wxICON_ERROR | wxOK)
+        .ShowModal();
+}
+
 void DialogManager::show_error_dialog(const std::string& text, const std::string& title)
 {
     MessageDialog(nullptr, from_u8(text), title.empty() ? _L("Error") : from_u8(title), wxICON_ERROR | wxOK)
