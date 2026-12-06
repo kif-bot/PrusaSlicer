@@ -121,6 +121,18 @@ Domain::Preset::RootPresetNode transform_for_saving(
     return ret;
 }
 
+/**
+ * @brief Makes @p saved, a user preset which replaces the user preset @p replaced in its file, apply
+ * also where @p replaced applied (its condition becomes the disjunction of both), so that the presets
+ * which apply only together with @p replaced (e.g. a print preset saved with a tool print preset of
+ * its layer height) are still offered. Nothing is changed if the presets inherit from different
+ * presets.
+ */
+void keep_applying_where_replaced(
+    Domain::Preset::RootPresetNode& saved,
+    const Domain::Preset::RootPresetNode& replaced
+);
+
 void save_transformed_preset_as_user(
     const Domain::Preset::RootPresetNode& root_preset,
     const std::string& path

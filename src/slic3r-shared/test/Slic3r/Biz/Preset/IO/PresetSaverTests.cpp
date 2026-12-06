@@ -6,6 +6,10 @@
 
 #include <boost/variant/get.hpp>
 
+#include <optional>
+#include <string>
+#include <vector>
+
 namespace {
 
 using Slic3r::Biz::Expr::ValueMap;
@@ -146,4 +150,84 @@ TEST_CASE("The condition of a saved preset keeps the values it does not depend o
     CHECK_FALSE(
         holds(condition, {{"printer.model", std::string{"XL"}}, {"print.layer_height", 0.2}})
     );
+}
+
+namespace {
+
+Slic3r::Domain::Preset::RootPresetNode
+user_preset(std::optional<std::string> condition, std::vector<std::string> inherits = {"system-id"})
+{
+    Slic3r::Domain::Preset::PresetNode main;
+    main.unconditional_inherits = std::move(inherits);
+    if (condition.has_value()) {
+        const auto expr = Slic3r::Biz::Expr::Parser{}.parse(*condition);
+        main.condition =
+            Slic3r::Domain::Preset::ParsedExpr{Slic3r::Domain::Preset::SourceLocatedExpr{expr}};
+        main.condition->expr_str = Slic3r::Domain::Expr::to_string(expr);
+    }
+    Slic3r::Domain::Preset::RootPresetNode root;
+    root.variants.push_back(main);
+    return root;
+}
+
+std::optional<std::string> condition_of(const Slic3r::Domain::Preset::RootPresetNode& preset)
+{
+    const auto& condition = preset.variants.front().condition;
+    if (!condition.has_value())
+        return std::nullopt;
+    // The printed condition is the stored one.
+    CHECK(condition->expr_str == Slic3r::Domain::Expr::to_string(*condition->expr));
+    return condition->expr_str;
+}
+
+} // namespace
+
+// A user preset replaced by saving another one under its name still applies where it applied, so
+// the presets saved with it stay usable.
+TEST_CASE("A saved preset applies also where the replaced one applied", "[PresetSaver]")
+{
+    using Slic3r::Biz::Preset::IO::keep_applying_where_replaced;
+    const ValueMap at_017{{"tool.nozzle_diameter", 0.4}, {"print.layer_height", 0.17}};
+    const ValueMap at_013{{"tool.nozzle_diameter", 0.4}, {"print.layer_height", 0.13}};
+    const ValueMap at_020{{"tool.nozzle_diameter", 0.4}, {"print.layer_height", 0.2}};
+    const ValueMap other_nozzle{{"tool.nozzle_diameter", 0.6}, {"print.layer_height", 0.17}};
+
+    SECTION("Both have conditions")
+    {
+        auto saved = user_preset("tool.nozzle_diameter == 0.4 && print.layer_height == 0.13");
+        keep_applying_where_replaced(
+            saved,
+            user_preset("tool.nozzle_diameter == 0.4 && print.layer_height == 0.17")
+        );
+        const auto condition = condition_of(saved);
+        REQUIRE(condition.has_value());
+        CHECK(holds(*condition, at_013));
+        CHECK(holds(*condition, at_017));
+        CHECK_FALSE(holds(*condition, at_020));
+        CHECK_FALSE(holds(*condition, other_nozzle));
+    }
+    SECTION("The replaced one applies everywhere")
+    {
+        auto saved = user_preset("print.layer_height == 0.13");
+        keep_applying_where_replaced(saved, user_preset(std::nullopt));
+        CHECK_FALSE(condition_of(saved).has_value());
+    }
+    SECTION("The saved one applies everywhere")
+    {
+        auto saved = user_preset(std::nullopt);
+        keep_applying_where_replaced(saved, user_preset("print.layer_height == 0.17"));
+        CHECK_FALSE(condition_of(saved).has_value());
+    }
+    SECTION("They inherit from different presets")
+    {
+        auto saved = user_preset("print.layer_height == 0.13");
+        keep_applying_where_replaced(
+            saved,
+            user_preset("print.layer_height == 0.17", {"other-id"})
+        );
+        const auto condition = condition_of(saved);
+        REQUIRE(condition.has_value());
+        CHECK(holds(*condition, at_013));
+        CHECK_FALSE(holds(*condition, at_017));
+    }
 }

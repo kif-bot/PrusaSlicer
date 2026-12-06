@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/Yaml/YamlSlic3rTypes.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetYamlDesc.hpp"
 #include "Slic3r/Biz/Expr/Parser.hpp"
+#include "Slic3r/Biz/Expr/Simplify.hpp"
 
 #include "boost/filesystem/operations.hpp"
 #include <boost/variant/get.hpp>
@@ -269,6 +270,34 @@ config_box_to_values(const Domain::ConfigBox& cfg, const KeySet& items_to_includ
 } // namespace Slic3r::Biz::Preset::IO::Details
 
 namespace Slic3r::Biz::Preset::IO {
+
+void keep_applying_where_replaced(
+    Domain::Preset::RootPresetNode& saved,
+    const Domain::Preset::RootPresetNode& replaced
+)
+{
+    // A user preset is saved as a root with one variant, which has the condition.
+    if (saved.variants.size() != 1 || replaced.variants.size() != 1)
+        return;
+    Domain::Preset::PresetNode& saved_main          = saved.variants.front();
+    const Domain::Preset::PresetNode& replaced_main = replaced.variants.front();
+    if (saved_main.unconditional_inherits != replaced_main.unconditional_inherits
+        || !saved_main.condition.has_value())
+        return;
+    if (!replaced_main.condition.has_value()) {
+        saved_main.condition.reset();
+        return;
+    }
+    const Domain::Expr::ExprAst condition = Biz::Expr::simplify(
+        Domain::Expr::Binary{
+            Domain::Expr::BinaryOp::Or,
+            *replaced_main.condition->expr,
+            *saved_main.condition->expr
+        }
+    );
+    saved_main.condition = Domain::Preset::ParsedExpr{Domain::Preset::SourceLocatedExpr{condition}};
+    saved_main.condition->expr_str = Domain::Expr::to_string(condition);
+}
 
 void save_transformed_preset_as_user(const Domain::Preset::RootPresetNode& root_preset, const std::string& path)
 {

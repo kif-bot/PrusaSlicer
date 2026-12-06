@@ -32,6 +32,7 @@
 #include <string>
 #include <utility>
 #include <boost/algorithm/string.hpp>
+#include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
 #include <Slic3r/Log.hpp>
 #include <magic_enum/magic_enum.hpp>
@@ -442,6 +443,35 @@ const Domain::Preset::EvaluatedPreset<FdmConfigT, SlaConfigT>& get_system_counte
     return preset_getter(get_system_counterpart_id(preset));
 }
 
+bool contains_node(const Domain::Preset::PresetNode& node, const std::string& id)
+{
+    return node.id == id
+        || std::ranges::
+            any_of(node.variants, [&id](const auto& v) { return contains_node(v, id); });
+}
+
+/**
+ * @brief Whether the system presets of @p kind contain the preset @p id, also where it does not
+ * apply to the selected presets.
+ */
+bool contains_system_preset(
+    const Domain::Preset::PresetCollection& presets,
+    Domain::Preset::PresetKind kind,
+    const std::string& id
+)
+{
+    const auto it = presets.find(kind);
+    return it != presets.end()
+        && std::ranges::any_of(
+               it->second,
+               [&id](const Domain::Preset::RootPresetNode& root)
+               {
+                   return root.origin == Domain::Preset::PresetOrigin::System
+                       && contains_node(root, id);
+               }
+        );
+}
+
 template <typename FdmConfigT, typename SlaConfigT>
 std::vector<std::string> save_preset(
     const IO::BundlePaths& paths,
@@ -491,8 +521,46 @@ std::vector<std::string> save_preset(
     }
 
     auto path = IO::preset_path(paths, t.kind, t.name, vendor_id, repo_id);
-    auto node = IO::transform_for_saving(t, system, item_names_to_omit, other_preset_values);
-    IO::save_transformed_preset_as_user(node, path.string());
+    auto load_user_preset =
+        [&path, kind = t.kind]() -> std::optional<Domain::Preset::RootPresetNode>
+    {
+        IO::PresetLoader loader;
+        std::mutex loader_mutex;
+        loader.load(path.string(), loader_mutex, Domain::Preset::PresetOrigin::User);
+        const auto loaded = loader.presets().find(kind);
+        if (loaded == loader.presets().end() || loaded->second.size() != 1)
+            return std::nullopt;
+        return loaded->second.front();
+    };
+
+    Domain::Preset::RootPresetNode saved =
+        IO::transform_for_saving(t, system, item_names_to_omit, other_preset_values);
+    if (const auto based = t.features.find(IO::FEATURE_BASED_ID); system == nullptr
+        && based != t.features.end()
+        && saved.variants.size() == 1
+        && saved.variants.front().unconditional_inherits.empty())
+    {
+        // The system preset is not evaluated for the selected presets, e.g. a tool print preset of
+        // another layer height, but it still exists: keep inheriting from it.
+        const auto& based_id = std::get<std::string>(based->second);
+        if (contains_system_preset(bundle.vendor_bundles.at(vendor_id).presets, t.kind, based_id))
+            saved.variants.front().unconditional_inherits = {based_id};
+    }
+    if (boost::filesystem::exists(path)) {
+        // The saved preset replaces a user preset: other saved presets may apply only with it.
+        try {
+            if (const auto replaced = load_user_preset())
+                IO::keep_applying_where_replaced(saved, *replaced);
+        } catch (const std::exception& e) {
+            SPDLOG_WARN("Cannot read the replaced user preset {}: {}", path.string(), e.what());
+        }
+    }
+    IO::save_transformed_preset_as_user(saved, path.string());
+    // The preset as loaded from the saved file, so that the presets evaluated from now on are the
+    // ones evaluated after a restart.
+    const std::optional<Domain::Preset::RootPresetNode> loaded = load_user_preset();
+    ASSERT(loaded.has_value());
+    const Domain::Preset::RootPresetNode& node = *loaded;
 
     auto& vendor_bundle = bundle.vendor_bundles.at(vendor_id);
     auto& nodes = vendor_bundle.presets.at(t.kind);
