@@ -303,10 +303,20 @@ struct BedExport
     std::optional<std::string> error;
     /** The output file when --output names a file, the bed number is appended with several beds. */
     std::optional<fs::path> requested_path;
-    /** The output file: empty or known before slicing, final after slicing. */
-    fs::path export_path;
-    /** The extension deciding the format of the exported data, as without --output. */
-    std::string format_extension;
+    /**
+     * The output file named by the configuration (the output filename format). It is made once:
+     * before slicing, or after slicing when the format uses the slicing statistics. Its extension
+     * decides the format of the exported data, also when --output names a file.
+     */
+    std::optional<fs::path> configured_path;
+
+    /**
+     * @brief Returns the file the bed is exported into, nothing while it is not known.
+     */
+    std::optional<fs::path> export_path() const
+    {
+        return requested_path.has_value() ? requested_path : configured_path;
+    }
 };
 
 /**
@@ -479,20 +489,16 @@ static fs::path configured_output_path(
 }
 
 /**
- * @brief Returns the output file of the selected bed when it is known before slicing, i.e. when
- * --output names a file, or the output filename format does not use the slicing statistics.
+ * @brief Returns the output file of the selected bed named by the configuration when it is known
+ * before slicing, i.e. when the output filename format does not use the slicing statistics.
  */
-static std::optional<fs::path> output_path_before_slicing(
+static std::optional<fs::path> configured_output_path_before_slicing(
     CLIRuntime& runtime,
     const std::optional<std::string>& output_path,
     const ProjectExport& project_export,
     const BedExport& bed_export
 )
 {
-    if (bed_export.requested_path.has_value()) {
-        return bed_export.requested_path;
-    }
-
     const std::optional<ExportNameParser::ExportNameData> name_data =
         ExportNameParser::parse_export_name_before_slicing(runtime.project_interactor());
     if (!name_data.has_value()) {
@@ -502,13 +508,13 @@ static std::optional<fs::path> output_path_before_slicing(
 }
 
 /**
- * @brief Resolves the output file of the selected bed after slicing.
+ * @brief Returns the output file of the selected bed named by the configuration after slicing.
  */
-static void resolve_output_path(
+static fs::path configured_output_path_after_slicing(
     CLIRuntime& runtime,
     const std::optional<std::string>& output_path,
     const ProjectExport& project_export,
-    BedExport& bed_export
+    const BedExport& bed_export
 )
 {
     std::optional<ExportNameParser::ExportNameData> name_data;
@@ -521,11 +527,7 @@ static void resolve_output_path(
             << std::endl;
     }
 
-    const fs::path configured_path =
-        configured_output_path(runtime, output_path, project_export, bed_export, name_data);
-    // The format of the data follows the configuration, not the name given by --output.
-    bed_export.format_extension = configured_path.extension().string();
-    bed_export.export_path      = bed_export.requested_path.value_or(configured_path);
+    return configured_output_path(runtime, output_path, project_export, bed_export, name_data);
 }
 
 /**
@@ -659,12 +661,14 @@ export_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
         job_name = bed_export.requested_path->stem().string();
     }
     // A relative path is relative to the working directory, also when it is a bare file name.
+    const fs::path export_path = bed_export.export_path().value();
     project_interactor.do_result_export(
         project_interactor.selected_bed_slicing_id(),
-        fs::absolute(bed_export.export_path),
+        fs::absolute(export_path),
         job_name,
-        // An empty extension is a format too (ASCII G-code), not the lack of one.
-        std::optional<std::string>{bed_export.format_extension}
+        // The format of the data follows the configuration, not the name given by --output. An
+        // empty extension is a format too (ASCII G-code), not the lack of one.
+        bed_export.configured_path.value().extension().string()
     );
 
     runtime.wait_until([&export_finished_listener]()
@@ -682,7 +686,7 @@ export_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
 
     boost::nowide::cout
         << "Slicing result exported to "
-        << bed_export.export_path.string()
+        << export_path.string()
         << std::endl;
     return std::nullopt;
 }
@@ -1180,9 +1184,13 @@ static bool perform_slicing_exports(
             select_bed(runtime, bed_export);
             bed_export.error = update_selected_bed_process(runtime, bed_export);
             if (!bed_export.error.has_value()) {
-                const std::optional<fs::path> path =
-                    output_path_before_slicing(runtime, output, project_export, bed_export);
-                bed_export.export_path = path.value_or(fs::path{});
+                // The name is made once: made again later, it could differ, e.g. by the time.
+                bed_export.configured_path = configured_output_path_before_slicing(
+                    runtime,
+                    output,
+                    project_export,
+                    bed_export
+                );
             }
         }
     }
@@ -1192,10 +1200,10 @@ static bool perform_slicing_exports(
             project_exports,
             [](const BedExport& bed_export) -> std::optional<fs::path>
             {
-                if (bed_export.error.has_value() || bed_export.export_path.empty()) {
+                if (bed_export.error.has_value()) {
                     return std::nullopt;
                 }
-                return bed_export.export_path;
+                return bed_export.export_path();
             }
         ))
     {
@@ -1212,8 +1220,13 @@ static bool perform_slicing_exports(
             }
             select_bed(runtime, bed_export);
             bed_export.error = slice_selected_bed(runtime, bed_export);
-            if (!bed_export.error.has_value()) {
-                resolve_output_path(runtime, output, project_export, bed_export);
+            if (!bed_export.error.has_value() && !bed_export.configured_path.has_value()) {
+                bed_export.configured_path = configured_output_path_after_slicing(
+                    runtime,
+                    output,
+                    project_export,
+                    bed_export
+                );
             }
         }
     }
@@ -1226,7 +1239,7 @@ static bool perform_slicing_exports(
                 if (bed_export.error.has_value()) {
                     return std::nullopt;
                 }
-                return bed_export.export_path;
+                return bed_export.export_path().value();
             }
         ))
     {
