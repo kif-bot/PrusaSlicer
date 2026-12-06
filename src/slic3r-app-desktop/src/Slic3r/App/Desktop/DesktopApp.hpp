@@ -91,6 +91,14 @@ private:
      * @brief Tells the user what AppConfig::create_app_config() could not load, if anything.
      */
     void report_settings_load(const AppConfig& app_config);
+    /**
+     * @brief Tells the user which stored printers and presets could not be restored, if any.
+     */
+    void report_preset_state_restore(const Biz::Preset::PresetStateRestoreReport& report);
+    /**
+     * @brief Stores the printer configurations and the selected presets when they changed.
+     */
+    void save_user_preset_state();
 
     /**
      * @brief Loads the presets and brings up everything built on top of them.

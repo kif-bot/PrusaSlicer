@@ -32,6 +32,13 @@ struct BundlePaths
      */
     std::string user_config_path;
 
+    /**
+     * @brief Whether the printer configurations of the user are read from user_config_path, and
+     * may be stored there (see PresetInteractor::save_user_preset_state()). Set by the desktop
+     * application only.
+     */
+    bool user_printer_configs = false;
+
     boost::filesystem::path
     user_preset_dir_path(const std::string& vendor_id, const std::string& repo_id) const
     {

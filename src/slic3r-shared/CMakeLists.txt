@@ -953,6 +953,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.cpp
         include/Slic3r/Biz/Preset/IO/BundleLoader.hpp
         src/Slic3r/Biz/Preset/IO/BundleLoader.cpp
+        include/Slic3r/Biz/Preset/IO/UserPresetState.hpp
+        src/Slic3r/Biz/Preset/IO/UserPresetState.cpp
         include/Slic3r/Biz/Preset/IO/HwConfigConnectJson.hpp
         src/Slic3r/Biz/Preset/IO/HwConfigConnectJson.cpp
         include/Slic3r/Biz/Preset/HwBundleEvaluator.hpp
@@ -1848,6 +1850,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Preset/HwBundleEvaluatorTests.cpp
             test/Slic3r/Biz/Preset/ProjectPresetViewTests.cpp
             test/Slic3r/Biz/Preset/PresetInteractorTests.cpp
+            test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp
             test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp
             test/Slic3r/Biz/Preset/JsonUtilsTests.cpp
 
