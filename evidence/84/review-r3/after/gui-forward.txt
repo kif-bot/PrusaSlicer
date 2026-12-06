@@ -1,0 +1,60 @@
+##### no-receiver
+first: ready
+lock: held by a process which does not listen
+second: shows a message box
+second: exited with code 1 after ~3s
+third: shows a message box
+third: exited with code 1 after ~3s
+== first instance, log:
+  (nothing about the files)
+== second instance, log:
+  b'Another instance holds the lock but did not receive the message.'
+== third instance, log:
+  b'Another instance holds the lock but did not receive the message.'
+##### collision
+first: ready
+second: shows a message box
+second: exited with code 1 after ~3s
+== first instance, log:
+  received from the other instance: b''
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+== second instance, log:
+  b"Can't hand over exactly to the running instance: part-\xff.stl"
+##### deleted-cwd
+first: ready
+second: shows a message box
+second: exited with code 1 after ~3s
+== first instance, log:
+  received from the other instance: b''
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+== second instance, log:
+  b"Can't hand over exactly to the running instance: part.stl"
+##### dotdot
+first: ready
+second: exited with code 1 after ~2s
+== first instance, log:
+  received from the other instance: b'part.stl'
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+  text: part.stl
+  text: Part
+== second instance, log:
+  (nothing about the files)
+##### normal
+first: ready
+second: exited with code 1 after ~2s
+== first instance, log:
+  received from the other instance: b'part.stl'
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+  text: part.stl
+  text: Part
+== second instance, log:
+  (nothing about the files)
+DONE

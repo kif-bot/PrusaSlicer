@@ -1,0 +1,81 @@
+Filters: [R4],"paths_from_command_line names a file by its valid name","FileOpeningInteractor open_external adds the model of an archive to the selected project"
+Randomness seeded to: 2439333780
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+paths_from_command_line names a file by its valid name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:566
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:580: FAILED:
+  CHECK( paths[0] == base / "part.stl" )
+with expansion:
+  "<temp>/dir-m/../part.stl"
+  ==
+  "<temp>/part.stl"
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:582: FAILED:
+  CHECK( files.openable == std::vector<fs::path>{base / "part.stl"} )
+with expansion:
+  {  }
+  ==
+  { "<temp>/part.stl" }
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:584: FAILED:
+  CHECK( files.invalid_name == std::vector<fs::path>{invalid_directory / "part.stl"} )
+with expansion:
+  { "<temp>/dir-m/../part.stl",
+  "<temp>/dir-m/part.stl" }
+  ==
+  { "<temp>/dir-m/part.stl" }
+
+-------------------------------------------------------------------------------
+FileOpeningInteractor open_external adds the model of an archive to the
+selected project
+  a project with a model selected during the extraction
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:774
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:786: FAILED:
+  CHECK( workbench.projects().size() == 2 )
+with expansion:
+  3 == 2
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:787: FAILED:
+  CHECK( project_interactor->selected_project_id() == selected_meanwhile )
+with expansion:
+  2 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:788: FAILED:
+  CHECK( object_count(selected_meanwhile) == 2 )
+with expansion:
+  1 == 2
+
+-------------------------------------------------------------------------------
+R4: ../part.stl given in a directory whose name is not valid UTF-8 is forwarded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:283
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:291: FAILED:
+  CHECK( resolved.rejected.empty() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp:292: FAILED:
+  CHECK( resolved.inputs == std::vector<std::string>{(base / "part.stl").string()} )
+with expansion:
+  {  }
+  ==
+  { "<temp>/part.stl" }
+
+===============================================================================
+test cases:  3 |  0 passed | 3 failed
+assertions: 24 | 16 passed | 8 failed
+
+TEST_EXIT=42

@@ -1,0 +1,77 @@
+##### no-receiver
+first: ready
+lock: held by a process which does not listen
+second: started on its own (test server ready)
+third: exited with code 1 after ~2s
+== first instance, log:
+  (nothing about the files)
+== second instance, log:
+  b'Another instance holds the lock but did not receive the message, this one starts and opens the inputs itself.'
+  received from the other instance: b'other.stl'
+== second instance, models and tabs:
+tree texts naming the files:
+  text: New project
+  text: part.stl
+  text: Part
+== third instance, log:
+  (nothing about the files)
+##### collision
+first: ready
+second: still running after 120 s
+== first instance, log:
+  (nothing about the files)
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+== second instance, log:
+  b"Can't hand over exactly to the running instance: part-\xff.stl"
+  b'Another instance is running, this one starts and opens the inputs itself.'
+== second instance, models and tabs:
+no UI tree (the test server did not answer)
+##### deleted-cwd
+first: ready
+second: started on its own (test server ready)
+== first instance, log:
+  (nothing about the files)
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+== second instance, log:
+  b"Can't hand over exactly to the running instance: part.stl"
+  b'Another instance is running, this one starts and opens the inputs itself.'
+  b'File does not exist, not opening part.stl'
+== second instance, models and tabs:
+tree texts naming the files:
+  text: New project
+  text: This file can't be opened, it does not exist:
+  text: part.stl
+##### dotdot
+first: ready
+second: started on its own (test server ready)
+== first instance, log:
+  (nothing about the files)
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+== second instance, log:
+  b"Can't hand over exactly to the running instance: ../part.stl"
+  b'Another instance is running, this one starts and opens the inputs itself.'
+  b'File name is not valid UTF-8, not opening <dir>/part.stl'
+== second instance, models and tabs:
+tree texts naming the files:
+  text: New project
+  text: This file can't be opened, its name is not valid UTF-8:
+  text: part.stl
+##### normal
+first: ready
+second: exited with code 1 after ~2s
+== first instance, log:
+  received from the other instance: b'part.stl'
+== first instance, models and tabs:
+tree texts naming the files:
+  text: New project
+  text: part.stl
+  text: Part
+== second instance, log:
+  (nothing about the files)
+DONE

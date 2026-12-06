@@ -1,0 +1,6 @@
+Filters: [FileOpen],[AppInstance],[OpenRequestQueue]
+Randomness seeded to: 549093114
+===============================================================================
+All tests passed (483 assertions in 55 test cases)
+
+TEST_EXIT=0
