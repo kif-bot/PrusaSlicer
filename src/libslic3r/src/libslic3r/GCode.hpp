@@ -408,8 +408,9 @@ private:
     // Surrounds a block of custom G-code with markers of its line source. A non-empty block is
     // terminated by a newline if it does not end with one.
     std::string with_line_source(Biz::libpgcode::LineSource source, std::string gcode);
-    // Inserts a tool marker before each tool selection (a line starting with the tool change prefix and
-    // a valid tool number) of a custom G-code. The lines before a selection keep the previous tool.
+    // Inserts a tool marker before each tool selection (see Biz::libpgcode::tool_selection()) of a custom
+    // G-code. The lines before a selection keep the previous tool. In the tool change of the wipe tower,
+    // the selections are detected on the C-style unescaped lines.
     std::string with_tool_selections(const std::string& gcode);
     // G-code of the wipe tower (priming, tool change, final purge) with its line source and role.
     std::string wipe_tower_gcode(const std::function<std::string()>& generate);
@@ -468,6 +469,8 @@ private:
     std::unordered_map<const PrintInstance*, int32_t> m_line_context_objects;
     // Number of the tools a tool selection can select, the same as the tool count of the G-code processor.
     size_t m_line_context_tool_count{0};
+    // A tool selection can deselect all tools (T-1).
+    bool m_line_context_tool_deselection{false};
 
     // Ids of the islands extruded so far on the current layer, per print instance. An island keeps its id
     // when its extrusions are split between extruders.

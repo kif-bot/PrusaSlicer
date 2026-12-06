@@ -4500,6 +4500,10 @@ void GCodeGenerator::init_line_contexts(const Print& print)
     m_line_context_objects.clear();
     m_line_context_islands.clear();
     m_line_context_tool_count = print.config().hw_config().material_slot_count();
+    // T-1 deselects all tools on RepRap firmwares, the same as in GCodeProcessor.
+    const auto flavor               = print.config().get<Domain::GCodeFlavor>("gcode_flavor");
+    m_line_context_tool_deselection = flavor == Domain::GCodeFlavor::gcfRepRapFirmware
+        || flavor == Domain::GCodeFlavor::gcfRepRapSprinter;
 
     // The object table lists the print instances ordered by their model object and model instance.
     struct Instance
@@ -4573,33 +4577,55 @@ GCodeGenerator::with_line_source(const Biz::libpgcode::LineSource source, std::s
 
 std::string GCodeGenerator::with_tool_selections(const std::string& gcode)
 {
-    // The same tool selection as the one detected by CoolingBuffer and GCodeProcessor.
+    // The same tool selection as the one detected by CoolingBuffer and GCodeProcessor. In the tool change
+    // of the wipe tower, the text is unescaped C-style before it is written (see
+    // GCode::WipeTowerIntegration::append_tcr()): the selections are detected on the unescaped lines and
+    // the markers are inserted where the unescaped lines start.
     const std::string prefix = m_writer.toolchange_prefix();
+    const bool escaped       = m_custom_gcode_unescaped && gcode.find('\\') != std::string::npos;
+    std::vector<std::pair<size_t, int16_t>> selections;
+    std::string line;
+    size_t line_start = 0;
+    int16_t tool      = m_line_context.tool;
+    auto end_line     = [&](const size_t next_line_start)
+    {
+        if (const std::optional<int> selected = Biz::libpgcode::tool_selection(
+                line,
+                prefix,
+                m_line_context_tool_count,
+                m_line_context_tool_deselection
+            );
+            selected && int16_t(*selected) != tool)
+        {
+            tool = int16_t(*selected);
+            selections.emplace_back(line_start, tool);
+        }
+        line.clear();
+        line_start = next_line_start;
+    };
+    for (size_t i = 0; i < gcode.size(); ++i) {
+        char c = gcode[i];
+        if (escaped && c == '\\' && i + 1 < gcode.size()) {
+            c = gcode[++i];
+            c = c == 'n' ? '\n' : c == 'r' ? '\r' : c;
+        }
+        if (c == '\n')
+            end_line(i + 1);
+        else
+            line += c;
+    }
+    end_line(gcode.size());
+    if (selections.empty())
+        return gcode;
+
     std::string out;
     size_t copied = 0;
-    bool marked   = false;
-    for (size_t line_start = 0; line_start < gcode.size();) {
-        const size_t line_end = std::min(gcode.find('\n', line_start), gcode.size());
-        const size_t command  = std::min(gcode.find_first_not_of(" \t", line_start), line_end);
-        unsigned int tool     = 0;
-        if (gcode.compare(command, prefix.size(), prefix) == 0) {
-            const auto [ptr, ec] = std::
-                from_chars(gcode.data() + command + prefix.size(), gcode.data() + line_end, tool);
-            if (ec == std::errc{}
-                && tool < m_line_context_tool_count
-                && int16_t(tool) != m_line_context.tool)
-            {
-                m_line_context.tool = int16_t(tool);
-                out.append(gcode, copied, line_start - copied);
-                out += this->line_context_marker();
-                copied = line_start;
-                marked = true;
-            }
-        }
-        line_start = line_end + 1;
+    for (const auto& [position, selected] : selections) {
+        out.append(gcode, copied, position - copied);
+        m_line_context.tool = selected;
+        out += this->line_context_marker();
+        copied = position;
     }
-    if (!marked)
-        return gcode;
     out.append(gcode, copied, std::string::npos);
     return out;
 }

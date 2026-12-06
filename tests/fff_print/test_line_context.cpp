@@ -249,6 +249,11 @@ std::vector<Job> corpus()
         job.config.filament[0].items.opt("cooling").set(true);
         job.config.filament[0].items.opt("slowdown_below_layer_time").set(60);
         job.config.filament[0].items.opt("min_print_speed").set(5.);
+        // The consistent surface logic splits the moves before the perimeters it does not slow down.
+        job.config.filament[0]
+            .items.opt("cooling_slowdown_logic")
+            .set(Domain::CoolingSlowdownLogicType::ConsistentSurface);
+        job.config.filament[0].items.opt("cooling_perimeter_transition_distance").set(2.);
         jobs.emplace_back(std::move(job));
     }
     {
@@ -280,6 +285,25 @@ std::vector<Job> corpus()
                 .items.opt("end_filament_gcode")
                 .set(std::string{";END_FILAMENT_MARK"});
         }
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        // The tool change G-code of the wipe tower is unescaped C-style before it is written: the tool
+        // selection is on its own line only after the unescaping. The writer selects the tool as well.
+        Job job{
+            "multi-tool with wipe tower, escaped tool change G-code",
+            base_config(2),
+            {TestMesh::cube_20x20x20, TestMesh::cube_20x20x20}
+        };
+        job.extruders = {1, 2};
+        job.parts     = true;
+        job.config.print.items.opt("wipe_tower").set(true);
+        job.config.printer.items.opt("use_relative_e_distances").set(true);
+        job.config.printer.items.opt("layer_gcode").set(";LAYER_MARK [layer_num]\nG92 E0");
+        job.config.print.items.opt("support_material_extruder").set(0);
+        job.config.print.items.opt("support_material_interface_extruder").set(0);
+        job.config.printer.items.opt("toolchange_gcode")
+            .set(";TOOLCHANGE_MARK\\nT[next_extruder]\\n;AFTER_SELECTION_MARK");
         jobs.emplace_back(std::move(job));
     }
     {
@@ -505,6 +529,8 @@ std::vector<std::string> check_contexts(const LineView& gcode)
         }
         // The lines inserted by the post-processing inherit the context of the following line.
         const bool inserted = starts_with(line, "M73 ");
+        if (inserted && context.kind != MoveKind::Other)
+            error(i, line, "an inserted line with a move kind");
         if (!inserted && context.layer != layer)
             error(
                 i,
@@ -608,7 +634,7 @@ std::vector<std::pair<int, int>> tool_changes(const LineView& gcode)
     return out;
 }
 
-// The tools of the lines containing `text` and of the tool selections next to them.
+// The tools of the lines starting with `text` and of the tool selections next to them.
 struct ToolsAround
 {
     int line;
@@ -623,7 +649,7 @@ std::vector<ToolsAround> tools_around(const LineView& gcode, const std::string_v
     for (size_t i = 0; i < gcode.size(); ++i) {
         if (const std::optional<int> selected = selected_tool(gcode[i]))
             previous = selected;
-        if (gcode[i].find(text) == std::string_view::npos)
+        if (!starts_with(gcode[i], text))
             continue;
         std::optional<int> next;
         for (size_t j = i + 1; j < gcode.size() && !next; ++j)
@@ -651,6 +677,17 @@ double min_feedrate(const LineView& gcode)
         if (f != std::string_view::npos && f < line.find(';'))
             out = std::min(out, std::stod(std::string(line.substr(f + 2))));
     }
+    return out;
+}
+
+// The number of the extrusion moves, the cooling splits some of them.
+size_t extrusion_moves(const LineView& gcode)
+{
+    size_t out = 0;
+    for (const std::string_view line : gcode)
+        if (starts_with(line, "G1 X") || starts_with(line, "G1 Y"))
+            if (const size_t e = line.find(" E"); e != std::string_view::npos && e < line.find(';'))
+                ++out;
     return out;
 }
 
@@ -757,6 +794,34 @@ TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
             CHECK(tools.previous_selection == tools.line);
     }
     {
+        // The tool selection is a line of the tool change G-code of the wipe tower only after the
+        // unescaping, the writer selects the same tool after it.
+        const Exported exported =
+            export_gcode(find_job("multi-tool with wipe tower, escaped tool change G-code"));
+        const LineView& gcode = *exported.gcode;
+        dump("multi-tool with wipe tower, escaped tool change G-code annotated", annotated(gcode));
+        CHECK(
+            gcode.str().find("\n;TOOLCHANGE_MARK\nT1\n;AFTER_SELECTION_MARK\n") != std::string::npos
+        );
+        const std::vector<std::pair<int, int>> changes = tool_changes(gcode);
+        CHECK(std::count(changes.begin(), changes.end(), std::pair{0, 1}) > 0);
+        CHECK(std::count(changes.begin(), changes.end(), std::pair{1, 0}) > 0);
+        for (const auto& [before, at] : changes)
+            CHECK(before != at);
+        const std::vector<ToolsAround> toolchanges = tools_around(gcode, ";TOOLCHANGE_MARK");
+        CHECK(!toolchanges.empty());
+        for (const ToolsAround& tools : toolchanges) {
+            if (tools.previous_selection)
+                CHECK(tools.line == *tools.previous_selection);
+            CHECK(tools.next_selection != tools.line);
+        }
+        // The initial tool change is not a part of the wipe tower, its text is not unescaped.
+        const std::vector<ToolsAround> after = tools_around(gcode, ";AFTER_SELECTION_MARK");
+        CHECK(!after.empty());
+        for (const ToolsAround& tools : after)
+            CHECK(tools.previous_selection == tools.line);
+    }
+    {
         // The writer selects the tool after the custom tool change G-code, outside of a wipe tower.
         const Exported exported = export_gcode(find_job("multi-tool split island"));
         const LineView& gcode   = *exported.gcode;
@@ -844,6 +909,8 @@ TEST_CASE("The corpus exercises the covered features", "[LineContext]")
         uncooled_job.config.filament[0].items.opt("cooling").set(false);
         const Exported uncooled = export_gcode(uncooled_job);
         CHECK(min_feedrate(*cooled.gcode) < min_feedrate(*uncooled.gcode));
+        // The consistent surface logic splits moves to restore the speed before the perimeters.
+        CHECK(extrusion_moves(*cooled.gcode) > extrusion_moves(*uncooled.gcode));
     }
     {
         const Exported exported = export_gcode(find_job("gcode substitutions"));
