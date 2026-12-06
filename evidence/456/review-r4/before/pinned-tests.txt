@@ -1,0 +1,441 @@
+Filters: [HwConfigMutation]
+Randomness seeded to: 2407080323
+CASE 0 [Connect / MMU3] feeder at 0.0
+RESULT 0 reported: The printer "Connect MMU3" cannot be selected: The feeder at "0.0" is not attached to a slot of a feeder.
+0.242 s: Selecting a Connect printer whose feeder is not attached to its tool shows why
+CASE 1 [Connect / single tool] tool 255
+RESULT 1 reported: The printer "Connect single tool" cannot be selected: The printer has 256 tools, it can have at most 255 tools.
+0.307 s: Selecting a Connect printer which cannot be evaluated shows why
+CASE 2 [Connect / single tool] unknown vendor
+RESULT 2 reported: The printer "Connect single tool" cannot be selected: Cannot find vendor bundle 'UnknownVendor'
+0.171 s: Selecting a Connect printer which cannot be evaluated shows why
+CASE 3 [Connect / single tool] vendor without the technology
+RESULT 3 reported: The printer "Connect single tool" cannot be selected: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+0.208 s: Selecting a Connect printer which cannot be evaluated shows why
+CASE 4 [3MF / SLA] two tools
+RESULT 4 reported: Loading file failed: An SLA printer has to have one tool and no feeder.
+CASE 5 [--load / SLA] two tools
+RESULT 5 reported: An SLA printer has to have one tool and no feeder.
+0.192 s: An SLA project with two tools is not loaded
+CASE 6 [stored printer / MMU3] unknown feeder type
+RESULT 6 reported: Invalid hw_config: Invalid tools: Invalid feeder "0": 'unknown' is not a valid enum value
+0.205 s: A stored physical printer which cannot be loaded is kept and reported
+CASE 7 [3MF / MMU3] feeder under a missing parent
+RESULT 7 reported: Loading file failed: The feeder at "0.7.0" is not attached to a slot of a feeder.
+0.288 s: A 3MF configuration which is not loaded reports why
+CASE 8 [3MF / MMU3] slot count 2^32 + 5
+RESULT 8 reported: Loading file failed: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 9 [--load / MMU3] slot count 2^32 + 5
+RESULT 9 reported: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+0.308 s: A feeder slot count beyond 32 bits is not narrowed
+CASE 10 [3MF / single tool] unmodified
+RESULT 10 completed: 
+CASE 11 [--load / single tool] unmodified
+RESULT 11 completed: 
+CASE 12 [3MF / MMU3] unmodified
+RESULT 12 completed: 
+CASE 13 [--load / MMU3] unmodified
+RESULT 13 completed: 
+CASE 14 [3MF / XL multi-tool] unmodified
+RESULT 14 completed: 
+CASE 15 [--load / XL multi-tool] unmodified
+RESULT 15 completed: 
+CASE 16 [3MF / INDX] unmodified
+RESULT 16 completed: 
+CASE 17 [--load / INDX] unmodified
+RESULT 17 completed: 
+CASE 18 [3MF / SLA] unmodified
+RESULT 18 completed: 
+CASE 19 [--load / SLA] unmodified
+RESULT 19 completed: 
+CASE 20 [3MF / MMU3] feeder under a missing parent
+RESULT 20 reported: Loading file failed: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 21 [--load / MMU3] feeder under a missing parent
+RESULT 21 reported: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 22 [3MF / MMU3] feeder moved to a missing tool
+RESULT 22 reported: Loading file failed: The feeder at "1" is not attached to a tool.
+CASE 23 [--load / MMU3] feeder moved to a missing tool
+RESULT 23 reported: The feeder at "1" is not attached to a tool.
+CASE 24 [3MF / single tool] tool count one more
+RESULT 24 reported: Loading file failed: Invalid tool count stored, expecting 2 but found 1
+CASE 25 [--load / single tool] tool count one more
+RESULT 25 reported: Invalid tool count stored, expecting 2 but found 1
+CASE 26 [3MF / XL multi-tool] tool count one less
+RESULT 26 reported: Loading file failed: Invalid tool count stored, expecting 4 but found 5
+CASE 27 [--load / XL multi-tool] tool count one less
+RESULT 27 reported: Invalid tool count stored, expecting 4 but found 5
+CASE 28 [3MF / XL multi-tool] last tool at 255
+RESULT 28 reported: Loading file failed: Invalid address "255" for tools, expecting a distinct address lower than the tool count 5
+CASE 29 [--load / XL multi-tool] last tool at 255
+RESULT 29 reported: Invalid address "255" for tools, expecting a distinct address lower than the tool count 5
+CASE 30 [3MF / MMU3] slot count 2^32 + 5
+RESULT 30 reported: Loading file failed: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 31 [--load / MMU3] slot count 2^32 + 5
+RESULT 31 reported: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 32 [3MF / MMU3] slot count 256
+RESULT 32 reported: Loading file failed: The number of materials does not match the material slot count.
+CASE 33 [--load / MMU3] slot count 256
+RESULT 33 reported: The number of materials does not match the material slot count.
+CASE 34 [3MF / XL multi-tool] feeder of 5 slots at the first tool
+RESULT 34 reported: Loading file failed: A printer with several tools and a feeder of several slots is not supported.
+CASE 35 [--load / XL multi-tool] feeder of 5 slots at the first tool
+RESULT 35 reported: A printer with several tools and a feeder of several slots is not supported.
+CASE 36 [3MF / single tool] nozzle diameter of a string
+RESULT 36 reported: Loading file failed: A tool has no nozzle diameter.
+CASE 37 [--load / single tool] nozzle diameter of a string
+RESULT 37 reported: A tool has no nozzle diameter.
+CASE 38 [3MF / SLA] two tools
+RESULT 38 reported: Loading file failed: An SLA printer has to have one tool and no feeder.
+CASE 39 [--load / SLA] two tools
+RESULT 39 reported: An SLA printer has to have one tool and no feeder.
+CASE 40 [3MF / single tool] second container with a tool count one more
+RESULT 40 reported: Loading file failed: Invalid tool count stored, expecting 2 but found 1
+3.854 s: Pinned project configurations of a 3MF and of --load end as expected
+CASE 41 [stored printer / single tool] unmodified
+RESULT 41 completed: 
+CASE 42 [stored printer / MMU3] unmodified
+RESULT 42 completed: 
+CASE 43 [stored printer / XL multi-tool] unmodified
+RESULT 43 completed: 
+CASE 44 [stored printer / INDX] unmodified
+RESULT 44 completed: 
+CASE 45 [stored printer / SLA] unmodified
+RESULT 45 completed: 
+CASE 46 [stored printer / MMU3] feeder under a missing parent
+RESULT 46 reported: Invalid hw_config: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 47 [stored printer / XL multi-tool] tool count one less
+RESULT 47 reported: Invalid hw_config: Invalid tool count stored, expecting 4 but found 5
+CASE 48 [stored printer / MMU3] slot count 257
+RESULT 48 reported: Invalid hw_config: Invalid tools: Invalid feeder "0": 'slot_count' 257 is not from 1 to 256
+CASE 49 [stored printer / MMU3] unknown feeder type
+RESULT 49 reported: Invalid hw_config: Invalid tools: Invalid feeder "0": 'unknown' is not a valid enum value
+0.825 s: Pinned stored physical printers end as expected
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A stored physical printer file is renamed only when nothing is in the way
+  nothing of the name of the uuid
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2165
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2173: FAILED:
+  CHECK( read_file(stored_printer_path()) == content )
+with expansion:
+  "{
+    "physical_printer_user_given_name": "Stored single tool",
+    "physical_printer_host": "printer.local",
+    "type": "PrinterUpload",
+    "physical_printer_host_type": "prusalink",
+    "physical_printer_authorization_type": "none",
+    "physical_printer_api_key": "key",
+    "physical_printer_user": "",
+    "physical_printer_password": "",
+    "physical_printer_port": "",
+    "physical_printer_ca_file": "",
+    "physical_printer_ssl_ignore_revoke": false,
+    "physical_printer_uuid": "0e1f2a3b-mutation-test-stored-printer",
+    "physical_printer_preset_model": "",
+    "physical_printer_preset_base_model": "",
+    "hw_config": {
+      "config_id": "ae722882-8870-4e0d-bb4a-445fb0ebf836",
+      "printer_id": "MK4",
+      "vendor_id": "PrusaResearch",
+      "repo_id": "prusa-research-fff",
+      "repo_version": "1.0.18",
+      "config_name": "Prusa MK4 0.4",
+      "config_short_name": "Prusa MK4 0.4",
+      "technology": "fff",
+      "model": "MK4",
+      "base_model": "MK4",
+      "tool_count": 1,
+      "features": {
+        "supports_08_nozzle": true,
+        "supports_03_nozzle": true,
+        "supports_04_nozzle": true,
+        "supports_025_nozzle": true,
+        "supports_mmu_04_nozzle": true,
+        "planetary_gearbox": true,
+        "multi_extruder": false,
+        "supports_non_high_flow_nozzle": true,
+        "supports_mmu_08_nozzle": false,
+        "supports_tool_preheating": false,
+        "supports_mmu_06_nozzle": true,
+        "bed_segments_y": 1.0,
+        "supports_05_nozzle": true,
+        "supports_mmu_05_nozzle": false,
+        "supports_mmu_03_nozzle": false,
+        "auxiliary_travel_anchor_x": -1.0,
+        "supports_high_flow_nozzle": true,
+        "auxiliary_travel_anchor_y": -1.0,
+        "input_shaper": true,
+        "supports_06_nozzle": true,
+        "supports_mmu_025_nozzle": false,
+        "bed_segments_x": 1.0
+      },
+      "tools": {
+        "0": {
+          "type": "print_head",
+          "id": "0.4",
+          "name": "0.4",
+          "features": {
+            "nozzle_diameter": 0.4,
+            "nozzle_high_flow": false
+          }
+        }
+      },
+      "sheet": {
+        "id": "satin",
+        "name": "Satin",
+        "type": "satin",
+        "features": {
+          "cold": false
+        }
+      },
+      "template_id": "mk4",
+      "legacy_printer_model": "MK4",
+      "bed_model": "mk4_bed.stl",
+      "bed_texture": "mk4.svg",
+      "thumbnail": "MK4_thumbnail.svg"
+    }
+  }"
+  ==
+  "{
+    "physical_printer_user_given_name": "Stored single tool",
+    "physical_printer_host": "printer.local",
+    "type": "PrinterUpload",
+    "physical_printer_host_type": "prusalink",
+    "physical_printer_authorization_type": "none",
+    "physical_printer_api_key": "key",
+    "physical_printer_user": "",
+    "physical_printer_password": "",
+    "physical_printer_port": "",
+    "physical_printer_ca_file": "",
+    "physical_printer_ssl_ignore_revoke": false,
+    "physical_printer_uuid": "0e1f2a3b-mutation-test-stored-printer",
+    "physical_printer_preset_model": "",
+    "physical_printer_preset_base_model": "",
+    "hw_config": {
+      "config_id": "ae722882-8870-4e0d-bb4a-445fb0ebf836",
+      "printer_id": "MK4",
+      "vendor_id": "PrusaResearch",
+      "repo_id": "prusa-research-fff",
+      "repo_version": "1.0.18",
+      "config_name": "Prusa MK4 0.4",
+      "config_short_name": "Prusa MK4 0.4",
+      "technology": "fff",
+      "model": "MK4",
+      "base_model": "MK4",
+      "tool_count": 1,
+      "features": {
+        "supports_non_high_flow_nozzle": true,
+        "supports_mmu_08_nozzle": false,
+        "supports_tool_preheating": false,
+        "supports_mmu_06_nozzle": true,
+        "supports_mmu_05_nozzle": false,
+        "supports_mmu_03_nozzle": false,
+        "supports_high_flow_nozzle": true,
+        "auxiliary_travel_anchor_x": -1.0,
+        "auxiliary_travel_anchor_y": -1.0,
+        "bed_segments_x": 1.0,
+        "bed_segments_y": 1.0,
+        "supports_05_nozzle": true,
+        "supports_mmu_025_nozzle": false,
+        "supports_06_nozzle": true,
+        "input_shaper": true,
+        "multi_extruder": false,
+        "planetary_gearbox": true,
+        "supports_mmu_04_nozzle": true,
+        "supports_025_nozzle": true,
+        "supports_04_nozzle": true,
+        "supports_03_nozzle": true,
+        "supports_08_nozzle": true
+      },
+      "tools": {
+        "0": {
+          "type": "print_head",
+          "id": "0.4",
+          "name": "0.4",
+          "features": {
+            "nozzle_high_flow": false,
+            "nozzle_diameter": 0.4
+          }
+        }
+      },
+      "sheet": {
+        "id": "satin",
+        "name": "Satin",
+        "type": "satin",
+        "features": {
+          "cold": false
+        }
+      },
+      "template_id": "mk4",
+      "legacy_printer_model": "MK4",
+      "bed_model": "mk4_bed.stl",
+      "bed_texture": "mk4.svg",
+      "thumbnail": "MK4_thumbnail.svg"
+    }
+  }"
+
+0.000 s: nothing of the name of the uuid
+0.146 s: A stored physical printer file is renamed only when nothing is in the way
+-------------------------------------------------------------------------------
+A stored physical printer file is renamed only when nothing is in the way
+  the file of the uuid cannot be written
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2175
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2183: FAILED:
+  REQUIRE( fs::is_regular_file(backup) )
+with expansion:
+  false
+
+0.000 s: the file of the uuid cannot be written
+0.000 s: A stored physical printer file is renamed only when nothing is in the way
+-------------------------------------------------------------------------------
+A stored physical printer file is renamed only when nothing is in the way
+  the file of the uuid exists
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2187
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2195: FAILED:
+  REQUIRE( fs::is_regular_file(backup) )
+with expansion:
+  false
+
+0.005 s: the file of the uuid exists
+0.000 s: A stored physical printer file is renamed only when nothing is in the way
+0.365 s: A stored physical printer file is renamed only when nothing is in the way
+CASE 50 [Connect / MMU3] unmodified
+RESULT 50 completed: 
+CASE 51 [Connect automatic / MMU3] unmodified
+RESULT 51 completed: 
+CASE 52 [Connect / XL multi-tool] unmodified
+RESULT 52 completed: 
+CASE 53 [Connect automatic / XL multi-tool] unmodified
+RESULT 53 completed: 
+CASE 54 [Connect / INDX] unmodified
+RESULT 54 completed: 
+CASE 55 [Connect automatic / INDX] unmodified
+RESULT 55 completed: 
+CASE 56 [Connect / SLA] unmodified
+RESULT 56 completed: 
+CASE 57 [Connect automatic / SLA] unmodified
+RESULT 57 completed: 
+CASE 58 [Connect / single tool] unmodified
+RESULT 58 completed: 
+CASE 59 [Connect automatic / single tool] unmodified
+RESULT 59 completed: 
+CASE 60 [Connect / MMU3] feeder at 0.0
+RESULT 60 reported: The printer "Connect MMU3" cannot be selected: The feeder at "0.0" is not attached to a slot of a feeder.
+CASE 61 [Connect automatic / MMU3] feeder at 0.0
+RESULT 61 DEFECT: a printer whose hardware was rejected is used: The feeder at "0.0" is not attached to a slot of a feeder.
+-------------------------------------------------------------------------------
+Pinned Connect printers end as expected when selected and when remembered
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2205
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1890: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  [Connect automatic / MMU3] feeder at 0.0: a printer whose hardware was
+  rejected is used: The feeder at "0.0" is not attached to a slot of a feeder.
+
+CASE 62 [Connect / single tool] model without a printer definition
+RESULT 62 reported: The printer "Connect single tool" cannot be selected: Cannot find vendor bundle for model: 'UNKNOWNMODEL'  base_model: 'UNKNOWNMODEL'
+CASE 63 [Connect automatic / single tool] model without a printer definition
+RESULT 63 DEFECT: a printer whose hardware was rejected is used: Cannot find vendor bundle for model: 'UNKNOWNMODEL'  base_model: 'UNKNOWNMODEL'
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1890: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  [Connect automatic / single tool] model without a printer definition: a
+  printer whose hardware was rejected is used: Cannot find vendor bundle for
+  model: 'UNKNOWNMODEL'  base_model: 'UNKNOWNMODEL'
+
+CASE 64 [Connect / single tool] tool 255
+RESULT 64 reported: The printer "Connect single tool" cannot be selected: The printer has 256 tools, it can have at most 255 tools.
+CASE 65 [Connect automatic / single tool] tool 255
+RESULT 65 DEFECT: a printer whose hardware cannot be read is used for another printer: The printer has 256 tools, it can have at most 255 tools.
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1890: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  [Connect automatic / single tool] tool 255: a printer whose hardware cannot
+  be read is used for another printer: The printer has 256 tools, it can have
+  at most 255 tools.
+
+CASE 66 [Connect / single tool] unknown vendor
+RESULT 66 reported: The printer "Connect single tool" cannot be selected: Cannot find vendor bundle 'UnknownVendor'
+CASE 67 [Connect automatic / single tool] unknown vendor
+RESULT 67 DEFECT: a printer whose hardware was rejected is used: Cannot find vendor bundle 'UnknownVendor'
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1890: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  [Connect automatic / single tool] unknown vendor: a printer whose hardware
+  was rejected is used: Cannot find vendor bundle 'UnknownVendor'
+
+CASE 68 [Connect / single tool] vendor without the technology
+RESULT 68 reported: The printer "Connect single tool" cannot be selected: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+CASE 69 [Connect automatic / single tool] vendor without the technology
+RESULT 69 DEFECT: a printer whose hardware was rejected is used: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1890: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  [Connect automatic / single tool] vendor without the technology: a printer
+  whose hardware was rejected is used: Cannot find printer definition for model
+  'COREONEL' and base_model: 'COREONE'
+
+CASE 70 [Connect / single tool] unreadable tool features of another model
+RESULT 70 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+CASE 71 [Connect automatic / single tool] unreadable tool features of another model
+RESULT 71 DEFECT: a printer whose hardware cannot be read is used for another printer: [json.exception.type_error.302] type must be object, but is null
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1890: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  [Connect automatic / single tool] unreadable tool features of another model:
+  a printer whose hardware cannot be read is used for another printer: [json.
+  exception.type_error.302] type must be object, but is null
+
+CASE 72 [Connect / single tool] unreadable tool features
+RESULT 72 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1894: FAILED:
+  CHECK( result.outcome == Outcome::Completed )
+with expansion:
+  0 == 1
+with message:
+  [Connect / single tool] unreadable tool features: The printer "Connect single
+  tool" cannot be selected: [json.exception.type_error.302] type must be
+  object, but is null
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1895: FAILED:
+  REQUIRE( completion.has_value() )
+with expansion:
+  false
+with message:
+  [Connect / single tool] unreadable tool features: The printer "Connect single
+  tool" cannot be selected: [json.exception.type_error.302] type must be
+  object, but is null
+
+0.000 s: Pinned Connect printers end as expected when selected and when remembered
+===============================================================================
+test cases:  10 |   8 passed |  2 failed
+assertions: 582 | 571 passed | 11 failed
+

@@ -1,0 +1,28 @@
+SUMMARY [--load / INDX] reported 407, completed 236, defects 0
+SUMMARY [--load / MMU3] reported 384, completed 215, defects 0
+SUMMARY [--load / SLA] reported 213, completed 102, defects 0
+SUMMARY [--load / XL multi-tool] reported 407, completed 236, defects 0
+SUMMARY [--load / single tool] reported 314, completed 191, defects 0
+SUMMARY [3MF / INDX] reported 407, completed 236, defects 0
+SUMMARY [3MF / MMU3] reported 384, completed 215, defects 0
+SUMMARY [3MF / SLA] reported 213, completed 102, defects 0
+SUMMARY [3MF / XL multi-tool] reported 407, completed 236, defects 0
+SUMMARY [3MF / single tool] reported 314, completed 191, defects 0
+SUMMARY [Connect / INDX] reported 13, completed 174, defects 0
+SUMMARY [Connect / MMU3] reported 49, completed 128, defects 0
+SUMMARY [Connect / SLA] reported 11, completed 28, defects 0
+SUMMARY [Connect / XL multi-tool] reported 13, completed 163, defects 0
+SUMMARY [Connect / single tool] reported 14, completed 100, defects 0
+SUMMARY [Connect automatic / INDX] reported 13, completed 174, defects 0
+SUMMARY [Connect automatic / MMU3] reported 48, completed 129, defects 0
+SUMMARY [Connect automatic / SLA] reported 11, completed 28, defects 0
+SUMMARY [Connect automatic / XL multi-tool] reported 13, completed 163, defects 0
+SUMMARY [Connect automatic / single tool] reported 14, completed 100, defects 0
+SUMMARY [stored printer / INDX] reported 171, completed 164, defects 0
+SUMMARY [stored printer / MMU3] reported 172, completed 158, defects 0
+SUMMARY [stored printer / SLA] reported 110, completed 46, defects 0
+SUMMARY [stored printer / XL multi-tool] reported 171, completed 164, defects 0
+SUMMARY [stored printer / single tool] reported 136, completed 150, defects 0
+TOTAL 8238 cases, 0 defects
+All tests passed (20544 assertions in 1 test case)
+EXHAUSTIVE_EXIT=0 WALL=1554

@@ -1,0 +1,6 @@
+Filters: "CLI loads a configuration file only with hardware that can be used"
+Randomness seeded to: 3986432447
+/tmp/slic3r-cli-test-ff80-cad0/invalid.json: Invalid tool count stored, expecting 2 but found 1
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+

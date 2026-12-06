@@ -1,0 +1,6 @@
+Filters: "CLI loads a configuration file only with hardware that can be used"
+Randomness seeded to: 2116280377
+/tmp/slic3r-cli-test-7bda-cf25/invalid.json: Invalid tool count stored, expecting 6 but found 5
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
