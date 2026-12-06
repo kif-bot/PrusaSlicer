@@ -1,0 +1,74 @@
+## 1. Printers Prusa MK4 0.4 and Prusa MK3.9 0.4, one bed each
+$ prusa-slicer --export-gcode -o out/print.gcode two_printers.3mf
+Slicing result exported to out/print_Prusa MK4 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK3.9 0.4_bed1.gcode
+exit code: 0
+$ ls out  (with the printer model the file was sliced for)
+  print_Prusa MK3.9 0.4_bed1.gcode: ; printer_model = MK3.9
+  print_Prusa MK4 0.4_bed1.gcode: ; printer_model = MK4
+
+## 2. Two printers of the same name
+$ prusa-slicer --export-gcode -o out/print.gcode twins.3mf
+Slicing result exported to out/print_Prusa MK4 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK4 0.4_2_bed1.gcode
+exit code: 0
+$ ls out  (with the printer model the file was sliced for)
+  print_Prusa MK4 0.4_2_bed1.gcode: ; printer_model = MK4
+  print_Prusa MK4 0.4_bed1.gcode: ; printer_model = MK4
+
+## 3. Output filename format with both placeholders, with one of them, with none
+$ prusa-slicer --export-gcode --output-filename-format '{printer_name}-{bed_number}.gcode' -o out/ two_printers.3mf
+Slicing result exported to out/Prusa MK4 0.4-1.gcode
+Slicing result exported to out/Prusa MK3.9 0.4-1.gcode
+exit code: 0
+$ prusa-slicer --export-gcode --output-filename-format 'part{bed_number}.gcode' -o out/ two_printers.3mf
+Slicing result exported to out/part1_Prusa MK4 0.4.gcode
+Slicing result exported to out/part1_Prusa MK3.9 0.4.gcode
+exit code: 0
+$ prusa-slicer --export-gcode --output-filename-format '{printer_name}.gcode' -o out/ two_printers.3mf
+Slicing result exported to out/Prusa MK4 0.4_bed1.gcode
+Slicing result exported to out/Prusa MK3.9 0.4_bed1.gcode
+exit code: 0
+$ prusa-slicer --export-gcode --output-filename-format job.gcode -o out/ two_printers.3mf
+Slicing result exported to out/job_Prusa MK4 0.4_bed1.gcode
+Slicing result exported to out/job_Prusa MK3.9 0.4_bed1.gcode
+exit code: 0
+$ ls out  (with the printer model the file was sliced for)
+  Prusa MK3.9 0.4-1.gcode: ; printer_model = MK3.9
+  Prusa MK3.9 0.4_bed1.gcode: ; printer_model = MK3.9
+  Prusa MK4 0.4-1.gcode: ; printer_model = MK4
+  Prusa MK4 0.4_bed1.gcode: ; printer_model = MK4
+  job_Prusa MK3.9 0.4_bed1.gcode: ; printer_model = MK3.9
+  job_Prusa MK4 0.4_bed1.gcode: ; printer_model = MK4
+  part1_Prusa MK3.9 0.4.gcode: ; printer_model = MK3.9
+  part1_Prusa MK4 0.4.gcode: ; printer_model = MK4
+
+## 4. A format that reads both placeholders but makes one name
+$ prusa-slicer --export-gcode --output-filename-format '{if printer_name == ""}none{else}part{endif}{bed_number}.gcode' -o out/ two_printers.3mf
+Several beds or input files would be exported into the same file out/part1.gcode. Nothing was exported.
+exit code: 1
+$ ls out  (with the printer model the file was sliced for)
+
+## 5. --bed
+$ prusa-slicer --export-gcode --bed 'Prusa MK3.9 0.4:1' -o out/print.gcode two_printers.3mf
+Slicing result exported to out/print.gcode
+exit code: 0
+$ ls out  (with the printer model the file was sliced for)
+  print.gcode: ; printer_model = MK3.9
+$ prusa-slicer --export-gcode --bed 'Prusa MK4 0.4_2:1,Prusa MK4 0.4:1' -o out/print.gcode twins.3mf
+Slicing result exported to out/print_Prusa MK4 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK4 0.4_2_bed1.gcode
+exit code: 0
+$ ls out  (with the printer model the file was sliced for)
+  print_Prusa MK4 0.4_2_bed1.gcode: ; printer_model = MK4
+  print_Prusa MK4 0.4_bed1.gcode: ; printer_model = MK4
+$ prusa-slicer --export-gcode --bed 1 -o out/print.gcode two_printers.3mf
+The project has objects on the beds of several printers (Prusa MK4 0.4, Prusa MK3.9 0.4). Select a bed as <printer name>:N, e.g. --bed "Prusa MK4 0.4:1".
+exit code: 1
+$ prusa-slicer --export-gcode --bed 'Prusa XL 0.4:1' -o out/print.gcode two_printers.3mf
+The project has no printer named "Prusa XL 0.4". Its printers are: Prusa MK4 0.4, Prusa MK3.9 0.4.
+exit code: 1
+$ prusa-slicer --export-gcode --bed 'Prusa MK4 0.4:2' -o out/print.gcode two_printers.3mf
+Bed Prusa MK4 0.4:2 does not exist, the printer Prusa MK4 0.4 has 1 bed(s).
+exit code: 1
+$ ls out  (with the printer model the file was sliced for)

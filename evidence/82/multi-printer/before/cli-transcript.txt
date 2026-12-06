@@ -1,0 +1,56 @@
+## 1. Printers Prusa MK4 0.4 and Prusa MK3.9 0.4, one bed each
+$ prusa-slicer --export-gcode -o out/print.gcode two_printers.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ ls out  (with the printer model the file was sliced for)
+
+## 2. Two printers of the same name
+$ prusa-slicer --export-gcode -o out/print.gcode twins.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ ls out  (with the printer model the file was sliced for)
+
+## 3. Output filename format with both placeholders, with one of them, with none
+$ prusa-slicer --export-gcode --output-filename-format '{printer_name}-{bed_number}.gcode' -o out/ two_printers.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ prusa-slicer --export-gcode --output-filename-format 'part{bed_number}.gcode' -o out/ two_printers.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ prusa-slicer --export-gcode --output-filename-format '{printer_name}.gcode' -o out/ two_printers.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ prusa-slicer --export-gcode --output-filename-format job.gcode -o out/ two_printers.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ ls out  (with the printer model the file was sliced for)
+
+## 4. A format that reads both placeholders but makes one name
+$ prusa-slicer --export-gcode --output-filename-format '{if printer_name == ""}none{else}part{endif}{bed_number}.gcode' -o out/ two_printers.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ ls out  (with the printer model the file was sliced for)
+
+## 5. --bed
+$ prusa-slicer --export-gcode --bed 'Prusa MK3.9 0.4:1' -o out/print.gcode two_printers.3mf
+--bed: Value Prusa MK3.9 0.4:1 not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+exit code: 105
+$ ls out  (with the printer model the file was sliced for)
+$ prusa-slicer --export-gcode --bed 'Prusa MK4 0.4_2:1,Prusa MK4 0.4:1' -o out/print.gcode twins.3mf
+--bed: Value Prusa MK4 0.4_2:1 not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+exit code: 105
+$ ls out  (with the printer model the file was sliced for)
+$ prusa-slicer --export-gcode --bed 1 -o out/print.gcode two_printers.3mf
+The project has objects on the beds of several printers. Exporting the beds of several printers at once is not supported yet.
+exit code: 1
+$ prusa-slicer --export-gcode --bed 'Prusa XL 0.4:1' -o out/print.gcode two_printers.3mf
+--bed: Value Prusa XL 0.4:1 not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+exit code: 105
+$ prusa-slicer --export-gcode --bed 'Prusa MK4 0.4:2' -o out/print.gcode two_printers.3mf
+--bed: Value Prusa MK4 0.4:2 not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+exit code: 105
+$ ls out  (with the printer model the file was sliced for)

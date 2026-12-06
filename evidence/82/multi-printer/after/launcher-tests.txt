@@ -1,0 +1,24 @@
+RNG seed: <random>
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got '0'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:0'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ':1'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:-1'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:4294967296'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4'
+Run with --help for more information.
+All tests passed (38 assertions in 2 test cases)
+
+

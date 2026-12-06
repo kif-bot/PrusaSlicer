@@ -1,0 +1,50 @@
+Filters: [cli]
+RNG seed: <random>
+Some objects are partially outside of the bed and would not be printed: cube.stl.
+Error: Cannot export G-code for an SLA configuration.
+Some objects are not on any bed and would not be printed: outside.stl.
+Bed 3 does not exist, the project has 2 bed(s).
+Bed 2 is empty.
+Several beds or input files would be exported into the same file <test-dir>/out/part0.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/part00.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/part0.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/sub/../part.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/alias/part.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/sub/../job.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/alias.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/part.gcode. Nothing was exported.
+Several input files would be exported into the same file <test-dir>/out/model.stl. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/part.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file <test-dir>/out/print.gcode. Nothing was exported.
+Some objects are partially outside of the bed and would not be printed: bar.stl.
+Bed 2: Some objects are partially outside of the bed and would not be printed: box_b.stl.
+Export of bed(s) 2 failed.
+Some objects are partially outside of the bed and would not be printed: box_b.stl.
+Several beds or input files would be exported into the same file <test-dir>/out/part1.gcode. Nothing was exported.
+The project has objects on the beds of several printers (Prusa MK3 0.4, Prusa MK3S & MK3S+ 0.4). Select a bed as <printer name>:N, e.g. --bed "Prusa MK3 0.4:1".
+The project has no printer named "No such printer". Its printers are: Prusa MK3 0.4, Prusa MK3S & MK3S+ 0.4.
+Bed Prusa MK3 0.4:2 does not exist, the printer Prusa MK3 0.4 has 1 bed(s).
+Cannot create the output file <test-dir>/missing-dir/print.gcode: No such file or directory.
+Failed to export the slicing result: Failed to open file for writing: <test-dir>/not-a-folder/fa30e809-3e43-4b34-b334-cf9cfe4277ad.gcode
+Cannot create the output file <test-dir>/missing-dir/cube.stl: No such file or directory. Nothing was exported.
+Cannot create the output file <test-dir>/missing-dir/cube.obj: No such file or directory. Nothing was exported.
+Cannot create the output file <test-dir>/missing-dir/cube.3mf: No such file or directory. Nothing was exported.
+File export to <test-dir>/exported.stl failed
+File export to <test-dir>/exported.obj failed
+Error: Cannot export SLA slices for an FFF configuration.
+Cannot show info for empty projects.
+Cannot slice empty projects.
+Error: Unable to load STL file.
+Cannot slice empty projects.
+Failed to generate preset cache <test-dir>/cache/bundle_cache
+Failed to generate preset cache <test-dir>/cache/bundle_cache
+Cannot write the configuration schema into <test-dir>/missing-dir/schema.json
+Cannot write the configuration schema into /dev/full
+Cannot open file <test-dir>/missing-dir/config.json for writing
+Cannot write the configuration into /dev/full
+query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
+Or the request can be wrong.
+Cannot write the output for your request into <test-dir>/missing-dir/printers.json
+All tests passed (718 assertions in 58 test cases)
+
+
