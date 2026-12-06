@@ -173,11 +173,14 @@ std::string WipeTowerIntegration::append_tcr(
             gcodegen.set_extruder(new_extruder_id, tcr.print_z, config, toolchange_return_position); // TODO: toolchange_z vs print_z
         gcodegen.m_custom_gcode_unescaped = false;
 
-        // A tool changer may leave the new tool at the height of the print. The wipe tower G-code travels
-        // to the purge start at the travel height then, the de-retraction restores the layer Z.
-        if (!tcr.priming && !config.get<bool>("single_extruder_multi_material")) {
+        // A tool changer may leave the new tool at any height, the priming one too. The wipe tower G-code
+        // travels to the purge start at the travel height then, the de-retraction restores the layer Z. The
+        // tower may be printed below the print without sparse layers, the travel clears the top of the print.
+        // A single extruder changes the filament in place, unless the custom G-code moves the print head. Below
+        // the top of the print, the travel back to the wipe tower clears the print then too.
+        if (!config.get<bool>("single_extruder_multi_material") || !is_approx(z, current_z)) {
             toolchange_gcode_str += gcodegen.travel_to_travel_height(
-                tool_change_z,
+                std::max(tool_change_z, current_z),
                 travel_config,
                 "lift after tool change"
             );
