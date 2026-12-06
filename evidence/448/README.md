@@ -57,4 +57,4 @@ All of them go through the one builder:
 - Manifold mesh (sphere, 1.3M faces): the parallel index is 1.9 times faster than before (28 -> 15 ms), and 2.7 times faster than the sequential one.
 - Meshes where nearly every edge is shared by more than two faces: the parallel index is 3 to 5 times slower than before, but the before values are wrong (random part counts). The cost is the deterministic pairing rule of #449 (both readings of each edge, volume clusters for ambiguous edges), measured already in PR #476. The parallel index is still 2 to 2.3 times faster than the sequential one on the same mesh.
 
-Round 2 and 3 (heads `cf882f7504` and `76b5c2c260`, only a test comment and the commit message changed): `slic3r-biz-algorithms-tests` rebuilt and run, all 82 test cases pass.
+Round 2 and 3 (heads `cf882f7504` and `76b5c2c260`, only a test comment and the commit message changed): `slic3r-biz-algorithms-tests` rebuilt and run, all 82 test cases pass (`after/tests-round2.txt`; the source tree is identical to the later head `76b5c2c260`).
