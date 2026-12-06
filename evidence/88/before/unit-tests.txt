@@ -1,0 +1,158 @@
+Filters: [PresetStatePersistence]
+Randomness seeded to: 798853942
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A changed printer configuration keeps its tools and its id after a restart
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:224
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:254: FAILED:
+  CHECK( storable_config_ids(restarted) == first_run_ids )
+with expansion:
+  { "0d379ebd-5846-47c4-9374-cd905dfb01fc", "110d0bde-4a8f-40e5-99a8-
+  fa25fbe17356", "11bf4625-ae5b-4cdd-89f2-1bfdd4951917", "12369f19-02da-4509-
+  af54-3aa7f8e096a8", "1ad6a6f6-e555-43a5-b2db-9d5b8f09ccd2", "1e951607-c7ac-
+  44ab-886c-7bade6b349f7", "20006257-6ad8-4abf-b8fc-a20ae83b1ad5", "33137c20-
+  e4f5-4148-a667-74d324e72b77", "3f17efd4-e508-4083-a411-09e8dccdca37",
+  "3f4329a4-7e5e-4ff0-9232-d92ca3689c66", "419aecfa-20a3-406b-90ec-
+  2f28f2a7e134", "43dd6f87-5c59-43e9-943c-d4b1159177b7", "522d2d2b-c85e-49c7-
+  aa54-4004f9d7de66", "54a53b89-2046-4920-8735-d596bb0798fc", "6461efb5-2815-
+  46a6-9e16-aadee5f53316", "65a03c83-8bca-4739-9ae5-1bc03de0459a", "68b9e6b3-
+  bfc5-4c0e-be87-01e088095961", "6e478ebf-30ef-4e2a-a47b-f7168a21f547",
+  "6e645842-c2c6-4be8-af12-ec37079991d6", "711d5438-a447-4108-abb0-
+  00b467a06f76", "7270739d-e53b-4132-b9ca-fdfd83a7015e", "76e4c597-c0ba-4326-
+  b3f2-7ad294d12e96", "7805dcb3-15b1-44f5-ab7e-2231aeb9c31a", "7aac57db-f14e-
+  40c4-ae5d-7a6510c5c11a", "7b391d3d-7400-49fe-821c-acdce46cc53f", "8c8b8eed-
+  cc0d-4e19-826c-2cb42dd82e61", "9b5bd2c2-5d3f-4c10-822a-3ad9bc363665",
+  "9e51a70d-6f26-4e17-ab50-e897b81580af", "ad23aca9-3917-451a-a4c3-
+  5df324e685bd", "b7067562-0e48-4e56-aa2c-e0a14dd7f480", "cb6116af-deec-443c-
+  8ec2-360f6faa575b", "d438fe58-2335-425f-a558-d20aad6c4c29", "e057b62e-183b-
+  4d61-a11a-bcf45c497369", "fbe93fee-f69d-48e5-975f-a4495dede72f" }
+  ==
+  { "00c615d0-4c0d-43cc-8b01-3232a05ef3fe", "03be8a71-5b63-46b2-9e8a-
+  8d9da9322a11", "048f439b-ea4f-422b-9801-569859071457", "0d8f50d0-14eb-41d7-
+  87ff-2aa493e16980", "125a77c4-7929-4af2-968b-3e571a979746", "1c0021ac-2701-
+  4943-b579-d014152c414f", "1c5785b5-2855-410f-9781-73906ea99046", "337aa7a7-
+  5d82-4ccb-a04b-1e59fcd7b4c1", "33ae1fb1-130a-4a8c-ad8d-4b2acb7cf463",
+  "354db244-102d-4ebf-baf8-b64d69d4ef9a", "453c45d2-9704-4a2f-8045-
+  085555b76e15", "469787fe-07ed-4c26-a2e0-4bd746042294", "48414e28-8084-4f11-
+  94e3-8f0e9a633f34", "4fe4b867-3cf8-44ff-81ca-bb223ce6af94", "56525e09-60ce-
+  4ec8-97a5-7040f291231f", "59486325-208f-4f0e-b386-36e8cb561b07", "5ef68c1a-
+  148c-402e-ae56-1d22ab65ff25", "6006bf15-a367-4a1b-b54f-c712682c74b2",
+  "62a8163e-a647-477e-b539-31d728395d5b", "6af02852-320f-403f-a550-
+  0104f6ce8e79", "6df3416f-956d-4217-8a8c-dd1c700cea74", "757ce00b-d3cb-4eb1-
+  b13a-db9de8ea2ea1", "7b71d6de-7c84-4db1-9c00-9eea29d6492e", "83c47236-2a3e-
+  4052-9bfd-2425a0a73456", "96688cc7-22a0-46c5-8855-311ac2b0a180", "9c8c6f49-
+  8c04-407e-8b9d-18eee11d1e52", "aacd7002-6e64-44c3-a967-d4a6c06bf749",
+  "c1d19dec-4b2d-4afc-ad68-51e78c7bd68c", "c436473f-d3e6-4205-b913-
+  c6091ac0ab87", "d36d4a52-e907-4610-bb52-89a7cf2ef6d2", "d4dbb024-0878-45fb-
+  bdd9-858deff1b960", "d7f5acc1-76bc-45d9-b3b0-ffc0cbc36e30", "dc176e16-aac4-
+  498c-bafe-0c4c932e0fb6", "e71af237-178e-4cea-84cc-d183a059bb67" }
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:256: FAILED:
+  REQUIRE( restarted.printer_configs().contains(xl_id) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+The selected presets survive a restart
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:269
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:133: FAILED:
+  REQUIRE( file.is_open() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A stored preset which no longer exists falls back for its slot only
+  print preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:290
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:133: FAILED:
+  REQUIRE( file.is_open() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A stored preset which no longer exists falls back for its slot only
+  material preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:310
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:133: FAILED:
+  REQUIRE( file.is_open() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A stored printer which no longer exists falls back to the default printer
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:332
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:133: FAILED:
+  REQUIRE( file.is_open() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A damaged selection file does not stop the start
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:349
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:361: FAILED:
+  CHECK( !run.report.selection_error.empty() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:371: FAILED:
+  CHECK( restarted.presets().selected_preset_ids().hw_config_id == selected.hw_config_id )
+with expansion:
+  "169934ae-6bfa-4a31-8afb-5312dd4423ae"
+  ==
+  "ca7334c2-7629-492f-b06a-643bd3d6e177"
+
+-------------------------------------------------------------------------------
+A damaged file of printer configurations is kept as a copy and does not stop
+the start
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:374
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:386: FAILED:
+  CHECK( !run.report.printer_configs_error.empty() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:387: FAILED:
+  REQUIRE( !run.report.printer_configs_copy.empty() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Stored printer configurations which cannot be used are kept stored
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:400
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:133: FAILED:
+  REQUIRE( file.is_open() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  8 |  1 passed |  7 failed
+assertions: 79 | 68 passed | 11 failed
+
+TEST_EXIT=42

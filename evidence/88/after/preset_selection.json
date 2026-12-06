@@ -1,0 +1,59 @@
+{
+    "version": 1,
+    "printer_config": {
+        "id": "73e0177b-02a1-4788-99da-52bae20f4148",
+        "name": "Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.5"
+    },
+    "printer": {
+        "id": "tMm/XedsThCqLydJ9dji3w",
+        "name": "Original Prusa XL"
+    },
+    "print": {
+        "id": "1CDkKEeiTharI2x7pMresg",
+        "name": "0.25mm"
+    },
+    "tool_prints": [
+        {
+            "id": "o8W1OYOlTYaCBy3lgEUEHg",
+            "name": "0.25mm STRUCTURAL @XL 0.4"
+        },
+        {
+            "id": "o8W1OYOlTYaCBy3lgEUEHg",
+            "name": "0.25mm STRUCTURAL @XL 0.4"
+        },
+        {
+            "id": "o8W1OYOlTYaCBy3lgEUEHg",
+            "name": "0.25mm STRUCTURAL @XL 0.4"
+        },
+        {
+            "id": "o8W1OYOlTYaCBy3lgEUEHg",
+            "name": "0.25mm STRUCTURAL @XL 0.4"
+        },
+        {
+            "id": "HC+rumDPToWNwUEvQMXFIA",
+            "name": "0.25mm SPEED @XL 0.5"
+        }
+    ],
+    "materials": [
+        {
+            "id": "cWiquKjmTPijZkIsQ977oQ",
+            "name": "Prusament PLA @XL 0.4"
+        },
+        {
+            "id": "cWiquKjmTPijZkIsQ977oQ",
+            "name": "Prusament PLA @XL 0.4"
+        },
+        {
+            "id": "cWiquKjmTPijZkIsQ977oQ",
+            "name": "Prusament PLA @XL 0.4"
+        },
+        {
+            "id": "cWiquKjmTPijZkIsQ977oQ",
+            "name": "Prusament PLA @XL 0.4"
+        },
+        {
+            "id": "Prusament PLA Blend",
+            "name": "Prusament PLA Blend@XL 0.5"
+        }
+    ]
+}

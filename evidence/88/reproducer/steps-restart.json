@@ -1,0 +1,14 @@
+[
+ {
+  "sleep": 6
+ },
+ {
+  "shot": "2-after-restart"
+ },
+ {
+  "tree": "2-after-restart"
+ },
+ {
+  "exit": true
+ }
+]
