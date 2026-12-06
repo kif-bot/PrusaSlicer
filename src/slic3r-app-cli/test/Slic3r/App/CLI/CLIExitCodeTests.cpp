@@ -364,7 +364,7 @@ TEST_CASE("CLI fails to query the profiles of an unknown printer", "[cli]")
 {
     App::InitParams query_params;
     query_params.action.query_print_tool_filament_profiles = true;
-    query_params.input.printer_profile_preset              = "No Such Printer";
+    query_params.input.printer_profile_presets.push_back("No Such Printer");
 
     CHECK(App::CLI::run(query_params) == EXIT_FAILURE);
 }

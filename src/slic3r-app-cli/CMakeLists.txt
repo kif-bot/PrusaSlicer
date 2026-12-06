@@ -43,6 +43,7 @@ if (SLIC3R_BUILD_TESTS)
             test/Slic3r/App/CLI/CLIMultiBedTests.cpp
             test/Slic3r/App/CLI/CLISliceTests.cpp
             test/Slic3r/App/CLI/OutputFileReservationsTests.cpp
+            test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp
     )
 
     target_include_directories(slic3r-app-cli-tests PRIVATE test src)

@@ -248,8 +248,8 @@ boost::filesystem::path write_box_stl(
 InitParams make_params(const TestProfileSet& profile_set)
 {
     InitParams init_params;
-    init_params.input.printer_profile_preset = profile_set.printer_profile_name;
-    init_params.input.print_profile_preset   = profile_set.print_profile_name;
+    init_params.input.printer_profile_presets.push_back(profile_set.printer_profile_name);
+    init_params.input.print_profile_presets.push_back(profile_set.print_profile_name);
     init_params.input.material_profile_presets.emplace_back(profile_set.material_profile_name);
     return init_params;
 }

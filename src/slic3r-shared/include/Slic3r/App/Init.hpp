@@ -118,11 +118,14 @@ struct InputParams
 {
     std::vector<std::string> input_files; // Input files or URLs
     std::optional<std::string> config_file;
+
+    // The profile options, one value per occurrence on the command line, as given:
+    // "[<printer name>:]<profile>", for materials and tool prints a comma-separated list of
+    // profiles. Only the CLI, which knows the printers of a project, reads the printer name.
     std::vector<std::string> material_profile_presets;
     std::vector<std::string> tool_profile_presets;
-
-    std::optional<std::string> print_profile_preset;
-    std::optional<std::string> printer_profile_preset;
+    std::vector<std::string> print_profile_presets;
+    std::vector<std::string> printer_profile_presets;
 };
 
 struct TransformParams

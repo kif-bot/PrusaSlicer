@@ -375,6 +375,8 @@ struct PrinterBeds
     const ConfigContainer* config_container{nullptr};
     /** The name of the printer in output file names. */
     std::string name;
+    /** The name of the printer given to --bed, see CLIRuntime::input_printer_preset_names(). */
+    std::string selection_name;
     std::vector<std::reference_wrapper<const BedInstance>> occupied_beds;
 };
 
@@ -415,8 +417,18 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
     }
 
     // The beds of every printer are numbered from 1, the beds of several printers are told apart
-    // by the printer name.
+    // by the printer name. --bed names the printers as the profile values do: as loaded, before
+    // the profile options changed their printer presets. The output files are named by the
+    // printers as they are.
     const std::vector<std::string> printer_names = ResultExport::printer_names(project);
+    const std::vector<std::string>* const input_preset_names =
+        runtime.input_printer_preset_names(project_interactor.selected_project_id());
+    const std::vector<std::string> selection_preset_names = input_preset_names != nullptr
+            && input_preset_names->size() == project.config_containers().size() ?
+        *input_preset_names :
+        ResultExport::printer_preset_names(project);
+    const std::vector<std::string> selection_names =
+        ResultExport::printer_names(selection_preset_names);
     std::vector<PrinterBeds> printers;
     std::vector<std::string> occupied_printer_names;
     for (size_t index = 0; index < project.config_containers().size(); ++index) {
@@ -424,9 +436,10 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
         PrinterBeds printer;
         printer.config_container = &config_container;
         printer.name             = printer_names[index];
+        printer.selection_name   = selection_names[index];
         printer.occupied_beds    = ResultExport::occupied_beds(config_container);
         if (!printer.occupied_beds.empty()) {
-            occupied_printer_names.push_back(printer.name);
+            occupied_printer_names.push_back(printer.selection_name);
         }
         printers.push_back(std::move(printer));
     }
@@ -452,8 +465,15 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
     for (const App::BedSelection& bed_selection : misc.beds) {
         const PrinterBeds* printer = nullptr;
         if (bed_selection.printer_name.has_value()) {
-            std::variant<std::size_t, std::string> found =
-                ResultExport::find_printer(project, bed_selection.printer_name.value());
+            std::variant<std::size_t, std::string> found = ResultExport::
+                find_printer(selection_preset_names, bed_selection.printer_name.value());
+            // The only printer is also named as it is after the profile options, as before.
+            if (std::holds_alternative<std::string>(found)
+                && printers.size() == 1
+                && ResultExport::names_printer(project, bed_selection.printer_name.value()))
+            {
+                found = std::size_t{0};
+            }
             if (std::string* error = std::get_if<std::string>(&found)) {
                 return std::move(*error);
             }
@@ -475,7 +495,7 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
         }
 
         const std::string bed_label = bed_selection.printer_name.has_value() ?
-            printer->name + ":" + std::to_string(bed_selection.bed_number) :
+            printer->selection_name + ":" + std::to_string(bed_selection.bed_number) :
             std::to_string(bed_selection.bed_number);
         const auto bed_it           = std::ranges::find_if(
             printer->config_container->bed_instances(),
@@ -487,7 +507,7 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
                 + bed_label
                 + " does not exist, "
                 + (bed_selection.printer_name.has_value() ?
-                       "the printer " + printer->name :
+                       "the printer " + printer->selection_name :
                        std::string{"the project"})
                 + " has "
                 + std::to_string(printer->config_container->bed_instances().size())
@@ -779,12 +799,16 @@ bool has_full_config_from_profiles(const InitParams& init_params)
 {
     const InputParams& input = init_params.input;
 
+    const auto has_value = [](const std::vector<std::string>& values)
+    {
+        return std::ranges::any_of(values, [](const std::string& value) { return !value.empty(); });
+    };
+
     return !has_profile_sharing_action(init_params)
-        && ((input.print_profile_preset.has_value() && !input.print_profile_preset->empty())
+        && (has_value(input.print_profile_presets)
             || !input.material_profile_presets.empty()
             || !input.tool_profile_presets.empty()
-            || (input.printer_profile_preset.has_value()
-                && !input.printer_profile_preset->empty()));
+            || has_value(input.printer_profile_presets));
 }
 
 std::optional<int> process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params)
@@ -799,8 +823,14 @@ std::optional<int> process_profiles_sharing(CLIRuntime& runtime, const InitParam
     if (init_params.action.query_printer_models) {
         ret = get_json_printer_models(preset_bundle);
     } else if (init_params.action.query_print_tool_filament_profiles) {
-        if (init_params.input.printer_profile_preset.has_value()) {
-            const std::string& printer_profile = init_params.input.printer_profile_preset.value();
+        if (init_params.input.printer_profile_presets.size() > 1) {
+            boost::nowide::cerr
+                << "query-print-tool-filament-profiles error: This action takes one 'printer-profile' option"
+                << std::endl;
+            return EXIT_FAILURE;
+        }
+        if (!init_params.input.printer_profile_presets.empty()) {
+            const std::string& printer_profile = init_params.input.printer_profile_presets.front();
             ret = get_json_print_tool_filament_profiles(preset_bundle, printer_profile);
             if (ret.empty()) {
                 boost::nowide::cerr

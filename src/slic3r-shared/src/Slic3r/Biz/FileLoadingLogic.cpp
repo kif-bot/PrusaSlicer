@@ -1150,11 +1150,17 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
     return project;
 }
 
-Domain::Project load_file_as_project(
+/**
+ * @brief Loads a project file, see load_file_as_project().
+ *
+ * @param declared_printer_count Set to the number of printers the file declares, when not null.
+ */
+static Domain::Project load_file_as_project_counting_printers(
     const boost::filesystem::path& project_file_path,
     const Domain::Preset::Bundle& bundle,
     IMessageDialogProvider* dialog_provider,
-    const FileOpen::FileLoadProgressFn& on_progress
+    const FileOpen::FileLoadProgressFn& on_progress,
+    std::optional<std::size_t>* declared_printer_count
 )
 {
     const auto report_stage{
@@ -1170,6 +1176,9 @@ Domain::Project load_file_as_project(
 
     report_stage(FileOpen::FileLoadStage::Reading);
     Loaded3MF loaded_3mf = load_from_project(project_file_path, bundle);
+    if (declared_printer_count != nullptr) {
+        *declared_printer_count = loaded_3mf.config_containers_data.size();
+    }
 
     report_stage(FileOpen::FileLoadStage::Converting);
     if (!loaded_3mf.model.objects.empty()) {
@@ -1181,6 +1190,39 @@ Domain::Project load_file_as_project(
     }
 
     return convert_to_project(std::move(loaded_3mf), dialog_provider);
+}
+
+Domain::Project load_file_as_project(
+    const boost::filesystem::path& project_file_path,
+    const Domain::Preset::Bundle& bundle,
+    IMessageDialogProvider* dialog_provider,
+    const FileOpen::FileLoadProgressFn& on_progress
+)
+{
+    return load_file_as_project_counting_printers(
+        project_file_path,
+        bundle,
+        dialog_provider,
+        on_progress,
+        nullptr
+    );
+}
+
+Domain::Project load_file_as_project(
+    const boost::filesystem::path& project_file_path,
+    const Domain::Preset::Bundle& bundle,
+    IMessageDialogProvider* dialog_provider,
+    std::optional<std::size_t>& declared_printer_count
+)
+{
+    declared_printer_count.reset();
+    return load_file_as_project_counting_printers(
+        project_file_path,
+        bundle,
+        dialog_provider,
+        {},
+        &declared_printer_count
+    );
 }
 
 namespace {

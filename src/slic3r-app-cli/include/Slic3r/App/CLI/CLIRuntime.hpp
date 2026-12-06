@@ -9,6 +9,7 @@
 #include "Slic3r/Domain/Workbench.hpp"
 
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -86,10 +87,27 @@ public:
 
     void wait_until(const std::function<bool()>& predicate);
 
+    /**
+     * @brief Records the printer preset names of the printers of a loaded project before the
+     * profile options changed them. The printer names given to --bed refer to these printers.
+     */
+    void set_input_printer_preset_names(
+        Domain::SelectionId project_id,
+        std::vector<std::string> preset_names
+    );
+
+    /**
+     * @return The printer preset names recorded for the project, nullptr when none are recorded:
+     * the printer names given to --bed then refer to the printers of the project as they are.
+     */
+    const std::vector<std::string>*
+    input_printer_preset_names(Domain::SelectionId project_id) const;
+
 private:
     CLIThumbnailImageGenerator m_thumbnail_image_generator;
     Domain::Workbench m_workbench;
     std::optional<Biz::ProjectInteractor> m_project_interactor;
+    std::map<Domain::SelectionId, std::vector<std::string>> m_input_printer_preset_names;
 };
 
 } // namespace Slic3r::App::CLI
