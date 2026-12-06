@@ -1,0 +1,14 @@
+; Tool changer with a wipe tower, retract_lift 0.6, second tool change T0 -> T1.
+G1 E-10 F2100
+; Filament-specific end gcode 
+;END gcode for filament
+T1 ; TEST_TOOLCHANGE
+M107
+; Filament gcode
+G1 Z.8 F15000
+G1 X239.750 Y142.750
+G1 X225.576 Y142
+G1 Z.2
+;MOVING_UNRETRACT_START
+G1 X239.25 Y142 E10 F1800
+;MOVING_UNRETRACT_END

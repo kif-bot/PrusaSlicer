@@ -1,0 +1,21 @@
+; Single extruder MM, cooling tube length 0, no cooling moves, start of the second wipe tower tool change.
+G1 X1.971 Y16.608 E.0368
+G1 X3.392 Y18.029 E.09348
+G1 X2.601 Y18.029 E.0368
+G1 X1.721 Y17.148 E.05792
+G1 E-2 F2100
+G1 X239.75 Y154.15 F15000
+G1 E2 F1500
+;HEIGHT:0.2
+;TYPE:Wipe tower
+;WIDTH:0.5
+;--------------------
+; CP TOOLCHANGE START
+; toolchange #1
+; material : PLA -> PLA
+;--------------------
+M220 S100
+; CP TOOLCHANGE UNLOAD
+;WIDTH:0.6
+G1 X239.250 Y153.850 F15000
+M572 D0 S0

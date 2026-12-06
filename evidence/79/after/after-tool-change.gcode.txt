@@ -1,0 +1,16 @@
+G1 E-4 F2100
+;WIPE_START
+G1 F19200
+G1 X99.977 Y185.405 E-.73429
+;WIPE_END
+G1 E-15.26571 F2100
+; Filament-specific end gcode
+M104 S70 T3 ; set temperature ;cooldown
+T2
+M107
+M142 S36 ; set heatbreak target temp
+M572 S0.053
+M109 S245 T2 ; set temperature and wait for it to be reached
+G1 Z1.9 F720
+G1 X315.039 Y273.626 F24000
+G1 Z.4 F720

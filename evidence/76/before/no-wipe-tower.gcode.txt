@@ -1,0 +1,12 @@
+; Tool changer without a wipe tower, first tool change T0 -> T1.
+G1 E-10 F2100
+; Filament-specific end gcode 
+;END gcode for filament
+T1 ; TEST_TOOLCHANGE
+M107
+; Filament gcode
+G1 E-2
+G1 X58.586 Y18.586 F15000
+G1 E2 F1500
+;TYPE:Perimeter
+;WIDTH:0.599999

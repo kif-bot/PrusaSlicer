@@ -1,0 +1,11 @@
+; Single extruder MM with cooling moves, travel to the cooling moves of the first unload.
+;WIDTH:0.5
+G1 E-15.0000 F6000
+G1 E-55.3000 F5400
+G1 E-15.8000 F2700
+G1 E-7.9000 F1620
+G4 S0
+M104 S200
+G1 Y4.960
+G1 X4.500 E5.0000 F1355
+G1 X55.832 E-5.0000 F1461
