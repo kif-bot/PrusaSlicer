@@ -1265,47 +1265,6 @@ void check_config_option_values(const App::InitParams& params, const ConfigOptio
 }
 
 /**
- * @brief Checks the values given with "=" to the flags of the boolean configuration options and
- * to their negations on the command line of @p params. Checked after the command line is read, as
- * check_config_option_values().
- *
- * CLI11 reads "--<flag>=" and "--<flag>={}" as the flag without a value, which sets the option,
- * and gives a negation the value it is given. The arguments are looked at as given: an argument
- * that CLI11 took as the value of another option, e.g. "--start-gcode --gcode-comments=", is
- * refused as well.
- * @throw CLI::ValidationError naming the flag for an empty value or "{}", and for any value of a
- * negation, which takes none.
- */
-void check_config_flag_values(const App::InitParams& params, const ConfigOptionsByName& options)
-{
-    const auto is_flag = [&options](const std::string& name)
-    {
-        const auto option = options.find(name);
-        return option != options.end() && !option->second->arguments.has_value();
-    };
-    for (int index = 1; index < params.argc; ++index) {
-        const std::string_view argument{params.argv[index]};
-        if (argument == "--") {
-            break;
-        }
-        const std::size_t equal_sign = argument.find('=');
-        if (!argument.starts_with("--") || equal_sign == std::string_view::npos) {
-            continue;
-        }
-        const std::string name{argument.substr(0, equal_sign)};
-        const std::string value{argument.substr(equal_sign + 1)};
-        if (is_flag(name)) {
-            if (value.empty() || value == "{}") {
-                // Throws for these values.
-                parse_flag_value(name, value);
-            }
-        } else if (name.starts_with("--no-") && is_flag("--" + name.substr(5))) {
-            throw CLI::ValidationError(name, "The option takes no value, got '" + value + "'");
-        }
-    }
-}
-
-/**
  * @brief Tells whether the next occurrence of the option @p option_name on the command line of
  * @p params starts with "[", a list in brackets, before the command line splits it into its items.
  * @param next_argument The index of the command line argument to look from, moved after the
@@ -1392,16 +1351,53 @@ CLI::Option* add_config_option(
 }
 
 /**
+ * @brief The arguments of the command line as CLI11 reads them, and the errors of the values of
+ * the flags found while reading them.
+ *
+ * CLI11 reads "--<flag>=" and "--<flag>={}" as the flag without a value and gives a flag the value
+ * it is given; only the argument tells them apart. CLI11 reads the arguments in reverse order
+ * from the back of remaining, which it parses in place, and removes each argument before it runs
+ * the callback of a flag: the argument read last is the flag as given.
+ */
+struct CommandLine
+{
+    /** The arguments without the program name, in their order. */
+    std::vector<std::string> arguments;
+    /** The arguments not read yet, in reverse order, see App::Launcher::read_cli(). */
+    std::vector<std::string> remaining;
+    /** The errors of the values of the flags, reported once the command line is read. */
+    std::vector<CLI::ValidationError> flag_errors;
+
+    /**
+     * @return The value given with "=" to @p option_name by the argument read last, nothing when
+     * that argument is not @p option_name with a value.
+     */
+    std::optional<std::string> last_value(const std::string& option_name) const
+    {
+        if (remaining.size() >= arguments.size()) {
+            return std::nullopt;
+        }
+        const std::string& argument = arguments[arguments.size() - remaining.size() - 1];
+        if (!argument.starts_with(option_name + "=")) {
+            return std::nullopt;
+        }
+        return argument.substr(option_name.size() + 1);
+    }
+};
+
+/**
  * @brief Adds the flag @p option_name of a boolean configuration option and its negation
  * @p negation_name, keeping the value of every occurrence (see App::ConfigOptionValue).
  *
  * The flag takes "true" without a value, else the value as given, which may start with a printer
  * name. The negation is a flag of its own, so that it is known which of them is given: it gives
- * "false" and takes no value (see check_config_flag_values()). The help shows it beside the flag.
+ * "false" and takes no value. An empty value or "{}" of the flag and any value of the negation
+ * are errors in @p command_line. The help shows the negation beside the flag.
  */
 CLI::Option* add_config_flag(
     CLI::App& app,
     App::InitParams& params,
+    const std::shared_ptr<CommandLine>& command_line,
     const std::string& option_name,
     const std::string& negation_name,
     const std::string& description,
@@ -1411,8 +1407,15 @@ CLI::Option* add_config_flag(
     const auto added_option = std::make_shared<const CLI::Option*>(nullptr);
     CLI::Option* option     = app.add_flag_function(
         option_name,
-        [&params, added_option, prototype](std::int64_t)
+        [&params, command_line, option_name, added_option, prototype](std::int64_t)
         {
+            const std::optional<std::string> given = command_line->last_value(option_name);
+            if (given.has_value() && (given->empty() || *given == "{}")) {
+                command_line->flag_errors.emplace_back(
+                    option_name,
+                    "Expected true, false, 1 or 0, got '" + *given + "'"
+                );
+            }
             App::ConfigOptionValue value = *prototype;
             value.arguments              = (*added_option)->results();
             params.config_options.push_back(std::move(value));
@@ -1425,16 +1428,20 @@ CLI::Option* add_config_flag(
 
     CLI::Option* negation = app.add_flag_function(
         negation_name,
-        [&params, prototype](std::int64_t)
+        [&params, command_line, negation_name, prototype](std::int64_t)
         {
+            const std::optional<std::string> given = command_line->last_value(negation_name);
+            if (given.has_value()) {
+                command_line->flag_errors
+                    .emplace_back(negation_name, "The option takes no value, got '" + *given + "'");
+            }
             App::ConfigOptionValue value = *prototype;
             value.arguments              = {"false"};
             params.config_options.push_back(std::move(value));
         },
         description
     );
-    // A value of the negation is refused after the command line is read, see
-    // check_config_flag_values().
+    // The callback gets every occurrence on its own.
     negation->trigger_on_parse()->group("");
     if (const auto formatter = std::dynamic_pointer_cast<CustomFormatter>(app.get_formatter())) {
         formatter->add_negation(option, negation_name);
@@ -1445,6 +1452,7 @@ CLI::Option* add_config_flag(
 void add_config_item_override(
     CLI::App& app,
     App::InitParams& params,
+    const std::shared_ptr<CommandLine>& command_line,
     ConfigOptionsByName& config_options,
     const ConfigBox& config_box,
     const ConfigItem& config_item
@@ -1545,6 +1553,7 @@ void add_config_item_override(
     config_item.visit(
         [&app,
          &params,
+         &command_line,
          &option_name_with_prefix,
          &option_name,
          &option_description,
@@ -1579,6 +1588,7 @@ void add_config_item_override(
                 add_config_flag(
                     app,
                     params,
+                    command_line,
                     option_name_with_prefix,
                     "--no-" + option_name,
                     option_description,
@@ -1605,6 +1615,7 @@ void add_config_item_override(
 void add_config_boxes_overrides(
     CLI::App& app,
     App::InitParams& params,
+    const std::shared_ptr<CommandLine>& command_line,
     ConfigOptionsByName& config_options,
     const ConstConfigBoxRefs& config_boxes
 )
@@ -1618,7 +1629,14 @@ void add_config_boxes_overrides(
                 continue;
             }
 
-            add_config_item_override(app, params, config_options, config_box, config_item);
+            add_config_item_override(
+                app,
+                params,
+                command_line,
+                config_options,
+                config_box,
+                config_item
+            );
         }
     }
 }
@@ -1626,6 +1644,7 @@ void add_config_boxes_overrides(
 void add_fdm_config_boxes_overrides(
     CLI::App& app,
     App::InitParams& params,
+    const std::shared_ptr<CommandLine>& command_line,
     ConfigOptionsByName& config_options
 )
 {
@@ -1640,12 +1659,13 @@ void add_fdm_config_boxes_overrides(
         fdm_config_pack.project
     };
 
-    add_config_boxes_overrides(app, params, config_options, config_boxes);
+    add_config_boxes_overrides(app, params, command_line, config_options, config_boxes);
 }
 
 void add_sla_config_boxes_overrides(
     CLI::App& app,
     App::InitParams& params,
+    const std::shared_ptr<CommandLine>& command_line,
     ConfigOptionsByName& config_options
 )
 {
@@ -1659,7 +1679,7 @@ void add_sla_config_boxes_overrides(
         sla_config_pack.sla_project_settings
     };
 
-    add_config_boxes_overrides(app, params, config_options, config_boxes);
+    add_config_boxes_overrides(app, params, command_line, config_options, config_boxes);
 }
 
 template <typename ActionParamsType>
@@ -1849,8 +1869,9 @@ InitParams read_cli(::CLI::App& app, const std::string& app_version, const int a
     ::add_transform_options(app, init_params);
     ::add_misc_options(app, init_params);
     ConfigOptionsByName config_options;
-    ::add_fdm_config_boxes_overrides(app, init_params, config_options);
-    ::add_sla_config_boxes_overrides(app, init_params, config_options);
+    const auto command_line = std::make_shared<CommandLine>();
+    ::add_fdm_config_boxes_overrides(app, init_params, command_line, config_options);
+    ::add_sla_config_boxes_overrides(app, init_params, command_line, config_options);
     ::add_plugin_subcommand(app, init_params);
 
     app.footer(
@@ -1864,9 +1885,23 @@ InitParams read_cli(::CLI::App& app, const std::string& app_version, const int a
     );
 
     try {
-        app.parse(argc, argv);
+        // As CLI::App::parse(argc, argv), but parsing the arguments of command_line in place.
+        if (app.get_name().empty() && argc > 0) {
+            app.name(argv[0]);
+        }
+        for (int index = 1; index < argc; ++index) {
+            command_line->arguments.emplace_back(argv[index]);
+        }
+        command_line->remaining
+            .assign(command_line->arguments.rbegin(), command_line->arguments.rend());
+        // CLI11 parses the vector it is given in place, it takes it by reference down to
+        // App::_parse_arg(). A copy would leave remaining as it was: the values of the flags
+        // would not be found, and the launcher tests of a flag followed by arguments fail.
+        app.parse(std::move(command_line->remaining));
         // Checked once the command line is read, --help shows the help whatever the values are.
-        ::check_config_flag_values(init_params, config_options);
+        if (!command_line->flag_errors.empty()) {
+            throw command_line->flag_errors.front();
+        }
         ::check_config_option_values(init_params, config_options);
     } catch (const CLI::ParseError& e) {
         init_params.exit_code = app.exit(e, std::cerr, std::cerr);

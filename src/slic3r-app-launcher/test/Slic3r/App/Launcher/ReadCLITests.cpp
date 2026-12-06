@@ -590,7 +590,13 @@ TEST_CASE("CLI names a flag given an invalid value", "[cli]")
           std::vector<std::string>{"--no-gcode-comments=true"},
           std::vector<std::string>{"--no-gcode-comments="},
           std::vector<std::string>{"--no-gcode-comments={}"},
-          std::vector<std::string>{"--no-gcode-comments=MK4:true"}})
+          std::vector<std::string>{"--no-gcode-comments=MK4:true"},
+          // A flag that is not the last argument.
+          std::vector<std::string>{"--gcode-comments=", "model.stl"},
+          std::vector<std::string>{"--no-gcode-comments=true", "--layer-height", "0.2"},
+          // "--" ends the arguments of a list option, the flag is read as a flag.
+          std::vector<std::string>{"--material-profile", "PLA", "--", "--gcode-comments="},
+          std::vector<std::string>{"--material-profile", "PLA", "--", "--no-gcode-comments=1"}})
     {
         for (const bool loads_print_data : {true, false}) {
             INFO(args.back() << (loads_print_data ? " exporting" : " querying"));
@@ -609,6 +615,20 @@ TEST_CASE("CLI names a flag given an invalid value", "[cli]")
             CHECK(params.config_options.empty());
             CHECK(errors.str().find("gcode-comments") != std::string::npos);
         }
+    }
+}
+
+TEST_CASE("CLI reads an argument looking like a flag as the value of an option", "[cli]")
+{
+    for (const std::string& output :
+         {"--no-gcode-comments=true.gcode", "--gcode-comments=", "--gcode-comments={}"})
+    {
+        INFO(output);
+        const App::InitParams params = read_export_cli({"-o", output, "model.stl"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == output);
+        CHECK(params.config_options.empty());
+        CHECK(params.input.input_files == std::vector<std::string>{"model.stl"});
     }
 }
 
