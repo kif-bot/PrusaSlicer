@@ -467,11 +467,18 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         if (link_error) {
             SKIP("Symbolic links cannot be created: " << link_error.message());
         }
-        slice_params.config_overrides.push_back(
-            make_output_filename_format("{if bed_number == 1}part{else}alias{endif}.gcode")
-        );
-        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
-        CHECK_FALSE(fs::exists(output_dir / "part.gcode"));
+        // Whichever of them is named first.
+        for (const std::string format :
+             {"{if bed_number == 1}part{else}alias{endif}.gcode",
+              "{if bed_number == 1}alias{else}part{endif}.gcode"})
+        {
+            INFO(format);
+            App::InitParams params = slice_params;
+            params.config_overrides.push_back(make_output_filename_format(format));
+            CHECK(App::CLI::run(params) == EXIT_FAILURE);
+            CHECK_FALSE(fs::exists(output_dir / "part.gcode"));
+            CHECK(fs::is_symlink(output_dir / "alias.gcode"));
+        }
     }
 }
 

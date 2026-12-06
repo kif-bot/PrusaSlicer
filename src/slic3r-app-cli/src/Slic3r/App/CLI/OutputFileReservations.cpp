@@ -2,6 +2,7 @@
 
 #include "Slic3r/Log.hpp"
 
+#include <optional>
 #include <utility>
 
 #include <boost/filesystem/operations.hpp>
@@ -188,6 +189,45 @@ OutputFileReservations::CreatedFile::~CreatedFile()
 
 #endif
 
+namespace {
+
+/**
+ * @brief Returns the file the writers write into for @p path: symbolic links are followed, also
+ * the ones naming a file that does not exist (which the writers would create).
+ */
+std::optional<fs::path> follow_symlinks(fs::path path, boost::system::error_code& error)
+{
+    // The limit of the links followed in one path resolution on Linux.
+    constexpr int max_symlinks = 40;
+    for (int symlink_count = 0; symlink_count <= max_symlinks; ++symlink_count) {
+        const fs::file_status status = fs::symlink_status(path, error);
+        if (status.type() == fs::file_not_found) {
+            // Nothing to follow, the writers create the file. A missing directory on the way fails
+            // the creation.
+            error.clear();
+            return path;
+        }
+        if (error) {
+            return std::nullopt;
+        }
+        if (!fs::is_symlink(status)) {
+            return path;
+        }
+        const fs::path target = fs::read_symlink(path, error);
+        if (error) {
+            return std::nullopt;
+        }
+        // A relative target is relative to the directory of the link. The path is not normalized:
+        // ".." after a symbolic link to a directory leaves the directory the link names.
+        path = target.is_absolute() ? target : path.parent_path() / target;
+    }
+    error =
+        boost::system::errc::make_error_code(boost::system::errc::too_many_symbolic_link_levels);
+    return std::nullopt;
+}
+
+} // namespace
+
 OutputFileReservations::OutputFileReservations() = default;
 
 OutputFileReservations::~OutputFileReservations() = default;
@@ -196,13 +236,17 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
 {
     boost::system::error_code error;
     // Absolute, so that the created file is found again when the current directory changes.
-    const fs::path file = fs::absolute(path, error);
+    const fs::path absolute_path = fs::absolute(path, error);
     if (error) {
+        return {Status::Failed, error.message()};
+    }
+    const std::optional<fs::path> file = follow_symlinks(absolute_path, error);
+    if (!file.has_value()) {
         return {Status::Failed, error.message()};
     }
 
     std::unique_ptr<CreatedFile> created;
-    const CreatedFile::CreateResult create_result = CreatedFile::create(file, created, error);
+    const CreatedFile::CreateResult create_result = CreatedFile::create(*file, created, error);
     if (create_result == CreatedFile::CreateResult::Failed) {
         return {Status::Failed, error.message()};
     }
@@ -210,7 +254,7 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
     if (create_result == CreatedFile::CreateResult::Exists) {
         // The name exists: a file that existed before, or another name of a file reserved before,
         // e.g. a name differing in case on a file system ignoring the case of names.
-        const fs::file_status status = fs::status(file, error);
+        const fs::file_status status = fs::status(*file, error);
         if (error || !fs::exists(status)) {
             return {Status::Failed, "the name exists, but it does not name a file"};
         }
@@ -221,7 +265,7 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
 
     for (const Reservation& reservation : m_reservations) {
         error.clear();
-        const bool same_file = fs::equivalent(file, reservation.file, error);
+        const bool same_file = fs::equivalent(*file, reservation.file, error);
         if (error) {
             return {Status::Failed, error.message()};
         }
@@ -231,7 +275,7 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
         }
     }
 
-    m_reservations.push_back({file, std::move(created)});
+    m_reservations.push_back({*file, std::move(created)});
     return {};
 }
 

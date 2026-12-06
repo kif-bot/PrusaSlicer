@@ -203,8 +203,48 @@ TEST_CASE("Output file reservations find one file under several names", "[cli]")
         if (link_error) {
             SKIP("Symbolic links cannot be created: " << link_error.message());
         }
-        REQUIRE(reservations.reserve(output_dir / "job.gcode").status == Status::Reserved);
-        CHECK(reservations.reserve(output_dir / "alias.gcode").status == Status::Collision);
+
+        SECTION("The file first")
+        {
+            REQUIRE(reservations.reserve(output_dir / "job.gcode").status == Status::Reserved);
+            CHECK(reservations.reserve(output_dir / "alias.gcode").status == Status::Collision);
+        }
+
+        SECTION("The link first")
+        {
+            REQUIRE(reservations.reserve(output_dir / "alias.gcode").status == Status::Reserved);
+            CHECK(reservations.reserve(output_dir / "job.gcode").status == Status::Collision);
+        }
+    }
+
+    SECTION("A chain of relative symbolic links to a file that does not exist yet")
+    {
+        boost::system::error_code link_error;
+        fs::create_symlink("job.gcode", output_dir / "real" / "alias.gcode", link_error);
+        if (link_error) {
+            SKIP("Symbolic links cannot be created: " << link_error.message());
+        }
+        fs::create_symlink("real/alias.gcode", output_dir / "chain.gcode");
+
+        SECTION("The file first")
+        {
+            REQUIRE(
+                reservations.reserve(output_dir / "real" / "job.gcode").status == Status::Reserved
+            );
+            CHECK(reservations.reserve(output_dir / "chain.gcode").status == Status::Collision);
+        }
+
+        SECTION("The links first")
+        {
+            REQUIRE(reservations.reserve(output_dir / "chain.gcode").status == Status::Reserved);
+            CHECK(
+                reservations.reserve(output_dir / "real" / "alias.gcode").status
+                == Status::Collision
+            );
+            CHECK(
+                reservations.reserve(output_dir / "real" / "job.gcode").status == Status::Collision
+            );
+        }
     }
 
     SECTION("A hard link")
@@ -246,5 +286,30 @@ TEST_CASE("Output file reservations fail for names that cannot be files", "[cli]
     );
     if (!link_error) {
         CHECK(reservations.reserve(temp_dir.path() / "broken").status == Status::Failed);
+
+        // A cycle of symbolic links names no file.
+        fs::create_symlink(temp_dir.path() / "cycle_b", temp_dir.path() / "cycle_a");
+        fs::create_symlink(temp_dir.path() / "cycle_a", temp_dir.path() / "cycle_b");
+        CHECK(reservations.reserve(temp_dir.path() / "cycle_a").status == Status::Failed);
     }
+}
+
+TEST_CASE("Output file reservations leave the symbolic links they follow", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    boost::system::error_code link_error;
+    fs::create_symlink(temp_dir.path() / "job.gcode", temp_dir.path() / "alias.gcode", link_error);
+    if (link_error) {
+        SKIP("Symbolic links cannot be created: " << link_error.message());
+    }
+
+    {
+        OutputFileReservations reservations;
+        REQUIRE(reservations.reserve(temp_dir.path() / "alias.gcode").status == Status::Reserved);
+        // The file the link names is created, not the link replaced.
+        CHECK(fs::is_symlink(temp_dir.path() / "alias.gcode"));
+        CHECK(fs::is_regular_file(temp_dir.path() / "job.gcode"));
+    }
+    CHECK(fs::is_symlink(temp_dir.path() / "alias.gcode"));
+    CHECK_FALSE(fs::exists(temp_dir.path() / "job.gcode"));
 }

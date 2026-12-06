@@ -15,8 +15,9 @@ namespace Slic3r::App::CLI {
  * Whether two paths name one file is decided by the file system: by symbolic and hard links, "..",
  * and on some file systems by the case or the Unicode normalization of the names (e.g. NTFS and
  * APFS ignore the case of names by default, APFS also their normalization). Instead of guessing
- * these rules, every output file is made to exist: an existing file is kept as it is, a missing one
- * is created empty, failing when the name exists already. The files are then compared by their
+ * these rules, every output file is made to exist: symbolic links are followed to the file they
+ * name, also when that file does not exist, an existing file is kept as it is, a missing one is
+ * created empty, failing when the name exists already. The files are then compared by their
  * identity.
  *
  * The reservations last only while the files are compared: the files created by them are removed
@@ -68,7 +69,7 @@ private:
 
     struct Reservation
     {
-        /** The reserved path, absolute. */
+        /** The file named by the reserved path, symbolic links followed. */
         boost::filesystem::path file;
         /** The file was created by the reservation. */
         std::unique_ptr<CreatedFile> created;
