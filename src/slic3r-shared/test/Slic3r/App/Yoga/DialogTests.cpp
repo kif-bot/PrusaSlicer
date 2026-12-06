@@ -120,6 +120,26 @@ struct DialogFixture : public YogaComponentFixture
         render();
     }
 
+    void set_viewport_size(const Vec2f& size)
+    {
+        default_size_info.viewport_size_x = size.x();
+        default_size_info.viewport_size_y = size.y();
+        ImGui::GetIO().DisplaySize        = ImVec2(size.x(), size.y());
+        render();
+        render();
+    }
+
+    /**
+     * @return rectangle of the dialog as ImGui rendered it in the last frame
+     */
+    ImRect rendered_rect() const
+    {
+        const ImGuiWindow* imgui_window =
+            ImGui::FindWindowByName(dialog->content_item()->object_name().c_str());
+        REQUIRE(imgui_window);
+        return imgui_window->Rect();
+    }
+
     MemoryGeometryStore store;
     Item* anchor       = nullptr;
     TestDialog* dialog = nullptr;
@@ -311,6 +331,104 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: maximize fills the viewport and restore
     REQUIRE_FALSE(dialog->maximized());
     require_close(pos(), initial_pos);
     require_close(size(), initial_size);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: maximize fills the work area with a margin and follows it")
+{
+    WorkArea area{{300.f, 50.f}, {700.f, 600.f}};
+    root.set_work_area_function([&area] { return std::optional{area}; });
+    dialog->set_resizable(true);
+    open_and_settle();
+    const Vec2f initial_pos  = pos();
+    const Vec2f initial_size = size();
+
+    EvaluatedUnit margin{10_fpx};
+    margin.evaluate(default_size_info);
+    REQUIRE(margin.result > 0.f);
+
+    click(dialog->maximize_button());
+    REQUIRE(dialog->maximized());
+    require_close(pos(), area.pos + Vec2f{margin.result, margin.result});
+    require_close(size(), area.size - Vec2f{2.f * margin.result, 2.f * margin.result});
+
+    // A side panel collapses: the work area grows and the maximized dialog follows
+    area = WorkArea{{0.f, 50.f}, {1000.f, 600.f}};
+    render();
+    render();
+    require_close(pos(), area.pos + Vec2f{margin.result, margin.result});
+    require_close(size(), area.size - Vec2f{2.f * margin.result, 2.f * margin.result});
+
+    click(dialog->maximize_button());
+    REQUIRE_FALSE(dialog->maximized());
+    require_close(pos(), initial_pos);
+    require_close(size(), initial_size);
+    root.set_work_area_function(nullptr);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: maximize into a work area smaller than the minimum size")
+{
+    // Near the right viewport edge: the minimum size would push the dialog out of the viewport
+    const WorkArea area{{900.f, 50.f}, {300.f, 250.f}};
+    root.set_work_area_function([&area] { return std::optional{area}; });
+    dialog->set_resizable(true);
+    dialog->content_item()->set_min_width(600.f);
+    dialog->content_item()->set_min_height(400.f);
+    open_and_settle();
+
+    click(dialog->maximize_button());
+    REQUIRE(dialog->maximized());
+    render();
+    render();
+    const ImRect rect = rendered_rect();
+    REQUIRE(rect.Min.x >= area.pos.x());
+    REQUIRE(rect.Min.y >= area.pos.y());
+    REQUIRE(rect.Max.x <= area.pos.x() + area.size.x() + 0.5f);
+    REQUIRE(rect.Max.y <= area.pos.y() + area.size.y() + 0.5f);
+
+    // Settled: no further frames are requested while idle
+    render_requests = 0;
+    render();
+    render();
+    REQUIRE(render_requests == 0);
+
+    // Restored: the minimum size applies again
+    click(dialog->maximize_button());
+    REQUIRE_FALSE(dialog->maximized());
+    REQUIRE(size().x() >= 600.f);
+    REQUIRE(size().y() >= 400.f);
+    root.set_work_area_function(nullptr);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: maximized at a fractional scale requests no frames while idle")
+{
+    // 125 % display scale and a work area starting between pixels, e.g. after a 5 px padding
+    // and a 300 px wide left column; the maximized position and the position the popup keeps
+    // inside the viewport have to agree, or each frame would request another one
+    const float scale_factor = Object::scale_factor();
+    Object::set_scale_factor(1.25f);
+    const WorkArea area{{304.8f, 45.f}, {700.3f, 600.f}};
+    root.set_work_area_function([&area] { return std::optional{area}; });
+    dialog->set_resizable(true);
+    dialog->content_item()->set_min_width(200.f);
+    dialog->content_item()->set_min_height(150.f);
+    open_and_settle();
+
+    click(dialog->maximize_button());
+    REQUIRE(dialog->maximized());
+    render();
+    render();
+    const ImRect rect = rendered_rect();
+    REQUIRE(rect.Min.x >= area.pos.x());
+    REQUIRE(rect.Max.x <= area.pos.x() + area.size.x() + 0.5f);
+
+    render_requests = 0;
+    for (int i = 0; i < 3; ++i) {
+        render();
+    }
+    REQUIRE(render_requests == 0);
+
+    root.set_work_area_function(nullptr);
+    Object::set_scale_factor(scale_factor);
 }
 
 TEST_CASE_METHOD(DialogFixture, "Dialog: pinned geometry is stored, restored and removed")

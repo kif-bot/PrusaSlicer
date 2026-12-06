@@ -75,6 +75,21 @@ void RootItem::set_dialog_geometry_store(IDialogGeometryStore* store)
     m_dialog_geometry_store = store;
 }
 
+std::optional<WorkArea> RootItem::work_area() const
+{
+    return m_work_area_function ? m_work_area_function() : std::nullopt;
+}
+
+void RootItem::set_work_area_function(WorkAreaFunction work_area_function)
+{
+    m_work_area_function = std::move(work_area_function);
+}
+
+const SizeInfo& RootItem::size_info() const
+{
+    return m_size_info;
+}
+
 template <class F>
 void RootItem::for_each_popup_reconcile(F&& fn)
 {

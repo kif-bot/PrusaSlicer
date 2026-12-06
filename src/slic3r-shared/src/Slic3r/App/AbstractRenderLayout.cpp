@@ -249,6 +249,38 @@ void AbstractRenderLayout::init()
     m_preset_updater_dialog->attach_to_center();
 
     set_sidebars_visible(!AppServices::instance().app_config().get<bool>("hide_sidebars"));
+
+    m_layout_main.set_work_area_function([this] { return work_area(); });
+}
+
+std::optional<Yoga::WorkArea> AbstractRenderLayout::work_area() const
+{
+    const float width  = m_layout_main.width();
+    const float height = m_layout_main.height();
+    const float top    = m_top_bar->get_global_pos().y() + m_top_bar->height();
+    if (!m_sidebars_visible) {
+        return Yoga::WorkArea{{0.f, top}, {width, height - top}};
+    }
+
+    const float left  = m_layout_left_column->get_global_pos().x() + m_layout_left_column->width();
+    const float right = m_layout_right_column->get_global_pos().x();
+    const Yoga::WorkArea beside{{left, top}, {std::max(0.f, right - left), height - top}};
+    if (!m_object_list->collapsed()) {
+        return beside;
+    }
+
+    // A collapsed object list covers only the top of the left column: the area below the
+    // left panels may be larger (the cube view is an overlay of the canvas, like the scene)
+    const float panels_bottom = left_panels_bottom();
+    const Yoga::WorkArea
+        below{{0.f, panels_bottom}, {right, std::max(0.f, height - panels_bottom)}};
+    const auto area = [](const Yoga::WorkArea& a) { return a.size.x() * a.size.y(); };
+    return area(below) > area(beside) ? below : beside;
+}
+
+float AbstractRenderLayout::left_panels_bottom() const
+{
+    return m_object_list->get_global_pos().y() + m_object_list->height();
 }
 
 void AbstractRenderLayout::init_left_column()

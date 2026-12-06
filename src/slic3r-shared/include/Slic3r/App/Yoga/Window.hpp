@@ -59,6 +59,12 @@ public:
     bool is_transparent() const;
     void set_transparent(bool is_transparent);
 
+    /**
+     * @brief Lowers the minimum size to at most cap, e.g. for a dialog maximized into a smaller
+     * area; std::nullopt restores the minimum size
+     */
+    void set_min_size_cap(const std::optional<Vec2f>& cap);
+
 protected:
     void size_limits_changed() override;
 
@@ -67,6 +73,7 @@ private:
     Icon* m_resize_grip = nullptr;
     ImVec2 m_min_size_constraint{0.f, 0.f};
     ImVec2 m_max_size_constraint{FLT_MAX, FLT_MAX};
+    std::optional<Vec2f> m_min_size_cap;
 
     int m_flags = ImGuiWindowFlags_NoDecoration
         | ImGuiWindowFlags_NoMove

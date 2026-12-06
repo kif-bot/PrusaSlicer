@@ -71,7 +71,8 @@ public:
     void set_pinnable(bool pinnable);
 
     /**
-     * @brief Maximized dialog fills the whole available screen
+     * @brief Maximized dialog fills the work area of the RootItem with a small margin, or the
+     * whole viewport when the tree has no work area
      */
     bool maximized() const;
     /**
@@ -114,6 +115,8 @@ private:
     void set_window_geometry(const DialogGeometry& geometry);
     void apply_implicit_size();
     void set_maximized_internal(bool maximized, const DialogGeometry& restore_geometry);
+    std::optional<DialogGeometry> maximized_geometry() const;
+    void apply_maximized_geometry();
 
 private:
     bool m_closable  = true;
