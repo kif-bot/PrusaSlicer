@@ -1,5 +1,6 @@
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 
+#include <algorithm>
 #include <cassert>
 
 namespace Slic3r::Biz::libpgcode {
@@ -396,17 +397,32 @@ LineView LineView::slice(size_t first, size_t last) const
 
 void LineView::append(const LineView& other)
 {
-    if (!m_objects || m_objects->empty())
-        m_objects = other.m_objects;
+    const size_t old_size = m_line_indices.size();
+    // Indices of the objects of `other` in the merged object table, empty if they are the same.
+    std::vector<int32_t> object_remap;
+    if (other.m_objects && !other.m_objects->empty() && other.m_objects != m_objects) {
+        if (old_size == 0 || !m_objects || m_objects->empty()) {
+            m_objects = other.m_objects;
+        } else if (*m_objects != *other.m_objects) {
+            auto objects = std::make_shared<ObjectTable>(*m_objects);
+            object_remap.reserve(other.m_objects->size());
+            for (const ObjectInfo& object : *other.m_objects) {
+                auto it = std::find(objects->begin(), objects->end(), object);
+                if (it == objects->end())
+                    it = objects->insert(objects->end(), object);
+                object_remap.emplace_back(int32_t(it - objects->begin()));
+            }
+            m_objects = std::move(objects);
+        }
+    }
     if (other.empty())
         return;
 
-    const size_t old_size = m_line_indices.size();
     if (this->has_contexts() || other.has_contexts()) {
         if (old_size == 0) {
             m_ctx       = other.m_ctx;
             m_ctx_table = other.m_ctx_table;
-        } else if (m_ctx_table && m_ctx_table == other.m_ctx_table) {
+        } else if (m_ctx_table && m_ctx_table == other.m_ctx_table && object_remap.empty()) {
             m_ctx.insert(m_ctx.end(), other.m_ctx.begin(), other.m_ctx.end());
         } else {
             // Merge the context tables, the lines of a view without contexts get the unknown context.
@@ -419,8 +435,14 @@ void LineView::append(const LineView& other)
                 m_ctx.insert(m_ctx.end(), other.size(), table->intern(unknown_line_context()));
             } else {
                 std::vector<uint32_t> remap(other.m_ctx_table->size());
-                for (uint32_t i = 0; i < remap.size(); ++i)
-                    remap[i] = table->intern((*other.m_ctx_table)[i]);
+                for (uint32_t i = 0; i < remap.size(); ++i) {
+                    LineContext context = (*other.m_ctx_table)[i];
+                    if (!object_remap.empty() && context.object >= 0)
+                        context.object = size_t(context.object) < object_remap.size() ?
+                            object_remap[size_t(context.object)] :
+                            -1;
+                    remap[i] = table->intern(context);
+                }
                 for (const uint32_t id : other.m_ctx)
                     m_ctx.emplace_back(remap[id]);
             }

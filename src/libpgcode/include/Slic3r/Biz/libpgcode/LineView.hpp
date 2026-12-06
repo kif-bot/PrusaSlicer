@@ -109,7 +109,8 @@ public:
     // Copy of the lines [first, last), including their contexts.
     LineView slice(size_t first, size_t last) const;
     // Append the lines of another view. Lines of a view without contexts get the unknown context
-    // if the other view has contexts.
+    // if the other view has contexts. If the object tables differ, the objects of `other` missing
+    // in this table are appended to it and the object indices of the appended lines are remapped.
     void append(const LineView& other);
 
     // Line contexts. A view built from text (e.g. G-code loaded from a file) has no contexts,

@@ -135,6 +135,83 @@ TEST_CASE("Slicing and appending keep line contexts", "[LineContext]")
     CHECK(from_plain.objects() == view.objects());
 }
 
+// A view of one line per object index, sharing one context table.
+static LineView make_object_view(const std::vector<int32_t>& objects, ObjectTable table)
+{
+    std::string text;
+    auto contexts = std::make_shared<LineContextTable>();
+    std::vector<uint32_t> ids;
+    for (const int32_t object : objects) {
+        text += "O" + std::to_string(object) + "\n";
+        LineContext context;
+        context.object = object;
+        ids.emplace_back(contexts->intern(context));
+    }
+    LineView view(std::move(text));
+    view.set_contexts(std::move(contexts), std::move(ids));
+    view.set_objects(std::move(table));
+    return view;
+}
+
+static std::vector<std::string> object_names(const LineView& view)
+{
+    std::vector<std::string> out;
+    for (size_t i = 0; i < view.size(); ++i) {
+        const int32_t object = view.context(i).object;
+        out.emplace_back(object < 0 ? "-" : view.objects().at(size_t(object)).name);
+    }
+    return out;
+}
+
+TEST_CASE("Appending a view with another object table remaps the object indices", "[LineContext]")
+{
+    const ObjectInfo a{0, "A", 0, {}};
+    const ObjectInfo b{1, "B", 0, {}};
+    const ObjectInfo c{2, "C", 0, {}};
+
+    SECTION("Objects missing in the table are appended")
+    {
+        LineView view = make_object_view({0, -1}, ObjectTable{a});
+        view.append(make_object_view({0, 1, -1}, ObjectTable{b, c}));
+        CHECK(view.objects() == ObjectTable{a, b, c});
+        CHECK(object_names(view) == std::vector<std::string>{"A", "-", "B", "C", "-"});
+    }
+
+    SECTION("Objects present in the table are reused")
+    {
+        LineView view = make_object_view({0, 1}, ObjectTable{a, b});
+        view.append(make_object_view({0, 1}, ObjectTable{b, a}));
+        CHECK(view.objects() == ObjectTable{a, b});
+        CHECK(object_names(view) == std::vector<std::string>{"A", "B", "B", "A"});
+    }
+
+    SECTION("A shared context table is remapped as well")
+    {
+        LineView view  = make_object_view({0, 1}, ObjectTable{a, b});
+        LineView other = view.slice(0, 2);
+        other.set_objects(ObjectTable{c, a});
+        view.append(other);
+        CHECK(view.objects() == ObjectTable{a, b, c});
+        CHECK(object_names(view) == std::vector<std::string>{"A", "B", "C", "A"});
+    }
+
+    SECTION("Equal object tables keep the indices")
+    {
+        LineView view = make_object_view({0, 1}, ObjectTable{a, b});
+        view.append(make_object_view({1, 0}, ObjectTable{a, b}));
+        CHECK(view.objects() == ObjectTable{a, b});
+        CHECK(object_names(view) == std::vector<std::string>{"A", "B", "B", "A"});
+    }
+
+    SECTION("An empty view takes the object table of the appended view")
+    {
+        LineView view = make_object_view({0}, ObjectTable{a}).slice(0, 0);
+        view.append(make_object_view({0}, ObjectTable{b}));
+        CHECK(view.objects() == ObjectTable{b});
+        CHECK(object_names(view) == std::vector<std::string>{"B"});
+    }
+}
+
 TEST_CASE("Clearing a view drops its contexts", "[LineContext]")
 {
     LineView view = make_view(3);
