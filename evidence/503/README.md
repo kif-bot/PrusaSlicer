@@ -2,8 +2,9 @@
 
 Base ("before"): fork master `138398fa5a`. Fix ("after"): `6ebdf0f23c` (branch `fix/503-cli-default-loglevel`).
 
-`scripts/levels.sh` runs the Linux build in a throwaway profile and counts the log lines per level
-on stderr:
+`scripts/levels.sh <launcher executable> <new output dir>` runs the given Linux build in a
+throwaway profile (its own scratch directory, X display and test port) and counts the log lines
+per level on stderr:
 - the command line: `--info` on a small STL by default, with `--loglevel 3`, with
   `SLIC3R_LOGLEVEL=3`, and with both (`SLIC3R_LOGLEVEL=3 --loglevel 1`);
 - the desktop app: a headless start-up until it reports ready.
