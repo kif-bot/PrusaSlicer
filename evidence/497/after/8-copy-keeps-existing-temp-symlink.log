@@ -1,0 +1,5 @@
+Filters: "A failed copy keeps a symbolic link that had the temporary name"
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+
+EXIT=0
