@@ -1,0 +1,54 @@
+# cube.stl sliced with the profiles of Prusa MK3 0.4; gcode_comments is 0 in these profiles.
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --no-gcode-comments
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments=false
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments=0
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 0
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments=true
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments --no-gcode-comments
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --no-gcode-comments --gcode-comments
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments=MK4
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 0
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --gcode-comments=yes
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer cube.stl --export-gcode -o out/print.gcode <MK3 profiles> --no-gcode-comments=false
+Slicing result exported to out/print.gcode
+exit code: 0
+  ; gcode_comments in out/print.gcode: ; gcode_comments = 1
+
+$ prusa-slicer --help-fff | grep -A1 -- '--gcode-comments'
+          --gcode-comments, --no-gcode-comments 
+                              Enable this to get a commented G-code file, with each line 

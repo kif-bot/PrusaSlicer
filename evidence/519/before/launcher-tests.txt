@@ -1,0 +1,573 @@
+Randomness seeded to: 2084599984
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got '0'
+Run with --help for more information.
+--support-material: Invalid value 'off', accepted values are: none, enforcers_only, everywhere
+Run with --help for more information.
+--tower-speed: Invalid value 'fastest', accepted values are: layer1, layer2, layer3, layer4, layer5, layer8, layer11, layer14, layer18, layer22, layer24
+Run with --help for more information.
+--seam-gap-distance: Expected a number, got 'wide'
+Run with --help for more information.
+--seam-gap-distance: Expected a number, got '40%%'
+Run with --help for more information.
+--scarf-seam-start-height: Expected a number, got 'half'
+Run with --help for more information.
+--scale: Expected a number, got 'big'
+Run with --help for more information.
+Could not convert: --keysize = large
+Run with --help for more information.
+Could not convert: --layer-height = MK4:thick
+Run with --help for more information.
+--support-material: Invalid value 'MK4:off', accepted values are: none, enforcers_only, everywhere
+Run with --help for more information.
+--seam-gap-distance: Expected a number, got 'MK4:wide'
+Run with --help for more information.
+--gcode-flavor: Invalid value 'typo:klipper', accepted values are: reprap, reprapfirmware, repetier, teacup, makerware, marlin, marlin2, prusabuddy, klipper, sailfish, mach3, machinekit, smoothie, no-extrusion
+Run with --help for more information.
+Could not convert: --layer-height = MK4:0.2
+Run with --help for more information.
+Could not convert: --layer-height = MK4:0.2
+Run with --help for more information.
+Could not convert: --layer-height = MK4:0.2
+Run with --help for more information.
+
+prusa-slicer [OPTIONS] [Input-files...] [SUBCOMMAND]
+
+
+POSITIONALS:
+  Input-files FILES ...       Input files to process. 
+
+OPTIONS:
+  -v,     --version           Display PrusaSlicer version information and exit. 
+  -h,     --help              Show this help message and exit. 
+
+Input:
+          --load FILE         Load configuration from the specified single JSON file in the 
+                              format produced by --save (identical to the configuration stored 
+                              inside 3MF files). 
+          --material-profile [PRINTER:]ABCD[,...] 
+                              Name(s) of the material preset(s) used for slicing 
+                              (comma-separated). Could be filaments or sla_material preset 
+                              name(s) depending on printer technology. When the objects of a 
+                              project are on the beds of several printers, give the printer as 
+                              <printer name>:<profile> and repeat the option for every printer. 
+                              The printer name is given as for --bed and ends at the first 
+                              colon, a printer preset name containing a colon is given by the 
+                              name used in the output file names. A value starting with a colon 
+                              names no printer, the profile follows the colon. 
+          --tool-print-profile [PRINTER:]ABCD[,...] 
+                              Name(s) of the tool print preset(s) used for slicing 
+                              (comma-separated). When the objects of a project are on the beds 
+                              of several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon. 
+          --print-profile [PRINTER:]ABCD 
+                              Name of the print preset used for slicing. When the objects of a 
+                              project are on the beds of several printers, give the printer as 
+                              <printer name>:<profile> and repeat the option for every printer. 
+                              The printer name is given as for --bed and ends at the first 
+                              colon, a printer preset name containing a colon is given by the 
+                              name used in the output file names. A value starting with a colon 
+                              names no printer, the profile follows the colon. 
+          --printer-profile [PRINTER:]ABCD 
+                              Name of the printer preset used for slicing. When the objects of 
+                              a project are on the beds of several printers, give the printer 
+                              as <printer name>:<profile> and repeat the option for every 
+                              printer. The printer name is given as for --bed and ends at the 
+                              first colon, a printer preset name containing a colon is given by 
+                              the name used in the output file names. A value starting with a 
+                              colon names no printer, the profile follows the colon. 
+
+Note: To load configuration from profiles, you need to set whole bunch of presets
+
+Actions:
+          --export-3mf        Export the model(s) as 3MF. 
+  -g,     --export-gcode, --gcode 
+                              Slice the model and export toolpaths as G-code, one file per bed 
+                              holding an object. 
+          --export-obj        Export the model(s) as OBJ. 
+          --export-sla, --sla Slice the model and export SLA printing layers as PNG, one 
+                              archive per bed holding an object. 
+          --export-stl        Export the model(s) as STL. 
+          --gcodeviewer       Visualize an already sliced and saved G-code. 
+          --help-fff          Show the full list of print/G-code configuration options. 
+          --help-sla          Show the full list of SLA print configuration options. 
+          --info              Write information about the model to the console. 
+          --query-print-tool-filament-profiles 
+                              Get list of print profiles, tool print profiles and filament 
+                              profiles for the selected 'printer-profile' into JSON. Note: To 
+                              print out JSON into file use 'output' option. To specify 
+                              configuration folder use 'datadir' option. 
+          --query-printer-models 
+                              Get list of installed printer models (both FFF and SLA) into 
+                              JSON. To print out JSON into file use 'output' option. To specify 
+                              configuration folder use 'datadir' option. 
+          --save ABCD         Save configuration to the specified file. 
+  -s,     --slice             Slice the model and export the result. The printer technology 
+                              (FFF or SLA) is determined by the selected printer profile. 
+          --export-config-schema FILE 
+                              Save preset/config data model description into a JSON file. 
+
+Transform:
+          --align-xy X,Y      Align the model to the given point. 
+          --arrange-rotations Let the arrange rotate the models to fit more of them on a bed 
+                              (slower). 
+          --center X,Y        Center the print around the given center. With several beds, the 
+                              objects of every bed are centered on their bed. 
+          --cut N             Cut model at the given Z. 
+          --dont-arrange      Do not rearrange the given models before merging and keep their 
+                              original XY coordinates. 
+          --duplicate N       Multiply copies by this factor. 
+          --duplicate-grid X,Y 
+                              Multiply copies by creating a grid. 
+          --ensure-on-bed, --no-ensure-on-bed{false} [1]  
+                              Lift the object above the bed when it is partially below. Enabled 
+                              by default, use --no-ensure-on-bed to disable. 
+  -m,     --merge             Arrange the supplied models in a plate and merge them in a single 
+                              model in order to perform actions once. Models that do not fit on 
+                              one bed are arranged onto further beds. 
+          --rotate-x N        Rotation angle around the X axis in degrees. 
+          --rotate-y N        Rotation angle around the Y axis in degrees. 
+          --rotate-z, --rotate N 
+                              Rotation angle around the Z axis in degrees. 
+          --scale N           Scaling factor or percentage. 
+          --scale-to-fit X,Y,Z:POSITIVE 
+                              Scale to fit the given volume. 
+          --split             Detect unconnected parts in the given model(s) and split them 
+                              into separate objects. 
+
+Other options:
+          --bed [PRINTER:]N[,...] ... 
+                              Slice only the given beds (comma-separated). A bed is given by 
+                              its 1-based number N (decimal, without leading zeros), or as 
+                              <printer name>:N when the objects are on the beds of several 
+                              printers. The printer name is the one used in the output file 
+                              names, or the printer preset name when no other printer has it. A 
+                              printer preset name containing a comma cannot be used, give the 
+                              name used in the output file names instead. By default, every bed 
+                              holding an object is sliced. With a single bed given, --output is 
+                              used as it is. 
+          --datadir ABCD      Load and store settings at the given directory. This is useful 
+                              for maintaining different profiles or including configurations 
+                              from a network storage. 
+          --delete-after-load Delete files after loading. 
+          --ignore-nonexistent-config 
+                              Do not fail if a file supplied to --load does not exist. 
+          --loglevel N:INT in [0 - 5] 
+                              Sets logging sensitivity. 0:critical, 1:error, 2:warning, 3:info, 
+                              4:debug, 5:trace. For example, --loglevel=2 logs critical, error 
+                              and warning messages. Default at startup: 1 on the command line, 
+                              3 in the desktop app (5 in debug builds). Overrides the 
+                              SLIC3R_LOGLEVEL environment variable. 
+          --opengl-aa         Automatically select the highest number of samples for OpenGL 
+                              antialiasing. 
+          --opengl-compatibility 
+                              Enable OpenGL compatibility profile 
+          --opengl-debug      Activate OpenGL debug output on graphic cards which support it 
+                              (OpenGL 4.3 or higher) 
+          --opengl-version ABCD 
+                              Select a specific version of OpenGL 
+  -o,     --output ABCD       The file where the output will be written (if not specified, it 
+                              will be based on the input file). When several beds are sliced, 
+                              one file per bed is written and the bed number is appended to the 
+                              file name, e.g. out_bed2.gcode. When the objects are on the beds 
+                              of several printers, the printer name is appended too, e.g. 
+                              out_MK4_bed2.gcode. A file name made from the output filename 
+                              format (when --output is a directory or not given) gets no bed 
+                              number when the format uses [bed_number] and no printer name when 
+                              it uses [printer_name]. 
+          --single-instance, --no-single-instance{false}, --single-instance-on-url 
+                              If enabled, the command line arguments are sent to an existing 
+                              instance of GUI PrusaSlicer, or an existing PrusaSlicer window is 
+                              activated. Overrides the "single_instance" configuration value 
+                              from application preferences. 
+          --sw-renderer       Render with a software renderer. The bundled MESA software 
+                              renderer is loaded instead of the default OpenGL driver. 
+          --webdev            Enable webdev tools in webview components. 
+          --threads N:INT in [1 - 32] 
+                              Sets the maximum number of threads the slicing process will use. 
+                              If not defined, it will be decided automatically. 
+[Option Group: Preset Updater]
+  
+  [At most 1 of the following options are allowed] 
+  
+  
+OPTIONS:
+  -h,     --help              Show this help message and exit. 
+
+Actions:
+          --preset-update     Preset Updater performs all available reconfigurations. This 
+                              action includes downloading possible update files from servers 
+                              for all currently selected sources. After this action all 
+                              profiles should be up-to-date. 
+          --preset-update-list 
+                              Preset Updater performs check of reconfigurations and prints 
+                              result in json format. This includes downloading possible update 
+                              files from servers for all currently selected sources. 
+          --preset-update-add-local ABCD 
+                              Adds local source to Preset Updater sources. The source is 
+                              specified by a path to a zip file. 
+          --preset-update-remove-local ABCD 
+                              Removes local source from Preset Updater by UUID. 
+          --preset-update-sources 
+                              Lists all sources of Preset Updater in json format. 
+          --preset-update-select-source ABCD 
+                              Selects or unselects Preset Updater Source by given UUID. If 
+                              source is selected, automatically unselects other sources with 
+                              same id. 
+          --preset-update-cleanup 
+                              Deletes all files previously staged for update by 
+                              preset-update-list. 
+
+
+SUBCOMMANDS:
+  plugin                      Plugin tools 
+
+
+Print options are processed in the following order: 
+1) Config keys from the command line, for example --fill-pattern=stars 
+(highest priority, overwrites everything below) 
+2) Config files loaded with --load 
+3) Config values loaded from 3mf files 
+
+Run --help-fff / --help-sla to see the full listing of print options. 
+
+Note: In a project with several printers, a profile or configuration option 
+is given for one printer as <printer name>:<value>, e.g. --layer-height 
+"MK4:0.2", repeated for every printer. The printer name is given as for 
+--bed and ends at the first colon; a printer preset name containing a colon 
+is given by the name used in the output file names. A value without a 
+printer name is for the only printer holding objects, or for the selected 
+printer when no printer holds objects; it is an error when objects are on 
+the beds of several printers. A value starting with a colon names no 
+printer, the value is the text after the colon, e.g. --start-gcode 
+":M117 MK4: ready". A flag takes the printer as 
+--<flag>=<printer name>:<true|false>. 
+--output-filename-format is used for every printer and takes no printer name. 
+
+
+
+prusa-slicer [OPTIONS] [Input-files...] [SUBCOMMAND]
+
+
+POSITIONALS:
+  Input-files FILES ...       Input files to process. 
+
+OPTIONS:
+  -v,     --version           Display PrusaSlicer version information and exit. 
+  -h,     --help              Show this help message and exit. 
+
+Input:
+          --load FILE         Load configuration from the specified single JSON file in the 
+                              format produced by --save (identical to the configuration stored 
+                              inside 3MF files). 
+          --material-profile [PRINTER:]ABCD[,...] 
+                              Name(s) of the material preset(s) used for slicing 
+                              (comma-separated). Could be filaments or sla_material preset 
+                              name(s) depending on printer technology. When the objects of a 
+                              project are on the beds of several printers, give the printer as 
+                              <printer name>:<profile> and repeat the option for every printer. 
+                              The printer name is given as for --bed and ends at the first 
+                              colon, a printer preset name containing a colon is given by the 
+                              name used in the output file names. A value starting with a colon 
+                              names no printer, the profile follows the colon. 
+          --tool-print-profile [PRINTER:]ABCD[,...] 
+                              Name(s) of the tool print preset(s) used for slicing 
+                              (comma-separated). When the objects of a project are on the beds 
+                              of several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon. 
+          --print-profile [PRINTER:]ABCD 
+                              Name of the print preset used for slicing. When the objects of a 
+                              project are on the beds of several printers, give the printer as 
+                              <printer name>:<profile> and repeat the option for every printer. 
+                              The printer name is given as for --bed and ends at the first 
+                              colon, a printer preset name containing a colon is given by the 
+                              name used in the output file names. A value starting with a colon 
+                              names no printer, the profile follows the colon. 
+          --printer-profile [PRINTER:]ABCD 
+                              Name of the printer preset used for slicing. When the objects of 
+                              a project are on the beds of several printers, give the printer 
+                              as <printer name>:<profile> and repeat the option for every 
+                              printer. The printer name is given as for --bed and ends at the 
+                              first colon, a printer preset name containing a colon is given by 
+                              the name used in the output file names. A value starting with a 
+                              colon names no printer, the profile follows the colon. 
+
+Note: To load configuration from profiles, you need to set whole bunch of presets
+
+Actions:
+          --export-3mf        Export the model(s) as 3MF. 
+  -g,     --export-gcode, --gcode 
+                              Slice the model and export toolpaths as G-code, one file per bed 
+                              holding an object. 
+          --export-obj        Export the model(s) as OBJ. 
+          --export-sla, --sla Slice the model and export SLA printing layers as PNG, one 
+                              archive per bed holding an object. 
+          --export-stl        Export the model(s) as STL. 
+          --gcodeviewer       Visualize an already sliced and saved G-code. 
+          --help-fff          Show the full list of print/G-code configuration options. 
+          --help-sla          Show the full list of SLA print configuration options. 
+          --info              Write information about the model to the console. 
+          --query-print-tool-filament-profiles 
+                              Get list of print profiles, tool print profiles and filament 
+                              profiles for the selected 'printer-profile' into JSON. Note: To 
+                              print out JSON into file use 'output' option. To specify 
+                              configuration folder use 'datadir' option. 
+          --query-printer-models 
+                              Get list of installed printer models (both FFF and SLA) into 
+                              JSON. To print out JSON into file use 'output' option. To specify 
+                              configuration folder use 'datadir' option. 
+          --save ABCD         Save configuration to the specified file. 
+  -s,     --slice             Slice the model and export the result. The printer technology 
+                              (FFF or SLA) is determined by the selected printer profile. 
+          --export-config-schema FILE 
+                              Save preset/config data model description into a JSON file. 
+
+Transform:
+          --align-xy X,Y      Align the model to the given point. 
+          --arrange-rotations Let the arrange rotate the models to fit more of them on a bed 
+                              (slower). 
+          --center X,Y        Center the print around the given center. With several beds, the 
+                              objects of every bed are centered on their bed. 
+          --cut N             Cut model at the given Z. 
+          --dont-arrange      Do not rearrange the given models before merging and keep their 
+                              original XY coordinates. 
+          --duplicate N       Multiply copies by this factor. 
+          --duplicate-grid X,Y 
+                              Multiply copies by creating a grid. 
+          --ensure-on-bed, --no-ensure-on-bed{false} [1]  
+                              Lift the object above the bed when it is partially below. Enabled 
+                              by default, use --no-ensure-on-bed to disable. 
+  -m,     --merge             Arrange the supplied models in a plate and merge them in a single 
+                              model in order to perform actions once. Models that do not fit on 
+                              one bed are arranged onto further beds. 
+          --rotate-x N        Rotation angle around the X axis in degrees. 
+          --rotate-y N        Rotation angle around the Y axis in degrees. 
+          --rotate-z, --rotate N 
+                              Rotation angle around the Z axis in degrees. 
+          --scale N           Scaling factor or percentage. 
+          --scale-to-fit X,Y,Z:POSITIVE 
+                              Scale to fit the given volume. 
+          --split             Detect unconnected parts in the given model(s) and split them 
+                              into separate objects. 
+
+Other options:
+          --bed [PRINTER:]N[,...] ... 
+                              Slice only the given beds (comma-separated). A bed is given by 
+                              its 1-based number N (decimal, without leading zeros), or as 
+                              <printer name>:N when the objects are on the beds of several 
+                              printers. The printer name is the one used in the output file 
+                              names, or the printer preset name when no other printer has it. A 
+                              printer preset name containing a comma cannot be used, give the 
+                              name used in the output file names instead. By default, every bed 
+                              holding an object is sliced. With a single bed given, --output is 
+                              used as it is. 
+          --datadir ABCD      Load and store settings at the given directory. This is useful 
+                              for maintaining different profiles or including configurations 
+                              from a network storage. 
+          --delete-after-load Delete files after loading. 
+          --ignore-nonexistent-config 
+                              Do not fail if a file supplied to --load does not exist. 
+          --loglevel N:INT in [0 - 5] 
+                              Sets logging sensitivity. 0:critical, 1:error, 2:warning, 3:info, 
+                              4:debug, 5:trace. For example, --loglevel=2 logs critical, error 
+                              and warning messages. Default at startup: 1 on the command line, 
+                              3 in the desktop app (5 in debug builds). Overrides the 
+                              SLIC3R_LOGLEVEL environment variable. 
+          --opengl-aa         Automatically select the highest number of samples for OpenGL 
+                              antialiasing. 
+          --opengl-compatibility 
+                              Enable OpenGL compatibility profile 
+          --opengl-debug      Activate OpenGL debug output on graphic cards which support it 
+                              (OpenGL 4.3 or higher) 
+          --opengl-version ABCD 
+                              Select a specific version of OpenGL 
+  -o,     --output ABCD       The file where the output will be written (if not specified, it 
+                              will be based on the input file). When several beds are sliced, 
+                              one file per bed is written and the bed number is appended to the 
+                              file name, e.g. out_bed2.gcode. When the objects are on the beds 
+                              of several printers, the printer name is appended too, e.g. 
+                              out_MK4_bed2.gcode. A file name made from the output filename 
+                              format (when --output is a directory or not given) gets no bed 
+                              number when the format uses [bed_number] and no printer name when 
+                              it uses [printer_name]. 
+          --single-instance, --no-single-instance{false}, --single-instance-on-url 
+                              If enabled, the command line arguments are sent to an existing 
+                              instance of GUI PrusaSlicer, or an existing PrusaSlicer window is 
+                              activated. Overrides the "single_instance" configuration value 
+                              from application preferences. 
+          --sw-renderer       Render with a software renderer. The bundled MESA software 
+                              renderer is loaded instead of the default OpenGL driver. 
+          --webdev            Enable webdev tools in webview components. 
+          --threads N:INT in [1 - 32] 
+                              Sets the maximum number of threads the slicing process will use. 
+                              If not defined, it will be decided automatically. 
+[Option Group: Preset Updater]
+  
+  [At most 1 of the following options are allowed] 
+  
+  
+OPTIONS:
+  -h,     --help              Show this help message and exit. 
+
+Actions:
+          --preset-update     Preset Updater performs all available reconfigurations. This 
+                              action includes downloading possible update files from servers 
+                              for all currently selected sources. After this action all 
+                              profiles should be up-to-date. 
+          --preset-update-list 
+                              Preset Updater performs check of reconfigurations and prints 
+                              result in json format. This includes downloading possible update 
+                              files from servers for all currently selected sources. 
+          --preset-update-add-local ABCD 
+                              Adds local source to Preset Updater sources. The source is 
+                              specified by a path to a zip file. 
+          --preset-update-remove-local ABCD 
+                              Removes local source from Preset Updater by UUID. 
+          --preset-update-sources 
+                              Lists all sources of Preset Updater in json format. 
+          --preset-update-select-source ABCD 
+                              Selects or unselects Preset Updater Source by given UUID. If 
+                              source is selected, automatically unselects other sources with 
+                              same id. 
+          --preset-update-cleanup 
+                              Deletes all files previously staged for update by 
+                              preset-update-list. 
+
+
+SUBCOMMANDS:
+  plugin                      Plugin tools 
+
+
+Print options are processed in the following order: 
+1) Config keys from the command line, for example --fill-pattern=stars 
+(highest priority, overwrites everything below) 
+2) Config files loaded with --load 
+3) Config values loaded from 3mf files 
+
+Run --help-fff / --help-sla to see the full listing of print options. 
+
+Note: In a project with several printers, a profile or configuration option 
+is given for one printer as <printer name>:<value>, e.g. --layer-height 
+"MK4:0.2", repeated for every printer. The printer name is given as for 
+--bed and ends at the first colon; a printer preset name containing a colon 
+is given by the name used in the output file names. A value without a 
+printer name is for the only printer holding objects, or for the selected 
+printer when no printer holds objects; it is an error when objects are on 
+the beds of several printers. A value starting with a colon names no 
+printer, the value is the text after the colon, e.g. --start-gcode 
+":M117 MK4: ready". A flag takes the printer as 
+--<flag>=<printer name>:<true|false>. 
+--output-filename-format is used for every printer and takes no printer name. 
+
+
+Could not convert: --layer-height = bad
+Run with --help for more information.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-launcher-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI sets and clears a flag without a printer name
+-------------------------------------------------------------------------------
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:549
+...............................................................................
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:565: FAILED:
+  CHECK_FALSE( flag({"--no-gcode-comments"}) )
+with expansion:
+  !true
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:566: FAILED:
+  CHECK_FALSE( flag({"--no-gcode-comments=true"}) )
+with expansion:
+  !true
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:567: FAILED:
+  CHECK_FALSE( flag({"--gcode-comments=false"}) )
+with expansion:
+  !true
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:570: FAILED:
+  CHECK_FALSE( flag({"--gcode-comments=:false"}) )
+with expansion:
+  !true
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:573: FAILED:
+  CHECK_FALSE( flag({"--gcode-comments", "--no-gcode-comments"}) )
+with expansion:
+  !true
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:575: FAILED:
+  CHECK( flag({"--gcode-comments=false", "--gcode-comments=1"}) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+CLI names a flag given an invalid value
+-------------------------------------------------------------------------------
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:578
+...............................................................................
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:603: FAILED:
+  REQUIRE( params.exit_code.has_value() )
+with expansion:
+  false
+with messages:
+  --gcode-comments=MK4 exporting
+
+
+-------------------------------------------------------------------------------
+CLI reads a flag naming a printer as a boolean value
+-------------------------------------------------------------------------------
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:623
+...............................................................................
+
+<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:642: FAILED:
+  REQUIRE_FALSE( error.has_value() )
+with expansion:
+  !true
+
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:0'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ':1'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ' '
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:-1'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:4294967296'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'Bench'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got '010'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:010'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got '0x10'
+Run with --help for more information.
+===============================================================================
+test cases:  29 |  26 passed | 3 failed
+assertions: 412 | 404 passed | 8 failed
+
