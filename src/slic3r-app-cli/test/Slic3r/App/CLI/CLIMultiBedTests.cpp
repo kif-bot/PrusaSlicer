@@ -18,10 +18,13 @@
 #include "Slic3r/Domain/Project.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <variant>
 #include <vector>
 
 #include <boost/filesystem.hpp>
@@ -912,11 +915,14 @@ namespace {
  * @p two_bed_path. The first printer keeps the first bed, the second printer gets the second one.
  * @param keep_first_bed_object Keep the object of the first bed, otherwise only the bed of the
  * second printer holds an object.
+ * @param second_printer_source A project whose printer the second printer gets, otherwise the
+ * second printer is a copy of the first one.
  */
 fs::path write_two_printer_project(
     const fs::path& two_bed_path,
     const fs::path& project_path,
-    const bool keep_first_bed_object
+    const bool keep_first_bed_object,
+    const Project* second_printer_source = nullptr
 )
 {
     Project project = load_project(two_bed_path);
@@ -938,6 +944,12 @@ fs::path write_two_printer_project(
 
     first_printer.remove_bed_instance_by_id(first_printer.bed_instances().back()->id().id);
     second_printer->remove_bed_instance_by_id(second_printer->bed_instances().front()->id().id);
+    if (second_printer_source != nullptr) {
+        const Domain::ConfigContainer& source = *second_printer_source->config_containers().front();
+        second_printer->mutable_selected_preset() = source.selected_preset();
+        second_printer->project_settings()        = source.project_settings();
+        second_printer->virtual_extruders()       = source.virtual_extruders();
+    }
     project.config_containers().push_back(std::move(second_printer));
 
     if (!keep_first_bed_object) {
@@ -1245,3 +1257,209 @@ TEST_CASE(
     CHECK(fs::is_empty(retired_dir));
 }
 #endif
+
+namespace {
+
+/**
+ * @brief Returns a one-bed project of the printer of @p profile_set.
+ */
+Project load_profile_project(const TestProfileSet& profile_set)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 10.);
+    const fs::path project_path  = temp_dir.path() / "cube.3mf";
+
+    App::InitParams export_params = make_params(profile_set);
+    export_params.input.input_files.push_back(cube_stl_path.string());
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = project_path.string();
+    REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+    return load_project(project_path);
+}
+
+/**
+ * @brief Returns the printer model of the first printer of @p project.
+ */
+std::string printer_model(const Project& project)
+{
+    const Domain::ConfigPack config_pack =
+        project.config_containers().front()->build_print_config();
+    return std::get<Domain::ConfigPackFDM>(config_pack)
+        .printer.items.opt("printer_model")
+        .get<std::string>();
+}
+
+/**
+ * @brief Two printers of different printer models with beds of the same size, single material.
+ */
+struct TwoPrinters
+{
+    const TestProfileSet* first{nullptr};
+    const TestProfileSet* second{nullptr};
+};
+
+const TwoPrinters& two_printers()
+{
+    static const TwoPrinters result = []()
+    {
+        const auto is_single_material = [](const Project& project)
+        {
+            return project.config_containers()
+                       .front()
+                       ->selected_preset()
+                       .hw_config.material_slot_count()
+                == 1;
+        };
+
+        TwoPrinters printers;
+        std::optional<Project> first_project;
+        for (const TestProfileSet& profile_set : resolved_profile_sets()) {
+            if (profile_set.tool_count != 1) {
+                continue;
+            }
+            Project project = load_profile_project(profile_set);
+            if (!is_single_material(project)) {
+                continue;
+            }
+            if (!first_project.has_value()) {
+                printers.first = &profile_set;
+                first_project.emplace(std::move(project));
+                continue;
+            }
+            const Domain::BoundingBox2d first_bed =
+                first_project->config_containers().front()->bed().contour_aabb();
+            const Domain::BoundingBox2d bed =
+                project.config_containers().front()->bed().contour_aabb();
+            if (profile_set.printer_profile_name != printers.first->printer_profile_name
+                && printer_model(project) != printer_model(*first_project)
+                && bed.min == first_bed.min
+                && bed.max == first_bed.max)
+            {
+                printers.second = &profile_set;
+                break;
+            }
+        }
+        return printers;
+    }();
+    REQUIRE(result.first != nullptr);
+    REQUIRE(result.second != nullptr);
+    // The names are used in file names as they are.
+    for (const TestProfileSet* profile_set : {result.first, result.second}) {
+        REQUIRE(
+            profile_set->printer_profile_name.find_first_of("<>:\"/\\|?*,") == std::string::npos
+        );
+    }
+    return result;
+}
+
+/**
+ * @brief A project with the two_printers(), each holding an object on its bed 1.
+ */
+struct TwoPrinterProject
+{
+    fs::path path;
+    std::string first_name;
+    std::string second_name;
+    std::string first_model;
+    std::string second_model;
+};
+
+/**
+ * @brief Writes a TwoPrinterProject into @p directory.
+ * @param keep_first_bed_object Keep the object of the first printer, otherwise only the second
+ * printer holds an object.
+ */
+TwoPrinterProject
+write_two_printers_project(const fs::path& directory, const bool keep_first_bed_object = true)
+{
+    const TwoPrinters& printers  = two_printers();
+    const Project second_project = load_profile_project(*printers.second);
+    const fs::path two_bed_path  = write_two_bed_project(directory, *printers.first);
+    TwoPrinterProject result;
+    result.path = write_two_printer_project(
+        two_bed_path,
+        directory / "two_printers.3mf",
+        keep_first_bed_object,
+        &second_project
+    );
+    result.first_name   = printers.first->printer_profile_name;
+    result.second_name  = printers.second->printer_profile_name;
+    result.first_model  = printer_model(load_profile_project(*printers.first));
+    result.second_model = printer_model(second_project);
+    return result;
+}
+
+/**
+ * @brief Returns an override of the start G-code, an option of the printer.
+ */
+Domain::ConfigItem make_start_gcode(const std::string& start_gcode)
+{
+    const Domain::ConfigPackFDM config_pack;
+    const Domain::ConfigItem* item = config_pack.printer.items.find("start_gcode");
+    REQUIRE(item != nullptr);
+
+    Domain::ConfigItem result{*item};
+    result.set(start_gcode);
+    return result;
+}
+
+/**
+ * @brief Returns the value of the string option @p key of the printer or print settings of the
+ * FFF printer @p index of @p project.
+ */
+std::string fff_option(const Project& project, const std::size_t index, const std::string& key)
+{
+    const Domain::ConfigPack config_pack = project.config_containers()[index]->build_print_config();
+    const Domain::ConfigPackFDM& fdm_config_pack = std::get<Domain::ConfigPackFDM>(config_pack);
+    if (const Domain::ConfigItem* item = fdm_config_pack.printer.items.find(key)) {
+        return item->get<std::string>();
+    }
+    return fdm_config_pack.print.items.opt(key).get<std::string>();
+}
+
+} // namespace
+
+TEST_CASE(
+    "CLI applies the output filename format given on the command line to every printer",
+    "[cli][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    SECTION("To a printer that is not the first one")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
+        App::InitParams slice_params    = make_project_slice_params(project.path, output_dir);
+        slice_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"part.gcode"});
+    }
+
+    SECTION("The other options change the selected printer only")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
+        const std::string second_start_gcode =
+            fff_option(load_project(project.path), 1, "start_gcode");
+        const std::string start_gcode = "; start of the selected printer\n";
+        REQUIRE(second_start_gcode != start_gcode);
+
+        const fs::path copy_path = output_dir / "copy.3mf";
+        App::InitParams export_params;
+        export_params.input.input_files.push_back(project.path.string());
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = copy_path.string();
+        export_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
+        export_params.config_overrides.push_back(make_start_gcode(start_gcode));
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+        const Project copy = load_project(copy_path);
+        REQUIRE(copy.config_containers().size() == 2);
+        CHECK(fff_option(copy, 0, "output_filename_format") == "part.gcode");
+        CHECK(fff_option(copy, 1, "output_filename_format") == "part.gcode");
+        CHECK(fff_option(copy, 0, "start_gcode") == start_gcode);
+        // The other printer keeps its own start G-code of the project.
+        CHECK(fff_option(copy, 1, "start_gcode") == second_start_gcode);
+    }
+}
