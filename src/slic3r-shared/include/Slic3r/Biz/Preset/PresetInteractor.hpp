@@ -1047,15 +1047,17 @@ private:
     const std::string& selected_hw_config_id() const;
 
     /**
-     * @brief Saves the selected preset of @p kind as @p new_name. Returns false and tells the
-     * user if it could not be saved, the preset then stays as it was.
+     * @brief Saves the selected preset of @p kind as @p new_name. If it cannot be saved, the
+     * preset stays as it was, and the function returns false after telling the user, or throws if
+     * not @p report_errors.
      */
     bool save_user_preset_internal(
         Domain::Preset::PresetKind kind,
         size_t slot_index,
         const KeySet& item_names_to_omit,
         std::string new_name,
-        InvokeLaterBag& bag
+        InvokeLaterBag& bag,
+        bool report_errors = true
     );
     /**
      * @brief Returns the values of the other presets which the conditions of the selected preset
@@ -1175,18 +1177,9 @@ private:
         PresetDiffOperation operation,
         Domain::Preset::PresetKind kind,
         std::optional<size_t> tool_id = std::nullopt);
-    /**
-     * @brief Saves the presets the user chose to save in the unsaved changes dialog. Returns false
-     * if one could not be saved: the user has been told, the change the dialog was shown for is
-     * not to be made, and the unsaved changes are kept.
-     */
-    [[nodiscard]] bool
+    void
     process_all_save_changes(Domain::Preset::SelectedPreset& selected_preset, InvokeLaterBag& bag);
-    /**
-     * @brief Returns false if a preset to save with @p kind could not be saved, see
-     * process_all_save_changes().
-     */
-    bool process_operation_from_unsaved_changes(
+    void process_operation_from_unsaved_changes(
         Domain::Preset::SelectedPreset& selected_preset,
         PresetDiffOperation operation,
         ListenerInvokeLaterBag& bag,

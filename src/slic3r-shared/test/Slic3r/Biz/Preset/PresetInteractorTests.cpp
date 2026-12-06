@@ -1290,10 +1290,12 @@ TEST_CASE_METHOD(
             );
             preset_interactor.select_print_preset(*other_print_id, true);
         };
-        select_other_print();
+        // As before the failure was reported in the print settings: the failure ends the switch
+        // before it changes anything, so that the changes are not discarded.
+        CHECK_THROWS(select_other_print());
 
         // The other print preset is not selected, the changes are kept.
-        CHECK(preset_dialog_manager.save_errors.size() == 1);
+        CHECK(preset_dialog_manager.save_errors.empty());
         CHECK(read_file(path) == saved_file);
         CHECK(files_in_dir() == saved_files);
         const SelectedState not_switched{preset_interactor.selected_printer_preset()};
@@ -1302,7 +1304,7 @@ TEST_CASE_METHOD(
 
         fs::permissions(preset_dir, dir_permissions);
         select_other_print();
-        CHECK(preset_dialog_manager.save_errors.size() == 1);
+        CHECK(preset_dialog_manager.save_errors.empty());
         CHECK(read_file(path) != saved_file);
         CHECK(preset_interactor.selected_printer_preset().print.id == *other_print_id);
     }

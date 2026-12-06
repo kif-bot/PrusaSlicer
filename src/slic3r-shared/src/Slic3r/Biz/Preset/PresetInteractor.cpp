@@ -922,7 +922,8 @@ bool PresetInteractor::save_user_preset_internal(
     size_t slot_index,
     const KeySet& item_names_to_omit,
     std::string new_name,
-    InvokeLaterBag& bag
+    InvokeLaterBag& bag,
+    bool report_errors
 )
 {
     auto& selected_preset = mutable_selected_printer_preset();
@@ -1025,6 +1026,8 @@ bool PresetInteractor::save_user_preset_internal(
         }
     } catch (const std::exception& e) {
         SPDLOG_ERROR("Cannot save the preset {}: {}", saved_name, e.what());
+        if (!report_errors)
+            throw;
         if (m_dialog_manager != nullptr) {
             m_dialog_manager->show_save_error(
                 fmt::format(
@@ -1936,8 +1939,7 @@ void PresetInteractor::fill_config_container_with_selected_preset(
 
         const Domain::Preset::PresetKind kind = Domain::Preset::printer_kind(selected_preset.technology());
         // process unsaved changes, if any exist before update selected preset
-        if (!process_all_save_changes(selected_preset, bag))
-            return;
+        process_all_save_changes(selected_preset, bag);
 
         const auto& printer_preset =
             get_printer_preset(printer_hw_config_id, printer_preset_id).first.get();
@@ -2008,8 +2010,7 @@ void PresetInteractor::fill_config_container_with_selected_preset(
     std::string print_id = print.get().id;
 
     // process unsaved changes, if any exist before update selected preset
-    if (!process_all_save_changes(selected_preset, bag))
-        return;
+    process_all_save_changes(selected_preset, bag);
     const auto& reloaded_printer_preset =
         get_printer_preset(printer_hw_config_id, printer_preset_id).first.get();
     // we need to get fresh print preset reference, as the eventual save may invalidate `print`
@@ -2950,8 +2951,7 @@ PresetInteractor::select_print_preset_internal(
     const auto& hw_config                           = selected_preset.hw_config;
 
     const Domain::Preset::PresetKind kind = Domain::Preset::print_kind(selected_preset.technology());
-    if (!process_all_save_changes(selected_preset, bag))
-        return;
+    process_all_save_changes(selected_preset, bag);
 
     // Fetch the presets after (!) the save operation perform
     // (which may modify the stored presets in vector, which will turn the `p` invalid).
@@ -3007,8 +3007,7 @@ void PresetInteractor::select_tool_print_preset_internal(
 
     const Domain::Preset::PresetKind kind = Domain::Preset::tool_print_kind(selected_preset.technology());
     if (!no_data_update) {
-        if (!process_all_save_changes(selected_preset, bag))
-            return;
+        process_all_save_changes(selected_preset, bag);
         const auto& t         = get_tool_print_preset(
             selected_preset.hw_config.id,
             selected_preset.printer.id,
@@ -3068,8 +3067,7 @@ void PresetInteractor::select_material_preset_internal(
 
     const Domain::Preset::PresetKind kind = Domain::Preset::material_kind(selected_preset.technology());
     if (!no_data_update) {
-        if (!process_all_save_changes(selected_preset, bag))
-            return;
+        process_all_save_changes(selected_preset, bag);
         const auto& m         = get_material_preset(
             selected_preset.hw_config.id,
             selected_preset.printer.id,
@@ -3715,52 +3713,47 @@ PresetsSwitchStates::iterator PresetInteractor::find_unsaved_change(
     );
 }
 
-bool PresetInteractor::
+void PresetInteractor::
     process_all_save_changes(Domain::Preset::SelectedPreset& selected_preset, InvokeLaterBag& bag)
 {
 
     const auto& hw_config = selected_preset.hw_config;
     auto technology = hw_config.technology;
-    if (!process_operation_from_unsaved_changes(
-            selected_preset,
-            PresetDiffOperation::Save,
-            bag,
-            Domain::Preset::printer_kind(technology)
-        ))
-        return false;
-    if (!process_operation_from_unsaved_changes(
-            selected_preset,
-            PresetDiffOperation::Save,
-            bag,
-            Domain::Preset::print_kind(technology)
-        ))
-        return false;
+    process_operation_from_unsaved_changes(
+        selected_preset,
+        PresetDiffOperation::Save,
+        bag,
+        Domain::Preset::printer_kind(technology)
+    );
+    process_operation_from_unsaved_changes(
+        selected_preset,
+        PresetDiffOperation::Save,
+        bag,
+        Domain::Preset::print_kind(technology)
+    );
     if (technology == Domain::PrinterTechnology::FFF) {
         for (size_t i = 0, n = hw_config.tool_count; i < n; i++) {
-            if (!process_operation_from_unsaved_changes(
-                    selected_preset,
-                    PresetDiffOperation::Save,
-                    bag,
-                    Domain::Preset::tool_print_kind(hw_config.technology),
-                    i
-                ))
-                return false;
-        }
-    }
-    for (size_t i = 0, n = hw_config.materials.size(); i < n; i++) {
-        if (!process_operation_from_unsaved_changes(
+            process_operation_from_unsaved_changes(
                 selected_preset,
                 PresetDiffOperation::Save,
                 bag,
-                Domain::Preset::material_kind(hw_config.technology),
+                Domain::Preset::tool_print_kind(hw_config.technology),
                 i
-            ))
-            return false;
+            );
+        }
     }
-    return true;
+    for (size_t i = 0, n = hw_config.materials.size(); i < n; i++) {
+        process_operation_from_unsaved_changes(
+            selected_preset,
+            PresetDiffOperation::Save,
+            bag,
+            Domain::Preset::material_kind(hw_config.technology),
+            i
+        );
+    }
 }
 
-bool PresetInteractor::process_operation_from_unsaved_changes(
+void PresetInteractor::process_operation_from_unsaved_changes(
     Domain::Preset::SelectedPreset& selected_preset,
     PresetDiffOperation operation,
     ListenerInvokeLaterBag& bag,
@@ -3857,23 +3850,24 @@ bool PresetInteractor::process_operation_from_unsaved_changes(
                 state.overrides | std::views::keys,
                 std::inserter(items_to_omit, items_to_omit.begin())
             );
-            return save_user_preset_internal(
+            // A failed save ends the preset switch the changes are saved for, so that it does not
+            // discard them.
+            save_user_preset_internal(
                 preset_id.kind,
                 preset_id.id.value_or(0),
                 items_to_omit,
                 state.new_preset_name.value(),
-                bag
+                bag,
+                false
             );
         }
-        return true;
     };
 
     if (kind) {
         PresetsSwitchStates::iterator it = find_unsaved_change(operation, kind.value(), tool_id);
         if (it != m_unsaved_changes.end()) {
-            // Process current state, the unsaved changes are kept if they cannot be saved.
-            if (!process(selected_preset, it->first, it->second))
-                return false;
+            // Process current state
+            process(selected_preset, it->first, it->second);
             // Remove it from the
             if (operation == PresetDiffOperation::Transfer) {
                 bag.add(
@@ -3890,7 +3884,7 @@ bool PresetInteractor::process_operation_from_unsaved_changes(
                 m_unsaved_changes.erase(it);
             }
         }
-        return true;
+        return;
     }
 
     // iterate the unsaved changes and remove them one by one just after completing the processing
@@ -3922,7 +3916,6 @@ bool PresetInteractor::process_operation_from_unsaved_changes(
             }
         }
     );
-    return true;
 }
 
 
