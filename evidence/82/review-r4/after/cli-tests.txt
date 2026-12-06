@@ -1,0 +1,11 @@
+$ slic3r-app-cli-tests "Output file reservations*"
+All tests passed (61 assertions in 9 test cases)
+
+$ slic3r-app-cli-tests "CLI replaces a symbolic link to a file in a removed directory by the G-code"
+All tests passed (6 assertions in 1 test case)
+
+$ slic3r-app-cli-tests "CLI names the bed outputs by the output filename format" -c "A symbolic link to a file in a removed directory and its other name are one file"
+All tests passed (6 assertions in 1 test case)
+
+$ slic3r-app-cli-tests
+All tests passed (541 assertions in 53 test cases)

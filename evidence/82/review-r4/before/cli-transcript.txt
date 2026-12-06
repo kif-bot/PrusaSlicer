@@ -1,0 +1,30 @@
+## F1. More distinct outputs than the process may open files
+# 100 small models converted to OBJ, one file each, with the descriptor limit lowered to 64.
+$ ulimit -n
+64
+$ prusa-slicer --export-obj -o out/ input/model_00.stl ... input/model_99.stl
+exit code: 1
+Cannot create the output file out/model_60.obj: Too many open files. Nothing was exported.
+(0 lines 'File exported to out/model_NN.obj')
+$ ls out | wc -l
+0
+
+## F2a. A single output named by a symbolic link to a file in a removed directory
+# out/job.gcode names out/retired/job.gcode; out/retired was removed since.
+$ ls -l out
+  job.gcode -> retired/job.gcode
+$ prusa-slicer <MK4 profiles> --export-gcode --output-filename-format stage.gcode -o out/job.gcode models/cube_a.stl
+Cannot create the output file out/job.gcode: No such file or directory.
+exit code: 1
+$ ls -l out
+  job.gcode -> retired/job.gcode
+
+## F2b. Two beds named by such a link and by another name of the link
+$ prusa-slicer --export-gcode --output-filename-format '{if bed_number == 1}job{else}sub/../job{endif}.gcode' -o out/ project.3mf
+Bed 1: Cannot create the output file out/job.gcode: No such file or directory.
+Bed 2: Cannot create the output file out/sub/../job.gcode: No such file or directory.
+Export of bed(s) 1, 2 failed.
+exit code: 1
+$ ls -l out
+  job.gcode -> retired/job.gcode
+  sub/

@@ -1,0 +1,65 @@
+Filters: "Output file reservations*"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Output file reservations reserve more files than can be open at once
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/OutputFileReservationsTests.cpp:130
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/OutputFileReservationsTests.cpp:175: FAILED:
+  CHECK( (((status) & 0xff00) >> 8) == 0 )
+with expansion:
+  1 == 0
+
+-------------------------------------------------------------------------------
+Output file reservations reserve a symbolic link to a file that cannot be
+created as the link
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/OutputFileReservationsTests.cpp:364
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/OutputFileReservationsTests.cpp:382: FAILED:
+  REQUIRE( reservations.reserve(output_dir / "job.gcode").status == Status::Reserved )
+with expansion:
+  2 == 0
+
+===============================================================================
+test cases:  9 |  7 passed | 2 failed
+assertions: 53 | 51 passed | 2 failed
+
+Filters: "CLI replaces a symbolic link to a file in a removed directory by the G-code"
+Cannot create the output file <temp>/out/job.gcode: No such file or directory.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI replaces a symbolic link to a file in a removed directory by the G-code
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:693
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:714: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  1 == 0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+File exported to <temp>/cube.3mf
+File exported to <temp>/two_beds.3mf
+Bed 1: Cannot create the output file <temp>/out/job.gcode: No such file or directory.
+Bed 2: Cannot create the output file <temp>/out/sub/../job.gcode: No such file or directory.
+Export of bed(s) 1, 2 failed.
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+
+[exited with code 0]
