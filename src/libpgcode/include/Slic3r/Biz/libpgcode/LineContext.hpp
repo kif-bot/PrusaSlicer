@@ -46,9 +46,16 @@ enum class LineSource : uint8_t
     BeforeLayerGCode,
     LayerGCode,
     ToolChangeGCode,
+    // start_filament_gcode, after the start G-code for the first tool and at each tool change.
+    FilamentStartGCode,
+    // end_filament_gcode, at each tool change and before the end G-code.
+    FilamentEndGCode,
     ColorChange,
     Pause,
+    // The custom template item of the layer slider (template_custom_gcode).
     Template,
+    // The free-text custom G-code item of the layer slider.
+    CustomGCode,
     BetweenObjects,
     WipeTower,
     PostProcessor,

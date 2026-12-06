@@ -1511,23 +1511,31 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             // Process the end_filament_gcode for the active filament only.
             int extruder_id = m_writer.extruder()->id();
             config.set("filament_extruder_id", extruder_id);
-            file.writeln(this->with_tool_selections(this->placeholder_parser_process(
-                "end_filament_gcode",
-                print.config().get<std::vector<std::string>>("end_filament_gcode").at(extruder_id),
-                extruder_id,
-                &config
-            )));
+            file.writeln(this->with_line_source(
+                Biz::libpgcode::LineSource::FilamentEndGCode,
+                this->placeholder_parser_process(
+                    "end_filament_gcode",
+                    print.config()
+                        .get<std::vector<std::string>>("end_filament_gcode")
+                        .at(extruder_id),
+                    extruder_id,
+                    &config
+                )
+            ));
         } else {
             const std::vector<std::string>& end_filament_gcode{
                 print.config().get<std::vector<std::string>>("end_filament_gcode")};
             for (int extruder_id{}; extruder_id < end_filament_gcode.size(); ++extruder_id) {
                 config.set("filament_extruder_id", extruder_id);
-                file.writeln(this->with_tool_selections(this->placeholder_parser_process(
-                    "end_filament_gcode",
-                    end_filament_gcode.at(extruder_id),
-                    extruder_id,
-                    &config
-                )));
+                file.writeln(this->with_line_source(
+                    Biz::libpgcode::LineSource::FilamentEndGCode,
+                    this->placeholder_parser_process(
+                        "end_filament_gcode",
+                        end_filament_gcode.at(extruder_id),
+                        extruder_id,
+                        &config
+                    )
+                ));
             }
         }
         file.writeln(this->with_line_source(
@@ -2186,6 +2194,8 @@ static Biz::libpgcode::LineSource custom_gcode_line_source(
         return LineSource::Pause;
     case Domain::CustomGCode::Type::Template:
         return LineSource::Template;
+    case Domain::CustomGCode::Type::Custom:
+        return LineSource::CustomGCode;
     default:
         return current;
     }
@@ -4320,12 +4330,15 @@ std::string GCodeGenerator::set_extruder(
             dynamic_config.set("layer_z", this->writer().get_position().z() - config.get<double>("z_offset"));
             dynamic_config.set("max_layer_z", double{m_max_layer_z});
             dynamic_config.set("filament_extruder_id", int(extruder_id));
-            gcode += this->with_tool_selections(this->placeholder_parser_process(
-                "start_filament_gcode",
-                start_filament_gcode,
-                extruder_id,
-                &dynamic_config
-            ));
+            gcode += this->with_line_source(
+                Biz::libpgcode::LineSource::FilamentStartGCode,
+                this->placeholder_parser_process(
+                    "start_filament_gcode",
+                    start_filament_gcode,
+                    extruder_id,
+                    &dynamic_config
+                )
+            );
             check_add_eol(gcode);
         }
 
@@ -4369,12 +4382,15 @@ std::string GCodeGenerator::set_extruder(
             dynamic_config.set("layer_z", m_writer.get_position().z() - config.get<double>("z_offset"));
             dynamic_config.set("max_layer_z", double{m_max_layer_z});
             dynamic_config.set("filament_extruder_id", int(old_extruder_id));
-            gcode += this->with_tool_selections(placeholder_parser_process(
-                "end_filament_gcode",
-                end_filament_gcode,
-                old_extruder_id,
-                &dynamic_config
-            ));
+            gcode += this->with_line_source(
+                Biz::libpgcode::LineSource::FilamentEndGCode,
+                placeholder_parser_process(
+                    "end_filament_gcode",
+                    end_filament_gcode,
+                    old_extruder_id,
+                    &dynamic_config
+                )
+            );
             check_add_eol(gcode);
         }
     }
@@ -4459,12 +4475,15 @@ std::string GCodeGenerator::set_extruder(
         dynamic_config.set("layer_z",   this->writer().get_position().z() - config.get<double>("z_offset"));
         dynamic_config.set("max_layer_z", double{m_max_layer_z});
         dynamic_config.set("filament_extruder_id", int(extruder_id));
-        gcode += this->with_tool_selections(this->placeholder_parser_process(
-            "start_filament_gcode",
-            start_filament_gcode,
-            extruder_id,
-            &dynamic_config
-        ));
+        gcode += this->with_line_source(
+            Biz::libpgcode::LineSource::FilamentStartGCode,
+            this->placeholder_parser_process(
+                "start_filament_gcode",
+                start_filament_gcode,
+                extruder_id,
+                &dynamic_config
+            )
+        );
         check_add_eol(gcode);
     }
 

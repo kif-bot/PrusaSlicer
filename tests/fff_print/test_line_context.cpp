@@ -793,6 +793,89 @@ std::vector<ToolsAround> tools_around(const LineView& gcode, const std::string_v
     return out;
 }
 
+// The block of the lines of one source around a line: its first and last line and the sources of the
+// lines before and after it. The lines inserted by the post-processing (M73) inherit the context of the
+// following line, they are skipped around the block.
+struct Block
+{
+    LineSource line;
+    std::string_view first;
+    std::string_view last;
+    LineSource before;
+    LineSource after;
+};
+
+// The blocks of `source` containing a line starting with `text`.
+std::vector<Block>
+blocks_of(const LineView& gcode, const std::string_view text, const LineSource source)
+{
+    std::vector<Block> out;
+    auto inserted = [&gcode](const size_t i) { return starts_with(gcode[i], "M73 "); };
+    auto in_block = [&](const size_t i)
+    { return inserted(i) || gcode.context(i).source == source; };
+    for (size_t i = 1; i + 1 < gcode.size(); ++i) {
+        if (!starts_with(gcode[i], text))
+            continue;
+        size_t first = i;
+        size_t begin = i;
+        for (; begin > 0 && in_block(begin - 1); --begin)
+            if (!inserted(begin - 1))
+                first = begin - 1;
+        size_t last = i;
+        size_t end  = i + 1;
+        for (; end < gcode.size() && in_block(end); ++end)
+            if (!inserted(end))
+                last = end;
+        REQUIRE(begin > 0);
+        REQUIRE(end < gcode.size());
+        out.push_back(
+            {gcode.context(i).source,
+             gcode[first],
+             gcode[last],
+             gcode.context(begin - 1).source,
+             gcode.context(end).source}
+        );
+        i = std::max(i, end - 1);
+    }
+    return out;
+}
+
+// The filament start and end G-code of a job with a single line `;START_FILAMENT_MARK` and
+// `;END_FILAMENT_MARK`: the start G-code follows the tool selection, the end G-code precedes the tool
+// change G-code and, at the end of the print, the end G-code. `outer` is the source around a tool
+// change.
+void check_filament_blocks(const LineView& gcode, const LineSource outer)
+{
+    const std::vector<Block> starts =
+        blocks_of(gcode, ";START_FILAMENT_MARK", LineSource::FilamentStartGCode);
+    CHECK(starts.size() > 10);
+    for (const Block& block : starts) {
+        CHECK(block.line == LineSource::FilamentStartGCode);
+        CHECK(block.first == ";START_FILAMENT_MARK\n");
+        CHECK(block.last == ";START_FILAMENT_MARK\n");
+        CHECK(block.before == outer);
+        CHECK(block.after == outer);
+    }
+    const std::vector<Block> ends =
+        blocks_of(gcode, ";END_FILAMENT_MARK", LineSource::FilamentEndGCode);
+    REQUIRE(ends.size() > 10);
+    for (size_t i = 0; i < ends.size(); ++i) {
+        const Block& block = ends[i];
+        INFO("end filament G-code " << i << " of " << ends.size());
+        CHECK(block.line == LineSource::FilamentEndGCode);
+        CHECK(block.first == ";END_FILAMENT_MARK\n");
+        CHECK(block.last == ";END_FILAMENT_MARK\n");
+        if (i + 1 < ends.size()) {
+            CHECK(block.before == outer);
+            CHECK(block.after == LineSource::ToolChangeGCode);
+        } else {
+            // The end G-code of each filament before the end G-code of the print.
+            CHECK(block.before == LineSource::Generated);
+            CHECK(block.after == LineSource::EndGCode);
+        }
+    }
+}
+
 bool is_perimeter(const GCodeExtrusionRole role)
 {
     return role == GCodeExtrusionRole::Perimeter
@@ -897,8 +980,33 @@ TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
         CHECK(source_of(gcode, ";COLOR_CHANGE_MARK") == LineSource::ColorChange);
         CHECK(source_of(gcode, ";PAUSE_MARK") == LineSource::Pause);
         CHECK(source_of(gcode, ";TEMPLATE_MARK") == LineSource::Template);
-        // Pending a decision: the custom G-code of the slider keeps the surrounding source.
-        CHECK(source_of(gcode, ";SLIDER_CUSTOM_MARK") == LineSource::Generated);
+        // The free-text custom G-code of the slider with the tags around it.
+        const std::vector<Block> custom =
+            blocks_of(gcode, ";SLIDER_CUSTOM_MARK", LineSource::CustomGCode);
+        REQUIRE(custom.size() == 1);
+        CHECK(custom[0].line == LineSource::CustomGCode);
+        CHECK(custom[0].first == ";CUSTOM_GCODE\n");
+        CHECK(custom[0].last == ";CUSTOM_GCODE_END\n");
+        CHECK(custom[0].before == LineSource::LayerGCode);
+        CHECK(custom[0].after == LineSource::Generated);
+        // The default filament start G-code after the start G-code of the print, the default filament
+        // end G-code (two lines) before the end G-code of the print.
+        const std::vector<Block> start_filament =
+            blocks_of(gcode, "; Filament gcode", LineSource::FilamentStartGCode);
+        REQUIRE(start_filament.size() == 1);
+        CHECK(start_filament[0].line == LineSource::FilamentStartGCode);
+        CHECK(start_filament[0].first == "; Filament gcode\n");
+        CHECK(start_filament[0].last == "; Filament gcode\n");
+        CHECK(start_filament[0].before == LineSource::Generated);
+        CHECK(start_filament[0].after == LineSource::Generated);
+        const std::vector<Block> end_filament =
+            blocks_of(gcode, "; Filament-specific end gcode", LineSource::FilamentEndGCode);
+        REQUIRE(end_filament.size() == 1);
+        CHECK(end_filament[0].line == LineSource::FilamentEndGCode);
+        CHECK(end_filament[0].first == "; Filament-specific end gcode \n");
+        CHECK(end_filament[0].last == ";END gcode for filament\n");
+        CHECK(end_filament[0].before == LineSource::Generated);
+        CHECK(end_filament[0].after == LineSource::EndGCode);
         // The source is restored after the block.
         CHECK(source_of(gcode, ";START_MARK", 3) == LineSource::Generated);
         CHECK(source_of(gcode, ";PAUSE_MARK", 1) == LineSource::Generated);
@@ -931,6 +1039,8 @@ TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
         }
         for (const ToolsAround& tools : tools_around(gcode, ";START_FILAMENT_MARK"))
             CHECK(tools.previous_selection == tools.line);
+        // The filament start and end G-code inside the tool change of the wipe tower.
+        check_filament_blocks(gcode, LineSource::WipeTower);
     }
     {
         // The tool selection is a line of the tool change G-code of the wipe tower only after the
@@ -1040,6 +1150,8 @@ TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
                 CHECK(tools.next_selection != tools.line);
         for (const ToolsAround& tools : tools_around(gcode, ";START_FILAMENT_MARK"))
             CHECK(tools.previous_selection == tools.line);
+        // The filament start and end G-code of the tool changes of the writer.
+        check_filament_blocks(gcode, LineSource::Generated);
 
         // The perimeters and the infill of the single island are printed by different tools and
         // share the island id.
