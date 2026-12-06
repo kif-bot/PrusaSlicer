@@ -1751,6 +1751,7 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
+            test/Slic3r/App/Lua/PluginTypesTests.cpp
 
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
             test/Slic3r/App/Config/ConfigItemComboBoxTests.cpp
