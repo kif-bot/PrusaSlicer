@@ -1227,14 +1227,21 @@ struct HwConfigMutationFixture :
                 result = messages.back();
             }
         } else {
+            // What was selected, not what was saved: the printer selection and the printer of the
+            // selected project.
+            const Slic3r::Domain::ConfigContainer& container{
+                project_interactor->selected_config_container()
+            };
+            const std::string selected_uuid{physical_printers().selected_uuid()};
+            if (container.physical_printer_selection().uuid != selected_uuid) {
+                defect = "the selected project does not have the selected printer";
+            }
             completion = Completion{
-                uuid,
+                selected_uuid,
                 presets().current_printer_config().id,
                 presets().current_printer_config().name
             };
-            if (const std::optional<std::string>
-                    issue{use_config_container(project_interactor->selected_config_container())})
-            {
+            if (const std::optional<std::string> issue{use_config_container(container)}) {
                 defect = *issue;
             }
         }
@@ -1521,6 +1528,16 @@ void report(const std::vector<CaseResult>& results)
     std::cout << "TOTAL " << run << " cases, " << defects << " defects" << std::endl;
 }
 
+/// The names of the evaluated printer configurations of the Connect printers of the test data.
+const std::map<std::string, std::string> CONNECT_HW_CONFIG_NAMES{
+    {"single tool", "Prusa CORE One L & L+ 0.4 HF"},
+    {"MMU3", "Prusa MK4 MMU3 0.4"},
+    {"XL multi-tool", "Prusa XL 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF"},
+    {"INDX",
+     "Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF"},
+    {"SLA", "SL1S SPEED"},
+};
+
 } // namespace
 
 TEST_CASE_METHOD(
@@ -1549,13 +1566,18 @@ TEST_CASE_METHOD(
 
     for (const auto& [fixture, base, base_printer] : bases) {
         // 3MF and --load: the configuration of the project.
-        // The unmodified inputs complete the paths.
+        // The unmodified inputs complete the paths, with the printer configuration of the fixture.
         {
+            INFO(fixture.name);
             std::string defect;
             REQUIRE_FALSE(load_3mf(base.path, defect).has_value());
             REQUIRE(defect.empty());
+            REQUIRE(completion);
+            CHECK(completion->hw_config_id == fixture.hw_config_id);
             REQUIRE_FALSE(load_config(base.container(), defect).has_value());
             REQUIRE(defect.empty());
+            REQUIRE(completion);
+            CHECK(completion->hw_config_id == fixture.hw_config_id);
         }
 
         for (const Mutation& mutation : project_config_mutations(base.container())) {
@@ -1579,9 +1601,13 @@ TEST_CASE_METHOD(
         // Stored physical printer.
         {
             {
+                INFO(fixture.name);
                 std::string defect;
                 REQUIRE_FALSE(load_stored_printer(base_printer.dump(2), defect).has_value());
                 REQUIRE(defect.empty());
+                REQUIRE(completion);
+                CHECK(completion->hw_config_id == fixture.hw_config_id);
+                CHECK(completion->uuid == STORED_PRINTER_UUID);
             }
             const ordered_json::json_pointer hw_pointer{ordered_json::json_pointer{} / "hw_config"};
             for (const Mutation& mutation :
@@ -1616,6 +1642,8 @@ TEST_CASE_METHOD(
             INFO(fixture_name);
             REQUIRE_FALSE(select_connect_printer(base_printer, defect).has_value());
             REQUIRE(defect.empty());
+            REQUIRE(completion);
+            CHECK(completion->hw_config_name == CONNECT_HW_CONFIG_NAMES.at(fixture_name));
         }
         // A project of the printer, it remembers the printer of each case.
         const BaseProject connect_project{base_project_of_current_printer(fixture_name)};
@@ -1903,16 +1931,6 @@ void check_pinned(const CaseResult& result, const PinnedCase& expected, const au
         CHECK(completion->uuid == expected.uuid);
     }
 }
-
-/// The names of the evaluated printer configurations of the Connect printers of the test data.
-const std::map<std::string, std::string> CONNECT_HW_CONFIG_NAMES{
-    {"single tool", "Prusa CORE One L & L+ 0.4 HF"},
-    {"MMU3", "Prusa MK4 MMU3 0.4"},
-    {"XL multi-tool", "Prusa XL 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF"},
-    {"INDX",
-     "Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF"},
-    {"SLA", "SL1S SPEED"},
-};
 
 } // namespace
 
