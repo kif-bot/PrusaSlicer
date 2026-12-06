@@ -1,4 +1,7 @@
 #include "Slic3r/Domain/Expr/ExprAst.hpp"
+#include <iomanip>
+#include <limits>
+#include <locale>
 #include <sstream>
 #include <boost/variant/get.hpp>
 
@@ -78,21 +81,43 @@ bool equals_to(const ExprAst& lhs, const ExprAst& rhs)
     return boost::apply_visitor(IsEqualVisitor(rhs), lhs);
 }
 
+// The printed expression is parsed again when a saved preset is loaded, so every literal is
+// printed in the syntax of the parser and with the same value.
+
 std::ostream& ExprPrinter::operator()(bool val)
 {
-    os << val;
+    os << (val ? "true" : "false");
     return os;
 }
 
 std::ostream& ExprPrinter::operator()(double val)
 {
-    os << val;
+    // The shortest of the usual precisions which reads back as the same value.
+    std::string printed;
+    for (const int precision : {15, std::numeric_limits<double>::max_digits10}) {
+        std::ostringstream number;
+        number.imbue(std::locale::classic());
+        number << std::setprecision(precision) << val;
+        printed = number.str();
+        std::istringstream parsed{printed};
+        parsed.imbue(std::locale::classic());
+        double parsed_val{};
+        if (parsed >> parsed_val && parsed_val == val)
+            break;
+    }
+    os << printed;
     return os;
 }
 
 std::ostream& ExprPrinter::operator()(const std::string& val)
 {
-    os << "\"" << val << "\"";
+    os << "\"";
+    for (const char c : val) {
+        if (c == '"' || c == '\\')
+            os << '\\';
+        os << c;
+    }
+    os << "\"";
     return os;
 }
 
