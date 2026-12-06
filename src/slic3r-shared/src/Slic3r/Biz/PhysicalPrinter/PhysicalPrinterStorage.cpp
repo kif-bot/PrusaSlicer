@@ -14,6 +14,8 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <fmt/format.h>
 
+#include <algorithm>
+
 namespace fs = boost::filesystem;
 
 namespace Slic3r::Biz::PhysicalPrinter {
@@ -114,26 +116,112 @@ void PhysicalPrinterStorage::consolidate_files(
         return;
     }
 
+    // The file of each printer must be free of files which were not loaded before anything is
+    // deleted or written.
+    for (const auto& [uuid, printer] : m_map) {
+        move_aside_from_file_of(uuid, loaded_files, kept_files);
+    }
+
     bool needs_save = false;
     for (const auto& entry : it) {
         // A file which was not loaded is never touched.
         const auto loaded = loaded_files.find(entry.path().filename().string());
-        if (loaded == loaded_files.end()) {
+        if (loaded == loaded_files.end() || m_untouchable.contains(loaded->second)) {
             continue;
         }
         std::string current_stem = entry.path().stem().string();
         if (m_map.find(current_stem) == m_map.end()) {
-            // The printer is written to the file of its uuid below, which must not be a file which
-            // was not loaded. Keep the copy then.
-            if (kept_files.contains(loaded->second + ".json")) {
-                continue;
-            }
             fs::remove(entry.path(), ec);
             needs_save = true;
         }
     }
     if (needs_save) {
-        save_all(kept_files);
+        save_all();
+    }
+}
+
+void PhysicalPrinterStorage::move_aside_from_file_of(
+    const std::string& uuid,
+    const std::map<std::string, std::string>& loaded_files,
+    const std::set<std::string>& kept_files
+)
+{
+    const fs::path dir_path  = storage_dir();
+    const fs::path file_path = dir_path / (uuid + ".json");
+    boost::system::error_code ec;
+    if (!fs::exists(fs::symlink_status(file_path, ec))) {
+        return;
+    }
+    // By the file system: on a case-insensitive volume "<uuid>.JSON" is the file of the uuid too.
+    const auto is_file_of_uuid = [&](const std::string& name)
+    {
+        boost::system::error_code equivalent_ec;
+        return name == file_path.filename().string()
+            || fs::equivalent(dir_path / name, file_path, equivalent_ec);
+    };
+    for (const auto& [name, loaded_uuid] : loaded_files) {
+        if (is_file_of_uuid(name)) {
+            return;
+        }
+    }
+
+    // A file which was not loaded is there. It would be written or deleted in place of the
+    // printer, so it is moved, unchanged, to a directory which is never loaded.
+    bool moved{false};
+    for (const std::string& name : kept_files) {
+        if (!is_file_of_uuid(name)) {
+            continue;
+        }
+        const fs::path rejected_dir{dir_path / "rejected"};
+        const fs::path original{name};
+        fs::path target{rejected_dir / name};
+        for (int i = 2; fs::exists(fs::symlink_status(target, ec)); ++i) {
+            const std::string stem{original.stem().string()};
+            target = rejected_dir / fmt::format("{}-{}{}", stem, i, original.extension().string());
+        }
+        ec.clear();
+        fs::create_directories(rejected_dir, ec);
+        if (!ec) {
+            fs::rename(dir_path / name, target, ec);
+        }
+        if (ec) {
+            SPDLOG_ERROR(
+                "Physical printer file {} cannot be moved to {}: {}",
+                name,
+                target.string(),
+                ec.message()
+            );
+            break;
+        }
+        moved = true;
+        const std::string moved_to{"rejected/" + target.filename().string()};
+        const std::string note{fmt::format(
+            "It was moved unchanged to {}, because a loaded copy of its printer is stored as {}.",
+            moved_to,
+            file_path.filename().string()
+        )};
+        const auto failure{
+            std::ranges::find(m_load_failures, name, &StoredPrinterLoadFailure::file_name)
+        };
+        if (failure != m_load_failures.end()) {
+            failure->reason += " " + note;
+        } else {
+            m_load_failures.push_back({name, note});
+        }
+    }
+
+    ec.clear();
+    if (!moved || fs::exists(fs::symlink_status(file_path, ec))) {
+        // Nothing of the printer is deleted or written then, the file there is kept as it is.
+        m_untouchable.insert(uuid);
+        m_load_failures.push_back(
+            {file_path.filename().string(),
+             fmt::format(
+                 "It could not be moved aside, so the printer {} is not stored there and its other "
+                 "files are kept.",
+                 uuid
+             )}
+        );
     }
 }
 
@@ -154,6 +242,10 @@ void PhysicalPrinterStorage::save_one(const std::string& uuid)
     }
 
     fs::path full_path = dir_path / (uuid + ".json");
+    if (m_untouchable.contains(uuid)) {
+        SPDLOG_ERROR("Physical printer {} is not saved, {} is kept.", uuid, full_path.string());
+        return;
+    }
     boost::nowide::ofstream out(full_path.string());
 
     if (!out.is_open()) {
@@ -179,6 +271,10 @@ void PhysicalPrinterStorage::remove_one(const std::string& uuid)
     m_map.erase(it);
 
     const fs::path file_path = storage_dir() / (uuid + ".json");
+    if (m_untouchable.contains(uuid)) {
+        SPDLOG_ERROR("Physical printer {} is removed, {} is kept.", uuid, file_path.string());
+        return;
+    }
     boost::system::error_code ec;
 
     fs::remove(file_path, ec);
@@ -191,12 +287,10 @@ void PhysicalPrinterStorage::remove_one(const std::string& uuid)
     }
 }
 
-void PhysicalPrinterStorage::save_all(const std::set<std::string>& kept_files)
+void PhysicalPrinterStorage::save_all()
 {
     for (const auto& [uuid, printer] : m_map) {
-        if (!kept_files.contains(uuid + ".json")) {
-            save_one(uuid);
-        }
+        save_one(uuid);
     }
 }
 

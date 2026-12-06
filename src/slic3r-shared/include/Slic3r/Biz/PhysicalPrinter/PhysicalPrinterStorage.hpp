@@ -39,14 +39,22 @@ public:
 private:
     void load_all();
     void save_one(const std::string& uuid);
-    /// Saves every printer except those whose file is one of kept_files.
-    void save_all(const std::set<std::string>& kept_files);
+    void save_all();
     /**
      * Deletes loaded files whose name is not the uuid of a printer held in memory, then saves the
-     * printers. Files which were not loaded (kept_files) are never deleted or written, and a copy
-     * whose printer would be written to such a file is kept.
+     * printers. Files which were not loaded (kept_files) are never deleted or written.
      */
     void consolidate_files(
+        const std::map<std::string, std::string>& loaded_files,
+        const std::set<std::string>& kept_files
+    );
+    /**
+     * Moves a file which was not loaded from the file of the printer @p uuid to the subdirectory
+     * "rejected", which is never loaded, and reports it. When it cannot be moved, no file of the
+     * printer is deleted or written.
+     */
+    void move_aside_from_file_of(
+        const std::string& uuid,
         const std::map<std::string, std::string>& loaded_files,
         const std::set<std::string>& kept_files
     );
@@ -54,6 +62,8 @@ private:
 private:
     UuidPrinterMap m_map;
     std::vector<StoredPrinterLoadFailure> m_load_failures;
+    /// Printers whose file is taken by a file which could not be moved aside.
+    std::set<std::string> m_untouchable;
 };
 
 } // namespace Slic3r::Biz::PhysicalPrinter

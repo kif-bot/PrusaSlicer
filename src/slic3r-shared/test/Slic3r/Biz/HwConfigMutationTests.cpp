@@ -2217,18 +2217,99 @@ TEST_CASE_METHOD(
         CHECK(read_file(copy) == broken);
         CHECK_FALSE(fs::exists(stored_printer_path()));
     }
+    // The file of the uuid fails the checks and a differently named copy loads: the rejected file
+    // is moved aside unchanged, then the copy is consolidated as before.
+    const fs::path rejected_dir{dir / "rejected"};
+    const auto check_moved_aside =
+        [&](const PhysicalPrinterStorage& storage, const std::string& name)
+    {
+        REQUIRE(storage.all_printers().contains(STORED_PRINTER_UUID));
+        CHECK(storage.all_printers().at(STORED_PRINTER_UUID).name == "Stored single tool");
+        const std::optional<std::string> failure{reason(storage, dir / name)};
+        REQUIRE(failure);
+        CHECK(failure->find("Invalid tool count stored") != std::string::npos);
+        CHECK(failure->find("rejected/" + name) != std::string::npos);
+        CHECK(read_file(rejected_dir / name) == rejected);
+        CHECK_FALSE(fs::exists(copy));
+        CHECK(fs::is_regular_file(stored_printer_path()));
+    };
+    const auto check_removal_and_edit = [&](const std::vector<std::string>& moved_names)
+    {
+        SECTION("removed, then started again")
+        {
+            {
+                PhysicalPrinterStorage storage;
+                REQUIRE(storage.all_printers().contains(STORED_PRINTER_UUID));
+                CHECK(storage.load_failures().empty());
+                storage.remove_one(STORED_PRINTER_UUID);
+            }
+            const PhysicalPrinterStorage storage;
+            CHECK_FALSE(storage.all_printers().contains(STORED_PRINTER_UUID));
+        }
+        SECTION("edited, then started again")
+        {
+            {
+                PhysicalPrinterStorage storage;
+                auto printer{storage.all_printers().at(STORED_PRINTER_UUID)};
+                printer.host = "edited.local";
+                storage.save_or_create(printer);
+            }
+            const PhysicalPrinterStorage storage;
+            REQUIRE(storage.all_printers().contains(STORED_PRINTER_UUID));
+            CHECK(storage.all_printers().at(STORED_PRINTER_UUID).host == "edited.local");
+        }
+        for (const std::string& name : moved_names) {
+            CHECK(read_file(rejected_dir / name) == rejected);
+        }
+    };
     SECTION("the file of the uuid fails the checks, a differently named copy loads")
     {
-        // The copy would be replaced by the file of its uuid, which is the rejected file.
+        write_file(stored_printer_path(), rejected);
+        write_file(copy, valid);
+        const std::string name{stored_printer_path().filename().string()};
+        {
+            const PhysicalPrinterStorage storage;
+            check_moved_aside(storage, name);
+        }
+        check_removal_and_edit({name});
+    }
+    SECTION(
+        "a differently spelled file of the uuid fails the checks, a differently named copy loads"
+    )
+    {
+        // On a case-insensitive volume "<uuid>.JSON" is the file "<uuid>.json". A case-sensitive
+        // file system cannot show that, two hard links name one file the same way: the file
+        // "<uuid>.JSON" is found as the file of the uuid by the file system, not by its name.
+        const std::string spelled{STORED_PRINTER_UUID + ".JSON"};
+        write_file(dir / spelled, rejected);
+        fs::create_hard_link(dir / spelled, stored_printer_path());
+        write_file(copy, valid);
+        {
+            const PhysicalPrinterStorage storage;
+            check_moved_aside(storage, spelled);
+            CHECK(fs::exists(rejected_dir / stored_printer_path().filename()));
+            CHECK_FALSE(fs::exists(dir / spelled));
+        }
+        check_removal_and_edit({spelled, stored_printer_path().filename().string()});
+    }
+    SECTION("the file of the uuid fails the checks and cannot be moved aside")
+    {
+        // A file in place of the directory of moved files.
+        write_file(rejected_dir, "");
         write_file(stored_printer_path(), rejected);
         write_file(copy, valid);
         for (int start = 0; start < 2; ++start) {
-            const PhysicalPrinterStorage storage;
+            PhysicalPrinterStorage storage;
             REQUIRE(storage.all_printers().contains(STORED_PRINTER_UUID));
-            CHECK(storage.all_printers().at(STORED_PRINTER_UUID).name == "Stored single tool");
-            const std::optional<std::string> failure{reason(storage, stored_printer_path())};
-            REQUIRE(failure);
-            CHECK(failure->find("Invalid tool count stored") != std::string::npos);
+            bool reported{false};
+            for (const auto& failure : storage.load_failures()) {
+                reported = reported
+                    || (failure.file_name == stored_printer_path().filename().string()
+                        && failure.reason.find("could not be moved aside") != std::string::npos);
+            }
+            CHECK(reported);
+            // Neither startup nor a removal deletes or writes a file of the printer.
+            storage.remove_one(STORED_PRINTER_UUID);
             CHECK(read_file(stored_printer_path()) == rejected);
             CHECK(read_file(copy) == valid);
         }
@@ -2237,6 +2318,8 @@ TEST_CASE_METHOD(
     boost::system::error_code ec;
     fs::remove(copy, ec);
     fs::remove(stored_printer_path(), ec);
+    fs::remove(dir / (STORED_PRINTER_UUID + ".JSON"), ec);
+    fs::remove_all(rejected_dir, ec);
 }
 
 TEST_CASE_METHOD(
