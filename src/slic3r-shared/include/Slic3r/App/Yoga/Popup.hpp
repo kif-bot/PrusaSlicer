@@ -2,6 +2,8 @@
 
 #include "Slic3r/App/Yoga/Window.hpp"
 
+#include <optional>
+
 namespace Slic3r::App::Yoga {
 
 class RootItem;
@@ -74,8 +76,19 @@ protected:
     void set_content_item(WindowPtr content_item);
     /**
      * @brief Breaks the attachment until the popup is closed, keeping the current geometry
+     * @note Call it whenever the user or the code moved a detached popup
      */
     void detach();
+    /**
+     * @brief Detaches at pos, e.g. a remembered position; unlike a move, a position outside the
+     * current viewport is kept for when the viewport grows
+     */
+    void detach_at(const Vec2f& pos);
+    /**
+     * @return position the popup was placed at: for a detached popup the last position it was
+     * moved to inside the viewport of that time, even while a smaller viewport shifts it
+     */
+    Vec2f placed_position() const;
 
     void root_item_about_to_update() override;
 
@@ -113,6 +126,10 @@ private:
 
     AttachedType m_attached_type = AttachedType::FreeStanding;
     bool m_detached              = false;
+    /// Position a detached popup was last moved to, inside the viewport of that time; a smaller
+    /// viewport only shifts the displayed position, so the popup returns here when it grows again
+    /// (std::nullopt: moved since the last layout, take the content item position)
+    std::optional<Vec2f> m_placed_pos;
     ////////////////////AttachedType::Item/////////////////////
     Item* m_attached_to            = nullptr;
     Position m_preferred_position  = Position::Right;

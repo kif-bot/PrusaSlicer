@@ -431,6 +431,102 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: maximized at a fractional scale request
     Object::set_scale_factor(scale_factor);
 }
 
+TEST_CASE_METHOD(DialogFixture, "Dialog: a temporarily smaller viewport keeps the position")
+{
+    dialog->set_movable(true);
+    dialog->set_pinnable(true);
+    open_and_settle();
+    drag(header_point(), {300.f, 250.f});
+    click(dialog->pin_button());
+    const Vec2f placed      = pos();
+    const Vec2f placed_size = size();
+    REQUIRE(placed.y() + placed_size.y() > 350.f);
+
+    const auto set_viewport_height = [this](float height) { set_viewport_size({1280.f, height}); };
+    set_viewport_height(350.f);
+    REQUIRE(pos().y() < placed.y());
+    REQUIRE(pos().y() + size().y() <= 351.f);
+
+    set_viewport_height(720.f);
+    require_close(pos(), placed);
+    require_close({store.entries["TestDialog"].left, store.entries["TestDialog"].top}, placed);
+
+    // Moved while clamped: the new position is the user position
+    set_viewport_height(350.f);
+    drag(header_point(), {-20.f, -10.f});
+    const Vec2f moved = pos();
+    set_viewport_height(720.f);
+    require_close(pos(), moved);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: a drag past the viewport edge keeps the shown position")
+{
+    dialog->set_movable(true);
+    open_and_settle();
+    drag(header_point(), {2000.f, 0.f});
+    const Vec2f shown = pos();
+    REQUIRE_THAT(shown.x() + size().x(), WithinAbs(1280.f, 1.f));
+
+    set_viewport_size({1600.f, 720.f});
+    require_close(pos(), shown);
+    set_viewport_size({1280.f, 720.f});
+}
+
+TEST_CASE_METHOD(
+    DialogFixture,
+    "Dialog: a smaller viewport at fractional scaling keeps the position"
+)
+{
+    const float scale_factor = Object::scale_factor();
+    Object::set_scale_factor(1.25f);
+    dialog->set_movable(true);
+    open_and_settle();
+    drag(header_point(), {300.f, 251.f});
+    const Vec2f placed = pos();
+
+    for (const float height : {350.3f, 349.7f, 351.f}) {
+        set_viewport_size({1280.f, height});
+        REQUIRE(pos().y() < placed.y());
+        set_viewport_size({1280.f, 720.f});
+        require_close(pos(), placed);
+    }
+    Object::set_scale_factor(scale_factor);
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: maximize or pin while shifted by a smaller viewport")
+{
+    dialog->set_movable(true);
+    dialog->set_pinnable(true);
+    dialog->set_resizable(true);
+    open_and_settle();
+    drag(header_point(), {300.f, 250.f});
+    const Vec2f placed    = pos();
+    const auto stored_pos = [this]
+    { return Vec2f{store.entries["TestDialog"].left, store.entries["TestDialog"].top}; };
+
+    // Pinned while shifted: the placed position is stored
+    set_viewport_size({1280.f, 350.f});
+    REQUIRE(pos().y() < placed.y());
+    click(dialog->pin_button());
+    render();
+    require_close(stored_pos(), placed);
+
+    // Maximized and restored while shifted: the placed position stays the restore position
+    click(dialog->maximize_button());
+    REQUIRE(dialog->maximized());
+    click(dialog->maximize_button());
+    REQUIRE_FALSE(dialog->maximized());
+    render();
+    require_close(stored_pos(), placed);
+    set_viewport_size({1280.f, 720.f});
+    require_close(pos(), placed);
+
+    dialog->close();
+    render();
+    open_and_settle();
+    require_close(pos(), placed);
+}
+
 TEST_CASE_METHOD(DialogFixture, "Dialog: pinned geometry is stored, restored and removed")
 {
     dialog->set_movable(true);

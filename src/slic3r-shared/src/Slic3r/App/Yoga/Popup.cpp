@@ -167,6 +167,30 @@ bool Popup::detached() const
 void Popup::detach()
 {
     m_detached = true;
+    m_placed_pos.reset();
+}
+
+void Popup::detach_at(const Vec2f& pos)
+{
+    m_detached = true;
+    m_content_item->set_left(pos.x());
+    m_content_item->set_top(pos.y());
+    m_placed_pos = pos;
+}
+
+Vec2f Popup::placed_position() const
+{
+    if (m_placed_pos) {
+        return *m_placed_pos;
+    }
+    // Moved since the last layout: the new position, kept inside the current viewport
+    ImRect rect;
+    rect.Min = ImVec2(m_content_item->left(), m_content_item->top());
+    rect.Max = rect.Min + ImVec2(m_content_item->width(), m_content_item->height());
+    if (m_detached) {
+        Imgui::move_window_to_bounds({m_last_size.x(), m_last_size.y()}, rect);
+    }
+    return {rect.Min.x, rect.Min.y};
 }
 
 void Popup::attach_to_item(
@@ -237,6 +261,7 @@ void Popup::close()
         root->close_popup(this);
         m_opened   = false;
         m_detached = false;
+        m_placed_pos.reset();
         YGNodeStyleSetDisplay(m_popup_node, YGDisplayNone);
         m_content_item->set_visible(false);
 
@@ -314,7 +339,10 @@ void Popup::resize(const SizeInfo& size_info)
     }
 
     if (m_detached) {
-        popup_rect.Min = ImVec2(m_content_item->left(), m_content_item->top());
+        if (!m_placed_pos) {
+            m_placed_pos = placed_position();
+        }
+        popup_rect.Min = ImVec2(m_placed_pos->x(), m_placed_pos->y());
         popup_rect.Max = popup_rect.Min + ImVec2(m_content_item->width(), m_content_item->height());
     } else if (m_attached_type == AttachedType::Item) {
         const Vec2f attachee_global_pos = m_last_attached_pos;

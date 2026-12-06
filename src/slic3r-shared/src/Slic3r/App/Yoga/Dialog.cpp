@@ -364,6 +364,9 @@ void Dialog::set_maximized_internal(bool maximized, const DialogGeometry& restor
     m_maximize_button->set_checked(maximized);
     m_maximize_button->set_tooltip(maximized ? Biz::_u8L("Restore") : Biz::_u8L("Maximize"));
     user_geometry_changed();
+    if (!maximized) {
+        detach_at({m_restore_geometry.left, m_restore_geometry.top});
+    }
     update_geometry_controls();
 }
 
@@ -544,22 +547,23 @@ DialogGeometry Dialog::current_geometry() const
         geometry.maximized      = true;
         return geometry;
     }
+    // Where the user placed it, not where a temporarily smaller viewport shifted it
+    const Vec2f pos      = placed_position();
     const Window* window = content_item();
-    return {window->left(), window->top(), window->width(), window->height(), false};
+    return {pos.x(), pos.y(), window->width(), window->height(), false};
 }
 
 void Dialog::apply_geometry(const DialogGeometry& geometry)
 {
-    detach();
-    if (!m_resizable) {
-        Window* window = content_item();
-        window->set_left(geometry.left);
-        window->set_top(geometry.top);
-    } else if (geometry.maximized) {
+    if (m_resizable && geometry.maximized) {
+        detach();
         set_maximized_internal(true, geometry);
-    } else {
+        return;
+    }
+    if (m_resizable) {
         set_window_geometry(geometry);
     }
+    detach_at({geometry.left, geometry.top});
 }
 
 void Dialog::set_window_geometry(const DialogGeometry& geometry)
