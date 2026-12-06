@@ -139,6 +139,9 @@ private:
     wxWeakRef<SplashScreen> m_splash_screen;
     bool m_init_completed{false};
     Biz::FileOpen::OpenRequestQueue m_open_requests;
+
+    static constexpr int settings_save_interval_ms{1000};
+    wxTimer m_settings_save_timer;
 };
 
 } // namespace Slic3r::App::Desktop

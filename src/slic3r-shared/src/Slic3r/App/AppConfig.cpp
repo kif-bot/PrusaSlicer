@@ -913,6 +913,8 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
     if (const std::optional<nlohmann::ordered_json> json = read_json(path);
         json && app_config->load(*json))
     {
+        // The settings as they are in the file, so that only a change is saved.
+        app_config->m_saved_content = app_config->serialize();
         if (!report.unreadable_keys.empty()) {
             report.kept_copy = keep_copy(path, false);
         }
@@ -970,17 +972,10 @@ std::string AppConfig::serialize() const
     return json.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
 }
 
-bool AppConfig::save() const
+bool AppConfig::write(const std::string& content) const
 {
     if (m_filename.empty()) {
         return true;
-    }
-    std::string content;
-    try {
-        content = serialize();
-    } catch (const std::exception& error) {
-        SPDLOG_ERROR("Unable to save the settings: {}", error.what());
-        return false;
     }
     const boost::filesystem::path path{m_filename};
     // The backup first: when the settings file is replaced, the backup already holds the same
@@ -997,7 +992,32 @@ bool AppConfig::save() const
         SPDLOG_ERROR("Unable to write the settings file {}: {}", m_filename, error.message());
         return false;
     }
+    m_saved_content = content;
     return true;
+}
+
+bool AppConfig::save() const
+{
+    try {
+        return write(serialize());
+    } catch (const std::exception& error) {
+        SPDLOG_ERROR("Unable to save the settings: {}", error.what());
+        return false;
+    }
+}
+
+bool AppConfig::save_if_changed() const
+{
+    try {
+        std::string content = serialize();
+        if (content == m_saved_content) {
+            return true;
+        }
+        return write(content);
+    } catch (const std::exception& error) {
+        SPDLOG_ERROR("Unable to save the settings: {}", error.what());
+        return false;
+    }
 }
 
 const AppSettingsAdvanced& AppConfig::app_settings_advanced() const

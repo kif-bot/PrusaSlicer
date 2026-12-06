@@ -379,3 +379,26 @@ TEST_CASE("Settings of another version are kept", "[AppConfig][Persistence]")
     REQUIRE(saved[settings_name].contains("setting_of_a_newer_version"));
     CHECK(saved[settings_name]["setting_of_a_newer_version"] == nlohmann::ordered_json({1, 2}));
 }
+
+TEST_CASE(
+    "An instance which changed nothing does not overwrite the settings at exit",
+    "[AppConfig][Persistence]"
+)
+{
+    TemporaryDataDir data_dir;
+    {
+        std::unique_ptr<AppConfig> first_start = AppConfig::create_app_config();
+        REQUIRE(first_start->save());
+    }
+
+    std::unique_ptr<AppConfig> idle_instance = AppConfig::create_app_config();
+    {
+        std::unique_ptr<AppConfig> instance = AppConfig::create_app_config();
+        instance->set<bool>("show_splash_screen", false);
+        REQUIRE(instance->save());
+    }
+    idle_instance.reset();
+
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config();
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+}

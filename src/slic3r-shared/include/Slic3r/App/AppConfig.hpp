@@ -90,7 +90,14 @@ struct AppConfigLoadReport
 class AppConfig {
 public:
     AppConfig();
-    ~AppConfig() { save(); }
+
+    /**
+     * @brief Saves the settings changed since they were loaded or saved, see save_if_changed().
+     */
+    ~AppConfig()
+    {
+        save_if_changed();
+    }
 
     /**
      * @brief Loads the settings of the data directory, see create_app_config(const std::string&).
@@ -118,6 +125,14 @@ public:
      * @return false when the settings file could not be written; it keeps its previous content then.
      */
     bool save() const;
+
+    /**
+     * @brief save() when the settings differ from the ones last loaded or saved. Called whenever
+     * the settings may have changed, so that a change does not depend on the application being
+     * closed normally; an instance which changed nothing does not overwrite the file.
+     * @return false when the settings changed and could not be written.
+     */
+    bool save_if_changed() const;
 
     const AppConfigLoadReport& load_report() const
     {
@@ -241,9 +256,12 @@ private:
     std::string m_filename;
     /** @brief Stored settings this version does not know, saved back unchanged. */
     nlohmann::ordered_json m_unknown_settings = nlohmann::ordered_json::object();
+    /** @brief The settings as last loaded or saved, see save_if_changed(). */
+    mutable std::string m_saved_content;
     AppConfigLoadReport m_load_report;
 
     std::string serialize() const;
+    bool write(const std::string& content) const;
 
     /**
      * @brief Loads the settings from the parsed content of a settings file.

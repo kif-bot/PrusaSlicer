@@ -290,6 +290,14 @@ bool DesktopApp::OnInit()
 
     auto& app_services{AppServices::instance()};
 
+    // A changed setting is saved within a second, not only when the application closes normally:
+    // a crash, a forced quit or a logout must not take back what the user set.
+    m_settings_save_timer.Bind(
+        wxEVT_TIMER,
+        [](wxTimerEvent&) { AppServices::instance().app_config().save_if_changed(); }
+    );
+    m_settings_save_timer.Start(settings_save_interval_ms);
+
     Theme::Style style = app_services.app_config().get<Theme::Style>("theme");
 
     app_services.set_theme(std::make_unique<Theme>(style));
@@ -786,6 +794,11 @@ void DesktopApp::finish_init()
 
 DesktopApp::~DesktopApp()
 {
+    m_settings_save_timer.Stop();
+    // Here and not only when the settings are destroyed at exit, so that a failure in the
+    // teardown below does not lose them.
+    AppServices::instance().app_config().save_if_changed();
+
     m_test_mode.reset();
     m_mouse_3d_backend.reset();
 
