@@ -10,9 +10,11 @@ using Slic3r::Domain::GCodeExtrusionRole;
 
 namespace {
 
-std::vector<MoveKind> classify(const std::vector<std::string>& lines)
+std::vector<MoveKind>
+classify(const std::vector<std::string>& lines, const char extrusion_axis = 'E')
 {
     MoveKindClassifier classifier;
+    classifier.set_extrusion_axis(extrusion_axis);
     std::vector<MoveKind> out;
     for (const std::string& line : lines)
         out.emplace_back(classifier.classify(line));
@@ -99,6 +101,104 @@ TEST_CASE("Move kind with absolute extrusion and G92", "[LineContext]")
             MoveKind::Other,
             MoveKind::Retract,
             MoveKind::Extrude,
+        }
+    );
+}
+
+TEST_CASE("Move kind of commands without blanks between the words", "[LineContext]")
+{
+    // An exponent is not a part of a G-code number: X10E1 are two words.
+    CHECK(
+        classify({
+            "M83",
+            "G1X10E1",
+            "G1X10Y5E.5F1800",
+            "G1E-0.8",
+            "G1E+0.8",
+            "G1Z0.6",
+            "G0X1Y1",
+            "G92E0",
+            "G1X5E-1 ; comment",
+        })
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::Extrude,
+            MoveKind::Retract,
+            MoveKind::Unretract,
+            MoveKind::ZHop,
+            MoveKind::Travel,
+            MoveKind::Other,
+            MoveKind::Other,
+        }
+    );
+    CHECK(
+        classify({
+            "G90",
+            "M82",
+            "G92E5",
+            "G1X10E6",
+            "G1E5.2",
+            "G92E0",
+            "G1X20E0.5",
+        })
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::Retract,
+            MoveKind::Other,
+            MoveKind::Extrude,
+        }
+    );
+}
+
+TEST_CASE("Move kind with another extrusion axis", "[LineContext]")
+{
+    // Mach3/LinuxCNC and Machinekit extrude on the A axis, E is not an extrusion there.
+    CHECK(
+        classify(
+            {
+                "G90",
+                "M82",
+                "G92 A0",
+                "G1 X10 Y10 A1.5",
+                "G1 A0.7",
+                "G1 A1.5",
+                "G1 X20 Y10 E5",
+                "G92 A0",
+                "G1X30A0.4",
+                "G1 Z5",
+            },
+            'A'
+        )
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::Retract,
+            MoveKind::Unretract,
+            MoveKind::Travel,
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::ZHop,
+        }
+    );
+    // A lower case axis letter is accepted.
+    CHECK(
+        classify({"M83", "G1 X1 Y1 A0.2", "G1 A-0.5"}, 'a')
+        == std::vector<MoveKind>{MoveKind::Other, MoveKind::Extrude, MoveKind::Retract}
+    );
+    // Without an extrusion axis nothing extrudes.
+    CHECK(
+        classify({"M83", "G1 X1 Y1 E0.2", "G1 E-0.5", "G1 Z1"}, '\0')
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Travel,
+            MoveKind::Other,
+            MoveKind::ZHop,
         }
     );
 }

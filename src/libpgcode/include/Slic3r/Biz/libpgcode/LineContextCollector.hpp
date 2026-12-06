@@ -19,6 +19,9 @@ class LineView;
  * G0/G1/G2/G3 with XY and positive E: Extrude; with XY and no E movement: Travel; E only, negative:
  * Retract; E only, positive: Unretract; Z only, upwards: ZHop; any move between ";WIPE_START" and
  * ";WIPE_END": Wipe; anything else: Other. Tracks G90/G91, M82/M83 and G92.
+ *
+ * The words of a command may be separated by blanks or written without them (`G1X10E1`). E stands
+ * for the configured extrusion axis.
  */
 class MoveKindClassifier
 {
@@ -28,7 +31,14 @@ public:
      */
     MoveKind classify(std::string_view line);
 
+    /**
+     * @brief Sets the letter of the extrusion axis (case-insensitive), '\0' if the G-code does not
+     * extrude.
+     */
+    void set_extrusion_axis(char axis);
+
 private:
+    char m_extrusion_axis{'E'};
     bool m_absolute_xyz{true};
     bool m_absolute_e{true};
     bool m_wiping{false};
@@ -50,6 +60,14 @@ public:
      * applies them to the running context and records one context per remaining line.
      */
     void process(std::string& gcode);
+
+    /**
+     * @brief See MoveKindClassifier::set_extrusion_axis().
+     */
+    void set_extrusion_axis(const char axis)
+    {
+        m_kinds.set_extrusion_axis(axis);
+    }
 
     /**
      * @brief Number of lines recorded so far.

@@ -30,8 +30,25 @@ struct MoveParams
     std::optional<double> e;
 };
 
+// Returns the end of the number at the start of [ptr, end) (sign, digits, decimal point, digits),
+// `ptr` if there is none. An exponent is not a part of a G-code number, `G1X10E1` is X10 E1.
+const char* number_end(const char* ptr, const char* const end)
+{
+    const char* const begin = ptr;
+    if (ptr < end && (*ptr == '+' || *ptr == '-'))
+        ++ptr;
+    bool digits = false;
+    for (; ptr < end && std::isdigit(static_cast<unsigned char>(*ptr)); ++ptr)
+        digits = true;
+    if (ptr < end && *ptr == '.')
+        for (++ptr; ptr < end && std::isdigit(static_cast<unsigned char>(*ptr)); ++ptr)
+            digits = true;
+    return digits ? ptr : begin;
+}
+
 // Parses the words of a move command, `body` is the text after the command up to the comment.
-MoveParams parse_move_params(const std::string_view body)
+// `extrusion_axis` is the upper case letter of the extrusion axis, '\0' for none.
+MoveParams parse_move_params(const std::string_view body, const char extrusion_axis)
 {
     MoveParams params;
     const char* ptr       = body.data();
@@ -42,25 +59,37 @@ MoveParams parse_move_params(const std::string_view body)
             continue;
         }
         const char axis = char(std::toupper(static_cast<unsigned char>(*ptr++)));
-        double value    = 0.;
-        const fast_float::from_chars_result result = fast_float::from_chars(ptr, end, value);
-        const bool parsed                          = result.ec == std::errc{} && result.ptr != ptr;
-        if (parsed)
-            ptr = result.ptr;
-        else
+        const char* const value_end = number_end(ptr, end);
+        double value                = 0.;
+        bool parsed                 = false;
+        if (value_end != ptr) {
+            // fast_float does not accept a leading plus sign.
+            const char* const value_begin = *ptr == '+' ? ptr + 1 : ptr;
+            const fast_float::from_chars_result result =
+                fast_float::from_chars(value_begin, value_end, value);
+            parsed = result.ec == std::errc{} && result.ptr == value_end;
+            ptr    = value_end;
+        } else {
+            // Not a word, skip up to the next blank.
             while (ptr < end && !is_blank(*ptr))
                 ++ptr;
+        }
         if (axis == 'X' || axis == 'Y')
             params.has_xy = true;
         else if (axis == 'Z' && parsed)
             params.z = value;
-        else if (axis == 'E' && parsed)
+        else if (axis == extrusion_axis && parsed)
             params.e = value;
     }
     return params;
 }
 
 } // namespace
+
+void MoveKindClassifier::set_extrusion_axis(const char axis)
+{
+    m_extrusion_axis = char(std::toupper(static_cast<unsigned char>(axis)));
+}
 
 MoveKind MoveKindClassifier::classify(std::string_view line)
 {
@@ -118,7 +147,7 @@ MoveKind MoveKindClassifier::classify(std::string_view line)
         m_absolute_e   = false;
         return MoveKind::Other;
     case 92: {
-        const MoveParams params = parse_move_params(body);
+        const MoveParams params = parse_move_params(body, m_extrusion_axis);
         if (params.z)
             m_z = *params.z;
         if (params.e)
@@ -129,7 +158,7 @@ MoveKind MoveKindClassifier::classify(std::string_view line)
         return MoveKind::Other;
     }
 
-    const MoveParams params = parse_move_params(body);
+    const MoveParams params = parse_move_params(body, m_extrusion_axis);
     double de               = 0.;
     if (params.e) {
         de = m_absolute_e ? *params.e - m_e : *params.e;
