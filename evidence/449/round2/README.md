@@ -11,12 +11,13 @@ They are fixed by these commits on branch `epic/3-nonmanifold-parts`:
 - 331ec42608 "TriangleMesh: Pair each edge shared by more than two faces once"
 - 3da666cb54 "TriangleMesh: Pair the facets of each shell around a non-manifold edge"
 - d6ce1e8ff0 "TriangleMesh: Speed up the pairing around non-manifold edges"
+- 956094d6ab "TriangleMesh: Format the angular order" (whitespace only)
 
 The rule and why it is correct are in design note revision 2 on #449.
 
 ## Environment
 - before: the PR at a2f979059f with the new tests of round 2 added. The test of the patch rule at the level of `pair_edge_facets()` is left out, because it needs the new API. Linux x86_64, Release build.
-- after: the PR at d6ce1e8ff0, same build configuration.
+- after: the PR at d6ce1e8ff0, same build configuration. The tested sources were already formatted, so they are identical to 956094d6ab, which differs from d6ce1e8ff0 only in whitespace.
 
 ## Tests before (a2f979059f + the new tests)
 `before/face-neighbors-tests.txt`, `slic3r-biz-algorithms-tests "[face_neighbors]"`: 4 of 13 test cases fail, with 1552 failed assertions.
