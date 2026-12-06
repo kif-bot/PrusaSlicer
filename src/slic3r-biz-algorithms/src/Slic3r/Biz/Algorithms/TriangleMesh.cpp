@@ -1805,7 +1805,7 @@ public:
         }
         // The monomials are evaluated in double precision first and only built for the exact evaluation if
         // needed, as building them costs more than the evaluation.
-        const Vec3d p = difference(point);
+        const Vec3d p  = difference(point);
         const Vec3d& e = m_edge;
 
         // The sign of the sine of the angle: point . (edge x e_k).
@@ -1892,7 +1892,8 @@ private:
     }
 
     /// The sign of the sum of the terms, if certain, see exact::filtered_sign().
-    template <size_t N> static std::optional<int> filtered_sign(const std::array<double, N>& terms)
+    template <size_t N>
+    static std::optional<int> filtered_sign(const std::array<double, N>& terms)
     {
         double approximation = 0.;
         double magnitude     = 0.;
