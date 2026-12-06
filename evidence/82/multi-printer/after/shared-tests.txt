@@ -1,5 +1,5 @@
 Filters: [ResultExport]
 RNG seed: <random>
-All tests passed (40 assertions in 8 test cases)
-
+===============================================================================
+All tests passed (48 assertions in 8 test cases)
 

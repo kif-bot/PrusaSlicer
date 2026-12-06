@@ -39,9 +39,13 @@ configuration sliced it.
   two-printer naming and format cases (the project is refused) and the command line option
   applied to a printer that is not the first one (the name came from that printer's own format,
   `two_printers_0.2mm_PLA_MK2S_2h10m.gcode` instead of `part.gcode`).
+  These are the test sources of the first version of the PR; the review round 1 tests (only the
+  output filename format reaches every printer, commas, a name in output file names that is
+  another printer's preset name, FFF and SLA printers in one project) were added later.
 - `after/cli-tests.txt`, `after/launcher-tests.txt`, `after/shared-tests.txt`: the CLI suite, the
   launcher suite (`--bed` parsing) and the `[ResultExport]` tests (printer names, lookup, suffix)
-  pass.
+  pass on the head after review round 1. The CLI tests pick two printers of the bundle with beds of
+  the same size, so the printer names in `after/cli-tests.txt` can differ between runs.
 - `after/ctest-summary.txt`: full ctest on the new head.
 
 Absolute paths of the build machine are replaced by repo-relative paths in the test outputs.

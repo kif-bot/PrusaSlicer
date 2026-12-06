@@ -21,11 +21,13 @@ Bed 2: Some objects are partially outside of the bed and would not be printed: b
 Export of bed(s) 2 failed.
 Some objects are partially outside of the bed and would not be printed: box_b.stl.
 Several beds or input files would be exported into the same file <test-dir>/out/part1.gcode. Nothing was exported.
-The project has objects on the beds of several printers (Prusa MK3 0.4, Prusa MK3S & MK3S+ 0.4). Select a bed as <printer name>:N, e.g. --bed "Prusa MK3 0.4:1".
-The project has no printer named "No such printer". Its printers are: Prusa MK3 0.4, Prusa MK3S & MK3S+ 0.4.
-Bed Prusa MK3 0.4:2 does not exist, the printer Prusa MK3 0.4 has 1 bed(s).
+The project has objects on the beds of several printers (Prusa XL+ 0.4 HF, Prusa XL 0.4). Select a bed as <printer name>:N, e.g. --bed "Prusa XL+ 0.4 HF:1".
+The project has no printer named "No such printer". Its printers are: Prusa XL+ 0.4 HF, Prusa XL 0.4.
+Bed Prusa XL+ 0.4 HF:2 does not exist, the printer Prusa XL+ 0.4 HF has 1 bed(s).
+Error: Cannot export G-code for an SLA configuration.
+Error: Cannot export SLA slices for an FFF configuration.
 Cannot create the output file <test-dir>/missing-dir/print.gcode: No such file or directory.
-Failed to export the slicing result: Failed to open file for writing: <test-dir>/not-a-folder/fa30e809-3e43-4b34-b334-cf9cfe4277ad.gcode
+Failed to export the slicing result: Failed to open file for writing: <test-dir>/not-a-folder/f64d9c8a-2e27-410c-b6b5-aeb88b6868ff.gcode
 Cannot create the output file <test-dir>/missing-dir/cube.stl: No such file or directory. Nothing was exported.
 Cannot create the output file <test-dir>/missing-dir/cube.obj: No such file or directory. Nothing was exported.
 Cannot create the output file <test-dir>/missing-dir/cube.3mf: No such file or directory. Nothing was exported.
@@ -45,6 +47,6 @@ Cannot write the configuration into /dev/full
 query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
 Or the request can be wrong.
 Cannot write the output for your request into <test-dir>/missing-dir/printers.json
-All tests passed (718 assertions in 58 test cases)
-
+===============================================================================
+All tests passed (778 assertions in 59 test cases)
 
