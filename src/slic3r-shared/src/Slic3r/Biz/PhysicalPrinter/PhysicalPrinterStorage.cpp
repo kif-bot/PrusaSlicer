@@ -14,8 +14,6 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <fmt/format.h>
 
-#include <algorithm>
-
 namespace fs = boost::filesystem;
 
 namespace Slic3r::Biz::PhysicalPrinter {
@@ -108,21 +106,27 @@ PhysicalPrinterStorage::consolidate_files(const std::map<std::string, std::strin
         if (file_name == target_name) {
             continue;
         }
-        const bool target_not_loaded = std::any_of(
-            m_load_failures.begin(),
-            m_load_failures.end(),
-            [&](const StoredPrinterLoadFailure& failure)
-            { return failure.file_name == target_name; }
-        );
-        if (target_not_loaded) {
-            // Saving would overwrite the file which could not be loaded, keep both as they are.
+        // The file is moved as it is, so a failure leaves it in place and nothing is written.
+        // An existing file of that name (a copy, or a file which could not be loaded) is kept.
+        const fs::path target = dir_path / target_name;
+        boost::system::error_code ec;
+        const fs::file_status target_status = fs::symlink_status(target, ec);
+        if (target_status.type() != fs::file_not_found) {
+            SPDLOG_WARN(
+                "Physical printer file {} is kept, the file {} exists already.",
+                file_name,
+                target_name
+            );
             continue;
         }
-        save_one(uuid);
-        boost::system::error_code ec;
-        fs::remove(dir_path / file_name, ec);
+        fs::rename(dir_path / file_name, target, ec);
         if (ec) {
-            SPDLOG_ERROR("Failed to delete physical printer file {}: {}", file_name, ec.message());
+            SPDLOG_ERROR(
+                "Physical printer file {} is kept, it cannot be renamed to {}: {}",
+                file_name,
+                target_name,
+                ec.message()
+            );
         }
     }
 }

@@ -39,8 +39,9 @@ private:
     void load_all();
     void save_one(const std::string& uuid);
     /**
-     * Stores each loaded printer in the file named by its uuid, and deletes the loaded file if it
-     * had another name. Files which could not be loaded are never touched.
+     * Renames each loaded file to the name given by the uuid of its printer, unless a file or
+     * anything else of that name exists already. A file which cannot be renamed is kept as it is,
+     * files which could not be loaded are never touched.
      */
     void consolidate_files(const std::map<std::string, std::string>& loaded_files);
 
