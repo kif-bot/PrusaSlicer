@@ -433,6 +433,9 @@ void Sandbox::install(lua_State* L)
     wrap_field(L, -1, "randomseed", "math.randomseed", random_seed);
     lua_pop(L, 1);
 
+    open_json(L);
+    open_base64(L);
+
     lua_sethook(L, &count_hook, LUA_MASKCOUNT, hook_period);
     m_memory_limit_armed = true;
 }

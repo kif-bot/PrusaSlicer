@@ -1,0 +1,233 @@
+#include "Slic3r/Biz/Lua/LuaEngine.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include <string>
+
+using Catch::Matchers::ContainsSubstring;
+using Slic3r::Biz::Lua::LuaEngine;
+
+namespace {
+
+/// Runs `code` and returns its string result, or the error message prefixed with "error: ".
+std::string eval(LuaEngine& lua, const std::string& code)
+{
+    sol::protected_function_result result =
+        lua.state().safe_script(code, sol::script_pass_on_error);
+    if (!result.valid()) {
+        const sol::error error = result;
+        return std::string{"error: "} + error.what();
+    }
+    return result.get<std::string>();
+}
+
+} // namespace
+
+TEST_CASE("json.encode writes sorted objects and arrays", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    CHECK(
+        eval(lua, "return json.encode({b = 1, a = {1, 2, 3}, c = 'x', d = true, e = json.null})")
+        == R"({"a":[1,2,3],"b":1,"c":"x","d":true,"e":null})"
+    );
+    // The result does not depend on the insertion order.
+    CHECK(
+        eval(
+            lua,
+            "local t = {} t.z = 1 t.y = 2 t.x = 3 t['10'] = 4 t['9'] = 5 return json.encode(t)"
+        )
+        == R"({"10":4,"9":5,"x":3,"y":2,"z":1})"
+    );
+    CHECK(eval(lua, "return json.encode({})") == "{}");
+    CHECK(eval(lua, "return json.encode({{}, {{}}})") == "[{},[{}]]");
+    CHECK(eval(lua, "return json.encode(nil)") == "null");
+    CHECK(eval(lua, "return json.encode(json.null)") == "null");
+    CHECK(eval(lua, "return json.encode(false)") == "false");
+    CHECK(eval(lua, "return json.encode(3)") == "3");
+    CHECK(eval(lua, "return json.encode(-7)") == "-7");
+    CHECK(eval(lua, "return json.encode(math.maxinteger)") == "9223372036854775807");
+    CHECK(eval(lua, "return json.encode(1.5)") == "1.5");
+    CHECK(eval(lua, "return json.encode(1.0)") == "1.0");
+    CHECK(eval(lua, "return json.encode(0.1)") == "0.1");
+    CHECK(eval(lua, "return json.encode('a\"b\\\\c\\n\\0')") == R"("a\"b\\c\n\u0000")");
+    CHECK(eval(lua, "return json.encode('\\u{e9}')") == "\"\xc3\xa9\"");
+    // Metamethods are ignored.
+    CHECK(
+        eval(
+            lua,
+            "return json.encode(setmetatable({a = 1}, {__index = {b = 2}, __len = function() return 5 end}))"
+        )
+        == R"({"a":1})"
+    );
+}
+
+TEST_CASE("json.encode rejects values without a JSON form", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    const auto check_error = [&lua](const std::string& value, const std::string& message)
+    {
+        CAPTURE(value);
+        const std::string result = eval(lua, "return json.encode(" + value + ")");
+        CHECK_THAT(result, ContainsSubstring("error: "));
+        CHECK_THAT(result, ContainsSubstring(message));
+    };
+    check_error("{1, a = 2}", "mixes array and object keys");
+    check_error("{1, nil, 3}", "has holes");
+    check_error("{[2] = 1}", "has holes");
+    check_error("{[0] = 1}", "positive integers");
+    check_error("{[-1] = 1}", "positive integers");
+    check_error("{[1.5] = 1}", "positive integers");
+    check_error("{[true] = 1}", "positive integers");
+    check_error("{[{}] = 1}", "positive integers");
+    check_error("print", "type function");
+    check_error("{a = print}", "type function");
+    check_error("0/0", "NaN or infinity");
+    check_error("math.huge", "NaN or infinity");
+    check_error("{-math.huge}", "NaN or infinity");
+    check_error("'\\xff'", "not valid UTF-8");
+    check_error("{a = {b = '\\xc3'}}", "not valid UTF-8");
+    check_error("(function() local t = {} t.self = t return t end)()", "nesting deeper");
+    check_error(
+        "(function() local t = {} for i = 1, 200 do t = {t} end return t end)()",
+        "nesting deeper"
+    );
+    CHECK_THAT(eval(lua, "return json.encode()"), ContainsSubstring("error: "));
+}
+
+TEST_CASE("json.decode reads strict JSON", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    CHECK(eval(lua, R"(
+        local v = json.decode([[{"a":[1,2,{"b":null}],"c":1.5,"d":"\u00e9","e":true,"f":{}}]])
+        assert(v.a[1] == 1 and v.a[2] == 2 and #v.a == 3)
+        assert(v.a[3].b == json.null)
+        assert(v.c == 1.5 and math.type(v.c) == 'float')
+        assert(v.d == '\u{e9}')
+        assert(v.e == true)
+        assert(next(v.f) == nil)
+        assert(math.type(json.decode('1')) == 'integer')
+        assert(math.type(json.decode('1e2')) == 'float' and json.decode('1e2') == 100)
+        assert(json.decode('9223372036854775807') == math.maxinteger)
+        assert(json.decode('-9223372036854775808') == math.mininteger)
+        assert(math.type(json.decode('18446744073709551615')) == 'float')
+        assert(json.decode('"x"') == 'x')
+        assert(json.decode(' [ ] ')[1] == nil)
+        return 'ok'
+    )") == "ok");
+}
+
+TEST_CASE("json.decode rejects invalid input", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    for (const std::string input :
+         {"'{'",
+          "'{\"a\":1,}'",
+          "'[1] x'",
+          "''",
+          "'nul'",
+          "'{a:1}'",
+          "'[1,2'",
+          "'// x\\n1'",
+          "'\"\\xff\"'",
+          "'NaN'",
+          "string.rep('[', 200) .. string.rep(']', 200)",
+          "string.rep('{\"a\":', 200) .. '1' .. string.rep('}', 200)",
+          "'\"' .. string.rep('a', 16 * 1024 * 1024) .. '\"'",
+          "{}"})
+    {
+        CAPTURE(input);
+        CHECK_THAT(eval(lua, "return json.decode(" + input + ")"), ContainsSubstring("error: "));
+    }
+    CHECK_THAT(
+        eval(lua, "return json.decode(string.rep('[', 200) .. string.rep(']', 200))"),
+        ContainsSubstring("nesting deeper")
+    );
+    // An empty array decodes to an empty table, which encodes as an object.
+    CHECK(
+        eval(lua, "return json.encode(json.decode(string.rep('[', 128) .. string.rep(']', 128)))")
+        == std::string(127, '[') + "{}" + std::string(127, ']')
+    );
+}
+
+TEST_CASE("json round trips", "[lua][json]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    for (const std::string text :
+         {R"({"a":[1,2.5,"x",true,false,null],"b":{"c":{"d":[]}},"e":"\u0000\t"})",
+          R"([[],{},[{}],"",0,-0.5,1e+100])",
+          R"("\ud83d\ude00")",
+          "null",
+          "123"})
+    {
+        CAPTURE(text);
+        const std::string canonical =
+            eval(lua, "return json.encode(json.decode([==[" + text + "]==]))");
+        CHECK(eval(lua, "return json.encode(json.decode([==[" + canonical + "]==]))") == canonical);
+    }
+    CHECK(eval(lua, "return json.encode(json.decode('[[],{}]'))") == "[{},{}]");
+    CHECK(eval(lua, R"(
+        local v = {name = 'brick', layers = {1, 2, 3}, opts = {z = 0.2, on = true}}
+        local back = json.decode(json.encode(v))
+        assert(back.name == 'brick' and back.layers[3] == 3 and back.opts.z == 0.2 and back.opts.on)
+        return 'ok'
+    )") == "ok");
+}
+
+TEST_CASE("base64 encodes and decodes RFC 4648 vectors", "[lua][base64]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    CHECK(eval(lua, R"(
+        local vectors = {[''] = '', f = 'Zg==', fo = 'Zm8=', foo = 'Zm9v', foob = 'Zm9vYg==',
+                         fooba = 'Zm9vYmE=', foobar = 'Zm9vYmFy'}
+        for plain, encoded in pairs(vectors) do
+            assert(base64.encode(plain) == encoded, plain)
+            assert(base64.decode(encoded) == plain, encoded)
+        end
+        local bytes = {} for i = 0, 255 do bytes[#bytes + 1] = string.char(i) end
+        bytes = table.concat(bytes)
+        assert(base64.decode(base64.encode(bytes)) == bytes)
+        assert(base64.encode('\xfb\xff') == '+/8=')
+        return 'ok'
+    )") == "ok");
+}
+
+TEST_CASE("base64.decode rejects invalid input", "[lua][base64]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    for (const std::string input :
+         {"Zg=", "Zg", "Zm9v!A==", "====", "Z===", "Zg==Zg==", "Zm 9v", "Zm9vZg=\\n", "Z=g="})
+    {
+        CAPTURE(input);
+        CHECK_THAT(
+            eval(lua, "return base64.decode('" + input + "')"),
+            ContainsSubstring("error: ")
+        );
+    }
+    CHECK_THAT(eval(lua, "return base64.decode({})"), ContainsSubstring("error: "));
+}
+
+TEST_CASE("Encoders respect the output limit", "[lua][json][base64]")
+{
+    LuaEngine::PipelineOptions options;
+    options.output_limit = 1024;
+    LuaEngine lua{std::move(options)};
+
+    CHECK_THAT(
+        eval(lua, "return json.encode({string.rep('a', 2000)})"),
+        ContainsSubstring("exceeds the output limit")
+    );
+    CHECK_THAT(
+        eval(lua, "return base64.encode(string.rep('a', 1000))"),
+        ContainsSubstring("exceeds the output limit")
+    );
+    CHECK(eval(lua, "return tostring(#json.encode({string.rep('a', 1000)}))") == "1004");
+    CHECK(eval(lua, "return tostring(#base64.encode(string.rep('a', 768)))") == "1024");
+}

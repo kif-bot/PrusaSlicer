@@ -65,7 +65,12 @@ private:
 /// Message of the Lua error raised for an aborted run.
 const char* abort_message(AbortReason reason);
 
-/// Maximum size of a subject of the pattern functions.
+/// Maximum size of a subject of the pattern functions and of a `json.decode` input.
 constexpr std::size_t max_subject_size = std::size_t{16} * 1024 * 1024;
+
+/// Registers the global `json` module.
+void open_json(lua_State* L);
+/// Registers the global `base64` module.
+void open_base64(lua_State* L);
 
 } // namespace Slic3r::Biz::Lua

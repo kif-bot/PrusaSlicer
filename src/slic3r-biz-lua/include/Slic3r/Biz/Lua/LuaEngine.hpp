@@ -43,7 +43,8 @@ enum class AbortReason
  * - rejects pattern subjects over 16 MiB in `string.find`, `match`, `gmatch` and `gsub`, and
  *   results of `string.rep` and `string.gsub` over PipelineOptions::output_limit,
  * - removes `string.dump`, keeps only the `"count"` option of `collectgarbage`, rejects
- *   metatables with a `__gc` field and redirects `print` to PipelineOptions::log.
+ *   metatables with a `__gc` field and redirects `print` to PipelineOptions::log,
+ * - provides the `json` and `base64` modules.
  * .
  * The limits are enforced at Lua instruction granularity and at the entry of every function the
  * engine provides. A single call of a standard library C function (for example a pattern match
@@ -63,7 +64,8 @@ public:
     {
         /// Maximum size of the Lua heap in bytes.
         std::size_t memory_limit{0};
-        /// Maximum size in bytes of a single string produced by the guarded string functions.
+        /// Maximum size in bytes of a single string produced by the guarded string functions and
+        /// by the `json` and `base64` encoders.
         std::size_t output_limit{0};
         /// The run is stopped when this time point is reached.
         std::optional<std::chrono::steady_clock::time_point> deadline;

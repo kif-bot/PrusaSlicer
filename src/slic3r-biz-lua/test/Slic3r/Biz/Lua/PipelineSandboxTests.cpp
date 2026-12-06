@@ -352,8 +352,9 @@ TEST_CASE("Abort is sticky", "[lua][sandbox][limits]")
     SECTION("the provided functions raise")
     {
         CHECK_FALSE(run(lua, "while true do end").ok);
-        sol::protected_function rep = lua.state()["string"]["rep"];
-        CHECK_FALSE(rep("a", 2).valid());
+        sol::protected_function encode              = lua.state()["json"]["encode"];
+        const sol::protected_function_result result = encode(1);
+        CHECK_FALSE(result.valid());
         sol::protected_function insert = lua.state()["table"]["insert"];
         CHECK_FALSE(insert(lua.state().create_table(), 1).valid());
     }
