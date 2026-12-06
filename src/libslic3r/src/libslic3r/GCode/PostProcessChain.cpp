@@ -94,23 +94,39 @@ std::string_view without_line_end(std::string_view line)
     return line;
 }
 
-// One line per element, an element with line breaks becomes several lines.
+// The position of the first carriage return not followed by a line feed, npos if none. The
+// G-code processor and the binary G-code converter end a line at it, the line views do not.
+size_t find_lone_cr(const std::string_view text)
+{
+    for (size_t pos{text.find('\r')}; pos != std::string_view::npos; pos = text.find('\r', pos + 1))
+    {
+        if (pos + 1 < text.size() && text[pos + 1] != '\n') {
+            return pos;
+        }
+    }
+    return std::string_view::npos;
+}
+
+// One line per element, an element with line breaks becomes several lines. Like for the binary
+// G-code converter, a line ends at a line feed, a carriage return and line feed, or a lone
+// carriage return.
 std::vector<std::string> split_lines(const std::vector<std::string>& texts)
 {
     std::vector<std::string> lines;
     for (const std::string& text : texts) {
         std::string_view rest{text};
         while (true) {
-            const size_t end{rest.find('\n')};
-            std::string_view line{rest.substr(0, end)};
-            if (!line.empty() && line.back() == '\r') {
-                line.remove_suffix(1);
-            }
-            lines.emplace_back(line);
+            const size_t end{rest.find_first_of("\r\n")};
+            lines.emplace_back(rest.substr(0, end));
             if (end == std::string_view::npos) {
                 break;
             }
-            rest.remove_prefix(end + 1);
+            if (rest[end] == '\r' && end + 1 == rest.size()) {
+                // A carriage return at the end of the text ends the last line.
+                break;
+            }
+            const bool crlf{rest[end] == '\r' && rest[end + 1] == '\n'};
+            rest.remove_prefix(end + (crlf ? 2 : 1));
         }
     }
     return lines;
@@ -261,6 +277,8 @@ size_t count_progress_placeholders(const LineView& gcode)
 struct BodySummary
 {
     std::set<std::string, std::less<>> metadata_lines;
+    // Lines with a lone carriage return (e.g. of a custom G-code).
+    std::set<std::string, std::less<>> lone_cr_lines;
     size_t layer_progress_placeholders{0};
     size_t layer_changes{0};
 };
@@ -271,6 +289,9 @@ BodySummary summarize_body(const LineView& body)
     for (const std::string_view line : body) {
         if (is_converter_metadata(line) || imitates_producer(line)) {
             summary.metadata_lines.emplace(without_line_end(line));
+        }
+        if (find_lone_cr(line) != std::string_view::npos) {
+            summary.lone_cr_lines.emplace(without_line_end(line));
         }
     }
     summary.layer_progress_placeholders = count_progress_placeholders(body);
@@ -366,6 +387,21 @@ void check_body(
                 + std::to_string(line + 1)
                 + " of the body."
         );
+    }
+    // The G-code processor and the binary G-code converter would read the text after a lone
+    // carriage return as a line of its own, the checks below and the line contexts would not.
+    for (size_t i = 0; i < body.size(); ++i) {
+        const std::string_view line{body[i]};
+        if (find_lone_cr(line) != std::string_view::npos
+            && !generated.lone_cr_lines.contains(without_line_end(line)))
+        {
+            throw output_error(
+                setup.plan,
+                "The post-processed G-code contains a carriage return without a line feed in line "
+                    + std::to_string(i + 1)
+                    + " of the body."
+            );
+        }
     }
 
     // The count of the generator if the post-processors kept the layers, else the new count.

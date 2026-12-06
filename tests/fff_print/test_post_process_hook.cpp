@@ -931,29 +931,13 @@ File temporary_file()
 }
 
 // The G-code converted to a binary G-code like the export does and back to text.
+// The result of converting the G-code to a binary G-code.
+bgcode::core::EResult ascii_to_binary(const std::string& gcode, File& binary);
+
 std::string binary_round_trip(const std::string& gcode)
 {
-    File ascii{temporary_file()};
-    REQUIRE(std::fwrite(gcode.data(), 1, gcode.size(), ascii.get()) == gcode.size());
-    REQUIRE(std::fflush(ascii.get()) == 0);
-    std::rewind(ascii.get());
-
-    const bgcode::binarize::BinarizerConfig config{
-        {
-            bgcode::core::ECompressionType::None,
-            bgcode::core::ECompressionType::None,
-            bgcode::core::ECompressionType::Deflate,
-            bgcode::core::ECompressionType::Deflate,
-            bgcode::core::ECompressionType::Heatshrink_12_4,
-        },
-        bgcode::core::EGCodeEncodingType::MeatPackComments,
-        bgcode::core::EMetadataEncodingType::INI,
-        bgcode::core::EChecksumType::CRC32
-    };
     File binary{temporary_file()};
-    const bgcode::core::EResult encoded{
-        bgcode::convert::from_ascii_to_binary(*ascii, *binary, config)
-    };
+    const bgcode::core::EResult encoded{ascii_to_binary(gcode, binary)};
     INFO(bgcode::core::translate_result(encoded));
     REQUIRE(encoded == bgcode::core::EResult::Success);
     REQUIRE(std::fflush(binary.get()) == 0);
@@ -972,6 +956,28 @@ std::string binary_round_trip(const std::string& gcode)
     for (size_t read; (read = std::fread(buffer, 1, sizeof(buffer), decoded.get())) > 0;)
         text.append(buffer, read);
     return text;
+}
+
+bgcode::core::EResult ascii_to_binary(const std::string& gcode, File& binary)
+{
+    File ascii{temporary_file()};
+    REQUIRE(std::fwrite(gcode.data(), 1, gcode.size(), ascii.get()) == gcode.size());
+    REQUIRE(std::fflush(ascii.get()) == 0);
+    std::rewind(ascii.get());
+
+    const bgcode::binarize::BinarizerConfig config{
+        {
+            bgcode::core::ECompressionType::None,
+            bgcode::core::ECompressionType::None,
+            bgcode::core::ECompressionType::Deflate,
+            bgcode::core::ECompressionType::Deflate,
+            bgcode::core::ECompressionType::Heatshrink_12_4,
+        },
+        bgcode::core::EGCodeEncodingType::MeatPackComments,
+        bgcode::core::EMetadataEncodingType::INI,
+        bgcode::core::EChecksumType::CRC32
+    };
+    return bgcode::convert::from_ascii_to_binary(*ascii, *binary, config);
 }
 
 // The value of a G1 parameter of the line, if it has it.
@@ -1251,6 +1257,73 @@ TEST_CASE("Metadata lines of the post-processors do not replace the slicer's", "
         CHECK(payload.result.const_gcode()->str() == payload.before->const_gcode()->str());
         CHECK(plate.post_processor_warnings().empty());
     }
+    SECTION("a lone carriage return ends a header line, like for the converter")
+    {
+        const std::string time_line{"; estimated printing time (normal mode) = 1m"};
+        const std::string thumbnail_line{"; thumbnail begin 16x16 4"};
+        auto hook = std::make_shared<FakeHook>(
+            [&](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                PostProcessOutput output;
+                output.header_prepend = {"; plugin report\r" + time_line};
+                output.header_append =
+                    {"; plugin footer\r" + time_line, "; plugin image\r" + thumbnail_line};
+                output.body = input.body;
+                return output;
+            }
+        );
+        Plate plate{hook};
+        const FDMResultPayload payload = plate.export_gcode(plan({plan_entry("org.test.cr")}));
+        const std::string text{payload.result.const_gcode()->str()};
+        CHECK(text.find('\r') == std::string::npos);
+        CHECK(boost::algorithm::contains(text, "; plugin report\n;" + time_line + "\n"));
+        CHECK(boost::algorithm::contains(text, "; plugin footer\n;" + time_line + "\n"));
+        CHECK(boost::algorithm::contains(text, "; plugin image\n;" + thumbnail_line + "\n"));
+
+        const std::vector<std::string> times{
+            values_of(text, "; estimated printing time (normal mode) = ")
+        };
+        REQUIRE(times.size() == 1);
+        const std::string decoded{binary_round_trip(text)};
+        const std::vector<std::string> decoded_times{
+            values_of(decoded, "; estimated printing time (normal mode) = ")
+        };
+        REQUIRE_FALSE(decoded_times.empty());
+        for (const std::string& time : decoded_times)
+            CHECK(time == times.front());
+
+        // The same lines left as they were would replace the time of the slicer, and the
+        // thumbnail marker would make the conversion fail.
+        std::string unchecked{text};
+        boost::algorithm::replace_first(
+            unchecked,
+            "; plugin report\n;" + time_line + "\n",
+            "; plugin report\r" + time_line + "\n"
+        );
+        const std::vector<std::string> unchecked_times{
+            values_of(binary_round_trip(unchecked), "; estimated printing time (normal mode) = ")
+        };
+        REQUIRE_FALSE(unchecked_times.empty());
+        CHECK(unchecked_times.front() == "1m");
+        boost::algorithm::replace_first(
+            unchecked,
+            "; plugin image\n;" + thumbnail_line + "\n",
+            "; plugin image\r" + thumbnail_line + "\n"
+        );
+        File binary{temporary_file()};
+        CHECK(ascii_to_binary(unchecked, binary) != bgcode::core::EResult::Success);
+    }
+    SECTION("a lone carriage return in the generated body is kept")
+    {
+        TestConfig config = plate_config();
+        config.printer.items.opt("end_gcode").set(";END_MARK\n; note\r; more\nM84");
+        Plate plate{std::make_shared<FakeHook>(identity_run), config};
+        const FDMResultPayload payload =
+            plate.export_gcode(plan({plan_entry("org.test.identity")}));
+        REQUIRE(payload.before);
+        CHECK(boost::algorithm::contains(payload.result.const_gcode()->str(), "; note\r; more\n"));
+        CHECK(payload.result.const_gcode()->str() == payload.before->const_gcode()->str());
+    }
 
     const auto failing_hook = [](PostProcessOutput output)
     {
@@ -1300,6 +1373,32 @@ TEST_CASE("Metadata lines of the post-processors do not replace the slicer's", "
             }
         )};
         export_error(plate, plan({plan_entry("org.test.meta")}));
+    }
+    SECTION("a lone carriage return in the body is rejected")
+    {
+        for (const std::string& added :
+             {std::string{"; note\r; estimated printing time (normal mode) = 1m\n"},
+              std::string{"; note\r; thumbnail begin 16x16 4\n"},
+              std::string{"; note\rG1 X1 Y1\n"}})
+        {
+            INFO(added);
+            Plate plate{std::make_shared<FakeHook>(
+                [added](
+                    const PostProcessPlan&,
+                    const PostProcessInput& input,
+                    const std::function<bool()>&
+                )
+                {
+                    PostProcessOutput output;
+                    output.body = replaced_body(input.body, ";END_MARK\n", added + ";END_MARK\n");
+                    return output;
+                }
+            )};
+            const auto& payload =
+                error_payload(export_error(plate, plan({plan_entry("org.test.cr")})));
+            CHECK(payload.plugin_id == "org.test.cr");
+            CHECK(boost::algorithm::contains(payload.message, "carriage return"));
+        }
     }
 }
 
