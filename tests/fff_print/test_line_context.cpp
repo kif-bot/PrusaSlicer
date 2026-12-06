@@ -74,6 +74,11 @@ struct Exported
 {
     std::shared_ptr<const LineView> gcode;
     std::vector<Biz::Slicing::Warning> warnings;
+    // The configuration of a G-code processor reading the G-code, as the export configures it.
+    Domain::GCodeFlavor flavor{Domain::GCodeFlavor::gcfRepRapSprinter};
+    uint8_t tools{1};
+    bool spiral_vase{false};
+    bool sequential_print{false};
 };
 
 // Builds the arranged model of the job with the extruders of its objects (parts).
@@ -139,7 +144,11 @@ Exported export_gcode(const Job& job, Domain::Model& model)
     print.append_warning_callback = [&exported](Biz::Slicing::Warning warning)
     { exported.warnings.emplace_back(std::move(warning)); };
     print.process();
-    exported.gcode = print.process_gcode().const_gcode();
+    exported.gcode            = print.process_gcode().const_gcode();
+    exported.flavor           = print.config().get<Domain::GCodeFlavor>("gcode_flavor");
+    exported.tools            = uint8_t(print.config().hw_config().material_slot_count());
+    exported.spiral_vase      = print.config().get<bool>("spiral_vase");
+    exported.sequential_print = print.config().get<bool>("complete_objects");
     return exported;
 }
 
@@ -307,6 +316,29 @@ std::vector<Job> corpus()
         jobs.emplace_back(std::move(job));
     }
     {
+        // Relative extrusion (M83) kept over a custom relative lift (G91 ... G90) after each layer
+        // change. The escaped tool change G-code of the wipe tower selects the tool in lower case, the
+        // G-code processor accepts it, the writer selects the tool once more after it.
+        Job job{
+            "relative extrusion, custom positioning, lower case tool selection",
+            base_config(2),
+            {TestMesh::cube_20x20x20, TestMesh::cube_20x20x20}
+        };
+        job.extruders = {1, 2};
+        job.parts     = true;
+        job.config.print.items.opt("wipe_tower").set(true);
+        job.config.printer.items.opt("use_relative_e_distances").set(true);
+        job.config.printer.items.opt("layer_gcode")
+            .set(
+                ";LAYER_MARK [layer_num]\nG92 E0\nG91\nG1 Z0.2 F600\nG1 Z-0.2\nG90\n;POSITIONING_MARK"
+            );
+        job.config.print.items.opt("support_material_extruder").set(0);
+        job.config.print.items.opt("support_material_interface_extruder").set(0);
+        job.config.printer.items.opt("toolchange_gcode")
+            .set(";TOOLCHANGE_MARK\\nt[next_extruder]\\n;AFTER_SELECTION_MARK");
+        jobs.emplace_back(std::move(job));
+    }
+    {
         // A single island with its perimeters and its infill printed by different tools, without
         // a wipe tower. The custom tool change G-code does not select the tool, the writer does.
         Job job{"multi-tool split island", base_config(2), {TestMesh::cube_20x20x20}};
@@ -437,14 +469,116 @@ const std::string& role_tag()
     return tag;
 }
 
-// The tool selected by a line, the tool change prefix of the default flavor is "T".
+// The tool selected by a line, the G-code processor accepts the command T or t of the default flavor.
 std::optional<int> selected_tool(const std::string_view line)
 {
     if (line.size() < 2
-        || line.front() != 'T'
+        || (line.front() != 'T' && line.front() != 't')
         || !std::isdigit(static_cast<unsigned char>(line[1])))
         return std::nullopt;
     return std::stoi(std::string(line.substr(1)));
+}
+
+// The moves of a G-code processor reading the exported G-code. The ids of the moves are the line
+// numbers starting at one.
+std::shared_ptr<const MoveVertices> processed_moves(const Exported& exported)
+{
+    ProcessorConfig config;
+    config.producer            = GCodeProducer::PrusaSlicer;
+    config.flavor              = exported.flavor;
+    config.extruders.count     = exported.tools;
+    config.spiral_vase_enabled = exported.spiral_vase;
+    config.sequential_print    = exported.sequential_print;
+    Processor processor(std::move(config));
+    std::string text = exported.gcode->str();
+    processor.process_buffer(std::move(text));
+    return processor.finalize().const_moves();
+}
+
+// Collects the disagreements of the line contexts with the moves of the G-code processor reading the
+// exported G-code: the tool of each move and the kind of the last move of each line. A line without
+// a move is of the kind Other.
+std::vector<std::string> check_processor_agreement(const LineView& gcode, const MoveVertices& moves)
+{
+    std::vector<std::string> errors;
+    auto error = [&errors, &gcode](const size_t i, const std::string& message)
+    {
+        if (errors.size() < 10)
+            errors.emplace_back(
+                "line "
+                + std::to_string(i)
+                + " \""
+                + std::string(gcode[i].substr(0, gcode[i].size() - 1))
+                + "\": "
+                + message
+            );
+    };
+    if (!gcode.has_contexts()) {
+        errors.emplace_back("the G-code has no line contexts");
+        return errors;
+    }
+
+    // The kinds of the moves of the lines, a flushing move does not keep its kind.
+    std::vector<std::optional<MoveKind>> kinds(gcode.size(), MoveKind::Other);
+    size_t compared_tools = 0;
+    for (const MoveVertex& move : moves) {
+        if (move.gcode_id == 0 || move.gcode_id > gcode.size())
+            continue;
+        const size_t i             = move.gcode_id - 1;
+        const LineContext& context = gcode.context(i);
+        std::optional<MoveKind> kind;
+        switch (move.type) {
+        case MoveType::Extrude:
+            kind = MoveKind::Extrude;
+            break;
+        case MoveType::MovingUnretract:
+            kind = MoveKind::Unretract;
+            break;
+        case MoveType::Retract:
+            kind = MoveKind::Retract;
+            break;
+        case MoveType::Unretract:
+            kind = MoveKind::Unretract;
+            break;
+        case MoveType::Wipe:
+            kind = MoveKind::Wipe;
+            break;
+        case MoveType::Travel:
+            kind = context.kind == MoveKind::ZHop ? MoveKind::ZHop : MoveKind::Travel;
+            break;
+        case MoveType::Flush:
+            kinds[i] = std::nullopt;
+            break;
+        default:
+            break;
+        }
+        if (kind && kinds[i])
+            kinds[i] = kind;
+        // The moves of the color change, pause and custom G-code are stored with the following line.
+        if ((kind || move.type == MoveType::ToolChange) && context.tool >= 0) {
+            ++compared_tools;
+            if (context.tool != move.extruder_id)
+                error(
+                    i,
+                    "tool "
+                        + std::to_string(context.tool)
+                        + " instead of "
+                        + std::to_string(move.extruder_id)
+                );
+        }
+    }
+    if (compared_tools == 0)
+        errors.emplace_back("no move compared");
+    for (size_t i = 0; i < gcode.size(); ++i)
+        if (kinds[i] && gcode.context(i).kind != *kinds[i])
+            error(
+                i,
+                "kind "
+                    + std::to_string(int(gcode.context(i).kind))
+                    + " instead of "
+                    + std::to_string(int(*kinds[i]))
+            );
+    return errors;
 }
 
 // Collects the disagreements of the line contexts with the reserved tags of the G-code.
@@ -725,7 +859,7 @@ TEST_CASE("Line context markers do not change the exported G-code", "[LineContex
     }
 }
 
-TEST_CASE("Line contexts agree with the reserved tags", "[LineContext]")
+TEST_CASE("Line contexts agree with the reserved tags and the G-code processor", "[LineContext]")
 {
     for (const Job& job : corpus()) {
         INFO(job.name);
@@ -736,6 +870,11 @@ TEST_CASE("Line contexts agree with the reserved tags", "[LineContext]")
         for (const std::string& error : errors)
             UNSCOPED_INFO(error);
         CHECK(errors.empty());
+        const std::vector<std::string> processor_errors =
+            check_processor_agreement(*exported.gcode, *processed_moves(exported));
+        for (const std::string& error : processor_errors)
+            UNSCOPED_INFO(error);
+        CHECK(processor_errors.empty());
     }
 }
 
@@ -820,6 +959,64 @@ TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
         CHECK(!after.empty());
         for (const ToolsAround& tools : after)
             CHECK(tools.previous_selection == tools.line);
+    }
+    {
+        // The lower case selection changes the tool, the writer selects the same tool after it.
+        const Exported exported = export_gcode(
+            find_job("relative extrusion, custom positioning, lower case tool selection")
+        );
+        const LineView& gcode = *exported.gcode;
+        dump(
+            "relative extrusion, custom positioning, lower case tool selection annotated",
+            annotated(gcode)
+        );
+        const std::string text = gcode.str();
+        CHECK(text.find("\n;TOOLCHANGE_MARK\nt1\n;AFTER_SELECTION_MARK\n") != std::string::npos);
+        CHECK(text.find("\n;TOOLCHANGE_MARK\nt0\n;AFTER_SELECTION_MARK\n") != std::string::npos);
+        size_t lower_case = 0;
+        // The previous selection, none before the first one.
+        int previous = -1;
+        for (size_t i = 1; i + 1 < gcode.size(); ++i) {
+            const std::optional<int> selected = selected_tool(gcode[i]);
+            if (selected && gcode[i].front() == 't') {
+                ++lower_case;
+                CHECK(gcode.context(i - 1).tool == previous);
+                CHECK(gcode.context(i).tool == *selected);
+                CHECK(gcode.context(i + 1).tool == *selected);
+            }
+            if (selected)
+                previous = *selected;
+        }
+        CHECK(lower_case > 2);
+
+        // The relative extrusion holds after the positioning round trip of the layer G-code: the next
+        // extrusion is an extrusion.
+        size_t round_trips = 0;
+        for (size_t i = 0; i < gcode.size(); ++i) {
+            if (!starts_with(gcode[i], ";POSITIONING_MARK"))
+                continue;
+            // The lift and the descent, the post-processing may insert lines between them.
+            std::vector<size_t> before;
+            for (size_t j = i; j-- > 0 && before.size() < 3;)
+                if (!starts_with(gcode[j], "M73 "))
+                    before.emplace_back(j);
+            REQUIRE(before.size() == 3);
+            CHECK(gcode[before[0]] == "G90\n");
+            CHECK(gcode[before[1]] == "G1 Z-0.2\n");
+            CHECK(gcode.context(before[1]).kind == MoveKind::Travel);
+            CHECK(gcode[before[2]] == "G1 Z0.2 F600\n");
+            CHECK(gcode.context(before[2]).kind == MoveKind::ZHop);
+            for (size_t j = i + 1; j < gcode.size(); ++j) {
+                const std::string_view line = gcode[j];
+                const size_t e              = line.find(" E");
+                if (!starts_with(line, "G1 X") || e == std::string_view::npos || line[e + 2] == '-')
+                    continue;
+                ++round_trips;
+                CHECK(gcode.context(j).kind == MoveKind::Extrude);
+                break;
+            }
+        }
+        CHECK(round_trips > 10);
     }
     {
         // The writer selects the tool after the custom tool change G-code, outside of a wipe tower.
