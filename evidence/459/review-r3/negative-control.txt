@@ -1,0 +1,24 @@
+Negative control on head a981e44725522c23fdfdc08ade05dc83e46c2b01: each round-4 fix disabled on its own, then
+slic3r-shared-tests "[SaveInvariant],NameValidator*" (failed checks, counted):
+
+4-numbered-name: a numbered name may be the name of an existing preset when the row saves its own preset.
+5-switch: the preset switch goes on when saving the unsaved changes failed.
+
+== mutation 4-numbered-name
+      1   CHECK( taken == std::vector<std::string>{"Tool", "Tool 2", "Tool 4"} )
+      1   CHECK( validator.unused_name("Tool - Copy", true, {"Tool - Copy"}) == "Tool - Copy 3" )
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp:74: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp:89: FAILED:
+      1 assertions: 4204 | 4202 passed | 2 failed
+      1 test cases:   16 |   14 passed | 2 failed
+== mutation 5-switch
+      1   CHECK( not_switched.print_id == saved.print_id )
+      1   CHECK( print_layer_height(not_switched.preset) == 0.13 )
+      1   CHECK( read_file(path) != saved_file )
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1300: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1301: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1306: FAILED:
+      1 assertions: 4204 | 4201 passed | 3 failed
+      1 test cases:   16 |   15 passed | 1 failed
+RESTORED_BUILD=0
+MUT_DONE

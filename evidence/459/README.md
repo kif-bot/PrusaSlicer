@@ -65,3 +65,12 @@ no preset has yet; a user preset saved over another one gets its own ids; the pr
 aside, read back and only then replaced, and a failed save is reported and keeps the preset as it
 was), the targeted and full test results, and a negative control: with each of these fixes disabled
 on its own, the new tests fail (6, 5 and 3 checks).
+
+## Round 4 (review 513-r3)
+
+`review-r3/`: the fixes for the findings of the third review (a numbered name suggested by the
+save dialog is never the name of another preset; a preset switch is not made when saving the
+unsaved changes fails, so the changes are kept; each save writes to a file aside of its own), the
+targeted and full test results, and a negative control: with each of the first two fixes disabled
+on its own, the new tests fail (2 and 3 checks). The failure tests make the preset directory
+read-only. The non-atomic save of a group of presets is follow-up #516.

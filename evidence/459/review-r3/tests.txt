@@ -1,0 +1,13 @@
+Head a981e44725522c23fdfdc08ade05dc83e46c2b01 (round-4 fixes for review 513-r3).
+slic3r-shared-tests "[SaveInvariant],[PresetSaver],[expr],[yaml],[PresetInteractor],NameValidator*":
+===============================================================================
+All tests passed (4613 assertions in 51 test cases)
+
+TEST_EXIT=0
+
+Full ctest -j8: slic3r-app-cli-tests fails in the parallel run (the pattern of #514); all other 16 suites pass:
+94% tests passed, 1 tests failed out of 17
+	  9 - slic3r-app-cli-tests (Failed)
+
+slic3r-app-cli-tests alone on the same build:
+100% tests passed, 0 tests failed out of 1
