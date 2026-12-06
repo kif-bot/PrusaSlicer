@@ -675,7 +675,8 @@ export_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
         project_interactor.selected_bed_slicing_id(),
         fs::absolute(bed_export.export_path),
         job_name,
-        bed_export.format_extension
+        // An empty extension is a format too (ASCII G-code), not the lack of one.
+        std::optional<std::string>{bed_export.format_extension}
     );
 
     runtime.wait_until([&export_finished_listener]()

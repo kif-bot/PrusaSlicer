@@ -597,6 +597,15 @@ TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli]
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.bgcode"});
         CHECK_FALSE(is_binary_gcode(output_dir / "job.bgcode"));
     }
+
+    SECTION("A G-code named without extension is ASCII under a binary G-code extension")
+    {
+        slice_params.config_overrides.push_back(make_output_filename_format("job"));
+        slice_params.misc.output = (output_dir / "result.bgcode").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.bgcode"});
+        CHECK_FALSE(is_binary_gcode(output_dir / "result.bgcode"));
+    }
 }
 
 namespace {

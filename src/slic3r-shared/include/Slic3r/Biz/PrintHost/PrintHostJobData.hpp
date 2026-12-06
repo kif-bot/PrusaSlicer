@@ -6,6 +6,7 @@
 #include <string>
 #include <boost/filesystem.hpp>
 #include <memory>
+#include <optional>
 #include <variant>
 #include <vector>
 
@@ -43,8 +44,8 @@ struct PrintHostJobData
     // Name stored inside of the formats that have one (SL1); the stem of dest_path when empty.
     std::string job_name;
     // Extension deciding the format of the exported data (binary or ASCII G-code); the extension
-    // of dest_path when empty.
-    std::string format_extension;
+    // of dest_path when not set. An empty extension is a format of its own (ASCII G-code).
+    std::optional<std::string> format_extension;
 
     PrintHostAfterUploadAction post_action{PrintHostAfterUploadAction::None};
     std::string storage;

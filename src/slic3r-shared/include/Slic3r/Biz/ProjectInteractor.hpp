@@ -37,6 +37,7 @@
 #include "Slic3r/Biz/MatDb/MatDbInteractor.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 
+#include <optional>
 #include <set>
 
 namespace Slic3r::Domain {
@@ -515,13 +516,13 @@ public:
      * PhysicalPrinter::PhysicalPrinterConfig origin is yet to be decided.
      * @param job_name Name stored inside of formats that have one (SL1), the stem of dest_path when empty.
      * @param format_extension Extension deciding the format of the exported data (binary or ASCII
-     * G-code), the extension of dest_path when empty.
+     * G-code), the extension of dest_path when not set. An empty extension is a format of its own.
      */
     void do_result_export(
         const Domain::SlicingId id,
         const boost::filesystem::path& dest_path,
-        const std::string& job_name         = {},
-        const std::string& format_extension = {}
+        const std::string& job_name                        = {},
+        const std::optional<std::string>& format_extension = std::nullopt
     );
 
     /**

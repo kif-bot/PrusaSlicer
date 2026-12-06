@@ -1132,7 +1132,7 @@ void ProjectInteractor::do_result_export(
     const Domain::SlicingId id,
     const boost::filesystem::path& dest_path,
     const std::string& job_name,
-    const std::string& format_extension
+    const std::optional<std::string>& format_extension
 )
 {
     set_output_dir(id.project_id, dest_path);

@@ -148,9 +148,8 @@ boost::filesystem::path get_temporary_file_path(const std::string& extension)
 void ResultExportDataFinalizer::finalize(PhysicalPrinter::PhysicalPrinterConfig&& config, PrintHost::PrintHostJobData&& data)
 {
     JThread::JThread thread = JThread::JThread([this, config = std::move(config),  data = std::move(data)](JThread::StopToken stop_token) mutable {
-        const std::string format_extension = data.format_extension.empty() ?
-            data.dest_path.extension().string() :
-            data.format_extension;
+        const std::string format_extension =
+            data.format_extension.value_or(data.dest_path.extension().string());
         data.source_path = get_temporary_file_path(format_extension);
         try
         {
