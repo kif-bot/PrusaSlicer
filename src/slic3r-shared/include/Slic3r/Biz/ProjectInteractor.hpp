@@ -37,6 +37,7 @@
 #include "Slic3r/Biz/MatDb/MatDbInteractor.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 
+#include <optional>
 #include <set>
 
 namespace Slic3r::Domain {
@@ -56,12 +57,6 @@ class IMessageDialogProvider;
 namespace FileLoadingLogic {
 struct ImportedFileData;
 } // namespace FileLoadingLogic
-
-enum class EmptyProjectAction
-{
-    Keep,
-    Replace
-};
 
 class NoopUndoProvider : public IUndoProvider
 {
@@ -215,16 +210,16 @@ public:
     /**
      * @brief Load project from the file
      * @note Files opened by the user go through file_opening_interactor().open().
-     * @param empty_project_action Replace takes over the selected project instead of adding a new
-     * one, when that project is still empty once the file is loaded.
+     * @param replaced_project The loaded project takes its place instead of being added next to
+     * it, when it is still disposable (see is_disposable_project()) once the file is loaded.
      * @param temporary_file The project is loaded without a path to the file and stays unmodified.
      * @param on_done Called on the main thread after the project is loaded, failed or cancelled.
      */
     void load_project(
         const boost::filesystem::path& file_path,
-        EmptyProjectAction empty_project_action = EmptyProjectAction::Keep,
-        bool temporary_file                     = false,
-        FileOpen::FileLoadDoneFn on_done        = {}
+        std::optional<Domain::SelectionId> replaced_project = std::nullopt,
+        bool temporary_file                                 = false,
+        FileOpen::FileLoadDoneFn on_done                    = {}
     );
     /**
      * @brief Load projects from files
@@ -323,6 +318,14 @@ public:
      * @return false also when files are still being read into the selected project.
      */
     bool selected_project_is_empty() const;
+
+    /**
+     * @brief A project which can be closed without losing anything: never saved or loaded from a
+     * file, no objects, no files being read into it and no unsaved changes, preset changes
+     * included. A file opened from outside the application may take its place.
+     * @return false also when the project does not exist.
+     */
+    bool is_disposable_project(Domain::SelectionId project_id) const;
 
     /** @} */
     /**

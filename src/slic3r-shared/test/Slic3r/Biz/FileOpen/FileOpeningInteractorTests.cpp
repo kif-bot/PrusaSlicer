@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 
 using namespace Slic3r::Biz::FileOpen;
 using Slic3r::Biz::FileOpen::Tests::make_stl_bytes;
@@ -62,6 +63,29 @@ struct FakeEventListener : IFileOpenEventListener
     {
         postponed.push_back(archives);
     }
+};
+
+/**
+ * @brief Unsaved changes write project backups to the data directory, which is the test data.
+ */
+class DataDirScope
+{
+public:
+    explicit DataDirScope(const fs::path& data_dir) : m_previous(Slic3r::data_dir())
+    {
+        Slic3r::set_data_dir(data_dir.string());
+    }
+
+    ~DataDirScope()
+    {
+        Slic3r::set_data_dir(m_previous);
+    }
+
+    DataDirScope(const DataDirScope&)            = delete;
+    DataDirScope& operator=(const DataDirScope&) = delete;
+
+private:
+    std::string m_previous;
 };
 
 struct FileOpeningInteractorFixture
@@ -166,6 +190,11 @@ struct FileOpeningInteractorFixture
     {
         const auto it = workbench.projects().find(project_id);
         return it == workbench.projects().end() ? 0 : it->second.model().objects.size();
+    }
+
+    bool project_exists(Slic3r::Domain::SelectionId project_id) const
+    {
+        return workbench.projects().contains(project_id);
     }
 
     std::size_t extraction_count() const
@@ -468,6 +497,60 @@ TEST_CASE_METHOD(
     REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
     CHECK(workbench.projects().size() == 1);
     CHECK(events.unsupported.empty());
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external replaces only a disposable project",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const DataDirScope data_dir_scope{temp.path()};
+    const Slic3r::Domain::SelectionId original{project_interactor->selected_project_id()};
+    const fs::path file = project_file("project.3mf");
+    CHECK(project_interactor->is_disposable_project(original));
+
+    SECTION("unsaved preset changes are kept")
+    {
+        // What PresetInteractor does when the user selects another printer.
+        project_interactor->backup_store().invalidate_backup(original);
+        CHECK_FALSE(project_interactor->is_disposable_project(original));
+        opener().open_external({file});
+        REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+        CHECK(workbench.projects().size() == 2);
+        CHECK(project_exists(original));
+    }
+    SECTION("changed while the project was loading")
+    {
+        opener().open_external({file});
+        project_interactor->backup_store().invalidate_backup(original);
+        REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+        CHECK(workbench.projects().size() == 2);
+        CHECK(project_exists(original));
+    }
+    SECTION("the project it was opened from, not the one selected when it is loaded")
+    {
+        opener().open_external({file});
+        const Slic3r::Domain::SelectionId selected_meanwhile{project_interactor->new_project()};
+        REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+        CHECK_FALSE(project_exists(original));
+        CHECK(project_exists(selected_meanwhile));
+        CHECK(workbench.projects().size() == 2);
+    }
+    SECTION("closed while the project was loading")
+    {
+        opener().open_external({file});
+        const Slic3r::Domain::SelectionId selected_meanwhile{project_interactor->new_project()};
+        project_interactor->remove_project(original);
+        REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+        CHECK(project_exists(selected_meanwhile));
+        CHECK(workbench.projects().size() == 2);
+    }
+    SECTION("a saved project is not disposable")
+    {
+        selected_project().set_file_path(temp.path() / "saved.3mf");
+        CHECK_FALSE(project_interactor->is_disposable_project(original));
+    }
 }
 
 TEST_CASE_METHOD(

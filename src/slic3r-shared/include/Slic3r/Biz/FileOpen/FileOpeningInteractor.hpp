@@ -2,6 +2,7 @@
 
 #include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
 #include "Slic3r/Biz/Platform/WithListeners.hpp"
+#include "Slic3r/Domain/SelectionId.hpp"
 
 #include <boost/filesystem/path.hpp>
 
@@ -21,7 +22,7 @@ namespace Slic3r::Biz::FileOpen {
 
 struct OpenFilesOptions
 {
-    bool new_project = false; ///< Models go to a new project, a project takes over the selected empty one.
+    bool new_project = false; ///< Models go to a new project, a project takes over the selected one when it is disposable.
     bool as_geometry = false; ///< 3MF files are imported as models, inside an archive the user may still open them as projects.
 };
 
@@ -189,7 +190,8 @@ public:
      * by the operating system or by another instance.
      *
      * Unsupported files are skipped and reported to the listeners, the rest opens like a drop,
-     * except that a project takes over the selected project when it is empty.
+     * except that a project takes over the selected project when that one is disposable, see
+     * ProjectInteractor::is_disposable_project().
      *
      * @return The files which are opened, empty when none can be.
      */
@@ -204,7 +206,15 @@ public:
     }
 
 private:
-    void open_archives(std::vector<boost::filesystem::path> archives, OpenFilesOptions options);
+    /**
+     * @param replaced_project Taken over by the first project from the archives, see
+     *                         ProjectInteractor::load_project().
+     */
+    void open_archives(
+        std::vector<boost::filesystem::path> archives,
+        OpenFilesOptions options,
+        std::optional<Domain::SelectionId> replaced_project
+    );
     /**
      * @brief Projects are opened once the imported models are arranged, opening a project selects it.
      * Cancelled loading of the models or of a project skips the projects which follow.
@@ -212,7 +222,7 @@ private:
      */
     void open_archive_selection(
         ArchiveSelection selection,
-        bool replace_empty_project,
+        std::optional<Domain::SelectionId> replaced_project,
         std::vector<boost::filesystem::path> directories
     );
     /**
@@ -221,7 +231,7 @@ private:
      */
     void open_archive_projects(
         std::vector<boost::filesystem::path> projects,
-        bool replace_empty_project,
+        std::optional<Domain::SelectionId> replaced_project,
         std::vector<boost::filesystem::path> directories
     );
     /**

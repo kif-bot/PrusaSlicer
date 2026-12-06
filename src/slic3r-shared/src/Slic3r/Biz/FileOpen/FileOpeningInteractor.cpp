@@ -533,8 +533,13 @@ std::vector<fs::path> FileOpeningInteractor::open_external(std::vector<fs::path>
         );
     }
     if (!files.openable.empty()) {
-        // A new project only replaces an empty one, models still go to the selected project then.
-        open(files.openable, {.new_project = m_project_interactor.selected_project_is_empty()});
+        // A project replaces only a disposable one, models still go to the selected project then.
+        open(
+            files.openable,
+            {.new_project = m_project_interactor.is_disposable_project(
+                 m_project_interactor.selected_project_id()
+             )}
+        );
     }
     return std::move(files.openable);
 }
@@ -545,6 +550,11 @@ void FileOpeningInteractor::open(
     FileLoadDoneFn on_done
 )
 {
+    // Bound now: the selection may change before the project is loaded.
+    const std::optional<Domain::SelectionId> replaced_project = options.new_project ?
+        std::make_optional(m_project_interactor.selected_project_id()) :
+        std::nullopt;
+
     std::vector<fs::path> archives;
     std::erase_if(paths, [&archives](const fs::path& path) {
         if (!FileLoadingLogic::is_archive_file(path.string())) {
@@ -554,26 +564,26 @@ void FileOpeningInteractor::open(
         return true;
     });
     if (!archives.empty()) {
-        open_archives(std::move(archives), options);
+        open_archives(std::move(archives), options, replaced_project);
     }
     if (paths.empty()) {
         return;
     }
 
     if (!options.as_geometry && paths.size() == 1 && FileLoadingLogic::is_project_file(paths.front().string())) {
-        m_project_interactor.load_project(
-            paths.front(),
-            options.new_project ? EmptyProjectAction::Replace : EmptyProjectAction::Keep,
-            false,
-            std::move(on_done)
-        );
+        m_project_interactor
+            .load_project(paths.front(), replaced_project, false, std::move(on_done));
         return;
     }
 
     import_models(std::move(paths), options.new_project, false, std::move(on_done));
 }
 
-void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFilesOptions options)
+void FileOpeningInteractor::open_archives(
+    std::vector<fs::path> archives,
+    OpenFilesOptions options,
+    std::optional<Domain::SelectionId> replaced_project
+)
 {
     Platform::PlatformServices::instance()
         .job_manager()
@@ -596,7 +606,7 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
             }
         )
         .on_result(
-            [this, archives, options](ExtractedArchive extracted)
+            [this, archives, options, replaced_project](ExtractedArchive extracted)
             {
                 if (!extracted.errors.empty()) {
                     std::string message;
@@ -615,10 +625,12 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
                     const bool shown = m_archive_dialog(
                         std::move(extracted.files),
                         options,
-                        [this, options, directories = extracted.directories](std::optional<ArchiveSelection> selection)
+                        [this, replaced_project, directories = extracted.directories](
+                            std::optional<ArchiveSelection> selection
+                        )
                         {
                             if (selection) {
-                                open_archive_selection(std::move(*selection), options.new_project, directories);
+                                open_archive_selection(std::move(*selection), replaced_project, directories);
                             } else {
                                 remove_directories(directories);
                             }
@@ -660,7 +672,7 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
                             .push_back(file.path);
                     }
                 }
-                open_archive_selection(std::move(selection), options.new_project, std::move(extracted.directories));
+                open_archive_selection(std::move(selection), replaced_project, std::move(extracted.directories));
             }
         )
         .on_exception(
@@ -681,14 +693,14 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
 
 void FileOpeningInteractor::open_archive_selection(
     ArchiveSelection selection,
-    bool replace_empty_project,
+    std::optional<Domain::SelectionId> replaced_project,
     std::vector<fs::path> directories
 )
 {
     // Extracted files are removed only after they are read.
     auto open_projects{[this,
                         projects = std::move(selection.projects),
-                        replace_empty_project,
+                        replaced_project,
                         directories = std::move(directories)](FileLoadResult models_result)
     {
         if (projects.empty() || models_result == FileLoadResult::Cancelled) {
@@ -696,8 +708,8 @@ void FileOpeningInteractor::open_archive_selection(
             return;
         }
         m_project_interactor.arrange_interactor().run_when_added_arranged(
-            [this, projects, replace_empty_project, directories]()
-            { open_archive_projects(projects, replace_empty_project, directories); }
+            [this, projects, replaced_project, directories]()
+            { open_archive_projects(projects, replaced_project, directories); }
         );
     }};
 
@@ -715,7 +727,7 @@ void FileOpeningInteractor::open_archive_selection(
 
 void FileOpeningInteractor::open_archive_projects(
     std::vector<fs::path> projects,
-    bool replace_empty_project,
+    std::optional<Domain::SelectionId> replaced_project,
     std::vector<fs::path> directories
 )
 {
@@ -727,7 +739,7 @@ void FileOpeningInteractor::open_archive_projects(
     projects.erase(projects.begin());
     m_project_interactor.load_project(
         file,
-        replace_empty_project ? EmptyProjectAction::Replace : EmptyProjectAction::Keep,
+        replaced_project,
         true,
         [this, projects = std::move(projects), directories = std::move(directories)](
             FileLoadResult result
@@ -735,7 +747,7 @@ void FileOpeningInteractor::open_archive_projects(
         {
             open_archive_projects(
                 result == FileLoadResult::Cancelled ? std::vector<fs::path>{} : projects,
-                false,
+                std::nullopt,
                 directories
             );
         }

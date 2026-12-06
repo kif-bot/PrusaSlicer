@@ -97,6 +97,18 @@ bool ProjectInteractor::selected_project_is_empty() const
         && !m_projects_with_file_reads.contains(m_selection.project_id);
 }
 
+bool ProjectInteractor::is_disposable_project(Domain::SelectionId project_id) const
+{
+    if (!project_exists(project_id)) {
+        return false;
+    }
+    const Domain::Project& project = m_workbench.project(project_id);
+    return project.model().objects.empty()
+        && !m_projects_with_file_reads.contains(project_id)
+        && project.loaded_file_path().empty()
+        && !m_backup_store.is_project_unsaved(project_id);
+}
+
 Domain::Project& ProjectInteractor::selected_project()
 {
     ASSERT(m_selection.project_id != Domain::INVALID_ID);
@@ -400,7 +412,7 @@ std::vector<FileLoadingLogic::ImportedFileData> read_files_job(
 
 void ProjectInteractor::load_project(
     const boost::filesystem::path& file_path,
-    EmptyProjectAction empty_project_action,
+    std::optional<Domain::SelectionId> replaced_project,
     bool temporary_file,
     FileOpen::FileLoadDoneFn on_done
 )
@@ -409,13 +421,13 @@ void ProjectInteractor::load_project(
         l->on_file_load_started();
     });
 
-    auto on_result{[this, file_path, empty_project_action, temporary_file, on_done](Project&& project)
+    auto on_result{[this, file_path, replaced_project, temporary_file, on_done](Project&& project)
     {
         FileOpen::FileLoadResult result{FileOpen::FileLoadResult::Failed};
         try {
-            const SelectionId previous_project_id = m_selection.project_id;
-            const bool replace_previous_project = empty_project_action == EmptyProjectAction::Replace
-                && selected_project_is_empty();
+            // Checked now: the user may have changed or closed the project during the loading.
+            const bool replace_project =
+                replaced_project && is_disposable_project(*replaced_project);
 
             if (temporary_file) {
                 const std::string name = project.file_name();
@@ -429,8 +441,8 @@ void ProjectInteractor::load_project(
             );
             if (loaded.has_value()) {
                 result = FileOpen::FileLoadResult::Loaded;
-                if (replace_previous_project) {
-                    this->remove_project(previous_project_id);
+                if (replace_project) {
+                    this->remove_project(*replaced_project);
                 }
             }
         } catch (const std::exception& e) {
