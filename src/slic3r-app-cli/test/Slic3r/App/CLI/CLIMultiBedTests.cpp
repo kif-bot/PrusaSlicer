@@ -987,3 +987,51 @@ TEST_CASE("CLI centers the objects of a bed in the coordinates of that bed", "[c
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
     }
 }
+
+TEST_CASE("CLI centers the printable objects only", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    const Domain::BoundingBox2d bed   = bed_bounding_box(profile_set);
+    const Vec2d bed_center            = (bed.min + bed.max) / 2.;
+    const fs::path output_dir         = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    const fs::path cube_path        = temp_dir.path() / "cube.3mf";
+    App::InitParams export_params   = make_params(profile_set);
+    export_params.input.input_files = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = cube_path.string();
+    REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+    // A copy that is not printable, far to the left of the bed.
+    Project project = load_project(cube_path);
+    REQUIRE(project.model().objects.size() == 1);
+    Domain::ModelObject& cube = *project.model().objects.front();
+    move_instance_center(*cube.instances.front(), bed_center);
+    Domain::ModelInstance& disabled_copy = *cube.add_instance(*cube.instances.front());
+    disabled_copy.printable              = false;
+    move_instance_center(
+        disabled_copy,
+        Vec2d{bed.min.x() - 2. * (bed.max.x() - bed.min.x()), bed_center.y()}
+    );
+    const fs::path project_path = temp_dir.path() / "disabled_copy.3mf";
+    store_3mf(project_path.string(), project);
+
+    App::InitParams slice_params =
+        make_project_slice_params(project_path, output_dir / "print.gcode");
+    slice_params.transform.center = bed_center;
+
+    SECTION("After arranging")
+    {
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+
+    SECTION("Without arranging")
+    {
+        slice_params.transform.dont_arrange = true;
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+}

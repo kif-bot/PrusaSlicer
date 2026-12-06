@@ -155,16 +155,23 @@ void center_selected_project_around_point(CLIRuntime& runtime, const Vec2d& cent
         return;
     }
 
+    // Objects that are not printable are not sliced, they do not decide the placement.
     BoundingBox3d instances_bounding_box;
     for (const ModelObject* model_object : project.model().objects) {
         for (size_t instance_index = 0; instance_index < model_object->instances.size();
              ++instance_index)
         {
+            if (!model_object->instances[instance_index]->is_printable()) {
+                continue;
+            }
             instances_bounding_box = Algorithms::BoundingBox::merge(
                 instances_bounding_box,
                 Algorithms::ModelObject::instance_bounding_box(*model_object, instance_index, false)
             );
         }
+    }
+    if (!instances_bounding_box.defined) {
+        return;
     }
 
     const Vec2d center_shift = center_point
@@ -227,10 +234,11 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
     }
 
     // Instances on no bed are centered together with the first bed, as the whole project was
-    // centered before there were several beds.
+    // centered before there were several beds. Those that are not printable are not sliced, they
+    // stay where they are.
     for (const ModelObject* model_object : project.model().objects) {
         for (const ModelInstance* model_instance : model_object->instances) {
-            if (!instances_on_beds.contains(model_instance)) {
+            if (model_instance->is_printable() && !instances_on_beds.contains(model_instance)) {
                 bed_groups[first_bed_group.value()].instances.push_back(model_instance);
             }
         }
@@ -243,15 +251,23 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
             continue;
         }
 
+        // Objects that are not printable move with their bed, but they are not sliced, so they do
+        // not decide the placement.
         ObjectSelection bed_selection{SelectionMode::Instance, {}};
         BoundingBox3d instances_bounding_box;
         for (const ModelInstance* model_instance : bed_group.instances) {
             const ModelObject& model_object = *model_instance->get_object();
             bed_selection.elements.push_back({model_object.id().id, model_instance->id().id});
-            instances_bounding_box = Algorithms::BoundingBox::merge(
-                instances_bounding_box,
-                Algorithms::ModelObject::instance_bounding_box(model_object, *model_instance, false)
-            );
+            if (model_instance->is_printable()) {
+                instances_bounding_box = Algorithms::BoundingBox::merge(
+                    instances_bounding_box,
+                    Algorithms::ModelObject::
+                        instance_bounding_box(model_object, *model_instance, false)
+                );
+            }
+        }
+        if (!instances_bounding_box.defined) {
+            continue;
         }
 
         const Vec2d center_shift = center_point
@@ -463,18 +479,23 @@ static void apply_center(
 
         center_selected_project_beds_around_point(runtime, center_point);
 
-        // We are interested in the Z span only, therefore, it is enough to measure
-        // the bounding box of the 1st instance only.
+        // We are interested in the Z span of the printable instances only, the others are not
+        // sliced.
         const Project& project = project_interactor.project(project_id);
         BoundingBox3d z_span_bounding_box;
         for (const ModelObject* model_object : project.model().objects) {
-            z_span_bounding_box = Algorithms::BoundingBox::merge(
-                z_span_bounding_box,
-                Algorithms::ModelObject::instance_bounding_box(*model_object, 0, false)
-            );
+            for (const ModelInstance* model_instance : model_object->instances) {
+                if (model_instance->is_printable()) {
+                    z_span_bounding_box = Algorithms::BoundingBox::merge(
+                        z_span_bounding_box,
+                        Algorithms::ModelObject::
+                            instance_bounding_box(*model_object, *model_instance, false)
+                    );
+                }
+            }
         }
 
-        if (z_span_bounding_box.min.z() != 0.) {
+        if (z_span_bounding_box.defined && z_span_bounding_box.min.z() != 0.) {
             translate_selected_project_instances(
                 scene_interactor,
                 project,
