@@ -16,21 +16,36 @@ default engine, which is what any plugin got before this change), linked against
   returns; the probe had to be killed by `timeout` (exit code 124). The engine has no deadline,
   cancellation or memory limit.
 
-## After (PR head)
+## After
 
-- `after/slic3r-biz-lua-tests.txt`: the new `slic3r-biz-lua-tests` suite with per-test durations
-  (memory bombs, endless loops wrapped in `pcall`/`xpcall`, cancellation from another thread,
-  sticky abort, hook-free table loops, guarded string functions, sandbox contents, deterministic
-  `math.random` and string-key order across simultaneously alive states, `json`/`base64`).
-  Every endless-loop case stops at its 100 ms deadline.
+Each file names the commit it was produced at. `<deps-old>` is the dependency bundle built before
+this PR, `<deps-new>` the bundle built from the `deps/` tree of this PR.
+
+Head `e6b6f49d9d` (after review round 2):
+
+- `after/slic3r-biz-lua-tests.txt`: the `slic3r-biz-lua-tests` suite with per-test durations,
+  46 test cases and 603 assertions (memory bombs, endless loops wrapped in `pcall`/`xpcall`,
+  cancellation from another thread, sticky abort, polls at the boundaries of `run_script()` and
+  `run_file()`, hook-free table loops, guarded string functions and captures, formatting without
+  addresses, sandbox contents, deterministic `math.random`, string-key order and `table.sort`,
+  `json`/`base64`). Every endless-loop case stops at its 100 ms deadline.
 - `after/plugin-types-test.txt`: `project.plugin` and `print.print_mode` plugins still load and run
   with the default engine and keep the functions the pipeline profile restricts.
-- `after/ctest-summary.txt`: full ctest run of the PR head, all 18 suites pass. An earlier run on
-  a heavily loaded machine failed once in `slic3r-shared-tests` ("Background process dispatches
-  wipe_tower_geometry once available", a 5 s wait in a test this PR does not touch); the suite
-  passed when rerun, and so did the full run above.
-- `after/configure-without-fixed-seed.txt`: configuring against a Lua without the fixed
-  `luai_makeseed` (the dependency bundle before this change) stops with a clear error.
-- `after/control-unpatched-lua-determinism.txt`: control run. The PR head built against the old
-  Lua with the configure check bypassed (`-DSLIC3R_LUA_HAS_FIXED_SEED=1`): the string-key order
-  test fails, so the fixed seed in `deps/+Lua` is what makes the order deterministic.
+- `after/ctest-summary.txt`: full ctest run, all 18 suites pass.
+- `after/configure-without-fixed-seed.txt`: configuring against `<deps-old>` stops with a clear
+  error. The check links against the selected Lua library (code of `e34a6987a5`, unchanged since).
+
+First head `2611fe34e7` (kept for reference; the configure check of that head looked for the
+patched macro in the headers instead):
+
+- `after/control-unpatched-lua-determinism.txt`: control run. That head built against the old Lua
+  with the configure check bypassed (`-DSLIC3R_LUA_HAS_FIXED_SEED=1`): the string-key order test
+  fails, so the fixed seed in `deps/+Lua` is what makes the order deterministic.
+
+## Review rounds
+
+- `review-r1/` (head `e34a6987a5`): configure checks of the linked marker, the suite against an
+  API-checked Lua, the new tests against `2611fe34e7` (run with the test files of an intermediate
+  commit, see its README), full ctest.
+- `review-r2/` (head `e6b6f49d9d`): `table.sort` with the stock `ltablib.c` sort against the
+  profile's sort, the suite against an API-checked Lua, full ctest.

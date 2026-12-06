@@ -1,10 +1,19 @@
--- Found Lua: <deps-without-fixed-seed>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
--- Looking for luai_makeseed
--- Looking for luai_makeseed - not found
-CMake Error at src/slic3r-biz-lua/CMakeLists.txt:38 (message):
-  The Lua found in '<deps-without-fixed-seed>/include' does not define a
-  fixed luai_makeseed.  Build Lua from the dependency bundle (deps/+Lua) and
-  point CMAKE_PREFIX_PATH to it.
+# Configure against the dependency bundle built before this PR (check code of e34a6987a5, unchanged at e6b6f49d9d)
 
-
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Found Lua: <deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Failed
+CMake Error at src/slic3r-biz-lua/CMakeLists.txt:59 (message):
+  The Lua library found (headers '<deps-old>/include',
+  libraries
+  '<deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl')
+  was not built with the fixed string hash seed of the dependency bundle.
+  Rebuild Lua from the dependency bundle (deps/+Lua) and point
+  CMAKE_PREFIX_PATH to it.
 -- Configuring incomplete, errors occurred!
+
