@@ -13,8 +13,10 @@
 #include "Slic3r/Domain/Preset/Bundle.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 
+#include <algorithm>
 #include <ranges>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 #include <boost/algorithm/string/predicate.hpp>
@@ -159,21 +161,42 @@ std::vector<TestProfileSet> load_test_profile_sets(const ProfilePreferences& pre
     return result;
 }
 
+/**
+ * @brief Returns @p profile_sets sorted by name: the order of the evaluated presets of the bundle
+ * differs between runs, the tests take the same printers in every run.
+ */
+std::vector<TestProfileSet> sorted_by_name(std::vector<TestProfileSet> profile_sets)
+{
+    std::ranges::sort(
+        profile_sets,
+        [](const TestProfileSet& a, const TestProfileSet& b)
+        {
+            return std::tie(a.printer_profile_name, a.print_profile_name, a.material_profile_name)
+                < std::tie(b.printer_profile_name, b.print_profile_name, b.material_profile_name);
+        }
+    );
+    return profile_sets;
+}
+
 } // namespace
 
 const std::vector<TestProfileSet>& resolved_profile_sets()
 {
-    static const std::vector<TestProfileSet> profile_sets = load_test_profile_sets(
-        {.technology = PrinterTechnology::FFF, .print_name_part = "0.20mm", .material_name_part = "Prusament PLA"}
-    );
+    static const std::vector<TestProfileSet> profile_sets = sorted_by_name(load_test_profile_sets(
+        {.technology         = PrinterTechnology::FFF,
+         .print_name_part    = "0.20mm",
+         .material_name_part = "Prusament PLA"}
+    ));
     return profile_sets;
 }
 
 const std::vector<TestProfileSet>& resolved_sla_profile_sets()
 {
-    static const std::vector<TestProfileSet> profile_sets = load_test_profile_sets(
-        {.technology = PrinterTechnology::SLA, .print_name_part = "0.05", .material_name_part = "Prusament Resin"}
-    );
+    static const std::vector<TestProfileSet> profile_sets = sorted_by_name(load_test_profile_sets(
+        {.technology         = PrinterTechnology::SLA,
+         .print_name_part    = "0.05",
+         .material_name_part = "Prusament Resin"}
+    ));
     return profile_sets;
 }
 
@@ -225,8 +248,8 @@ boost::filesystem::path write_box_stl(
 InitParams make_params(const TestProfileSet& profile_set)
 {
     InitParams init_params;
-    init_params.input.printer_profile_preset = profile_set.printer_profile_name;
-    init_params.input.print_profile_preset   = profile_set.print_profile_name;
+    init_params.input.printer_profile_presets.push_back(profile_set.printer_profile_name);
+    init_params.input.print_profile_presets.push_back(profile_set.print_profile_name);
     init_params.input.material_profile_presets.emplace_back(profile_set.material_profile_name);
     return init_params;
 }

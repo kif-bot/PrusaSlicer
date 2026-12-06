@@ -6,6 +6,7 @@
 #include "Slic3r/Domain/TriangleMesh.hpp"
 #include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -38,6 +39,20 @@ Domain::Project load_file_as_project(
     const Domain::Preset::Bundle& bundle,
     IMessageDialogProvider* dialog_provider,
     const FileOpen::FileLoadProgressFn& on_progress = {}
+);
+
+/**
+ * Loading project from file, see the other overload.
+ *
+ * @param declared_printer_count Set to the number of printers (configuration containers) the file
+ * declares as soon as the file is read, before their configurations are checked: it is set also
+ * when the file then fails to load as a project, and left empty when the file cannot be read.
+ */
+Domain::Project load_file_as_project(
+    const boost::filesystem::path& project_file_path,
+    const Domain::Preset::Bundle& bundle,
+    IMessageDialogProvider* dialog_provider,
+    std::optional<std::size_t>& declared_printer_count
 );
 
 /**

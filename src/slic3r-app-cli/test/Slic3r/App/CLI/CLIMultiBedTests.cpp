@@ -5,6 +5,7 @@
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Domain/Bed.hpp"
@@ -24,6 +25,8 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <sstream>
+#include <streambuf>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -32,6 +35,7 @@
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <boost/nowide/iostream.hpp>
 
 #ifndef _WIN32
 #include <sys/stat.h>
@@ -1344,32 +1348,53 @@ const TwoPrinters& two_printers()
                 == 1;
         };
 
-        TwoPrinters printers;
-        std::optional<Project> first_project;
+        std::vector<const TestProfileSet*> candidates;
         for (const TestProfileSet& profile_set : resolved_profile_sets()) {
-            if (profile_set.tool_count != 1) {
-                continue;
+            if (profile_set.tool_count == 1) {
+                candidates.push_back(&profile_set);
             }
-            Project project = load_profile_project(profile_set);
-            if (!is_single_material(project)) {
-                continue;
+        }
+
+        // The projects of the candidates, loaded when first needed, nothing for a candidate with
+        // several materials.
+        std::vector<std::optional<std::optional<Project>>> projects(candidates.size());
+        const auto project = [&](const std::size_t index) -> const std::optional<Project>&
+        {
+            std::optional<std::optional<Project>>& loaded = projects[index];
+            if (!loaded.has_value()) {
+                Project candidate_project = load_profile_project(*candidates[index]);
+                loaded.emplace();
+                if (is_single_material(candidate_project)) {
+                    loaded->emplace(std::move(candidate_project));
+                }
             }
-            if (!first_project.has_value()) {
-                printers.first = &profile_set;
-                first_project.emplace(std::move(project));
+            return loaded.value();
+        };
+
+        // The first pair in the order of the profile sets, among all pairs.
+        TwoPrinters printers;
+        for (std::size_t first = 0; first < candidates.size(); ++first) {
+            if (!project(first).has_value()) {
                 continue;
             }
             const Domain::BoundingBox2d first_bed =
-                first_project->config_containers().front()->bed().contour_aabb();
-            const Domain::BoundingBox2d bed =
-                project.config_containers().front()->bed().contour_aabb();
-            if (profile_set.printer_profile_name != printers.first->printer_profile_name
-                && printer_model(project) != printer_model(*first_project)
-                && bed.min == first_bed.min
-                && bed.max == first_bed.max)
-            {
-                printers.second = &profile_set;
-                break;
+                project(first)->config_containers().front()->bed().contour_aabb();
+            for (std::size_t second = first + 1; second < candidates.size(); ++second) {
+                if (!project(second).has_value()) {
+                    continue;
+                }
+                const Domain::BoundingBox2d bed =
+                    project(second)->config_containers().front()->bed().contour_aabb();
+                if (candidates[second]->printer_profile_name
+                        != candidates[first]->printer_profile_name
+                    && printer_model(*project(second)) != printer_model(*project(first))
+                    && bed.min == first_bed.min
+                    && bed.max == first_bed.max)
+                {
+                    printers.first  = candidates[first];
+                    printers.second = candidates[second];
+                    return printers;
+                }
             }
         }
         return printers;
@@ -1784,5 +1809,473 @@ TEST_CASE("CLI checks the printer technology of the beds of every printer", "[cl
         slice_params.misc.beds = {{.printer_name = sla_name, .bed_number = 1}};
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.sl1"});
+    }
+}
+
+namespace {
+
+/**
+ * @brief Adds a value of --printer-profile.
+ */
+void add_printer_profile(App::InitParams& params, const std::string& value)
+{
+    params.input.printer_profile_presets.push_back(value);
+}
+
+/**
+ * @brief Adds a value of --print-profile.
+ */
+void add_print_profile(App::InitParams& params, const std::string& value)
+{
+    params.input.print_profile_presets.push_back(value);
+}
+
+/**
+ * @brief Adds a value of --material-profile.
+ */
+void add_material_profile(App::InitParams& params, const std::string& value)
+{
+    params.input.material_profile_presets.push_back(value);
+}
+
+/**
+ * @brief Adds the profiles of @p profile_set, given for the printer @p printer_name, or without a
+ * printer name.
+ */
+void add_profiles(
+    App::InitParams& params,
+    const std::optional<std::string>& printer_name,
+    const TestProfileSet& profile_set
+)
+{
+    const std::string prefix = printer_name.has_value() ? printer_name.value() + ":" : "";
+    add_printer_profile(params, prefix + profile_set.printer_profile_name);
+    add_print_profile(params, prefix + profile_set.print_profile_name);
+    add_material_profile(params, prefix + profile_set.material_profile_name);
+}
+
+/**
+ * @brief Makes the objects on the beds of the printers @p printer_indices of the
+ * TwoPrinterProject @p project_path not printable: the printers then hold no objects.
+ */
+void empty_printers(
+    const fs::path& project_path,
+    const std::initializer_list<std::size_t> printer_indices
+)
+{
+    Project project                                 = load_project(project_path);
+    const std::vector<Domain::ModelObject*> objects = objects_along_x(project);
+    REQUIRE(objects.size() == 2);
+    for (const std::size_t index : printer_indices) {
+        for (Domain::ModelInstance* model_instance : objects.at(index)->instances) {
+            model_instance->printable = false;
+        }
+    }
+    store_3mf(project_path.string(), project);
+}
+
+/**
+ * @brief Makes the object on the bed of the first printer of the TwoPrinterProject
+ * @p project_path three times higher than the object of the second printer.
+ */
+void raise_first_printer_object(const fs::path& project_path)
+{
+    Project project                                 = load_project(project_path);
+    const std::vector<Domain::ModelObject*> objects = objects_along_x(project);
+    REQUIRE(objects.size() == 2);
+    Domain::ModelInstance& model_instance = *objects.front()->instances.front();
+    model_instance.set_scaling_factor(Vec3d{1., 1., 3.});
+    const Domain::BoundingBox3d bounding_box = Biz::Algorithms::ModelObject::
+        instance_bounding_box(*model_instance.get_object(), model_instance);
+    model_instance.set_offset(model_instance.get_offset() - Vec3d{0., 0., bounding_box.min.z()});
+    store_3mf(project_path.string(), project);
+}
+
+/**
+ * @brief Returns the height of the highest layer of the G-code @p path.
+ */
+double max_layer_z(const fs::path& path)
+{
+    std::istringstream gcode(read_file(path));
+    double result = 0.;
+    for (std::string line; std::getline(gcode, line);) {
+        if (line.starts_with(";Z:")) {
+            result = std::max(result, std::stod(line.substr(3)));
+        }
+    }
+    return result;
+}
+
+/**
+ * @brief Removes the configuration of the second printer of the TwoPrinterProject
+ * @p project_path: the file still declares two printers, but does not load as a project.
+ */
+void remove_second_printer_configuration(const fs::path& project_path)
+{
+    using Biz::Algorithms::ZipArchive;
+    std::vector<std::pair<std::string, std::string>> entries;
+    {
+        const ZipArchive archive = ZipArchive::open(project_path.string(), ZipArchive::Mode::Read);
+        REQUIRE(archive.is_open());
+        for (int index = 0; index < archive.get_num_files(); ++index) {
+            std::string name;
+            REQUIRE(archive.get_filename(index, name));
+            std::optional<std::string> content = read_zip_entry(project_path, name);
+            REQUIRE(content.has_value());
+            entries.emplace_back(std::move(name), std::move(content.value()));
+        }
+    }
+
+    const std::string key   = "\"configuration\"";
+    const auto project_json = std::ranges::find(
+        entries,
+        "Metadata/PrusaSlicer3_project.json",
+        [](const auto& entry) { return entry.first; }
+    );
+    REQUIRE(project_json != entries.end());
+    std::string& content         = project_json->second;
+    const std::size_t first_key  = content.find(key);
+    const std::size_t second_key = content.find(key, first_key + key.size());
+    REQUIRE(first_key != std::string::npos);
+    REQUIRE(second_key != std::string::npos);
+    REQUIRE(content.find(key, second_key + key.size()) == std::string::npos);
+    content.replace(second_key, key.size(), "\"no_configuration\"");
+
+    ZipArchive archive = ZipArchive::open(project_path.string(), ZipArchive::Mode::Write);
+    REQUIRE(archive.is_open());
+    for (const auto& [name, entry_content] : entries) {
+        REQUIRE(archive.add_entry(name, entry_content.data(), entry_content.size()));
+    }
+    REQUIRE(archive.close());
+}
+
+/**
+ * @brief Collects what is written to the error output while it lives.
+ */
+class ErrorOutput
+{
+public:
+    ErrorOutput() : m_previous(boost::nowide::cerr.rdbuf(m_output.rdbuf())) {}
+
+    ~ErrorOutput()
+    {
+        boost::nowide::cerr.rdbuf(m_previous);
+    }
+
+    ErrorOutput(const ErrorOutput&)            = delete;
+    ErrorOutput& operator=(const ErrorOutput&) = delete;
+
+    std::string text() const
+    {
+        return m_output.str();
+    }
+
+private:
+    std::ostringstream m_output;
+    std::streambuf* m_previous;
+};
+
+} // namespace
+
+TEST_CASE("CLI selects the profiles of the printers of a project by name", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    const TwoPrinters& printers = two_printers();
+
+    SECTION("Profiles without a printer name are refused when several printers hold objects")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        add_profiles(slice_params, std::nullopt, *printers.first);
+        const ErrorOutput errors;
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+
+        const std::string error = errors.text();
+        INFO(error);
+        CHECK(
+            error.find(
+                "The project has objects on the beds of several printers ("
+                + project.first_name
+                + ", "
+                + project.second_name
+                + ")"
+            )
+            != std::string::npos
+        );
+        CHECK(
+            error.find("Give the printer of every profile as <printer name>:<profile>, e.g. ")
+            != std::string::npos
+        );
+        CHECK(error.find(project.first_name + ":") != std::string::npos);
+    }
+
+    SECTION("Profiles given for one printer change that printer only")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        add_profiles(slice_params, project.first_name, *printers.second);
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+
+        // Both printers are now printers of the second printer preset.
+        const fs::path first_path = output_dir / ("print_" + project.second_name + "_bed1.gcode");
+        const fs::path second_path =
+            output_dir / ("print_" + project.second_name + "_2_bed1.gcode");
+        CHECK(
+            list_file_names(output_dir)
+            == sorted({first_path.filename().string(), second_path.filename().string()})
+        );
+        CHECK(is_sliced_for(first_path, project.second_model));
+        CHECK(is_sliced_for(second_path, project.second_model));
+    }
+
+    SECTION("Profiles given for every printer")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        // The printers swap their printer presets.
+        add_profiles(slice_params, project.first_name, *printers.second);
+        add_profiles(slice_params, project.second_name, *printers.first);
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+
+        const fs::path first_path  = output_dir / ("print_" + project.second_name + "_bed1.gcode");
+        const fs::path second_path = output_dir / ("print_" + project.first_name + "_bed1.gcode");
+        CHECK(
+            list_file_names(output_dir)
+            == sorted({first_path.filename().string(), second_path.filename().string()})
+        );
+        CHECK(is_sliced_for(first_path, project.second_model));
+        CHECK(is_sliced_for(second_path, project.first_model));
+    }
+
+    SECTION("--bed names the printers as the input project does")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        // The object of the first printer is told apart by its height.
+        raise_first_printer_object(project.path);
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        // The printers swap their printer presets, the first printer is still selected by its
+        // name in the input project.
+        add_profiles(slice_params, project.first_name, *printers.second);
+        add_profiles(slice_params, project.second_name, *printers.first);
+        slice_params.misc.beds = {{.printer_name = project.first_name, .bed_number = 1}};
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+
+        const fs::path path = output_dir / "print.gcode";
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+        CHECK(is_sliced_for(path, project.second_model));
+        CHECK(max_layer_z(path) > 4.);
+    }
+
+    SECTION("The project keeps its printers")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        const fs::path copy_path        = output_dir / "copy.3mf";
+        App::InitParams export_params;
+        export_params.input.input_files.push_back(project.path.string());
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = copy_path.string();
+        add_profiles(export_params, project.second_name, *printers.first);
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+        const Project copy = load_project(copy_path);
+        REQUIRE(copy.config_containers().size() == 2);
+        CHECK(printer_model(copy) == project.first_model);
+        CHECK(
+            copy.config_containers()[1]->selected_preset().hw_config.name
+            == printers.first->printer_profile_name
+        );
+    }
+
+    SECTION("A single printer holding objects takes profiles without its name or with it")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
+        for (const std::optional<std::string>& printer_name :
+             {std::optional<std::string>{}, std::optional<std::string>{project.second_name}})
+        {
+            INFO(printer_name.value_or("no printer name"));
+            fs::remove_all(output_dir);
+            fs::create_directories(output_dir);
+            App::InitParams slice_params =
+                make_project_slice_params(project.path, output_dir / "print.gcode");
+            add_profiles(slice_params, printer_name, *printers.first);
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+            CHECK(is_sliced_for(output_dir / "print.gcode", project.first_model));
+        }
+    }
+
+    SECTION("Profiles for a printer holding no objects change that printer")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        empty_printers(project.path, {1});
+        const fs::path copy_path = output_dir / "copy.3mf";
+        App::InitParams export_params;
+        export_params.input.input_files.push_back(project.path.string());
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = copy_path.string();
+        add_profiles(export_params, project.second_name, *printers.first);
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+        const Project copy = load_project(copy_path);
+        REQUIRE(copy.config_containers().size() == 2);
+        CHECK(
+            copy.config_containers()[0]->selected_preset().hw_config.name
+            == printers.first->printer_profile_name
+        );
+        CHECK(
+            copy.config_containers()[1]->selected_preset().hw_config.name
+            == printers.first->printer_profile_name
+        );
+    }
+
+    SECTION("Profiles for every printer when no printer holds objects")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        empty_printers(project.path, {0, 1});
+        const fs::path copy_path = output_dir / "copy.3mf";
+        App::InitParams export_params;
+        export_params.input.input_files.push_back(project.path.string());
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = copy_path.string();
+        // The printers swap their printer presets.
+        add_profiles(export_params, project.first_name, *printers.second);
+        add_profiles(export_params, project.second_name, *printers.first);
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+        const Project copy = load_project(copy_path);
+        REQUIRE(copy.config_containers().size() == 2);
+        CHECK(
+            copy.config_containers()[0]->selected_preset().hw_config.name
+            == printers.second->printer_profile_name
+        );
+        CHECK(
+            copy.config_containers()[1]->selected_preset().hw_config.name
+            == printers.first->printer_profile_name
+        );
+    }
+
+    SECTION("A project of several printers that does not load as a project is refused")
+    {
+        // Loading only its geometry would drop the printers.
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        remove_second_printer_configuration(project.path);
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        add_profiles(slice_params, project.first_name, *printers.first);
+        const ErrorOutput errors;
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+        INFO(errors.text());
+        CHECK(errors.text().find("The configuration is missing") != std::string::npos);
+    }
+
+    SECTION("A project with one printer takes profiles with its name")
+    {
+        // A project of one bed: the objects of further beds are lost when profiles are given for
+        // a project of one printer, see #480.
+        const fs::path project_path   = temp_dir.path() / "cube.3mf";
+        App::InitParams export_params = make_params(*printers.first);
+        export_params.input.input_files.push_back(
+            write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()
+        );
+        export_params.action.export_3mf = true;
+        export_params.misc.output       = project_path.string();
+        REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+        // --bed names the printer as the profile values do, or as it is after the profiles.
+        for (const std::optional<std::string>& bed_printer_name :
+             {std::optional<std::string>{},
+              std::optional<std::string>{printers.first->printer_profile_name},
+              std::optional<std::string>{printers.second->printer_profile_name}})
+        {
+            INFO(bed_printer_name.value_or("no --bed"));
+            fs::remove_all(output_dir);
+            fs::create_directories(output_dir);
+            App::InitParams slice_params =
+                make_project_slice_params(project_path, output_dir / "print.gcode");
+            add_profiles(slice_params, printers.first->printer_profile_name, *printers.second);
+            if (bed_printer_name.has_value()) {
+                slice_params.misc.beds = {
+                    {.printer_name = bed_printer_name.value(), .bed_number = 1}
+                };
+            }
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+            CHECK(is_sliced_for(
+                output_dir / "print.gcode",
+                printer_model(load_profile_project(*printers.second))
+            ));
+        }
+    }
+
+    SECTION("Two values for one printer are refused")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        add_profiles(slice_params, project.first_name, *printers.first);
+        add_profiles(slice_params, project.second_name, *printers.second);
+        add_print_profile(
+            slice_params,
+            project.first_name + ":" + printers.first->print_profile_name
+        );
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("The profiles of a printer have to be complete")
+    {
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
+        App::InitParams slice_params =
+            make_project_slice_params(project.path, output_dir / "print.gcode");
+        add_profiles(slice_params, project.first_name, *printers.first);
+        add_printer_profile(
+            slice_params,
+            project.second_name + ":" + printers.second->printer_profile_name
+        );
+        add_print_profile(
+            slice_params,
+            project.second_name + ":" + printers.second->print_profile_name
+        );
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+}
+
+TEST_CASE("CLI reads the profile options of model files as before", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path      = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path output_dir         = temp_dir.path() / "out";
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    fs::create_directories(output_dir);
+
+    SECTION("Several material values are one list")
+    {
+        App::InitParams slice_params = make_params(profile_set);
+        add_material_profile(slice_params, profile_set.material_profile_name);
+        slice_params.input.input_files.push_back(cube_stl_path.string());
+        slice_params.action.export_gcode = true;
+        slice_params.misc.output         = (output_dir / "cube.gcode").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"cube.gcode"});
+    }
+
+    SECTION("A model file has no printer to name")
+    {
+        App::InitParams slice_params;
+        add_profiles(slice_params, profile_set.printer_profile_name, profile_set);
+        slice_params.input.input_files.push_back(cube_stl_path.string());
+        slice_params.action.export_gcode = true;
+        slice_params.misc.output         = (output_dir / "cube.gcode").string();
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
     }
 }

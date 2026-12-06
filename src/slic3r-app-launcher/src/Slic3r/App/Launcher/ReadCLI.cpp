@@ -8,6 +8,7 @@
 #include <array>
 #include <cassert>
 #include <charconv>
+#include <memory>
 #include <optional>
 #include <thread>
 #include <iostream>
@@ -159,9 +160,63 @@ void set_option_value(ConfigItem& item, const std::string& option_name, const T&
     }
 }
 
+/**
+ * @brief Adds a profile option keeping one value per occurrence, the arguments as given.
+ *
+ * CLI11's conversion to a vector would read a sole "{}" as an empty list and "%%" as the end of
+ * an occurrence, both are valid preset names.
+ * @param list The option takes a list of profiles: the arguments of one occurrence (a bracketed
+ * list split by CLI11 as before) are joined by commas, the CLI splits them after reading the
+ * printer name the value may start with. Otherwise the option takes one literal argument per
+ * occurrence (no bracket expansion), the following arguments are input files.
+ */
+CLI::Option* add_profile_option(
+    CLI::App& app,
+    const std::string& name,
+    std::vector<std::string>& values,
+    const bool list,
+    const std::string& description
+)
+{
+    // The option itself, whose results are the arguments of the current occurrence as given:
+    // the callback gets them reduced, with "%%" appended to a sole "{}".
+    const auto added_option = std::make_shared<const CLI::Option*>(nullptr);
+    CLI::Option* option =
+        app.add_option(
+               name,
+               [&values, added_option](const CLI::results_t&)
+               {
+                   const CLI::results_t& arguments = (*added_option)->results();
+                   std::string value;
+                   for (std::size_t index = 0; index < arguments.size(); ++index) {
+                       value += (index == 0 ? "" : ",") + arguments[index];
+                   }
+                   values.push_back(std::move(value));
+                   return true;
+               },
+               description
+        )
+            // The callback gets the arguments of every occurrence on its own.
+            ->trigger_on_parse()
+            ->multi_option_policy(CLI::MultiOptionPolicy::TakeAll);
+    *added_option = option;
+    if (list) {
+        option->expected(1, CLI::detail::expected_max_vector_size)->allow_extra_args();
+    } else {
+        option->expected(1)->allow_extra_args(false);
+    }
+    return option;
+}
+
 void add_input_options(CLI::App& app, App::InitParams& params)
 {
     app.option_defaults()->group("Input");
+
+    // The printer name a profile option may start with.
+    const std::string printer_prefix_help =
+        " When the objects of a project are on the beds of several printers, give the printer as "
+        "<printer name>:<profile> (the printer name as for --bed) and repeat the option for every "
+        "printer.";
 
     app.add_option(
            "--load",
@@ -170,35 +225,44 @@ void add_input_options(CLI::App& app, App::InitParams& params)
     )
         ->option_text("FILE");
 
-    app.add_option(
-           "--material-profile",
-           params.input.material_profile_presets,
-           "Name(s) of the material preset(s) used for slicing. Could be filaments or sla_material preset name(s) depending on printer technology."
+    add_profile_option(
+        app,
+        "--material-profile",
+        params.input.material_profile_presets,
+        true,
+        "Name(s) of the material preset(s) used for slicing (comma-separated). Could be "
+        "filaments or sla_material preset name(s) depending on printer technology."
+            + printer_prefix_help
     )
-        ->option_text("ABCD")
-        ->delimiter(','); // Material presets are comma-separated.
+        ->option_text("[PRINTER:]ABCD[,...]");
 
-    app.add_option(
-           "--tool-print-profile",
-           params.input.tool_profile_presets,
-           "Name(s) of the tool print preset(s) used for slicing."
+    add_profile_option(
+        app,
+        "--tool-print-profile",
+        params.input.tool_profile_presets,
+        true,
+        "Name(s) of the tool print preset(s) used for slicing (comma-separated)."
+            + printer_prefix_help
     )
-        ->option_text("ABCD")
-        ->delimiter(','); // Tool presets are comma-separated.
+        ->option_text("[PRINTER:]ABCD[,...]");
 
-    app.add_option(
-           "--print-profile",
-           params.input.print_profile_preset,
-           "Name of the print preset used for slicing."
+    add_profile_option(
+        app,
+        "--print-profile",
+        params.input.print_profile_presets,
+        false,
+        "Name of the print preset used for slicing." + printer_prefix_help
     )
-        ->option_text("ABCD");
+        ->option_text("[PRINTER:]ABCD");
 
-    app.add_option(
-           "--printer-profile",
-           params.input.printer_profile_preset,
-           "Name of the printer preset used for slicing."
+    add_profile_option(
+        app,
+        "--printer-profile",
+        params.input.printer_profile_presets,
+        false,
+        "Name of the printer preset used for slicing." + printer_prefix_help
     )
-        ->option_text("ABCD");
+        ->option_text("[PRINTER:]ABCD");
 
     app.add_option("Input-files", params.input.input_files, "Input files to process.")
         ->type_name("FILES");

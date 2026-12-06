@@ -222,4 +222,19 @@ void CLIRuntime::wait_until(const std::function<bool()>& predicate)
     }
 }
 
+void CLIRuntime::set_input_printer_preset_names(
+    const Domain::SelectionId project_id,
+    std::vector<std::string> preset_names
+)
+{
+    m_input_printer_preset_names[project_id] = std::move(preset_names);
+}
+
+const std::vector<std::string>*
+CLIRuntime::input_printer_preset_names(const Domain::SelectionId project_id) const
+{
+    const auto it = m_input_printer_preset_names.find(project_id);
+    return it == m_input_printer_preset_names.end() ? nullptr : &it->second;
+}
+
 } // namespace Slic3r::App::CLI

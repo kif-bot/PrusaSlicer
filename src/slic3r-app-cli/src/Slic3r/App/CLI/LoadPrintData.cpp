@@ -9,7 +9,9 @@
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
+#include "Slic3r/Biz/Format/ResultLoad3mf.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
+#include "Slic3r/Biz/ResultExport/BedExport.hpp"
 #include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/Project.hpp"
@@ -17,8 +19,10 @@
 #include "Slic3r/Log.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -256,13 +260,80 @@ static std::optional<SelectionId> load_3mf_project(
     return load_result_listener.loaded_project_id;
 }
 
+/**
+ * @brief Reads the project of a 3MF file without loading it, to see its printers.
+ *
+ * @param declared_printer_count Set to the number of printers the file declares when the file
+ * can be read, also when it then fails to convert to a project.
+ * @param error Set to the error when the file cannot be read as a project.
+ * @return Nothing when the file cannot be read as a project.
+ */
+static std::optional<Project> read_input_project(
+    CLIRuntime& runtime,
+    const std::string& input_file,
+    std::optional<std::size_t>& declared_printer_count,
+    std::string& error
+)
+{
+    try {
+        return FileLoadingLogic::load_file_as_project(
+            boost::filesystem::path{input_file},
+            runtime.project_interactor().workbench().preset_bundle(),
+            nullptr,
+            declared_printer_count
+        );
+    } catch (const Loaded3MFException& exception) {
+        error = exception.issue.msg;
+    } catch (const std::exception& exception) {
+        error = exception.what();
+    } catch (...) {
+        error = "Unknown error.";
+    }
+    SPDLOG_INFO("The 3MF file {} is not read as a project: {}", input_file, error);
+    return std::nullopt;
+}
+
+/**
+ * @brief Assigns the profile options to the printers of @p project.
+ *
+ * @param project The project whose printers the profile options may name, nullptr for an input
+ * without printers.
+ * @param selected_printer The index of the selected printer of @p project.
+ * @return Nothing when the profile options are wrong, the error is printed.
+ */
+static std::optional<std::vector<PrinterProfilePresets>> assign_profiles(
+    const InitParams& init_params,
+    const Project* project,
+    const std::size_t selected_printer
+)
+{
+    tl::expected<std::vector<PrinterProfilePresets>, std::string> assigned =
+        App::assign_profile_presets(init_params.input, project, selected_printer);
+    if (!assigned.has_value()) {
+        boost::nowide::cerr
+            << "Error while loading config from profiles: "
+            << assigned.error()
+            << std::endl;
+        return std::nullopt;
+    }
+    return std::move(assigned.value());
+}
+
+/**
+ * @brief Loads the input files, a project for every file.
+ *
+ * @param profile_presets The profile presets of every loaded project, when profiles are given.
+ */
 static bool process_input_files(
     CLIRuntime& runtime,
     std::vector<SelectionId>& project_ids,
+    std::vector<std::vector<PrinterProfilePresets>>& profile_presets,
     const InitParams& init_params,
     const std::optional<PresetAndConfig>& base_preset_config
 )
 {
+    const bool profiles_requested = has_full_config_from_profiles(init_params);
+
     for (const std::string& input_file : init_params.input.input_files) {
         if (boost::starts_with(input_file, "prusaslicer://")) {
             continue;
@@ -274,23 +345,107 @@ static bool process_input_files(
         }
 
         try {
+            const bool is_project_file = FileLoadingLogic::is_project_file(input_file);
+
+            // With profiles, a project of several printers keeps its printers, the profiles are
+            // given per printer. A project of one printer is loaded as geometry with the printer
+            // of the profiles, as is a 3MF whose printers cannot be read.
+            std::optional<Project> input_project;
+            if (profiles_requested && is_project_file) {
+                std::optional<std::size_t> declared_printer_count;
+                std::string read_error;
+                input_project =
+                    read_input_project(runtime, input_file, declared_printer_count, read_error);
+                if (!input_project.has_value() && declared_printer_count.value_or(0) > 1) {
+                    // Loading the geometry would drop the printers of the project.
+                    boost::nowide::cerr << input_file << ": " << read_error << std::endl;
+                    return false;
+                }
+            }
+            const bool keeps_printers =
+                input_project.has_value() && input_project->config_containers().size() > 1;
+
             std::optional<SelectionId> project_id;
-            if (has_full_config_from_profiles(init_params)
-                || !FileLoadingLogic::is_project_file(input_file))
-            {
+            std::optional<std::vector<PrinterProfilePresets>> project_profile_presets;
+            if (profiles_requested && !keeps_printers) {
+                // The values may name the printer read from the file, which is the selected one.
+                project_profile_presets = assign_profiles(
+                    init_params,
+                    input_project.has_value() ? &input_project.value() : nullptr,
+                    0
+                );
+                if (!project_profile_presets.has_value()) {
+                    return false;
+                }
+                // --bed names the printer as the profile values do, also after the profiles
+                // changed it.
+                std::optional<std::vector<std::string>> input_printer_preset_names;
+                if (input_project.has_value() && input_project->config_containers().size() == 1) {
+                    input_printer_preset_names =
+                        ResultExport::printer_preset_names(input_project.value());
+                }
+                // Released before the file is read again.
+                input_project.reset();
+
                 // We have a full bunch of options from profiles set, so just load a geometry.
                 project_id = load_geometry_project(runtime, input_file, base_preset_config);
                 if (!project_id.has_value()) {
                     continue;
                 }
+                if (input_printer_preset_names.has_value()) {
+                    runtime.set_input_printer_preset_names(
+                        project_id.value(),
+                        std::move(input_printer_preset_names.value())
+                    );
+                }
+            } else if (!is_project_file) {
+                project_id = load_geometry_project(runtime, input_file, base_preset_config);
+                if (!project_id.has_value()) {
+                    continue;
+                }
             } else {
+                // Released before the file is read again.
+                input_project.reset();
+
                 project_id = load_3mf_project(runtime, input_file, base_preset_config);
                 if (!project_id.has_value()) {
                     return false;
                 }
+                if (keeps_printers) {
+                    ProjectInteractor& project_interactor = runtime.project_interactor();
+                    const Project& project = project_interactor.project(project_id.value());
+                    // The profile values and --bed name the printers of the loaded project (with
+                    // the printer presets matched to the installed ones), before the profiles
+                    // change them.
+                    runtime.set_input_printer_preset_names(
+                        project_id.value(),
+                        ResultExport::printer_preset_names(project)
+                    );
+
+                    project_interactor.select_project(project_id.value());
+                    const auto selected_it = std::ranges::find_if(
+                        project.config_containers(),
+                        [&project_interactor](const std::unique_ptr<ConfigContainer>& container)
+                        {
+                            return container->id().id
+                                == project_interactor.selected_config_container().id().id;
+                        }
+                    );
+                    project_profile_presets = assign_profiles(
+                        init_params,
+                        &project,
+                        static_cast<std::size_t>(selected_it - project.config_containers().begin())
+                    );
+                    if (!project_profile_presets.has_value()) {
+                        return false;
+                    }
+                }
             }
 
             project_ids.push_back(project_id.value());
+            if (project_profile_presets.has_value()) {
+                profile_presets.push_back(std::move(project_profile_presets.value()));
+            }
         } catch (const std::exception& exception) {
             boost::nowide::cerr << input_file << ": " << exception.what() << std::endl;
             return false;
@@ -300,25 +455,47 @@ static bool process_input_files(
     return true;
 }
 
-static bool apply_profile_presets(CLIRuntime& runtime, const InitParams& init_params)
+/**
+ * @brief Selects the profile presets for the printers of the selected project.
+ */
+static bool apply_profile_presets(
+    CLIRuntime& runtime,
+    const std::vector<PrinterProfilePresets>& profile_presets
+)
 {
-    const ProfilePresetSelectionRequest selection_request{
-        .printer_profile_name   = init_params.input.printer_profile_preset.value_or(std::string{}),
-        .print_profile_name     = init_params.input.print_profile_preset.value_or(std::string{}),
-        .material_profile_names = init_params.input.material_profile_presets,
-        .tool_profile_names     = init_params.input.tool_profile_presets
-    };
+    ProjectInteractor& project_interactor = runtime.project_interactor();
+    const SelectionId selected_config_container_id =
+        project_interactor.selected_config_container().id().id;
+    const bool several_printers =
+        project_interactor.selected_project().config_containers().size() > 1;
 
-    const std::optional<std::string> selection_error = select_profile_presets_by_name(
-        runtime.project_interactor().preset_interactor(),
-        selection_request
-    );
-    if (selection_error.has_value()) {
-        boost::nowide::cerr
-            << "Error while loading config from profiles: "
-            << selection_error.value()
-            << std::endl;
-        return false;
+    for (const PrinterProfilePresets& printer_profile_presets : profile_presets) {
+        if (printer_profile_presets.printer_index.has_value()) {
+            project_interactor.select_config_container(
+                project_interactor.selected_project()
+                    .config_containers()
+                    .at(printer_profile_presets.printer_index.value())
+                    ->id()
+                    .id
+            );
+        }
+        const std::optional<std::string> selection_error = select_profile_presets_by_name(
+            project_interactor.preset_interactor(),
+            printer_profile_presets.request
+        );
+        project_interactor.select_config_container(selected_config_container_id);
+
+        if (selection_error.has_value()) {
+            boost::nowide::cerr
+                << "Error while loading config from profiles"
+                << (several_printers && printer_profile_presets.printer_index.has_value() ?
+                        " for the printer " + printer_profile_presets.printer_name :
+                        std::string{})
+                << ": "
+                << selection_error.value()
+                << std::endl;
+            return false;
+        }
     }
 
     return true;
@@ -570,12 +747,28 @@ bool load_print_data(
         }
     }
 
-    if (!process_input_files(runtime, project_ids, init_params, base_preset_config)) {
+    std::vector<std::vector<PrinterProfilePresets>> profile_presets;
+    if (!process_input_files(
+            runtime,
+            project_ids,
+            profile_presets,
+            init_params,
+            base_preset_config
+        ))
+    {
         return false;
     }
 
     std::vector<SelectionId> projects_to_configure = project_ids;
     if (projects_to_configure.empty()) {
+        if (profiles_requested) {
+            std::optional<std::vector<PrinterProfilePresets>> config_holder_profile_presets =
+                assign_profiles(init_params, nullptr, 0);
+            if (!config_holder_profile_presets.has_value()) {
+                return false;
+            }
+            profile_presets.push_back(std::move(config_holder_profile_presets.value()));
+        }
         if (base_preset_config.has_value()) {
             const std::optional<SelectionId> config_holder_project_id =
                 add_project_with_selected_preset(runtime, base_preset_config.value());
@@ -590,11 +783,11 @@ bool load_print_data(
         }
     }
 
-    for (const SelectionId project_id : projects_to_configure) {
-        project_interactor.select_project(project_id);
+    for (std::size_t index = 0; index < projects_to_configure.size(); ++index) {
+        project_interactor.select_project(projects_to_configure[index]);
 
         if (profiles_requested) {
-            if (!apply_profile_presets(runtime, init_params)) {
+            if (!apply_profile_presets(runtime, profile_presets.at(index))) {
                 return false;
             }
         }

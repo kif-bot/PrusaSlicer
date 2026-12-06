@@ -116,14 +116,23 @@ std::string ascii_lower_case(std::string name)
 
 } // namespace
 
-std::vector<std::string> printer_names(const Domain::Project& project)
+std::vector<std::string> printer_preset_names(const Domain::Project& project)
+{
+    std::vector<std::string> result;
+    for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
+         project.config_containers())
+    {
+        result.push_back(config_container->selected_preset().hw_config.name);
+    }
+    return result;
+}
+
+std::vector<std::string> printer_names(const std::vector<std::string>& preset_names)
 {
     std::vector<std::string> result;
     std::unordered_set<std::string> used_names;
-    for (std::size_t position = 1; position <= project.config_containers().size(); ++position) {
-        const Domain::ConfigContainer& config_container =
-            *project.config_containers()[position - 1];
-        std::string name = file_name_safe(config_container.selected_preset().hw_config.name);
+    for (std::size_t position = 1; position <= preset_names.size(); ++position) {
+        std::string name = file_name_safe(preset_names[position - 1]);
         // The appended position makes the name unique, unless another printer is named so.
         while (used_names.contains(ascii_lower_case(name))) {
             name += "_" + std::to_string(position);
@@ -132,6 +141,11 @@ std::vector<std::string> printer_names(const Domain::Project& project)
         result.push_back(std::move(name));
     }
     return result;
+}
+
+std::vector<std::string> printer_names(const Domain::Project& project)
+{
+    return printer_names(printer_preset_names(project));
 }
 
 std::string
@@ -150,15 +164,15 @@ printer_name(const Domain::Project& project, const Domain::ConfigContainer& conf
 }
 
 std::variant<std::size_t, std::string>
-find_printer(const Domain::Project& project, const std::string_view name)
+find_printer(const std::vector<std::string>& preset_names, const std::string_view name)
 {
-    const std::vector<std::string> names = printer_names(project);
-    const auto preset_name               = [&project](const std::size_t index) -> const std::string&
-    { return project.config_containers()[index]->selected_preset().hw_config.name; };
+    const std::vector<std::string> names = printer_names(preset_names);
+    const auto preset_name = [&preset_names](const std::size_t index) -> const std::string&
+    { return preset_names[index]; };
 
     // The printers having the name as their printer preset name.
     std::vector<std::size_t> found;
-    for (std::size_t index = 0; index < project.config_containers().size(); ++index) {
+    for (std::size_t index = 0; index < preset_names.size(); ++index) {
         if (preset_name(index) == name) {
             found.push_back(index);
         }
@@ -200,6 +214,24 @@ find_printer(const Domain::Project& project, const std::string_view name)
         result += (index == 0 ? "" : ", ") + listed_names[index];
     }
     return result + ".";
+}
+
+std::variant<std::size_t, std::string>
+find_printer(const Domain::Project& project, const std::string_view name)
+{
+    return find_printer(printer_preset_names(project), name);
+}
+
+bool names_printer(const std::vector<std::string>& preset_names, const std::string_view name)
+{
+    const std::vector<std::string> names = printer_names(preset_names);
+    return std::ranges::find(names, name) != names.end()
+        || std::ranges::find(preset_names, name) != preset_names.end();
+}
+
+bool names_printer(const Domain::Project& project, const std::string_view name)
+{
+    return names_printer(printer_preset_names(project), name);
 }
 
 boost::filesystem::path with_bed_suffix(
