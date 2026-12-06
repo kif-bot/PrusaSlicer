@@ -2838,6 +2838,9 @@ struct IndexState
 template <class FaceEdge>
 void sort_vertex_edges(FaceEdge* const begin, FaceEdge* const end)
 {
+    if (end - begin < 2) {
+        return;
+    }
     if (end - begin > 16) {
         std::sort(begin, end);
         return;

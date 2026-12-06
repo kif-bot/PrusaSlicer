@@ -988,3 +988,46 @@ TEST_CASE(
         }
     }
 }
+
+TEST_CASE("Face neighbors of meshes with vertices without edges", "[its][face_neighbors]")
+{
+    // The edges are grouped by their end point with the lower index, so the vertex with the highest index of each
+    // face and the unused vertices have no edges.
+    indexed_triangle_set its;
+    its.vertices = {
+        Vec3f{0.f, 0.f, 0.f},
+        Vec3f{1.f, 0.f, 0.f},
+        Vec3f{5.f, 5.f, 5.f},
+        Vec3f{0.f, 1.f, 0.f},
+        Vec3f{0.f, 0.f, 1.f},
+        Vec3f{6.f, 6.f, 6.f},
+    };
+    size_t open_edges = 0;
+    SECTION("a tetrahedron")
+    {
+        its.indices = {{0, 3, 1}, {0, 1, 4}, {0, 4, 3}, {1, 3, 4}};
+    }
+    SECTION("only faces with a repeated vertex, so that no face has an edge")
+    {
+        its.indices = {{0, 1, 0}, {3, 3, 4}, {5, 5, 5}};
+        open_edges  = 9;
+    }
+    SECTION("no faces using the vertices with the lowest and the highest index")
+    {
+        its.indices = {{1, 3, 4}};
+        open_edges  = 3;
+    }
+    for (const TriMesh::NeighborOrientation orientation :
+         {TriMesh::NeighborOrientation::Opposite, TriMesh::NeighborOrientation::Any})
+    {
+        const std::vector<Index3> neighbors = TriMesh::its_face_neighbors(its, orientation);
+        CHECK(neighbors == TriMesh::its_face_neighbors_par(its, orientation));
+        CHECK(TriMesh::its_num_open_edges(neighbors) == open_edges);
+        check_neighbors_consistent(
+            its,
+            neighbors,
+            orientation == TriMesh::NeighborOrientation::Opposite
+        );
+    }
+    CHECK(TriMesh::calculate_stats(its).open_edges == open_edges);
+}
