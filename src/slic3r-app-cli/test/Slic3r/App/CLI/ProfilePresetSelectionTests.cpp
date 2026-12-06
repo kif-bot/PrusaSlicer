@@ -74,29 +74,38 @@ TEST_CASE("A profile value may start with the name of a printer", "[cli]")
     SECTION("A value naming no printer is a profile name as a whole")
     {
         const Project project = make_project({"MK4"});
-        for (const std::string value : {"0.20mm SPEED", "XL:PLA", ":PLA", "mk4:PLA", "MK4", ""}) {
+        for (const std::string value : {"0.20mm SPEED", "XL:PLA", " :PLA", "mk4:PLA", "MK4", ""}) {
             const PrinterProfileValue result = read(project, value);
             CHECK_FALSE(result.printer_index.has_value());
             CHECK(result.profile == value);
         }
     }
 
-    SECTION("Printer and profile names may contain colons")
+    SECTION("The printer name ends at the first colon")
     {
-        const Project project = make_project({"Bench: XL", "MK4"});
-        CHECK(read(project, "Bench: XL:0.20mm").printer_index == 0);
-        CHECK(read(project, "Bench: XL:0.20mm").profile == "0.20mm");
+        const Project project = make_project({"Bench: XL", "MK4", "A", "A:B"});
         CHECK(read(project, "MK4:Profile: with a colon").printer_index == 1);
         CHECK(read(project, "MK4:Profile: with a colon").profile == "Profile: with a colon");
-        CHECK_FALSE(read(project, "Bench:0.20mm").printer_index.has_value());
+        CHECK(read(project, "A:B:X").printer_index == 2);
+        CHECK(read(project, "A:B:X").profile == "B:X");
+        // A printer preset name with a colon is not a printer name, the name in file names is.
+        CHECK_FALSE(read(project, "Bench: XL:0.20mm").printer_index.has_value());
+        CHECK(read(project, "Bench: XL:0.20mm").profile == "Bench: XL:0.20mm");
+        CHECK(read(project, "Bench_ XL:0.20mm").printer_index == 0);
+        CHECK(read(project, "Bench_ XL:0.20mm").profile == "0.20mm");
+        CHECK(read(project, "A_B:X").printer_index == 3);
     }
 
-    SECTION("A value with two printer names is an error")
+    SECTION("A leading colon gives no printer, the value follows it")
     {
-        const Project project = make_project({"A", "A:B"});
-        CHECK(read(project, "A:X").printer_index == 0);
-        const std::string error = read_error(project, "A:B:X");
-        CHECK(error.find("\"A\", \"A:B\"") != std::string::npos);
+        const Project project = make_project({"MK4"});
+        CHECK_FALSE(read(project, ":MK4:PLA").printer_index.has_value());
+        CHECK(read(project, ":MK4:PLA").profile == "MK4:PLA");
+        CHECK_FALSE(read(project, "::PLA").printer_index.has_value());
+        CHECK(read(project, "::PLA").profile == ":PLA");
+        CHECK(read(project, ":").profile.empty());
+        CHECK(read(project, "MK4::PLA").printer_index == 0);
+        CHECK(read(project, "MK4::PLA").profile == ":PLA");
     }
 
     SECTION("An ambiguous printer name is an error")
@@ -127,7 +136,7 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
     {
         Slic3r::App::InputParams input;
         input.printer_profile_presets  = {"MK4:Original Prusa MK4"};
-        input.print_profile_presets    = {"0.20mm SPEED"};
+        input.print_profile_presets    = {":0.20mm: SPEED"};
         input.material_profile_presets = {"PLA,PETG", "ASA"};
         input.tool_profile_presets     = {"T0", "T1"};
 
@@ -138,7 +147,8 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
         const PrinterProfilePresets& presets = result->front();
         CHECK_FALSE(presets.printer_index.has_value());
         CHECK(presets.request.printer_profile_name == "MK4:Original Prusa MK4");
-        CHECK(presets.request.print_profile_name == "0.20mm SPEED");
+        // A leading colon only marks a value without a printer.
+        CHECK(presets.request.print_profile_name == "0.20mm: SPEED");
         CHECK(presets.request.material_profile_names == Values{"PLA", "PETG", "ASA"});
         CHECK(presets.request.tool_profile_names == Values{"T0", "T1"});
     }
@@ -252,12 +262,12 @@ TEST_CASE("Profile values are assigned to the printers", "[cli]")
 
     SECTION("An error names the option and its value")
     {
-        const Project project = make_project({"A", "A:B"});
+        const Project project = make_project({"Bench/XL", "Bench/XL"});
         Slic3r::App::InputParams input;
-        input.print_profile_presets = {"A:B:X"};
+        input.print_profile_presets = {"Bench/XL:X"};
         const tl::expected<std::vector<PrinterProfilePresets>, std::string> result =
             Slic3r::App::assign_profile_presets(input, &project, 0);
         REQUIRE_FALSE(result.has_value());
-        CHECK(result.error().starts_with("--print-profile \"A:B:X\": "));
+        CHECK(result.error().starts_with("--print-profile \"Bench/XL:X\": "));
     }
 }

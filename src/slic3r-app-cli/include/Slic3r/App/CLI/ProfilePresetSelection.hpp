@@ -53,11 +53,13 @@ struct PrinterProfileValue
  * @brief Reads the printer name a value of a profile option may start with,
  * "<printer name>:<profile>".
  *
- * The text before a colon is a printer name when it names a printer of @p project as for --bed
- * (see Biz::ResultExport::find_printer(), spaces around the name are ignored). Every colon is
- * tried, so printer and profile names may contain colons. A value whose text before every colon
- * names no printer is a profile name as a whole.
- * @return The value, or the error when two colons give printer names or the name is ambiguous.
+ * The text before the first colon is a printer name when it names a printer of @p project as for
+ * --bed (see Biz::ResultExport::find_printer(), spaces around the name are ignored). The profile
+ * after it may contain colons. A printer whose printer preset name contains a colon is named by its
+ * name in file names, which has none. A value whose text before the first colon names no printer
+ * is a profile name as a whole, and a value starting with a colon is the profile name after it,
+ * so that "::X" gives ":X".
+ * @return The value, or the error when the printer name is ambiguous.
  */
 tl::expected<PrinterProfileValue, std::string>
 read_printer_prefix(const Domain::Project& project, std::string_view value);

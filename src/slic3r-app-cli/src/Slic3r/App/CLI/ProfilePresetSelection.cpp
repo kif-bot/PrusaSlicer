@@ -297,37 +297,30 @@ struct AssignedValues
 tl::expected<PrinterProfileValue, std::string>
 read_printer_prefix(const Domain::Project& project, const std::string_view value)
 {
-    std::vector<std::size_t> separators;
-    for (std::size_t separator = value.find(':'); separator != std::string_view::npos;
-         separator             = value.find(':', separator + 1))
-    {
-        const std::string name = trim_spaces(value.substr(0, separator));
-        if (!name.empty() && Biz::ResultExport::names_printer(project, name)) {
-            separators.push_back(separator);
-        }
+    const std::size_t separator = value.find(':');
+    if (separator == 0) {
+        // A leading colon gives no printer, the value is the text after it.
+        return PrinterProfileValue{
+            .printer_index = std::nullopt,
+            .profile       = std::string{value.substr(1)}
+        };
     }
 
-    if (separators.empty()) {
+    const std::string name = separator == std::string_view::npos ?
+        std::string{} :
+        trim_spaces(value.substr(0, separator));
+    if (name.empty() || !Biz::ResultExport::names_printer(project, name)) {
         return PrinterProfileValue{.printer_index = std::nullopt, .profile = std::string{value}};
-    }
-    if (separators.size() > 1) {
-        std::string error = "The value starts with the names of several printers: ";
-        for (const std::size_t separator : separators) {
-            error += (separator == separators.front() ? "\"" : ", \"")
-                + trim_spaces(value.substr(0, separator))
-                + "\"";
-        }
-        return tl::make_unexpected(error + ".");
     }
 
     const std::variant<std::size_t, std::string> found =
-        Biz::ResultExport::find_printer(project, trim_spaces(value.substr(0, separators.front())));
+        Biz::ResultExport::find_printer(project, name);
     if (const std::string* error = std::get_if<std::string>(&found)) {
         return tl::make_unexpected(*error);
     }
     return PrinterProfileValue{
         .printer_index = std::get<std::size_t>(found),
-        .profile       = std::string{value.substr(separators.front() + 1)}
+        .profile       = std::string{value.substr(separator + 1)}
     };
 }
 
@@ -412,7 +405,12 @@ tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_pre
         { return tl::make_unexpected(std::string{option} + " \"" + value + "\": " + message); };
 
         PrinterProfileValue printer_value{.printer_index = std::nullopt, .profile = value};
-        if (project != nullptr) {
+        if (project == nullptr) {
+            // Without printers a leading colon only marks the value as one without a printer.
+            if (value.starts_with(':')) {
+                printer_value.profile = value.substr(1);
+            }
+        } else {
             tl::expected<PrinterProfileValue, std::string> read =
                 read_printer_prefix(*project, value);
             if (!read.has_value()) {

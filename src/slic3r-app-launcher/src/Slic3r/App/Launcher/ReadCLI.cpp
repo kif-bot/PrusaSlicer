@@ -215,8 +215,10 @@ void add_input_options(CLI::App& app, App::InitParams& params)
     // The printer name a profile option may start with.
     const std::string printer_prefix_help =
         " When the objects of a project are on the beds of several printers, give the printer as "
-        "<printer name>:<profile> (the printer name as for --bed) and repeat the option for every "
-        "printer.";
+        "<printer name>:<profile> and repeat the option for every printer. The printer name is "
+        "given as for --bed and ends at the first colon, a printer preset name containing a colon "
+        "is given by the name used in the output file names. A value starting with a colon names "
+        "no printer, the profile follows the colon.";
 
     app.add_option(
            "--load",
