@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/VirtualExtrudersConfig.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -280,8 +281,9 @@ struct Read3mfIssues {
 
 struct Loaded3MF {
     struct ConfigContainerData {
-        Domain::Preset::SelectedPresetMetadata preset;
-        Domain::ConfigPack config_pack;
+        /// The checked preset and configuration, or why they cannot be used.
+        tl::expected<Biz::Config::PresetAndConfig, std::string>
+            preset_and_config{tl::unexpect, "The configuration was not loaded."};
         std::vector<Domain::Vec2d> bed_offsets;
         Domain::WipeTowersOnBeds wipe_towers;
         Domain::CustomGCodesOnBeds custom_gcodes;

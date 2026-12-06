@@ -734,12 +734,13 @@ TEST_CASE("A loaded project configuration can be used", "[ConfigLoad]")
     const auto loaded{load_preset_and_config(make_project_config(topology.hw_config))};
     INFO((loaded.has_value() ? "" : loaded.error()));
     REQUIRE(loaded.has_value());
-    const HwPrinterConfig& hw_config{loaded->preset_metadata.hw_config};
+    const HwPrinterConfig& hw_config{loaded->preset_metadata().hw_config};
 
     // Material selection.
-    const auto selected{
-        Slic3r::Domain::Preset::SelectedPreset::make(loaded->preset_metadata, loaded->config_pack)
-    };
+    const auto selected{Slic3r::Domain::Preset::SelectedPreset::make(
+        loaded->preset_metadata(),
+        loaded->config_pack()
+    )};
     std::size_t slot_count{};
     for (MaterialIterator it{hw_config}; it.is_valid(); ++it) {
         for (std::size_t level{}; level < it.feeder_count(); ++level) {
@@ -756,7 +757,7 @@ TEST_CASE("A loaded project configuration can be used", "[ConfigLoad]")
 
     // G-code metadata.
     const std::string legacy_config{
-        Slic3r::Biz::serialize_as_legacy_config(loaded->config_pack, hw_config)
+        Slic3r::Biz::serialize_as_legacy_config(loaded->config_pack(), hw_config)
     };
     CHECK(legacy_config.find("nozzle_diameter = 0.4") != std::string::npos);
 }

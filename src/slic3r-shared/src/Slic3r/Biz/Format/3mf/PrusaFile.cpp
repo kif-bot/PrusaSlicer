@@ -1814,13 +1814,14 @@ void load(
     for (const nlohmann::ordered_json& config_container : *config_containers_it) {
         config_containers_data.emplace_back();
 
-        tl::expected<Biz::Config::PresetAndConfig, std::string> preset_and_config =
+        // The reason is kept for the user, the container cannot be used without its configuration.
+        config_containers_data.back().preset_and_config =
             Biz::Config::load_preset_and_config(config_container);
-        if (!preset_and_config) {
-            collected_issues.add_issue(RT::project_config_issue);
-        } else {
-            config_containers_data.back().preset = std::move(preset_and_config->preset_metadata);
-            config_containers_data.back().config_pack = std::move(preset_and_config->config_pack);
+        if (!config_containers_data.back().preset_and_config) {
+            collected_issues.add_issue(Read3mfIssue(
+                RT::project_config_issue,
+                config_containers_data.back().preset_and_config.error()
+            ));
         }
 
         if (config_container.contains(VIRTUAL_EXTRUDERS)) {

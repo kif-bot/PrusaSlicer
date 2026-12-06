@@ -2,6 +2,7 @@
 #include <nlohmann/json.hpp>
 #include <tl/expected.hpp>
 #include "Slic3r/Biz/Config/ConfigJson.hpp" // IWYU pragma: keep
+#include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
 
@@ -190,7 +191,7 @@ bool is_object(const std::string& location_name, const ordered_json& json)
  * @brief Checks that the preset metadata and the configuration describe the same printer, as
  * Domain::Preset::SelectedPreset::make() and the users of the selected preset require.
  *
- * The hardware configuration itself is checked by load_hw_config().
+ * The hardware configuration itself is checked by get_hw_config_issue() before.
  */
 std::optional<std::string> get_consistency_issue(
     const Domain::Preset::SelectedPresetMetadata& metadata,
@@ -216,7 +217,8 @@ std::optional<std::string> get_consistency_issue(
         if (hw_config.technology != Domain::PrinterTechnology::SLA) {
             return "The printer technology of the preset and of the configuration differ.";
         }
-        if (metadata.materials.size() != 1) {
+        // The hardware has one material slot (get_hw_config_issue()).
+        if (metadata.materials.size() != hw_config.material_slot_count()) {
             return "An SLA preset has to have one material.";
         }
     }
@@ -557,16 +559,34 @@ tl::expected<PresetAndConfig, std::string> load_preset_and_config(
     if (!config.has_value()) {
         return tl::make_unexpected(std::string{"The configuration data could not be parsed."});
     }
-    if (std::optional<std::string>
-            error{get_consistency_issue(preset_metadata.value(), config.value().config)})
-    {
-        return tl::make_unexpected(*error);
-    }
 
-    return PresetAndConfig{
-        .preset_metadata = std::move(preset_metadata.value()),
-        .config_pack     = std::move(config.value().config)
-    };
+    return PresetAndConfig::
+        check(std::move(preset_metadata.value()), std::move(config.value().config));
+}
+
+PresetAndConfig::PresetAndConfig(
+    Domain::Preset::SelectedPresetMetadata preset_metadata,
+    Domain::ConfigPack config_pack
+) :
+    m_preset_metadata(std::move(preset_metadata)),
+    m_config_pack(std::move(config_pack))
+{}
+
+tl::expected<PresetAndConfig, std::string> PresetAndConfig::
+    check(Domain::Preset::SelectedPresetMetadata preset_metadata, Domain::ConfigPack config_pack)
+{
+    if (std::optional<std::string> issue{get_hw_config_issue(preset_metadata.hw_config)}) {
+        return tl::make_unexpected(*issue);
+    }
+    if (std::optional<std::string> issue{get_consistency_issue(preset_metadata, config_pack)}) {
+        return tl::make_unexpected(*issue);
+    }
+    return PresetAndConfig{std::move(preset_metadata), std::move(config_pack)};
+}
+
+Domain::Preset::SelectedPreset PresetAndConfig::make_selected_preset() const
+{
+    return Domain::Preset::SelectedPreset::make(m_preset_metadata, m_config_pack);
 }
 
 } // namespace Slic3r::Biz::Config

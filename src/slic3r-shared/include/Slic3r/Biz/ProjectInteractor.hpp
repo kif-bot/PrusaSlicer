@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Slic3r/Biz/ArrangeInteractor.hpp"
+#include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/ClipboardInteractor.hpp"
 #include "Slic3r/Biz/FDMResultCache.hpp"
 #include "Slic3r/Biz/GeneratedSupportPointsCache.hpp"
@@ -194,14 +195,12 @@ public:
     );
 
     /**
-     * @brief Create new project from a preset built from metadata and configuration
+     * @brief Create new project from a preset built from checked metadata and configuration
      *
      * @return ID of the created project, or the error message on failure
      */
-    tl::expected<Domain::SelectionId, std::string> new_project_with_preset(
-        const Domain::Preset::SelectedPresetMetadata& preset_metadata,
-        const Domain::ConfigPack& config_pack
-    );
+    tl::expected<Domain::SelectionId, std::string>
+    new_project_with_preset(const Config::PresetAndConfig& preset_and_config);
 
     /**
      * @name Project manipulation
