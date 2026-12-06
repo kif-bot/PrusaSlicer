@@ -1839,14 +1839,14 @@ public:
         return *cosine > 0 ? Half::Zero : (*cosine < 0 ? Half::Pi : Half::Undefined);
     }
 
-    /// The angle of lhs is lower than the angle of rhs, given their halves.
-    bool less(const Vec3f& lhs, const Half lhs_half, const Vec3f& rhs, const Half rhs_half) const
+    /// -1, 0 or 1 if the angle of lhs is lower than, equal to or higher than the angle of rhs, given their halves.
+    int compare(const Vec3f& lhs, const Half lhs_half, const Vec3f& rhs, const Half rhs_half) const
     {
         if (lhs_half != rhs_half) {
-            return lhs_half < rhs_half;
+            return lhs_half < rhs_half ? -1 : 1;
         }
         if ((lhs_half != Half::Upper && lhs_half != Half::Lower) || lhs == rhs) {
-            return false;
+            return 0;
         }
         // Within an open half plane, rhs follows lhs if det(edge, lhs, rhs) > 0.
         const Vec3d& d = m_edge;
@@ -1861,7 +1861,7 @@ public:
             -d[2] * l[1] * r[0],
         };
         if (const std::optional<int> sign = filtered_sign(terms)) {
-            return *sign > 0;
+            return -*sign;
         }
         const Vec3f& e = m_end;
         const std::array<exact::Monomial, 6> determinant{{
@@ -1872,7 +1872,7 @@ public:
             {1., {{{&e, 2}, {&lhs, 0}, {&rhs, 1}}}, 3},
             {-1., {{{&e, 2}, {&lhs, 1}, {&rhs, 0}}}, 3},
         }};
-        return exact::polynomial_sign(m_origin, determinant) > 0;
+        return -exact::polynomial_sign(m_origin, determinant);
     }
 
 private:
@@ -2051,9 +2051,9 @@ bool pair_edge_facets_into(
             {int(i), angular.half(facets[i].opposite_vertex), facets[i].reversed == swapped}
         );
     }
-    const auto angle_less = [&angular, &facets](const Item& lhs, const Item& rhs)
+    const auto angle_compare = [&angular, &facets](const Item& lhs, const Item& rhs)
     {
-        return angular.less(
+        return angular.compare(
             facets[lhs.facet].opposite_vertex,
             lhs.half,
             facets[rhs.facet].opposite_vertex,
@@ -2065,11 +2065,8 @@ bool pair_edge_facets_into(
         items.end(),
         [&](const Item& lhs, const Item& rhs)
         {
-            if (angle_less(lhs, rhs)) {
-                return true;
-            }
-            if (angle_less(rhs, lhs)) {
-                return false;
+            if (const int angle = angle_compare(lhs, rhs); angle != 0) {
+                return angle < 0;
             }
             // At equal angles the closing facets first, so that a wedge is closed before the next one opens.
             if (lhs.closes != rhs.closes) {
@@ -2096,7 +2093,7 @@ bool pair_edge_facets_into(
     bool distinct_angles = true;
     for (size_t i = 0; i < items.size(); ++i) {
         const Item& item     = items[i];
-        const bool new_angle = i == 0 || angle_less(items[i - 1], item);
+        const bool new_angle = i == 0 || angle_compare(items[i - 1], item) < 0;
         const bool new_unit =
             new_angle
             || item.closes != items[i - 1].closes
@@ -2154,16 +2151,20 @@ bool pair_edge_facets_into(
     for (int unit = 0; unit < count; ++unit) {
         reversed_closes[unit] = !closes[unit];
     }
+    order.clear();
     for (int start = 0; start < count;) {
         int end = start + 1;
         while (end < count && angle_class[end] == angle_class[start]) {
             ++end;
         }
-        std::stable_partition(
-            order.begin() + start,
-            order.begin() + end,
-            [&reversed_closes](const int unit) { return reversed_closes[unit] != 0; }
-        );
+        // Within the angle, the units closing in the reversed reading first, each part in the given order.
+        for (const bool closing : {true, false}) {
+            for (int unit = start; unit < end; ++unit) {
+                if ((reversed_closes[unit] != 0) == closing) {
+                    order.push_back(unit);
+                }
+            }
+        }
         start = end;
     }
     pair_like_parentheses(order, reversed_closes, reversed);
@@ -2336,6 +2337,14 @@ struct SharedEdges
     size_t size() const
     {
         return ends.size();
+    }
+
+    void reserve(const size_t edge_count, const size_t facet_count)
+    {
+        ends.reserve(edge_count);
+        offsets.reserve(edge_count + 1);
+        facets.reserve(facet_count);
+        facet_ids.reserve(facet_count);
     }
 
     void add_edge(const Vec3f& first, const Vec3f& second)
@@ -2869,6 +2878,16 @@ size_t link_face_edges(
         process(0, its.vertices.size());
     }
 
+    size_t edge_count  = 0;
+    size_t facet_count = 0;
+    for (const IndexState& state : states) {
+        edge_count += state.shared.size();
+        for (const auto& [vertex, begin, end] : state.shared) {
+            facet_count += end - begin;
+        }
+    }
+    shared.reserve(edge_count, facet_count);
+    shared_slots.reserve(facet_count);
     size_t linked = 0;
     for (const IndexState& state : states) {
         linked += state.linked;
