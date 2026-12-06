@@ -7,39 +7,11 @@
 #include "Slic3r/Domain/Project.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <memory>
 #include <string>
 #include <unordered_set>
 
 namespace Slic3r::Biz::ResultExport {
-
-namespace {
-
-bool is_identifier_char(const char c)
-{
-    return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
-}
-
-/**
- * @brief Tells whether @p text contains @p identifier as a whole word.
- */
-bool contains_identifier(std::string_view text, std::string_view identifier)
-{
-    for (std::size_t position = text.find(identifier); position != std::string_view::npos;
-         position             = text.find(identifier, position + 1))
-    {
-        const std::size_t end = position + identifier.size();
-        if ((position == 0 || !is_identifier_char(text[position - 1]))
-            && (end == text.size() || !is_identifier_char(text[end])))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-} // namespace
 
 std::vector<std::reference_wrapper<const Domain::BedInstance>>
 occupied_beds(const Domain::ConfigContainer& config_container)
@@ -103,30 +75,6 @@ Domain::ConstModelInstanceList instances_outside_of_beds(const Domain::Project& 
         }
     }
     return result;
-}
-
-bool uses_bed_number(std::string_view output_filename_format)
-{
-    // Placeholders are either in the legacy [...] or in the {...} syntax.
-    for (std::size_t open = output_filename_format.find_first_of("[{");
-         open != std::string_view::npos;
-         open = output_filename_format.find_first_of("[{", open + 1))
-    {
-        const char closing      = output_filename_format[open] == '[' ? ']' : '}';
-        const std::size_t close = output_filename_format.find(closing, open + 1);
-        if (close == std::string_view::npos) {
-            return false;
-        }
-        if (contains_identifier(
-                output_filename_format.substr(open + 1, close - open - 1),
-                BED_NUMBER_PLACEHOLDER
-            ))
-        {
-            return true;
-        }
-        open = close;
-    }
-    return false;
 }
 
 boost::filesystem::path

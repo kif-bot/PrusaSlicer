@@ -17,17 +17,3 @@ TEST_CASE("Bed number suffix is appended to the file name stem", "[ResultExport]
     );
     CHECK(with_bed_number_suffix(fs::path("dir") / "out", 3) == fs::path("dir") / "out_bed3");
 }
-
-TEST_CASE("Output filename format using the bed number is detected", "[ResultExport]")
-{
-    CHECK(uses_bed_number("{input_filename_base}_{bed_number}.gcode"));
-    CHECK(uses_bed_number("[input_filename_base]_[bed_number].gcode"));
-    CHECK(uses_bed_number("plate{bed_number + 10}.gcode"));
-    CHECK(uses_bed_number("{if bed_number > 1}more{endif}.gcode"));
-
-    CHECK_FALSE(uses_bed_number("[input_filename_base].gcode"));
-    CHECK_FALSE(uses_bed_number("bed_number.gcode"));
-    CHECK_FALSE(uses_bed_number("{bed_numbers}.gcode"));
-    CHECK_FALSE(uses_bed_number("{my_bed_number}.gcode"));
-    CHECK_FALSE(uses_bed_number("{input_filename_base"));
-}

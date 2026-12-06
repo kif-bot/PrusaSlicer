@@ -10,6 +10,8 @@
 
 #include <boost/filesystem/path.hpp>
 #include <algorithm>
+#include <set>
+#include <string>
 
 namespace Slic3r::Biz::ExportNameParser {
 
@@ -177,7 +179,10 @@ ExportNameData parse_fdm_export_name(
     //physical_printer_preset
 
     // This line might throw PlaceholderParserError
-    result.filename = parser.process(output_filename_format);
+    std::set<std::string> variables_read;
+    result.filename = parser.process(output_filename_format, variables_read);
+    result.uses_bed_number =
+        variables_read.contains(std::string{ResultExport::BED_NUMBER_PLACEHOLDER});
     return result;
 }
 
@@ -261,7 +266,10 @@ ExportNameData parse_sla_export_name(
     );
 
     // This line might throw PlaceholderParserError
-    result.filename = parser.process(output_filename_format);
+    std::set<std::string> variables_read;
+    result.filename = parser.process(output_filename_format, variables_read);
+    result.uses_bed_number =
+        variables_read.contains(std::string{ResultExport::BED_NUMBER_PLACEHOLDER});
     return result;
 }
 

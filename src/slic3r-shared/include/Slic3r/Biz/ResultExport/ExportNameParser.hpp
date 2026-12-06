@@ -22,6 +22,8 @@ struct ExportNameData
     Technology technology;
     std::string filename;
     std::string preferred_extension;
+    /** The filename was made using the bed number placeholder (ResultExport::BED_NUMBER_PLACEHOLDER). */
+    bool uses_bed_number{false};
 };
     
 /**

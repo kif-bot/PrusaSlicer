@@ -354,6 +354,18 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         );
     }
 
+    SECTION("A format reading the bed number only as a text gets the suffix")
+    {
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{\"bed_number\"}.gcode")
+        );
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir)
+            == std::vector<std::string>{"bed_number_bed1.gcode", "bed_number_bed2.gcode"}
+        );
+    }
+
     SECTION("Names known before slicing that collide are an error before slicing")
     {
         slice_params.config_overrides.push_back(

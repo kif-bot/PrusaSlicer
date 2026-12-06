@@ -468,23 +468,11 @@ static fs::path configured_output_path(
         output_path
     );
 
-    std::string output_filename_format;
-    if (const Domain::ConfigItem* item =
-            project_interactor.preset_interactor()
-                .selected_printer_preset()
-                .print.config_box()
-                .items.find("output_filename_format"))
-    {
-        output_filename_format = item->get<std::string>();
-    }
-
     const bool has_name = name_data.has_value() && !name_data->filename.empty();
     if (has_name) {
         result = result.parent_path() / name_data->filename;
     }
-    if (project_export.several_beds
-        && !(has_name && ResultExport::uses_bed_number(output_filename_format)))
-    {
+    if (project_export.several_beds && !(has_name && name_data->uses_bed_number)) {
         result = ResultExport::with_bed_number_suffix(result, bed_export.bed_number);
     }
     return result;

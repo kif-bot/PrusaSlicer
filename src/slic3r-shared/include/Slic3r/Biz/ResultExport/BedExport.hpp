@@ -47,12 +47,6 @@ Domain::ConstModelInstanceList instances_partially_outside(const Domain::BedInst
 Domain::ConstModelInstanceList instances_outside_of_beds(const Domain::Project& project);
 
 /**
- * @brief Tells whether @p output_filename_format uses BED_NUMBER_PLACEHOLDER in a placeholder
- * block ([...] or {...}).
- */
-bool uses_bed_number(std::string_view output_filename_format);
-
-/**
  * @brief Appends the bed number to the file name stem of @p path, e.g. "out.gcode" for bed 2 becomes
  * "out_bed2.gcode".
  */
