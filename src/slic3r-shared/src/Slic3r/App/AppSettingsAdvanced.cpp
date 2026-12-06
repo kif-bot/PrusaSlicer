@@ -25,19 +25,74 @@ nlohmann::ordered_json pinned_dialogs_to_json(const AppSettingsAdvanced::PinnedD
     return json_value;
 }
 
-AppSettingsAdvanced::PinnedDialogs pinned_dialogs_from_json(const nlohmann::ordered_json& json_value)
+/**
+ * @brief Whether the project file @p filepath may still exist. A file which cannot be checked (on a
+ * folder which denies access now, say) is kept in the list.
+ */
+bool may_exist(const std::string& filepath)
 {
-    AppSettingsAdvanced::PinnedDialogs pinned_dialogs;
-    for (const auto& [name, value] : json_value.items()) {
-        pinned_dialogs[name] = Yoga::DialogGeometry{
-            value.value("left", 0.f),
-            value.value("top", 0.f),
-            value.value("width", 0.f),
-            value.value("height", 0.f),
-            value.value("maximized", false)
-        };
+    // status() reports a missing file as file_not_found (also setting the error), and a file it
+    // cannot check as status_error.
+    boost::system::error_code error;
+    return boost::filesystem::status(filepath, error).type() != boost::filesystem::file_not_found;
+}
+
+/**
+ * @brief Reads the member @p name of @p json_value into @p value. A missing member leaves @p value
+ * unchanged.
+ * @return false when the member is there and cannot be read, @p value is unchanged then.
+ */
+template <typename T>
+bool load_member(const nlohmann::ordered_json& json_value, const std::string& name, T& value)
+{
+    const auto it = json_value.find(name);
+    if (it == json_value.end()) {
+        return true;
     }
-    return pinned_dialogs;
+    try {
+        T loaded = it->template get<T>();
+        value    = std::move(loaded);
+        return true;
+    } catch (const std::exception& error) {
+        SPDLOG_ERROR("Unable to read {}: {}", name, error.what());
+        return false;
+    }
+}
+
+/**
+ * @brief Reads the pinned dialogs one by one, so that one which cannot be read does not lose the
+ * others.
+ * @return false when some dialog could not be read.
+ */
+bool load_pinned_dialogs(
+    const nlohmann::ordered_json& json_value,
+    AppSettingsAdvanced::PinnedDialogs& pinned_dialogs
+)
+{
+    const auto it = json_value.find("pinned_dialogs");
+    if (it == json_value.end()) {
+        return true;
+    }
+    if (!it->is_object()) {
+        SPDLOG_ERROR("Unable to read pinned_dialogs: not an object");
+        return false;
+    }
+    bool all_read = true;
+    for (const auto& [name, value] : it->items()) {
+        try {
+            pinned_dialogs[name] = Yoga::DialogGeometry{
+                value.value("left", 0.f),
+                value.value("top", 0.f),
+                value.value("width", 0.f),
+                value.value("height", 0.f),
+                value.value("maximized", false)
+            };
+        } catch (const std::exception& error) {
+            SPDLOG_ERROR("Unable to read the position of the dialog {}: {}", name, error.what());
+            all_read = false;
+        }
+    }
+    return all_read;
 }
 
 } // namespace
@@ -68,7 +123,8 @@ void AppSettingsAdvanced::push_recent_project(const std::string& recent_project)
 {
     constexpr size_t MaxRecentProjects = 15;
 
-    if (!boost::filesystem::exists(recent_project)) {
+    boost::system::error_code error;
+    if (!boost::filesystem::exists(recent_project, error)) {
         return;
     }
 
@@ -84,10 +140,8 @@ void AppSettingsAdvanced::push_recent_project(const std::string& recent_project)
     }
 
     // validate recent_projects
-    std::erase_if(
-        recent_projects,
-        [](const std::string& filepath) { return !boost::filesystem::exists(filepath); }
-    );
+    std::
+        erase_if(recent_projects, [](const std::string& filepath) { return !may_exist(filepath); });
 }
 
 bool AppSettingsAdvanced::contains_printer_favorite_preset(
@@ -138,30 +192,49 @@ void to_json(
     };
 }
 
+std::vector<std::string> load_app_settings_advanced(
+    const nlohmann::ordered_json& json_value,
+    AppSettingsAdvanced& app_settings_advanced
+)
+{
+    std::vector<std::string> unreadable;
+    if (!load_member(
+            json_value,
+            "printer_favorite_presets",
+            app_settings_advanced.printer_favorite_presets
+        ))
+    {
+        unreadable.emplace_back("printer_favorite_presets");
+    }
+    if (!load_member(
+            json_value,
+            "material_favorite_presets",
+            app_settings_advanced.material_favorite_presets
+        ))
+    {
+        unreadable.emplace_back("material_favorite_presets");
+    }
+    if (!load_member(json_value, "recent_projects", app_settings_advanced.recent_projects)) {
+        unreadable.emplace_back("recent_projects");
+    }
+    if (!load_pinned_dialogs(json_value, app_settings_advanced.pinned_dialogs)) {
+        unreadable.emplace_back("pinned_dialogs");
+    }
+
+    // A project which was deleted or moved since is not offered any more.
+    std::erase_if(
+        app_settings_advanced.recent_projects,
+        [](const std::string& filepath) { return !may_exist(filepath); }
+    );
+    return unreadable;
+}
+
 void from_json(
     const nlohmann::ordered_json& json_value,
     Slic3r::App::AppSettingsAdvanced& app_settings_advanced
 )
 {
-    json_value.at("printer_favorite_presets")
-        .get_to(app_settings_advanced.printer_favorite_presets);
-    json_value.at("material_favorite_presets")
-        .get_to(app_settings_advanced.material_favorite_presets);
-    json_value.at("recent_projects").get_to(app_settings_advanced.recent_projects);
-    if (json_value.contains("pinned_dialogs")) {
-        try {
-            app_settings_advanced.pinned_dialogs =
-                pinned_dialogs_from_json(json_value.at("pinned_dialogs"));
-        } catch (const nlohmann::json::exception& e) {
-            SPDLOG_WARN("Dropping invalid pinned_dialogs: {}", e.what());
-        }
-    }
-
-    // validate recent_projects
-    std::erase_if(
-        app_settings_advanced.recent_projects,
-        [](const std::string& filepath) { return !boost::filesystem::exists(filepath); }
-    );
+    load_app_settings_advanced(json_value, app_settings_advanced);
 }
 
 } // namespace Slic3r::App

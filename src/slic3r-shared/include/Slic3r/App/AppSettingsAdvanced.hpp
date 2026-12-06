@@ -47,4 +47,14 @@ void from_json(
     Slic3r::App::AppSettingsAdvanced& app_settings_advanced
 );
 
+/**
+ * @brief Loads the members of @p json_value into @p app_settings_advanced one by one: a member which
+ * is missing or cannot be read keeps its value, and the others are still loaded.
+ * @return The names of the members which are there and could not be read.
+ */
+std::vector<std::string> load_app_settings_advanced(
+    const nlohmann::ordered_json& json_value,
+    AppSettingsAdvanced& app_settings_advanced
+);
+
 } // namespace Slic3r::App

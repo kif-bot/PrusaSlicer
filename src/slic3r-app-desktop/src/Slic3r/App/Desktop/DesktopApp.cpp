@@ -60,6 +60,7 @@
 #include <Slic3r/App/WX/I18N.hpp>
 
 #include <cstdint>
+#include <map>
 #include <span>
 
 #ifdef WIN32
@@ -289,6 +290,15 @@ bool DesktopApp::OnInit()
     }
 
     auto& app_services{AppServices::instance()};
+
+    // A changed setting is saved within a second, not only when the application closes normally:
+    // a crash, a forced quit or a logout must not take back what the user set.
+    m_settings_save_timer.Bind(
+        wxEVT_TIMER,
+        [](wxTimerEvent&) { AppServices::instance().app_config().save_if_changed(); }
+    );
+    m_settings_save_timer.Start(settings_save_interval_ms);
+
     Theme::Style style = app_services.app_config().get<Theme::Style>("theme");
 
     app_services.set_theme(std::make_unique<Theme>(style));
@@ -684,6 +694,7 @@ void DesktopApp::finish_init()
     select_favorite_preset(preset_interactor);
 
     handle_previous_crash_recovery(app_services.app_config());
+    report_settings_load(app_services.app_config());
 
     Platform::WX::WXRenderCanvas& canvas = m_main_frame->get_render_canvas();
 
@@ -784,6 +795,11 @@ void DesktopApp::finish_init()
 
 DesktopApp::~DesktopApp()
 {
+    m_settings_save_timer.Stop();
+    // Here and not only when the settings are destroyed at exit, so that a failure in the
+    // teardown below does not lose them.
+    AppServices::instance().app_config().save_if_changed();
+
     m_test_mode.reset();
     m_mouse_3d_backend.reset();
 
@@ -897,6 +913,101 @@ void DesktopApp::handle_previous_crash_recovery(AppConfig& app_config)
 
         app_config.resolve_crash();
     }
+}
+
+void DesktopApp::report_settings_load(const AppConfig& app_config)
+{
+    using FileState                   = AppConfigLoadReport::FileState;
+    const AppConfigLoadReport& report = app_config.load_report();
+    if (report.empty()) {
+        return;
+    }
+
+    std::string message;
+    switch (report.file_state) {
+    case FileState::Loaded:
+        break;
+    case FileState::RestoredFromBackup:
+        message += Biz::_u8L(
+            "The settings file was damaged or missing. PrusaSlicer restored the settings from the "
+            "last backup copy it saved, so the latest changes may be missing."
+        );
+        break;
+    case FileState::Unreadable:
+        message += Biz::_u8L(
+            "The settings file could not be read and there is no usable backup copy of it. "
+            "PrusaSlicer starts with default settings."
+        );
+        break;
+    }
+
+    if (!report.unreadable_keys.empty()) {
+        const std::map<std::string, std::string> advanced_names{
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced",
+             Biz::_u8L("favorite presets, recent projects and dialog positions")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.printer_favorite_presets", Biz::_u8L("favorite printers")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.material_favorite_presets", Biz::_u8L("favorite materials")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.recent_projects", Biz::_u8L("recent projects")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.pinned_dialogs", Biz::_u8L("some or all dialog positions")},
+        };
+        std::vector<std::string> names;
+        for (const std::string& key : report.unreadable_keys) {
+            if (const auto it = advanced_names.find(key); it != advanced_names.end()) {
+                names.push_back(it->second);
+                continue;
+            }
+            const Domain::ConfigItem* item = app_config.get_config_box().find(key).item;
+            if (item != nullptr && !item->def().label.empty()) {
+                names.push_back(Biz::_u8(item->def().label));
+            } else {
+                names.push_back(key);
+            }
+        }
+        if (!message.empty()) {
+            message += "\n\n";
+        }
+        message += fmt::format(
+            fmt::runtime(
+                Biz::_u8L("These settings could not be read and have their default values: {0}.")
+            ),
+            boost::algorithm::join(names, ", ")
+        );
+    }
+
+    if (!report.kept_copies.empty()) {
+        if (!message.empty()) {
+            message += "\n\n";
+        }
+        message += fmt::format(
+            fmt::runtime(
+                Biz::_u8L(
+                    "What was not loaded was kept in the folder of the settings as: {0}. Nothing "
+                    "was deleted."
+                )
+            ),
+            boost::algorithm::join(report.kept_copies, ", ")
+        );
+    }
+
+    if (report.saving_disabled) {
+        if (!message.empty()) {
+            message += "\n\n";
+        }
+        message += Biz::_u8L(
+            "PrusaSlicer could not keep a copy of the settings file, or its path is not a file. "
+            "To not overwrite it, changes to the settings will not be saved in this session."
+        );
+    }
+
+    AppServices::instance().dialog_manager().show_error_dialog(
+        message,
+        Biz::_u8L("PrusaSlicer - Settings not fully loaded")
+    );
 }
 
 void DesktopApp::set_init_params(const InitParams& init_params)
