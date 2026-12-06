@@ -27,6 +27,7 @@ add_executable(${_TEST_NAME}_tests
 	test_gcodewriter.cpp
 	test_cancel_object.cpp
     test_layers.cpp
+    test_line_context.cpp
 	test_model.cpp
 	test_multi.cpp
 	test_perimeters.cpp

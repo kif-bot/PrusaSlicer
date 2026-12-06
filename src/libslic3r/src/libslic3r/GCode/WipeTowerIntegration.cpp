@@ -74,7 +74,7 @@ std::string WipeTowerIntegration::append_tcr(
     if (should_travel_to_tower) {
         const Point xy_point = wipe_tower_point_to_object_point(gcodegen, start_pos);
         const Vec3crd to{to_3d(xy_point, scaled(z))};
-        gcode += gcodegen.m_label_objects.maybe_stop_instance();
+        gcode += gcodegen.label_stop_instance();
 
         const std::vector<double> retract_speed{config.get<std::vector<double>>("retract_speed")};
         const double travel_speed{config.get<double>("travel_speed")};
@@ -161,8 +161,11 @@ std::string WipeTowerIntegration::append_tcr(
             toolchange_return_position = spread_start;
         }
 
+        // The tool change G-code is unescaped below.
+        gcodegen.m_custom_gcode_unescaped = true;
         toolchange_gcode_str =
             gcodegen.set_extruder(new_extruder_id, tcr.print_z, config, toolchange_return_position); // TODO: toolchange_z vs print_z
+        gcodegen.m_custom_gcode_unescaped = false;
         if (config.get<bool>("wipe_tower")) {
             GCodeWriter& writer = gcodegen.writer();
 

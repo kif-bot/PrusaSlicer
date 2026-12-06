@@ -86,6 +86,8 @@ struct ProcessorConfig
     bool sequential_print{ false };
     bool do_M104_backtrace{ false };
     bool single_extruder_multi_material{ false };
+    // Records the move kind of each processed line in ProcessorResult::line_kinds.
+    bool line_kinds_enabled{ false };
     float z_offset{ 0.0f };
     float max_print_height{ 0.0f };
     float first_layer_height{ 0.0f };

@@ -1,5 +1,6 @@
 
 #include "ProcessorImpl.hpp"
+#include "Slic3r/Biz/libpgcode/ToolSelection.hpp"
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
 #include "Slic3r/Domain/Constants.hpp"
 #include "Slic3r/Math.hpp"
@@ -68,11 +69,45 @@ void ProcessorImpl::process_buffer(std::string&& buffer, std::function<void(floa
     assert(!m_result.moves().empty());
     Progress progress(progress_callback, uint64_t(buffer.length()));
 
-    m_parser.parse_buffer(buffer, [this, &progress, progress_callback](GCodeReader&, const GCodeReader::GCodeLine& line) {
+    auto process_line =
+        [this, &progress, progress_callback](GCodeReader&, const GCodeReader::GCodeLine& line)
+    {
         process_gcode_line(line);
         if (progress_callback != nullptr)
             progress.update(uint64_t(1 + line.raw().length()));
-    });
+    };
+    if (m_config.line_kinds_enabled) {
+        // The same loop as GCodeReader::parse_buffer(). A line of the result ends with a newline, the
+        // reader also ends a line at a lone carriage return: the kind of the last move of the reader's
+        // lines is recorded for the line of the result.
+        std::vector<MoveKind>& line_kinds = m_result.line_kinds;
+        const size_t lines_end =
+            line_kinds.size() + size_t(std::count(buffer.begin(), buffer.end(), '\n'));
+        const char* ptr       = buffer.c_str();
+        const char* const end = ptr + buffer.size();
+        GCodeReader::GCodeLine gline;
+        m_line_kind = MoveKind::Other;
+        while (*ptr != 0) {
+            gline.reset();
+            ptr = m_parser.parse_line(ptr, end, gline, process_line);
+            if (ptr == end || ptr[-1] == '\n') {
+                line_kinds.emplace_back(m_line_kind);
+                m_line_kind = MoveKind::Other;
+            }
+        }
+        // The reader stops at a null character. The line it stops in keeps the kind of the moves read
+        // before the null character, the rest of the buffer are lines without a move.
+        if (*ptr == 0
+            && ptr != end
+            && ptr != buffer.c_str()
+            && ptr[-1] != '\n'
+            && line_kinds.size() < lines_end)
+            line_kinds.emplace_back(m_line_kind);
+        m_line_kind = MoveKind::Other;
+        assert(line_kinds.size() <= lines_end);
+        line_kinds.resize(lines_end, MoveKind::Other);
+    } else
+        m_parser.parse_buffer(buffer, process_line);
 
     LineView& gcode_ref = m_result.gcode();
     if (gcode_ref.empty()) {
@@ -1452,10 +1487,8 @@ void ProcessorImpl::process_M108(const GCodeReader::GCodeLine& line)
     if (m_config.flavor != GCodeFlavor::gcfSailfish)
         return;
 
-    std::string cmd = line.raw();
-    size_t pos = cmd.find("T");
-    if (pos != std::string::npos)
-        process_T(cmd.substr(pos));
+    if (const std::optional<std::string_view> command = legacy_tool_command(line.raw()))
+        process_T(*command);
 }
 
 void ProcessorImpl::process_M109(const GCodeReader::GCodeLine& line)
@@ -1500,10 +1533,8 @@ void ProcessorImpl::process_M135(const GCodeReader::GCodeLine& line)
     if (m_config.flavor != GCodeFlavor::gcfMakerWare)
         return;
 
-    const std::string cmd = line.raw();
-    const size_t pos = cmd.find("T");
-    if (pos != std::string::npos)
-        process_T(cmd.substr(pos));
+    if (const std::optional<std::string_view> command = legacy_tool_command(line.raw()))
+        process_T(*command);
 }
 
 void ProcessorImpl::process_M201(const GCodeReader::GCodeLine& line)
@@ -1791,8 +1822,8 @@ void ProcessorImpl::
     process_T(const std::string_view command, const std::optional<Vec2f>& return_position)
 {
     if (command.length() > 1) {
-        int eid = 0;
-        if (!parse_number(command.substr(1), eid) || eid < 0 || eid > 255) {
+        const std::optional<int> eid = tool_number(command);
+        if (!eid || *eid < 0 || *eid > 255) {
             // Specific to the MMU2 V2 (see https://www.help.prusa3d.com/en/article/prusa-specific-g-codes_112173):
             if ((m_config.flavor == GCodeFlavor::gcfMarlinLegacy
                  || m_config.flavor == GCodeFlavor::gcfMarlinFirmware
@@ -1809,7 +1840,7 @@ void ProcessorImpl::
             }
         }
         else {
-            uint8_t id = uint8_t(eid);
+            uint8_t id = uint8_t(*eid);
             if (m_extruder_id != id) {
                 if (((m_config.producer == GCodeProducer::PrusaSlicer || m_config.producer == GCodeProducer::Slic3rPE || m_config.producer == GCodeProducer::Slic3r) && id >= m_result.extruders_count) ||
                     ((m_config.producer != GCodeProducer::PrusaSlicer && m_config.producer != GCodeProducer::Slic3rPE && m_config.producer != GCodeProducer::Slic3r) && id >= m_result.extruder_str_colors.size())) {
@@ -2760,6 +2791,37 @@ void ProcessorImpl::store_move(MoveType type, bool internal_only)
 {
     m_last_line_id = (type == MoveType::ColorChange || type == MoveType::PausePrint || type == MoveType::CustomGCode) ? m_line_id + 1 :
                      (type == MoveType::Seam) ? m_last_line_id : m_line_id;
+
+    if (m_config.line_kinds_enabled && m_last_line_id == m_line_id) {
+        const Vec4f delta_pos = m_end_position - m_start_position;
+        switch (type) {
+        case MoveType::Extrude:
+            m_line_kind = MoveKind::Extrude;
+            break;
+        case MoveType::MovingUnretract:
+            m_line_kind = MoveKind::Unretract;
+            break;
+        case MoveType::Retract:
+            m_line_kind = MoveKind::Retract;
+            break;
+        case MoveType::Unretract:
+            m_line_kind = MoveKind::Unretract;
+            break;
+        case MoveType::Wipe:
+            m_line_kind = MoveKind::Wipe;
+            break;
+        case MoveType::Travel:
+            m_line_kind = delta_pos[X] == 0.0f
+                    && delta_pos[Y] == 0.0f
+                    && delta_pos[E] == 0.0f
+                    && delta_pos[Z] > 0.0f ?
+                MoveKind::ZHop :
+                MoveKind::Travel;
+            break;
+        default:
+            break;
+        }
+    }
 
     // Extrusions between FLUSH_START/FLUSH_END are stored with a dedicated move type, so they can be
     // hidden from the G-code preview.

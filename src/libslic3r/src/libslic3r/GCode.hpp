@@ -1,6 +1,8 @@
 #ifndef slic3r_GCode_hpp_
 #define slic3r_GCode_hpp_
 
+#include "Slic3r/Biz/libpgcode/LineContext.hpp"
+#include "Slic3r/Biz/libpgcode/LineContextCollector.hpp"
 #include "Slic3r/Biz/libpgcode/Processor.hpp"
 #include "libslic3r/GCode/ExtrusionOrder.hpp"
 #include "libslic3r/GCode/ExtrusionProcessor.hpp"
@@ -32,6 +34,7 @@
 #include <memory>
 #include <map>
 #include <string>
+#include <unordered_map>
 
 //#include "GCode/PressureEqualizer.hpp"
 
@@ -85,6 +88,11 @@ struct PrintObjectInstance
     bool operator==(const PrintObjectInstance &other) const {return print_object == other.print_object && instance_idx == other.instance_idx; }
     bool operator!=(const PrintObjectInstance &other) const { return !(*this == other); }
 };
+
+// Enables or disables the emission of the line context markers by the G-code generator, enabled by
+// default. Intended for tests only: the exported G-code text does not depend on the markers, only
+// the line contexts attached to it do.
+void set_line_context_markers_enabled(bool enabled);
 
 } // namespace GCode
 
@@ -187,12 +195,23 @@ private:
         // Formats and write into a file the given data. 
         void write_format(const char* format, ...);
 
+        // Writes line context markers which are not part of any G-code write. They bypass the
+        // find-replace post-processor, which would otherwise see an additional (empty) write.
+        void write_line_context(std::string markers);
+
+        // Line contexts of the lines written so far, the markers are removed from the written text.
+        Biz::libpgcode::LineContextCollector& line_contexts()
+        {
+            return m_line_contexts;
+        }
+
     private:
         // Find-replace post-processor to be called before GCodePostProcessor.
         GCodeFindReplace *m_find_replace { nullptr };
         // If suppressed, the backoup holds m_find_replace.
         GCodeFindReplace *m_find_replace_backup { nullptr };
         Biz::libpgcode::Processor& m_processor;
+        Biz::libpgcode::LineContextCollector m_line_contexts;
     };
 
     Domain::ExtraPrintStatistics _do_export(
@@ -380,6 +399,28 @@ private:
         const std::optional<Vec2d>& toolchange_return_position = std::nullopt
     );
 
+    // Line contexts (side-band metadata of the G-code lines, see Biz::libpgcode::LineContext).
+    // Fills the object table and the line context object indices of the print instances.
+    void init_line_contexts(const Print& print);
+    // Returns a marker with the fields of m_line_context changed since the last marker (all fields if full).
+    // Must be emitted at a line start only.
+    std::string line_context_marker(bool full = false);
+    // Surrounds a block of custom G-code with markers of its line source. A non-empty block is
+    // terminated by a newline if it does not end with one.
+    std::string with_line_source(Biz::libpgcode::LineSource source, std::string gcode);
+    // Inserts a tool marker before each tool selection (see Biz::libpgcode::tool_selection()) of a custom
+    // G-code. The lines before a selection keep the previous tool. In the tool change of the wipe tower,
+    // the selections are detected on the C-style unescaped lines.
+    std::string with_tool_selections(const std::string& gcode);
+    // G-code of the wipe tower (priming, tool change, final purge) with its line source and role.
+    std::string wipe_tower_gcode(const std::function<std::string()>& generate);
+    // Escapes the line context markers in the output of a custom G-code.
+    std::string escape_custom_gcode(std::string gcode) const;
+    void set_line_context_object(const PrintInstance* instance);
+    // GCode::LabelObjects::maybe_change_instance() and maybe_stop_instance() with the line context markers.
+    std::string label_change_instance();
+    std::string label_stop_instance();
+
     bool line_distancer_is_required(
         const std::vector<unsigned int>& extruder_ids,
         const std::vector<InstanceToPrint>& instances_to_print
@@ -421,6 +462,32 @@ private:
     OozePrevention                      m_ooze_prevention;
     GCode::Wipe                         m_wipe;
     GCode::LabelObjects                 m_label_objects;
+    // The line context of the G-code being generated and the line context as last emitted by a marker.
+    Biz::libpgcode::LineContext m_line_context;
+    Biz::libpgcode::LineContext m_line_context_emitted;
+    Biz::libpgcode::ObjectTable m_line_context_object_table;
+    std::unordered_map<const PrintInstance*, int32_t> m_line_context_objects;
+    // Number of the tools a tool selection can select, the same as the tool count of the G-code processor.
+    size_t m_line_context_tool_count{0};
+    // The flavor of the tool selections.
+    Domain::GCodeFlavor m_line_context_flavor{Domain::GCodeFlavor::gcfRepRapSprinter};
+
+    // Ids of the islands extruded so far on the current layer, per print instance. An island keeps its id
+    // when its extrusions are split between extruders.
+    struct LineContextIslands
+    {
+        std::unordered_map<const LayerIsland*, int32_t> ids;
+        int32_t next{0};
+    };
+
+    std::unordered_map<const PrintInstance*, LineContextIslands> m_line_context_islands;
+    // Island, perimeter ordinal and loop kind of the paths extruded next, set by extrude_slices() and
+    // extrude_perimeters() and applied to the line context by _extrude().
+    int32_t m_path_island{-1};
+    int16_t m_path_ordinal{-1};
+    Biz::libpgcode::LoopKind m_path_loop{Biz::libpgcode::LoopKind::None};
+    // The custom G-code is unescaped C-style before it is written (the wipe tower tool changes).
+    bool m_custom_gcode_unescaped{false};
     AvoidCrossingPerimeters             m_avoid_crossing_perimeters;
     JPSPathFinder                       m_avoid_crossing_curled_overhangs;
     RetractWhenCrossingPerimeters       m_retract_when_crossing_perimeters;

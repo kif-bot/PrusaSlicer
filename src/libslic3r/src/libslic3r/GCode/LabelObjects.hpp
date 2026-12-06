@@ -33,6 +33,18 @@ public:
 
     bool has_active_instance();
 
+    // The instance to be started differs from the active one, see maybe_change_instance().
+    bool instance_change_pending() const
+    {
+        return last_operation_instance != current_instance;
+    }
+
+    // The started instance, nullptr if none.
+    const PrintInstance* active_instance() const
+    {
+        return current_instance;
+    }
+
 private:
     struct LabelData
     {
