@@ -294,6 +294,8 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
            "holding an object is sliced. With a single bed given, --output is used as it is."
     )
         ->type_name("N[,M...]")
+        // One comma-separated argument, the following arguments are input files.
+        ->allow_extra_args(false)
         ->delimiter(',')
         ->check(CLI::PositiveNumber);
 
