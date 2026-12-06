@@ -10,12 +10,19 @@
  * - 3MF: reading the project, preset reconciliation, material selection, G-code metadata.
  * - --load: the same configuration through load_preset_and_config() and a new project.
  * - Stored physical printer: loading the storage, selecting the printer.
- * - Connect: the printer list, selecting the printer, the list entry shown in the UI.
+ * - Connect: the printer list, selecting the printer, the list entry shown in the UI, and the
+ *   automatic selection of the printer remembered by a project.
  *
  * Each mutated input has to end either in an error reported to the user, or in a consistent
  * configuration which completes the path. An assertion, an exception escaping to the caller, an
- * inconsistent configuration, a project left behind by a failed load or a stored file lost is a
+ * inconsistent configuration, a project left behind by a failed load, a stored file lost, a
+ * refusal which tells nobody why, or a printer used although its hardware was rejected is a
  * defect.
+ *
+ * The default test run checks a pinned set of cases with their expected outcome. The exhaustive
+ * matrix of all mutations is hidden, run it with:
+ *
+ *     slic3r-shared-tests "[HwConfigMutationExhaustive]"
  */
 
 #include <catch2/catch_test_macros.hpp>
@@ -62,6 +69,7 @@
 #include <cstdint>
 #include <functional>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -69,6 +77,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 namespace fs = boost::filesystem;
@@ -956,7 +965,21 @@ struct HwConfigMutationFixture :
 
     BaseProject base_project(const PrinterFixture& fixture)
     {
-        BaseProject base{store_project(fixture), {}, {}};
+        return read_project(store_project(fixture));
+    }
+
+    /// A project of the current printer configuration, written as the application does.
+    BaseProject base_project_of_current_printer(const std::string& name)
+    {
+        project_interactor->select_project(base_project_id);
+        const fs::path path{temp_dir / ("base-current-" + name + ".3mf")};
+        Slic3r::store_3mf(path.string(), workbench.project(base_project_id));
+        return read_project(path);
+    }
+
+    BaseProject read_project(const fs::path& path)
+    {
+        BaseProject base{path, {}, {}};
         base.entries = read_archive(base.path);
         const auto project_entry{std::ranges::find_if(
             base.entries,
@@ -971,11 +994,11 @@ struct HwConfigMutationFixture :
         return base;
     }
 
-    /// Writes the project with its first configuration container replaced.
-    fs::path write_project(const BaseProject& base, const ordered_json& container)
+    /// Writes the project with its configuration containers replaced.
+    fs::path write_project(const BaseProject& base, const std::vector<ordered_json>& containers)
     {
-        ordered_json project                                                     = base.project;
-        project[Slic3r::Biz::Format::ProjectFileConstants::CONFIG_CONTAINERS][0] = container;
+        ordered_json project                                                  = base.project;
+        project[Slic3r::Biz::Format::ProjectFileConstants::CONFIG_CONTAINERS] = containers;
         ArchiveEntries entries{base.entries};
         for (auto& [name, data] : entries) {
             if (name == Slic3r::Biz::Format::ProjectFileConstants::PRUSA_PROJECT_FILEPATH) {
@@ -1059,9 +1082,14 @@ struct HwConfigMutationFixture :
     /**
      * Loads the 3MF as the desktop application does.
      */
-    std::optional<std::string> load_3mf(const fs::path& path, std::string& defect)
+    std::optional<std::string> load_3mf(
+        const fs::path& path,
+        std::string& defect,
+        const std::function<void(const Slic3r::Domain::Project&)>& inspect = {}
+    )
     {
         const std::set<SelectionId> projects_before{project_ids()};
+        completion.reset();
         load_capture = {};
         project_interactor->load_project(path);
         dispatch_until(
@@ -1086,6 +1114,16 @@ struct HwConfigMutationFixture :
         }
         if (project.config_containers().empty()) {
             defect = "the project was loaded without its configuration";
+        } else {
+            const Slic3r::Domain::ConfigContainer& container{*project.config_containers().front()};
+            completion = Completion{
+                container.physical_printer_selection().uuid,
+                container.selected_preset().hw_config.id,
+                container.selected_preset().hw_config.name
+            };
+        }
+        if (inspect) {
+            inspect(project);
         }
         remove_projects_except(projects_before);
         return std::nullopt;
@@ -1097,6 +1135,7 @@ struct HwConfigMutationFixture :
     std::optional<std::string>
     load_config(const ordered_json& config_container, std::string& defect)
     {
+        completion.reset();
         // --load reads the configuration from a file, numbers are typed as in a parsed file.
         const auto loaded{Slic3r::Biz::Config::load_preset_and_config(
             ordered_json::parse(config_container.dump())
@@ -1118,6 +1157,13 @@ struct HwConfigMutationFixture :
             if (const std::optional<std::string> issue{use_config_container(*container)}) {
                 defect = *issue;
             }
+            if (!completion) {
+                completion = Completion{
+                    {},
+                    container->selected_preset().hw_config.id,
+                    container->selected_preset().hw_config.name
+                };
+            }
         }
         remove_projects_except(projects_before);
         return std::nullopt;
@@ -1134,6 +1180,7 @@ struct HwConfigMutationFixture :
     std::optional<std::string> load_stored_printer(const std::string& content, std::string& defect)
     {
         using Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage;
+        completion.reset();
         fs::create_directories(stored_printer_path().parent_path());
         write_file(stored_printer_path(), content);
 
@@ -1174,14 +1221,94 @@ struct HwConfigMutationFixture :
         const bool selected{physical_printers().select_uuid(uuid)};
         std::optional<std::string> result;
         if (!selected) {
-            result = messages.empty() ? std::string{"not selected"} : messages.back();
-        } else if (const std::optional<std::string>
-                       issue{use_config_container(project_interactor->selected_config_container())})
-        {
-            defect = *issue;
+            if (messages.empty()) {
+                defect = "the stored printer was not selected and nobody was told why";
+            } else {
+                result = messages.back();
+            }
+        } else {
+            completion = Completion{
+                uuid,
+                presets().current_printer_config().id,
+                presets().current_printer_config().name
+            };
+            if (const std::optional<std::string>
+                    issue{use_config_container(project_interactor->selected_config_container())})
+            {
+                defect = *issue;
+            }
         }
         physical_printers().remove_uuid(uuid);
         return result;
+    }
+
+    /// The entry of the printer list of the printer @p uuid.
+    std::optional<Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig>
+    printer_list_entry(const std::string& uuid)
+    {
+        const auto& list{physical_printers().observable_list()};
+        for (std::size_t i{}; i < list.size(); ++i) {
+            if (list.at(i).uuid == uuid) {
+                return list.at(i);
+            }
+        }
+        return std::nullopt;
+    }
+
+    /// Gives the printer a new uuid, so that the selection of a previous one does not count, and
+    /// makes it the only printer Connect reports.
+    std::string report_connect_printer(ordered_json& printer)
+    {
+        const std::string uuid{
+            fmt::format("c0ffee00-0000-0000-0000-{:012}", ++connect_printer_count)
+        };
+        printer["uuid"]      = uuid;
+        connect_printer_list = {{"printers", ordered_json::array({printer})}};
+        return uuid;
+    }
+
+    /**
+     * A Connect printer whose hardware cannot be used may be used for uploads only: its hardware
+     * cannot be read (it was not rejected by the evaluation), it reports the current printer as
+     * the upload to Connect identifies it, and the current printer configuration is kept.
+     *
+     * @return Description of a defect.
+     */
+    std::optional<std::string> check_unusable_printer_use(
+        const Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig& entry,
+        const ordered_json& printer,
+        const std::string& hw_config_id_before
+    )
+    {
+        if (entry.hw_config_issue.empty()) {
+            return std::nullopt;
+        }
+        if (Slic3r::Biz::PhysicalPrinter::hw_config_from_connect_json(printer.dump())) {
+            return "a printer whose hardware was rejected is used: " + entry.hw_config_issue;
+        }
+        // The comparison by which the upload to Connect finds the printer.
+        const HwPrinterConfig& current{presets().current_printer_config()};
+        const auto reported = [&](const char* key)
+        {
+            return printer.contains(key) && printer.at(key).is_string() ?
+                printer.at(key).get<std::string>() :
+                std::string{};
+        };
+        if (reported("model") != current.model.model
+            || reported("base_model") != current.model.base_model
+            || !printer.contains("tool_count")
+            || printer.at("tool_count") != current.tool_count
+            || !printer.contains("tools")
+            || printer.at("tools").size() != current.material_slot_count())
+        {
+            return "a printer whose hardware cannot be read is used for another printer: "
+                + entry.hw_config_issue;
+        }
+        if (presets().current_printer_config().id != hw_config_id_before) {
+            return "the printer configuration was changed by a printer whose hardware cannot be "
+                   "read";
+        }
+        return std::nullopt;
     }
 
     /**
@@ -1190,46 +1317,123 @@ struct HwConfigMutationFixture :
      */
     std::optional<std::string> select_connect_printer(ordered_json printer, std::string& defect)
     {
-        // A new printer for each case, so that the selection of the previous one does not count.
-        const std::string uuid{
-            fmt::format("c0ffee00-0000-0000-0000-{:012}", ++connect_printer_count)
-        };
-        printer["uuid"]      = uuid;
-        connect_printer_list = {{"printers", ordered_json::array({printer})}};
+        completion.reset();
+        const std::string uuid{report_connect_printer(printer)};
+        const std::string hw_config_id_before{presets().current_printer_config().id};
         messages.clear();
         project_interactor->connect_message_handler().handle_select_printer_message(
             nlohmann::json{{"uuid", uuid}}.dump()
         );
-        const auto row = [&]() -> const Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig*
-        {
-            const auto& list{physical_printers().observable_list()};
-            for (std::size_t i{}; i < list.size(); ++i) {
-                if (list.at(i).uuid == uuid) {
-                    return &list.at(i);
-                }
-            }
-            return nullptr;
-        };
         dispatch_until(
             [&] { return physical_printers().selected_uuid() == uuid || !messages.empty(); },
-            std::chrono::milliseconds(300)
+            std::chrono::seconds(5)
         );
-        if (const auto* entry{row()}; entry != nullptr && entry->hw_config) {
+        const auto entry{printer_list_entry(uuid)};
+        if (entry && entry->hw_config) {
             // The tooltip of the list entry.
             (void) presets().ui_hw_config_summary(*entry->hw_config);
             (void) Slic3r::Biz::PhysicalPrinter::has_unresolved_model(*entry);
         }
         if (physical_printers().selected_uuid() != uuid) {
             if (messages.empty()) {
-                return std::string{"not selected, nothing reported"};
+                defect = "the printer was not selected and nobody was told why";
+                return std::nullopt;
             }
             return messages.back();
         }
-        if (const std::optional<std::string>
-                issue{use_config_container(project_interactor->selected_config_container())})
+        completion = Completion{
+            uuid,
+            presets().current_printer_config().id,
+            presets().current_printer_config().name
+        };
+        if (!entry) {
+            defect = "the selected printer is not in the printer list";
+        } else if (const auto
+                       issue{check_unusable_printer_use(*entry, printer, hw_config_id_before)})
+        {
+            defect = *issue;
+        } else if (const std::optional<std::string>
+                       issue{use_config_container(project_interactor->selected_config_container())})
         {
             defect = *issue;
         }
+        return std::nullopt;
+    }
+
+    /**
+     * Lets Connect report the printer, then opens a project of @p base which remembers it, as
+     * opening a project or a remembered printer does. The project keeps the printer only if it is
+     * compatible, a printer whose hardware cannot be used never is (except for uploads only, see
+     * check_unusable_printer_use()).
+     *
+     * @return The reason shown at the entry of the printer list when the printer was not kept.
+     */
+    std::optional<std::string>
+    associate_connect_printer(ordered_json printer, const BaseProject& base, std::string& defect)
+    {
+        completion.reset();
+        const std::string uuid{report_connect_printer(printer)};
+        physical_printers().connect_printer_service().fetch_printer_list({}, {});
+        dispatch_until(
+            [&] { return printer_list_entry(uuid).has_value(); },
+            std::chrono::seconds(5)
+        );
+        const auto entry{printer_list_entry(uuid)};
+        if (!entry) {
+            defect = "the printer is not in the printer list";
+            return std::nullopt;
+        }
+
+        ordered_json container = base.container();
+        container[std::string{Slic3r::Biz::Format::ProjectFileConstants::PHYSICAL_PRINTER}] = {
+            {"uuid", uuid},
+            {"name", entry->name},
+        };
+        bool kept{false};
+        HwPrinterConfig project_hw_config;
+        if (const auto load_error{load_3mf(
+                write_project(base, {container}),
+                defect,
+                [&](const Slic3r::Domain::Project& project)
+                {
+                    const auto& loaded{*project.config_containers().front()};
+                    kept              = loaded.physical_printer_selection().uuid == uuid;
+                    project_hw_config = loaded.selected_preset().hw_config;
+                }
+            )})
+        {
+            defect = "the project was not loaded: " + *load_error;
+            return std::nullopt;
+        }
+        if (!defect.empty()) {
+            return std::nullopt;
+        }
+        if (!kept) {
+            completion.reset();
+            if (!entry->hw_config_issue.empty()) {
+                return entry->hw_config_issue;
+            }
+            if (entry->hw_config
+                && Slic3r::Biz::PhysicalPrinter::
+                    is_physical_printer_compatible(*entry, project_hw_config))
+            {
+                defect = "a compatible printer was not kept";
+            }
+            return std::nullopt;
+        }
+        // check_unusable_printer_use() compares with the current printer configuration, which
+        // has to be the one of the loaded project.
+        project_interactor->select_project(base_project_id);
+        presets().select_printer_config(project_hw_config.id);
+        if (const auto issue{check_unusable_printer_use(*entry, printer, project_hw_config.id)}) {
+            defect = *issue;
+        } else if (entry->hw_config
+                   && !Slic3r::Biz::PhysicalPrinter::
+                          is_physical_printer_compatible(*entry, project_hw_config))
+        {
+            defect = "an incompatible printer was kept";
+        }
+        completion = Completion{uuid, project_hw_config.id, project_hw_config.name};
         return std::nullopt;
     }
 
@@ -1251,6 +1455,20 @@ struct HwConfigMutationFixture :
     Slic3r::Domain::Workbench workbench;
     std::unique_ptr<Slic3r::Biz::ProjectInteractor> project_interactor;
     ProjectLoadCapture load_capture;
+
+    /**
+     * What a path selected when it completed: the physical printer and the printer configuration.
+     * The id of a printer configuration is generated by each evaluation of the bundle, its name is
+     * not.
+     */
+    struct Completion
+    {
+        std::string uuid;
+        std::string hw_config_id;
+        std::string hw_config_name;
+    };
+
+    std::optional<Completion> completion;
     SelectionId base_project_id{};
     ordered_json connect_printer_list{{"printers", ordered_json::array()}};
     std::vector<std::string> messages;
@@ -1308,7 +1526,7 @@ void report(const std::vector<CaseResult>& results)
 TEST_CASE_METHOD(
     HwConfigMutationFixture,
     "Mutated hardware and project configurations are reported or used consistently",
-    "[HwConfigMutation]"
+    "[.HwConfigMutationExhaustive]"
 )
 {
     const Slic3r::ScopedAssertHandler assert_scope{throwing_assert_handler};
@@ -1343,7 +1561,7 @@ TEST_CASE_METHOD(
         for (const Mutation& mutation : project_config_mutations(base.container())) {
             ordered_json container = base.container();
             mutation.apply(container);
-            const fs::path path{write_project(base, container)};
+            const fs::path path{write_project(base, {container})};
             results.push_back(run_case(
                 "3MF",
                 fixture.name,
@@ -1362,7 +1580,7 @@ TEST_CASE_METHOD(
         {
             {
                 std::string defect;
-                (void) load_stored_printer(base_printer.dump(2), defect);
+                REQUIRE_FALSE(load_stored_printer(base_printer.dump(2), defect).has_value());
                 REQUIRE(defect.empty());
             }
             const ordered_json::json_pointer hw_pointer{ordered_json::json_pointer{} / "hw_config"};
@@ -1395,10 +1613,12 @@ TEST_CASE_METHOD(
         const ordered_json base_printer = connect_printer(file_name, fixture_name);
         {
             std::string defect;
-            (void) select_connect_printer(base_printer, defect);
             INFO(fixture_name);
+            REQUIRE_FALSE(select_connect_printer(base_printer, defect).has_value());
             REQUIRE(defect.empty());
         }
+        // A project of the printer, it remembers the printer of each case.
+        const BaseProject connect_project{base_project_of_current_printer(fixture_name)};
         for (const Mutation& mutation : connect_printer_mutations(base_printer)) {
             ordered_json mutated = base_printer;
             mutation.apply(mutated);
@@ -1407,6 +1627,13 @@ TEST_CASE_METHOD(
                 fixture_name,
                 mutation.name,
                 [&](std::string& defect) { return select_connect_printer(mutated, defect); }
+            ));
+            results.push_back(run_case(
+                "Connect automatic",
+                fixture_name,
+                mutation.name,
+                [&](std::string& defect)
+                { return associate_connect_printer(mutated, connect_project, defect); }
             ));
         }
     }
@@ -1520,7 +1747,7 @@ TEST_CASE_METHOD(
     ordered_json& hw_config{hw_config_of(container)};
     hw_config.at("tools")["1"] = hw_config.at("tools").at("0");
     hw_config["tool_count"]    = 2;
-    const fs::path path{write_project(base, container)};
+    const fs::path path{write_project(base, {container})};
 
     for (const CaseResult& result :
          {
@@ -1578,7 +1805,7 @@ TEST_CASE_METHOD(
     ordered_json& tools{hw_config_of(container).at("tools")};
     tools["0.7.0"]["feeder"] = tools.at("0").at("feeder");
     tools.at("0").erase("feeder");
-    const fs::path path{write_project(base, container)};
+    const fs::path path{write_project(base, {container})};
 
     const CaseResult result{run_case(
         "3MF",
@@ -1604,7 +1831,7 @@ TEST_CASE_METHOD(
     REQUIRE(feeder.at("slot_count") == 5);
     // 2^32 + 5
     feeder["slot_count"] = std::uint64_t{4294967301};
-    const fs::path path{write_project(base, container)};
+    const fs::path path{write_project(base, {container})};
 
     for (const CaseResult& result :
          {
@@ -1625,5 +1852,510 @@ TEST_CASE_METHOD(
         INFO(result.entry << ": " << result.detail);
         CHECK(result.outcome == Outcome::Reported);
         CHECK(contains(result.detail, "slot_count"));
+    }
+}
+
+// Pinned cases of the default test run --------------------------------------------------------------
+
+namespace {
+
+/**
+ * A case of the default run with its expected end: the reported diagnostic, or the printer
+ * configuration (and the physical printer) the completed path selected.
+ */
+struct PinnedCase
+{
+    std::string entry;
+    std::string fixture;
+    std::string mutation;
+    std::string diagnostic;
+    std::string hw_config_id;
+    std::string uuid;
+    std::string hw_config_name;
+};
+
+void check_pinned(const CaseResult& result, const PinnedCase& expected, const auto& completion)
+{
+    INFO(
+        "["
+        << result.entry
+        << " / "
+        << result.fixture
+        << "] "
+        << result.mutation
+        << ": "
+        << result.detail
+    );
+    if (!expected.diagnostic.empty()) {
+        CHECK(result.outcome == Outcome::Reported);
+        CHECK(contains(result.detail, expected.diagnostic));
+        return;
+    }
+    CHECK(result.outcome == Outcome::Completed);
+    REQUIRE(completion.has_value());
+    if (!expected.hw_config_id.empty()) {
+        CHECK(completion->hw_config_id == expected.hw_config_id);
+    }
+    if (!expected.hw_config_name.empty()) {
+        CHECK(completion->hw_config_name == expected.hw_config_name);
+    }
+    if (!expected.uuid.empty()) {
+        CHECK(completion->uuid == expected.uuid);
+    }
+}
+
+/// The names of the evaluated printer configurations of the Connect printers of the test data.
+const std::map<std::string, std::string> CONNECT_HW_CONFIG_NAMES{
+    {"single tool", "Prusa CORE One L & L+ 0.4 HF"},
+    {"MMU3", "Prusa MK4 MMU3 0.4"},
+    {"XL multi-tool", "Prusa XL 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF"},
+    {"INDX",
+     "Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF"},
+    {"SLA", "SL1S SPEED"},
+};
+
+} // namespace
+
+TEST_CASE_METHOD(
+    HwConfigMutationFixture,
+    "Pinned project configurations of a 3MF and of --load end as expected",
+    "[HwConfigMutation]"
+)
+{
+    const Slic3r::ScopedAssertHandler assert_scope{throwing_assert_handler};
+    using Apply                 = std::function<void(ordered_json&)>;
+    const auto tool_count_delta = [](const int delta) -> Apply
+    {
+        return [delta](ordered_json& hw_config)
+        { hw_config["tool_count"] = hw_config.at("tool_count").get<int>() + delta; };
+    };
+    const std::vector<std::tuple<std::string, std::string, Apply, std::string>> mutations{
+        {"MMU3",
+         "feeder under a missing parent",
+         [](ordered_json& hw_config)
+         {
+             ordered_json& tools{hw_config.at("tools")};
+             tools["0.7.0"]["feeder"] = tools.at("0").at("feeder");
+             tools.at("0").erase("feeder");
+         },
+         "The feeder at \"0.7.0\""},
+        {"MMU3",
+         "feeder moved to a missing tool",
+         [](ordered_json& hw_config)
+         {
+             ordered_json& tools{hw_config.at("tools")};
+             tools["1"]["feeder"] = tools.at("0").at("feeder");
+             tools.at("0").erase("feeder");
+         },
+         "The feeder at \"1\" is not attached to a tool."},
+        {"single tool",
+         "tool count one more",
+         tool_count_delta(1),
+         "Invalid tool count stored, expecting 2 but found 1"},
+        {"XL multi-tool",
+         "tool count one less",
+         tool_count_delta(-1),
+         "Invalid tool count stored, expecting 4 but found 5"},
+        {"XL multi-tool",
+         "last tool at 255",
+         [](ordered_json& hw_config)
+         {
+             ordered_json& tools{hw_config.at("tools")};
+             const std::string last{std::prev(tools.end()).key()};
+             tools["255"] = tools.at(last);
+             tools.erase(last);
+         },
+         "Invalid address \"255\" for tools"},
+        {"MMU3",
+         "slot count 2^32 + 5",
+         [](ordered_json& hw_config)
+         { hw_config.at("tools").at("0").at("feeder")["slot_count"] = std::uint64_t{4294967301}; },
+         "slot_count"},
+        {"MMU3",
+         "slot count 256",
+         [](ordered_json& hw_config)
+         { hw_config.at("tools").at("0").at("feeder")["slot_count"] = 256; },
+         "The number of materials does not match the material slot count."},
+        {"XL multi-tool",
+         "feeder of 5 slots at the first tool",
+         [](ordered_json& hw_config)
+         {
+             hw_config.at("tools").at("0")["feeder"] = {
+                 {"id", "mmu3"},
+                 {"slot_count", 5},
+                 {"type", "mmu"},
+                 {"model", "MMU3"},
+                 {"base_model", "MMU3"},
+                 {"features", ordered_json::object()},
+             };
+         },
+         "A printer with several tools and a feeder of several slots is not supported."},
+        {"single tool",
+         "nozzle diameter of a string",
+         [](ordered_json& hw_config)
+         { hw_config.at("tools").at("0").at("features")["nozzle_diameter"] = "0.4"; },
+         "A tool has no nozzle diameter."},
+        {"SLA",
+         "two tools",
+         [](ordered_json& hw_config)
+         {
+             hw_config.at("tools")["1"] = hw_config.at("tools").at("0");
+             hw_config["tool_count"]    = 2;
+         },
+         "An SLA printer has to have one tool"},
+    };
+
+    std::map<std::string, BaseProject> bases;
+    for (const PrinterFixture& fixture : printer_fixtures()) {
+        bases.emplace(fixture.name, base_project(fixture));
+    }
+    for (const PrinterFixture& fixture : printer_fixtures()) {
+        const BaseProject& base{bases.at(fixture.name)};
+        const PinnedCase expected{"", fixture.name, "unmodified", "", fixture.hw_config_id, ""};
+        check_pinned(
+            run_case(
+                "3MF",
+                fixture.name,
+                "unmodified",
+                [&](std::string& defect) { return load_3mf(base.path, defect); }
+            ),
+            expected,
+            completion
+        );
+        check_pinned(
+            run_case(
+                "--load",
+                fixture.name,
+                "unmodified",
+                [&](std::string& defect) { return load_config(base.container(), defect); }
+            ),
+            expected,
+            completion
+        );
+    }
+
+    for (const auto& [fixture_name, name, apply, diagnostic] : mutations) {
+        if (!bases.contains(fixture_name)) {
+            continue;
+        }
+        const BaseProject& base{bases.at(fixture_name)};
+        ordered_json container = base.container();
+        apply(hw_config_of(container));
+        const fs::path path{write_project(base, {container})};
+        const PinnedCase expected{"", fixture_name, name, diagnostic, "", ""};
+        check_pinned(
+            run_case(
+                "3MF",
+                fixture_name,
+                name,
+                [&](std::string& defect) { return load_3mf(path, defect); }
+            ),
+            expected,
+            completion
+        );
+        check_pinned(
+            run_case(
+                "--load",
+                fixture_name,
+                name,
+                [&](std::string& defect) { return load_config(container, defect); }
+            ),
+            expected,
+            completion
+        );
+    }
+
+    // A project whose second configuration container cannot be used.
+    {
+        const BaseProject& base{bases.at("single tool")};
+        ordered_json invalid = base.container();
+        tool_count_delta(1)(hw_config_of(invalid));
+        const fs::path path{write_project(base, {base.container(), invalid})};
+        check_pinned(
+            run_case(
+                "3MF",
+                "single tool",
+                "second container with a tool count one more",
+                [&](std::string& defect) { return load_3mf(path, defect); }
+            ),
+            {"", "single tool", "", "Invalid tool count stored, expecting 2 but found 1", "", ""},
+            completion
+        );
+    }
+}
+
+TEST_CASE_METHOD(
+    HwConfigMutationFixture,
+    "Pinned stored physical printers end as expected",
+    "[HwConfigMutation]"
+)
+{
+    const Slic3r::ScopedAssertHandler assert_scope{throwing_assert_handler};
+    for (const PrinterFixture& fixture : printer_fixtures()) {
+        const ordered_json printer = stored_printer(fixture);
+        check_pinned(
+            run_case(
+                "stored printer",
+                fixture.name,
+                "unmodified",
+                [&](std::string& defect) { return load_stored_printer(printer.dump(2), defect); }
+            ),
+            {"", fixture.name, "unmodified", "", fixture.hw_config_id, STORED_PRINTER_UUID},
+            completion
+        );
+    }
+
+    using Apply = std::function<void(ordered_json&)>;
+    // load_stored_printer() makes a lost, changed or unreported file a defect.
+    const std::vector<std::tuple<std::string, std::string, Apply, std::string>> mutations{
+        {"MMU3",
+         "feeder under a missing parent",
+         [](ordered_json& hw_config)
+         {
+             ordered_json& tools{hw_config.at("tools")};
+             tools["0.7.0"]["feeder"] = tools.at("0").at("feeder");
+             tools.at("0").erase("feeder");
+         },
+         "The feeder at \"0.7.0\""},
+        {"XL multi-tool",
+         "tool count one less",
+         [](ordered_json& hw_config)
+         { hw_config["tool_count"] = hw_config.at("tool_count").get<int>() - 1; },
+         "Invalid tool count stored, expecting 4 but found 5"},
+        {"MMU3",
+         "slot count 257",
+         [](ordered_json& hw_config)
+         { hw_config.at("tools").at("0").at("feeder")["slot_count"] = 257; },
+         "'slot_count' 257 is not from 1 to 256"},
+        {"MMU3",
+         "unknown feeder type",
+         [](ordered_json& hw_config)
+         { hw_config.at("tools").at("0").at("feeder")["type"] = "unknown"; },
+         "feeder"},
+    };
+    for (const auto& [fixture_name, name, apply, diagnostic] : mutations) {
+        ordered_json printer = stored_printer(printer_fixture(fixture_name));
+        apply(printer.at("hw_config"));
+        check_pinned(
+            run_case(
+                "stored printer",
+                fixture_name,
+                name,
+                [&](std::string& defect) { return load_stored_printer(printer.dump(2), defect); }
+            ),
+            {"", fixture_name, name, diagnostic, "", ""},
+            completion
+        );
+    }
+}
+
+TEST_CASE_METHOD(
+    HwConfigMutationFixture,
+    "A stored physical printer file is renamed only when nothing is in the way",
+    "[HwConfigMutation][HwConfigReview]"
+)
+{
+    using Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage;
+    const fs::path dir{stored_printer_path().parent_path()};
+    fs::create_directories(dir);
+    const fs::path backup{dir / (STORED_PRINTER_UUID + ".bak")};
+    const std::string content{stored_printer(printer_fixture("single tool")).dump(2)};
+    write_file(backup, content);
+
+    SECTION("nothing of the name of the uuid")
+    {
+        {
+            const PhysicalPrinterStorage storage;
+            CHECK(storage.all_printers().contains(STORED_PRINTER_UUID));
+        }
+        CHECK_FALSE(fs::exists(backup));
+        REQUIRE(fs::is_regular_file(stored_printer_path()));
+        CHECK(read_file(stored_printer_path()) == content);
+    }
+    SECTION("the file of the uuid cannot be written")
+    {
+        // A directory in place of the file: writing the file fails.
+        fs::create_directories(stored_printer_path());
+        {
+            const PhysicalPrinterStorage storage;
+            CHECK(storage.all_printers().contains(STORED_PRINTER_UUID));
+        }
+        REQUIRE(fs::is_regular_file(backup));
+        CHECK(read_file(backup) == content);
+        CHECK(fs::is_directory(stored_printer_path()));
+    }
+    SECTION("the file of the uuid exists")
+    {
+        const std::string other{stored_printer(printer_fixture("XL multi-tool")).dump(2)};
+        write_file(stored_printer_path(), other);
+        {
+            const PhysicalPrinterStorage storage;
+            CHECK(storage.all_printers().contains(STORED_PRINTER_UUID));
+        }
+        REQUIRE(fs::is_regular_file(backup));
+        CHECK(read_file(backup) == content);
+        CHECK(read_file(stored_printer_path()) == other);
+    }
+
+    boost::system::error_code ec;
+    fs::remove(backup, ec);
+    fs::remove_all(stored_printer_path(), ec);
+}
+
+TEST_CASE_METHOD(
+    HwConfigMutationFixture,
+    "Pinned Connect printers end as expected when selected and when remembered",
+    "[HwConfigMutation][HwConfigReview]"
+)
+{
+    const Slic3r::ScopedAssertHandler assert_scope{throwing_assert_handler};
+    std::map<std::string, BaseProject> projects;
+    for (const auto& [file_name, fixture_name] :
+         std::vector<std::pair<std::string, std::string>>{
+             {"printer_6.json", "MMU3"},
+             {"printer_4.json", "XL multi-tool"},
+             {"printer_2.json", "INDX"},
+             {"printer_5.json", "SLA"},
+             {"printer_1.json", "single tool"},
+         })
+    {
+        const ordered_json printer = connect_printer(file_name, fixture_name);
+        const std::string hw_config_name{CONNECT_HW_CONFIG_NAMES.at(fixture_name)};
+        check_pinned(
+            run_case(
+                "Connect",
+                fixture_name,
+                "unmodified",
+                [&](std::string& defect) { return select_connect_printer(printer, defect); }
+            ),
+            {"", fixture_name, "unmodified", "", "", "", hw_config_name},
+            completion
+        );
+        projects.emplace(fixture_name, base_project_of_current_printer(fixture_name));
+        check_pinned(
+            run_case(
+                "Connect automatic",
+                fixture_name,
+                "unmodified",
+                [&](std::string& defect)
+                { return associate_connect_printer(printer, projects.at(fixture_name), defect); }
+            ),
+            {"", fixture_name, "unmodified", "", "", "", hw_config_name},
+            completion
+        );
+    }
+
+    // The last selected printer is the single tool one, the cases below compare with it.
+    const std::string single_tool_name{CONNECT_HW_CONFIG_NAMES.at("single tool")};
+    using Apply = std::function<void(ordered_json&)>;
+    const std::vector<std::tuple<std::string, std::string, std::string, Apply, std::string>>
+        mutations{
+            // Rejected by the evaluation.
+            {"printer_6.json",
+             "MMU3",
+             "feeder at 0.0",
+             [](ordered_json& printer)
+             {
+                 ordered_json& tools{printer.at("tools")};
+                 tools.at("0.0")["feeder"] = tools.at("0").at("feeder");
+                 tools.at("0").erase("feeder");
+             },
+             "The feeder at \"0.0\" is not attached"},
+            {"printer_1.json",
+             "single tool",
+             "model without a printer definition",
+             [](ordered_json& printer)
+             {
+                 printer["model"]      = "UNKNOWNMODEL";
+                 printer["base_model"] = "UNKNOWNMODEL";
+             },
+             "Cannot find vendor bundle for model: 'UNKNOWNMODEL'"},
+            {"printer_1.json",
+             "single tool",
+             "tool 255",
+             [](ordered_json& printer)
+             { printer.at("tools")["255"] = printer.at("tools").at("0"); },
+             "it can have at most 255 tools"},
+            {"printer_1.json",
+             "single tool",
+             "unknown vendor",
+             [](ordered_json& printer)
+             {
+                 printer["vendor_id"] = "UnknownVendor";
+                 printer["repo_id"]   = "unknown-repository";
+             },
+             "Cannot find vendor bundle 'UnknownVendor'"},
+            {"printer_1.json",
+             "single tool",
+             "vendor without the technology",
+             [](ordered_json& printer)
+             {
+                 printer["vendor_id"] = "PrusaResearchSLA";
+                 printer["repo_id"]   = "prusa-research-sla";
+             },
+             "Cannot find printer definition for model 'COREONEL'"},
+            // Hardware which cannot be read, of another printer.
+            {"printer_1.json",
+             "single tool",
+             "unreadable tool features of another model",
+             [](ordered_json& printer)
+             {
+                 printer["model"]                        = "MK4";
+                 printer["base_model"]                   = "MK4";
+                 printer.at("tools").at("0")["features"] = nullptr;
+             },
+             "type must be object, but is null"},
+            // Used for uploads only, the current printer configuration is kept.
+            {"printer_1.json",
+             "single tool",
+             "unreadable tool features",
+             [](ordered_json& printer) { printer.at("tools").at("0")["features"] = nullptr; },
+             ""},
+            {"printer_1.json",
+             "single tool",
+             "no model",
+             [](ordered_json& printer) { printer.erase("model"); },
+             ""},
+        };
+
+    const ordered_json single_tool = connect_printer("printer_1.json", "single tool");
+    for (const auto& [file_name, fixture_name, name, apply, diagnostic] : mutations) {
+        ordered_json printer = connect_printer(file_name, fixture_name);
+        apply(printer);
+        // The current printer is the single tool one for each case.
+        {
+            std::string defect;
+            REQUIRE_FALSE(select_connect_printer(single_tool, defect).has_value());
+            REQUIRE(defect.empty());
+        }
+        const PinnedCase expected{"", fixture_name, name, diagnostic, "", "", single_tool_name};
+        messages.clear();
+        const CaseResult selected{run_case(
+            "Connect",
+            fixture_name,
+            name,
+            [&](std::string& defect) { return select_connect_printer(printer, defect); }
+        )};
+        check_pinned(selected, expected, completion);
+        if (name == "unreadable tool features" && completion) {
+            // A warning is shown, and the printer is the destination of an upload.
+            INFO("warning shown: " << (messages.empty() ? "" : messages.back()));
+            REQUIRE_FALSE(messages.empty());
+            CHECK(contains(messages.back(), "could not be applied"));
+            CHECK(
+                project_interactor->connect_message_handler().uuid_for_upload() == completion->uuid
+            );
+        }
+        check_pinned(
+            run_case(
+                "Connect automatic",
+                fixture_name,
+                name,
+                [&](std::string& defect)
+                { return associate_connect_printer(printer, projects.at("single tool"), defect); }
+            ),
+            expected,
+            completion
+        );
     }
 }
