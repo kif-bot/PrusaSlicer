@@ -303,7 +303,7 @@ PluginDialog::show_plugin(const PluginMeta& plugin_meta, const PluginParamValueM
     cancel_btn->set_flex_grow(1);
     cancel_btn->set_min_height(button_height);
 
-    content()->set_min_width(400);
+    content()->set_min_width(400_fpx);
 
     open();
 }

@@ -14,7 +14,7 @@ AbstractSettingsDialog::AbstractSettingsDialog(
 ) :
     Dialog(name.empty() ? "AbstractSettingsDialog" : name)
 {
-    set_implicit_size(700, 700);
+    set_implicit_size(700_fpx, 700_fpx);
 
     content()->set_orientation(Orientation::Vertical);
     content()->set_gap(0);
@@ -106,7 +106,7 @@ AbstractSettingsDialog::Tab* AbstractSettingsDialog::append_tab(const std::strin
     );
     PageListView* page_list_view = tab_item->emplace_back<PageListView>(std::move(factory));
     page_list_view->set_orientation(Orientation::Vertical);
-    page_list_view->set_min_width(125);
+    page_list_view->set_min_width(125_fpx);
     page_list_view->set_flex_shrink(0);
 
     tab_item->emplace_back<Separator>(Orientation::Vertical);
