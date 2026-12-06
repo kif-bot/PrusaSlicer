@@ -1,0 +1,9 @@
+Head 23f88d32ecc0abf2128f5b983a1c5ebf81033cce (round-7 fix for review 513-r6).
+slic3r-shared-tests "[SaveInvariant],[PresetSaver],[expr],[yaml],[PresetInteractor],NameValidator*":
+===============================================================================
+All tests passed (4636 assertions in 53 test cases)
+
+TEST_EXIT=0
+
+Full ctest -j8:
+100% tests passed, 0 tests failed out of 17

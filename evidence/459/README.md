@@ -91,3 +91,10 @@ reported and the switch goes on, as on the base where it went unnoticed, now wit
 intact; the long-name test is skipped on Windows paths that are too long), the targeted and full
 test results, and a negative control (7 and 1 failed checks). The owner decided the SLA material
 question: yes (comment on #459), which this PR implements.
+
+## Round 7 (review 513-r6)
+
+`review-r6/`: the fix for the finding of the sixth review (on a preset switch, only data which
+could not be written to an opened file, e.g. on a full disk, lets the switch go on; every other save
+failure, including a preset file which cannot be replaced, ends the switch as on the base), the
+targeted and full test results (17/17 suites), and a negative control (6 and 1 failed checks).

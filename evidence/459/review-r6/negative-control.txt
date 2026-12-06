@@ -1,0 +1,26 @@
+Negative control on head 23f88d32ecc0abf2128f5b983a1c5ebf81033cce: each round-7 change disabled on its own, then
+slic3r-shared-tests "[SaveInvariant],[yaml]" (failed checks, counted):
+
+10-only-open-errors-end-the-switch: the round-6 rule (only a file which cannot be opened ends the switch).
+11-close-error-untyped: a write failing on close is not told from other errors.
+
+== mutation 10-only-open-errors-end-the-switch
+      1   CHECK( fs::is_regular_file(path) )
+      1   CHECK( not_switched.print_id == saved.print_id )
+      2   CHECK( preset_dialog_manager.save_errors.empty() )
+      1   CHECK( print_layer_height(not_switched.preset) == 0.13 )
+      1   CHECK_THROWS( select_other_print() )
+      1 assertions: 4363 | 4357 passed | 6 failed
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1343: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1344: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1349: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1350: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1354: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1355: FAILED:
+      1 test cases:   29 |   28 passed | 1 failed
+== mutation 11-close-error-untyped
+      1   CHECK_THROWS_AS( Slic3r::Biz::Yaml::write_file(0.25, "/dev/full"), Slic3r::Biz::Yaml::WriteError )
+      1 assertions: 4363 | 4362 passed | 1 failed
+      1 src/slic3r-shared/test/Slic3r/Biz/Yaml/YamlTests.cpp:439: FAILED:
+      1 test cases:   29 |   28 passed | 1 failed
+RESTORED_BUILD=0
