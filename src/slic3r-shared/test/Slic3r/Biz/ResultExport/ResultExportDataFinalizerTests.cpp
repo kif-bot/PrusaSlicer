@@ -9,6 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -191,3 +192,53 @@ TEST_CASE("Result export finalizer reports a missing temporary folder", "[Result
     CHECK(result.error->find("temporary folder") != std::string::npos);
     CHECK_FALSE(fs::exists(temp_dir.path() / "missing"));
 }
+
+#ifndef _WIN32
+TEST_CASE(
+    "Result export finalizer reports a temporary folder that is not a folder",
+    "[ResultExport]"
+)
+{
+    /**
+     * @brief Sets the TMPDIR environment variable for the lifetime of the object.
+     */
+    class ScopedTmpDir final
+    {
+    public:
+        explicit ScopedTmpDir(const fs::path& path)
+        {
+            if (const char* original = std::getenv("TMPDIR"); original != nullptr) {
+                m_original = original;
+            }
+            REQUIRE(setenv("TMPDIR", path.c_str(), 1) == 0);
+        }
+
+        ~ScopedTmpDir()
+        {
+            if (m_original.has_value()) {
+                setenv("TMPDIR", m_original->c_str(), 1);
+            } else {
+                unsetenv("TMPDIR");
+            }
+        }
+
+        ScopedTmpDir(const ScopedTmpDir&)            = delete;
+        ScopedTmpDir& operator=(const ScopedTmpDir&) = delete;
+
+    private:
+        std::optional<std::string> m_original;
+    };
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path not_a_folder = temp_dir.path() / "not_a_folder";
+    boost::nowide::ofstream(not_a_folder.string()) << "a file";
+    // The system temporary folder is used, the one named by TMPDIR.
+    const ScopedTempDirOverride no_override({});
+
+    const FinalizeResult result =
+        finalize_gcode(make_gcode(), [&] { return std::make_unique<ScopedTmpDir>(not_a_folder); });
+
+    CHECK_FALSE(result.source_path.has_value());
+    CHECK(result.error.has_value());
+}
+#endif
