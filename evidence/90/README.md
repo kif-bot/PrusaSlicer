@@ -44,7 +44,7 @@ The load report (backup copies, a missing primary with a damaged backup, a setti
 
 ## Not verified here
 Only Linux was run. Windows and macOS code paths were not executed:
-- **Windows:** the replacement is `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`, retried for up to 2 s while another process holds the file. It never removes the old file first. The flush goes through `_commit()`.
+- **Windows:** the replacement is `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`, retried for up to 0.3 s while another process holds the file. It never removes the old file first. The new file gets the access control list of the file it replaces. The flush goes through `_commit()`.
 - **macOS:** the flush uses `F_FULLFSYNC`.
 
 Windows does not guarantee that the rename is atomic on every file system. The backup covers that case: it is complete before the settings file is replaced.
