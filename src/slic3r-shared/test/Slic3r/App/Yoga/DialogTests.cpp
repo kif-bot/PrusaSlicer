@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <Slic3r/App/Yoga/ComboBox.hpp>
 #include <Slic3r/App/Yoga/Dialog.hpp>
 #include <Slic3r/App/Yoga/LayoutButton.hpp>
 
@@ -37,6 +38,7 @@ struct TestDialog : public Dialog
 
     using Dialog::append_tab;
     using Dialog::close_button;
+    using Dialog::content;
     using Dialog::maximize_button;
     using Dialog::pin_button;
     using Dialog::set_implicit_size;
@@ -400,4 +402,146 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: centered dialog can be moved and resize
     REQUIRE_FALSE(dialog->detached());
     require_close(size(), centered_size);
     require_close(pos(), centered);
+}
+
+namespace {
+
+struct EscapeFixture : public DialogFixture
+{
+    TestDialog* add_dialog(const std::string& name, float left, bool modal = false)
+    {
+        TestDialog* added = window->emplace_back<TestDialog>(name);
+        added->set_implicit_size(200.f, 150.f);
+        added->content_item()->set_modal(modal);
+        added->open_at({left, 300.f});
+        render();
+        render();
+        return added;
+    }
+
+    void focus(TestDialog* target)
+    {
+        const Vec2f point = Vec2f{target->content_item()->left(), target->content_item()->top()}
+            + Vec2f{100.f, 20.f};
+        simulate_click(point.x(), point.y());
+    }
+
+    /**
+     * @brief Esc press as the application delivers it: the scene handles it before ImGui sees it
+     */
+    bool press_escape()
+    {
+        const bool consumed = root.handle_escape();
+        key_down(ImGuiKey_Escape);
+        render();
+        escape_seen_by_imgui = ImGui::IsKeyPressed(ImGuiKey_Escape);
+        key_up(ImGuiKey_Escape);
+        render();
+        render();
+        return consumed;
+    }
+
+    bool escape_seen_by_imgui = false;
+};
+
+} // namespace
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: closes the open dialog and hides the press from ImGui")
+{
+    TestDialog* first = add_dialog("FirstDialog", 50.f);
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(first->opened());
+    REQUIRE_FALSE(escape_seen_by_imgui);
+
+    REQUIRE_FALSE(press_escape());
+    REQUIRE(escape_seen_by_imgui);
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: never closes a non-closable dialog")
+{
+    TestDialog* fixed = add_dialog("FixedDialog", 50.f);
+    fixed->set_closable(false);
+
+    REQUIRE_FALSE(press_escape());
+    REQUIRE(fixed->opened());
+
+    TestDialog* fixed_modal = add_dialog("FixedModalDialog", 400.f, true);
+    fixed_modal->set_closable(false);
+    REQUIRE(press_escape());
+    REQUIRE(fixed_modal->opened());
+    REQUIRE(fixed->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: the most recently focused dialog closes first")
+{
+    TestDialog* first  = add_dialog("FirstDialog", 50.f);
+    TestDialog* second = add_dialog("SecondDialog", 400.f);
+
+    focus(first);
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(first->opened());
+    REQUIRE(second->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(second->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a child dialog closes before its focused parent")
+{
+    TestDialog* parent = add_dialog("ParentDialog", 50.f);
+    TestDialog* child  = add_dialog("ChildDialog", 400.f);
+    TestDialog* other  = add_dialog("OtherDialog", 750.f);
+    child->set_parent_dialog(parent);
+
+    focus(parent);
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(child->opened());
+    REQUIRE(parent->opened());
+    REQUIRE(other->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(parent->opened());
+    REQUIRE(other->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a modal dialog closes before non-modal dialogs")
+{
+    TestDialog* sidebar = add_dialog("SidebarDialog", 50.f);
+    TestDialog* modal   = add_dialog("ModalDialog", 400.f, true);
+    REQUIRE(modal->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(modal->opened());
+    REQUIRE(sidebar->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(sidebar->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: an open combo list closes before its dialog")
+{
+    for (const bool modal : {false, true}) {
+        TestDialog* host = add_dialog(modal ? "ModalHostDialog" : "HostDialog", 50.f, modal);
+        ComboBox* combo  = host->content()->emplace_back<ComboBox>(
+            std::initializer_list<std::string>{"alpha", "beta", "gamma"}
+        );
+        combo->set_width(150.f);
+        combo->set_height(30.f);
+        render();
+        render();
+
+        const Vec2f combo_pos = combo->get_global_pos();
+        simulate_click(combo_pos.x() + 75.f, combo_pos.y() + 15.f);
+        render();
+        const int base_popups = modal ? 1 : 0;
+        REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == base_popups + 1);
+
+        REQUIRE(press_escape());
+        REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == base_popups);
+        REQUIRE(host->opened());
+
+        REQUIRE(press_escape());
+        REQUIRE_FALSE(host->opened());
+    }
 }

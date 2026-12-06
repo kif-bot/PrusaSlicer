@@ -141,6 +141,23 @@ void Dialog::set_closable(bool closable)
     }
 }
 
+void Dialog::request_close()
+{
+    if (m_closable) {
+        close_action();
+    }
+}
+
+Dialog* Dialog::parent_dialog() const
+{
+    return m_parent_dialog;
+}
+
+void Dialog::set_parent_dialog(Dialog* parent)
+{
+    m_parent_dialog = parent;
+}
+
 size_t Dialog::current_tab_index() const
 {
     return m_current_tab_index;

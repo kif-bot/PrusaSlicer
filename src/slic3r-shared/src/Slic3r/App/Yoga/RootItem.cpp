@@ -1,12 +1,61 @@
 #include "Slic3r/App/Yoga/RootItem.hpp"
 
+#include "Slic3r/App/Yoga/Dialog.hpp"
 #include "Slic3r/App/Yoga/Popup.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 
 #include <imgui_internal.h>
 #include <fmt/format.h>
 
+#include <algorithm>
+
 namespace Slic3r::App::Yoga {
+
+namespace {
+
+/**
+ * @brief Hides the current Esc press from ImGui (keyboard navigation and IsKeyPressed) until it is
+ * released, so that one press acts on one layer only
+ */
+void consume_escape()
+{
+    ImGui::SetKeyOwner(
+        ImGuiKey_Escape,
+        ImHashStr("Yoga::RootItem::handle_escape"),
+        ImGuiInputFlags_LockUntilRelease
+    );
+}
+
+ImGuiWindow* imgui_window(const Popup& popup)
+{
+    return ImGui::FindWindowByName(popup.content_item()->object_name().c_str());
+}
+
+int focus_order(const Popup& popup)
+{
+    const ImGuiWindow* window = imgui_window(popup);
+    return window ? window->FocusOrder : -1;
+}
+
+/**
+ * @return the closable non-modal dialog with the highest focus order whose parent is the given
+ * one (nullptr: any dialog), or nullptr
+ */
+Dialog* most_recently_focused_dialog(const std::vector<Dialog*>& dialogs, const Dialog* parent)
+{
+    Dialog* result = nullptr;
+    for (Dialog* dialog : dialogs) {
+        if (parent && dialog->parent_dialog() != parent) {
+            continue;
+        }
+        if (!result || focus_order(*dialog) > focus_order(*result)) {
+            result = dialog;
+        }
+    }
+    return result;
+}
+
+} // namespace
 
 RootItem::RootItem() : m_loop_events(*this)
 {
@@ -196,6 +245,81 @@ void RootItem::open_popup(Popup* popup)
     }
 
     m_popups_to_be_added.push_back(popup);
+}
+
+std::vector<Popup*> RootItem::opened_popups() const
+{
+    std::vector<Popup*> popups;
+    for (Popup* popup : m_popups) {
+        if (std::find(m_popups_to_be_deleted.cbegin(), m_popups_to_be_deleted.cend(), popup)
+            == m_popups_to_be_deleted.cend())
+        {
+            popups.push_back(popup);
+        }
+    }
+    popups.insert(popups.end(), m_popups_to_be_added.cbegin(), m_popups_to_be_added.cend());
+    return popups;
+}
+
+bool RootItem::handle_escape()
+{
+    const ImGuiContext& context      = *ImGui::GetCurrentContext();
+    const std::vector<Popup*> popups = opened_popups();
+    const ImGuiPopupData* imgui_popup =
+        context.OpenPopupStack.empty() ? nullptr : &context.OpenPopupStack.back();
+
+    // 1. Popup, combo list or (context) menu
+    if (imgui_popup
+        && !(imgui_popup->Window && (imgui_popup->Window->Flags & ImGuiWindowFlags_Modal)))
+    {
+        ImGui::ClosePopupToLevel(context.OpenPopupStack.Size - 1, true);
+        consume_escape();
+        return true;
+    }
+
+    // 2. Topmost modal popup
+    if (imgui_popup) {
+        const bool yoga_modal = std::any_of(
+            popups.cbegin(),
+            popups.cend(),
+            [&](const Popup* popup) { return imgui_window(*popup) == imgui_popup->Window; }
+        );
+        if (!yoga_modal) {
+            // A modal of another UI handles Esc itself, but it still blocks the layers below
+            return true;
+        }
+    }
+    const auto modal = std::find_if(
+        popups.crbegin(),
+        popups.crend(),
+        [](const Popup* popup) { return popup->content_item()->is_modal(); }
+    );
+    if (modal != popups.crend()) {
+        if (Dialog* dialog = dynamic_cast<Dialog*>(*modal)) {
+            dialog->request_close();
+        }
+        consume_escape();
+        return true;
+    }
+
+    // 3. Most recently focused non-modal dialog, its open children first
+    std::vector<Dialog*> dialogs;
+    for (Popup* popup : popups) {
+        Dialog* dialog = dynamic_cast<Dialog*>(popup);
+        if (dialog && dialog->closable()) {
+            dialogs.push_back(dialog);
+        }
+    }
+    Dialog* target = most_recently_focused_dialog(dialogs, nullptr);
+    if (!target) {
+        return false;
+    }
+    while (Dialog* child = most_recently_focused_dialog(dialogs, target)) {
+        target = child;
+    }
+    target->request_close();
+    consume_escape();
+    return true;
 }
 
 void RootItem::close_popup(Popup* popup)

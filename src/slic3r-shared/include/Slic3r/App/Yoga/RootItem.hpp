@@ -4,6 +4,7 @@
 #include "Slic3r/App/Yoga/ItemEvents.hpp"
 
 #include <list>
+#include <vector>
 
 namespace Slic3r::App::Yoga {
 
@@ -27,6 +28,18 @@ public:
     void open_popup(Popup* popup);
     void close_popup(Popup* popup);
 
+    /**
+     * @brief Hierarchical Esc: acts on the innermost open layer of this tree only
+     *
+     * Layers from the innermost: an open ImGui popup (combo list, menu, context menu), the
+     * topmost modal popup, the most recently focused non-modal dialog (an open child dialog
+     * before its parent). A text edit in progress keeps the keyboard and never gets here.
+     * A non-closable dialog is never closed; a modal one still consumes Esc.
+     * Call it between frames, before ImGui processes the Esc press.
+     * @return true when Esc was consumed and lower layers (tools, selection) must ignore it
+     */
+    bool handle_escape();
+
     IDialogGeometryStore* dialog_geometry_store() const;
     /**
      * @brief Store used by pinnable dialogs in this tree, nullptr disables persistence
@@ -39,6 +52,11 @@ public:
     void for_each_popup_reconcile(F&& fn);
 
 protected:
+    /**
+     * @return popups opened in this tree, the most recently opened last
+     */
+    std::vector<Popup*> opened_popups() const;
+
     /**
      * @note intentionally hidden, use RootItem::root_render
      */
