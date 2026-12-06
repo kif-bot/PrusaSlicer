@@ -67,3 +67,5 @@ Each head file has exactly those 4 new key lines (2 in the JSON config block, 2 
 ## Review round 1
 
 See [`review-r1/README.md`](review-r1/README.md) for the fixes of round 1 and the head `31f1500e24`.
+
+Round 2: see [`review-r2/README.md`](review-r2/README.md), head `9ea6259a16`.

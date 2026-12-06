@@ -1,0 +1,11 @@
+Filters: "Line context markers do not change the exported G-code"
+Randomness seeded to: 551095516
+===============================================================================
+All tests passed (72 assertions in 1 test case)
+
+Filters: "An identity post-processor keeps the G-code and its line contexts"
+Randomness seeded to: 2147087584
+===============================================================================
+All tests passed (120 assertions in 1 test case)
+
+CORPUS_RC=0
