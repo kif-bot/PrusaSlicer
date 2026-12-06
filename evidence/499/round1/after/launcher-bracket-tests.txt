@@ -1,0 +1,5 @@
+Filters: "CLI reads a list in brackets also after a printer name"
+Randomness seeded to: 3498110941
+===============================================================================
+All tests passed (35 assertions in 1 test case)
+

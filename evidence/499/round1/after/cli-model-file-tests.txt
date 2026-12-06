@@ -1,0 +1,7 @@
+Filters: "CLI reads no printer name in the values for a model file"
+Randomness seeded to: 3128524226
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+

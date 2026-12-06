@@ -1,0 +1,5 @@
+Filters: "Launcher names the SLA archive by --output-filename-format"
+Randomness seeded to: 3553214204
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+

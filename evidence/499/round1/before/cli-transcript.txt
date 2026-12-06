@@ -1,0 +1,73 @@
+# resin.3mf: one SLA printer "SL1".
+# An option of FFF printers given for the SLA printer by its name.
+$ prusa-slicer resin.3mf --export-3mf -o out/copy.3mf --gcode-flavor SL1:klipper
+Error: PrinterTechnology::SLA doesn't contains configuration key: gcode_flavor
+File exported to out/copy.3mf
+exit code: 0
+  wrote out/copy.3mf
+    gcode_flavor stored: False
+
+# The same option without a printer name is skipped, as before.
+$ prusa-slicer resin.3mf --export-3mf -o out/copy.3mf --gcode-flavor klipper
+Error: PrinterTechnology::SLA doesn't contains configuration key: gcode_flavor
+File exported to out/copy.3mf
+exit code: 0
+  wrote out/copy.3mf
+    gcode_flavor stored: False
+
+# two_printers.3mf: printers "Prusa MK3 0.4" and "Prusa MK3.9S 0.4 HF", each holding an object.
+# A list in brackets for one printer.
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --machine-max-acceleration-extruding Prusa\ MK3\ 0.4:\[1000\,1200\]
+Could not convert: --machine-max-acceleration-extruding = Prusa MK3 0.4:[1000,1200]
+Run with --help for more information.
+exit code: 104
+
+# second_printer_only.3mf: only "Prusa MK3.9S 0.4 HF" holds an object; a list in brackets after a leading colon and without it.
+$ prusa-slicer second_printer_only.3mf --export-gcode -o out/print.gcode --machine-max-acceleration-extruding :\[1000\,1200\]
+Could not convert: --machine-max-acceleration-extruding = :[1000,1200]
+Run with --help for more information.
+exit code: 104
+
+$ prusa-slicer second_printer_only.3mf --export-gcode -o out/print.gcode --machine-max-acceleration-extruding \[1000\,1200\]
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3.9S
+    ; machine_max_acceleration_extruding = 1000,1200
+    ; printer_notes = 
+
+# cube.stl with the printer "Prusa MK3 0.4" of mk3.json (--load): a value starting with the name of that printer.
+$ prusa-slicer cube.stl --load mk3.json --export-gcode -o out/print.gcode --printer-notes Prusa\ MK3\ 0.4:\ verify\ belt\ tension
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3
+    ; machine_max_acceleration_extruding = 1250,1250
+    ; printer_notes =  verify belt tension
+
+# The same with the printer given by the profiles.
+$ prusa-slicer cube.stl --printer-profile Prusa\ MK3\ 0.4 --print-profile 0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusament\ PLA\ @MK2.5_MK3\ 0.4 --export-gcode -o out/print.gcode --printer-notes Prusa\ MK3\ 0.4:\ verify\ belt\ tension
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3
+    ; machine_max_acceleration_extruding = 1250,1250
+    ; printer_notes = Prusa MK3 0.4: verify belt tension
+
+# one_printer.3mf: one printer "Prusa MK3 0.4"; a flag value for it that is not a boolean.
+$ prusa-slicer one_printer.3mf --export-gcode -o out/print.gcode --gcode-comments=Prusa\ MK3\ 0.4:maybe
+Error: --gcode-comments: Expected true or false after the printer name, got 'maybe'
+exit code: 1
+
+# --help after a value that does not convert (only the first lines of the help).
+$ prusa-slicer --layer-height bad --help
+Could not convert: --layer-height = bad
+Run with --help for more information.
+exit code: 104
+
+# resin.3mf exported with an output filename format (#501).
+$ prusa-slicer resin.3mf --export-sla -o out --output-filename-format \{input_filename_base\}_given.sl1
+Slicing result exported to out/resin_given.sl1
+exit code: 0
+  wrote out/resin_given.sl1
+

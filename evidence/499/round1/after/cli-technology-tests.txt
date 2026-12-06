@@ -1,0 +1,16 @@
+Filters: "CLI refuses a configuration option naming a printer of the other technology"
+Randomness seeded to: 671088913
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/out/copy.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/out/copy.3mf
+===============================================================================
+All tests passed (36 assertions in 1 test case)
+

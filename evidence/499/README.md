@@ -43,3 +43,41 @@ After (`32e423b461`, master `645ff12fe1`, fresh build):
 - `after/help-note.txt`, `after/help-fff-note.txt`: the rule as `--help` and `--help-fff` print it.
 
 Note: `slic3r-app-cli-tests` has to run in `src/slic3r-app-cli` of the build tree (as ctest does).
+
+## Round 1 (review fixes)
+- **before:** `deff2d5a05`, the head of #542 before round 1 (on master `b9474888d8`), Linux, Release.
+- **#501 before:** master `b9474888d8`, Linux, Release.
+- **after:** `05994d0b67` (on master `b9474888d8`), Linux, Release, a fresh build with the new dependencies.
+
+The test outputs of the first round above now show the generated temporary directories as `<temporary directory>`.
+
+### Reproducer
+Projects: `resin.3mf` (one SLA printer `SL1`), `two_printers.3mf`, `second_printer_only.3mf`, `one_printer.3mf` (one printer `Prusa MK3 0.4`), and `cube.stl` with `mk3.json` (a configuration of `Prusa MK3 0.4` saved by `--save`). Every transcript runs the same script.
+
+| | before (`deff2d5a05`) | after (`05994d0b67`) |
+|---|---|---|
+| `resin.3mf --gcode-flavor SL1:klipper` | the option skipped, exit code 0 | `Error for the printer SL1: …`, exit code 1 |
+| `resin.3mf --gcode-flavor klipper` (no printer name) | skipped with an error message, exit code 0 | the same |
+| `--machine-max-acceleration-extruding "Prusa MK3 0.4:[1000,1200]"` | `Could not convert`, exit code 104 | `1000,1200` for that printer |
+| `--machine-max-acceleration-extruding ":[1000,1200]"` | `Could not convert`, exit code 104 | `1000,1200` |
+| `--machine-max-acceleration-extruding "[1000,1200]"` | `1000,1200` | `1000,1200` |
+| `cube.stl --load mk3.json --printer-notes "Prusa MK3 0.4: verify belt tension"` | `printer_notes =  verify belt tension` (printer name taken) | the full text |
+| the same with `--printer-profile "Prusa MK3 0.4"` | the full text | the full text |
+| `one_printer.3mf --gcode-comments="Prusa MK3 0.4:maybe"` | `Error: --gcode-comments: …` | `Error for the printer Prusa MK3 0.4: --gcode-comments: …` |
+| `--layer-height bad --help` | `Could not convert`, exit code 104 | the help, exit code 0 (as on master) |
+| `resin.3mf --export-sla -o out --output-filename-format "{input_filename_base}_given.sl1"` (#501) | master: `Error: PrinterTechnology::SLA doesn't contains configuration key: output_filename_format`, written as `out/resin.sl1` | `out/resin_given.sl1` |
+
+Files: `round1/before/cli-transcript.{txt,png}`, `round1/before/cli-transcript-master.{txt,png}` (the same script on master, for #501), `round1/after/cli-transcript.{txt,png}`.
+
+### Tests
+After (`05994d0b67`, master `b9474888d8`, a fresh build):
+- `round1/after/ctest-full.txt`: full ctest, 18/18 suites passed. `ctest-full-first-run.txt` and `launcher-tests-first-run.txt` show the first run, in which the new #501 test failed because of a bug in the test (a range-for over a temporary JSON); after fixing the test, the same build directory was rebuilt and both were run again.
+- `round1/after/ctest-cli-{1,2,3}.txt`: `ctest -R slic3r-app-cli-tests` three times, passed each time.
+- `round1/after/cli-technology-tests.txt`: "CLI refuses a configuration option naming a printer of the other technology", a mixed FFF + SLA project (36 assertions).
+- `round1/after/cli-model-file-tests.txt`: "CLI reads no printer name in the values for a model file", with `--load` and with the profiles (7 assertions).
+- `round1/after/cli-one-printer-error-tests.txt`: section "An error converting a value naming the printer of a project of one printer names it" (4 assertions).
+- `round1/after/cli-option-tests.txt`: the option tests of the CLI, 7 test cases, 209 assertions.
+- `round1/after/launcher-bracket-tests.txt`: "CLI reads a list in brackets also after a printer name" (35 assertions).
+- `round1/after/launcher-help-tests.txt`: "CLI shows the help whatever the configuration values are" (4 assertions).
+- `round1/after/launcher-sla-name-tests.txt`: "Launcher names the SLA archive by --output-filename-format" (#501, 8 assertions).
+- `round1/after/launcher-tests.txt`: all launcher tests, 21 test cases, 328 assertions.

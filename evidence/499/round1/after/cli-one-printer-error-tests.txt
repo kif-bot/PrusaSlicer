@@ -1,0 +1,7 @@
+Filters: "CLI gives the configuration options of a single printer as before"
+Randomness seeded to: 2029742204
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
