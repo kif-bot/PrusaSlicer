@@ -1,0 +1,7 @@
+$ TMPDIR=not_a_folder prusa-slicer --printer-profile 'Prusa MK4 0.4' --print-profile '0.20mm SPEED @MK4 0.4' --material-profile 'Prusament PLA @MK4 0.4' --export-gcode -o out/cube.gcode cube.stl
+terminate called after throwing an instance of 'boost::filesystem::filesystem_error'
+  what():  boost::filesystem::temp_directory_path: Not a directory [system:20]: "not_a_folder"
+exit code: 134
+
+$ (file size limit 2 KiB) prusa-slicer --export-3mf -o out/cubes.3mf cubes.stl
+exit code: 134

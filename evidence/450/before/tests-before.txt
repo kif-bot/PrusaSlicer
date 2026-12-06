@@ -1,0 +1,44 @@
+$ slic3r-shared-tests "Result export finalizer reports a missing temporary folder"
+Assertion failed at ResultExportDataFinalizer.cpp:103: void Slic3r::Biz::ResultExport::{anonymous}::write_lineview_to_path(const Slic3r::Biz::libpgcode::LineView&, const boost::filesystem::path&):
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp:148: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+test cases: 1 | 1 failed
+exit code: 134
+
+$ slic3r-shared-tests "Result export finalizer reports a temporary folder that is not a folder"
+terminate called after throwing an instance of 'boost::filesystem::filesystem_error'
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp:163: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+test cases: 1 | 1 failed
+exit code: 134
+
+$ slic3r-shared-tests "3MF store reports a failure to write the model into the archive"
+Assertion failed at Model3mf.cpp:1583: {anonymous}::ZipContextScoped::~ZipContextScoped():
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:621: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+test cases: 1 | 1 failed
+exit code: 134
+
+$ slic3r-shared-tests "Local export reports a prepared file that cannot be read"
+Assertion failed at PrintHostLocal.cpp:29: bool Slic3r::Biz::PrintHost::PrintHostLocal::move_file(const boost::filesystem::path&, const boost::filesystem::path&, std::string&) const:
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostLocalTests.cpp:59: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+test cases: 1 | 1 failed
+exit code: 134
+
+$ slic3r-shared-tests "Local export moves the prepared file into the destination"
+All tests passed (4 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "Result export finalizer reports a failure to flush the G-code"
+All tests passed (5 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "Result export finalizer writes the G-code"
+All tests passed (3 assertions in 1 test case)
+exit code: 0
+

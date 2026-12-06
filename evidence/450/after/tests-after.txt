@@ -1,0 +1,28 @@
+$ slic3r-shared-tests "Result export finalizer reports a missing temporary folder"
+All tests passed (4 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "Result export finalizer reports a temporary folder that is not a folder"
+All tests passed (3 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "3MF store reports a failure to write the model into the archive"
+All tests passed (12 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "Local export reports a prepared file that cannot be read"
+All tests passed (9 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "Local export moves the prepared file into the destination"
+All tests passed (4 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "Result export finalizer reports a failure to flush the G-code"
+All tests passed (5 assertions in 1 test case)
+exit code: 0
+
+$ slic3r-shared-tests "Result export finalizer writes the G-code"
+All tests passed (3 assertions in 1 test case)
+exit code: 0
+
