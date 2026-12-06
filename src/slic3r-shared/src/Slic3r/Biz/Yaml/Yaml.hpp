@@ -286,7 +286,13 @@ Result<T> parse_with_from_chars(const YamlAdapter::NodeRef& node)
 template <typename T>
 YamlAdapter::NodeRef serialize_via_to_string(T val)
 {
-    return YamlAdapter::create_scalar_node(std::to_string(val));
+    if constexpr (std::is_floating_point_v<T>) {
+        // The shortest text which parses as the same value. std::to_string() keeps six decimal
+        // places only and depends on the locale.
+        return YamlAdapter::create_scalar_node(fmt::format("{}", val));
+    } else {
+        return YamlAdapter::create_scalar_node(std::to_string(val));
+    }
 }
 
 #define TYPE_TRAITS_WITH_FROM_CHARS_PARSE(T)                    \

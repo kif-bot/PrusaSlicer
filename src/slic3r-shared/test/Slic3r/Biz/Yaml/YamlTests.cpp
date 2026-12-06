@@ -403,6 +403,33 @@ TEST_CASE("Minimal roundtrip", "[yaml]")
     }
 }
 
+TEST_CASE("Floating point values are written exactly", "[yaml]")
+{
+    using namespace Slic3r::Biz::Yaml;
+    struct Case
+    {
+        double value;
+        const char* text;
+    };
+    for (const auto& [value, text] : {
+             Case{0.04, "0.04"},
+             Case{0.123456789, "0.123456789"},
+             Case{0.1 + 0.2, "0.30000000000000004"},
+             Case{1e-7, "1e-07"},
+             Case{2.0, "2"},
+         })
+    {
+        INFO(text);
+        auto node = Details::TypeTraits<double>::serialize(value);
+        REQUIRE(node.has_value());
+        auto emitter = YamlAdapter::create_emitter(node.value());
+        CHECK(YamlAdapter::emitter_output(emitter).find(text) != std::string::npos);
+        auto parsed = Details::TypeTraits<double>::parse(node.value());
+        REQUIRE(parsed.has_value());
+        CHECK(*parsed == value);
+    }
+}
+
 TEST_CASE("Nested roundtrip", "[yaml]")
 {
     using namespace Slic3r::Biz::Yaml;
