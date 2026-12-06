@@ -573,15 +573,23 @@ TEST_CASE("paths_from_command_line names a file by its valid name", "[FileOpen]"
     fs::create_directory(invalid_directory);
     const fs::path previous = fs::current_path();
     fs::current_path(invalid_directory);
-    const std::vector<fs::path> paths = paths_from_command_line({"../part.stl", "part.stl"});
+    const std::vector<fs::path> paths =
+        paths_from_command_line({"../part.stl", "part.stl", "missing/../../part.stl"});
     fs::current_path(previous);
 
-    REQUIRE(paths.size() == 2);
+    REQUIRE(paths.size() == 3);
     CHECK(paths[0] == base / "part.stl");
     const OpenableFiles files = split_openable_files(paths);
     CHECK(files.openable == std::vector<fs::path>{base / "part.stl"});
-    // A file in that directory really has an invalid name.
-    CHECK(files.invalid_name == std::vector<fs::path>{invalid_directory / "part.stl"});
+    // A file in that directory really has an invalid name. "missing" does not exist, so the last
+    // path names no file, though it would without "missing/..".
+    CHECK(
+        files.invalid_name
+        == std::vector<fs::path>{
+            invalid_directory / "part.stl",
+            invalid_directory / "missing/../../part.stl",
+        }
+    );
 }
 #endif
 

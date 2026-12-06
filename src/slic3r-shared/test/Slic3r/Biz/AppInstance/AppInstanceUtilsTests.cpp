@@ -235,6 +235,16 @@ TEST_CASE("A path is checked for UTF-8 once it is resolved", "[AppInstance]")
     fs::create_directory_symlink(base / "other" / "sub", base / "link-\xff");
     CHECK(absolute_input_path("link-\xff/../part.stl", base) == base / "other" / "part.stl");
 
+    // "missing" does not exist: the path names no file, though it would without "missing/..".
+    CHECK(
+        absolute_input_path("missing/../../part.stl", invalid_directory)
+        == invalid_directory / "missing/../../part.stl"
+    );
+    CHECK(
+        resolve_forwarded_inputs({"missing/../../part.stl"}, invalid_directory).rejected
+        == std::vector<std::string>{"missing/../../part.stl"}
+    );
+
     // A file in the invalid directory itself really has an invalid name.
     CHECK(absolute_input_path("part.stl", invalid_directory) == invalid_directory / "part.stl");
     CHECK(

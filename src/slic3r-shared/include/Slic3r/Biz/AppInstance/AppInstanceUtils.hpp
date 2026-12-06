@@ -61,7 +61,7 @@ std::optional<boost::filesystem::path> current_directory();
  * (names are kept in UTF-8, see FileOpen::split_openable_files()), it is resolved through the
  * file system instead, symbolic links included, as opening the file does: "../part.stl" given in a
  * directory with such a name still names its file in UTF-8. Only a path to a file which really has
- * such a name stays invalid. On Windows, a path relative to a drive
+ * such a name, or one which does not resolve as a whole, stays invalid. On Windows, a path relative to a drive
  * ("D:part.stl") or to the root of the current drive ("\part.stl") depends on the current
  * directory of that drive, which only the process knows. Such a path is resolved by
  * GetFullPathNameW(), as Windows resolves it when the file is opened; working_directory does not

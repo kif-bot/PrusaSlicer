@@ -132,7 +132,9 @@ bool is_utf8(const std::string& text)
  * @brief The absolute path itself, or the file system's equivalent of it when only that one is
  * valid UTF-8: an invalid name may be one the path leaves with "..", as "../part.stl" does when
  * given in such a directory. The file system resolves "..", a symbolic link followed by it leads
- * elsewhere than the lexical parent.
+ * elsewhere than the lexical parent. Only a path which resolves as a whole has an equivalent:
+ * "missing/../../part.stl" names no file when "missing" does not exist, dropping it lexically
+ * would name another one.
  */
 boost::filesystem::path representable_path(const boost::filesystem::path& absolute)
 {
@@ -140,8 +142,7 @@ boost::filesystem::path representable_path(const boost::filesystem::path& absolu
         return absolute;
     }
     boost::system::error_code ec;
-    const boost::filesystem::path resolved =
-        boost::filesystem::weakly_canonical(absolute, absolute.root_path(), ec);
+    const boost::filesystem::path resolved = boost::filesystem::canonical(absolute, ec);
     return !ec && is_utf8(resolved.string()) ? resolved : absolute;
 }
 
