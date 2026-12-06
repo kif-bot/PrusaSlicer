@@ -2,6 +2,7 @@
 
 #include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
 #include "Slic3r/Biz/Platform/WithListeners.hpp"
+#include "Slic3r/Domain/SelectionId.hpp"
 
 #include <boost/filesystem/path.hpp>
 
@@ -21,8 +22,13 @@ namespace Slic3r::Biz::FileOpen {
 
 struct OpenFilesOptions
 {
-    bool new_project = false; ///< Models go to a new project, a project takes over the selected empty one.
+    bool new_project = false; ///< Models go to a new project, a project takes over the selected one when it is disposable.
     bool as_geometry = false; ///< 3MF files are imported as models, inside an archive the user may still open them as projects.
+    /**
+     * @brief A project takes over the selected one when it is disposable, models go to the project
+     * selected when they are loaded: what open_external() asks for.
+     */
+    bool replace_disposable = false;
 };
 
 /**
@@ -116,6 +122,32 @@ using ArchiveSelectionDone = std::function<void(std::optional<ArchiveSelection>)
 std::string sanitized_file_name(const std::string& entry_name);
 
 /**
+ * @brief Files split by whether FileOpeningInteractor::open() can open them.
+ */
+struct OpenableFiles
+{
+    std::vector<boost::filesystem::path> openable; ///< Models, projects and archives.
+    std::vector<boost::filesystem::path> unsupported; ///< E.g. G-code, other files and directories.
+    std::vector<boost::filesystem::path> missing; ///< Do not exist.
+    /// Names which are not valid UTF-8 (POSIX command line): names are kept in UTF-8 everywhere,
+    /// projects included, so such a file can't be opened without changing its name.
+    std::vector<boost::filesystem::path> invalid_name;
+};
+
+/**
+ * @brief Splits files by whether their name is valid UTF-8, then whether they exist and are
+ * regular files, then by their extension, case-insensitively, keeping their order.
+ */
+OpenableFiles split_openable_files(std::vector<boost::filesystem::path> paths);
+
+/**
+ * @brief Files given on the command line, made absolute against the current directory;
+ * prusaslicer:// URLs are left out.
+ */
+std::vector<boost::filesystem::path>
+paths_from_command_line(const std::vector<std::string>& input_files);
+
+/**
  * @brief Outcomes worth telling the user, any number of listeners.
  */
 class IFileOpenEventListener
@@ -123,6 +155,20 @@ class IFileOpenEventListener
 public:
     virtual ~IFileOpenEventListener() = default;
 
+    /**
+     * @brief Files handed over from outside the application which can't be opened.
+     */
+    virtual void on_unsupported_files_skipped(const std::vector<boost::filesystem::path>& files) {}
+
+    /**
+     * @brief Files handed over from outside the application which do not exist.
+     */
+    virtual void on_missing_files_skipped(const std::vector<boost::filesystem::path>& files) {}
+
+    /**
+     * @brief Files handed over from outside the application whose name is not valid UTF-8.
+     */
+    virtual void on_invalid_names_skipped(const std::vector<boost::filesystem::path>& files) {}
     virtual void on_archive_files_skipped(std::size_t count) {}
     virtual void on_archive_open_failed(const std::string& message) {}
     /**
@@ -149,16 +195,34 @@ public:
 
     /**
      * @brief Opens files from any source: a single 3MF as a project, everything else as models.
-     * Archives are extracted in a job.
+     * Archives are extracted in a job, after the other files are loaded.
      *
-     * @param on_done Called when the files, which aren't archives, are loaded, failed or cancelled.
-     *                It isn't called when only archives are opened.
+     * @param on_done Called once everything is loaded, failed or cancelled, archives included:
+     *                also when the user closes the archive dialog or it can't be shown.
      */
     void open(
         std::vector<boost::filesystem::path> paths,
         OpenFilesOptions options = {},
         FileLoadDoneFn on_done   = {}
     );
+
+    /**
+     * @brief Opens one batch of files handed over from outside the application: one command line,
+     * one open-documents event of the operating system or one message of another instance.
+     *
+     * Missing and unsupported files and names which are not valid UTF-8 are skipped and reported to
+     * the listeners. The other files open
+     * like a drop, except that a project takes over the selected project when that one is
+     * disposable (see ProjectInteractor::is_disposable_project()) and models go to the selected
+     * project. Archives follow as a step of their own with the same rules, so a 3MF next to an
+     * archive still opens as a project and the content of the archive goes to that project.
+     *
+     * @param on_done Called once the batch is opened, failed or cancelled; right away when nothing
+     *                can be opened.
+     * @return The files which are opened, empty when none can be.
+     */
+    std::vector<boost::filesystem::path>
+    open_external(std::vector<boost::filesystem::path> paths, FileLoadDoneFn on_done = {});
 
     /**
      * @brief Lets the user choose files when an archive contains more than one, without it all are opened.
@@ -169,7 +233,16 @@ public:
     }
 
 private:
-    void open_archives(std::vector<boost::filesystem::path> archives, OpenFilesOptions options);
+    /**
+     * @param replaced_project Taken over by the first project from the archives, see
+     *                         ProjectInteractor::load_project().
+     */
+    void open_archives(
+        std::vector<boost::filesystem::path> archives,
+        OpenFilesOptions options,
+        std::optional<Domain::SelectionId> replaced_project,
+        FileLoadDoneFn on_done
+    );
     /**
      * @brief Projects are opened once the imported models are arranged, opening a project selects it.
      * Cancelled loading of the models or of a project skips the projects which follow.
@@ -177,17 +250,21 @@ private:
      */
     void open_archive_selection(
         ArchiveSelection selection,
-        bool replace_empty_project,
-        std::vector<boost::filesystem::path> directories
+        std::optional<Domain::SelectionId> replaced_project,
+        std::vector<boost::filesystem::path> directories,
+        FileLoadDoneFn on_done
     );
     /**
      * @brief Opens projects one after another, a new loading job would wait for the previous one.
      * @param directories Removed once the last project is loaded.
+     * @param result Of what was opened before, reported to on_done with the result of the projects.
      */
     void open_archive_projects(
         std::vector<boost::filesystem::path> projects,
-        bool replace_empty_project,
-        std::vector<boost::filesystem::path> directories
+        std::optional<Domain::SelectionId> replaced_project,
+        std::vector<boost::filesystem::path> directories,
+        FileLoadResult result,
+        FileLoadDoneFn on_done
     );
     /**
      * @param to_new_project A new project is created unless the selected one is empty.

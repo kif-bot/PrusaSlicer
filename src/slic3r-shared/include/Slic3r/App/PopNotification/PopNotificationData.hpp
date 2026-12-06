@@ -37,6 +37,9 @@ enum class PopNotificationType
     PluginBundleDownloaded,
     GeometryOnlyImport,
     ArchiveFilesSkipped,
+    UnsupportedFilesSkipped,
+    MissingFilesSkipped,
+    InvalidNameFilesSkipped,
     ArchiveOpenPostponed,
     UserAccountCredentialExpiry
 };

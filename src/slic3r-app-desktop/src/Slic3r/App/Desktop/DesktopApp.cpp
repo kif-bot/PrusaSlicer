@@ -48,6 +48,7 @@
 #include <Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp>
 #include <Slic3r/Biz/AppInstance/AppInstanceUtils.hpp>
 #include <Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp>
+#include <Slic3r/Biz/FileLoadingLogic.hpp>
 #include "Slic3r/Biz/WX/FontManager.hpp"
 
 #include "Slic3r/Biz/Scene/BedGeometry.hpp"
@@ -78,7 +79,10 @@ namespace {
 
 #ifdef WIN32
 
-void register_win32_device_notification_event()
+/**
+ * @brief Before the window is published to other instances, see AppInstanceMessageHandlerWin32::init().
+ */
+void register_win32_instance_message_handler()
 {
     wxWindow::MSWRegisterMessageHandler(
         WM_COPYDATA,
@@ -96,7 +100,10 @@ void register_win32_device_notification_event()
             return true;
         }
     );
+}
 
+void register_win32_device_notification_event()
+{
     wxWindow::MSWRegisterMessageHandler(
         WM_DEVICECHANGE,
         [](wxWindow* win, WXUINT /* nMsg */, WXWPARAM wParam, WXLPARAM lParam)
@@ -381,6 +388,8 @@ bool DesktopApp::OnInit()
             platform_services.main_thread_dispatcher()
         )
     );
+    platform_services.app_instance_message_handler()
+        .add_listener<Biz::Platform::IAppInstanceMessageContentListener>(this);
 
     m_thumbnail_image_generator = std::make_shared<Plater::ThumbnailImageGenerator>();
 
@@ -526,6 +535,10 @@ bool DesktopApp::OnInit()
         m_main_frame->show_testing_title(m_init_params.misc.test_mode->port);
         Yoga::Item::set_test_mode(true);
     }
+#ifdef WIN32
+    // Another instance may send its files as soon as init() lets it find this window.
+    register_win32_instance_message_handler();
+#endif
     platform_services.app_instance_message_handler().init(m_main_frame->GetHandle());
     Platform::WX::WXRenderCanvas& canvas = m_main_frame->get_render_canvas();
     m_gl_context                         = canvas.release_context();
@@ -755,6 +768,12 @@ void DesktopApp::finish_init()
         }
     }
 
+    // The command line first, then what the operating system or another instance sent meanwhile.
+    m_open_requests.start(
+        [this](std::vector<fs::path> paths, std::function<void()> done)
+        { open_batch(std::move(paths), std::move(done)); }
+    );
+
     // Last: the application is up, so the check can report what it finds without being in the way.
     app_services.preset_updater_controller().start_background_check();
 }
@@ -876,6 +895,46 @@ void DesktopApp::handle_previous_crash_recovery(AppConfig& app_config)
     }
 }
 
+void DesktopApp::set_init_params(const InitParams& init_params)
+{
+    m_init_params = init_params;
+    open_files(Biz::FileOpen::paths_from_command_line(m_init_params.input.input_files));
+}
+
+void DesktopApp::open_files(std::vector<fs::path> paths)
+{
+    m_open_requests.push(std::move(paths));
+}
+
+void DesktopApp::open_batch(std::vector<fs::path> paths, std::function<void()> done)
+{
+    const std::vector<fs::path> opened =
+        m_project_interactor->file_opening_interactor().open_external(
+            std::move(paths),
+            [done = std::move(done)](Biz::FileOpen::FileLoadResult) { done(); }
+        );
+    if (opened.empty()) {
+        return;
+    }
+
+    m_main_frame->switch_left_tab(LeftBarTabs::Slicing, std::string());
+    // Like a drop: a loaded project selects itself.
+    if (opened.size() != 1 || !Biz::FileLoadingLogic::is_project_file(opened.front().string())) {
+        AppServices::instance().navigator().navigate_to_module_type(
+            App::Render::ModuleType::Plater
+        );
+    }
+}
+
+void DesktopApp::on_open_models(const std::vector<fs::path>& paths)
+{
+    // Raised also when nothing can be opened, so that the user sees the notification why.
+    if (const std::function<void()>& raise_app = m_project_interactor->raise_app_fn()) {
+        raise_app();
+    }
+    open_files(paths);
+}
+
 void DesktopApp::handle_app_instance_message(const std::string& message)
 {
     Biz::Platform::PlatformServices::instance()
@@ -920,6 +979,22 @@ void DesktopApp::handle_volumes_changed_event()
 }
 
 #ifdef __APPLE__
+void DesktopApp::MacOpenFiles(const wxArrayString& file_names)
+{
+    std::vector<fs::path> paths;
+    paths.reserve(file_names.size());
+    for (const wxString& file_name : file_names) {
+        paths.push_back(WX::into_path(file_name));
+    }
+    open_files(std::move(paths));
+}
+
+void DesktopApp::OSXStoreOpenFiles(const wxArrayString& file_names)
+{
+    // Queued like the events which come later, the base class would overwrite the previous one.
+    MacOpenFiles(file_names);
+}
+
 void DesktopApp::MacOpenURL(const wxString& url)
 {
     std::string narrow_url = WX::into_u8(url);

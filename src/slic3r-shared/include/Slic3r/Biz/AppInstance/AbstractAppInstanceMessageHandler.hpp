@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
 #include <Slic3r/Biz/Platform/IAppInstanceMessageHandler.hpp>
 
@@ -28,8 +29,10 @@ public:
     /**
      * @brief Send a message to the main instance of the application. Expects only one instance to be running.
      * @param window_handle can be nullptr. (So broadcast before app window is created is enabled.)
+     * @return false when no instance which could receive the message was found. True when it was
+     * handed over, and on macOS, where a distributed notification gives no answer.
      */
-    virtual void broadcast_message(
+    [[nodiscard]] virtual bool broadcast_message(
         const std::string& message_type,
         const std::string& message_data,
         size_t instance_hash,
@@ -53,7 +56,7 @@ protected:
     void dispatch_go_to_front();
 
 private:
-    using MessageHandlerFn = std::function<void(const std::string&)>;
+    using MessageHandlerFn = std::function<void(const Message&)>;
 
     mutable std::mutex
         m_dispatcher_mutex; // There are 2 worker threads on linux, so we need to protect the dispatcher call.
@@ -62,9 +65,10 @@ private:
 
     /**
      * @brief Handles the message type "CLI" and calls the appropriate listener method.
+     * @param message_format See sort_forwarded_inputs().
      * On linux, this is called from the worker thread!
      */
-    void handle_message_type_cli(const std::string& data);
+    void handle_message_type_cli(const std::string& data, int message_format);
 
     /**
      * @brief Handles the message type "LOGIN" - a login callback forwarded from another

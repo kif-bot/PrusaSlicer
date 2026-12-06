@@ -1321,6 +1321,93 @@ void PopNotificationCenter::on_geometry_only_imported()
     );
 }
 
+namespace {
+std::string file_names(const std::vector<boost::filesystem::path>& files)
+{
+    std::string names;
+    for (const boost::filesystem::path& file : files) {
+        names += (names.empty() ? "" : "\n") + file.filename().string();
+    }
+    return names;
+}
+} // namespace
+
+void PopNotificationCenter::on_unsupported_files_skipped(
+    const std::vector<boost::filesystem::path>& files
+)
+{
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::UnsupportedFilesSkipped,
+            PopNotificationLevel::Warning,
+            0s,
+            PopNotificationLayoutHeaderText{
+                // TRN Notification header: files given on the command line or by the operating
+                // system were not opened. The file names follow.
+                _L_PLURAL_u8(
+                    "This file can't be opened, its type is not supported:",
+                    "These files can't be opened, their type is not supported:",
+                    static_cast<int>(files.size())
+                ),
+                file_names(files)
+            }
+        },
+        never_equal_matcher
+    );
+}
+
+void
+PopNotificationCenter::on_missing_files_skipped(const std::vector<boost::filesystem::path>& files)
+{
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::MissingFilesSkipped,
+            PopNotificationLevel::Warning,
+            0s,
+            PopNotificationLayoutHeaderText{
+                // TRN Notification header: files given on the command line, by the operating
+                // system or by another PrusaSlicer instance do not exist. The file names follow.
+                _L_PLURAL_u8(
+                    "This file can't be opened, it does not exist:",
+                    "These files can't be opened, they do not exist:",
+                    static_cast<int>(files.size())
+                ),
+                file_names(files)
+            }
+        },
+        never_equal_matcher
+    );
+}
+
+void
+PopNotificationCenter::on_invalid_names_skipped(const std::vector<boost::filesystem::path>& files)
+{
+    std::string names;
+    for (const boost::filesystem::path& file : files) {
+        // Shown with the invalid bytes replaced, the text must be valid UTF-8.
+        names += (names.empty() ? "" : "\n")
+            + Biz::FileOpen::sanitized_file_name(file.filename().string());
+    }
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::InvalidNameFilesSkipped,
+            PopNotificationLevel::Warning,
+            0s,
+            PopNotificationLayoutHeaderText{
+                // TRN Notification header: files given on the command line have a name which is
+                // not valid UTF-8 (a name in another encoding). The file names follow.
+                _L_PLURAL_u8(
+                    "This file can't be opened, its name is not valid UTF-8:",
+                    "These files can't be opened, their names are not valid UTF-8:",
+                    static_cast<int>(files.size())
+                ),
+                names
+            }
+        },
+        never_equal_matcher
+    );
+}
+
 void PopNotificationCenter::on_archive_files_skipped(std::size_t count)
 {
     upsert_notification(

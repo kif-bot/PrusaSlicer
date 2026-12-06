@@ -1,9 +1,35 @@
 #include "Slic3r/App/Wildcards.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 
+#include <boost/algorithm/string.hpp>
+
+#include <vector>
+
 namespace Slic3r::App::Wildcards {
 
 namespace {
+
+/**
+ * @brief Adds the upper-case variant to every pattern, e.g. "*.stl;*.STL".
+ *
+ * GTK file filters are case sensitive. The lower-case pattern stays first, the save dialog takes
+ * the default extension from the first pattern.
+ */
+std::string with_upper_case_patterns(const std::string& patterns)
+{
+    std::vector<std::string> tokens;
+    boost::split(tokens, patterns, boost::is_any_of(";"));
+
+    std::string result;
+    for (const std::string& token : tokens) {
+        result += (result.empty() ? "" : ";") + token;
+        const std::string upper = boost::to_upper_copy(token);
+        if (upper != token) {
+            result += ";" + upper;
+        }
+    }
+    return result;
+}
 
 // Build the "All supported files|*.ext1;*.ext2;..." pattern from the canonical
 // Biz-layer list.
@@ -15,7 +41,15 @@ std::string build_all_import_files_pattern()
             globs += ";";
         globs += "*" + ext;
     }
-    return "All supported files|" + globs;
+    return "All supported files|" + with_upper_case_patterns(globs);
+}
+
+/**
+ * @param description Shown in the dialog, it lists the lower-case patterns only.
+ */
+std::string make_wildcard(const std::string& description, const std::string& patterns)
+{
+    return description + "|" + with_upper_case_patterns(patterns);
 }
 
 const std::map<TypeFlag, std::string>& get_wildcard_map()
@@ -23,20 +57,20 @@ const std::map<TypeFlag, std::string>& get_wildcard_map()
     // This map is to be used by GUI only (file dialogs). The list of importable files is defined
     // in Biz::FileLoadingLogic::get_import_extensions(), which is the single source of truth.
     static const std::map<TypeFlag, std::string> map = {
-        {TypeFlag::GCode,          "G-code files (*.gcode)|*.gcode"},
-        {TypeFlag::BinaryGCode,    "Binary G-code files (*.bgcode)|*.bgcode"},
-        {TypeFlag::Sl1,            "SL1 files (*.sl1)|*.sl1"},
-        {TypeFlag::Sl1S,           "SL1S files (*.sl1s)|*.sl1s"},
-        {TypeFlag::Stl,            "STL files (*.stl)|*.stl"},
-        {TypeFlag::Obj,            "OBJ files (*.obj)|*.obj"},
-        {TypeFlag::Step,           "STEP files (*.step, *.stp)|*.step;*.stp"},
-        {TypeFlag::Project3mf,     "3MF files (*.3mf)|*.3mf"},
+        {TypeFlag::GCode,          make_wildcard("G-code files (*.gcode)", "*.gcode")},
+        {TypeFlag::BinaryGCode,    make_wildcard("Binary G-code files (*.bgcode)", "*.bgcode")},
+        {TypeFlag::Sl1,            make_wildcard("SL1 files (*.sl1)", "*.sl1")},
+        {TypeFlag::Sl1S,           make_wildcard("SL1S files (*.sl1s)", "*.sl1s")},
+        {TypeFlag::Stl,            make_wildcard("STL files (*.stl)", "*.stl")},
+        {TypeFlag::Obj,            make_wildcard("OBJ files (*.obj)", "*.obj")},
+        {TypeFlag::Step,           make_wildcard("STEP files (*.step, *.stp)", "*.step;*.stp")},
+        {TypeFlag::Project3mf,     make_wildcard("3MF files (*.3mf)", "*.3mf")},
         {TypeFlag::AllImportFiles, build_all_import_files_pattern()},
-        {TypeFlag::Png,            "PNG files (*.png)|*.png"},
-        {TypeFlag::Svg,            "SVG files (*.svg)|*.svg"},
-        {TypeFlag::Zip,            "Zip files (*.zip)|*.zip"},
-        {TypeFlag::AllTextures,    "Texture files|*.png;*.svg"},
-        {TypeFlag::Certificate,    "Certificate files (*.crt, *.pem)|*.crt;*.pem"},
+        {TypeFlag::Png,            make_wildcard("PNG files (*.png)", "*.png")},
+        {TypeFlag::Svg,            make_wildcard("SVG files (*.svg)", "*.svg")},
+        {TypeFlag::Zip,            make_wildcard("Zip files (*.zip)", "*.zip")},
+        {TypeFlag::AllTextures,    make_wildcard("Texture files", "*.png;*.svg")},
+        {TypeFlag::Certificate,    make_wildcard("Certificate files (*.crt, *.pem)", "*.crt;*.pem")},
         {TypeFlag::AllFiles,       "All files|*.*"},
     };
     return map;

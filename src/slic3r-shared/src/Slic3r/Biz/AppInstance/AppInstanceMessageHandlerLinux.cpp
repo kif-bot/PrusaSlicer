@@ -139,11 +139,6 @@ bool multicast_one_message(const std::string &message_text, const std::string &i
     return true;
 }
 
-std::string compose_message_json(const std::string& type, const std::string& data)
-{
-    return format("{ \"type\" : \"%1%\" , \"data\" : \"%2%\"}", type, data);
-}
-
 } // namespace 
 
 void AppInstanceMessageSenderLinux::multicast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle)
@@ -168,7 +163,12 @@ void AppInstanceMessageSenderLinux::multicast_message(const std::string& message
     }    
 }
 
-void AppInstanceMessageSenderLinux::broadcast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle)
+bool AppInstanceMessageSenderLinux::broadcast_message(
+    const std::string& message_type,
+    const std::string& message_data,
+    size_t instance_hash,
+    void* window_handle
+)
 {
     std::string version = std::to_string(Biz::Platform::PlatformServices::instance().app_hash());
     std::string message_text = compose_message_json(message_type, message_data);
@@ -190,13 +190,26 @@ void AppInstanceMessageSenderLinux::broadcast_message(const std::string& message
         SPDLOG_ERROR("DBus Connection Error. Message to another instance wont be send.");
         SPDLOG_ERROR("DBus Connection Error: {}", err.message);
         dbus_error_free(&err);
-        return;
+        return false;
     }
     if (NULL == conn) {
         SPDLOG_ERROR("DBus Connection is NULL. Message to another instance wont be send.");
-        return;
+        return false;
     }
-    
+    // The instance which holds the lock registers this name only once it listens.
+    if (!dbus_bus_name_has_owner(conn, interface_name.c_str(), &err)) {
+        if (dbus_error_is_set(&err)) {
+            SPDLOG_ERROR("DBus Name owner check Error: {}", err.message);
+            dbus_error_free(&err);
+        }
+        SPDLOG_WARN(
+            "No instance listens to {}. Message to another instance wont be send.",
+            interface_name
+        );
+        dbus_connection_unref(conn);
+        return false;
+    }
+
     // DK: some sources do request interface ownership before constructing msg but i think its wrong.
     
     // create new method call message
@@ -204,7 +217,7 @@ void AppInstanceMessageSenderLinux::broadcast_message(const std::string& message
     if (NULL == msg) {
         SPDLOG_ERROR("DBus Message is NULL. Message to another instance wont be send.");
         dbus_connection_unref(conn);
-        return;
+        return false;
     }
     // the Message method is not sending reply.
     dbus_message_set_no_reply(msg, TRUE);
@@ -214,7 +227,7 @@ void AppInstanceMessageSenderLinux::broadcast_message(const std::string& message
         SPDLOG_ERROR("Ran out of memory while constructing args for DBus message. Message to another instance wont be send.");
         dbus_message_unref(msg);
         dbus_connection_unref(conn);
-        return;
+        return false;
     }
     
     // send the message and flush the connection
@@ -222,7 +235,7 @@ void AppInstanceMessageSenderLinux::broadcast_message(const std::string& message
         SPDLOG_ERROR("Ran out of memory while sending DBus message.");
         dbus_message_unref(msg);
         dbus_connection_unref(conn);
-        return;
+        return false;
     }
     dbus_connection_flush(conn);
     
@@ -231,7 +244,7 @@ void AppInstanceMessageSenderLinux::broadcast_message(const std::string& message
     // free the message and close the connection
     dbus_message_unref(msg);                                                                                                                                                                                    
     dbus_connection_unref(conn);
-    return;
+    return true;
 }
 
 AppInstanceMessageHandlerLinux::AppInstanceMessageHandlerLinux(Platform::IMainThreadDispatcher& dispatcher)

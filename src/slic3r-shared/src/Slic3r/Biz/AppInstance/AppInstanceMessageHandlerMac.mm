@@ -54,18 +54,13 @@
 
 @end
 
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 
 #include "Slic3r/LegacyFormat.hpp"
 
 namespace Slic3r::Biz::AppInstance {
 
-namespace {
-std::string compose_message_json(const std::string& type, const std::string& data)
-{
-    return format("{ \"type\" : \"%1%\" , \"data\" : \"%2%\"}", type, data);
-}
-} // namespace
 void AppInstanceMessageSenderMac::multicast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle)
 {
     std::string msg = compose_message_json(message_type, message_data);
@@ -75,7 +70,7 @@ void AppInstanceMessageSenderMac::multicast_message(const std::string& message_t
     [[NSDistributedNotificationCenter defaultCenter] postNotificationName:notifname object:nil userInfo:[NSDictionary dictionaryWithObject:nsmsg forKey:@"data"] deliverImmediately:YES]; 
 }
 
-void AppInstanceMessageSenderMac::broadcast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle)
+bool AppInstanceMessageSenderMac::broadcast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle)
 {
     std::string version = std::to_string(instance_hash);
     std::string msg = compose_message_json(message_type, message_data);
@@ -84,6 +79,8 @@ void AppInstanceMessageSenderMac::broadcast_message(const std::string& message_t
     NSString *nsver = [NSString stringWithCString:version.c_str() encoding:[NSString defaultCStringEncoding]];
     NSString *notifname = [NSString stringWithFormat: @"%@%@", @"OtherPrusaSlicerInstanceMessage", nsver];
     [[NSDistributedNotificationCenter defaultCenter] postNotificationName:notifname object:nil userInfo:[NSDictionary dictionaryWithObject:nsmsg forKey:@"data"] deliverImmediately:YES];
+    // A distributed notification has no receipt.
+    return true;
 }
 
 AppInstanceMessageHandlerMac::AppInstanceMessageHandlerMac(Platform::IMainThreadDispatcher& dispatcher)

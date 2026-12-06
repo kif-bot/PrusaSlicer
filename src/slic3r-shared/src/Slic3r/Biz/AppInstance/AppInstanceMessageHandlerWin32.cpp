@@ -1,5 +1,7 @@
 #include "AppInstanceMessageHandlerWin32.hpp"
 
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
+
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Assert.hpp"
@@ -39,11 +41,6 @@ void update_windows_properties(HWND window_handle, bool maximized)
     size_t is_maximized        = maximized ? 1 : 0;
     HANDLE handle_is_maximized = UIntToPtr(is_maximized);
     SetPropW(window_handle, Instance_Is_Maximized, handle_is_maximized);
-}
-
-std::string compose_message_json(const std::string& type, const std::string& data)
-{
-    return fmt::format("{{ \"type\" : \"{}\" , \"data\" : \"{}\"}}", type, data);
 }
 
 } // namespace
@@ -169,6 +166,7 @@ BOOL AppInstanceMessageSenderWin32::enum_windows_process_broadcast(_In_ HWND hwn
                 const_cast<wchar_t*>(m_multicast_message.c_str())
             };
             SendMessage(hwnd, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data_to_send));
+            m_delivered = true;
             return FALSE; // Stop enumeration.
         }
     }
@@ -181,7 +179,7 @@ static BOOL CALLBACK enum_windows_process_broadcast_callback(_In_ HWND hwnd, _In
     return self->enum_windows_process_broadcast(hwnd);
 }
 
-void AppInstanceMessageSenderWin32::broadcast_message(
+bool AppInstanceMessageSenderWin32::broadcast_message(
     const std::string& message_type,
     const std::string& message_data,
     size_t instance_hash,
@@ -192,7 +190,10 @@ void AppInstanceMessageSenderWin32::broadcast_message(
     m_multicast_message      = boost::nowide::widen(message_json);
     m_instance_hash          = instance_hash;
     m_window_handle          = static_cast<HWND>(window_handle);
+    m_delivered              = false;
     EnumWindows(enum_windows_process_broadcast_callback, reinterpret_cast<LPARAM>(this));
+    // Only a window of the same build and executable is found, see enum_windows_process_broadcast().
+    return m_delivered;
 }
 
 void AppInstanceMessageHandlerWin32::multicast_message(

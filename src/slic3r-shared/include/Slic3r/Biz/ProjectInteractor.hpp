@@ -37,6 +37,7 @@
 #include "Slic3r/Biz/MatDb/MatDbInteractor.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 
+#include <optional>
 #include <set>
 
 namespace Slic3r::Domain {
@@ -56,12 +57,6 @@ class IMessageDialogProvider;
 namespace FileLoadingLogic {
 struct ImportedFileData;
 } // namespace FileLoadingLogic
-
-enum class EmptyProjectAction
-{
-    Keep,
-    Replace
-};
 
 class NoopUndoProvider : public IUndoProvider
 {
@@ -215,16 +210,17 @@ public:
     /**
      * @brief Load project from the file
      * @note Files opened by the user go through file_opening_interactor().open().
-     * @param empty_project_action Replace takes over the selected project instead of adding a new
-     * one, when that project is still empty once the file is loaded.
+     * @param replaced_project The loaded project takes its place instead of being added next to
+     * it, when it is still selected and disposable (see is_disposable_project()) once the file is
+     * loaded.
      * @param temporary_file The project is loaded without a path to the file and stays unmodified.
      * @param on_done Called on the main thread after the project is loaded, failed or cancelled.
      */
     void load_project(
         const boost::filesystem::path& file_path,
-        EmptyProjectAction empty_project_action = EmptyProjectAction::Keep,
-        bool temporary_file                     = false,
-        FileOpen::FileLoadDoneFn on_done        = {}
+        std::optional<Domain::SelectionId> replaced_project = std::nullopt,
+        bool temporary_file                                 = false,
+        FileOpen::FileLoadDoneFn on_done                    = {}
     );
     /**
      * @brief Load projects from files
@@ -323,6 +319,15 @@ public:
      * @return false also when files are still being read into the selected project.
      */
     bool selected_project_is_empty() const;
+
+    /**
+     * @brief A project which can be closed without losing anything: never saved, loaded from a
+     * file or an archive or restored from a backup, no objects, no files being read into it and no
+     * unsaved changes, preset changes included. A file opened from outside the application may take
+     * its place.
+     * @return false also when the project does not exist.
+     */
+    bool is_disposable_project(Domain::SelectionId project_id) const;
 
     /** @} */
     /**
@@ -604,14 +609,6 @@ public:
     /**
      * @brief Callback from AppInstanceMessageHandler.
      */
-    void on_open_models(const std::vector<boost::filesystem::path>& paths) override
-    {
-        m_file_opening_interactor.open(paths, {.as_geometry = true});
-    }
-
-    /**
-     * @brief Callback from AppInstanceMessageHandler.
-     */
     void on_download_models(const std::vector<std::string>& message) override;
 
     void download_model_from_printables_tab(FileDownloader::FileDownloaderMultiTicket data);
@@ -876,7 +873,8 @@ private:
     size_t m_file_load_job_counter{0};
     /// Projects which files are read into, once per running job.
     std::multiset<Domain::SelectionId> m_projects_with_file_reads;
-
+    /// Projects loaded from a file, an archive included, restored from a backup or saved.
+    std::set<Domain::SelectionId> m_projects_with_files;
 
     /*
      * @brief Callback to mainframe to bring application forward.

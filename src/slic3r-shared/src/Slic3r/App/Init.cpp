@@ -100,6 +100,8 @@ void init_common()
 #else
     // See Invoking prusa-slicer from $PATH environment variable crashes #5542
     // boost::filesystem::path path_to_binary = boost::filesystem::system_complete(argv[0]);
+    // An absolute path: canonical() gets an explicit base below, because its default base,
+    // current_path(), throws when the working directory was deleted.
     boost::filesystem::path path_to_binary = boost::dll::program_location();
 
     // Path from the Slic3r binary to its resources.
@@ -107,7 +109,8 @@ void init_common()
     // The application is packed in the .dmg archive as 'Slic3r.app/Contents/MacOS/Slic3r'
     // The resources are packed to 'Slic3r.app/Contents/Resources'
     boost::filesystem::path path_resources =
-        boost::filesystem::canonical(path_to_binary).parent_path() / "../Resources";
+        boost::filesystem::canonical(path_to_binary, path_to_binary.root_path()).parent_path()
+        / "../Resources";
 #elif defined _WIN32
     // The application is packed in the .zip archive in the root,
     // The resources are packed to 'resources'
@@ -122,7 +125,8 @@ void init_common()
     // The resources are packed to 'resources'
     // Path from Slic3r binary to resources:
     boost::filesystem::path path_resources =
-        boost::filesystem::canonical(path_to_binary).parent_path() / "../resources";
+        boost::filesystem::canonical(path_to_binary, path_to_binary.root_path()).parent_path()
+        / "../resources";
 #endif
 
 #endif // __EMSCRIPTEN__

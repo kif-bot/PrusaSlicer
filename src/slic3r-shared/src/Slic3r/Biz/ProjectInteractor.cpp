@@ -97,6 +97,18 @@ bool ProjectInteractor::selected_project_is_empty() const
         && !m_projects_with_file_reads.contains(m_selection.project_id);
 }
 
+bool ProjectInteractor::is_disposable_project(Domain::SelectionId project_id) const
+{
+    if (!project_exists(project_id)) {
+        return false;
+    }
+    // Not the file path: a project from an archive or a backup has none.
+    return m_workbench.project(project_id).model().objects.empty()
+        && !m_projects_with_file_reads.contains(project_id)
+        && !m_projects_with_files.contains(project_id)
+        && !m_backup_store.is_project_unsaved(project_id);
+}
+
 Domain::Project& ProjectInteractor::selected_project()
 {
     ASSERT(m_selection.project_id != Domain::INVALID_ID);
@@ -400,7 +412,7 @@ std::vector<FileLoadingLogic::ImportedFileData> read_files_job(
 
 void ProjectInteractor::load_project(
     const boost::filesystem::path& file_path,
-    EmptyProjectAction empty_project_action,
+    std::optional<Domain::SelectionId> replaced_project,
     bool temporary_file,
     FileOpen::FileLoadDoneFn on_done
 )
@@ -409,13 +421,15 @@ void ProjectInteractor::load_project(
         l->on_file_load_started();
     });
 
-    auto on_result{[this, file_path, empty_project_action, temporary_file, on_done](Project&& project)
+    auto on_result{[this, file_path, replaced_project, temporary_file, on_done](Project&& project)
     {
         FileOpen::FileLoadResult result{FileOpen::FileLoadResult::Failed};
         try {
-            const SelectionId previous_project_id = m_selection.project_id;
-            const bool replace_previous_project = empty_project_action == EmptyProjectAction::Replace
-                && selected_project_is_empty();
+            // Checked now: the user may have changed, closed or left the project during the
+            // loading. Before the loaded project is selected.
+            const bool replace_project = replaced_project
+                && *replaced_project == m_selection.project_id
+                && is_disposable_project(*replaced_project);
 
             if (temporary_file) {
                 const std::string name = project.file_name();
@@ -429,8 +443,9 @@ void ProjectInteractor::load_project(
             );
             if (loaded.has_value()) {
                 result = FileOpen::FileLoadResult::Loaded;
-                if (replace_previous_project) {
-                    this->remove_project(previous_project_id);
+                m_projects_with_files.insert(*loaded);
+                if (replace_project) {
+                    this->remove_project(*replaced_project);
                 }
             }
         } catch (const std::exception& e) {
@@ -562,7 +577,12 @@ void ProjectInteractor::load_projects(
 
                     // The job ends only after this returns, a throw would keep the loading dialog open.
                     try {
-                        do_load_project(std::move(project), {});
+                        if (const tl::expected<SelectionId, std::string> loaded =
+                                do_load_project(std::move(project), {});
+                            loaded.has_value())
+                        {
+                            m_projects_with_files.insert(*loaded);
+                        }
                     } catch (const std::exception& e) {
                         report_file_load_failure(fmt::format("Loading file failed: {}", e.what()));
                     }
@@ -727,6 +747,7 @@ void ProjectInteractor::save_project(
     Domain::Project& project = m_workbench.project(project_id);
     project.increment_version();
     project.set_file_path(file_path);
+    m_projects_with_files.insert(project_id);
     publish(project.model(), m_dialog_provider);
     store_3mf(file_path.string(), project, params);
 
@@ -1056,6 +1077,7 @@ void ProjectInteractor::remove_project(Domain::SelectionId project_id)
 
     Platform::PlatformServices::instance().job_manager().cancel_jobs_for_project(project_id);
     m_projects_with_file_reads.erase(project_id);
+    m_projects_with_files.erase(project_id);
 
     invoke_listeners<IProjectsChangedListener>(
         [project_id](auto* l) { l->on_project_will_be_removed(project_id); }

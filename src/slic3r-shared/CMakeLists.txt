@@ -1262,6 +1262,8 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/FileOpen/FileLoadJob.hpp
         include/Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp
         src/Slic3r/Biz/FileOpen/FileOpeningInteractor.cpp
+        include/Slic3r/Biz/FileOpen/OpenRequestQueue.hpp
+        src/Slic3r/Biz/FileOpen/OpenRequestQueue.cpp
         include/Slic3r/Biz/MeshExportLogic.hpp
         src/Slic3r/Biz/MeshExportLogic.cpp
         include/Slic3r/Biz/VolumeReloadLogic.hpp
@@ -1743,6 +1745,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Browser/ConnectPageAuthTests.cpp
             test/Slic3r/App/Browser/ConnectNavigationLockTests.cpp
             test/Slic3r/App/OpenFiles/OpenFilesDialogModelTests.cpp
+            test/Slic3r/App/WildcardsTests.cpp
 
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
@@ -1810,6 +1813,7 @@ if(SLIC3R_BUILD_TESTS)
 
         test/Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp
         test/Slic3r/TestUtils/DispatchUtils.hpp
+        test/Slic3r/TestUtils/InvalidUtf8Names.hpp
         test/Slic3r/TestUtils/JobManagerScope.hpp
         test/Slic3r/TestUtils/MemorySecretStore.hpp
         test/Slic3r/TestUtils/ScopedThreadDispatcher.hpp
@@ -1867,10 +1871,12 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/Biz/BundleCacheTests.cpp
 
+            test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp
             test/Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp
             test/Slic3r/Biz/FileOpen/ArchiveExtractionTests.cpp
             test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp
             test/Slic3r/Biz/FileOpen/FileLoadJobTests.cpp
+            test/Slic3r/Biz/FileOpen/OpenRequestQueueTests.cpp
 
             test/Slic3r/Biz/MainThreadDialogProviderTests.cpp
 

@@ -7,51 +7,31 @@
 #include "Slic3r/Assert.hpp"
 #include "Slic3r/Biz/Algorithms/StringUtils.hpp"
 
-#include <nlohmann/json.hpp>
 #include <boost/filesystem.hpp>
+#include <optional>
 #include <vector>
 
 namespace fs = boost::filesystem;
 
 namespace Slic3r::Biz::AppInstance {
 
-namespace {
-fs::path get_path(const std::string& possible_path)
-{
-    if (possible_path.empty() || possible_path.size() < 3) {
-        return {};
-    }
-    fs::path p(possible_path);
-    if (fs::exists(p)) {
-        return p;
-    }
-    if (possible_path.front() == '\"' && possible_path.back() == '\"' && possible_path.size() > 2) {
-        fs::path quoted_p(possible_path.substr(1, possible_path.size() - 2));
-        if (fs::exists(quoted_p)) {
-            return quoted_p;
-        }
-    }
-    return {};
-}
-} // namespace
-
 AbstractAppInstanceMessageHandler::AbstractAppInstanceMessageHandler(
     Platform::IMainThreadDispatcher& dispatcher
 ) :
     m_dispatcher{dispatcher}
 {
-    m_message_handlers["CLI"] = [this](const std::string& data) //
-    { handle_message_type_cli(data); };
-    m_message_handlers["LOGIN"] = [this](const std::string& data)
-    { handle_message_type_login(data); };
-    m_message_handlers["STORE_READ"] = [this](const std::string& data)
-    { handle_message_type_store_read(data); };
-    m_message_handlers["OTHER_CLOSING"] = [this](const std::string& data)
-    { handle_message_type_other_closed(data); };
-    m_message_handlers["BACKUP_ID_REQUEST"] = [this](const std::string& data)
-    { handle_message_type_request_backup_id(data); };
-    m_message_handlers["BACKUP_ID_ANSWER"] = [this](const std::string& data)
-    { handle_message_type_backup_id(data); };
+    m_message_handlers["CLI"] = [this](const Message& message) //
+    { handle_message_type_cli(message.data, message.format); };
+    m_message_handlers["LOGIN"] = [this](const Message& message)
+    { handle_message_type_login(message.data); };
+    m_message_handlers["STORE_READ"] = [this](const Message& message)
+    { handle_message_type_store_read(message.data); };
+    m_message_handlers["OTHER_CLOSING"] = [this](const Message& message)
+    { handle_message_type_other_closed(message.data); };
+    m_message_handlers["BACKUP_ID_REQUEST"] = [this](const Message& message)
+    { handle_message_type_request_backup_id(message.data); };
+    m_message_handlers["BACKUP_ID_ANSWER"] = [this](const Message& message)
+    { handle_message_type_backup_id(message.data); };
 }
 
 AbstractAppInstanceMessageHandler::~AbstractAppInstanceMessageHandler()
@@ -68,23 +48,13 @@ void AbstractAppInstanceMessageHandler::handle_message(const std::string& messag
 {
     ASSERT(this != nullptr);
     SPDLOG_INFO("Message from another instance {}", redact_app_urls(message));
-    // message in format { "type" : "TYPE", "data" : "data" }
-    // types: CLI, STORE_READ
-    std::string type;
-    std::string data;
-
-    try {
-        nlohmann::json j = nlohmann::json::parse(message);
-        if (j.contains("type")) {
-            type = j["type"].get<std::string>();
-        }
-        if (j.contains("data")) {
-            data = j["data"].get<std::string>();
-        }
-    } catch (const nlohmann::json::exception& e) {
-        SPDLOG_ERROR("Could not parse other instance message: {}", redact_app_urls(e.what()));
+    // message in format { "type" : "TYPE", "data" : "data" }, see compose_message_json()
+    const std::optional<Message> parsed = parse_message_json(message);
+    if (!parsed) {
+        SPDLOG_ERROR("Could not parse other instance message: {}", redact_app_urls(message));
         return;
     }
+    const std::string& type = parsed->type;
 
     DEBUG_ASSERT(!type.empty());
     DEBUG_ASSERT(
@@ -92,11 +62,12 @@ void AbstractAppInstanceMessageHandler::handle_message(const std::string& messag
         "Message type that has no handler callback set."
     );
     if (m_message_handlers.find(type) != m_message_handlers.end()) {
-        m_message_handlers[type](data);
+        m_message_handlers[type](*parsed);
     }
 }
 
-void AbstractAppInstanceMessageHandler::handle_message_type_cli(const std::string& data)
+void AbstractAppInstanceMessageHandler::
+    handle_message_type_cli(const std::string& data, int message_format)
 {
     SPDLOG_INFO(__FUNCTION__);
     const bool is_primary =
@@ -104,45 +75,28 @@ void AbstractAppInstanceMessageHandler::handle_message_type_cli(const std::strin
     // Note: login URLs (prusaslicer://login) are handled on EVERY instance, because the login code
     // must reach the instance that initiated the login (which may not be the primary). File paths
     // and prusaslicer://open are single-instance actions and are handled only on the primary.
-    std::vector<std::string> args;
-    bool parsed = Algorithms::unescape_strings_cstyle(data, args);
-    assert(parsed);
-    if (!parsed) {
+    const std::optional<std::vector<std::string>> args = decode_forwarded_inputs(data);
+    if (!args) {
         SPDLOG_ERROR(
             "message from other instance is incorrectly formatted: {}", redact_app_urls(data)
         );
         return;
     }
-
-    std::vector<boost::filesystem::path> paths;
-    std::vector<std::string> downloads;
-    bool has_login_arg = false;
-    for (auto it = args.begin(); it != args.end(); ++it) {
-        if (it->rfind("prusaslicer://login", 0) == 0) {
-            has_login_arg = true;
-            dispatch_login(*it);
-            continue;
-        }
-        // Everything below is a single-instance action - only the primary instance acts on it.
-        if (!is_primary) {
-            continue;
-        }
-        boost::filesystem::path p = get_path(*it);
-        if (!p.string().empty()) {
-            paths.emplace_back(p);
-        } else if (it->rfind("prusaslicer://open", 0) == 0) {
-            downloads.emplace_back(*it);
-        }
+    ForwardedInputs inputs = sort_forwarded_inputs(*args, message_format);
+    for (const std::string& url : inputs.login_urls) {
+        dispatch_login(url);
     }
-
-    if (is_primary && has_login_arg) {
+    if (is_primary && !inputs.login_urls.empty()) {
         multicast_message("LOGIN", data);
     }
-
-    if (!paths.empty()) {
+    // Everything below is a single-instance action - only the primary instance acts on it.
+    if (!is_primary) {
+        return;
+    }
+    if (!inputs.files.empty()) {
         std::lock_guard<std::mutex> lock(m_dispatcher_mutex);
         m_dispatcher.dispatch_on_main_thread(
-            [this, paths = std::move(paths)]()
+            [this, paths = std::move(inputs.files)]()
             {
                 invoke_listeners<Platform::IAppInstanceMessageContentListener>(
                     [&paths](auto* listener) { listener->on_open_models(paths); }
@@ -150,10 +104,10 @@ void AbstractAppInstanceMessageHandler::handle_message_type_cli(const std::strin
             }
         );
     }
-    if (!downloads.empty()) {
+    if (!inputs.open_urls.empty()) {
         std::lock_guard<std::mutex> lock(m_dispatcher_mutex);
         m_dispatcher.dispatch_on_main_thread(
-            [this, downloads = std::move(downloads)]()
+            [this, downloads = std::move(inputs.open_urls)]()
             {
                 invoke_listeners<Platform::IAppInstanceMessageContentListener>(
                     [&downloads](auto* listener) { listener->on_download_models(downloads); }

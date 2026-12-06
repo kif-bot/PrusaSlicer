@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/FileOpen/ArchiveEntry.hpp"
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
@@ -492,12 +493,154 @@ void remove_stale_extractions(std::chrono::hours max_age, const fs::path& root)
     }
 }
 
+OpenableFiles split_openable_files(std::vector<fs::path> paths)
+{
+    OpenableFiles files;
+    for (fs::path& path : paths) {
+        if (make_valid_utf8(path.string()) != path.string()) {
+            files.invalid_name.push_back(std::move(path));
+            continue;
+        }
+        boost::system::error_code ec;
+        const fs::file_status status = fs::status(path, ec);
+        if (!fs::exists(status)) {
+            files.missing.push_back(std::move(path));
+            continue;
+        }
+        // Before the extension: a directory named "parts.stl" must not count as a model.
+        const std::string name = path.string();
+        if (fs::is_regular_file(status)
+            && (FileLoadingLogic::is_supported_file(name)
+                || FileLoadingLogic::is_archive_file(name)))
+        {
+            files.openable.push_back(std::move(path));
+        } else {
+            files.unsupported.push_back(std::move(path));
+        }
+    }
+    return files;
+}
+
+std::vector<fs::path> paths_from_command_line(const std::vector<std::string>& input_files)
+{
+    std::vector<fs::path> paths;
+    for (const std::string& input : input_files) {
+        if (boost::algorithm::istarts_with(input, "prusaslicer://")) {
+            continue;
+        }
+        paths.push_back(
+            AppInstance::absolute_input_path(input, AppInstance::current_directory())
+                .value_or(fs::path(input))
+        );
+    }
+    return paths;
+}
+
+namespace {
+/**
+ * @brief Of two parts of one request: loaded when anything was.
+ */
+FileLoadResult combined_result(FileLoadResult first, FileLoadResult second)
+{
+    if (first == FileLoadResult::Loaded || second == FileLoadResult::Loaded) {
+        return FileLoadResult::Loaded;
+    }
+    if (first == FileLoadResult::Cancelled || second == FileLoadResult::Cancelled) {
+        return FileLoadResult::Cancelled;
+    }
+    return FileLoadResult::Failed;
+}
+} // namespace
+
+std::vector<fs::path>
+FileOpeningInteractor::open_external(std::vector<fs::path> paths, FileLoadDoneFn on_done)
+{
+    OpenableFiles files = split_openable_files(std::move(paths));
+    if (!files.invalid_name.empty()) {
+        for (const fs::path& path : files.invalid_name) {
+            SPDLOG_WARN("File name is not valid UTF-8, not opening {}", path.string());
+        }
+        invoke_listeners<IFileOpenEventListener>(
+            [&files](IFileOpenEventListener* l) { l->on_invalid_names_skipped(files.invalid_name); }
+        );
+    }
+    if (!files.missing.empty()) {
+        for (const fs::path& path : files.missing) {
+            SPDLOG_WARN("File does not exist, not opening {}", path.string());
+        }
+        invoke_listeners<IFileOpenEventListener>(
+            [&files](IFileOpenEventListener* l) { l->on_missing_files_skipped(files.missing); }
+        );
+    }
+    if (!files.unsupported.empty()) {
+        for (const fs::path& path : files.unsupported) {
+            SPDLOG_WARN("File type is not supported, not opening {}", path.string());
+        }
+        invoke_listeners<IFileOpenEventListener>(
+            [&files](IFileOpenEventListener* l)
+            { l->on_unsupported_files_skipped(files.unsupported); }
+        );
+    }
+    if (files.openable.empty()) {
+        if (on_done) {
+            on_done(FileLoadResult::Failed);
+        }
+        return {};
+    }
+    // A project replaces only a disposable one, models still go to the selected project then.
+    const auto open_step = [this](std::vector<fs::path> step, FileLoadDoneFn step_done)
+    {
+        open(
+            std::move(step),
+            {.replace_disposable = m_project_interactor.is_disposable_project(
+                 m_project_interactor.selected_project_id()
+             )},
+            std::move(step_done)
+        );
+    };
+    std::vector<fs::path> archives;
+    std::vector<fs::path> others;
+    for (const fs::path& path : files.openable) {
+        (FileLoadingLogic::is_archive_file(path.string()) ? archives : others).push_back(path);
+    }
+    if (archives.empty() || others.empty()) {
+        open_step(files.openable, std::move(on_done));
+        return std::move(files.openable);
+    }
+    // The archives follow the other files as a step of their own, the rules apply to them again:
+    // what they contain goes where the other files went.
+    open_step(
+        std::move(others),
+        [open_step,
+         archives = std::move(archives),
+         on_done  = std::move(on_done)](FileLoadResult others_result)
+        {
+            open_step(
+                archives,
+                [others_result, on_done](FileLoadResult archives_result)
+                {
+                    if (on_done) {
+                        on_done(combined_result(others_result, archives_result));
+                    }
+                }
+            );
+        }
+    );
+    return std::move(files.openable);
+}
+
 void FileOpeningInteractor::open(
     std::vector<fs::path> paths,
     OpenFilesOptions options,
     FileLoadDoneFn on_done
 )
 {
+    // Bound now: the selection may change before the project is loaded.
+    const std::optional<Domain::SelectionId> replaced_project =
+        options.new_project || options.replace_disposable ?
+        std::make_optional(m_project_interactor.selected_project_id()) :
+        std::nullopt;
+
     std::vector<fs::path> archives;
     std::erase_if(paths, [&archives](const fs::path& path) {
         if (!FileLoadingLogic::is_archive_file(path.string())) {
@@ -506,27 +649,55 @@ void FileOpeningInteractor::open(
         archives.push_back(path);
         return true;
     });
-    if (!archives.empty()) {
-        open_archives(std::move(archives), options);
-    }
     if (paths.empty()) {
+        if (archives.empty()) {
+            if (on_done) {
+                on_done(FileLoadResult::Loaded);
+            }
+            return;
+        }
+        open_archives(std::move(archives), options, replaced_project, std::move(on_done));
         return;
+    }
+
+    // Archives follow the other files, so that on_done is called once, when all are opened.
+    FileLoadDoneFn files_done = std::move(on_done);
+    if (!archives.empty()) {
+        files_done =
+            [this, archives = std::move(archives), options, on_done = std::move(files_done)](
+                FileLoadResult files_result
+            )
+        {
+            open_archives(
+                archives,
+                options,
+                // The files took the place of the disposable project or were added next to it.
+                std::nullopt,
+                [files_result, on_done](FileLoadResult archives_result)
+                {
+                    if (on_done) {
+                        on_done(combined_result(files_result, archives_result));
+                    }
+                }
+            );
+        };
     }
 
     if (!options.as_geometry && paths.size() == 1 && FileLoadingLogic::is_project_file(paths.front().string())) {
-        m_project_interactor.load_project(
-            paths.front(),
-            options.new_project ? EmptyProjectAction::Replace : EmptyProjectAction::Keep,
-            false,
-            std::move(on_done)
-        );
+        m_project_interactor
+            .load_project(paths.front(), replaced_project, false, std::move(files_done));
         return;
     }
 
-    import_models(std::move(paths), options.new_project, false, std::move(on_done));
+    import_models(std::move(paths), options.new_project, false, std::move(files_done));
 }
 
-void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFilesOptions options)
+void FileOpeningInteractor::open_archives(
+    std::vector<fs::path> archives,
+    OpenFilesOptions options,
+    std::optional<Domain::SelectionId> replaced_project,
+    FileLoadDoneFn on_done
+)
 {
     Platform::PlatformServices::instance()
         .job_manager()
@@ -549,8 +720,16 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
             }
         )
         .on_result(
-            [this, archives, options](ExtractedArchive extracted)
+            [this, archives, options, replaced_project, on_done](ExtractedArchive extracted)
             {
+                const auto done{
+                    [&on_done](FileLoadResult result)
+                    {
+                        if (on_done) {
+                            on_done(result);
+                        }
+                    }
+                };
                 if (!extracted.errors.empty()) {
                     std::string message;
                     for (const std::string& error : extracted.errors) {
@@ -568,12 +747,22 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
                     const bool shown = m_archive_dialog(
                         std::move(extracted.files),
                         options,
-                        [this, options, directories = extracted.directories](std::optional<ArchiveSelection> selection)
+                        [this, replaced_project, directories = extracted.directories, on_done](
+                            std::optional<ArchiveSelection> selection
+                        )
                         {
                             if (selection) {
-                                open_archive_selection(std::move(*selection), options.new_project, directories);
+                                open_archive_selection(
+                                    std::move(*selection),
+                                    replaced_project,
+                                    directories,
+                                    on_done
+                                );
                             } else {
                                 remove_directories(directories);
+                                if (on_done) {
+                                    on_done(FileLoadResult::Cancelled);
+                                }
                             }
                         }
                     );
@@ -582,6 +771,7 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
                         invoke_listeners<IFileOpenEventListener>([&archives, &options](IFileOpenEventListener* l) {
                             l->on_archive_postponed(archives, options);
                         });
+                        done(FileLoadResult::Cancelled);
                     }
                     return;
                 }
@@ -602,6 +792,7 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
                     if (extracted.errors.empty()) {
                         report_archive_error(_u8L("The archive does not contain any files which could be opened."));
                     }
+                    done(FileLoadResult::Failed);
                     return;
                 }
 
@@ -613,11 +804,16 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
                             .push_back(file.path);
                     }
                 }
-                open_archive_selection(std::move(selection), options.new_project, std::move(extracted.directories));
+                open_archive_selection(
+                    std::move(selection),
+                    replaced_project,
+                    std::move(extracted.directories),
+                    on_done
+                );
             }
         )
         .on_exception(
-            [this](std::exception_ptr eptr)
+            [this, on_done](std::exception_ptr eptr)
             {
                 std::string description = "Unknown error";
                 try {
@@ -627,6 +823,9 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
                 } catch (...) {
                 }
                 report_archive_error(fmt::format(fmt::runtime(_u8L("Failed to open archive: {}")), description));
+                if (on_done) {
+                    on_done(FileLoadResult::Failed);
+                }
             }
         )
         .start();
@@ -634,28 +833,42 @@ void FileOpeningInteractor::open_archives(std::vector<fs::path> archives, OpenFi
 
 void FileOpeningInteractor::open_archive_selection(
     ArchiveSelection selection,
-    bool replace_empty_project,
-    std::vector<fs::path> directories
+    std::optional<Domain::SelectionId> replaced_project,
+    std::vector<fs::path> directories,
+    FileLoadDoneFn on_done
 )
 {
     // Extracted files are removed only after they are read.
     auto open_projects{[this,
                         projects = std::move(selection.projects),
-                        replace_empty_project,
-                        directories = std::move(directories)](FileLoadResult models_result)
+                        replaced_project,
+                        directories = std::move(directories),
+                        on_done](FileLoadResult models_result)
     {
         if (projects.empty() || models_result == FileLoadResult::Cancelled) {
             remove_directories(directories);
+            if (on_done) {
+                on_done(models_result);
+            }
             return;
         }
         m_project_interactor.arrange_interactor().run_when_added_arranged(
-            [this, projects, replace_empty_project, directories]()
-            { open_archive_projects(projects, replace_empty_project, directories); }
+            [this, projects, replaced_project, directories, models_result, on_done]()
+            {
+                open_archive_projects(
+                    projects,
+                    replaced_project,
+                    directories,
+                    models_result,
+                    on_done
+                );
+            }
         );
     }};
 
     if (selection.models.empty()) {
-        open_projects(FileLoadResult::Loaded);
+        // Nothing loaded yet, the result is the one of the projects.
+        open_projects(FileLoadResult::Failed);
         return;
     }
     import_models(
@@ -668,28 +881,38 @@ void FileOpeningInteractor::open_archive_selection(
 
 void FileOpeningInteractor::open_archive_projects(
     std::vector<fs::path> projects,
-    bool replace_empty_project,
-    std::vector<fs::path> directories
+    std::optional<Domain::SelectionId> replaced_project,
+    std::vector<fs::path> directories,
+    FileLoadResult result,
+    FileLoadDoneFn on_done
 )
 {
     if (projects.empty()) {
         remove_directories(directories);
+        if (on_done) {
+            on_done(result);
+        }
         return;
     }
     const fs::path file = projects.front();
     projects.erase(projects.begin());
     m_project_interactor.load_project(
         file,
-        replace_empty_project ? EmptyProjectAction::Replace : EmptyProjectAction::Keep,
+        replaced_project,
         true,
-        [this, projects = std::move(projects), directories = std::move(directories)](
-            FileLoadResult result
-        )
+        [this,
+         projects    = std::move(projects),
+         directories = std::move(directories),
+         result,
+         on_done](FileLoadResult project_result)
         {
+            const bool cancelled = project_result == FileLoadResult::Cancelled;
             open_archive_projects(
-                result == FileLoadResult::Cancelled ? std::vector<fs::path>{} : projects,
-                false,
-                directories
+                cancelled ? std::vector<fs::path>{} : projects,
+                std::nullopt,
+                directories,
+                cancelled ? FileLoadResult::Cancelled : combined_result(result, project_result),
+                on_done
             );
         }
     );

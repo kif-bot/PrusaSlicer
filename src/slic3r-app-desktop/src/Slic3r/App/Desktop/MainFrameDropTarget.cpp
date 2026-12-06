@@ -4,6 +4,7 @@
 #include "Slic3r/App/Navigator.hpp"
 #include <Slic3r/App/WX/StringConversions.hpp>
 
+#include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include <Slic3r/Biz/FileLoadingLogic.hpp>
 
@@ -25,14 +26,13 @@ bool MainFrameDropTarget::OnDropFiles(wxCoord /*x*/, wxCoord /*y*/, const wxArra
         return false;
     }
 
-    std::vector<boost::filesystem::path> paths;
-    paths.reserve(filenames.size());
+    std::vector<boost::filesystem::path> dropped;
+    dropped.reserve(filenames.size());
     for (const wxString& fn : filenames) {
-        boost::filesystem::path p{WX::into_u8(fn)};
-        if (Biz::FileLoadingLogic::is_supported_file(p.string())
-            || Biz::FileLoadingLogic::is_archive_file(p.string()))
-            paths.push_back(std::move(p));
+        dropped.emplace_back(WX::into_u8(fn));
     }
+    std::vector<boost::filesystem::path> paths =
+        Biz::FileOpen::split_openable_files(std::move(dropped)).openable;
 
     if (paths.empty()) {
         return false;
