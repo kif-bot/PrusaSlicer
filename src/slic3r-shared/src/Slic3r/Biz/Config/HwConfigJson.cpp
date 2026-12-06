@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include <fmt/ranges.h>
 #include <algorithm>
+#include <cstdint>
 #include <tl/expected.hpp>
 #include <variant>
 #include "Slic3r/Biz/JsonValueJson.hpp"
@@ -530,6 +531,15 @@ tl::expected<void, std::string> is_valid<HwFeederConfig>(const nlohmann::ordered
     if (!json_value.at("slot_count").is_number_unsigned()) {
         return tl::unexpected{"'slot_count' is not an unsigned number"};
     }
+    // Checked before from_json() narrows it to the slot count.
+    const std::uint64_t slot_count{json_value.at("slot_count").get<std::uint64_t>()};
+    if (slot_count < 1 || slot_count > Domain::Preset::MAX_FEEDER_SLOT_COUNT) {
+        return tl::unexpected{fmt::format(
+            "'slot_count' {} is not from 1 to {}",
+            slot_count,
+            Domain::Preset::MAX_FEEDER_SLOT_COUNT
+        )};
+    }
 
     if (!json_value.contains("features")) {
         return tl::unexpected{"'features' are not present"};
@@ -583,6 +593,10 @@ std::optional<std::string> get_hw_config_issue(const HwPrinterConfig& hw_config)
         return std::string{
             "A printer with several tools and a feeder of several slots is not supported."
         };
+    }
+    // The configuration of an SLA printer has one material (Domain::ConfigPackSLA).
+    if (hw_config.technology == PrinterTechnology::SLA && hw_config.material_slot_count() != 1) {
+        return std::string{"An SLA printer has to have one tool and no feeder."};
     }
     return std::nullopt;
 }

@@ -6,6 +6,7 @@
 #include <vector>
 #include <optional>
 #include <iterator>
+#include <limits>
 #include <cstddef>
 
 #include <tl/expected.hpp>
@@ -541,7 +542,13 @@ std::optional<T> get_feature(const Preset::FeatureValueMap& features, const std:
     const T* feature{nullptr};
     if constexpr (std::is_same_v<T, int>) {
         const double* number{std::get_if<double>(&feature_it->second)};
-        if (!number) {
+        // A number out of the range of int (or NaN) is no value, the conversion would be undefined.
+        if (!number
+            || !(
+                *number >= double(std::numeric_limits<int>::min())
+                && *number <= double(std::numeric_limits<int>::max())
+            ))
+        {
             return std::nullopt;
         }
         temp_value = int(*number);

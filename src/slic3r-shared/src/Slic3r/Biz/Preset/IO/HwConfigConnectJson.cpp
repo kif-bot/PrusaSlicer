@@ -4,6 +4,11 @@
 #include <nlohmann/json.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <optional>
+
 namespace Slic3r::Biz::Preset::IO {
 
 namespace {
@@ -108,14 +113,15 @@ load_external_hw_config(std::string_view json)
             features_node.get_to(ret.features);
         }
 
-        bool tool_count_found = false;
-        if (node.contains("tool_count")) {
-            node.at("tool_count").get_to(ret.tool_count);
-            tool_count_found = true;
+        // Read without narrowing, it is only compared with the tool addresses.
+        std::optional<std::uint64_t> reported_tool_count;
+        if (node.contains("tool_count") && node.at("tool_count").is_number_unsigned()) {
+            reported_tool_count = node.at("tool_count").get<std::uint64_t>();
         }
-        // estimate max_tool index
+        // The tool count is given by the highest tool address, checked before it is narrowed to
+        // the tool count. A printer which reports no tools has the tool 0.
         {
-            uint8_t max_tool = 0;
+            std::size_t tool_count = 1;
             for (const auto& [k, v] : tools_node.items()) {
                 if (auto addr_result = Domain::Preset::to_address(k); !addr_result.has_value()) {
                     return tl::unexpected{fmt::format(
@@ -124,25 +130,31 @@ load_external_hw_config(std::string_view json)
                         addr_result.error()
                     )};
                 } else {
-                    max_tool = std::max(addr_result.value().at(0), max_tool);
+                    tool_count = std::max(std::size_t{addr_result.value().at(0)} + 1, tool_count);
                 }
             }
-            if (tool_count_found && ret.tool_count != max_tool + 1) {
+            if (tool_count > std::numeric_limits<uint8_t>::max()) {
+                return tl::unexpected{fmt::format(
+                    "The printer has {} tools, it can have at most {} tools.",
+                    tool_count,
+                    std::numeric_limits<uint8_t>::max()
+                )};
+            }
+            if (reported_tool_count && *reported_tool_count != tool_count) {
                 std::string name;
-                if (node.contains("name")) {
+                if (node.contains("name") && node.at("name").is_string()) {
                     node.at("name").get_to(name);
                 }
                 SPDLOG_WARN(
                     "External Hw Load of '{}': Mismatched tool_count ({}) and passed indices in tools ({})",
                     name,
-                    ret.tool_count,
-                    max_tool + 1
+                    *reported_tool_count,
+                    tool_count
                 );
             }
-            ret.tool_count = max_tool + 1;
+            ret.tool_count = static_cast<uint8_t>(tool_count);
         }
 
-        ASSERT(ret.tool_count > 0);
         ret.tools.resize(ret.tool_count);
 
         for (const auto& [k, v] : tools_node.items()) {
