@@ -1,6 +1,6 @@
 # #447: CLI log output on stdout even with `--loglevel 0`
 
-Base ("before"): fork master `8e7238a5ff`. Fix ("after"): `cd6e0cbd66` (branch `fix/447-cli-log-stdout`).
+Base ("before"): fork master `8e7238a5ff`. Fix ("after"): `f41ec5f7eb` (branch `fix/447-cli-log-stdout`).
 
 Reproducer: `scripts/run.sh` runs the Linux command line build in a throwaway profile
 (`--datadir` plus HOME/XDG pointing to a temporary directory, no `SLIC3R_LOGLEVEL`) on a 20 mm
@@ -30,4 +30,5 @@ waits until it reports ready, quits it, and counts log lines (`desktop-summary.t
 | log lines in `shared_runtime/log.txt` | 72 | 72 |
 
 The automated reproducer is `src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp`
-(tag `[log]`): 2 test cases, 5 failed assertions on the base, all pass with the fix.
+(tag `[log]`): 3 test cases, including one where the log file cannot be opened. On the base
+all 3 fail (9 failed assertions). With the fix they all pass.

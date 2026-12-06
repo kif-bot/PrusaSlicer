@@ -6,7 +6,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "02c6c0c5-52e7-47cb-9859-259a314c6ab8",
+                    "id": "6c55a504-1d71-457e-97ce-b4882c925f0f",
                     "name": "Prusa XL+ 0.4 HF",
                     "printer_profiles": [
                         {
@@ -32,7 +32,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "93961b58-fb9e-435a-8434-f718e92689c5",
+                    "id": "c5cabb28-b2bf-42c9-ab10-e39e79b5ffea",
                     "name": "Prusa CORE One & One+ 0.4 HF",
                     "printer_profiles": [
                         {
@@ -58,7 +58,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "1bc87ec8-8861-4c3a-b183-f6551a5e246e",
+                    "id": "bea56433-5d38-4f97-a578-35751e799402",
                     "name": "Prusa MINI & MINI+ 0.4",
                     "printer_profiles": [
                         {
@@ -84,7 +84,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "08e83c85-5714-4773-bb84-9aa35d4da2d0",
+                    "id": "270a0894-48b4-41b6-8bb3-94e035f269f3",
                     "name": "Prusa XL+ 2T 0.4 HF, 0.4 HF",
                     "printer_profiles": [
                         {
@@ -101,7 +101,7 @@
                     ]
                 },
                 {
-                    "id": "5d682664-1348-417e-9204-84616ef54605",
+                    "id": "4ffb4dba-1e7c-429e-9666-4d29dbc740ad",
                     "name": "Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
                     "printer_profiles": [
                         {
@@ -127,7 +127,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "01c1f4df-c0ee-4709-9ffe-82d8769fb885",
+                    "id": "5191b27e-84ca-4f92-b3d5-97955f6cbfca",
                     "name": "Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
                     "printer_profiles": [
                         {
@@ -144,7 +144,7 @@
                     ]
                 },
                 {
-                    "id": "ce6a9a82-bbf0-4f24-b96d-1ae8ca5c9cd9",
+                    "id": "5fe91e90-347d-4dc3-a51c-0d152cba0aeb",
                     "name": "Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
                     "printer_profiles": [
                         {
@@ -170,7 +170,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "98a995f3-2376-418c-a82d-d55a3bb04d01",
+                    "id": "07fdc6bc-bb67-4951-a5f0-077f78619dc1",
                     "name": "Prusa CORE One L & L+ 0.4 HF",
                     "printer_profiles": [
                         {
@@ -196,7 +196,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "1bcaf8be-66a6-4893-8d14-718a7ff9825b",
+                    "id": "db26b11f-c48b-4f9a-bacb-e03468ccf836",
                     "name": "Prusa MK4 0.4",
                     "printer_profiles": [
                         {
@@ -222,7 +222,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "5d7c1a66-ca81-446d-a666-4610178f8607",
+                    "id": "1d17ffa9-b9e1-4a0a-b8b5-0748f90b556f",
                     "name": "Prusa MK3S & MK3S+ 0.4",
                     "printer_profiles": [
                         {
@@ -248,7 +248,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "35f9f4c5-36c9-4f94-8e2a-bb50fe4779d4",
+                    "id": "83292655-1266-4577-9329-a6360ee11155",
                     "name": "Prusa MK3.9S 0.4 HF",
                     "printer_profiles": [
                         {
@@ -274,7 +274,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "a2c8a34d-011d-470c-ba8c-6640bbd8d39c",
+                    "id": "ec2e1a61-362f-4a33-b65e-d7808005f657",
                     "name": "Prusa CORE One & One+ MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -300,7 +300,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "d3aa9d6b-0ba8-41e3-aeac-2e9d4694483c",
+                    "id": "aafbab77-ed96-40e3-8e33-db6840dfb118",
                     "name": "Prusa CORE One L & L+ MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -326,7 +326,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "677e976a-a487-42fa-9535-d4e61212b932",
+                    "id": "17c92a27-f0ab-4272-9f7b-dcad5b5fe2b5",
                     "name": "Prusa MK4 MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -352,7 +352,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "a3ef79ac-6c00-4a2f-a5eb-056e15d02fc7",
+                    "id": "4cb57ce9-c46b-4036-8619-acc955fbc5c6",
                     "name": "Prusa MK4S 0.4 HF",
                     "printer_profiles": [
                         {
@@ -378,7 +378,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "1af443d8-1cb7-4f10-be2d-ffff1b83c6cb",
+                    "id": "01746ae0-fd36-4aaf-8a9c-1e72ba716f24",
                     "name": "Prusa MK3.9 0.4",
                     "printer_profiles": [
                         {
@@ -404,7 +404,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "213a68c1-15a7-476f-abb4-1022793e47b1",
+                    "id": "bc9af45f-8026-4c38-8277-404e9ce9f930",
                     "name": "Prusa MK3.9S MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -430,7 +430,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "ce7a4f97-13a7-45a4-927c-f4ad6acf136c",
+                    "id": "2700b7f7-facc-4d89-a877-97d35d03f85a",
                     "name": "Prusa MK3.5 & MK3.5S MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -456,7 +456,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "adf197ec-6bce-4984-b944-1f745b64f9f9",
+                    "id": "1b6dd4cc-2cb6-4d0e-bdf8-65f39f718f5d",
                     "name": "Prusa MK2.5 0.4",
                     "printer_profiles": [
                         {
@@ -482,7 +482,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "fda815f2-fb6a-41c9-9e55-77c2ec152eae",
+                    "id": "64a432f4-5ab7-4389-8af6-ec948c3e6faf",
                     "name": "Prusa MK3S & MK3S+ MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -508,7 +508,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "0849ad23-9599-4434-938a-a264f97679ae",
+                    "id": "f855b890-019d-4e30-a07c-3f0a260eaa47",
                     "name": "Prusa MK2.5S 0.4",
                     "printer_profiles": [
                         {
@@ -534,7 +534,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "f1cecf7b-6609-4925-8c46-224f5855ffec",
+                    "id": "3dee34ad-4df9-4cfa-a094-3fcabbe6ccf7",
                     "name": "Prusa MK3.5 & MK3.5S 0.4",
                     "printer_profiles": [
                         {
@@ -560,7 +560,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "75831ae6-a797-4c00-a35f-26dbb0b13b3a",
+                    "id": "bf4054c7-428b-4d4d-82d3-0a9e4c7470e8",
                     "name": "Prusa MK2.5S MMU2S 0.4",
                     "printer_profiles": [
                         {
@@ -586,7 +586,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "38cc8dc7-ebec-41c1-9f8d-cdcef4a63395",
+                    "id": "3ba3c11f-67d1-42e5-a9b6-fc5e2535aa33",
                     "name": "Prusa Signature Oak 0.4 HF",
                     "printer_profiles": [
                         {
@@ -612,7 +612,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "59e26224-f2c8-4f2a-9668-b07eb56ba2ba",
+                    "id": "9cdbde3d-81f1-412a-a7ec-35528c658bb1",
                     "name": "Prusa MK3 0.4",
                     "printer_profiles": [
                         {
@@ -638,7 +638,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "cc5ffcb0-1baf-4a6a-940b-3b1a491332c3",
+                    "id": "28cea43a-68c1-4f7b-b9e9-8e6b5d785af6",
                     "name": "Prusa MK3.9 MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -664,7 +664,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "74f51642-68c3-45b4-ab4e-78e0b60d083c",
+                    "id": "1be461f8-6ba0-4069-9688-6cab91072e8f",
                     "name": "Prusa MK4S MMU3 0.4",
                     "printer_profiles": [
                         {
@@ -690,7 +690,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "92b949b2-d6b1-4353-80be-987f556e0afb",
+                    "id": "db32b89e-315f-48ea-b46f-0b386ab43716",
                     "name": "Prusa XL 0.4",
                     "printer_profiles": [
                         {
@@ -716,7 +716,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "3fcf36f5-af78-4739-8974-d3d233f54df1",
+                    "id": "671e3e68-32ca-4bca-9dae-92c1cb5edbc7",
                     "name": "Prusa MK2S 0.4",
                     "printer_profiles": [
                         {
@@ -742,12 +742,12 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "60808904-73b2-4790-a8cd-d2f91a775de4",
-                    "name": "Prusa XL 2T 0.4, 0.4",
+                    "id": "a044308e-865a-406c-a701-283502333eb0",
+                    "name": "Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4",
                     "printer_profiles": [
                         {
-                            "name": "Prusa XL 2T 0.4, 0.4",
-                            "extruders_cnt": 2,
+                            "name": "Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4",
+                            "extruders_cnt": 5,
                             "bed": {
                                 "type": "Rectangle",
                                 "width": 360.0,
@@ -759,12 +759,12 @@
                     ]
                 },
                 {
-                    "id": "bc70be25-90b1-4e3c-83bc-04e40a335e67",
-                    "name": "Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4",
+                    "id": "dfa80f71-d22b-4002-833f-d93da7069701",
+                    "name": "Prusa XL 2T 0.4, 0.4",
                     "printer_profiles": [
                         {
-                            "name": "Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4",
-                            "extruders_cnt": 5,
+                            "name": "Prusa XL 2T 0.4, 0.4",
+                            "extruders_cnt": 2,
                             "bed": {
                                 "type": "Rectangle",
                                 "width": 360.0,
@@ -785,7 +785,7 @@
             "technology": "FFF",
             "variants": [
                 {
-                    "id": "19c747bb-727e-44e9-a5aa-50f20c52a12d",
+                    "id": "caef9576-742f-4cc7-8253-627b413ed40f",
                     "name": "Prusa MK3S & MK3S+ MMU2S 0.4",
                     "printer_profiles": [
                         {
