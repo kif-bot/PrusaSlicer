@@ -2125,7 +2125,13 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->category = ConfigItemDef::Category::Print_PrecisionSlicing;
     def->order = 0;
     def->gui_type = ConfigItemDef::GUIType::substitutions;
-    def->tooltip = L("Find / replace patterns in G-code lines and substitute them.");
+    def->tooltip      = L(
+        "Find / replace patterns in G-code lines and substitute them.\n\n"
+             "The G-code post-processing knows the layer, object, tool and source block of each generated line. "
+             "A replacement keeps the information of the lines it replaces. A substitution matching across several "
+             "of these blocks should not reorder or move lines between them, and a tool change added or removed "
+             "by a substitution does not change the tool known for the following lines."
+    );
     def->full_width = true;
     def->init_fn = init_with(std::vector<std::string>{});
 
