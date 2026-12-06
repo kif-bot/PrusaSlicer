@@ -560,10 +560,11 @@ std::vector<std::string> save_preset(
     }
     // The file is written aside and replaces the preset file only once it reads back, so that a
     // failed write keeps the preset file as it was. The preset as read back is the one evaluated
-    // from now on, as it is after a restart. Each save has a file of its own, so that saves of
-    // the same preset by two instances of the application do not mix their files.
-    boost::filesystem::path staged = path;
-    staged += fmt::format(".{}.saving", generate_uuid());
+    // from now on, as it is after a restart.
+    // Each save has a file of its own, so that saves of the same preset by two instances of the
+    // application do not mix their files. Its name is short, as the preset name may be long.
+    const boost::filesystem::path staged =
+        path.parent_path() / fmt::format(".{}.saving", generate_uuid());
     std::optional<Domain::Preset::RootPresetNode> loaded;
     try {
         IO::save_transformed_preset_as_user(saved, staged.string());

@@ -1310,6 +1310,42 @@ TEST_CASE_METHOD(
     }
 }
 
+TEST_CASE_METHOD(
+    BundledProfilesInteractorFixture,
+    "A preset with a name close to the file name limit can be saved",
+    "[PresetInteractor][preset][SaveInvariant]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto* printer     = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [](const auto& item) { return item.name.starts_with("Prusa XL 0.4"); }
+    );
+    REQUIRE(printer != nullptr);
+    preset_interactor.select_printer_config(printer->hw_printer_config_id);
+
+    // The file name has 231 bytes, many file systems allow 255.
+    const std::string name(220, 'L');
+    preset_dialog_manager.new_name = name;
+    preset_dialog_manager.print_tool_names_provider =
+        [&](const auto& original, const auto& required)
+    { return suggested_names(preset_interactor, original, required, name); };
+    preset_interactor.save_user_tool_print_presets();
+
+    CHECK(preset_dialog_manager.save_errors.empty());
+    CHECK(
+        Slic3r::Domain::Preset::short_name(preset_interactor.selected_printer_preset().print.name)
+        == name
+    );
+    CHECK(
+        fs::exists(preset_interactor.selected_user_preset_path(
+            Slic3r::Domain::Preset::PresetKind::FdmPrint,
+            name
+        ))
+    );
+}
+
 namespace {
 
 struct ProjectLoadCapture final : public Slic3r::Biz::IProjectsChangedListener
