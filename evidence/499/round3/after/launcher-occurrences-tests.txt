@@ -1,0 +1,5 @@
+Filters: "CLI reads the occurrences of an option as one value for an action without printers"
+Randomness seeded to: 2880206700
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+

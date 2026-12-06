@@ -1,0 +1,10 @@
+$ prusa-slicer --query-printer-models --layer-height 0.2 --layer-height 0.3 -o out/models.json
+Output for your request is written into out/models.json
+exit code: 0
+written: models.json
+
+$ prusa-slicer --query-printer-models --machine-max-acceleration-extruding 1000 --machine-max-acceleration-extruding [1200,1500] -o out/models.json
+Output for your request is written into out/models.json
+exit code: 0
+written: models.json
+

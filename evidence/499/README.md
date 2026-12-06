@@ -113,3 +113,22 @@ After (`6ba5509faf`, master `b1f5eddd7b`, a fresh build):
 - `round2/after/launcher-arity-tests.txt`: "CLI names the option of a value with too many items" (`ReadCLITests.cpp`): `--layer-height: At Most 1 required but received 2`, exit code 114 (3 assertions).
 - `round2/after/cli-option-tests.txt`: the option tests of the CLI, 10 test cases, 270 assertions.
 - `round2/after/launcher-tests.txt`: all launcher tests, 26 test cases, 387 assertions.
+
+## Round 3 (review fixes)
+- **before:** `6ba5509faf`, the head of #542 before round 3. **master:** `b1f5eddd7b`. **after:** `167f3c7f84` (on master `b1f5eddd7b`). Linux, Release; the after build is a fresh build with the new dependencies.
+
+`round3/{before,master,after}/cli-transcript-r3.txt`: a query with a number given twice and with a list given twice.
+
+| | before (`6ba5509faf`) | master | after (`167f3c7f84`) |
+|---|---|---|---|
+| `--query-printer-models --layer-height 0.2 --layer-height 0.3 -o out/models.json` | `models.json` written, exit code 0 | `--layer-height: At Most 1 required but received 2`, exit code 114, nothing written | as on master |
+| `--query-printer-models --machine-max-acceleration-extruding 1000 --machine-max-acceleration-extruding [1200,1500] -o out/models.json` | written, exit code 0 | written, exit code 0 | written, exit code 0 |
+
+Tests (after, a fresh build):
+- `round3/after/ctest-full.txt`: full ctest, 18/18 suites passed.
+- `round3/after/ctest-cli-{1,2,3}.txt`: `ctest -R slic3r-app-cli-tests` three times, passed each time.
+- `round3/after/launcher-occurrences-tests.txt`: "CLI reads the occurrences of an option as one value for an action without printers" (`ReadCLITests.cpp`, 6 assertions).
+- `round3/after/launcher-query-tests.txt`: "Launcher checks a configuration value before a query" (`LauncherOutputTests.cpp`, the launcher executable, now also with the number given twice: exit code 114, no output file; 6 assertions).
+- `round3/after/launcher-tests.txt`: all launcher tests, 27 test cases, 396 assertions.
+
+Known limit, not changed in round 3: whether a value starts with a list in brackets is read by scanning the command line, not from the token CLI11 gave the option. CLI11 2.5.0 expands a list before any hook of the option sees it. Rare command lines read another token: a `--` ending an earlier list, an option-shaped value of a string option, `--option= <next>`. See the PR #542 body, "Known limits".
