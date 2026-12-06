@@ -12,6 +12,7 @@
 #include <Slic3r/App/Preview/PreviewRenderModule.hpp>
 #include <Slic3r/App/Init.hpp>
 
+#include <Slic3r/Biz/FileOpen/OpenRequestQueue.hpp>
 #include <Slic3r/Biz/ProjectInteractor.hpp>
 #include <Slic3r/Biz/Platform/IAppInstanceMessageContentListener.hpp>
 #include <Slic3r/Biz/Preset/IO/BundlePaths.hpp>
@@ -47,10 +48,10 @@ public:
     bool OnInit() override;
     ~DesktopApp();
 
-    void set_init_params(const InitParams& init_params)
-    {
-        m_init_params = init_params;
-    }
+    /**
+     * @brief Called before OnInit(), files given on the command line are the first to be opened.
+     */
+    void set_init_params(const InitParams& init_params);
 
     /**
      * @brief On Windows, accepting message from other instance must be done in wxApp implementation.
@@ -71,6 +72,10 @@ public:
      * @brief Files opened in Finder, by "Open With" or by another application.
      */
     void MacOpenFiles(const wxArrayString& file_names) override;
+    /**
+     * @brief Files opened before OnInit() returned. wxWidgets would keep only the last event.
+     */
+    void OSXStoreOpenFiles(const wxArrayString& file_names) override;
     void MacOpenURL(const wxString& url) override;
 #endif /* __APPLE */
 
@@ -94,10 +99,15 @@ private:
     void on_preset_updater_forced_state(bool has_forced);
 
     /**
-     * @brief Opens files from outside the application: given on the command line, by the
-     * operating system or by another instance. Until finish_init() is done, they are kept.
+     * @brief Opens one batch of files from outside the application: the command line, one event
+     * of the operating system or one message of another instance. Batches are opened one after
+     * another, the first ones once finish_init() is done.
      */
     void open_files(std::vector<boost::filesystem::path> paths);
+    /**
+     * @brief Opens a batch taken from m_open_requests, calls done once it is opened.
+     */
+    void open_batch(std::vector<boost::filesystem::path> paths, std::function<void()> done);
 
     std::unique_ptr<wxGLContext> m_gl_context; // do NOT change order of this attribute
     std::unique_ptr<Biz::ProjectInteractor> m_project_interactor;
@@ -124,9 +134,7 @@ private:
     Biz::Preset::IO::BundlePaths m_bundle_paths;
     wxWeakRef<SplashScreen> m_splash_screen;
     bool m_init_completed{false};
-    bool m_ready_to_open_files{false};
-    std::vector<boost::filesystem::path>
-        m_files_to_open; ///< Received before finish_init() was done.
+    Biz::FileOpen::OpenRequestQueue m_open_requests;
 };
 
 } // namespace Slic3r::App::Desktop

@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 
 using namespace Slic3r::Biz::FileOpen;
@@ -508,7 +509,9 @@ TEST_CASE_METHOD(
     }
     SECTION("nothing to open")
     {
-        CHECK(opener().open_external({gcode}).empty());
+        std::optional<FileLoadResult> done;
+        CHECK(opener().open_external({gcode}, [&done](FileLoadResult r) { done = r; }).empty());
+        CHECK(done == FileLoadResult::Failed);
         CHECK(events.unsupported == std::vector<fs::path>{gcode});
         CHECK(workbench.projects().size() == 1);
         CHECK(project_interactor->selected_project_is_empty());
@@ -605,6 +608,90 @@ TEST_CASE_METHOD(
     {
         selected_project().set_file_path(temp.path() / "saved.3mf");
         CHECK_FALSE(project_interactor->is_disposable_project(original));
+    }
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external opens separate batches each on its own",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const fs::path first  = project_file("first.3mf");
+    const fs::path second = project_file("second.3mf");
+    bool first_done       = false;
+    opener().open_external({first}, [&first_done](FileLoadResult) { first_done = true; });
+    REQUIRE(wait_until([&] { return first_done; }));
+    opener().open_external({second});
+    REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == second; }));
+    REQUIRE(workbench.projects().size() == 2);
+    for (const auto& [id, project] : workbench.projects()) {
+        CHECK((project.loaded_file_path() == first || project.loaded_file_path() == second));
+    }
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open calls on_done once everything is opened",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const fs::path archive = write_zip(
+        temp.path() / "models.zip",
+        {{"a.stl", make_stl_bytes()}, {"b.stl", make_stl_bytes()}}
+    );
+    std::vector<FileLoadResult> results;
+    const auto on_done = [&results](FileLoadResult result) { results.push_back(result); };
+
+    SECTION("archive dialog closed")
+    {
+        ArchiveSelectionDone done;
+        opener().set_archive_dialog(
+            [&](std::vector<ArchiveFile>, OpenFilesOptions, ArchiveSelectionDone d)
+            {
+                done = std::move(d);
+                return true;
+            }
+        );
+        opener().open({archive}, {}, on_done);
+        REQUIRE(wait_until([&] { return static_cast<bool>(done); }));
+        CHECK(results.empty());
+        done(std::nullopt);
+        CHECK(results == std::vector<FileLoadResult>{FileLoadResult::Cancelled});
+    }
+    SECTION("archive dialog can't be shown")
+    {
+        opener().set_archive_dialog(
+            [](std::vector<ArchiveFile>, OpenFilesOptions, ArchiveSelectionDone) { return false; }
+        );
+        opener().open({archive}, {}, on_done);
+        REQUIRE(wait_until([&] { return !results.empty(); }));
+        CHECK(results == std::vector<FileLoadResult>{FileLoadResult::Cancelled});
+    }
+    SECTION("files and an archive")
+    {
+        opener().set_archive_dialog(
+            [](std::vector<ArchiveFile> files, OpenFilesOptions, ArchiveSelectionDone d)
+            {
+                d(ArchiveSelection{.models = {files[0].path}});
+                return true;
+            }
+        );
+        opener().open({archive, stl_file("part.stl")}, {}, on_done);
+        REQUIRE(wait_until([&] { return !results.empty(); }));
+        CHECK(results == std::vector<FileLoadResult>{FileLoadResult::Loaded});
+        CHECK(selected_objects().size() == 2);
+    }
+    SECTION("a project from an archive")
+    {
+        const fs::path single = write_zip(
+            temp.path() / "single.zip",
+            {{"project.3mf", read_file(project_file("source.3mf"))}}
+        );
+        opener().open({single}, {}, on_done);
+        REQUIRE(wait_until([&] { return !results.empty(); }));
+        CHECK(results == std::vector<FileLoadResult>{FileLoadResult::Loaded});
+        CHECK(workbench.projects().size() == 2);
     }
 }
 

@@ -1262,6 +1262,8 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/FileOpen/FileLoadJob.hpp
         include/Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp
         src/Slic3r/Biz/FileOpen/FileOpeningInteractor.cpp
+        include/Slic3r/Biz/FileOpen/OpenRequestQueue.hpp
+        src/Slic3r/Biz/FileOpen/OpenRequestQueue.cpp
         include/Slic3r/Biz/MeshExportLogic.hpp
         src/Slic3r/Biz/MeshExportLogic.cpp
         include/Slic3r/Biz/VolumeReloadLogic.hpp
@@ -1872,6 +1874,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/FileOpen/ArchiveExtractionTests.cpp
             test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp
             test/Slic3r/Biz/FileOpen/FileLoadJobTests.cpp
+            test/Slic3r/Biz/FileOpen/OpenRequestQueueTests.cpp
 
             test/Slic3r/Biz/MainThreadDialogProviderTests.cpp
 

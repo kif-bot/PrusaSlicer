@@ -133,7 +133,8 @@ struct OpenableFiles
 OpenableFiles split_openable_files(std::vector<boost::filesystem::path> paths);
 
 /**
- * @brief Files given on the command line, made absolute; prusaslicer:// URLs are left out.
+ * @brief Files given on the command line, made absolute against the current directory;
+ * prusaslicer:// URLs are left out.
  */
 std::vector<boost::filesystem::path>
 paths_from_command_line(const std::vector<std::string>& input_files);
@@ -181,10 +182,10 @@ public:
 
     /**
      * @brief Opens files from any source: a single 3MF as a project, everything else as models.
-     * Archives are extracted in a job.
+     * Archives are extracted in a job, after the other files are loaded.
      *
-     * @param on_done Called when the files, which aren't archives, are loaded, failed or cancelled.
-     *                It isn't called when only archives are opened.
+     * @param on_done Called once everything is loaded, failed or cancelled, archives included:
+     *                also when the user closes the archive dialog or it can't be shown.
      */
     void open(
         std::vector<boost::filesystem::path> paths,
@@ -193,17 +194,19 @@ public:
     );
 
     /**
-     * @brief Opens files handed over from outside the application: given on the command line,
-     * by the operating system or by another instance.
+     * @brief Opens one batch of files handed over from outside the application: one command line,
+     * one open-documents event of the operating system or one message of another instance.
      *
      * Missing and unsupported files are skipped and reported to the listeners, the rest opens like
-     * a drop,
-     * except that a project takes over the selected project when that one is disposable, see
-     * ProjectInteractor::is_disposable_project().
+     * a drop, except that a project takes over the selected project when that one is disposable,
+     * see ProjectInteractor::is_disposable_project().
      *
+     * @param on_done Called once the batch is opened, failed or cancelled; right away when nothing
+     *                can be opened.
      * @return The files which are opened, empty when none can be.
      */
-    std::vector<boost::filesystem::path> open_external(std::vector<boost::filesystem::path> paths);
+    std::vector<boost::filesystem::path>
+    open_external(std::vector<boost::filesystem::path> paths, FileLoadDoneFn on_done = {});
 
     /**
      * @brief Lets the user choose files when an archive contains more than one, without it all are opened.
@@ -221,7 +224,8 @@ private:
     void open_archives(
         std::vector<boost::filesystem::path> archives,
         OpenFilesOptions options,
-        std::optional<Domain::SelectionId> replaced_project
+        std::optional<Domain::SelectionId> replaced_project,
+        FileLoadDoneFn on_done
     );
     /**
      * @brief Projects are opened once the imported models are arranged, opening a project selects it.
@@ -231,16 +235,20 @@ private:
     void open_archive_selection(
         ArchiveSelection selection,
         std::optional<Domain::SelectionId> replaced_project,
-        std::vector<boost::filesystem::path> directories
+        std::vector<boost::filesystem::path> directories,
+        FileLoadDoneFn on_done
     );
     /**
      * @brief Opens projects one after another, a new loading job would wait for the previous one.
      * @param directories Removed once the last project is loaded.
+     * @param result Of what was opened before, reported to on_done with the result of the projects.
      */
     void open_archive_projects(
         std::vector<boost::filesystem::path> projects,
         std::optional<Domain::SelectionId> replaced_project,
-        std::vector<boost::filesystem::path> directories
+        std::vector<boost::filesystem::path> directories,
+        FileLoadResult result,
+        FileLoadDoneFn on_done
     );
     /**
      * @param to_new_project A new project is created unless the selected one is empty.

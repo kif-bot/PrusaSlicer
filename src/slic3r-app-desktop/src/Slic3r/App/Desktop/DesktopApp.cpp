@@ -60,7 +60,6 @@
 #include <Slic3r/App/WX/I18N.hpp>
 
 #include <cstdint>
-#include <iterator>
 #include <span>
 
 #ifdef WIN32
@@ -760,16 +759,10 @@ void DesktopApp::finish_init()
     }
 
     // The command line first, then what the operating system or another instance sent meanwhile.
-    m_ready_to_open_files = true;
-    std::vector<fs::path> files_to_open =
-        Biz::FileOpen::paths_from_command_line(m_init_params.input.input_files);
-    files_to_open.insert(
-        files_to_open.end(),
-        std::make_move_iterator(m_files_to_open.begin()),
-        std::make_move_iterator(m_files_to_open.end())
+    m_open_requests.start(
+        [this](std::vector<fs::path> paths, std::function<void()> done)
+        { open_batch(std::move(paths), std::move(done)); }
     );
-    m_files_to_open.clear();
-    open_files(std::move(files_to_open));
 
     // Last: the application is up, so the check can report what it finds without being in the way.
     app_services.preset_updater_controller().start_background_check();
@@ -892,22 +885,24 @@ void DesktopApp::handle_previous_crash_recovery(AppConfig& app_config)
     }
 }
 
+void DesktopApp::set_init_params(const InitParams& init_params)
+{
+    m_init_params = init_params;
+    open_files(Biz::FileOpen::paths_from_command_line(m_init_params.input.input_files));
+}
+
 void DesktopApp::open_files(std::vector<fs::path> paths)
 {
-    if (!m_ready_to_open_files) {
-        m_files_to_open.insert(
-            m_files_to_open.end(),
-            std::make_move_iterator(paths.begin()),
-            std::make_move_iterator(paths.end())
-        );
-        return;
-    }
-    if (paths.empty()) {
-        return;
-    }
+    m_open_requests.push(std::move(paths));
+}
 
+void DesktopApp::open_batch(std::vector<fs::path> paths, std::function<void()> done)
+{
     const std::vector<fs::path> opened =
-        m_project_interactor->file_opening_interactor().open_external(std::move(paths));
+        m_project_interactor->file_opening_interactor().open_external(
+            std::move(paths),
+            [done = std::move(done)](Biz::FileOpen::FileLoadResult) { done(); }
+        );
     if (opened.empty()) {
         return;
     }
@@ -982,6 +977,12 @@ void DesktopApp::MacOpenFiles(const wxArrayString& file_names)
         paths.push_back(WX::into_path(file_name));
     }
     open_files(std::move(paths));
+}
+
+void DesktopApp::OSXStoreOpenFiles(const wxArrayString& file_names)
+{
+    // Queued like the events which come later, the base class would overwrite the previous one.
+    MacOpenFiles(file_names);
 }
 
 void DesktopApp::MacOpenURL(const wxString& url)
