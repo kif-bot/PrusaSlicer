@@ -3969,13 +3969,27 @@ const T* find_by_id(const std::vector<T>& data, const std::string& id)
     return it != data.end() ? &*it : nullptr;
 }
 
-bool update_features(const Domain::Preset::FeatureDefs& defs, Domain::Preset::FeatureValueMap& features)
+/**
+ * Adds the missing features with their default values. The value of a feature has to be of the type
+ * of its default value, the conditions of the presets compare them (Expr::EvalError otherwise).
+ */
+tl::expected<bool, std::string>
+update_features(const Domain::Preset::FeatureDefs& defs, Domain::Preset::FeatureValueMap& features)
 {
     bool modified = false;
     for (const auto& [name, def] : defs) {
-        if (features.find(name) == features.end()) {
+        const auto it = features.find(name);
+        if (it == features.end()) {
             features[name] = def.default_value;
             modified = true;
+        } else if (it->second.index() != def.default_value.index()) {
+            return tl::unexpected(
+                fmt::format(
+                    // TRN {} is the name of a feature of a printer, of a tool or of a feeder
+                    fmt::runtime(_u8L("The feature \"{}\" has a value of a wrong type.")),
+                    name
+                )
+            );
         }
     }
     return modified;
@@ -4029,8 +4043,15 @@ tl::expected<bool, std::string> PresetInteractor::migrate_hw_config(
         );
     }
     const auto& printer_def = printer_it->second;
-    m(update_features(printer_def.features, hw_config.features));
-    m(update_features(vendor_bundle.vendor_data.info.features.printer, hw_config.features));
+    for (const Domain::Preset::FeatureDefs* defs :
+         {&printer_def.features, &vendor_bundle.vendor_data.info.features.printer})
+    {
+        const tl::expected<bool, std::string> updated = update_features(*defs, hw_config.features);
+        if (!updated) {
+            return tl::unexpected(updated.error());
+        }
+        m(*updated);
+    }
 
     for (auto& tool_cfg : hw_config.tools) {
         const auto tool_it = vendor_defs.tools.find(tool_cfg.id);
@@ -4046,8 +4067,16 @@ tl::expected<bool, std::string> PresetInteractor::migrate_hw_config(
             );
         }
         const auto& tool_def = tool_it->second;
-        m(update_features(tool_def.features, tool_cfg.features));
-        m(update_features(vendor_bundle.vendor_data.info.features.tool, tool_cfg.features));
+        for (const Domain::Preset::FeatureDefs* defs :
+             {&tool_def.features, &vendor_bundle.vendor_data.info.features.tool})
+        {
+            const tl::expected<bool, std::string> updated =
+                update_features(*defs, tool_cfg.features);
+            if (!updated) {
+                return tl::unexpected(updated.error());
+            }
+            m(*updated);
+        }
     }
 
     for (auto& feeder_cfg : hw_config.feeders | std::views::values) {
@@ -4064,8 +4093,16 @@ tl::expected<bool, std::string> PresetInteractor::migrate_hw_config(
             );
         }
         const auto& feeder_def = feeder_it->second;
-        m(update_features(feeder_def.features, feeder_cfg.features));
-        m(update_features(vendor_bundle.vendor_data.info.features.feeder, feeder_cfg.features));
+        for (const Domain::Preset::FeatureDefs* defs :
+             {&feeder_def.features, &vendor_bundle.vendor_data.info.features.feeder})
+        {
+            const tl::expected<bool, std::string> updated =
+                update_features(*defs, feeder_cfg.features);
+            if (!updated) {
+                return tl::unexpected(updated.error());
+            }
+            m(*updated);
+        }
     }
     return modified;
 }
