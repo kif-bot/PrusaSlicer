@@ -58,7 +58,7 @@ struct MaskedContextMarkers
 {
     // The text without marker lines.
     std::string text;
-    // Marker lines (including '\n') with the number of text lines preceding them.
+    // Marker lines (including '\n') with their offsets in `text`, in the order of the input.
     std::vector<std::pair<size_t, std::string>> markers;
 };
 
@@ -69,11 +69,35 @@ struct MaskedContextMarkers
 MaskedContextMarkers mask_context_markers(const std::string& gcode);
 
 /**
- * @brief Puts the markers back into a transformed text, each before the line with the same index
- * as in the masked text. Markers beyond the last line are appended at the end. If the transformation
- * changed the number of lines, the contexts of the lines in between may shift, but every marker is
- * kept and their order is preserved, so the context after the text is not affected.
+ * @brief Replacement of the text range [begin, end) by `replacement`.
  */
-std::string unmask_context_markers(const std::string& text, const MaskedContextMarkers& masked);
+struct TextEdit
+{
+    size_t begin{0};
+    size_t end{0};
+    std::string replacement;
+};
+
+/**
+ * @brief Applies `edits` (not overlapping, ordered by position) to `masked.text` and moves the
+ * markers with the text they precede.
+ *
+ * A marker at or before the start of an edit stays in front of its replacement, a marker after an
+ * edit moves with the unchanged text. A marker inside an edited range keeps its line within the
+ * replacement, or moves to the end of the replacement if the replacement has fewer lines.
+ */
+void apply_text_edits(MaskedContextMarkers& masked, const std::vector<TextEdit>& edits);
+
+/**
+ * @brief escape_context_markers() of `masked.text`, the markers keep their lines.
+ */
+bool escape_context_markers(MaskedContextMarkers& masked);
+
+/**
+ * @brief Puts the markers back into the text at their offsets. A marker whose offset is not at a
+ * line start any more (an edit removed the line break in front of it) is put in front of the next
+ * line. A marker is never appended to an unterminated line.
+ */
+std::string unmask_context_markers(const MaskedContextMarkers& masked);
 
 } // namespace Slic3r::Biz::libpgcode

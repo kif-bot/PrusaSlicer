@@ -126,30 +126,69 @@ TEST_CASE("Masking context markers keeps their positions", "[LineContext]")
     CHECK(masked.text == "A\nB\nC\n");
     REQUIRE(masked.markers.size() == 4);
     CHECK(masked.markers[0].first == 0);
-    CHECK(masked.markers[1].first == 2);
-    CHECK(masked.markers[2].first == 2);
-    CHECK(masked.markers[3].first == 3);
+    CHECK(masked.markers[1].first == 4);
+    CHECK(masked.markers[2].first == 4);
+    CHECK(masked.markers[3].first == 6);
+    CHECK(unmask_context_markers(masked) == gcode);
+}
 
-    // An identity transformation restores the input.
-    CHECK(unmask_context_markers(masked.text, masked) == gcode);
+TEST_CASE("Text edits move the context markers with the text", "[LineContext]")
+{
+    const std::string gcode =
+        ";@ctx layer=0\nA\nB\n;@ctx role=1\n;@ctx island=2\nC\n;@ctx layer=1\n";
+    const auto edited = [&gcode](const std::vector<TextEdit>& edits)
+    {
+        MaskedContextMarkers masked = mask_context_markers(gcode);
+        apply_text_edits(masked, edits);
+        return unmask_context_markers(masked);
+    };
 
-    // Changed line contents keep the markers at the same line indices.
+    // A line expanded to two lines: the following markers stay after both of them.
     CHECK(
-        unmask_context_markers("a\nb\nc\n", masked)
+        edited({{2, 4, "B1\nB2\n"}})
+        == ";@ctx layer=0\nA\nB1\nB2\n;@ctx role=1\n;@ctx island=2\nC\n;@ctx layer=1\n"
+    );
+    // A deleted line: the markers stay in front of the next line.
+    CHECK(
+        edited({{2, 4, ""}}) == ";@ctx layer=0\nA\n;@ctx role=1\n;@ctx island=2\nC\n;@ctx layer=1\n"
+    );
+    // Several edits in one pass, a line inserted at the start goes after the first marker.
+    CHECK(
+        edited({{0, 0, "S\n"}, {0, 2, "a\n"}, {4, 6, "c\nd\n"}})
+        == ";@ctx layer=0\nS\na\nB\n;@ctx role=1\n;@ctx island=2\nc\nd\n;@ctx layer=1\n"
+    );
+    // A replacement spanning markers keeps them on the same lines of the replacement.
+    CHECK(
+        edited({{0, 6, "a\nb\nc\n"}})
         == ";@ctx layer=0\na\nb\n;@ctx role=1\n;@ctx island=2\nc\n;@ctx layer=1\n"
     );
-
-    // Fewer lines: the remaining markers are appended in order.
+    // ... or at its end if the replacement has fewer lines.
     CHECK(
-        unmask_context_markers("ab\n", masked)
-        == ";@ctx layer=0\nab\n;@ctx role=1\n;@ctx island=2\n;@ctx layer=1\n"
+        edited({{0, 6, "abc\n"}})
+        == ";@ctx layer=0\nabc\n;@ctx role=1\n;@ctx island=2\n;@ctx layer=1\n"
     );
-
-    // A marker is never appended to an unterminated line.
+    // A removed line break: the markers go in front of the next line.
     CHECK(
-        unmask_context_markers("a\nb", masked)
-        == ";@ctx layer=0\na\n;@ctx role=1\n;@ctx island=2\n;@ctx layer=1\nb"
+        edited({{3, 4, ""}})
+        == ";@ctx layer=0\nA\nBC\n;@ctx role=1\n;@ctx island=2\n;@ctx layer=1\n"
     );
+}
+
+TEST_CASE("A context marker is never appended to an unterminated line", "[LineContext]")
+{
+    MaskedContextMarkers masked;
+    masked.text    = "a\nb";
+    masked.markers = {{0, ";@ctx layer=0\n"}, {2, ";@ctx layer=1\n"}, {3, ";@ctx layer=2\n"}};
+    CHECK(unmask_context_markers(masked) == ";@ctx layer=0\na\n;@ctx layer=1\n;@ctx layer=2\nb");
+}
+
+TEST_CASE("Escaping masked text keeps the context markers on their lines", "[LineContext]")
+{
+    MaskedContextMarkers masked = mask_context_markers("A\n;@ctx role=1\n");
+    masked.text += ";@ctx layer=9\nB\n";
+    CHECK(escape_context_markers(masked));
+    CHECK(masked.text == "A\n; @ctx layer=9\nB\n");
+    CHECK(unmask_context_markers(masked) == "A\n;@ctx role=1\n; @ctx layer=9\nB\n");
 }
 
 TEST_CASE("Masking text without markers is a no-op", "[LineContext]")
@@ -158,7 +197,7 @@ TEST_CASE("Masking text without markers is a no-op", "[LineContext]")
     const MaskedContextMarkers masked = mask_context_markers(gcode);
     CHECK(masked.text == gcode);
     CHECK(masked.markers.empty());
-    CHECK(unmask_context_markers("foo", masked) == "foo");
+    CHECK(unmask_context_markers(masked) == gcode);
 }
 
 TEST_CASE("Line contexts are interned by value", "[LineContext]")

@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <charconv>
 #include <cstdlib>
 #include <chrono>
 #include <math.h>
@@ -1076,8 +1077,11 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
     // The prologue, see Biz::libpgcode::find_sections().
     this->init_line_contexts(print);
+    // The move kinds follow the extrusion axis of the flavor (A for Mach3/LinuxCNC and Machinekit).
+    const std::string extrusion_axis = m_writer.extrusion_axis();
+    file.line_contexts().set_extrusion_axis(extrusion_axis.empty() ? '\0' : extrusion_axis.front());
     m_line_context.source = Biz::libpgcode::LineSource::Prologue;
-    file.write(this->line_context_marker(true));
+    file.write_line_context(this->line_context_marker(true));
 
     // Write information on the generator.
     file.write_format("; %s\n", Slic3r::header_slic3r_generated().c_str());
@@ -1140,7 +1144,7 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
     // The prologue ends here, the body follows.
     m_line_context.source = Biz::libpgcode::LineSource::Generated;
-    file.write(this->line_context_marker());
+    file.write_line_context(this->line_context_marker());
 
     // Starting now, the G-code find / replace post-processor will be enabled.
     file.find_replace_enable();
@@ -1295,7 +1299,7 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
     // adds tag for processor
     m_line_context.role = GCodeExtrusionRole::Custom;
-    file.write(this->line_context_marker());
+    file.write_line_context(this->line_context_marker());
     file.write_format(";%s%s\n", reserved_tag(Tags::Role).data(), gcode_extrusion_role_to_string(GCodeExtrusionRole::Custom).c_str());
 
     // Write the custom start G-code
@@ -1490,7 +1494,7 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
     // adds tag for processor
     m_line_context.role = GCodeExtrusionRole::Custom;
-    file.write(this->line_context_marker());
+    file.write_line_context(this->line_context_marker());
     file.write_format(";%s%s\n", reserved_tag(Tags::Role).data(), gcode_extrusion_role_to_string(GCodeExtrusionRole::Custom).c_str());
 
     // Process filament-specific gcode in extruder order.
@@ -1503,17 +1507,23 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             // Process the end_filament_gcode for the active filament only.
             int extruder_id = m_writer.extruder()->id();
             config.set("filament_extruder_id", extruder_id);
-            file.writeln(this->placeholder_parser_process("end_filament_gcode", print.config().get<std::vector<std::string>>("end_filament_gcode").at(extruder_id), extruder_id, &config));
+            file.writeln(this->with_tool_selections(this->placeholder_parser_process(
+                "end_filament_gcode",
+                print.config().get<std::vector<std::string>>("end_filament_gcode").at(extruder_id),
+                extruder_id,
+                &config
+            )));
         } else {
             const std::vector<std::string>& end_filament_gcode{
                 print.config().get<std::vector<std::string>>("end_filament_gcode")};
             for (int extruder_id{}; extruder_id < end_filament_gcode.size(); ++extruder_id) {
                 config.set("filament_extruder_id", extruder_id);
-                file.writeln(this->placeholder_parser_process(
+                file.writeln(this->with_tool_selections(this->placeholder_parser_process(
                     "end_filament_gcode",
                     end_filament_gcode.at(extruder_id),
                     extruder_id,
-                    &config));
+                    &config
+                )));
             }
         }
         file.writeln(this->with_line_source(
@@ -1535,7 +1545,7 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
     // The epilogue, see Biz::libpgcode::find_sections().
     m_line_context.source = Biz::libpgcode::LineSource::Epilogue;
-    file.write(this->line_context_marker());
+    file.write_line_context(this->line_context_marker());
 
     // adds tags for time estimators
     if (print.config().get<bool>("remaining_times"))
@@ -3189,14 +3199,25 @@ std::string GCodeGenerator::extrude_slices(
     m_object_layer_over_raft = layer_to_print.object_layer && layer_to_print.object_layer->id() > 0 &&
         print_object.slicing_parameters().raft_layers() == layer_to_print.object_layer->id();
 
-    // Islands are numbered in the order of printing within the layer and the object instance.
-    int32_t& islands =
+    // Islands are numbered in the order of their first extrusion within the layer and the object instance.
+    LineContextIslands& islands =
         m_line_context_islands[&print_object.instances()[print_instance.instance_id]];
 
     std::string gcode;
     for (const SliceExtrusions &slice_extrusions : slices_extrusions) {
         for (const IslandExtrusions &island_extrusions : slice_extrusions.common_extrusions) {
-            m_path_island = islands++;
+            if (island_extrusions.perimeters.empty() && island_extrusions.infill_ranges.empty()) {
+                // Nothing of the island is extruded by this extruder.
+                m_path_island = -1;
+            } else if (island_extrusions.island == nullptr) {
+                m_path_island = islands.next++;
+            } else {
+                const auto [it, inserted] =
+                    islands.ids.try_emplace(island_extrusions.island, islands.next);
+                if (inserted)
+                    ++islands.next;
+                m_path_island = it->second;
+            }
             if (island_extrusions.infill_first) {
                 gcode += this->extrude_infill_ranges(island_extrusions.infill_ranges, "infill");
                 gcode += this->extrude_perimeters(*island_extrusions.region, island_extrusions.perimeters, print_instance);
@@ -3525,6 +3546,12 @@ void GCodeGenerator::GCodeOutputStream::write(const char *what)
         m_line_contexts.process(gcode);
         m_processor.process_buffer(std::move(gcode));
     }
+}
+
+void GCodeGenerator::GCodeOutputStream::write_line_context(std::string markers)
+{
+    m_line_contexts.process(markers);
+    assert(markers.empty());
 }
 
 void GCodeGenerator::GCodeOutputStream::writeln(const std::string &what)
@@ -4277,7 +4304,9 @@ std::string GCodeGenerator::set_extruder(
     if (!m_writer.multiple_extruders) {
         this->placeholder_parser().set("current_extruder", int(extruder_id));
 
-        std::string gcode;
+        // The writer does not select the tool, the filament start G-code belongs to the new tool.
+        m_line_context.tool = int16_t(extruder_id);
+        std::string gcode   = this->line_context_marker();
         // Append the filament start G-code.
         const std::string start_filament_gcode = config.get<std::vector<std::string>>("start_filament_gcode").at(extruder_id);
         if (! start_filament_gcode.empty()) {
@@ -4287,7 +4316,12 @@ std::string GCodeGenerator::set_extruder(
             dynamic_config.set("layer_z", this->writer().get_position().z() - config.get<double>("z_offset"));
             dynamic_config.set("max_layer_z", double{m_max_layer_z});
             dynamic_config.set("filament_extruder_id", int(extruder_id));
-            gcode += this->placeholder_parser_process("start_filament_gcode", start_filament_gcode, extruder_id, &dynamic_config);
+            gcode += this->with_tool_selections(this->placeholder_parser_process(
+                "start_filament_gcode",
+                start_filament_gcode,
+                extruder_id,
+                &dynamic_config
+            ));
             check_add_eol(gcode);
         }
 
@@ -4305,8 +4339,6 @@ std::string GCodeGenerator::set_extruder(
         }
 
         gcode += m_writer.toolchange(extruder_id);
-        m_line_context.tool = int16_t(extruder_id);
-        gcode += this->line_context_marker();
         return gcode;
     }
 
@@ -4333,7 +4365,12 @@ std::string GCodeGenerator::set_extruder(
             dynamic_config.set("layer_z", m_writer.get_position().z() - config.get<double>("z_offset"));
             dynamic_config.set("max_layer_z", double{m_max_layer_z});
             dynamic_config.set("filament_extruder_id", int(old_extruder_id));
-            gcode += placeholder_parser_process("end_filament_gcode", end_filament_gcode, old_extruder_id, &dynamic_config);
+            gcode += this->with_tool_selections(placeholder_parser_process(
+                "end_filament_gcode",
+                end_filament_gcode,
+                old_extruder_id,
+                &dynamic_config
+            ));
             check_add_eol(gcode);
         }
     }
@@ -4373,9 +4410,17 @@ std::string GCodeGenerator::set_extruder(
 
     // We inform the writer about what is happening, but we may not use the resulting gcode.
     std::string toolchange_command = m_writer.toolchange(extruder_id, toolchange_return_position);
-    if (! custom_gcode_changes_tool(toolchange_gcode_parsed, m_writer.toolchange_prefix(), extruder_id))
+    if (!custom_gcode_changes_tool(
+            toolchange_gcode_parsed,
+            m_writer.toolchange_prefix(),
+            extruder_id
+        ))
+    {
+        // The tool selection and the lines after it belong to the new tool.
+        m_line_context.tool = int16_t(extruder_id);
+        gcode += this->line_context_marker();
         gcode += toolchange_command;
-    else {
+    } else {
         // user provided his own toolchange gcode, no need to do anything
     }
 
@@ -4410,7 +4455,12 @@ std::string GCodeGenerator::set_extruder(
         dynamic_config.set("layer_z",   this->writer().get_position().z() - config.get<double>("z_offset"));
         dynamic_config.set("max_layer_z", double{m_max_layer_z});
         dynamic_config.set("filament_extruder_id", int(extruder_id));
-        gcode += this->placeholder_parser_process("start_filament_gcode", start_filament_gcode, extruder_id, &dynamic_config);
+        gcode += this->with_tool_selections(this->placeholder_parser_process(
+            "start_filament_gcode",
+            start_filament_gcode,
+            extruder_id,
+            &dynamic_config
+        ));
         check_add_eol(gcode);
     }
 
@@ -4434,6 +4484,7 @@ std::string GCodeGenerator::set_extruder(
     // The position is now known after the tool change.
     this->last_position = std::nullopt;
 
+    // The tool the generator continues with, unless a custom G-code selected another one after the selection above.
     m_line_context.tool = int16_t(extruder_id);
     gcode += this->line_context_marker();
 
@@ -4448,6 +4499,7 @@ void GCodeGenerator::init_line_contexts(const Print& print)
     m_line_context_object_table.clear();
     m_line_context_objects.clear();
     m_line_context_islands.clear();
+    m_line_context_tool_count = print.config().hw_config().material_slot_count();
 
     // The object table lists the print instances ordered by their model object and model instance.
     struct Instance
@@ -4513,9 +4565,42 @@ GCodeGenerator::with_line_source(const Biz::libpgcode::LineSource source, std::s
     const Biz::libpgcode::LineSource previous = m_line_context.source;
     m_line_context.source                     = source;
     std::string out                           = this->line_context_marker();
-    out += gcode;
+    out += this->with_tool_selections(gcode);
     m_line_context.source = previous;
     out += this->line_context_marker();
+    return out;
+}
+
+std::string GCodeGenerator::with_tool_selections(const std::string& gcode)
+{
+    // The same tool selection as the one detected by CoolingBuffer and GCodeProcessor.
+    const std::string prefix = m_writer.toolchange_prefix();
+    std::string out;
+    size_t copied = 0;
+    bool marked   = false;
+    for (size_t line_start = 0; line_start < gcode.size();) {
+        const size_t line_end = std::min(gcode.find('\n', line_start), gcode.size());
+        const size_t command  = std::min(gcode.find_first_not_of(" \t", line_start), line_end);
+        unsigned int tool     = 0;
+        if (gcode.compare(command, prefix.size(), prefix) == 0) {
+            const auto [ptr, ec] = std::
+                from_chars(gcode.data() + command + prefix.size(), gcode.data() + line_end, tool);
+            if (ec == std::errc{}
+                && tool < m_line_context_tool_count
+                && int16_t(tool) != m_line_context.tool)
+            {
+                m_line_context.tool = int16_t(tool);
+                out.append(gcode, copied, line_start - copied);
+                out += this->line_context_marker();
+                copied = line_start;
+                marked = true;
+            }
+        }
+        line_start = line_end + 1;
+    }
+    if (!marked)
+        return gcode;
+    out.append(gcode, copied, std::string::npos);
     return out;
 }
 

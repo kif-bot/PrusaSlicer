@@ -91,6 +91,8 @@ struct IslandExtrusions {
     std::vector<Perimeter> perimeters;
     std::vector<InfillRange> infill_ranges;
     bool infill_first{false};
+    // The island of the extrusions. Each extruder extracts the extrusions of the same island separately.
+    const LayerIsland* island{nullptr};
 };
 
 struct SliceExtrusions {

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "libslic3r/ConfigViews.hpp"
+#include "Slic3r/Biz/libpgcode/ContextMarker.hpp"
 
 namespace Slic3r {
 
@@ -16,12 +17,16 @@ public:
     GCodeFindReplace(const std::vector<std::string> &gcode_substitutions);
 
     // Applies the substitutions to a chunk of G-code. Line context markers of the generator are
-    // taken out before and put back after the substitutions, markers produced by the substitutions
-    // are escaped.
+    // taken out before and put back after the substitutions in front of the same text, markers
+    // produced by the substitutions are escaped.
     std::string process_layer(const std::string &gcode);
     
 private:
     std::string substitute(const std::string& gcode);
+
+    struct Substitution;
+    static std::vector<Biz::libpgcode::TextEdit>
+    find_edits(const Substitution& substitution, const std::string& in);
 
     struct Substitution {
         std::string     plain_pattern;

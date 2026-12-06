@@ -19,12 +19,14 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <limits>
 #include <map>
 #include <optional>
 #include <set>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace Slic3r;
@@ -281,6 +283,26 @@ std::vector<Job> corpus()
         jobs.emplace_back(std::move(job));
     }
     {
+        // A single island with its perimeters and its infill printed by different tools, without
+        // a wipe tower. The custom tool change G-code does not select the tool, the writer does.
+        Job job{"multi-tool split island", base_config(2), {TestMesh::cube_20x20x20}};
+        job.config.print.items.opt("perimeter_extruder").set(1);
+        job.config.print.items.opt("infill_extruder").set(2);
+        job.config.print.items.opt("solid_infill_extruder").set(2);
+        job.config.print.items.opt("support_material_extruder").set(0);
+        job.config.print.items.opt("support_material_interface_extruder").set(0);
+        job.config.printer.items.opt("toolchange_gcode").set(";TOOLCHANGE_MARK");
+        for (int i = 0; i < 2; ++i) {
+            job.config.filament[i]
+                .items.opt("start_filament_gcode")
+                .set(std::string{";START_FILAMENT_MARK"});
+            job.config.filament[i]
+                .items.opt("end_filament_gcode")
+                .set(std::string{";END_FILAMENT_MARK"});
+        }
+        jobs.emplace_back(std::move(job));
+    }
+    {
         // Instances of a single object, see Job::parts.
         Job job{"sequential print", base_config(), {TestMesh::cube_20x20x20}, {}, 2};
         job.config.print.items.opt("complete_objects").set(true);
@@ -307,10 +329,44 @@ std::vector<Job> corpus()
                     "${1}; end of perimeters\\n${2}",
                     "rs",
                     "",
-                    // A multi-line regular expression across a retraction and a lift.
-                    "(G1 E-[^\\n]*\\n)(G1 Z)",
+                    // A multi-line regular expression across a retraction and the next line.
+                    "(G1 E-[^\\n]*\\n)(G92 E0\\n)",
                     "${1}; retracted\\n${2}",
                     "r",
+                    "",
+                }
+            );
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        // Without object labels the object stop writes an empty text, a substitution of the empty
+        // text (\A\z) applies to it. The other substitutions change the number of lines within
+        // a custom G-code block.
+        Job job{
+            "labels disabled, line count changing substitutions",
+            base_config(),
+            {TestMesh::cube_20x20x20}
+        };
+        job.config.print.items.opt("gcode_label_objects").set(Domain::LabelObjectsStyle::Disabled);
+        job.config.printer.items.opt("start_gcode")
+            .set(";START_MARK\n;DELETE_MARK\nG28\nG1 Z5 F5000");
+        job.config.print.items.opt("gcode_substitutions")
+            .set(
+                std::vector<std::string>{
+                    // An empty text.
+                    "\\A\\z",
+                    "; empty write\\n",
+                    "r",
+                    "",
+                    // One line expanded into two lines.
+                    "(;BEFORE_LAYER_MARK [^\\n]*\\n)",
+                    "${1};EXPANDED_MARK\\n",
+                    "r",
+                    "",
+                    // One line deleted.
+                    ";DELETE_MARK\\n",
+                    "",
+                    "",
                     "",
                 }
             );
@@ -357,6 +413,16 @@ const std::string& role_tag()
     return tag;
 }
 
+// The tool selected by a line, the tool change prefix of the default flavor is "T".
+std::optional<int> selected_tool(const std::string_view line)
+{
+    if (line.size() < 2
+        || line.front() != 'T'
+        || !std::isdigit(static_cast<unsigned char>(line[1])))
+        return std::nullopt;
+    return std::stoi(std::string(line.substr(1)));
+}
+
 // Collects the disagreements of the line contexts with the reserved tags of the G-code.
 std::vector<std::string> check_contexts(const LineView& gcode)
 {
@@ -391,12 +457,20 @@ std::vector<std::string> check_contexts(const LineView& gcode)
              + std::to_string(object.instance)] = int(i);
     }
 
+    // Without the object labels only the presence of the object is checked.
+    bool labels = false;
+    for (const std::string_view line : gcode)
+        labels |= starts_with(line, "; printing object ");
+
     const SectionBounds bounds = find_sections(gcode);
     int layer                  = -1;
     std::optional<float> z;
     float layer_z = 0.f;
     std::string role;
     int object = -1;
+    // The tool of the last tool selection: the lines before a selection carry the previous tool,
+    // the selection and the lines after it the selected one.
+    std::optional<int> tool;
     for (size_t i = 0; i < gcode.size(); ++i) {
         const std::string_view line = gcode[i];
         const LineContext& context  = gcode.context(i);
@@ -448,7 +522,16 @@ std::vector<std::string> check_contexts(const LineView& gcode)
             const auto it = objects.find(std::string(line.substr(18, line.size() - 19)));
             object        = it == objects.end() ? -2 : it->second;
         }
-        if (!inserted && context.object != object)
+        if (const std::optional<int> selected = selected_tool(line))
+            tool = selected;
+        if (!inserted && tool && context.tool != *tool)
+            error(
+                i,
+                line,
+                "tool " + std::to_string(context.tool) + " instead of " + std::to_string(*tool)
+            );
+
+        if (labels && !inserted && context.object != object)
             error(
                 i,
                 line,
@@ -502,6 +585,81 @@ source_of(const LineView& gcode, const std::string_view text, const size_t offse
                 std::optional{gcode.context(i + offset).source} :
                 std::nullopt;
     return std::nullopt;
+}
+
+// Tools of the line before and of the line of each tool selection which changes the tool.
+std::vector<std::pair<int, int>> tool_changes(const LineView& gcode)
+{
+    std::vector<std::pair<int, int>> out;
+    std::optional<int> tool;
+    for (size_t i = 1; i < gcode.size(); ++i) {
+        const std::optional<int> selected = selected_tool(gcode[i]);
+        if (!selected)
+            continue;
+        if (tool && *selected != *tool) {
+            // The lines inserted by the post-processing inherit the context of the following line.
+            size_t before = i - 1;
+            while (before > 0 && starts_with(gcode[before], "M73 "))
+                --before;
+            out.emplace_back(gcode.context(before).tool, gcode.context(i).tool);
+        }
+        tool = selected;
+    }
+    return out;
+}
+
+// The tools of the lines containing `text` and of the tool selections next to them.
+struct ToolsAround
+{
+    int line;
+    std::optional<int> previous_selection;
+    std::optional<int> next_selection;
+};
+
+std::vector<ToolsAround> tools_around(const LineView& gcode, const std::string_view text)
+{
+    std::vector<ToolsAround> out;
+    std::optional<int> previous;
+    for (size_t i = 0; i < gcode.size(); ++i) {
+        if (const std::optional<int> selected = selected_tool(gcode[i]))
+            previous = selected;
+        if (gcode[i].find(text) == std::string_view::npos)
+            continue;
+        std::optional<int> next;
+        for (size_t j = i + 1; j < gcode.size() && !next; ++j)
+            next = selected_tool(gcode[j]);
+        out.push_back({gcode.context(i).tool, previous, next});
+    }
+    return out;
+}
+
+bool is_perimeter(const GCodeExtrusionRole role)
+{
+    return role == GCodeExtrusionRole::Perimeter
+        || role == GCodeExtrusionRole::ExternalPerimeter
+        || role == GCodeExtrusionRole::OverhangPerimeter;
+}
+
+// The lowest feed rate of the moves, the cooling slows them down.
+double min_feedrate(const LineView& gcode)
+{
+    double out = std::numeric_limits<double>::max();
+    for (const std::string_view line : gcode) {
+        if (!starts_with(line, "G1 "))
+            continue;
+        const size_t f = line.find(" F");
+        if (f != std::string_view::npos && f < line.find(';'))
+            out = std::min(out, std::stod(std::string(line.substr(f + 2))));
+    }
+    return out;
+}
+
+bool contains_line_starting(const LineView& gcode, const std::string_view prefix)
+{
+    for (const std::string_view line : gcode)
+        if (starts_with(line, prefix))
+            return true;
+    return false;
 }
 
 } // namespace
@@ -580,10 +738,72 @@ TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
             source_of(gcode, ";" + std::string(reserved_tag(Tags::Role)) + "Wipe tower")
             == LineSource::WipeTower
         );
-        bool second_tool = false;
-        for (size_t i = 0; i < gcode.size(); ++i)
-            second_tool |= gcode.context(i).tool == 1;
-        CHECK(second_tool);
+        // The tool selection is in the custom tool change G-code inside the wipe tower block.
+        const std::vector<std::pair<int, int>> changes = tool_changes(gcode);
+        CHECK(std::count(changes.begin(), changes.end(), std::pair{0, 1}) > 0);
+        CHECK(std::count(changes.begin(), changes.end(), std::pair{1, 0}) > 0);
+        for (const auto& [before, at] : changes)
+            CHECK(before != at);
+        // The custom tool change G-code before the selection keeps the old tool, the filament
+        // start G-code after it carries the new one.
+        const std::vector<ToolsAround> toolchanges = tools_around(gcode, ";TOOLCHANGE_MARK");
+        CHECK(!toolchanges.empty());
+        for (const ToolsAround& tools : toolchanges) {
+            if (tools.previous_selection)
+                CHECK(tools.line == *tools.previous_selection);
+            CHECK(tools.next_selection != tools.line);
+        }
+        for (const ToolsAround& tools : tools_around(gcode, ";START_FILAMENT_MARK"))
+            CHECK(tools.previous_selection == tools.line);
+    }
+    {
+        // The writer selects the tool after the custom tool change G-code, outside of a wipe tower.
+        const Exported exported = export_gcode(find_job("multi-tool split island"));
+        const LineView& gcode   = *exported.gcode;
+        dump("multi-tool split island annotated", annotated(gcode));
+        const std::vector<std::pair<int, int>> changes = tool_changes(gcode);
+        CHECK(std::count(changes.begin(), changes.end(), std::pair{0, 1}) > 0);
+        CHECK(std::count(changes.begin(), changes.end(), std::pair{1, 0}) > 0);
+        for (const auto& [before, at] : changes)
+            CHECK(before != at);
+        const std::vector<ToolsAround> toolchanges = tools_around(gcode, ";TOOLCHANGE_MARK");
+        CHECK(!toolchanges.empty());
+        for (const ToolsAround& tools : toolchanges) {
+            if (tools.previous_selection)
+                CHECK(tools.line == *tools.previous_selection);
+            CHECK(tools.next_selection != tools.line);
+        }
+        for (const ToolsAround& tools : tools_around(gcode, ";END_FILAMENT_MARK"))
+            if (tools.next_selection)
+                CHECK(tools.next_selection != tools.line);
+        for (const ToolsAround& tools : tools_around(gcode, ";START_FILAMENT_MARK"))
+            CHECK(tools.previous_selection == tools.line);
+
+        // The perimeters and the infill of the single island are printed by different tools and
+        // share the island id.
+        std::map<int, std::set<int>> perimeter_tools;
+        std::map<int, std::set<int>> infill_tools;
+        std::map<int, std::set<int>> islands;
+        for (size_t i = 0; i < gcode.size(); ++i) {
+            const LineContext& context = gcode.context(i);
+            if (context.kind != MoveKind::Extrude || context.object < 0 || context.layer < 0)
+                continue;
+            islands[context.layer].insert(context.island);
+            (is_perimeter(context.role) ? perimeter_tools : infill_tools)[context.layer].insert(
+                context.tool
+            );
+        }
+        CHECK(islands.size() > 10);
+        for (const auto& [layer, ids] : islands) {
+            INFO("layer " << layer);
+            CHECK(ids == std::set<int>{0});
+        }
+        CHECK(!perimeter_tools.empty());
+        for (const auto& [layer, tools] : perimeter_tools) {
+            INFO("layer " << layer);
+            CHECK(tools == std::set<int>{0});
+            CHECK(infill_tools[layer] == std::set<int>{1});
+        }
     }
     {
         const Exported exported = export_gcode(find_job("sequential print"));
@@ -597,6 +817,73 @@ TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
                 && gcode.context(i).object >= 0)
                 first_layer_objects.insert(gcode.context(i).object);
         CHECK(first_layer_objects == std::set<int32_t>{0, 1});
+    }
+}
+
+TEST_CASE("The corpus exercises the covered features", "[LineContext]")
+{
+    const std::vector<Job> jobs = corpus();
+    auto find_job               = [&jobs](const std::string& name) -> const Job&
+    {
+        return *std::
+            find_if(jobs.begin(), jobs.end(), [&name](const Job& job) { return job.name == name; });
+    };
+
+    {
+        const Exported exported = export_gcode(find_job("arc fitting"));
+        CHECK((
+            contains_line_starting(*exported.gcode, "G2 ")
+            || contains_line_starting(*exported.gcode, "G3 ")
+        ));
+    }
+    {
+        // The cooling slows the layers down.
+        const Job& job        = find_job("cooling slowdown");
+        const Exported cooled = export_gcode(job);
+        Job uncooled_job      = job;
+        uncooled_job.config.filament[0].items.opt("cooling").set(false);
+        const Exported uncooled = export_gcode(uncooled_job);
+        CHECK(min_feedrate(*cooled.gcode) < min_feedrate(*uncooled.gcode));
+    }
+    {
+        const Exported exported = export_gcode(find_job("gcode substitutions"));
+        const LineView& gcode   = *exported.gcode;
+        const std::string text  = gcode.str();
+        CHECK(text.find("\nG28 ; home\n") != std::string::npos);
+        CHECK(text.find(";WIDTH:") != std::string::npos);
+        CHECK(text.find(";TYPE:External perimeter\n;WIDTH:") == std::string::npos);
+        CHECK(contains_line_starting(gcode, "; end of perimeters"));
+        CHECK(contains_line_starting(gcode, "; retracted"));
+        CHECK(contains_line_starting(gcode, "; printing object "));
+    }
+    {
+        const Exported exported =
+            export_gcode(find_job("labels disabled, line count changing substitutions"));
+        const LineView& gcode = *exported.gcode;
+        CHECK(!contains_line_starting(gcode, "; printing object "));
+        CHECK(contains_line_starting(gcode, "; empty write"));
+        CHECK(!contains_line_starting(gcode, ";DELETE_MARK"));
+
+        // The deleted line does not move the end of the start G-code.
+        CHECK(source_of(gcode, ";START_MARK") == LineSource::StartGCode);
+        CHECK(source_of(gcode, ";START_MARK", 1) == LineSource::StartGCode);
+        CHECK(source_of(gcode, ";START_MARK", 2) == LineSource::StartGCode);
+        CHECK(source_of(gcode, ";START_MARK", 3) == LineSource::Generated);
+
+        // The expanded line keeps the context of the before layer G-code, the next line does not.
+        size_t expanded = 0;
+        for (size_t i = 1; i + 2 < gcode.size(); ++i) {
+            if (!starts_with(gcode[i], ";BEFORE_LAYER_MARK "))
+                continue;
+            ++expanded;
+            CHECK(starts_with(gcode[i + 1], ";EXPANDED_MARK"));
+            CHECK(gcode.context(i - 1).source == LineSource::Generated);
+            CHECK(gcode.context(i).source == LineSource::BeforeLayerGCode);
+            CHECK(gcode.context(i + 1).source == LineSource::BeforeLayerGCode);
+            CHECK(gcode.context(i + 1).layer == gcode.context(i).layer);
+            CHECK(gcode.context(i + 2).source == LineSource::Generated);
+        }
+        CHECK(expanded > 10);
     }
 }
 

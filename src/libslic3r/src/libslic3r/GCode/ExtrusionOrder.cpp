@@ -247,6 +247,7 @@ std::vector<IslandExtrusions> extract_island_extrusions(
 
         result.push_back(IslandExtrusions{&region});
         IslandExtrusions &island_extrusions{result.back()};
+        island_extrusions.island       = &island;
         island_extrusions.infill_first = print.config().get<bool>("infill_first");
 
         if (print.config().get<bool>("infill_first")) {

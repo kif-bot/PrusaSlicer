@@ -1,5 +1,7 @@
 #include "Slic3r/Biz/libpgcode/ContextMarker.hpp"
 
+#include <algorithm>
+#include <cassert>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
@@ -225,46 +227,107 @@ bool escape_context_markers(std::string& text)
 MaskedContextMarkers mask_context_markers(const std::string& gcode)
 {
     MaskedContextMarkers out;
-    size_t text_lines = 0;
     for (size_t line_begin = 0; line_begin < gcode.size();) {
         const size_t newline  = gcode.find('\n', line_begin);
         const size_t line_end = newline == std::string::npos ? gcode.size() : newline + 1;
         const std::string_view line =
             std::string_view(gcode).substr(line_begin, line_end - line_begin);
-        if (is_context_marker(line)) {
-            out.markers.emplace_back(text_lines, std::string(line));
-        } else {
+        if (is_context_marker(line))
+            out.markers.emplace_back(out.text.size(), std::string(line));
+        else
             out.text += line;
-            ++text_lines;
-        }
         line_begin = line_end;
     }
     return out;
 }
 
-std::string unmask_context_markers(const std::string& text, const MaskedContextMarkers& masked)
+void apply_text_edits(MaskedContextMarkers& masked, const std::vector<TextEdit>& edits)
 {
+    if (edits.empty())
+        return;
+
+    const std::string& in = masked.text;
+    std::string out;
+    out.reserve(in.size());
+    auto marker      = masked.markers.begin();
+    const auto end   = masked.markers.end();
+    size_t in_copied = 0;
+    for (const TextEdit& edit : edits) {
+        assert(in_copied <= edit.begin && edit.begin <= edit.end && edit.end <= in.size());
+        // In front of the edit (including its start): moved with the unchanged text.
+        for (; marker != end && marker->first <= edit.begin; ++marker)
+            marker->first = out.size() + (marker->first - in_copied);
+        out.append(in, in_copied, edit.begin - in_copied);
+        // Inside the edit: the same line of the replacement, at most its end.
+        for (; marker != end && marker->first < edit.end; ++marker) {
+            const size_t line = size_t(
+                std::count(
+                    in.begin() + std::ptrdiff_t(edit.begin),
+                    in.begin() + std::ptrdiff_t(marker->first),
+                    '\n'
+                )
+            );
+            size_t offset = 0;
+            for (size_t i = 0; i < line && offset < edit.replacement.size(); ++i) {
+                const size_t newline = edit.replacement.find('\n', offset);
+                offset = newline == std::string::npos ? edit.replacement.size() : newline + 1;
+            }
+            marker->first = out.size() + offset;
+        }
+        out += edit.replacement;
+        in_copied = edit.end;
+    }
+    for (; marker != end; ++marker)
+        marker->first = out.size() + (marker->first - in_copied);
+    out.append(in, in_copied, std::string::npos);
+    masked.text = std::move(out);
+}
+
+bool escape_context_markers(MaskedContextMarkers& masked)
+{
+    std::vector<TextEdit> edits;
+    const std::string& text = masked.text;
+    for (size_t line_begin = 0; line_begin < text.size();) {
+        if (is_context_marker(std::string_view(text).substr(line_begin)))
+            // ";@ctx" -> "; @ctx", which is an ordinary comment.
+            edits.push_back({line_begin + 1, line_begin + 1, " "});
+        const size_t line_end = text.find('\n', line_begin);
+        if (line_end == std::string::npos)
+            break;
+        line_begin = line_end + 1;
+    }
+    apply_text_edits(masked, edits);
+    return !edits.empty();
+}
+
+std::string unmask_context_markers(const MaskedContextMarkers& masked)
+{
+    const std::string& text = masked.text;
     if (masked.markers.empty())
         return text;
 
+    // A marker must never be appended to an unterminated line.
+    size_t last_position = text.size();
+    if (!text.empty() && text.back() != '\n') {
+        const size_t newline = text.rfind('\n');
+        last_position        = newline == std::string::npos ? 0 : newline + 1;
+    }
+
     std::string out;
     out.reserve(text.size() + masked.markers.size() * 32);
-    auto marker_it  = masked.markers.begin();
-    size_t line_idx = 0;
-    for (size_t line_begin = 0; line_begin < text.size(); ++line_idx) {
-        const size_t newline  = text.find('\n', line_begin);
-        const bool complete   = newline != std::string::npos;
-        const size_t line_end = complete ? newline + 1 : text.size();
-        // A trailing incomplete line gets all the remaining markers in front of it,
-        // a marker must never be appended to an unterminated line.
-        for (; marker_it != masked.markers.end() && (marker_it->first <= line_idx || !complete);
-             ++marker_it)
-            out += marker_it->second;
-        out.append(text, line_begin, line_end - line_begin);
-        line_begin = line_end;
+    size_t copied = 0;
+    for (const auto& [offset, marker] : masked.markers) {
+        size_t position = std::clamp(offset, copied, text.size());
+        if (position > 0 && text[position - 1] != '\n') {
+            const size_t newline = text.find('\n', position);
+            position             = newline == std::string::npos ? text.size() : newline + 1;
+        }
+        position = std::max(copied, std::min(position, last_position));
+        out.append(text, copied, position - copied);
+        out += marker;
+        copied = position;
     }
-    for (; marker_it != masked.markers.end(); ++marker_it)
-        out += marker_it->second;
+    out.append(text, copied, std::string::npos);
     return out;
 }
 

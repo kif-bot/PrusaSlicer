@@ -195,6 +195,10 @@ private:
         // Formats and write into a file the given data. 
         void write_format(const char* format, ...);
 
+        // Writes line context markers which are not part of any G-code write. They bypass the
+        // find-replace post-processor, which would otherwise see an additional (empty) write.
+        void write_line_context(std::string markers);
+
         // Line contexts of the lines written so far, the markers are removed from the written text.
         Biz::libpgcode::LineContextCollector& line_contexts()
         {
@@ -404,6 +408,9 @@ private:
     // Surrounds a block of custom G-code with markers of its line source. A non-empty block is
     // terminated by a newline if it does not end with one.
     std::string with_line_source(Biz::libpgcode::LineSource source, std::string gcode);
+    // Inserts a tool marker before each tool selection (a line starting with the tool change prefix and
+    // a valid tool number) of a custom G-code. The lines before a selection keep the previous tool.
+    std::string with_tool_selections(const std::string& gcode);
     // G-code of the wipe tower (priming, tool change, final purge) with its line source and role.
     std::string wipe_tower_gcode(const std::function<std::string()>& generate);
     // Escapes the line context markers in the output of a custom G-code.
@@ -459,8 +466,18 @@ private:
     Biz::libpgcode::LineContext m_line_context_emitted;
     Biz::libpgcode::ObjectTable m_line_context_object_table;
     std::unordered_map<const PrintInstance*, int32_t> m_line_context_objects;
-    // Islands extruded so far on the current layer, per print instance.
-    std::unordered_map<const PrintInstance*, int32_t> m_line_context_islands;
+    // Number of the tools a tool selection can select, the same as the tool count of the G-code processor.
+    size_t m_line_context_tool_count{0};
+
+    // Ids of the islands extruded so far on the current layer, per print instance. An island keeps its id
+    // when its extrusions are split between extruders.
+    struct LineContextIslands
+    {
+        std::unordered_map<const LayerIsland*, int32_t> ids;
+        int32_t next{0};
+    };
+
+    std::unordered_map<const PrintInstance*, LineContextIslands> m_line_context_islands;
     // Island, perimeter ordinal and loop kind of the paths extruded next, set by extrude_slices() and
     // extrude_perimeters() and applied to the line context by _extrude().
     int32_t m_path_island{-1};
