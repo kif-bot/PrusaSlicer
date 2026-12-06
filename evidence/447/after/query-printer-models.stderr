@@ -1,0 +1,12 @@
+[2026-12-06 09:22:03.914] [info] [Platform.cpp:58] Platform: Linux
+[2026-12-06 09:22:03.915] [warning] [ServiceConfig.cpp:162] Invalid Prusa Connect on-premise server URL ''.
+[2026-12-06 09:22:03.915] [info] [ServiceConfig.cpp:166] Service mode: on-premise, server: 
+[2026-12-06 09:22:03.915] [info] [PhysicalPrinterStorage.cpp:42] No Physical Printer Configurations stored yet.
+[2026-12-06 09:22:03.916] [info] [BundleLoader.cpp:122] Loading preset bundle vendor dir: datadir/presets/local/prusa-research-fff/PrusaResearch
+[2026-12-06 09:22:03.917] [error] [AppInstanceMessageHandlerLinux.cpp:484] listen_multicast: DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-06 09:22:03.917] [error] [AppInstanceMessageHandlerLinux.cpp:485] listen_multicast: Dbus Messages listening terminating.
+[2026-12-06 09:22:03.918] [info] [AppInstanceMessageHandlerLinux.cpp:315] listen_broadcast
+[2026-12-06 09:22:03.918] [error] [AppInstanceMessageHandlerLinux.cpp:329] DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-06 09:22:03.918] [error] [AppInstanceMessageHandlerLinux.cpp:330] Dbus Messages listening terminating.
+[2026-12-06 09:22:04.085] [info] [BundleLoader.cpp:122] Loading preset bundle vendor dir: datadir/presets/local/prusa-research-sla/PrusaResearchSLA
+[2026-12-06 09:22:05.392] [info] [AppInstanceMessageHandlerLinux.cpp:263] ~AppInstanceMessageHandlerLinux

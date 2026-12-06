@@ -1,0 +1,28 @@
+[2026-12-06 09:20:36.440] [info] [Platform.cpp:58] Platform: Linux
+[2026-12-06 09:20:36.441] [warning] [ServiceConfig.cpp:162] Invalid Prusa Connect on-premise server URL ''.
+[2026-12-06 09:20:36.441] [info] [ServiceConfig.cpp:166] Service mode: on-premise, server: 
+[2026-12-06 09:20:36.441] [info] [AppInstanceMessageHandlerLinux.cpp:315] listen_broadcast
+[2026-12-06 09:20:36.441] [error] [AppInstanceMessageHandlerLinux.cpp:329] DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-06 09:20:36.441] [error] [AppInstanceMessageHandlerLinux.cpp:330] Dbus Messages listening terminating.
+[2026-12-06 09:20:36.442] [info] [PhysicalPrinterStorage.cpp:42] No Physical Printer Configurations stored yet.
+[2026-12-06 09:20:36.442] [info] [BundleLoader.cpp:122] Loading preset bundle vendor dir: datadir/presets/local/prusa-research-fff/PrusaResearch
+[2026-12-06 09:20:36.441] [error] [AppInstanceMessageHandlerLinux.cpp:484] listen_multicast: DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-06 09:20:36.442] [error] [AppInstanceMessageHandlerLinux.cpp:485] listen_multicast: Dbus Messages listening terminating.
+[2026-12-06 09:20:36.631] [info] [BundleLoader.cpp:122] Loading preset bundle vendor dir: datadir/presets/local/prusa-research-sla/PrusaResearchSLA
+[2026-12-06 09:20:37.973] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
+[2026-12-06 09:20:37.973] [error] [BedGeometry.cpp:58] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl
+[cube.stl]
+size_x = 20.000000
+size_y = 20.000000
+size_z = 20.000000
+min_x = 0.000000
+min_y = 0.000000
+min_z = 0.000000
+max_x = 20.000000
+max_y = 20.000000
+max_z = 20.000000
+number_of_facets = 12
+manifold = yes
+number_of_parts =  1
+volume = 7999.000488
+[2026-12-06 09:20:38.316] [info] [AppInstanceMessageHandlerLinux.cpp:263] ~AppInstanceMessageHandlerLinux

@@ -1,0 +1,5 @@
+app ready: yes
+log lines on stdout: 0
+log lines on stderr: 73
+log file shared_runtime/log.txt exists: yes
+log lines in the log file: 72

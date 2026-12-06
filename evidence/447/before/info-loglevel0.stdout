@@ -1,0 +1,15 @@
+[2026-12-06 09:20:34.690] [info] [Platform.cpp:58] Platform: Linux
+[cube.stl]
+size_x = 20.000000
+size_y = 20.000000
+size_z = 20.000000
+min_x = 0.000000
+min_y = 0.000000
+min_z = 0.000000
+max_x = 20.000000
+max_y = 20.000000
+max_z = 20.000000
+number_of_facets = 12
+manifold = yes
+number_of_parts =  1
+volume = 7999.000488
