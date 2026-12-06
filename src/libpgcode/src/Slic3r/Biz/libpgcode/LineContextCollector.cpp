@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <cstring>
@@ -23,12 +24,10 @@ bool is_blank(const char c)
     return c == ' ' || c == '\t';
 }
 
-struct MoveParams
+char to_upper(const char c)
 {
-    bool has_xy{false};
-    std::optional<double> z;
-    std::optional<double> e;
-};
+    return char(std::toupper(static_cast<unsigned char>(c)));
+}
 
 // Returns the end of the number at the start of [ptr, end) (sign, digits, decimal point, digits),
 // `ptr` if there is none. An exponent is not a part of a G-code number, `G1X10E1` is X10 E1.
@@ -46,49 +45,141 @@ const char* number_end(const char* ptr, const char* const end)
     return digits ? ptr : begin;
 }
 
-// Parses the words of a move command, `body` is the text after the command up to the comment.
+// A word of a G-code line: an upper case letter and its number, empty if the letter is not
+// followed by a number.
+struct Word
+{
+    char letter{0};
+    std::string_view number;
+};
+
+// Reads the words of a G-code line. The words are separated by blanks or written without them
+// (`G1X10E1`). A parenthesized comment is skipped, a semicolon starts a comment and an asterisk
+// the checksum, both up to the end of the line.
+class WordReader
+{
+public:
+    explicit WordReader(const std::string_view line) :
+        m_ptr(line.data()),
+        m_end(line.data() + line.size())
+    {}
+
+    bool next(Word& word)
+    {
+        while (m_ptr < m_end) {
+            const char c = *m_ptr;
+            if (is_blank(c)) {
+                ++m_ptr;
+            } else if (c == '(') {
+                const char* const close = std::find(m_ptr, m_end, ')');
+                m_ptr                   = close == m_end ? m_end : close + 1;
+            } else if (c == ';' || c == '*') {
+                m_ptr = m_end;
+            } else {
+                word.letter = to_upper(c);
+                ++m_ptr;
+                const char* const end = number_end(m_ptr, m_end);
+                word.number           = std::string_view(m_ptr, size_t(end - m_ptr));
+                m_ptr                 = end;
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    const char* m_ptr;
+    const char* const m_end;
+};
+
+std::optional<double> parse_number(const std::string_view number)
+{
+    if (number.empty())
+        return std::nullopt;
+    // fast_float does not accept a leading plus sign.
+    const char* const begin = number.front() == '+' ? number.data() + 1 : number.data();
+    const char* const end   = number.data() + number.size();
+    double value            = 0.;
+    const fast_float::from_chars_result result = fast_float::from_chars(begin, end, value);
+    if (result.ec != std::errc{} || result.ptr != end)
+        return std::nullopt;
+    return value;
+}
+
+struct MoveParams
+{
+    bool has_xy{false};
+    std::optional<double> z;
+    std::optional<double> e;
+};
+
+// Parses the words of a move command following the command word.
 // `extrusion_axis` is the upper case letter of the extrusion axis, '\0' for none.
-MoveParams parse_move_params(const std::string_view body, const char extrusion_axis)
+MoveParams parse_move_params(WordReader& words, const char extrusion_axis)
 {
     MoveParams params;
-    const char* ptr       = body.data();
-    const char* const end = body.data() + body.size();
-    while (ptr < end) {
-        if (is_blank(*ptr)) {
-            ++ptr;
-            continue;
-        }
-        const char axis = char(std::toupper(static_cast<unsigned char>(*ptr++)));
-        const char* const value_end = number_end(ptr, end);
-        double value                = 0.;
-        bool parsed                 = false;
-        if (value_end != ptr) {
-            // fast_float does not accept a leading plus sign.
-            const char* const value_begin = *ptr == '+' ? ptr + 1 : ptr;
-            const fast_float::from_chars_result result =
-                fast_float::from_chars(value_begin, value_end, value);
-            parsed = result.ec == std::errc{} && result.ptr == value_end;
-            ptr    = value_end;
-        } else {
-            // Not a word, skip up to the next blank.
-            while (ptr < end && !is_blank(*ptr))
-                ++ptr;
-        }
-        if (axis == 'X' || axis == 'Y')
+    Word word;
+    while (words.next(word)) {
+        if (word.letter == 'X' || word.letter == 'Y')
             params.has_xy = true;
-        else if (axis == 'Z' && parsed)
-            params.z = value;
-        else if (axis == extrusion_axis && parsed)
-            params.e = value;
+        else if (word.letter == 'Z')
+            params.z = parse_number(word.number);
+        else if (word.letter == extrusion_axis)
+            params.e = parse_number(word.number);
     }
     return params;
 }
 
 } // namespace
 
+bool is_move_command(const std::string_view line)
+{
+    WordReader words(line);
+    Word command;
+    if (!words.next(command))
+        return false;
+    if (command.letter == 'N' && !words.next(command))
+        return false;
+    unsigned code        = 0;
+    const char* end      = command.number.data() + command.number.size();
+    const auto [ptr, ec] = std::from_chars(command.number.data(), end, code);
+    return command.letter == 'G'
+        && !command.number.empty()
+        && ec == std::errc{}
+    && ptr == end
+        && code <= 3;
+}
+
+std::optional<int> tool_selection(
+    std::string_view line,
+    const std::string_view prefix,
+    const size_t tool_count,
+    const bool deselection
+)
+{
+    while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
+        line.remove_suffix(1);
+    while (!line.empty() && is_blank(line.front()))
+        line.remove_prefix(1);
+    if (prefix.empty() || line.substr(0, prefix.size()) != prefix)
+        return std::nullopt;
+    const char* const begin = line.data() + prefix.size();
+    const char* const end   = line.data() + line.size();
+    int tool                = 0;
+    const auto [ptr, ec]    = std::from_chars(begin, end, tool);
+    // The number has to be the whole argument.
+    if (ec != std::errc{} || ptr == begin || (ptr != end && !is_blank(*ptr) && *ptr != ';'))
+        return std::nullopt;
+    if (tool >= 0 && size_t(tool) < tool_count)
+        return tool;
+    if (tool == -1 && deselection)
+        return -1;
+    return std::nullopt;
+}
+
 void MoveKindClassifier::set_extrusion_axis(const char axis)
 {
-    m_extrusion_axis = char(std::toupper(static_cast<unsigned char>(axis)));
+    m_extrusion_axis = to_upper(axis);
 }
 
 MoveKind MoveKindClassifier::classify(std::string_view line)
@@ -112,17 +203,23 @@ MoveKind MoveKindClassifier::classify(std::string_view line)
         return MoveKind::Other;
     }
 
-    const char letter = char(std::toupper(static_cast<unsigned char>(line[pos++])));
-    unsigned code     = 0;
+    WordReader words(line.substr(pos));
+    Word command;
+    if (!words.next(command))
+        return MoveKind::Other;
+    // An optional line number.
+    if (command.letter == 'N' && !words.next(command))
+        return MoveKind::Other;
+    const char letter = command.letter;
+    // The code is an unsigned integer, a dot would make it a sub-code (e.g. G29.1), which is not a move.
+    unsigned code = 0;
     const std::from_chars_result code_result =
-        std::from_chars(line.data() + pos, line.data() + line.size(), code);
-    if (code_result.ec != std::errc{} || (letter != 'G' && letter != 'M'))
+        std::from_chars(command.number.data(), command.number.data() + command.number.size(), code);
+    if ((letter != 'G' && letter != 'M')
+        || command.number.empty()
+        || code_result.ec != std::errc{}
+        || code_result.ptr != command.number.data() + command.number.size())
         return MoveKind::Other;
-    // A dot would make it a sub-code (e.g. G29.1), which is not a move.
-    if (code_result.ptr != line.data() + line.size() && *code_result.ptr == '.')
-        return MoveKind::Other;
-    pos                         = size_t(code_result.ptr - line.data());
-    const std::string_view body = line.substr(pos, line.find(';', pos) - pos);
 
     if (letter == 'M') {
         if (code == 82)
@@ -147,7 +244,7 @@ MoveKind MoveKindClassifier::classify(std::string_view line)
         m_absolute_e   = false;
         return MoveKind::Other;
     case 92: {
-        const MoveParams params = parse_move_params(body, m_extrusion_axis);
+        const MoveParams params = parse_move_params(words, m_extrusion_axis);
         if (params.z)
             m_z = *params.z;
         if (params.e)
@@ -158,7 +255,7 @@ MoveKind MoveKindClassifier::classify(std::string_view line)
         return MoveKind::Other;
     }
 
-    const MoveParams params = parse_move_params(body, m_extrusion_axis);
+    const MoveParams params = parse_move_params(words, m_extrusion_axis);
     double de               = 0.;
     if (params.e) {
         de = m_absolute_e ? *params.e - m_e : *params.e;

@@ -3,6 +3,8 @@
 #include "Slic3r/Biz/libpgcode/LineContextCollector.hpp"
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 
+#include <optional>
+#include <string_view>
 #include <vector>
 
 using namespace Slic3r::Biz::libpgcode;
@@ -201,6 +203,114 @@ TEST_CASE("Move kind with another extrusion axis", "[LineContext]")
             MoveKind::ZHop,
         }
     );
+}
+
+TEST_CASE("Move kind ignores comments, line numbers and checksums", "[LineContext]")
+{
+    CHECK(
+        classify({
+            "M83",
+            // Parenthesized comments do not contain words.
+            "G1 X10 (1E2)",
+            "G1 X10 (comment E2 )",
+            "G1(move)X10(to x)E1",
+            "G1 X10 (unterminated E2",
+            // A semicolon inside a parenthesized comment does not start a comment.
+            "G1 X10 (a; b) E1",
+            "G1 X10 ; E1",
+            // Line numbers and checksums.
+            "N42 G1 X20 E.5*26",
+            "N43 G1 E-0.8*90",
+            "N44 G1 X1 Y1*17 E1",
+            "n45 g1 x1 e1",
+            "(only a comment)",
+            "N46",
+            "N47 (comment) G1 X1 E1",
+        })
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Travel,
+            MoveKind::Travel,
+            MoveKind::Extrude,
+            MoveKind::Travel,
+            MoveKind::Extrude,
+            MoveKind::Travel,
+            MoveKind::Extrude,
+            MoveKind::Retract,
+            MoveKind::Travel,
+            MoveKind::Extrude,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Extrude,
+        }
+    );
+    // Numbered modal commands change the mode of the following lines.
+    CHECK(
+        classify({
+            "N1 M83*20",
+            "N2 G1 X1 E0.5*40",
+            "N3 M82*21",
+            "N4 G92 E10*17",
+            "N5 G1 X2 E9*30",
+            "N6 G91*33",
+            "N7 G1 Z1*12",
+            "N8 G90 (absolute)",
+            "N9 G1 Z0.5",
+        })
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::ZHop,
+            MoveKind::Other,
+            MoveKind::Other,
+        }
+    );
+    // Commands which are not moves, or not a valid code.
+    CHECK(
+        classify({"M83", "G1.5 X1 E1", "G+1 X1 E1", "GX1 E1", "T1", "G28 X0", "G1 X1 E1"})
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Other,
+            MoveKind::Extrude,
+        }
+    );
+}
+
+TEST_CASE("Tool selection lines", "[LineContext]")
+{
+    const auto t = [](const std::string_view line, const bool deselection = false)
+    { return tool_selection(line, "T", 3, deselection); };
+    CHECK(t("T1") == 1);
+    CHECK(t("T0\n") == 0);
+    CHECK(t("  T2 ; comment") == 2);
+    CHECK(t("T1 X10 Y10") == 1);
+    CHECK(t("T1;comment") == 1);
+    CHECK(t("T1.5") == std::nullopt);
+    CHECK(t("T1a") == std::nullopt);
+    CHECK(t("T1(comment)") == std::nullopt);
+    CHECK(t("T+1") == std::nullopt);
+    CHECK(t("T") == std::nullopt);
+    CHECK(t("Tx") == std::nullopt);
+    CHECK(t("T3") == std::nullopt);
+    CHECK(t("; T1") == std::nullopt);
+    CHECK(t("M104 T1 S200") == std::nullopt);
+    CHECK(t("t1") == std::nullopt);
+    // RepRap firmwares deselect all tools with T-1.
+    CHECK(t("T-1") == std::nullopt);
+    CHECK(t("T-1", true) == -1);
+    CHECK(t("T-2", true) == std::nullopt);
+    // The prefix of the MakerWare and Sailfish flavors.
+    CHECK(tool_selection("M135 T1", "M135 T", 3, false) == 1);
+    CHECK(tool_selection("M108 T2", "M108 T", 3, false) == 2);
+    CHECK(tool_selection("T1", "M135 T", 3, false) == std::nullopt);
 }
 
 TEST_CASE("Move kind inside a wipe block", "[LineContext]")
