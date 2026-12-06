@@ -769,6 +769,30 @@ TEST_CASE("run_file polls cancellation and deadline at its boundaries", "[lua][s
     fs::remove_all(dir);
 }
 
+TEST_CASE("Argument errors of the wrapped functions name the function", "[lua][sandbox]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+    for (const auto& [code, name] :
+         std::vector<std::pair<std::string, std::string>>{
+             {"string.format('%d', 'x')", "'string.format'"},
+             {"string.format('%s %s', 1)", "'string.format'"},
+             {"('%d'):format({})", "'string.format'"},
+             {"string.gsub('a', 'a', true)", "'string.gsub'"},
+             {"string.find('a', {})", "'string.find'"},
+             {"string.match('a', 'a', 'x')", "'string.match'"},
+             {"string.gmatch('a', {})", "'string.gmatch'"},
+             {"string.rep('a', 'x')", "'rep'"},
+             {"math.randomseed('x')", "'math.randomseed'"},
+         })
+    {
+        CAPTURE(code);
+        const RunResult result = run(lua, code);
+        CHECK_FALSE(result.ok);
+        CHECK_THAT(result.text, ContainsSubstring(name));
+        CHECK_THAT(result.text, !ContainsSubstring("'?'"));
+    }
+}
+
 TEST_CASE("run_script ignores a message handler set by the plugin", "[lua][sandbox][limits]")
 {
     // sol2 keeps its default message handler in a global variable and reads it when a protected

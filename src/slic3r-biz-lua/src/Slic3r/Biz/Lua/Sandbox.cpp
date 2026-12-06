@@ -44,6 +44,30 @@ const char* wrapped_name(lua_State* L)
     return lua_tostring(L, lua_upvalueindex(2));
 }
 
+/// Registers the original function on the top of the stack for the names in argument errors.
+///
+/// The wrappers call the original from C, and luaL_argerror names a C function called from C by
+/// looking it up in the table of loaded modules (without that it reports '?'). A function stored
+/// as `_G.<library>.<function>` there is reported as `<library>.<function>`, as stock Lua names
+/// `string.format` passed to `pcall`. The table is not reachable from the profile (there is no
+/// package or debug library). Names without a library are not registered.
+void register_original(lua_State* L, const char* display_name)
+{
+    const char* dot = std::strchr(display_name, '.');
+    if (dot == nullptr) {
+        return;
+    }
+    const int original = lua_gettop(L);
+    luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
+    lua_pushliteral(L, "_G.");
+    lua_pushlstring(L, display_name, static_cast<std::size_t>(dot - display_name));
+    lua_concat(L, 2);
+    luaL_getsubtable(L, original + 1, lua_tostring(L, -1));
+    lua_pushvalue(L, original);
+    lua_setfield(L, -2, dot + 1);
+    lua_settop(L, original);
+}
+
 /// Replaces `table[name]` by `wrapper` with the original function and `display_name` as upvalues.
 void wrap_field(
     lua_State* L,
@@ -55,6 +79,7 @@ void wrap_field(
 {
     table = lua_absindex(L, table);
     lua_getfield(L, table, name);
+    register_original(L, display_name);
     lua_pushstring(L, display_name);
     lua_pushcclosure(L, wrapper, 2);
     lua_setfield(L, table, name);
