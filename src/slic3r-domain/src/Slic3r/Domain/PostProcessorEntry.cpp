@@ -148,9 +148,18 @@ tl::expected<PostProcessorParamValue, std::string> param_value(const json& value
     return tl::unexpected{std::string{"is not a boolean, a number or a string"}};
 }
 
+// The JSON parser ends the input at a null character, the text after it would be ignored.
+bool has_null_character(const std::string_view text)
+{
+    return text.find('\0') != std::string_view::npos;
+}
+
 // An entry which is a JSON object with "enabled": false, whatever its other keys.
 bool is_disabled(const std::string_view text)
 {
+    if (has_null_character(text)) {
+        return false;
+    }
     const json root = json::parse(text, nullptr, false);
     if (root.is_discarded() || !root.is_object()) {
         return false;
@@ -201,6 +210,9 @@ tl::expected<void, std::string> PostProcessorEntry::validate() const
 
 tl::expected<PostProcessorEntry, std::string> PostProcessorEntry::parse(const std::string_view text)
 {
+    if (has_null_character(text)) {
+        return tl::unexpected{std::string{"The entry contains a null character."}};
+    }
     const json root = json::parse(text, nullptr, false);
     if (root.is_discarded()) {
         return tl::unexpected{std::string{"The entry is not valid JSON."}};

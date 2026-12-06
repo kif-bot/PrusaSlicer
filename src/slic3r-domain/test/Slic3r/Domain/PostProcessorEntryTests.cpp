@@ -160,6 +160,25 @@ TEST_CASE("Invalid post-processor entries are rejected with a reason", "[PostPro
         CHECK_FALSE(entry.error().empty());
     }
 
+    SECTION("a null character anywhere")
+    {
+        // The JSON parser stops at a null character, the bytes after it must not be ignored.
+        const std::string valid{R"({"plugin":"a.b","version":"1.0.0","enabled":true})"};
+        REQUIRE(PostProcessorEntry::parse(valid));
+        for (const std::string& text :
+             {valid + '\0',
+              valid + '\0' + "garbage that is not JSON",
+              valid + '\0' + valid,
+              std::string(1, '\0') + valid,
+              valid.substr(0, 10) + '\0' + valid.substr(10)})
+        {
+            INFO(text.size());
+            const auto entry{PostProcessorEntry::parse(text)};
+            REQUIRE_FALSE(entry);
+            CHECK_FALSE(entry.error().empty());
+        }
+    }
+
     SECTION("boundary values are valid")
     {
         const auto entry{PostProcessorEntry::parse(
@@ -224,6 +243,16 @@ TEST_CASE(
     CHECK(chain.invalid[0].ref == PostProcessorEntryRef{PostProcessorList::Print, 3});
     CHECK(chain.invalid[1].ref == PostProcessorEntryRef{PostProcessorList::Printer, 1});
     CHECK_FALSE(chain.invalid[0].message.empty());
+
+    SECTION("an entry with a null character is invalid, also a disabled one")
+    {
+        const std::string tail{std::string{"\0", 1} + "garbage that is not JSON"};
+        const PostProcessorChain with_nul{chain_post_processor_entries({a + tail, b + tail}, {})};
+        CHECK(with_nul.entries.empty());
+        REQUIRE(with_nul.invalid.size() == 2);
+        CHECK(with_nul.invalid[0].ref == PostProcessorEntryRef{PostProcessorList::Print, 0});
+        CHECK(with_nul.invalid[1].ref == PostProcessorEntryRef{PostProcessorList::Print, 1});
+    }
 
     CHECK(config_key(PostProcessorList::Print) == "print_post_processors");
     CHECK(config_key(PostProcessorList::Printer) == "printer_post_processors");
