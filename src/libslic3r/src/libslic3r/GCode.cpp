@@ -736,6 +736,7 @@ GCodeGenerator::do_export(Print* print, const Biz::Slicing::SerializedConfig& se
         print->append_warning_callback(std::move(warning));
     }
     m_post_process_thumbnails.clear();
+    m_progress_placeholders = !post_process_plan.entries.empty();
 
     // check if any custom gcode contains keywords used by the gcode processor to
     // produce time estimation and gcode toolpaths
@@ -825,20 +826,35 @@ GCodeGenerator::do_export(Print* print, const Biz::Slicing::SerializedConfig& se
         .slicing_id             = print->slicing_id(),
         .plate_name             = print->bed_name(),
         .slicing_time           = export_time,
+        .flavor_progress =
+            [this](const unsigned int num, const unsigned int count, const bool allow_100)
+        { return m_writer.update_progress(num, count, allow_100); },
+        .flavor_progress_layers = m_layer_count,
         .is_canceled            = [print]() { return print->canceled(); },
         .throw_if_canceled      = [print]() { print->throw_if_canceled(); },
         .progress =
-            [print](const float fraction, const Biz::Slicing::ProgressInfo info)
+            [print](
+                const float fraction,
+                const Biz::Slicing::ProgressInfo info,
+                const std::string& detail
+            )
         {
+            // The post-processors from 95 % to 97 %, the analysis of their G-code to 98 %.
+            const bool analysis{info == Biz::Slicing::ProgressInfo::AnalysingPostProcessedGCode};
             print->set_status(
-                Domain::Percentage{95. + 3. * std::clamp(double(fraction), 0., 1.)},
-                info
+                Domain::Percentage{
+                    (analysis ? 97. : 95.)
+                    + (analysis ? 1. : 2.) * std::clamp(double(fraction), 0., 1.)
+                },
+                info,
+                detail
             );
         },
         .warning_callback = warning_callback,
     };
     Biz::Slicing::FDMResultPayload payload{GCode::run_post_process_chain(std::move(result), setup)};
     m_post_process_thumbnails.clear();
+    m_progress_placeholders = false;
     SPDLOG_DEBUG("Finished processing gcode, {}", log_memory_info());
 
     print->set_done(psGCodeExport);
@@ -1181,38 +1197,53 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
         if (!thumbnails.empty() && !thumbnails.front().images.empty()) {
             ASSERT(thumbnails.size() == 1);
-            Domain::Images& images{thumbnails.front().images};
-            const size_t formats_count{print.thumbnails.formats.size()};
+            const Domain::Images& images{thumbnails.front().images};
+            const Domain::Sizes& sizes{print.thumbnails.sizes};
+            ASSERT(sizes.size() == print.thumbnails.formats.size());
+            // The image of a size, found by its dimensions: the result may omit or reorder sizes.
+            const auto image_of =
+                [&images](const int width, const int height) -> const Domain::Image*
+            {
+                const auto it{std::find_if(
+                    images.begin(),
+                    images.end(),
+                    [&](const Domain::Image& image)
+                    {
+                        return image.width() == width
+                            && image.height() == height
+                            && Biz::Algorithms::ImageUtils::is_valid(image);
+                    }
+                )};
+                return it == images.end() ? nullptr : &*it;
+            };
             if (!print.post_process_plan().entries.empty()) {
                 // The post-processors get each size once, see Print::slice().
-                for (size_t i = 0; i < images.size(); ++i) {
-                    const auto same_size =
-                        [&image = images[i]](const GCode::PostProcessThumbnail& other)
-                    {
-                        return other.image.width() == image.width()
-                            && other.image.height() == image.height();
-                    };
-                    if (std::none_of(
-                            m_post_process_thumbnails.begin(),
-                            m_post_process_thumbnails.end(),
-                            same_size
-                        ))
-                    {
-                        m_post_process_thumbnails.push_back(
-                            {.image = images[i], .in_gcode = i < formats_count}
-                        );
+                for (const Domain::Image& image : images) {
+                    if (image_of(image.width(), image.height()) != &image) {
+                        continue;
                     }
+                    const bool in_gcode{std::any_of(
+                        sizes.begin(),
+                        sizes.end(),
+                        [&image](const Domain::Size& size)
+                        { return size.width == image.width() && size.height == image.height(); }
+                    )};
+                    m_post_process_thumbnails.push_back({.image = image, .in_gcode = in_gcode});
                 }
             }
-            // The images of the sizes only the post-processors requested.
-            if (images.size() > formats_count) {
-                images.erase(images.begin() + formats_count, images.end());
+            // One image per configured format, a size without an image is skipped.
+            Biz::Slicing::ThumbnailImageResult configured{thumbnails.front()};
+            configured.images.clear();
+            std::vector<Domain::GCodeThumbnailsFormat> formats;
+            for (size_t i = 0; i < sizes.size(); ++i) {
+                if (const Domain::Image* image{image_of(sizes[i].width, sizes[i].height)}) {
+                    configured.images.push_back(*image);
+                    formats.push_back(print.thumbnails.formats[i]);
+                }
             }
-        }
-        if (!thumbnails.empty() && !thumbnails.front().images.empty()) {
             GCodeThumbnails::export_thumbnails_to_file(
-                std::move(thumbnails.front()),
-                print.thumbnails.formats,
+                std::move(configured),
+                formats,
                 [&file](const char* sz) { file.write(sz); },
                 [&print]() { print.throw_if_canceled(); }
             );
@@ -1683,7 +1714,7 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             )
         ));
     }
-    file.write(m_writer.update_progress(m_layer_count, m_layer_count, true)); // 100%
+    file.write(this->progress_line(m_layer_count, m_layer_count, true)); // 100%
     file.write(m_writer.postamble());
 
     // From now to the end of G-code, the G-code find / replace post-processor will be disabled.
@@ -3430,6 +3461,20 @@ std::string GCodeGenerator::preamble(const double z_offset)
     return gcode;
 }
 
+std::string GCodeGenerator::
+    progress_line(const unsigned int num, const unsigned int count, const bool allow_100) const
+{
+    std::string line{m_writer.update_progress(num, count, allow_100)};
+    if (line.empty() || !m_progress_placeholders) {
+        return line;
+    }
+    // The post-processing chain computes the commands from the post-processed layers.
+    const std::string_view placeholder{
+        allow_100 ? GCode::END_PROGRESS_PLACEHOLDER : GCode::LAYER_PROGRESS_PLACEHOLDER
+    };
+    return ";" + std::string{placeholder} + "\n";
+}
+
 // called by GCodeGenerator::process_layer()
 std::string GCodeGenerator::change_layer(
     double previous_layer_z,
@@ -3443,7 +3488,7 @@ std::string GCodeGenerator::change_layer(
     std::string gcode;
     if (m_layer_count > 0)
         // Increment a progress bar indicator.
-        gcode += m_writer.update_progress(++ m_layer_index, m_layer_count);
+        gcode += this->progress_line(++m_layer_index, m_layer_count);
 
     if (m_writer.multiple_extruders) {
         gcode += this->label_change_instance();

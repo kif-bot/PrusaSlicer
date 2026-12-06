@@ -247,6 +247,8 @@ std::ostream& operator<<(std::ostream& output, const Error& error);
 struct Progress {
     Domain::Percentage progress{0.0};
     ProgressInfo progress_info;
+    // Detail of the phase shown with it, e.g. the title of the running G-code post-processor.
+    std::string detail;
 };
 std::ostream& operator<<(std::ostream& output, const Progress& progress);
 

@@ -1653,8 +1653,9 @@ Biz::Slicing::UpdateResult Print::apply(
     m_custom_gcode = custom_gcode;
 
     // Another G-code post-processing changes only the G-code export.
+    m_post_process_plan_changed = post_process_plan != m_post_process_plan;
     const InvalidatedSteps post_process_invalidated_steps{
-        post_process_plan == m_post_process_plan ? FDMPrintSteps{} : FDMPrintSteps{psGCodeExport}
+        m_post_process_plan_changed ? FDMPrintSteps{psGCodeExport} : FDMPrintSteps{}
     };
     m_post_process_plan = post_process_plan;
     m_bed_name          = bed_name;

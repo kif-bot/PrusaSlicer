@@ -282,6 +282,8 @@ private:
 
     void            set_extruders(const std::vector<unsigned int> &extruder_ids, const PrintConfigView& config);
     std::string     preamble(const double z_offset);
+    // The progress command of the flavor (GCodeWriter::update_progress()), or its placeholder.
+    std::string progress_line(unsigned int num, unsigned int count, bool allow_100 = false) const;
     std::string change_layer(
         double previous_layer_z,
         double print_z,
@@ -486,6 +488,9 @@ private:
     Biz::libpgcode::ObjectTable m_line_context_object_table;
     // The thumbnails for the G-code post-processors, read by _do_export() if the plan has any.
     std::vector<GCode::PostProcessThumbnail> m_post_process_thumbnails;
+    // While a post-processing plan is active, the progress commands of the flavor are written as
+    // placeholders, see GCode::LAYER_PROGRESS_PLACEHOLDER.
+    bool m_progress_placeholders{false};
     std::unordered_map<const PrintInstance*, int32_t> m_line_context_objects;
     // Number of the tools a tool selection can select, the same as the tool count of the G-code processor.
     size_t m_line_context_tool_count{0};

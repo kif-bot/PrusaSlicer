@@ -1,4 +1,6 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
@@ -6,17 +8,22 @@
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
 #include "Slic3r/Domain/PostProcessPlan.hpp"
 #include "libslic3r/CanceledException.hpp"
+#include "libslic3r/GCode/PostProcessChain.hpp"
 #include "libslic3r/GCode/PostProcessHook.hpp"
 #include "libslic3r/IThumbnailImageGenerator.hpp"
 #include "libslic3r/Print.hpp"
 #include "test_data.hpp"
 
+#include <LibBGCode/convert/convert.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/replace.hpp>
 
 #include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -202,9 +209,9 @@ float estimated_time(const Biz::libpgcode::ProcessorResult& result)
     );
 }
 
-TestConfig plate_config()
+TestConfig plate_config(const int extruder_count = 1)
 {
-    TestConfig config;
+    TestConfig config{extruder_count == 1 ? TestConfig{} : TestConfig{extruder_count}};
     config.printer.items.opt("remaining_times").set(true);
     config.print.items.opt("layer_height").set(0.3);
     config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.3});
@@ -224,7 +231,7 @@ public:
         Biz::Slicing::ThumbnailImageResults results;
         for (const Biz::Slicing::ThumbnailImageRequest& request : requests) {
             Biz::Slicing::ThumbnailImageResult result{request.type, {}, {}, {}};
-            for (const Domain::Size& size : request.params.sizes)
+            for (const Domain::Size& size : rendered_sizes(request.params.sizes))
                 result.images.emplace_back(Domain::PixelFormat::RGBA8, size.width, size.height);
             results.push_back(std::move(result));
         }
@@ -236,15 +243,20 @@ public:
     void handle_enqueued_requests() override {}
 
     std::vector<Biz::Slicing::ThumbnailImageRequests> requests;
+    // The sizes of the returned images for the requested sizes, e.g. reordered or with omissions.
+    std::function<Domain::Sizes(const Domain::Sizes&)> rendered_sizes{
+        [](const Domain::Sizes& sizes) { return sizes; }
+    };
 };
 
-// A cube on a bed, sliced by a print with a post-processing hook.
+// Cubes on a bed, sliced by a print with a post-processing hook.
 class Plate
 {
 public:
     explicit Plate(
         std::shared_ptr<const GCode::IPostProcessHook> hook,
-        TestConfig config = plate_config()
+        TestConfig config                   = plate_config(),
+        const std::vector<TestMesh>& meshes = {TestMesh::cube_20x20x20}
     ) :
         config(std::move(config)),
         print(
@@ -255,12 +267,26 @@ public:
         )
     {
         Print model_print;
-        Test::init_print({TestMesh::cube_20x20x20}, model_print, model, this->config);
+        std::vector<Domain::TriangleMesh> triangle_meshes;
+        for (const TestMesh mesh : meshes)
+            triangle_meshes.push_back(Test::mesh(mesh));
+        Test::init_print(std::move(triangle_meshes), model_print, model, this->config);
         for (const Domain::ModelObject* object : model.objects)
             for (Domain::ModelInstance* instance : object->instances)
                 bed_instance.model_instances.push_back(instance);
+        // The objects of a plate are processed in parallel, they report from several threads.
         print.append_warning_callback = [this](Biz::Slicing::Warning warning)
-        { warnings.push_back(std::move(warning)); };
+        {
+            const std::lock_guard lock{callback_mutex};
+            warnings.push_back(std::move(warning));
+        };
+        print.progress_callback = [this](Biz::Slicing::Progress progress)
+        {
+            const std::lock_guard lock{callback_mutex};
+            if (on_progress)
+                on_progress(progress);
+            this->progress.push_back(std::move(progress));
+        };
     }
 
     Biz::Slicing::UpdateResult update(const PostProcessPlan& post_process_plan)
@@ -289,6 +315,14 @@ public:
         return print.process_gcode();
     }
 
+    // Slices like the background process: thumbnails, pre-preview, export and the final checks.
+    void slice(const PostProcessPlan& post_process_plan)
+    {
+        this->update(post_process_plan);
+        print.validate();
+        print.slice(Domain::SlicingId{}, thumbnail_generator, std::nullopt);
+    }
+
     // All steps done except the given one.
     bool only_undone(const std::optional<FDMPrintStep> undone) const
     {
@@ -303,13 +337,18 @@ public:
         return true;
     }
 
-    std::vector<Biz::Slicing::Warning> post_processor_warnings() const
+    std::vector<Biz::Slicing::Warning> warnings_of(const Biz::Slicing::WarningCode code) const
     {
         std::vector<Biz::Slicing::Warning> out;
         for (const Biz::Slicing::Warning& warning : warnings)
-            if (warning.code == Biz::Slicing::WarningCode::PostProcessor)
+            if (warning.code == code)
                 out.push_back(warning);
         return out;
+    }
+
+    std::vector<Biz::Slicing::Warning> post_processor_warnings() const
+    {
+        return warnings_of(Biz::Slicing::WarningCode::PostProcessor);
     }
 
     TestConfig config;
@@ -318,6 +357,10 @@ public:
     Domain::BedInstance bed_instance{bed};
     std::vector<FDMResultPayload> results;
     std::vector<Biz::Slicing::Warning> warnings;
+    std::vector<Biz::Slicing::Progress> progress;
+    std::function<void(const Biz::Slicing::Progress&)> on_progress;
+    std::mutex callback_mutex;
+    ThumbnailGenerator thumbnail_generator;
     Print print;
 };
 
@@ -822,4 +865,728 @@ TEST_CASE("The bed checks use the post-processed G-code", "[PostProcessHook]")
             { return warning.code == Biz::Slicing::WarningCode::ToolpathOutsideBuildVolume; }
         )
     );
+}
+
+namespace {
+
+// The values of the M73 P commands of the G-code.
+std::vector<int> progress_values(const std::string& gcode)
+{
+    std::vector<int> values;
+    std::istringstream lines{gcode};
+    for (std::string line; std::getline(lines, line);)
+        if (boost::algorithm::starts_with(line, "M73 P"))
+            values.push_back(std::stoi(line.substr(5)));
+    return values;
+}
+
+// The body without its last layer: the lines from the last layer change to the end G-code.
+PostProcessOutput drop_last_layer(const PostProcessInput& input)
+{
+    std::string text{input.body.str()};
+    const size_t last_layer{text.rfind(layer_change_line())};
+    const size_t end{text.find(";END_MARK\n")};
+    REQUIRE(last_layer != std::string::npos);
+    REQUIRE(end != std::string::npos);
+    REQUIRE(last_layer < end);
+    text.erase(last_layer, end - last_layer);
+    PostProcessOutput output;
+    output.body = LineView{std::move(text)};
+    return output;
+}
+
+const Domain::FullPrintStatistics& full_statistics(const Biz::libpgcode::ProcessorResult& result)
+{
+    const auto* statistics = std::get_if<Domain::FullPrintStatistics>(&result.print_statistics);
+    REQUIRE(statistics != nullptr);
+    return *statistics;
+}
+
+float sum(const std::vector<float>& values)
+{
+    float result{0.f};
+    for (const float value : values)
+        result += value;
+    return result;
+}
+
+// The values of the lines starting with the prefix.
+std::vector<std::string> values_of(const std::string& text, const std::string& prefix)
+{
+    std::vector<std::string> values;
+    std::istringstream lines{text};
+    for (std::string line; std::getline(lines, line);)
+        if (boost::algorithm::starts_with(line, prefix))
+            values.push_back(line.substr(prefix.size()));
+    return values;
+}
+
+using File = std::unique_ptr<FILE, decltype(&std::fclose)>;
+
+File temporary_file()
+{
+    File file{std::tmpfile(), &std::fclose};
+    REQUIRE(file);
+    return file;
+}
+
+// The G-code converted to a binary G-code like the export does and back to text.
+std::string binary_round_trip(const std::string& gcode)
+{
+    File ascii{temporary_file()};
+    REQUIRE(std::fwrite(gcode.data(), 1, gcode.size(), ascii.get()) == gcode.size());
+    REQUIRE(std::fflush(ascii.get()) == 0);
+    std::rewind(ascii.get());
+
+    const bgcode::binarize::BinarizerConfig config{
+        {
+            bgcode::core::ECompressionType::None,
+            bgcode::core::ECompressionType::None,
+            bgcode::core::ECompressionType::Deflate,
+            bgcode::core::ECompressionType::Deflate,
+            bgcode::core::ECompressionType::Heatshrink_12_4,
+        },
+        bgcode::core::EGCodeEncodingType::MeatPackComments,
+        bgcode::core::EMetadataEncodingType::INI,
+        bgcode::core::EChecksumType::CRC32
+    };
+    File binary{temporary_file()};
+    const bgcode::core::EResult encoded{
+        bgcode::convert::from_ascii_to_binary(*ascii, *binary, config)
+    };
+    INFO(bgcode::core::translate_result(encoded));
+    REQUIRE(encoded == bgcode::core::EResult::Success);
+    REQUIRE(std::fflush(binary.get()) == 0);
+    std::rewind(binary.get());
+
+    File decoded{temporary_file()};
+    const bgcode::core::EResult result{
+        bgcode::convert::from_binary_to_ascii(*binary, *decoded, true)
+    };
+    INFO(bgcode::core::translate_result(result));
+    REQUIRE(result == bgcode::core::EResult::Success);
+    REQUIRE(std::fflush(decoded.get()) == 0);
+    std::rewind(decoded.get());
+    std::string text;
+    char buffer[65536];
+    for (size_t read; (read = std::fread(buffer, 1, sizeof(buffer), decoded.get())) > 0;)
+        text.append(buffer, read);
+    return text;
+}
+
+// The value of a G1 parameter of the line, if it has it.
+std::optional<double> parameter(const std::string_view line, const char name)
+{
+    const std::string_view command{line.substr(0, line.find(';'))};
+    for (size_t pos = command.find(' '); pos != std::string_view::npos;
+         pos        = command.find(' ', pos + 1))
+        if (pos + 1 < command.size() && command[pos + 1] == name)
+            return std::stod(
+                std::string{command.substr(pos + 2, command.find(' ', pos + 1) - pos - 2)}
+            );
+    return std::nullopt;
+}
+
+bool is_planar_extrusion(const std::string_view line)
+{
+    return boost::algorithm::starts_with(line, "G1 ")
+        && parameter(line, 'X')
+        && parameter(line, 'Y')
+        && parameter(line, 'E');
+}
+
+// The body with the extrusions of one object on one layer moved onto another object. The edits
+// keep the line contexts.
+LineView
+moved_extrusions(const LineView& body, const int32_t layer, const int32_t from, const int32_t to)
+{
+    REQUIRE(body.has_contexts());
+    Vec2d sums[2]{Vec2d::Zero(), Vec2d::Zero()};
+    size_t counts[2]{0, 0};
+    for (size_t i = 0; i < body.size(); ++i) {
+        const Biz::libpgcode::LineContext& context{body.context(i)};
+        if (context.layer != layer || !is_planar_extrusion(body[i]))
+            continue;
+        for (const int side : {0, 1})
+            if (context.object == (side == 0 ? from : to)) {
+                sums[side] += Vec2d{*parameter(body[i], 'X'), *parameter(body[i], 'Y')};
+                ++counts[side];
+            }
+    }
+    REQUIRE(counts[0] > 0);
+    REQUIRE(counts[1] > 0);
+    const Vec2d shift{sums[1] / double(counts[1]) - sums[0] / double(counts[0])};
+
+    std::vector<Biz::libpgcode::EditingItem> edits;
+    for (size_t i = 0; i < body.size(); ++i) {
+        const Biz::libpgcode::LineContext& context{body.context(i)};
+        if (context.layer != layer || context.object != from || !is_planar_extrusion(body[i]))
+            continue;
+        const std::string line{body[i]};
+        std::ostringstream moved;
+        moved
+            << "G1 X"
+            << *parameter(line, 'X') + shift.x()
+            << " Y"
+            << *parameter(line, 'Y') + shift.y()
+            << " E"
+            << *parameter(line, 'E')
+            << "\n";
+        edits.push_back({Biz::libpgcode::EditingType::Replacement, i, {moved.str()}});
+    }
+    LineView moved_body{body};
+    moved_body.apply_edits(edits);
+    return moved_body;
+}
+
+bool has_warning(const Plate& plate, const Biz::Slicing::WarningCode code)
+{
+    return !plate.warnings_of(code).empty();
+}
+
+std::string warning_message(const Biz::Slicing::Warning& warning)
+{
+    const auto* payload = std::get_if<Biz::Slicing::PostProcessorWarningPayload>(&warning.payload);
+    REQUIRE(payload != nullptr);
+    return payload->message;
+}
+
+} // namespace
+
+TEST_CASE(
+    "The progress commands of the flavor follow the post-processed layers",
+    "[PostProcessHook]"
+)
+{
+    const Domain::GCodeFlavor flavor{
+        GENERATE(Domain::GCodeFlavor::gcfSailfish, Domain::GCodeFlavor::gcfMakerWare)
+    };
+    TestConfig config = plate_config();
+    config.printer.items.opt("gcode_flavor").set(flavor);
+    // Only the progress commands of the flavor, without the remaining times.
+    config.printer.items.opt("remaining_times").set(false);
+
+    Plate without_hook{nullptr, config};
+    const std::string reference{normalized(*without_hook.export_gcode({}).result.const_gcode())};
+    const std::vector<int> reference_progress{progress_values(reference)};
+    REQUIRE(reference_progress.size() > 10);
+    REQUIRE(reference_progress.back() == 100);
+
+    SECTION("an identity post-processor")
+    {
+        auto hook = std::make_shared<FakeHook>(identity_run);
+        Plate plate{hook, config};
+        const FDMResultPayload payload =
+            plate.export_gcode(plan({plan_entry("org.test.identity")}));
+        REQUIRE(hook->runs.size() == 1);
+        // The post-processors get no progress commands of the slicer.
+        CHECK_FALSE(boost::algorithm::contains(hook->runs.front().body, "M73"));
+
+        const std::string text{normalized(*payload.result.const_gcode())};
+        INFO(first_difference(text, reference));
+        CHECK(text == reference);
+        REQUIRE(payload.before);
+        const std::string before{normalized(*payload.before->const_gcode())};
+        INFO(first_difference(before, reference));
+        CHECK(before == reference);
+    }
+    SECTION("a post-processor dropping the last layer")
+    {
+        auto hook = std::make_shared<FakeHook>(
+            [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            { return drop_last_layer(input); }
+        );
+        Plate plate{hook, config};
+        const FDMResultPayload payload = plate.export_gcode(plan({plan_entry("org.test.drop")}));
+        const std::string text{payload.result.const_gcode()->str()};
+        CHECK_FALSE(
+            boost::algorithm::contains(text, std::string{GCode::LAYER_PROGRESS_PLACEHOLDER})
+        );
+        CHECK_FALSE(boost::algorithm::contains(text, std::string{GCode::END_PROGRESS_PLACEHOLDER}));
+
+        // One command per remaining layer and the final 100 %, increasing.
+        const std::vector<int> values{progress_values(text)};
+        CHECK(values.size() == reference_progress.size() - 1);
+        CHECK(values.size() == payload.result.layer_changes + 1);
+        CHECK(std::is_sorted(values.begin(), values.end()));
+        REQUIRE_FALSE(values.empty());
+        CHECK(values.back() == 100);
+        CHECK(values[values.size() - 2] < 100);
+    }
+}
+
+TEST_CASE("The statistics of the generator follow the post-processed G-code", "[PostProcessHook]")
+{
+    TestConfig config = plate_config(2);
+    for (int i = 0; i < 2; ++i) {
+        config.filament[i].items.opt("filament_density").set(1.25);
+        config.filament[i].items.opt("filament_cost").set(20.);
+    }
+    // Wipe tower extrusions of the first tool and the second one, and back to the first tool.
+    // They are long enough to exceed the retracted filament.
+    auto hook = std::make_shared<FakeHook>(
+        [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+        {
+            PostProcessOutput output;
+            output.body = replaced_body(
+                input.body,
+                ";END_MARK\n",
+                ";TYPE:Wipe tower\n;WIDTH:0.5\n;HEIGHT:0.3\nG92 E0\nG1 X10 Y10 F3000\n"
+                "G1 X30 Y10 E20 F1200\nT1\nG92 E0\nG1 X30 Y12 E10 F1200\nT0\n;END_MARK\n"
+            );
+            return output;
+        }
+    );
+    Plate plate{hook, config};
+    const FDMResultPayload payload = plate.export_gcode(plan({plan_entry("org.test.tools")}));
+    REQUIRE(payload.before);
+    const Domain::FullPrintStatistics& before = full_statistics(*payload.before);
+    const Domain::FullPrintStatistics& after  = full_statistics(payload.result);
+
+    CHECK(after.total_toolchanges == before.total_toolchanges + 2);
+    CHECK(
+        std::find(after.printing_extruders.begin(), after.printing_extruders.end(), 1u)
+        != after.printing_extruders.end()
+    );
+    CHECK(after.printing_filament_types.size() == after.printing_extruders.size());
+
+    INFO(
+        "wipe tower: "
+        << after.total_used_filament_for_wipe_tower_mm
+        << " mm, "
+        << after.total_used_filament_for_wipe_tower_g
+        << " g, "
+        << after.total_wipe_tower_cost
+        << " cost"
+    );
+    CHECK(before.total_used_filament_for_wipe_tower_mm == 0.f);
+    CHECK(after.total_used_filament_for_wipe_tower_mm > 0.f);
+    CHECK(after.total_used_filament_for_wipe_tower_cm3 > 0.f);
+    CHECK(
+        after.total_used_filament_for_wipe_tower_g
+        == Catch::Approx(sum(after.used_filament_for_wipe_tower_per_extruder_g)).epsilon(1e-4)
+    );
+    CHECK(
+        after.total_used_filament_for_wipe_tower_mm
+        == Catch::Approx(sum(after.used_filament_for_wipe_tower_per_extruder_mm)).epsilon(1e-4)
+    );
+
+    // The footer of the G-code shows the final statistics.
+    const std::string text{payload.result.const_gcode()->str()};
+    CHECK(
+        values_of(text, "; total toolchanges = ")
+        == std::vector<std::string>{std::to_string(after.total_toolchanges)}
+    );
+}
+
+TEST_CASE("Metadata lines of the post-processors do not replace the slicer's", "[PostProcessHook]")
+{
+    SECTION("they become comments, a binary G-code keeps the statistics of the slicer")
+    {
+        auto hook = std::make_shared<FakeHook>(
+            [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                PostProcessOutput output;
+                output.header_prepend = {"; estimated printing time (normal mode) = 1m"};
+                output.body           = replaced_body(
+                    input.body,
+                    ";END_MARK\n",
+                    "; temperature = 999\n; thumbnail begin 16x16 4\n;END_MARK\n"
+                );
+                return output;
+            }
+        );
+        Plate plate{hook};
+        const FDMResultPayload payload = plate.export_gcode(plan({plan_entry("org.test.meta")}));
+        const std::string text{payload.result.const_gcode()->str()};
+        CHECK(boost::algorithm::contains(text, ";; estimated printing time (normal mode) = 1m\n"));
+        CHECK(boost::algorithm::contains(text, ";; temperature = 999\n"));
+        CHECK(boost::algorithm::contains(text, ";; thumbnail begin 16x16 4\n"));
+
+        const std::vector<Biz::Slicing::Warning> warnings = plate.post_processor_warnings();
+        REQUIRE(warnings.size() == 1);
+        CHECK(boost::algorithm::starts_with(warning_message(warnings.front()), "3 line(s)"));
+
+        const std::vector<std::string> times{
+            values_of(text, "; estimated printing time (normal mode) = ")
+        };
+        REQUIRE(times.size() == 1);
+        const std::string decoded{binary_round_trip(text)};
+        const std::vector<std::string> decoded_times{
+            values_of(decoded, "; estimated printing time (normal mode) = ")
+        };
+        REQUIRE_FALSE(decoded_times.empty());
+        for (const std::string& time : decoded_times)
+            CHECK(time == times.front());
+        for (const std::string& temperature : values_of(decoded, "; temperature = "))
+            CHECK(temperature != "999");
+
+        // The same lines left as they were would replace the values of the slicer.
+        std::string unchecked{text};
+        boost::algorithm::
+            replace_all(unchecked, ";; estimated printing time", "; estimated printing time");
+        boost::algorithm::replace_all(unchecked, ";; temperature = 999", "; temperature = 999");
+        boost::algorithm::replace_all(unchecked, ";; thumbnail begin 16x16 4\n", "");
+        const std::string unchecked_decoded{binary_round_trip(unchecked)};
+        const std::vector<std::string> unchecked_times{
+            values_of(unchecked_decoded, "; estimated printing time (normal mode) = ")
+        };
+        REQUIRE_FALSE(unchecked_times.empty());
+        CHECK(unchecked_times.front() == "1m");
+        const std::vector<std::string> unchecked_temperatures{
+            values_of(unchecked_decoded, "; temperature = ")
+        };
+        REQUIRE_FALSE(unchecked_temperatures.empty());
+        CHECK(unchecked_temperatures.front() == "999");
+    }
+    SECTION("the lines of the generated body are kept")
+    {
+        TestConfig config = plate_config();
+        config.printer.items.opt("end_gcode").set(";END_MARK\n; temperature = 205\nM84");
+        auto hook = std::make_shared<FakeHook>(identity_run);
+        Plate plate{hook, config};
+        const FDMResultPayload payload =
+            plate.export_gcode(plan({plan_entry("org.test.identity")}));
+        REQUIRE(payload.before);
+        CHECK(payload.result.const_gcode()->str() == payload.before->const_gcode()->str());
+        CHECK(plate.post_processor_warnings().empty());
+    }
+
+    const auto failing_hook = [](PostProcessOutput output)
+    {
+        return std::make_shared<FakeHook>(
+            [output](
+                const PostProcessPlan&,
+                const PostProcessInput& input,
+                const std::function<bool()>&
+            )
+            {
+                PostProcessOutput result{output};
+                if (result.body.empty())
+                    result.body = input.body;
+                return result;
+            }
+        );
+    };
+    SECTION("a producer line in the header is rejected")
+    {
+        PostProcessOutput output;
+        output.header_append = {"; generated by PrusaSlicer 9.9.9"};
+        Plate plate{failing_hook(output)};
+        const auto& payload =
+            error_payload(export_error(plate, plan({plan_entry("org.test.meta")})));
+        CHECK(payload.plugin_id == "org.test.meta");
+        CHECK(boost::algorithm::contains(payload.message, "generated by PrusaSlicer 9.9.9"));
+    }
+    SECTION("a \"prepared by\" line at the top is rejected")
+    {
+        PostProcessOutput output;
+        output.header_prepend = {"; prepared by somebody else"};
+        Plate plate{failing_hook(output)};
+        export_error(plate, plan({plan_entry("org.test.meta")}));
+    }
+    SECTION("a producer line in the body is rejected")
+    {
+        Plate plate{std::make_shared<FakeHook>(
+            [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                PostProcessOutput output;
+                output.body = replaced_body(
+                    input.body,
+                    ";END_MARK\n",
+                    "; generated by PrusaSlicer 9.9.9\n;END_MARK\n"
+                );
+                return output;
+            }
+        )};
+        export_error(plate, plan({plan_entry("org.test.meta")}));
+    }
+}
+
+TEST_CASE("A post-processed G-code which is not text fails the export", "[PostProcessHook]")
+{
+    SECTION("a null character in the body")
+    {
+        Plate plate{std::make_shared<FakeHook>(
+            [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                PostProcessOutput output;
+                output.body = replaced_body(
+                    input.body,
+                    ";END_MARK\n",
+                    std::string_view{";END_MARK\nG1 X1\0 Y1\n", 20}
+                );
+                return output;
+            }
+        )};
+        const auto& payload =
+            error_payload(export_error(plate, plan({plan_entry("org.test.nul")})));
+        CHECK(payload.plugin_id == "org.test.nul");
+        CHECK(boost::algorithm::contains(payload.message, "null character"));
+    }
+    SECTION("a null character in a header line")
+    {
+        Plate plate{std::make_shared<FakeHook>(
+            [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                PostProcessOutput output;
+                output.body           = input.body;
+                output.header_prepend = {std::string{"; A\0B", 5}};
+                return output;
+            }
+        )};
+        const auto& payload =
+            error_payload(export_error(plate, plan({plan_entry("org.test.nul")})));
+        CHECK(boost::algorithm::contains(payload.message, "null character"));
+    }
+}
+
+TEST_CASE("Conflicts are checked on the post-processed paths", "[PostProcessHook]")
+{
+    const std::vector<TestMesh> cubes{TestMesh::cube_20x20x20, TestMesh::cube_20x20x20};
+    SECTION("without post-processors")
+    {
+        Plate plate{nullptr, plate_config(), cubes};
+        plate.slice({});
+        CHECK_FALSE(has_warning(plate, Biz::Slicing::WarningCode::GCodeConflict));
+    }
+    SECTION("an identity post-processor")
+    {
+        Plate plate{std::make_shared<FakeHook>(identity_run), plate_config(), cubes};
+        plate.slice(plan({plan_entry("org.test.identity")}));
+        REQUIRE_FALSE(plate.results.empty());
+        CHECK(plate.results.back().result.const_gcode()->has_contexts());
+        CHECK_FALSE(has_warning(plate, Biz::Slicing::WarningCode::GCodeConflict));
+    }
+    SECTION("a post-processor moving the paths of an object onto the other one")
+    {
+        Plate plate{
+            std::make_shared<FakeHook>(
+                [](const PostProcessPlan&,
+                   const PostProcessInput& input,
+                   const std::function<bool()>&)
+                {
+                    PostProcessOutput output;
+                    output.body = moved_extrusions(input.body, 10, 0, 1);
+                    return output;
+                }
+            ),
+            plate_config(),
+            cubes
+        };
+        plate.slice(plan({plan_entry("org.test.move")}));
+        const std::vector<Biz::Slicing::Warning> conflicts =
+            plate.warnings_of(Biz::Slicing::WarningCode::GCodeConflict);
+        REQUIRE(conflicts.size() == 1);
+        const auto* payload =
+            std::get_if<Biz::Slicing::GCodeConflictWarningPayload>(&conflicts.front().payload);
+        REQUIRE(payload != nullptr);
+        // The 11th layer of 0.3 mm layers.
+        CHECK(payload->height == Catch::Approx(3.3).epsilon(1e-3));
+    }
+}
+
+TEST_CASE("Each thumbnail size is rendered once and written in its formats", "[PostProcessHook]")
+{
+    auto hook = std::make_shared<FakeHook>(identity_run);
+
+    SECTION("a size configured in two formats and requested by a post-processor")
+    {
+        TestConfig config = plate_config();
+        config.printer.items.opt("thumbnails").set(std::string{"16x16/PNG, 16x16/QOI"});
+        Plate plate{hook, config};
+        plate.slice(
+            plan({plan_entry("org.test.a", PostProcessorList::Print, 0, {{16, 16}, {32, 32}})})
+        );
+        REQUIRE(plate.thumbnail_generator.requests.size() == 1);
+        CHECK(
+            plate.thumbnail_generator.requests.front().front().params.sizes
+            == Domain::Sizes{{16, 16}, {32, 32}}
+        );
+        REQUIRE(hook->runs.size() == 1);
+        const std::vector<std::pair<Domain::Size, bool>>
+            expected{{{16, 16}, true}, {{32, 32}, false}};
+        CHECK(hook->runs.front().thumbnails == expected);
+        REQUIRE_FALSE(plate.results.empty());
+        const std::string gcode{plate.results.back().result.const_gcode()->str()};
+        CHECK(boost::algorithm::contains(gcode, "; thumbnail begin 16x16 "));
+        CHECK(boost::algorithm::contains(gcode, "; thumbnail_QOI begin 16x16 "));
+        CHECK_FALSE(boost::algorithm::contains(gcode, "begin 32x32 "));
+    }
+    SECTION("a size configured in two formats without post-processors")
+    {
+        TestConfig config = plate_config();
+        config.printer.items.opt("thumbnails").set(std::string{"16x16/PNG, 16x16/QOI"});
+        Plate plate{nullptr, config};
+        plate.slice({});
+        REQUIRE(plate.thumbnail_generator.requests.size() == 1);
+        CHECK(
+            plate.thumbnail_generator.requests.front().front().params.sizes
+            == Domain::Sizes{{16, 16}}
+        );
+        REQUIRE_FALSE(plate.results.empty());
+        const std::string gcode{plate.results.back().result.const_gcode()->str()};
+        CHECK(boost::algorithm::contains(gcode, "; thumbnail begin 16x16 "));
+        CHECK(boost::algorithm::contains(gcode, "; thumbnail_QOI begin 16x16 "));
+    }
+    SECTION("images in another order or missing")
+    {
+        TestConfig config = plate_config();
+        config.printer.items.opt("thumbnails").set(std::string{"16x16/PNG, 32x24/QOI"});
+        const bool omit_first{GENERATE(false, true)};
+        Plate plate{hook, config};
+        plate.thumbnail_generator.rendered_sizes = [omit_first](const Domain::Sizes& sizes)
+        {
+            Domain::Sizes rendered{sizes.rbegin(), sizes.rend()};
+            if (omit_first)
+                std::erase(rendered, Domain::Size{16, 16});
+            return rendered;
+        };
+        plate.slice(plan({plan_entry("org.test.a", PostProcessorList::Print, 0, {{64, 48}})}));
+        REQUIRE_FALSE(plate.results.empty());
+        const std::string gcode{plate.results.back().result.const_gcode()->str()};
+        CHECK(boost::algorithm::contains(gcode, "; thumbnail begin 16x16 ") != omit_first);
+        CHECK(boost::algorithm::contains(gcode, "; thumbnail_QOI begin 32x24 "));
+        CHECK_FALSE(boost::algorithm::contains(gcode, "thumbnail_QOI begin 16x16 "));
+        CHECK_FALSE(boost::algorithm::contains(gcode, "; thumbnail begin 32x24 "));
+        CHECK_FALSE(boost::algorithm::contains(gcode, "begin 64x48 "));
+
+        REQUIRE(hook->runs.size() == 1);
+        std::vector<std::pair<Domain::Size, bool>> expected{{{64, 48}, false}, {{32, 24}, true}};
+        if (!omit_first)
+            expected.push_back({{16, 16}, true});
+        CHECK(hook->runs.front().thumbnails == expected);
+    }
+}
+
+TEST_CASE("A plan change replaces the post-processed preview", "[PostProcessHook]")
+{
+    auto hook = std::make_shared<FakeHook>(identity_run);
+    Plate plate{hook};
+    const PostProcessPlan chain{plan({plan_entry("org.test.a")})};
+    plate.slice(chain);
+    REQUIRE_FALSE(plate.results.empty());
+    REQUIRE(plate.results.back().before);
+    const size_t results{plate.results.size()};
+
+    SECTION("the same plan")
+    {
+        plate.update(chain);
+        CHECK(plate.results.size() == results);
+    }
+    SECTION("no post-processors")
+    {
+        plate.update({});
+        REQUIRE(plate.results.size() == results + 1);
+        CHECK_FALSE(plate.results.back().before);
+        CHECK(plate.results.back().post_processors.empty());
+    }
+}
+
+TEST_CASE("A post-processor adding a layer change is reported", "[PostProcessHook]")
+{
+    SECTION("an annotated layer change")
+    {
+        Plate plate{std::make_shared<FakeHook>(
+            [](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                PostProcessOutput output;
+                output.body = replaced_body(
+                    input.body,
+                    ";END_MARK\n",
+                    ";LAYER_CHANGE annotated\n;END_MARK\n"
+                );
+                return output;
+            }
+        )};
+        const FDMResultPayload payload = plate.export_gcode(plan({plan_entry("org.test.a")}));
+        REQUIRE(payload.before);
+        const std::vector<Biz::Slicing::Warning> warnings = plate.post_processor_warnings();
+        REQUIRE(warnings.size() == 1);
+        CHECK(
+            warning_message(warnings.front())
+            == "The number of layers changed from "
+                + std::to_string(payload.before->layer_changes)
+                + " to "
+                + std::to_string(payload.before->layer_changes + 1)
+                + "."
+        );
+        CHECK(payload.result.layer_changes == payload.before->layer_changes + 1);
+    }
+    SECTION("the entry is found by its position, also for the same post-processor twice")
+    {
+        const std::string layer_change{layer_change_line()};
+        Plate plate{std::make_shared<FakeHook>(
+            [&](const PostProcessPlan&, const PostProcessInput& input, const std::function<bool()>&)
+            {
+                const size_t layers = count_lines(input.body.str(), layer_change);
+                PostProcessOutput output;
+                output.body =
+                    replaced_body(input.body, ";END_MARK\n", layer_change + ";END_MARK\n");
+                output.run_info.push_back({.plugin_id = "org.test.same", .layer_changes = layers});
+                output.run_info.push_back(
+                    {.plugin_id = "org.test.same", .layer_changes = layers + 1}
+                );
+                return output;
+            }
+        )};
+        plate.export_gcode(plan({
+            plan_entry("org.test.same", PostProcessorList::Print, 0),
+            plan_entry("org.test.same", PostProcessorList::Print, 1),
+        }));
+        const std::vector<Biz::Slicing::Warning> warnings = plate.post_processor_warnings();
+        REQUIRE(warnings.size() == 1);
+        const auto* payload =
+            std::get_if<Biz::Slicing::PostProcessorWarningPayload>(&warnings.front().payload);
+        REQUIRE(payload != nullptr);
+        CHECK(payload->entry == PostProcessorEntryRef{PostProcessorList::Print, 1});
+    }
+}
+
+TEST_CASE("The progress of the post-processing", "[PostProcessHook]")
+{
+    using Biz::Slicing::ProgressInfo;
+    const auto progress_of = [](const Plate& plate, const ProgressInfo info)
+    {
+        std::vector<Biz::Slicing::Progress> out;
+        for (const Biz::Slicing::Progress& progress : plate.progress)
+            if (progress.progress_info == info)
+                out.push_back(progress);
+        return out;
+    };
+
+    SECTION("the running post-processor is named, the analysis reports its progress")
+    {
+        Plate plate{std::make_shared<FakeHook>(identity_run)};
+        plate.export_gcode(plan({plan_entry("org.test.a")}));
+        const std::vector<Biz::Slicing::Progress> hook =
+            progress_of(plate, ProgressInfo::PostProcessingGCode);
+        CHECK(
+            std::ranges::any_of(
+                hook,
+                [](const Biz::Slicing::Progress& progress)
+                { return progress.detail == "Title of org.test.a"; }
+            )
+        );
+        const std::vector<Biz::Slicing::Progress> analysis =
+            progress_of(plate, ProgressInfo::AnalysingPostProcessedGCode);
+        CHECK(analysis.size() > 2);
+    }
+    SECTION("a cancel during the analysis stops it")
+    {
+        Biz::JThread::StopSource stop = std::make_unique<std::atomic<bool>>(false);
+        Plate plate{std::make_shared<FakeHook>(identity_run)};
+        plate.update(plan({plan_entry("org.test.a")}));
+        plate.print.validate();
+        plate.print.process();
+        plate.print.stop_token = Biz::JThread::StopToken{stop};
+        plate.on_progress      = [&](const Biz::Slicing::Progress& progress)
+        {
+            if (progress.progress_info == ProgressInfo::AnalysingPostProcessedGCode)
+                stop->store(true);
+        };
+        CHECK_THROWS_AS(plate.print.process_gcode(), Biz::Slicing::CanceledException);
+        CHECK(progress_of(plate, ProgressInfo::AnalysingPostProcessedGCode).size() == 1);
+        CHECK_FALSE(plate.print.is_step_done(psGCodeExport));
+    }
 }

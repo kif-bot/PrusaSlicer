@@ -13,11 +13,21 @@
 #include "libslic3r/SlicingStatus.hpp"
 
 #include <ctime>
+#include <string_view>
 #include <functional>
 #include <string>
 #include <vector>
 
 namespace Slic3r::GCode {
+
+/**
+ * @brief The progress commands of the MakerWare and Sailfish flavors (M73 P) are written as these
+ * placeholder comments while a post-processing plan is active, so the post-processors never see
+ * the commands. The chain replaces them by M73 commands: in the "before" G-code as without a plan,
+ * in the final G-code computed from the post-processed layer sequence.
+ */
+inline constexpr std::string_view LAYER_PROGRESS_PLACEHOLDER{"_GP_LAYER_PROGRESS_PLACEHOLDER"};
+inline constexpr std::string_view END_PROGRESS_PLACEHOLDER{"_GP_END_PROGRESS_PLACEHOLDER"};
 
 /**
  * @brief Throws the error of a plan which cannot run: the first error of the plan, or a plan with
@@ -51,11 +61,16 @@ struct PostProcessChainSetup
     Domain::SlicingId slicing_id;
     std::string plate_name;
     std::time_t slicing_time{0};
+    // The progress command of the flavor for layer `num` of `count` (GCodeWriter::update_progress()),
+    // empty for flavors without one; and the number of layers the generator counted.
+    std::function<std::string(unsigned int num, unsigned int count, bool allow_100)>
+        flavor_progress;
+    unsigned int flavor_progress_layers{0};
     std::function<bool()> is_canceled;
     // Throws Biz::Slicing::CanceledException once the slicing is canceled.
     std::function<void()> throw_if_canceled;
-    // Fraction [0, 1] of the step.
-    std::function<void(float, Biz::Slicing::ProgressInfo)> progress;
+    // Fraction [0, 1] of the phase and a detail (the title of the running post-processor).
+    std::function<void(float, Biz::Slicing::ProgressInfo, const std::string&)> progress;
     std::function<void(Biz::Slicing::Warning)> warning_callback;
 };
 
@@ -65,6 +80,12 @@ struct PostProcessChainSetup
  * The body of the generated G-code goes through the hook; the prologue and the epilogue are
  * re-attached around the new body, together with the header lines of the hook. The result is
  * analysed again and the built-in post-process (M73, statistics) runs on it.
+ *
+ * The output of the hook is checked first: a null character fails the chain, lines of the
+ * post-processors which the binary G-code converter would read as metadata are turned into
+ * comments (lines imitating the producer fail the chain), and the progress placeholders of the
+ * flavor become M73 commands. The statistics the generator computed besides the G-code processor
+ * (wipe tower totals, tool changes, printing extruders) follow the changes of the analysis.
  *
  * @param generated The result of the G-code processor of the generated G-code, before the
  * built-in post-process.

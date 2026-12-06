@@ -537,10 +537,11 @@ enum ModelObjectCreationStatus
 };
 
 struct Thumbnails {
-    // The images of the configured sizes, followed by those of the sizes only the G-code
-    // post-processors requested.
+    // One image per requested size: each configured size and each size only the G-code
+    // post-processors requested is rendered once. The result may omit a size or reorder them.
     std::future<Biz::Slicing::ThumbnailImageResults> raw_data;
-    // The format of each configured size, the images of these are written to the G-code.
+    // The configured thumbnails written to the G-code: a size may come with several formats.
+    Domain::Sizes sizes;
     std::vector<Domain::GCodeThumbnailsFormat> formats;
 };
 
@@ -792,6 +793,8 @@ private:
     bool m_invalid{false};
     std::shared_ptr<const GCode::IPostProcessHook> m_post_process_hook;
     Domain::PostProcessPlan m_post_process_plan;
+    // The last apply() changed the plan.
+    bool m_post_process_plan_changed{false};
     Domain::SlicingId m_slicing_id;
     std::string m_bed_name;
 };

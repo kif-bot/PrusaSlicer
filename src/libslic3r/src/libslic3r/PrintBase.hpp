@@ -123,6 +123,16 @@ public:
         progress_callback(Biz::Slicing::Progress{percent, message});
     }
 
+    // With a detail of the phase, e.g. the title of the running G-code post-processor.
+    void set_status(
+        Domain::Percentage percent,
+        Biz::Slicing::ProgressInfo message,
+        const std::string& detail
+    )
+    {
+        progress_callback(Biz::Slicing::Progress{percent, message, detail});
+    }
+
     // Has the calculation been canceled?
 	bool                       canceled() const { return stop_token.stop_requested(); }
     // Returns true if the last step was finished with success.

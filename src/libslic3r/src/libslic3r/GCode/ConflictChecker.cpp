@@ -528,7 +528,109 @@ ConflictResultOpt find_inter_of_lines_in_diff_objs(
         return {};
 }
 
+ConflictResultOpt find_inter_of_lines_in_diff_objs(const Biz::libpgcode::ProcessorResult& result)
+{
+    using Domain::GCodeExtrusionRole;
+    const Biz::libpgcode::LineView& gcode{*result.const_gcode()};
+    ASSERT(gcode.has_contexts());
+    const Biz::libpgcode::ObjectTable& objects{gcode.objects()};
+    // The wipe tower is "object" -1.
+    constexpr int wipe_tower_id{-1};
 
+    // The extrusion lines of each layer, by print_z in micrometers.
+    std::map<int64_t, LineWithIDs> layers;
+    std::map<int64_t, float> layer_heights;
+    std::optional<Domain::Vec3f> previous;
+    for (const Biz::libpgcode::MoveVertex& move : *result.const_moves()) {
+        const std::optional<Domain::Vec3f> start{previous};
+        previous = move.position;
+        if (!start || !move.is_extrusion()) {
+            continue;
+        }
+        const GCodeExtrusionRole role{move.extrusion_role};
+        if (role == GCodeExtrusionRole::Skirt
+            || role == GCodeExtrusionRole::Custom
+            || role == GCodeExtrusionRole::None)
+        {
+            continue;
+        }
+        if (move.gcode_id == 0 || move.gcode_id > gcode.size()) {
+            continue;
+        }
+        const Biz::libpgcode::LineContext& context{gcode.context(move.gcode_id - 1)};
+        int obj_id{wipe_tower_id};
+        int inst_id{0};
+        if (role != GCodeExtrusionRole::WipeTower) {
+            if (context.object < 0 || size_t(context.object) >= objects.size()) {
+                // Brim, skirt or a line of a post-processor without an object.
+                continue;
+            }
+            obj_id  = objects[context.object].id;
+            inst_id = objects[context.object].instance;
+        }
+        const float z{context.layer >= 0 ? context.z : move.position.z()};
+        const Line line{
+            Point{scaled(Vec2d(double(start->x()), double(start->y())))},
+            Point{scaled(Vec2d(double(move.position.x()), double(move.position.y())))}
+        };
+        if (line.a == line.b) {
+            continue;
+        }
+        const int64_t key{std::llround(double(z) * 1000.)};
+        layers[key].emplace_back(line, obj_id, inst_id, ExtrusionRole{ExtrusionRole::None});
+        layer_heights[key] = z;
+    }
+
+    std::vector<std::pair<int64_t, const LineWithIDs*>> ordered;
+    for (const auto& [key, lines] : layers) {
+        ordered.emplace_back(key, &lines);
+    }
+    tbb::concurrent_vector<std::pair<ConflictComputeResult, int64_t>> conflicts;
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(0, ordered.size()),
+        [&](const tbb::blocked_range<size_t>& range)
+        {
+            for (size_t i = range.begin(); i < range.end(); ++i) {
+                if (auto conflict = find_inter_of_lines(*ordered[i].second); conflict.has_value()) {
+                    conflicts.emplace_back(*conflict, ordered[i].first);
+                    break;
+                }
+            }
+        }
+    );
+    if (conflicts.empty()) {
+        return {};
+    }
+    const auto lowest{std::min_element(
+        conflicts.begin(),
+        conflicts.end(),
+        [](const auto& a, const auto& b) { return a.second < b.second; }
+    )};
+    const auto name = [&objects](const int id) -> std::string
+    {
+        if (id == wipe_tower_id) {
+            return "WipeTower";
+        }
+        const auto it{std::find_if(
+            objects.begin(),
+            objects.end(),
+            [id](const Biz::libpgcode::ObjectInfo& object) { return object.id == id; }
+        )};
+        return it == objects.end() ? std::string{} : it->name;
+    };
+    int id_1{lowest->first._obj1};
+    int id_2{lowest->first._obj2};
+    if (id_2 == wipe_tower_id) {
+        std::swap(id_1, id_2);
+    }
+    return ConflictResult{
+        .obj_name_1 = name(id_1),
+        .obj_name_2 = name(id_2),
+        .height     = layer_heights.at(lowest->second),
+        .obj_1      = nullptr,
+        .obj_2      = nullptr,
+    };
+}
 
 void ConflictResult::reset()
 {

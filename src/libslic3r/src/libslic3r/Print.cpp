@@ -91,6 +91,31 @@ Domain::Point PrintInstance::shift() const
     return m_shift.cast<coord_t>();
 }
 
+namespace {
+void append_conflict_warning(
+    const std::function<void(Biz::Slicing::Warning)>& append_warning_callback,
+    const Biz::Slicing::ConflictResultOpt& conflict
+)
+{
+    if (!conflict) {
+        return;
+    }
+    append_warning_callback(
+        Biz::Slicing::Warning{
+            .code            = Biz::Slicing::WarningCode::GCodeConflict,
+            .item_keys       = {},
+            .model_object_id = std::nullopt,
+            .payload =
+                Biz::Slicing::GCodeConflictWarningPayload{
+                    .object_names = {conflict->obj_name_1, conflict->obj_name_2},
+                    .height       = conflict->height
+                },
+            .severity = Biz::Slicing::WarningSeverity::HIGH
+        }
+    );
+}
+} // namespace
+
 Print::Print() :
     m_on_fdm_result([](Biz::Slicing::FDMResultPayload&&) {}),
     m_on_wipe_tower_geometry([](Biz::Slicing::OptWipeTowerGeometry&&) {}),
@@ -427,6 +452,7 @@ Biz::Slicing::UpdateResult Print::update(
 {
     namespace ApplyStatus = Biz::Slicing::ApplyStatus;
 
+    m_post_process_plan_changed = false;
     Biz::Slicing::UpdateResult result{ApplyStatus::Unchanged{}};
     Biz::Slicing::with_limited_instances(model, bed.model_instances, [&]() {
         const InstanceTransformations original_transformations{
@@ -519,7 +545,9 @@ Biz::Slicing::UpdateResult Print::update(
     }
 
     if (std::holds_alternative<ApplyStatus::Changed>(result.status) && m_pre_preview) {
-        if (m_pre_preview->invalidate(*this)) {
+        // Another plan of G-code post-processors replaces the post-processed result too, it may
+        // show paths the post-processors changed.
+        if (m_pre_preview->invalidate(*this) || m_post_process_plan_changed) {
             m_on_fdm_result(Biz::Slicing::FDMResultPayload{m_pre_preview->generate_result()});
         }
     } else if (!std::holds_alternative<ApplyStatus::Unchanged>(result.status)) {
@@ -1501,22 +1529,16 @@ void Print::process()
     } else {
         m_on_wipe_tower_geometry(std::nullopt);
     }
-    if (auto conflict =
-            Biz::Slicing::find_inter_of_lines_in_diff_objs(objects(), m_wipe_tower_data);
-        conflict.has_value())
-    {
-        this->append_warning_callback(Biz::Slicing::Warning{
-            .code = Biz::Slicing::WarningCode::GCodeConflict,
-            .item_keys = {},
-            .model_object_id = std::nullopt,
-            .payload = Biz::Slicing::GCodeConflictWarningPayload{
-                .object_names = {conflict->obj_name_1, conflict->obj_name_2},
-                .height = conflict->height
-            },
-            .severity = Biz::Slicing::WarningSeverity::HIGH
-        });
+    // With G-code post-processors, the paths are checked in the post-processed G-code, see slice().
+    if (m_post_process_plan.entries.empty()) {
+        append_conflict_warning(
+            append_warning_callback,
+            Biz::Slicing::find_inter_of_lines_in_diff_objs(objects(), m_wipe_tower_data)
+        );
     }
 
+    // The sequential collision check is not implemented (check_seq_conflict() was not ported), the
+    // result never reports a collision, also not for the G-code of the post-processors.
     m_sequential_collision_detected = config().get<bool>("complete_objects") ? std::nullopt /*check_seq_conflict(model(), config())*/ : std::nullopt;
 
     SPDLOG_INFO("Slicing process finished. {}", log_memory_info());
@@ -1547,7 +1569,8 @@ Biz::Slicing::FDMResultPayload Print::process_gcode()
 }
 
 namespace {
-// One request for the configured sizes followed by the other sizes the post-processors request.
+// One request for the configured sizes followed by the other sizes the post-processors request,
+// each size once.
 Thumbnails request_thumbnails(
     const Domain::SlicingId& slicing_id,
     const std::string& thumbnails_request,
@@ -1573,10 +1596,13 @@ Thumbnails request_thumbnails(
         );
     }
 
-    Domain::Sizes sizes{request_data->sizes};
-    for (const Domain::Size& size : post_process_sizes) {
-        if (std::find(sizes.begin(), sizes.end(), size) == sizes.end()) {
-            sizes.push_back(size);
+    // Each size once, also a size configured with several formats.
+    Domain::Sizes sizes;
+    for (const Domain::Sizes* requested : {&request_data->sizes, &post_process_sizes}) {
+        for (const Domain::Size& size : *requested) {
+            if (std::find(sizes.begin(), sizes.end(), size) == sizes.end()) {
+                sizes.push_back(size);
+            }
         }
     }
 
@@ -1585,7 +1611,8 @@ Thumbnails request_thumbnails(
         promise.set_value(Biz::Slicing::ThumbnailImageResults{});
         return {
             .raw_data = promise.get_future(),
-            .formats = request_data->formats
+            .sizes    = request_data->sizes,
+            .formats  = request_data->formats
         };
     }
 
@@ -1600,7 +1627,11 @@ Thumbnails request_thumbnails(
         }
     };
 
-    return {thumbnail_generator.enqueue_thumbnail_requests({request}), request_data->formats};
+    return {
+        thumbnail_generator.enqueue_thumbnail_requests({request}),
+        request_data->sizes,
+        request_data->formats
+    };
 }
 
 bool check_result(
@@ -1685,6 +1716,25 @@ void Print::slice(
     // On the final result, after the G-code post-processors.
     payload.result.contained_in_bed =
         check_result(payload.result, config(), append_warning_callback);
+    if (!m_post_process_plan.entries.empty()) {
+        if (payload.result.const_gcode()->has_contexts()) {
+            append_conflict_warning(
+                append_warning_callback,
+                Biz::Slicing::find_inter_of_lines_in_diff_objs(payload.result)
+            );
+        } else {
+            // The objects of the post-processed lines are unknown, the paths of the objects
+            // before post-processing are checked instead.
+            SPDLOG_WARN(
+                "The post-processed G-code has no line contexts, the conflicts of the paths "
+                "before post-processing are reported."
+            );
+            append_conflict_warning(
+                append_warning_callback,
+                Biz::Slicing::find_inter_of_lines_in_diff_objs(objects(), m_wipe_tower_data)
+            );
+        }
+    }
 
     m_on_fdm_result(std::move(payload));
 }
