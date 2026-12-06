@@ -32,6 +32,7 @@ public:
     {
         set_closable(dialog_buttons & MsgBoxHandler::CancelButton);
         content_item()->set_modal(true);
+        set_movable(true);
 
         content()->set_orientation(Orientation::Vertical);
         content()->set_gap(5_fpx);
@@ -95,6 +96,7 @@ public:
     {
         set_closable(dialog_buttons & MsgBoxHandler::CancelButton);
         content_item()->set_modal(true);
+        set_movable(true);
 
         content()->set_orientation(Orientation::Vertical);
         content()->set_gap(5_fpx);
@@ -162,6 +164,7 @@ public:
     {
         set_closable(dialog_buttons & MsgBoxHandler::CancelButton);
         content_item()->set_modal(true);
+        set_movable(true);
 
         content()->set_orientation(Orientation::Vertical);
         content()->emplace_back<Text>(text);

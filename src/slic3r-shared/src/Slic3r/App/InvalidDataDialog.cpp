@@ -24,8 +24,10 @@ InvalidDataDialog::InvalidDataDialog(
 {
     set_closable(true);
     content_item()->set_modal(true);
-    content_item()->set_width(520_fpx);
-    content_item()->set_height(320_fpx);
+    set_resizable(true);
+    set_implicit_size(520_fpx, 320_fpx);
+    content_item()->set_min_width(400_fpx);
+    content_item()->set_min_height(250_fpx);
     append_tab(Biz::_u8L("Invalid settings"));
 
     content()->set_padding(0);

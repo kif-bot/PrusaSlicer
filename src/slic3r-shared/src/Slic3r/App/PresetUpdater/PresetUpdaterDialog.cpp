@@ -101,6 +101,7 @@ PresetUpdaterDialog::PresetUpdaterDialog(
     m_local_filter(std::make_shared<SourceSortFilter>())
 {
     content_item()->set_modal(true);
+    set_movable(true);
 
     content_item()->set_width(100_ww);
     content_item()->set_max_width(k_preferred_max_width);

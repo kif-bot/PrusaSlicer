@@ -736,3 +736,61 @@ TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: only the handled press leaves the I
     render();
     render();
 }
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog: a modal dialog can be moved and resized")
+{
+    TestDialog* behind   = add_dialog("BehindDialog", 900.f);
+    LayoutButton* button = behind->content()->emplace_back<LayoutButton>("Behind");
+    button->set_width(80.f);
+    button->set_height(30.f);
+    int button_actions         = 0;
+    button->callbacks().action = [&button_actions] { ++button_actions; };
+    TestDialog* modal = add_dialog("MovableModalDialog", 300.f, true);
+    modal->set_resizable(true);
+    modal->content_item()->set_min_width(100.f);
+    modal->content_item()->set_min_height(100.f);
+    modal->content_item()->set_max_width(600.f);
+    modal->content_item()->set_max_height(600.f);
+    render();
+    render();
+    const auto modal_pos = [modal]
+    { return Vec2f{modal->content_item()->left(), modal->content_item()->top()}; };
+    const auto modal_size = [modal]
+    { return Vec2f{modal->content_item()->width(), modal->content_item()->height()}; };
+    const Vec2f initial_pos  = modal_pos();
+    const Vec2f initial_size = modal_size();
+
+    drag(initial_pos + Vec2f{initial_size.x() * 0.5f, 20.f}, {-100.f, -50.f});
+    require_close(modal_pos(), initial_pos + Vec2f{-100.f, -50.f});
+    require_close(modal_size(), initial_size);
+
+    drag(modal_pos() + modal_size() - Vec2f{2.f, 2.f}, {80.f, 60.f});
+    require_close(modal_pos(), initial_pos + Vec2f{-100.f, -50.f});
+    require_close(modal_size(), initial_size + Vec2f{80.f, 60.f});
+
+    // Still modal: the UI behind it stays blocked
+    const Vec2f button_point =
+        button->get_global_pos() + Vec2f{button->width(), button->height()} * 0.5f;
+    simulate_click(button_point.x(), button_point.y());
+    render();
+    REQUIRE(button_actions == 0);
+    REQUIRE(modal->opened());
+
+    // Pinned geometry survives closing and opening again
+    modal->set_pinnable(true);
+    render();
+    const Vec2f placed      = modal_pos();
+    const Vec2f placed_size = modal_size();
+    const LayoutButton* pin = modal->pin_button();
+    const Vec2f pin_point   = pin->get_global_pos() + Vec2f{pin->width(), pin->height()} * 0.5f;
+    simulate_click(pin_point.x(), pin_point.y());
+    render();
+    REQUIRE(modal->pinned());
+    modal->close();
+    render();
+    modal->open_at({300.f, 300.f});
+    render();
+    render();
+    require_close(modal_pos(), placed);
+    require_close(modal_size(), placed_size);
+}
