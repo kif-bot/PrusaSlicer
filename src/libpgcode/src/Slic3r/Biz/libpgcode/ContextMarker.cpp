@@ -258,17 +258,22 @@ void apply_text_edits(MaskedContextMarkers& masked, const std::vector<TextEdit>&
         for (; marker != end && marker->first <= edit.begin; ++marker)
             marker->first = out.size() + (marker->first - in_copied);
         out.append(in, in_copied, edit.begin - in_copied);
-        // Inside the edit: the same line of the replacement, at most its end.
+        // Inside the edit: the same line of the replacement, at most its end. The markers are ordered,
+        // the replaced text and the replacement are scanned once.
+        size_t in_position = edit.begin;
+        size_t line        = 0;
+        size_t offset      = 0;
+        size_t offset_line = 0;
         for (; marker != end && marker->first < edit.end; ++marker) {
-            const size_t line = size_t(
+            line += size_t(
                 std::count(
-                    in.begin() + std::ptrdiff_t(edit.begin),
+                    in.begin() + std::ptrdiff_t(in_position),
                     in.begin() + std::ptrdiff_t(marker->first),
                     '\n'
                 )
             );
-            size_t offset = 0;
-            for (size_t i = 0; i < line && offset < edit.replacement.size(); ++i) {
+            in_position = marker->first;
+            for (; offset_line < line && offset < edit.replacement.size(); ++offset_line) {
                 const size_t newline = edit.replacement.find('\n', offset);
                 offset = newline == std::string::npos ? edit.replacement.size() : newline + 1;
             }
