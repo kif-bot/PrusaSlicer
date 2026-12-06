@@ -7,6 +7,10 @@
 #include <boost/fusion/include/adapt_struct.hpp>
 #include <boost/algorithm/string/replace.hpp>
 #include <fmt/format.h>
+#include <fast_float.h>
+
+#include <cstdlib>
+#include <string_view>
 
 namespace qi = boost::spirit::qi;
 namespace ascii = boost::spirit::ascii;
@@ -37,6 +41,27 @@ BOOST_FUSION_ADAPT_STRUCT(VarRef,
 namespace Slic3r::Biz::Expr {
 
 namespace {
+
+/**
+ * @brief Converts the text of a number which `qi::double_` matched. Unlike `qi::double_`, which
+ * rounds numbers with many digits, the result is the double closest to the text, so a number
+ * printed by `ExprPrinter` is read back as the same value.
+ */
+template <typename Range>
+double exact_double(const Range& range)
+{
+    const std::string text(range.begin(), range.end());
+    std::string_view digits{text};
+    if (!digits.empty() && digits.front() == '+')
+        digits.remove_prefix(1);
+    double value{};
+    const auto result = fast_float::from_chars(digits.data(), digits.data() + digits.size(), value);
+    if (result.ptr == digits.data() + digits.size())
+        return value; // Also out of range: then it is the infinity or zero of the right sign.
+    // Not expected for a text matched by qi::double_.
+    return std::strtod(text.c_str(), nullptr);
+}
+
 template<typename Iterator>
 struct ExprParser : qi::grammar<Iterator, ExprAst(), ascii::space_type>
 {
@@ -88,14 +113,17 @@ struct ExprParser : qi::grammar<Iterator, ExprAst(), ascii::space_type>
                 )
             ]
         ];
-        factor = double_
+        number = lexeme
+            [qi::raw[double_]]
+            [qi::_val = phx::bind(&exact_double<boost::iterator_range<Iterator>>, qi::_1)];
+
+        factor = number
             | bool_constant
             | string_constant
             | regex_constant
             | func_call
             | var_ref
-            | '(' >> logical_or >> ')'
-            ;
+            | '(' >> logical_or >> ')';
 
         unary =
               ( (lit('+') >> unary) [ qi::_val = phx::construct<Unary>(UnaryOp::Plus, qi::_1) ]
@@ -149,6 +177,7 @@ struct ExprParser : qi::grammar<Iterator, ExprAst(), ascii::space_type>
             *(
                 ((string("||") | kw["or"]) >> logical_and) [ qi::_val = phx::construct<Binary>(BinaryOp::Or, qi::_val, qi::_2) ]
              );
+        number.name("number");
         factor.name("factor");
         unary.name("unary");
         multiplicative.name("multiplicative");
@@ -184,6 +213,7 @@ struct ExprParser : qi::grammar<Iterator, ExprAst(), ascii::space_type>
         additive, multiplicative, unary, factor;
     qi::rule<Iterator, FuncCall(), ascii::space_type> func_call;
     qi::rule<Iterator, VarRef(), ascii::space_type> var_ref;
+    qi::rule<Iterator, double(), ascii::space_type> number;
     qi::rule<Iterator, bool(), ascii::space_type> bool_constant;
     qi::rule<Iterator, std::string(), ascii::space_type> string_constant, identifier;
     qi::rule<Iterator, RegEx(), ascii::space_type> regex_constant;

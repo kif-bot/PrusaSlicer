@@ -3,6 +3,7 @@
 #include <Slic3r/Biz/Expr/Parser.hpp>
 #include <boost/variant/get.hpp>
 #include <iostream>
+#include <cmath>
 #include <set>
 #include <string>
 #include <vector>
@@ -311,6 +312,12 @@ TEST_CASE("A printed expression is parsed as the same expression", "[expr]")
              0.1 + 0.2,
              1e-7,
              1234567.25,
+             // Numbers which need 17 significant digits.
+             0.12345678901234501,
+             std::nextafter(0.123456789012345, 1.0),
+             0.30000000000000004,
+             1.7976931348623157e308,
+             4.9406564584124654e-324,
              std::string{"plain"},
              std::string{"with \"quotes\" and \\ backslash"},
          })
@@ -319,5 +326,31 @@ TEST_CASE("A printed expression is parsed as the same expression", "[expr]")
         const std::string printed = to_string(expr);
         INFO(printed);
         CHECK(equals_to(parser.parse(printed), expr));
+    }
+}
+
+TEST_CASE("A number is parsed as the closest double", "[expr]")
+{
+    using namespace Slic3r::Domain::Expr;
+    using namespace Slic3r::Biz::Expr;
+    Parser parser;
+
+    struct Case
+    {
+        const char* text;
+        double value;
+    };
+
+    for (const auto& [text, value] :
+         {
+             Case{"0.12345678901234501", 0.12345678901234501},
+             Case{"0.30000000000000004", 0.30000000000000004},
+             Case{"1e-07", 1e-7},
+             Case{"4.9406564584124654e-324", 4.9406564584124654e-324},
+         })
+    {
+        INFO(text);
+        const ExprAst parsed = parser.parse(std::string{"v == "} + text);
+        CHECK(equals_to(parsed, Binary{BinaryOp::Eq, VarRef{"v"}, value}));
     }
 }

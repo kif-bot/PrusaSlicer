@@ -1,9 +1,7 @@
 #include "Slic3r/Domain/Expr/ExprAst.hpp"
-#include <iomanip>
-#include <limits>
-#include <locale>
 #include <sstream>
 #include <boost/variant/get.hpp>
+#include <fmt/format.h>
 
 namespace Slic3r::Domain::Expr {
 
@@ -92,20 +90,8 @@ std::ostream& ExprPrinter::operator()(bool val)
 
 std::ostream& ExprPrinter::operator()(double val)
 {
-    // The shortest of the usual precisions which reads back as the same value.
-    std::string printed;
-    for (const int precision : {15, std::numeric_limits<double>::max_digits10}) {
-        std::ostringstream number;
-        number.imbue(std::locale::classic());
-        number << std::setprecision(precision) << val;
-        printed = number.str();
-        std::istringstream parsed{printed};
-        parsed.imbue(std::locale::classic());
-        double parsed_val{};
-        if (parsed >> parsed_val && parsed_val == val)
-            break;
-    }
-    os << printed;
+    // The shortest text which the parser reads as the same value, independent of the locale.
+    os << fmt::format("{}", val);
     return os;
 }
 
