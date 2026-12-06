@@ -213,6 +213,11 @@ void LineView::apply_insertions(const std::vector<LineShift>& insertions)
 
     int first_fixed_idx = int(m_line_indices.size());
     int first_fixed_content = int(m_content.size());
+    // The start of a line in the content before the insertions. A replacement of the last line
+    // inserts after it, at the end of the content.
+    const int content_size = int(m_content.size());
+    const auto line_start  = [this, content_size](const size_t line_idx)
+    { return line_idx < m_line_indices.size() ? int(m_line_indices[line_idx]) : content_size; };
     m_content.resize(m_content.size() + std::max(0, insertions.back().content_shift), '_');
 
     for (int edit_idx = int(insertions.size())-1; edit_idx >=0; --edit_idx) {
@@ -233,7 +238,8 @@ void LineView::apply_insertions(const std::vector<LineShift>& insertions)
         int offset = 0;
         for (int new_line_idx = int(ls.lines.size())-1; new_line_idx >= 0; --new_line_idx) {
             const std::string& s = *ls.lines[new_line_idx];
-            int content_pos = m_line_indices[ls.orig_line_idx] + ls.content_shift - int(s.size()) - offset;
+            int content_pos =
+                line_start(ls.orig_line_idx) + ls.content_shift - int(s.size()) - offset;
             std::copy(s.begin(), s.end(), m_content.begin() + content_pos);
             offset += int(s.size());
             line_indices_new[ls.orig_line_idx + ls.line_idx_shift -(ls.lines.size()-new_line_idx)] = content_pos;

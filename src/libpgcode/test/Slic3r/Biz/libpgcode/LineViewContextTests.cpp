@@ -86,6 +86,32 @@ TEST_CASE("Edits propagate line contexts", "[LineContext]")
     CHECK(view.context_ids().size() == view.size());
 }
 
+TEST_CASE("The last line can be replaced", "[LineContext]")
+{
+    SECTION("by a shorter line")
+    {
+        LineView view = make_view(3);
+        view.apply_edits({{EditingType::Replacement, 2, {"R\n"}}});
+        CHECK(lines(view) == std::vector<std::string>{"L0\n", "L1\n", "R\n"});
+        CHECK(view.str() == "L0\nL1\nR\n");
+        CHECK(layers(view) == std::vector<int>{0, 1, 2});
+    }
+    SECTION("by longer lines, with other edits")
+    {
+        LineView view = make_view(3);
+        view.apply_edits({
+            {EditingType::Replacement, 0, {"R0 longer\n"}},
+            {EditingType::Replacement, 2, {"R2 longer\n", "R2 second\n"}},
+        });
+        CHECK(
+            lines(view)
+            == std::vector<std::string>{"R0 longer\n", "L1\n", "R2 longer\n", "R2 second\n"}
+        );
+        CHECK(view.str() == "R0 longer\nL1\nR2 longer\nR2 second\n");
+        CHECK(layers(view) == std::vector<int>{0, 1, 2, 2});
+    }
+}
+
 TEST_CASE("New lines which are not moves get the move kind Other", "[LineContext]")
 {
     std::string text = "G1 X1 E1\nG1 X2 E2\nG1 X3\n";
