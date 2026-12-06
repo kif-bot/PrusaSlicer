@@ -586,10 +586,21 @@ TEST_CASE_METHOD(
         CHECK(workbench.projects().size() == 2);
         CHECK(project_exists(original));
     }
-    SECTION("the project it was opened from, not the one selected when it is loaded")
+    SECTION("another project selected while the project was loading")
     {
         opener().open_external({file});
         const Slic3r::Domain::SelectionId selected_meanwhile{project_interactor->new_project()};
+        REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+        // Both stay open, also the one the file was opened from.
+        CHECK(project_exists(original));
+        CHECK(project_exists(selected_meanwhile));
+        CHECK(workbench.projects().size() == 3);
+    }
+    SECTION("selected again before the project was loaded")
+    {
+        opener().open_external({file});
+        const Slic3r::Domain::SelectionId selected_meanwhile{project_interactor->new_project()};
+        project_interactor->select_project(original);
         REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
         CHECK_FALSE(project_exists(original));
         CHECK(project_exists(selected_meanwhile));

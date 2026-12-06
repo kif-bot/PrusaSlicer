@@ -425,9 +425,11 @@ void ProjectInteractor::load_project(
     {
         FileOpen::FileLoadResult result{FileOpen::FileLoadResult::Failed};
         try {
-            // Checked now: the user may have changed or closed the project during the loading.
-            const bool replace_project =
-                replaced_project && is_disposable_project(*replaced_project);
+            // Checked now: the user may have changed, closed or left the project during the
+            // loading. Before the loaded project is selected.
+            const bool replace_project = replaced_project
+                && *replaced_project == m_selection.project_id
+                && is_disposable_project(*replaced_project);
 
             if (temporary_file) {
                 const std::string name = project.file_name();

@@ -211,7 +211,8 @@ public:
      * @brief Load project from the file
      * @note Files opened by the user go through file_opening_interactor().open().
      * @param replaced_project The loaded project takes its place instead of being added next to
-     * it, when it is still disposable (see is_disposable_project()) once the file is loaded.
+     * it, when it is still selected and disposable (see is_disposable_project()) once the file is
+     * loaded.
      * @param temporary_file The project is loaded without a path to the file and stays unmodified.
      * @param on_done Called on the main thread after the project is loaded, failed or cancelled.
      */
