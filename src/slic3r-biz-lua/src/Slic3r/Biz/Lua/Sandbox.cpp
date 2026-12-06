@@ -732,6 +732,8 @@ const char* abort_message(AbortReason reason)
         return "the plugin run was cancelled";
     case AbortReason::Timeout:
         return "the plugin run exceeded its time limit";
+    case AbortReason::MemoryLimit:
+        return "the plugin run exceeded its memory limit";
     case AbortReason::None:
         break;
     }
@@ -757,7 +759,30 @@ Sandbox::allocate(void* user_data, void* block, std::size_t old_size, std::size_
         && new_size > current_size
         && new_size - current_size > limit - std::min(limit, sandbox.m_memory_used))
     {
+        // Never raise here: Lua calls the allocator from places that cannot handle an error.
+        // Lua reacts to the refusal (an emergency collection and a retry of the same request,
+        // or its own memory error); the abort is raised later by the count hook, the entry
+        // checks of the profile functions and the checks at the end of the run.
+        Refusal& refusal = sandbox.m_refusal;
+        if (refusal.pending) {
+            sandbox.set_abort(AbortReason::MemoryLimit);
+        } else {
+            refusal = {true, block, old_size, new_size};
+            // Some callers do not retry (luaL_Buffer grows its box with a direct call of the
+            // allocator and raises an ordinary error): poll at the next instruction, so code
+            // after a pcall does not run before the refusal is settled.
+            sandbox.request_poll();
+        }
         return nullptr;
+    }
+    if (sandbox.m_refusal.pending && new_size > current_size) {
+        const Refusal& refusal = sandbox.m_refusal;
+        if (refusal.block != block || refusal.old_size != old_size || refusal.new_size != new_size)
+        {
+            // Not the retry: Lua gave up on the refused request.
+            sandbox.set_abort(AbortReason::MemoryLimit);
+        }
+        sandbox.m_refusal.pending = false;
     }
     void* const result = std::realloc(block, new_size);
     if (result != nullptr) {
@@ -844,11 +869,41 @@ void Sandbox::install(lua_State* L)
     lua_setglobal(L, sol::detail::default_handler_name());
 
     lua_sethook(L, &count_hook, LUA_MASKCOUNT, hook_period);
+    m_state              = L;
     m_memory_limit_armed = true;
 }
 
-AbortReason Sandbox::poll(lua_State* L)
+void Sandbox::set_abort(AbortReason reason)
 {
+    if (m_abort != AbortReason::None) {
+        return;
+    }
+    m_abort = reason;
+    // Sticky: raise again after every instruction, so pcall/xpcall cannot swallow the abort.
+    lua_sethook(m_state, &count_hook, LUA_MASKCOUNT, 1);
+}
+
+void Sandbox::request_poll()
+{
+    if (m_abort == AbortReason::None) {
+        m_poll_requested = true;
+        lua_sethook(m_state, &count_hook, LUA_MASKCOUNT, 1);
+    }
+}
+
+void Sandbox::settle_refusal()
+{
+    if (m_refusal.pending) {
+        // A refusal that Lua neither retried successfully nor followed by another allocation:
+        // the memory error it caused is part of this run.
+        m_refusal.pending = false;
+        set_abort(AbortReason::MemoryLimit);
+    }
+}
+
+AbortReason Sandbox::poll(lua_State* /* L */)
+{
+    settle_refusal();
     if (m_abort != AbortReason::None) {
         return m_abort;
     }
@@ -869,9 +924,10 @@ AbortReason Sandbox::poll(lua_State* L)
         reason = AbortReason::Timeout;
     }
     if (reason != AbortReason::None) {
-        m_abort = reason;
-        // Sticky: raise again after every instruction, so pcall/xpcall cannot swallow the abort.
-        lua_sethook(L, &count_hook, LUA_MASKCOUNT, 1);
+        set_abort(reason);
+    } else if (m_poll_requested) {
+        m_poll_requested = false;
+        lua_sethook(m_state, &count_hook, LUA_MASKCOUNT, hook_period);
     }
     return m_abort;
 }
@@ -883,7 +939,9 @@ int Sandbox::raise_abort(lua_State* L, AbortReason reason)
 
 void Sandbox::raise_if_aborted(lua_State* L)
 {
-    const AbortReason reason = of(L).m_abort;
+    Sandbox& sandbox = of(L);
+    sandbox.settle_refusal();
+    const AbortReason reason = sandbox.m_abort;
     if (reason != AbortReason::None) {
         raise_abort(L, reason);
     }

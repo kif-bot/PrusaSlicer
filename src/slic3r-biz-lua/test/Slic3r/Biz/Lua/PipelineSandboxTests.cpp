@@ -165,25 +165,82 @@ TEST_CASE("Memory limit stops allocation bombs", "[lua][sandbox][limits]")
     CAPTURE(bomb);
     const RunResult result = run(lua, bomb);
     CHECK_FALSE(result.ok);
-    CHECK_THAT(result.text, ContainsSubstring("not enough memory"));
+    CHECK_THAT(
+        result.text,
+        ContainsSubstring("not enough memory") || ContainsSubstring("exceeded its memory limit")
+    );
+    CHECK(lua.abort_reason() == AbortReason::MemoryLimit);
 
-    // The heap stays usable once the bomb is collected.
-    CHECK(run(lua, "local t = {} for i = 1, 1000 do t[i] = tostring(i) end").ok);
+    // The abort is sticky: the engine runs nothing more.
+    const RunResult after = run(lua, "return 'continued'");
+    CHECK_FALSE(after.ok);
+    CHECK_THAT(after.text, ContainsSubstring("exceeded its memory limit"));
+    CHECK_THROWS_WITH(lua.run_script("return 1"), ContainsSubstring("exceeded its memory limit"));
 }
 
-TEST_CASE("Memory limit error can be caught like any Lua error", "[lua][sandbox][limits]")
+TEST_CASE("Memory limit abort cannot be caught by pcall or xpcall", "[lua][sandbox][limits]")
 {
+    // Bombs in Lua code and inside C functions (where hooks do not run).
+    const std::string bomb = GENERATE(
+        as<std::string>{},
+        "function() local t = {} for i = 1, 1e9 do t[i] = i end end",
+        "function() local s = 'x' for i = 1, 40 do s = s .. s end end",
+        "string.rep, 'x', 64 * 1024 * 1024",
+        "table.concat, (function() local s = string.rep('x', 1024 * 1024) local t = {} "
+        "for i = 1, 64 do t[i] = s end return t end)()",
+        "json.encode, (function() local s = string.rep('a', 65536) local t = {} "
+        "for i = 1, 300 do t[i] = s end return t end)()"
+    );
+    CAPTURE(bomb);
+    const std::string code = GENERATE(
+        as<std::string>{},
+        "local ok, err = pcall(BOMB) return 'continued'",
+        "local ok, err = xpcall(function() return pcall(BOMB) end, function(m) return m end) "
+        "return 'continued'",
+        "for i = 1, 100 do pcall(BOMB) end return 'continued'",
+        "while true do pcall(BOMB) end",
+        "return pcall(BOMB)"
+    );
+    std::string script = code;
+    script.replace(script.find("BOMB"), 4, bomb);
+    CAPTURE(script);
+
+    LuaEngine::PipelineOptions options;
+    options.memory_limit = 16 * MiB;
+    options.deadline     = Clock::now() + 60s; // only a safety net: the memory limit must win
+    LuaEngine lua{std::move(options)};
+    const RunResult result = run(lua, script);
+    if (code.rfind("return pcall", 0) != 0) {
+        CHECK_FALSE(result.ok);
+    } // else a tail call: the chunk returns without another instruction, and the host sees the
+    // abort through abort_reason(), as for the deadline
+    CHECK(lua.abort_reason() == AbortReason::MemoryLimit);
+
+    // The same through the engine entry point: the host sees the memory limit.
+    LuaEngine::PipelineOptions entry_options;
+    entry_options.memory_limit = 16 * MiB;
+    entry_options.deadline     = Clock::now() + 60s;
+    LuaEngine entry{std::move(entry_options)};
+    CHECK_THROWS_WITH(entry.run_script(script), ContainsSubstring("exceeded its memory limit"));
+    CHECK(entry.abort_reason() == AbortReason::MemoryLimit);
+}
+
+TEST_CASE("Memory recovered by the emergency collection is not an abort", "[lua][sandbox][limits]")
+{
+    // Each iteration leaves a large garbage string behind; at the limit Lua collects it and
+    // retries the allocation, which then succeeds.
     LuaEngine::PipelineOptions options;
     options.memory_limit = 16 * MiB;
     LuaEngine lua{std::move(options)};
-
     const RunResult result = run(lua, R"(
-        local ok, err = pcall(function() local t = {} for i = 1, 1e9 do t[i] = i end end)
-        assert(not ok)
-        return tostring(err)
+        for i = 1, 200 do
+            local s = string.rep(tostring(i % 10), 6 * 1024 * 1024)
+            assert(#s == 6 * 1024 * 1024)
+        end
+        return 'done'
     )");
     CHECK(result.ok);
-    CHECK_THAT(result.text, ContainsSubstring("not enough memory"));
+    CHECK(result.text == "done");
     CHECK(lua.abort_reason() == AbortReason::None);
 }
 
@@ -826,42 +883,41 @@ TEST_CASE("run_script ignores a message handler set by the plugin", "[lua][sandb
 
 TEST_CASE("Runtime errors near the memory limit are reported", "[lua][sandbox][limits]")
 {
-    // The heap is filled up to the limit, then a few blocks are released, so the message handler
-    // (the traceback) runs with less and less memory: sometimes it fits, sometimes the traceback
-    // itself fails with a memory error. Every run must end with a Lua error, never in a crash or
-    // a C++ object skipped by longjmp.
-    bool traceback_seen    = false;
-    bool memory_error_seen = false;
-    for (int released = 0; released <= 64; ++released) {
-        CAPTURE(released);
+    // The heap is filled with live tables up to a margin below the limit, then the script
+    // raises, so the message handler (the traceback) runs with less and less memory: sometimes
+    // it fits, sometimes the limit refuses its allocations and the run ends with the memory
+    // limit abort. Every run must end with an error, never in a crash or a C++ object skipped
+    // by longjmp.
+    constexpr std::size_t limit = 2 * MiB;
+    bool traceback_seen         = false;
+    bool memory_abort_seen      = false;
+    for (std::size_t margin = 0; margin <= 16 * 1024; margin += 256) {
+        CAPTURE(margin);
         LuaEngine::PipelineOptions options;
-        options.memory_limit = 2 * MiB;
+        options.memory_limit = limit;
         LuaEngine lua{std::move(options)};
-        const std::string code = "local message = 'plugin failed' local head "
-                                 "pcall(function() while true do head = {head} end end) "
-                                 "for i = 1, "
-            + std::to_string(released)
-            + " do head = head[1] end "
+        const std::string code =
+            "local message = 'plugin failed' local head "
+            "while collectgarbage('count') * 1024 + "
+            + std::to_string(margin) + " < " + std::to_string(limit)
+            + " do head = {head} end "
               "error(message, 0)";
         try {
             lua.run_script(code);
             FAIL("the script did not fail");
         } catch (const std::exception& e) {
             const std::string what = e.what();
-            if (what.find("stack traceback") != std::string::npos) {
+            if (lua.abort_reason() == AbortReason::None) {
                 CHECK_THAT(what, ContainsSubstring("plugin failed"));
+                CHECK_THAT(what, ContainsSubstring("stack traceback"));
                 traceback_seen = true;
             } else {
-                CHECK_THAT(
-                    what,
-                    ContainsSubstring("memory") || ContainsSubstring("error in error handling")
-                );
-                memory_error_seen = true;
+                CHECK(lua.abort_reason() == AbortReason::MemoryLimit);
+                CHECK_THAT(what, ContainsSubstring("exceeded its memory limit"));
+                memory_abort_seen = true;
             }
         }
-        // The engine stays usable once the garbage is collected.
-        CHECK(run(lua, "head = nil local t = {} for i = 1, 100 do t[i] = {} end").ok);
     }
     CHECK(traceback_seen);
-    CHECK(memory_error_seen);
+    CHECK(memory_abort_seen);
 }

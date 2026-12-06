@@ -33,12 +33,17 @@ public:
     /// Installs the profile into a state that already has the common sandbox.
     void install(lua_State* L);
 
-    /// Checks cancellation and deadline. A new abort makes every following instruction raise.
+    /// Checks cancellation, deadline and the memory limit. A new abort makes every following
+    /// instruction raise.
     AbortReason poll(lua_State* L);
 
+    /// The abort reason, including a memory limit refusal that Lua did not recover from and that
+    /// no poll has settled yet.
     AbortReason abort_reason() const
     {
-        return m_abort;
+        return m_abort == AbortReason::None && m_refusal.pending ?
+            AbortReason::MemoryLimit :
+            m_abort;
     }
 
     const LuaEngine::PipelineOptions& options() const
@@ -60,9 +65,31 @@ public:
 private:
     static int raise_abort(lua_State* L, AbortReason reason);
 
+    /// Makes the run aborted (the first reason wins) and every following instruction raise.
+    /// Only sets fields, so it is safe inside the allocator.
+    void set_abort(AbortReason reason);
+    /// Turns a refusal that Lua did not recover from into the memory limit abort.
+    void settle_refusal();
+    /// Makes the count hook poll at the next instruction (safe inside the allocator).
+    void request_poll();
+
+    /// An allocation the memory limit refused. Lua runs an emergency collection and retries
+    /// the same request; if the retry succeeds the refusal is forgotten, otherwise (a second
+    /// refusal, another allocation instead of the retry, or a poll) the run is aborted.
+    struct Refusal
+    {
+        bool pending{false};
+        void* block{nullptr};
+        std::size_t old_size{0};
+        std::size_t new_size{0};
+    };
+
     LuaEngine::PipelineOptions m_options;
+    lua_State* m_state{nullptr};
     std::size_t m_memory_used{0};
     bool m_memory_limit_armed{false};
+    Refusal m_refusal;
+    bool m_poll_requested{false};
     AbortReason m_abort{AbortReason::None};
 };
 

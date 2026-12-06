@@ -26,6 +26,8 @@ enum class AbortReason
     None,
     Cancelled,
     Timeout,
+    /// An allocation was refused by the memory limit even after Lua's emergency collection.
+    MemoryLimit,
 };
 
 /**
@@ -36,7 +38,9 @@ enum class AbortReason
  *
  * An engine constructed with PipelineOptions (the profile of the plugins that run inside the
  * slicing pipeline) additionally:
- * - limits the Lua heap (an allocation over the limit fails with a Lua memory error),
+ * - limits the Lua heap: an allocation that the limit still refuses after Lua's emergency
+ *   garbage collection stops the run like the deadline does (AbortReason::MemoryLimit), so
+ *   `pcall` cannot catch it and the output never depends on the configured limit,
  * - stops the run when it is cancelled or exceeds its deadline (see abort_reason()),
  * - seeds `math.random` from PipelineOptions::random_seed and rejects `math.randomseed()`
  *   without arguments,
@@ -106,8 +110,8 @@ public:
 
     void open_registry(const LuaRegistry& registry);
     /// Runs a chunk. Throws on a syntax or runtime error. In the pipeline profile, it also
-    /// throws LuaException with the abort message when the run is cancelled or past its
-    /// deadline: before the chunk is compiled, before it runs, or when it ends.
+    /// throws LuaException with the abort message when the run is cancelled, past its deadline
+    /// or over its memory limit: before the chunk is compiled, before it runs, or when it ends.
     sol::protected_function_result run_script(const std::string& source);
     /// Like run_script(), for a file. In the pipeline profile, the first check comes before the
     /// file is opened, so a cancelled run is not reported as a missing file or a syntax error.
