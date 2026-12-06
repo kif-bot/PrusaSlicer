@@ -786,7 +786,7 @@ void ColorMixDialog::update_from_project()
 
 void ColorMixDialog::close_action()
 {
-    m_navigator.set_opened_dialog(nullptr);
+    m_navigator.close_dialog(this);
 }
 
 void ColorMixDialog::on_accept_clicked()

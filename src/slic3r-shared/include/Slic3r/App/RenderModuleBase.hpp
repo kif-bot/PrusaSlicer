@@ -50,6 +50,7 @@ public:
     bool is_gizmo_manager_completed() const override;
 
     void set_opened_dialog(Yoga::Dialog* opened_dialog);
+    void close_dialog(Yoga::Dialog* dialog);
     void set_effective_values_key(std::optional<std::string> key);
     void set_object_list_collapsed(bool collapsed);
 

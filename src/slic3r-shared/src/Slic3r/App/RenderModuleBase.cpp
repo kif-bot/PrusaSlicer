@@ -66,6 +66,11 @@ void RenderModuleBase::set_opened_dialog(Yoga::Dialog* opened_dialog)
     m_dialog_navigation.open_dialog(opened_dialog);
 }
 
+void RenderModuleBase::close_dialog(Yoga::Dialog* dialog)
+{
+    m_dialog_navigation.close_dialog(dialog);
+}
+
 void RenderModuleBase::set_effective_values_key(std::optional<std::string> key)
 {
     if (m_effective_values_dialog.get()) {

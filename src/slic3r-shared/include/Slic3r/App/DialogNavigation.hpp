@@ -24,13 +24,29 @@ class DialogNavigation
         std::vector<DialogNodePtr> children;
 
         bool contains(DialogNode* node);
+        /**
+         * @return true when an open dialog of this subtree is pinned
+         */
+        bool keeps_open() const;
+        /**
+         * @brief Closes the subtree except its pinned open dialogs with their parents
+         */
+        void close_unpinned();
         void close();
         DialogNode* find_dialog_node(Yoga::Dialog* dialog);
     };
 
 public:
     void insert_dialog(Yoga::Dialog* dialog, Yoga::Dialog* parent = nullptr);
+    /**
+     * @brief Opens the dialog with its parents and focuses it; closes the other dialogs except
+     * the pinned ones with their parents; nullptr closes all dialogs
+     */
     void open_dialog(Yoga::Dialog* dialog);
+    /**
+     * @brief Closes the dialog and its children, the other dialogs stay open
+     */
+    void close_dialog(Yoga::Dialog* dialog);
 
 private:
     DialogNode* find_dialog_node(Yoga::Dialog* dialog);

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <Slic3r/App/DialogNavigation.hpp>
 #include <Slic3r/App/Platform/ImGuiInput.hpp>
 #include <Slic3r/App/Yoga/ComboBox.hpp>
 #include <Slic3r/App/Yoga/Dialog.hpp>
@@ -1221,4 +1222,67 @@ TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: the header menu closes before its m
 
     REQUIRE(press_escape());
     REQUIRE_FALSE(modal->opened());
+}
+
+TEST_CASE_METHOD(
+    EscapeFixture,
+    "Dialog Esc: the dialog opened or focused last among pinned ones closes first"
+)
+{
+    Slic3r::App::DialogNavigation navigation;
+    TestDialog* pinned = window->emplace_back<TestDialog>("PinnedDialog");
+    TestDialog* other  = window->emplace_back<TestDialog>("OtherDialog");
+    for (TestDialog* added : {pinned, other}) {
+        added->set_implicit_size(200.f, 150.f);
+        added->set_movable(true);
+        added->set_pinnable(true);
+        navigation.insert_dialog(added);
+    }
+    pinned->content_item()->set_left(50.f);
+    pinned->content_item()->set_top(300.f);
+    other->content_item()->set_left(500.f);
+    other->content_item()->set_top(300.f);
+
+    const auto pin = [this](TestDialog* target)
+    {
+        const LayoutButton* button = target->pin_button();
+        const Vec2f point =
+            button->get_global_pos() + Vec2f{button->width(), button->height()} * 0.5f;
+        simulate_click(point.x(), point.y());
+        render();
+        REQUIRE(target->pinned());
+    };
+    navigation.open_dialog(pinned);
+    render();
+    render();
+    pin(pinned);
+
+    navigation.open_dialog(other);
+    render();
+    render();
+    REQUIRE(pinned->opened());
+    REQUIRE(other->opened());
+    // Opened last: Esc acts on it first
+    pin(other);
+    navigation.open_dialog(other);
+    render();
+    render();
+
+    // Opening an open dialog again focuses it
+    navigation.open_dialog(pinned);
+    render();
+    render();
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(pinned->opened());
+    REQUIRE(other->opened());
+
+    navigation.open_dialog(pinned);
+    render();
+    render();
+    navigation.open_dialog(other);
+    render();
+    render();
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(other->opened());
+    REQUIRE(pinned->opened());
 }
