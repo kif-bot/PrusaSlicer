@@ -34,6 +34,9 @@ public:
      */
     size_t emplace_job(std::unique_ptr<IPrintHost> print_host);
 
+    /*
+     * @brief Asks the job to stop and returns without waiting for it.
+     */
     void cancel_job(size_t id);
 
 private:
