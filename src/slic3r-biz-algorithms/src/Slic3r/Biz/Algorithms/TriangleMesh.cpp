@@ -12,6 +12,7 @@
 #include <oneapi/tbb/parallel_for.h>
 #include <boost/container/small_vector.hpp>
 #include <cmath>
+#include <atomic>
 #include <limits>
 #include <span>
 #include <vector>
@@ -1988,7 +1989,16 @@ using Biz::Algorithms::TriangleMesh::its_triangle_vertex_index;
 using Biz::Algorithms::TriangleMesh::NeighborOrientation;
 using Biz::Algorithms::TriangleMesh::VertexFaceIndex;
 
-static bool is_degenerate(const Domain::Index3& face)
+namespace {
+
+/// Slot of a face neighbor index not computed yet.
+constexpr int unknown_neighbor = -2;
+/// Slot of an edge shared by more than two faces, which this face (the one with the lowest index) pairs.
+constexpr int shared_edge_owner = -3;
+/// Slot of an edge shared by more than two faces, which another face pairs.
+constexpr int shared_edge = -4;
+
+bool is_degenerate(const Domain::Index3& face)
 {
     return face[0] == face[1] || face[1] == face[2] || face[2] == face[0];
 }
@@ -1996,7 +2006,7 @@ static bool is_degenerate(const Domain::Index3& face)
 /**
  * @brief Neighbor slot of a face across its edge between the two vertices.
  */
-static int& neighbor_slot(
+int& neighbor_slot(
     const indexed_triangle_set& its,
     std::vector<Domain::Index3>& neighbors,
     const size_t face_idx,
@@ -2011,59 +2021,62 @@ static int& neighbor_slot(
 }
 
 /**
- * @brief Pairs all the faces sharing an edge shared by more than two faces, see pair_edge_facets().
- * @param faces Output, the faces sharing the edge in the order of their indices.
- * @param partners Output, the neighbor of each of the faces across the edge, -1 for none.
+ * @brief The face runs along its edge between the two vertices from vertex_a to vertex_b.
  */
-static void pair_shared_edge(
-    const indexed_triangle_set& its,
-    const VertexFaceIndex& vertex_faces,
-    const int vertex_a,
-    const int vertex_b,
-    const NeighborOrientation orientation,
-    boost::container::small_vector<size_t, 8>& faces,
-    boost::container::small_vector<int, 8>& partners
-)
+bool runs_from(const Domain::Index3& face, const int vertex_a, const int vertex_b)
 {
-    // Direct the edge independently of the face being processed, so that all the faces sharing the
-    // edge compute the same pairing. pair_edge_facets() orders the end points by their position, the
-    // order of their indices only matters if they are at the same position.
-    const int first  = std::min(vertex_a, vertex_b);
-    const int second = std::max(vertex_a, vertex_b);
-
-    boost::container::small_vector<EdgeFacet, 8> edge_facets;
-    for (const size_t face_idx : vertex_faces[size_t(first)]) {
-        const Domain::Index3& face = its.indices[face_idx];
-        const int second_idx       = its_triangle_vertex_index(face, second);
-        if (second_idx < 0 || is_degenerate(face)) {
-            continue;
-        }
-        const int first_idx = its_triangle_vertex_index(face, first);
-        faces.push_back(face_idx);
-        edge_facets.push_back(
-            {its.vertices[face[3 - first_idx - second_idx]], (first_idx + 1) % 3 != second_idx}
-        );
-    }
-
-    boost::container::small_vector<int, 8> facet_partners(edge_facets.size());
-    Biz::Algorithms::TriangleMesh::
-        pair_edge_facets(its.vertices[first], its.vertices[second], edge_facets, facet_partners);
-    for (size_t i = 0; i < faces.size(); ++i) {
-        const int partner = facet_partners[i];
-        const bool keep   = partner >= 0
-            && (orientation == NeighborOrientation::Any
-                || edge_facets[partner].reversed != edge_facets[i].reversed);
-        partners.push_back(keep ? int(faces[partner]) : -1);
-    }
+    return face[(its_triangle_vertex_index(face, vertex_a) + 1) % 3] == vertex_b;
 }
 
-void assign_face_neighbors(
+/**
+ * @brief Calls fn(face) for each non-degenerate face other than face_idx sharing the edge between the vertices.
+ * @param skip_lower Skip the faces with a lower index than face_idx.
+ */
+template <class Fn>
+void for_each_face_sharing_edge(
     const indexed_triangle_set& its,
     const VertexFaceIndex& vertex_faces,
     const size_t face_idx,
-    const NeighborOrientation orientation,
+    const int vertex_a,
+    const int vertex_b,
+    const bool skip_lower,
+    const Fn& fn
+)
+{
+    for (const size_t other_idx : vertex_faces[size_t(vertex_a)]) {
+        if (other_idx == face_idx || (skip_lower && other_idx < face_idx)) {
+            continue;
+        }
+        const Domain::Index3& other = its.indices[other_idx];
+        if (its_triangle_vertex_index(other, vertex_b) >= 0 && !is_degenerate(other)) {
+            fn(other_idx);
+        }
+    }
+}
+
+/// Facts found while creating the index, written concurrently.
+struct IndexFlags
+{
+    /// Some edge is shared by more than two faces.
+    std::atomic<bool> shared{false};
+    /// Some faces are neighbors running along their shared edge in the same direction.
+    std::atomic<bool> inconsistent{false};
+};
+
+/**
+ * @brief Computes the slots of a face holding unknown_neighbor: the neighbor of each edge shared by two faces
+ * (regardless of the orientation), -1 for an edge of no other face and shared_edge_owner or shared_edge for an
+ * edge shared by more faces.
+ * @param assign_other_faces Assign the slots of the other faces sharing the edges as well, only allowed if the
+ * faces are processed sequentially in the order of their indices.
+ */
+void find_face_neighbors(
+    const indexed_triangle_set& its,
+    const VertexFaceIndex& vertex_faces,
+    const size_t face_idx,
     const bool assign_other_faces,
-    std::vector<Domain::Index3>& neighbors
+    std::vector<Domain::Index3>& neighbors,
+    IndexFlags& flags
 )
 {
     const Domain::Index3& face = its.indices[face_idx];
@@ -2072,55 +2085,222 @@ void assign_face_neighbors(
         return;
     }
     for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
-        if (neighbors[face_idx][edge_idx] != unknown_neighbor) {
-            // Assigned already when processing the neighbor.
+        int& slot = neighbors[face_idx][edge_idx];
+        if (slot != unknown_neighbor) {
+            // Assigned already when processing a face with a lower index.
             continue;
         }
         const int start = face[edge_idx];
         const int end   = face[(edge_idx + 1) % 3];
-        // Find the other faces sharing this edge. Most edges are shared by exactly two faces. When assigning the
-        // other faces, a face with a lower index sharing this edge would have assigned this slot already.
-        int other_count     = 0;
-        size_t other_face   = 0;
-        bool other_opposite = false;
-        for (const size_t other_idx : vertex_faces[size_t(start)]) {
-            if (other_idx == face_idx || (assign_other_faces && other_idx < face_idx)) {
-                continue;
+        // When assigning the other faces, a face with a lower index sharing this edge would have assigned this
+        // slot already.
+        int other_count   = 0;
+        size_t other_face = 0;
+        bool lowest       = true;
+        for_each_face_sharing_edge(
+            its,
+            vertex_faces,
+            face_idx,
+            start,
+            end,
+            assign_other_faces,
+            [&](const size_t other_idx)
+            {
+                ++other_count;
+                other_face = other_idx;
+                lowest     = lowest && other_idx > face_idx;
             }
-            const Domain::Index3& other = its.indices[other_idx];
-            const int end_idx           = its_triangle_vertex_index(other, end);
-            if (end_idx < 0 || is_degenerate(other)) {
-                continue;
-            }
-            if (++other_count > 1) {
-                break;
-            }
-            other_face     = other_idx;
-            other_opposite = other[(end_idx + 1) % 3] == start;
-        }
+        );
 
         if (other_count == 0) {
-            neighbors[face_idx][edge_idx] = -1;
+            slot = -1;
         } else if (other_count == 1) {
-            const bool connected = other_opposite || orientation == NeighborOrientation::Any;
-            neighbors[face_idx][edge_idx] = connected ? int(other_face) : -1;
+            slot = int(other_face);
             if (assign_other_faces) {
-                neighbor_slot(its, neighbors, other_face, start, end) =
-                    connected ? int(face_idx) : -1;
+                neighbor_slot(its, neighbors, other_face, start, end) = int(face_idx);
+            }
+            if (!runs_from(its.indices[other_face], end, start)) {
+                flags.inconsistent.store(true, std::memory_order_relaxed);
             }
         } else {
-            boost::container::small_vector<size_t, 8> faces;
-            boost::container::small_vector<int, 8> partners;
-            pair_shared_edge(its, vertex_faces, start, end, orientation, faces, partners);
-            for (size_t i = 0; i < faces.size(); ++i) {
-                if (faces[i] == face_idx) {
-                    neighbors[face_idx][edge_idx] = partners[i];
-                } else if (assign_other_faces) {
-                    neighbor_slot(its, neighbors, faces[i], start, end) = partners[i];
-                }
+            slot = lowest ? shared_edge_owner : shared_edge;
+            if (lowest) {
+                flags.shared.store(true, std::memory_order_relaxed);
+            }
+            if (assign_other_faces) {
+                for_each_face_sharing_edge(
+                    its,
+                    vertex_faces,
+                    face_idx,
+                    start,
+                    end,
+                    true,
+                    [&](const size_t other_idx)
+                    { neighbor_slot(its, neighbors, other_idx, start, end) = shared_edge; }
+                );
             }
         }
     }
+}
+
+/**
+ * @brief Pairs the faces sharing an edge shared by more than two faces, see pair_edge_facets().
+ * @param face_idx The face with the lowest index sharing the edge.
+ * @param edge_idx The edge of the face.
+ */
+void pair_shared_edge(
+    const indexed_triangle_set& its,
+    const VertexFaceIndex& vertex_faces,
+    const size_t face_idx,
+    const int edge_idx,
+    std::vector<Domain::Index3>& neighbors,
+    IndexFlags& flags
+)
+{
+    const Domain::Index3& face = its.indices[face_idx];
+    // Direct the edge independently of the face being processed. pair_edge_facets() orders the end points by
+    // their position, the order of their indices only matters if they are at the same position.
+    const int first  = std::min(face[edge_idx], face[(edge_idx + 1) % 3]);
+    const int second = std::max(face[edge_idx], face[(edge_idx + 1) % 3]);
+
+    boost::container::small_vector<size_t, 8> faces{face_idx};
+    for_each_face_sharing_edge(
+        its,
+        vertex_faces,
+        face_idx,
+        first,
+        second,
+        false,
+        [&faces](const size_t other_idx) { faces.push_back(other_idx); }
+    );
+    boost::container::small_vector<EdgeFacet, 8> edge_facets;
+    for (const size_t facet_idx : faces) {
+        const Domain::Index3& facet = its.indices[facet_idx];
+        const int first_idx         = its_triangle_vertex_index(facet, first);
+        const int second_idx        = its_triangle_vertex_index(facet, second);
+        edge_facets.push_back(
+            {its.vertices[facet[3 - first_idx - second_idx]], (first_idx + 1) % 3 != second_idx}
+        );
+    }
+
+    boost::container::small_vector<int, 8> partners(edge_facets.size());
+    Biz::Algorithms::TriangleMesh::
+        pair_edge_facets(its.vertices[first], its.vertices[second], edge_facets, partners);
+    for (size_t i = 0; i < faces.size(); ++i) {
+        const int partner = partners[i];
+        if (partner >= 0 && edge_facets[partner].reversed == edge_facets[i].reversed) {
+            flags.inconsistent.store(true, std::memory_order_relaxed);
+        }
+        neighbor_slot(its, neighbors, faces[i], first, second) =
+            partner >= 0 ? int(faces[partner]) : -1;
+    }
+}
+
+/**
+ * @brief Calls fn(i) for i in [0, count), in parallel if requested.
+ */
+template <class Fn>
+void for_each_index(const size_t count, const bool parallel, const Fn& fn)
+{
+    if (parallel) {
+        tbb::parallel_for(
+            tbb::blocked_range<size_t>(0, count),
+            [&fn](const tbb::blocked_range<size_t>& range)
+            {
+                for (size_t i = range.begin(); i < range.end(); ++i) {
+                    fn(i);
+                }
+            }
+        );
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            fn(i);
+        }
+    }
+}
+
+} // namespace
+
+std::vector<Domain::Index3> create_face_neighbors_index(
+    const indexed_triangle_set& its,
+    const NeighborOrientation orientation,
+    const bool parallel
+)
+{
+    if (its.indices.empty()) {
+        return {};
+    }
+    assert(!its.vertices.empty());
+
+    const VertexFaceIndex vertex_faces{its};
+    std::vector<Domain::Index3> neighbors(
+        its.indices.size(),
+        Domain::Index3{unknown_neighbor, unknown_neighbor, unknown_neighbor}
+    );
+    IndexFlags flags;
+
+    // The edges shared by at most two faces. Processed sequentially, each such edge is found once and assigned to
+    // both faces. Processed in parallel, each face writes only its own slots.
+    for_each_index(
+        its.indices.size(),
+        parallel,
+        [&](const size_t face_idx)
+        { find_face_neighbors(its, vertex_faces, face_idx, !parallel, neighbors, flags); }
+    );
+
+    // The edges shared by more faces, each paired once by the face with the lowest index sharing it.
+    if (flags.shared.load()) {
+        // Collected first: pairing an edge writes the slots of the other faces sharing it.
+        std::vector<std::pair<size_t, int>> owners;
+        for (size_t face_idx = 0; face_idx < neighbors.size(); ++face_idx) {
+            for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
+                if (neighbors[face_idx][edge_idx] == shared_edge_owner) {
+                    owners.emplace_back(face_idx, edge_idx);
+                }
+            }
+        }
+        for_each_index(
+            owners.size(),
+            parallel,
+            [&](const size_t i)
+            {
+                pair_shared_edge(
+                    its,
+                    vertex_faces,
+                    owners[i].first,
+                    owners[i].second,
+                    neighbors,
+                    flags
+                );
+            }
+        );
+    }
+
+    // Remove the neighbors running along the shared edge in the same direction.
+    if (orientation == NeighborOrientation::Opposite && flags.inconsistent.load()) {
+        for_each_index(
+            its.indices.size(),
+            parallel,
+            [&its, &neighbors](const size_t face_idx)
+            {
+                const Domain::Index3& face = its.indices[face_idx];
+                for (int edge_idx = 0; edge_idx < 3; ++edge_idx) {
+                    int& neighbor = neighbors[face_idx][edge_idx];
+                    if (neighbor >= 0
+                        && !runs_from(
+                            its.indices[size_t(neighbor)],
+                            face[(edge_idx + 1) % 3],
+                            face[edge_idx]
+                        ))
+                    {
+                        neighbor = -1;
+                    }
+                }
+            }
+        );
+    }
+
+    return neighbors;
 }
 
 } // namespace Slic3r::meshsplit_detail

@@ -38,22 +38,13 @@ template<> struct ItsWithNeighborsIndex_<indexed_triangle_set> {
     }
 };
 
-/// Value of a slot of a face neighbor index not computed yet.
-constexpr int unknown_neighbor = -2;
-
 /**
- * @brief Computes the slots of one face for create_face_neighbors_index(), see its_face_neighbors().
- *
- * Only the slots holding unknown_neighbor are computed. If assign_other_faces is set, the slots of the other faces
- * sharing the edges are assigned as well, which is only allowed if no other face is processed concurrently.
+ * @brief Creates the face neighbor index, see its_face_neighbors().
  */
-void assign_face_neighbors(
+std::vector<Domain::Index3> create_face_neighbors_index(
     const indexed_triangle_set& its,
-    const Biz::Algorithms::TriangleMesh::VertexFaceIndex& vertex_faces,
-    size_t face_idx,
     Biz::Algorithms::TriangleMesh::NeighborOrientation orientation,
-    bool assign_other_faces,
-    std::vector<Domain::Index3>& neighbors
+    bool parallel
 );
 
 // Discover connected patches of facets one by one.
@@ -271,44 +262,9 @@ std::vector<Domain::Index3> create_face_neighbors_index(
     const Biz::Algorithms::TriangleMesh::NeighborOrientation orientation
 )
 {
-    if (its.indices.empty())
-        return {};
-
-    assert(! its.vertices.empty());
-
-    const Biz::Algorithms::TriangleMesh::VertexFaceIndex vertex_faces{its};
-    std::vector<Domain::Index3> neighbors(
-        its.indices.size(),
-        Domain::Index3{
-            meshsplit_detail::unknown_neighbor,
-            meshsplit_detail::unknown_neighbor,
-            meshsplit_detail::unknown_neighbor
-        }
-    );
-
     namespace execution = Slic3r::Biz::Algorithms::Execution;
-    // Processed sequentially, each shared edge is paired once and assigned to all the faces sharing it.
-    // Processed in parallel, each face writes only its own slots.
-    const bool sequential = execution::max_concurrency(ex) == 1;
-    execution::for_each(
-        ex,
-        size_t(0),
-        its.indices.size(),
-        [&neighbors, &its, &vertex_faces, orientation, sequential](const size_t face_idx)
-        {
-            meshsplit_detail::assign_face_neighbors(
-                its,
-                vertex_faces,
-                face_idx,
-                orientation,
-                sequential,
-                neighbors
-            );
-        },
-        execution::max_concurrency(ex)
-    );
-
-    return neighbors;
+    return meshsplit_detail::
+        create_face_neighbors_index(its, orientation, execution::max_concurrency(ex) > 1);
 }
 
 } // namespace Slic3r
