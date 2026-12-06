@@ -11,6 +11,14 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 
+#ifndef _WIN32
+#include <fcntl.h>
+#include <sys/resource.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
 using Slic3r::App::CLI::OutputFileReservations;
 using namespace Slic3r::App::CLI::Test;
 
@@ -61,9 +69,6 @@ TEST_CASE("Output file reservations create the missing files", "[cli]")
     CHECK_FALSE(fs::exists(path));
 }
 
-// On Windows, the reservation keeps the created file open, so that it removes exactly that file.
-// Other writers cannot replace the file or write into it meanwhile.
-#ifndef _WIN32
 TEST_CASE("Output file reservations remove only the empty files they created", "[cli]")
 {
     const ScopedTempDir temp_dir;
@@ -119,6 +124,55 @@ TEST_CASE("Output file reservations remove only the empty files they created", "
         CHECK(fs::is_symlink(path));
         CHECK(fs::exists(temp_dir.path() / "target.gcode"));
     }
+}
+
+#ifndef _WIN32
+TEST_CASE("Output file reservations reserve more files than can be open at once", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    constexpr int file_count = 64;
+
+    // The descriptor limit is lowered in a child process, so that it does not affect the tests.
+    const pid_t child = ::fork();
+    REQUIRE(child >= 0);
+    if (child == 0) {
+        // The child must not return into the test runner.
+        int exit_code = 1;
+        try {
+            // The limit leaves a few more descriptors than are open, far fewer than the files.
+            const int free_descriptor = ::open("/dev/null", O_RDONLY);
+            struct rlimit limit{};
+            if (free_descriptor < 0 || ::getrlimit(RLIMIT_NOFILE, &limit) != 0) {
+                ::_exit(2);
+            }
+            ::close(free_descriptor);
+            limit.rlim_cur = static_cast<rlim_t>(free_descriptor + 8);
+            if (::setrlimit(RLIMIT_NOFILE, &limit) != 0) {
+                ::_exit(2);
+            }
+
+            bool reserved = true;
+            {
+                OutputFileReservations reservations;
+                for (int index = 0; index < file_count; ++index) {
+                    const fs::path path =
+                        temp_dir.path() / ("job" + std::to_string(index) + ".gcode");
+                    reserved = reserved && reservations.reserve(path).status == Status::Reserved;
+                }
+            }
+            boost::system::error_code error;
+            const bool removed = fs::is_empty(temp_dir.path(), error) && !error;
+            exit_code          = reserved && removed ? 0 : 1;
+        } catch (...) {
+            exit_code = 3;
+        }
+        ::_exit(exit_code);
+    }
+
+    int status = 0;
+    REQUIRE(::waitpid(child, &status, 0) == child);
+    REQUIRE(WIFEXITED(status));
+    CHECK(WEXITSTATUS(status) == 0);
 }
 #endif
 

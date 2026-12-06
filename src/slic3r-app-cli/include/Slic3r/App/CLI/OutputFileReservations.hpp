@@ -25,11 +25,12 @@ namespace Slic3r::App::CLI {
  * writers then create their files exactly as without the reservations (permissions, ownership,
  * their own temporary file and rename). Files that existed before are never removed.
  *
- * A created file is removed only while it is still the empty file the reservation created: a file
- * that another process wrote into the name, or moved onto it, is left alone. On Windows, the
- * created file is removed through its handle, so no other file can be removed. Elsewhere, the name
- * is compared with the created file right before removing it; another process replacing the file
- * between this comparison and the removal is not detected.
+ * The created files are not kept open, only their identity is kept, so any number of outputs can
+ * be reserved. A created file is removed only while its name still names the empty file the
+ * reservation created: a file that another process wrote into the name, or moved onto it, is left
+ * alone. On Windows, the name is compared and removed through one handle, so no other file can be
+ * removed. Elsewhere, another process replacing the file between the comparison and the removal is
+ * not detected.
  */
 class OutputFileReservations final
 {

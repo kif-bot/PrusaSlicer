@@ -24,7 +24,8 @@ namespace Slic3r::App::CLI {
 
 /**
  * @brief An empty file created by a reservation, removed when it is destroyed unless its name
- * names another file by then, or the file was written.
+ * names another file by then, or the file was written. The file is not kept open, only its
+ * identity is kept.
  */
 class OutputFileReservations::CreatedFile final
 {
@@ -55,20 +56,25 @@ public:
 
 private:
 #ifdef _WIN32
-    CreatedFile(fs::path path, HANDLE handle) : m_path(std::move(path)), m_handle(handle) {}
+    CreatedFile(fs::path path, const BY_HANDLE_FILE_INFORMATION& identity) :
+        m_path(std::move(path)),
+        m_volume(identity.dwVolumeSerialNumber),
+        m_index_high(identity.nFileIndexHigh),
+        m_index_low(identity.nFileIndexLow)
+    {}
 
     fs::path m_path;
-    HANDLE m_handle;
+    DWORD m_volume;
+    DWORD m_index_high;
+    DWORD m_index_low;
 #else
-    CreatedFile(fs::path path, const int file_descriptor, const struct stat& identity) :
+    CreatedFile(fs::path path, const struct stat& identity) :
         m_path(std::move(path)),
-        m_file_descriptor(file_descriptor),
         m_device(identity.st_dev),
         m_inode(identity.st_ino)
     {}
 
     fs::path m_path;
-    int m_file_descriptor;
     dev_t m_device;
     ino_t m_inode;
 #endif
@@ -76,17 +82,36 @@ private:
 
 #ifdef _WIN32
 
+namespace {
+
+/**
+ * @brief Opens the directory entry @p path itself, without following a symbolic link or another
+ * reparse point it names.
+ */
+HANDLE open_entry(const fs::path& path, const DWORD access)
+{
+    return ::CreateFileW(
+        path.c_str(),
+        access,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        nullptr,
+        OPEN_EXISTING,
+        FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS,
+        nullptr
+    );
+}
+
+} // namespace
+
 OutputFileReservations::CreatedFile::CreateResult OutputFileReservations::CreatedFile::create(
     const fs::path& path,
     std::unique_ptr<CreatedFile>& created,
     boost::system::error_code& error
 )
 {
-    // Other handles may be opened to the file and it may be renamed or replaced meanwhile, the
-    // removal goes through this handle and touches only the created file.
     const HANDLE handle = ::CreateFileW(
         path.c_str(),
-        GENERIC_READ | DELETE,
+        FILE_READ_ATTRIBUTES | DELETE,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         nullptr,
         CREATE_NEW,
@@ -101,17 +126,45 @@ OutputFileReservations::CreatedFile::CreateResult OutputFileReservations::Create
         error.assign(static_cast<int>(last_error), boost::system::system_category());
         return CreateResult::Failed;
     }
-    created.reset(new CreatedFile(path, handle));
+
+    BY_HANDLE_FILE_INFORMATION identity{};
+    if (!::GetFileInformationByHandle(handle, &identity)) {
+        // Without its identity, the file cannot be told apart from a file replacing it. It is
+        // removed right away through its handle.
+        error.assign(static_cast<int>(::GetLastError()), boost::system::system_category());
+        FILE_DISPOSITION_INFO disposition{TRUE};
+        ::SetFileInformationByHandle(
+            handle,
+            FileDispositionInfo,
+            &disposition,
+            sizeof(disposition)
+        );
+        ::CloseHandle(handle);
+        return CreateResult::Failed;
+    }
+    ::CloseHandle(handle);
+    created.reset(new CreatedFile(path, identity));
     return CreateResult::Created;
 }
 
 OutputFileReservations::CreatedFile::~CreatedFile()
 {
-    LARGE_INTEGER size;
-    if (::GetFileSizeEx(m_handle, &size) && size.QuadPart == 0) {
+    // The name is compared and removed through one handle, so no other file can be removed.
+    const HANDLE handle = open_entry(m_path, FILE_READ_ATTRIBUTES | DELETE);
+    BY_HANDLE_FILE_INFORMATION current{};
+    if (handle != INVALID_HANDLE_VALUE
+        && ::GetFileInformationByHandle(handle, &current)
+        && (current.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))
+            == 0
+        && current.dwVolumeSerialNumber == m_volume
+        && current.nFileIndexHigh == m_index_high
+        && current.nFileIndexLow == m_index_low
+        && current.nFileSizeHigh == 0
+        && current.nFileSizeLow == 0)
+    {
         FILE_DISPOSITION_INFO disposition{TRUE};
         if (!::SetFileInformationByHandle(
-                m_handle,
+                handle,
                 FileDispositionInfo,
                 &disposition,
                 sizeof(disposition)
@@ -124,9 +177,14 @@ OutputFileReservations::CreatedFile::~CreatedFile()
             );
         }
     } else {
-        SPDLOG_WARN("The output file {} was written meanwhile, it is kept", m_path.string());
+        SPDLOG_WARN(
+            "The output file {} was replaced or written meanwhile, it is kept",
+            m_path.string()
+        );
     }
-    ::CloseHandle(m_handle);
+    if (handle != INVALID_HANDLE_VALUE) {
+        ::CloseHandle(handle);
+    }
 }
 
 #else
@@ -158,7 +216,8 @@ OutputFileReservations::CreatedFile::CreateResult OutputFileReservations::Create
         ::close(file_descriptor);
         return CreateResult::Failed;
     }
-    created.reset(new CreatedFile(path, file_descriptor, identity));
+    ::close(file_descriptor);
+    created.reset(new CreatedFile(path, identity));
     return CreateResult::Created;
 }
 
@@ -184,7 +243,6 @@ OutputFileReservations::CreatedFile::~CreatedFile()
             m_path.string()
         );
     }
-    ::close(m_file_descriptor);
 }
 
 #endif
