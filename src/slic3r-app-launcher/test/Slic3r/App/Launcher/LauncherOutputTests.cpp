@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <optional>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -65,19 +66,23 @@ std::string read_file(const fs::path& path)
  * @brief Runs the launcher executable with @p arguments and captures both output streams.
  *
  * The data directory and the user directories point into @p home, so that the run neither reads
- * nor writes the profile of the user running the tests. SLIC3R_LOGLEVEL is removed.
- * @p config_home overrides XDG_CONFIG_HOME, which holds the log file.
+ * nor writes the profile of the user running the tests. SLIC3R_LOGLEVEL is set to
+ * @p env_log_level, or removed. @p config_home overrides XDG_CONFIG_HOME, which holds the log file.
  */
 LauncherOutput run_launcher(
     const fs::path& home,
     std::vector<std::string> arguments,
-    const fs::path& config_home = {}
+    const fs::path& config_home                     = {},
+    const std::optional<std::string>& env_log_level = std::nullopt
 )
 {
     arguments.insert(arguments.begin(), {"--datadir", (home / "datadir").string()});
 
     bp::environment environment = boost::this_process::environment();
     environment.erase("SLIC3R_LOGLEVEL");
+    if (env_log_level.has_value()) {
+        environment["SLIC3R_LOGLEVEL"] = *env_log_level;
+    }
     environment["HOME"]            = home.string();
     environment["XDG_CACHE_HOME"]  = home.string();
     environment["XDG_CONFIG_HOME"] = config_home.empty() ? home.string() : config_home.string();
@@ -99,14 +104,26 @@ LauncherOutput run_launcher(
 }
 
 /**
- * @brief Whether @p text contains a line written by the logger, e.g. "[...] [info] Platform: ...".
+ * @brief Whether @p text contains a line written by the logger, e.g. "[...] [info] Platform: ...",
+ * at one of the @p levels (a regular expression alternative).
  */
-bool contains_log_line(const std::string& text)
+bool contains_log_line(
+    const std::string& text,
+    const std::string& levels = "trace|debug|info|warning|error|critical"
+)
 {
-    static const std::regex log_line{
-        R"((^|\n)\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+\] \[(trace|debug|info|warning|error|critical)\] )"
+    const std::regex log_line{
+        R"((^|\n)\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+\] \[()" + levels + R"()\] )"
     };
     return std::regex_search(text, log_line);
+}
+
+/**
+ * @brief Whether @p text contains a log line below the error level.
+ */
+bool contains_log_line_below_error(const std::string& text)
+{
+    return contains_log_line(text, "trace|debug|info|warning");
 }
 
 fs::path write_cube_stl(const fs::path& directory)
@@ -146,9 +163,10 @@ TEST_CASE("Launcher writes log lines to stderr, not to stdout", "[launcher][log]
     const ScopedTempDir home;
     const fs::path cube = write_cube_stl(home.path());
 
-    SECTION("--info at the default log level")
+    SECTION("--info at the info log level")
     {
-        const LauncherOutput output = run_launcher(home.path(), {"--info", cube.string()});
+        const LauncherOutput output =
+            run_launcher(home.path(), {"--loglevel", "3", "--info", cube.string()});
         INFO("stdout:\n" << output.out << "\nstderr:\n" << output.err);
         CHECK(output.exit_code == 0);
         CHECK_FALSE(output.out.empty());
@@ -217,5 +235,51 @@ TEST_CASE("Launcher keeps stdout clean when the log file cannot be opened", "[la
         CHECK_FALSE(output.out.empty());
         CHECK_FALSE(contains_log_line(output.out));
         CHECK_FALSE(contains_log_line(output.err));
+    }
+}
+
+TEST_CASE("Launcher command line logs errors only by default", "[launcher][log]")
+{
+    const ScopedTempDir home;
+    const fs::path cube = write_cube_stl(home.path());
+
+    SECTION("Default")
+    {
+        const LauncherOutput output = run_launcher(home.path(), {"--info", cube.string()});
+        INFO("stdout:\n" << output.out << "\nstderr:\n" << output.err);
+        CHECK(output.exit_code == 0);
+        CHECK_FALSE(contains_log_line(output.out));
+        CHECK_FALSE(contains_log_line_below_error(output.err));
+    }
+
+    SECTION("--loglevel 3 logs info")
+    {
+        const LauncherOutput output =
+            run_launcher(home.path(), {"--loglevel", "3", "--info", cube.string()});
+        INFO("stdout:\n" << output.out << "\nstderr:\n" << output.err);
+        CHECK(output.exit_code == 0);
+        CHECK(contains_log_line(output.err, "info"));
+    }
+
+    SECTION("SLIC3R_LOGLEVEL=3 logs info")
+    {
+        const LauncherOutput output =
+            run_launcher(home.path(), {"--info", cube.string()}, {}, std::string{"3"});
+        INFO("stdout:\n" << output.out << "\nstderr:\n" << output.err);
+        CHECK(output.exit_code == 0);
+        CHECK(contains_log_line(output.err, "info"));
+    }
+
+    SECTION("--loglevel overrides SLIC3R_LOGLEVEL")
+    {
+        const LauncherOutput output = run_launcher(
+            home.path(),
+            {"--loglevel", "1", "--info", cube.string()},
+            {},
+            std::string{"3"}
+        );
+        INFO("stdout:\n" << output.out << "\nstderr:\n" << output.err);
+        CHECK(output.exit_code == 0);
+        CHECK_FALSE(contains_log_line_below_error(output.err));
     }
 }
