@@ -361,12 +361,20 @@ std::string WipeTowerIntegration::post_process_wipe_tower_moves(const WipeTower:
         if (line == "[toolchange_gcode_from_wipe_tower_generator]") {
             extruder_offset = m_extruder_offsets[tcr.new_tool].cast<float>();
 
-            // If the extruder offset changed, add an extra move so everything is continuous
+            // If the extruder offset changed, add an extra move so everything is continuous.
+            // The tool change G-code before it may leave any feed rate active, e.g. the one of a Z move.
             if (extruder_offset != m_extruder_offsets[tcr.initial_tool].cast<float>()) {
                 std::ostringstream oss;
-                oss << std::fixed << std::setprecision(3)
-                    << "G1 X" << transformed_pos.x() - extruder_offset.x()
-                    << " Y" << transformed_pos.y() - extruder_offset.y()
+                oss
+                    << std::fixed
+                    << std::setprecision(3)
+                    << "G1 X"
+                    << transformed_pos.x() - extruder_offset.x()
+                    << " Y"
+                    << transformed_pos.y() - extruder_offset.y()
+                    << std::setprecision(0)
+                    << " F"
+                    << m_travel_feedrate
                     << "\n";
                 gcode_out += oss.str();
             }

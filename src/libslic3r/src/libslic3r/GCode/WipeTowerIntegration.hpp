@@ -35,6 +35,7 @@ public:
         m_wipe_tower_pos(pos),
         m_wipe_tower_rotation(rotation),
         m_extruder_offsets(print_config.get<std::vector<Vec2d>>("extruder_offset")),
+        m_travel_feedrate(print_config.get<double>("travel_speed") * 60.),
         m_priming(priming),
         m_tool_changes(tool_changes),
         m_final_purge(final_purge),
@@ -106,6 +107,8 @@ private:
     const Vec2f                                                  m_wipe_tower_pos;
     const float                                                  m_wipe_tower_rotation;
     const std::vector<Vec2d>                                     m_extruder_offsets;
+    // Feed rate of the travels inserted into the wipe tower G-code, in mm/min.
+    const double                                                 m_travel_feedrate;
 
     // Reference to cached values at the Printer class.
     const std::vector<WipeTower::ToolChangeResult>              &m_priming;
