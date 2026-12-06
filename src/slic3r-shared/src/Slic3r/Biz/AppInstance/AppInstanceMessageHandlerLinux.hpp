@@ -22,8 +22,12 @@ public:
      * @brief Send a message to the main instance of the application. Expects only one instance to be running.
      * @param window_handle can be nullptr. (So broadcast before app window is created is enabled.)
      */
-    virtual void broadcast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle) override;
-
+    virtual bool broadcast_message(
+        const std::string& message_type,
+        const std::string& message_data,
+        size_t instance_hash,
+        void* window_handle
+    ) override;
 };
 
 class AppInstanceMessageHandlerLinux : public AbstractAppInstanceMessageHandler

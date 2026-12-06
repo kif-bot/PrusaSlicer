@@ -25,8 +25,9 @@ namespace {
 /**
  * @brief Hands the positional inputs over to the instance which holds the lock. Files are
  * resolved here: the other instance may run in another working directory.
- * @return false when this instance has to open the inputs itself because some of them can't be
- * handed over exactly.
+ * @return false when this instance has to open the inputs itself: some of them can't be handed
+ * over exactly, or no instance received them (it is still starting, or on Windows it is another
+ * build). Exiting then would lose the files without a word.
  */
 bool forward_inputs(const Slic3r::App::InitParams& init_params, size_t instance_hash)
 {
@@ -49,12 +50,19 @@ bool forward_inputs(const Slic3r::App::InitParams& init_params, size_t instance_
     }
     const std::unique_ptr<Biz::AppInstance::AbstractAppInstanceMessageSender> sender =
         Biz::AppInstance::create_app_instance_message_sender();
-    sender->broadcast_message(
-        "CLI",
-        Biz::AppInstance::encode_forwarded_inputs(resolved.inputs),
-        instance_hash,
-        nullptr
-    );
+    if (!sender->broadcast_message(
+            "CLI",
+            Biz::AppInstance::encode_forwarded_inputs(resolved.inputs),
+            instance_hash,
+            nullptr
+        ))
+    {
+        SPDLOG_WARN(
+            "Another instance holds the lock but did not receive the message, this one "
+            "starts and opens the inputs itself."
+        );
+        return false;
+    }
     return true;
 }
 

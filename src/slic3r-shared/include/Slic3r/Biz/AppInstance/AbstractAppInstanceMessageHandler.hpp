@@ -29,8 +29,10 @@ public:
     /**
      * @brief Send a message to the main instance of the application. Expects only one instance to be running.
      * @param window_handle can be nullptr. (So broadcast before app window is created is enabled.)
+     * @return false when no instance which could receive the message was found. True when it was
+     * handed over, and on macOS, where a distributed notification gives no answer.
      */
-    virtual void broadcast_message(
+    [[nodiscard]] virtual bool broadcast_message(
         const std::string& message_type,
         const std::string& message_data,
         size_t instance_hash,

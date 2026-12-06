@@ -20,7 +20,12 @@ public:
      * @brief Send a message to the main instance of the application. Expects only one instance to be running.
      * @param window_handle can be nullptr. (So broadcast before app window is created is enabled.)
      */
-    virtual void broadcast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle) override;
+    virtual bool broadcast_message(
+        const std::string& message_type,
+        const std::string& message_data,
+        size_t instance_hash,
+        void* window_handle
+    ) override;
 
     BOOL enum_windows_process_multicast(_In_ HWND hwnd);
     BOOL enum_windows_process_broadcast(_In_ HWND hwnd);
@@ -30,6 +35,7 @@ private:
    std::wstring m_multicast_message;
    HWND         m_window_handle {nullptr};
    size_t       m_instance_hash {0};
+   bool m_delivered{false};
 };
 
 class AppInstanceMessageHandlerWin32 : public AbstractAppInstanceMessageHandler
