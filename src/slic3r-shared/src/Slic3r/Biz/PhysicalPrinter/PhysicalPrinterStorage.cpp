@@ -12,6 +12,9 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <fmt/format.h>
+
+#include <algorithm>
 
 namespace fs = boost::filesystem;
 
@@ -47,67 +50,80 @@ void PhysicalPrinterStorage::load_all()
         return;
     }
 
+    // Loaded file name -> uuid of its printer.
+    std::map<std::string, std::string> loaded_files;
     for (const auto& entry : it) {
-        boost::nowide::ifstream file(entry.path().string());
-        if (!file.is_open())
+        if (!fs::is_regular_file(entry.path(), ec)) {
             continue;
+        }
+        const std::string file_name = entry.path().filename().string();
+        const auto fail             = [&](std::string reason)
+        {
+            SPDLOG_ERROR(
+                "Physical printer {} was not loaded, the file is kept: {}",
+                entry.path().string(),
+                reason
+            );
+            m_load_failures.push_back({file_name, std::move(reason)});
+        };
+
+        boost::nowide::ifstream file(entry.path().string());
+        if (!file.is_open()) {
+            fail("The file cannot be opened.");
+            continue;
+        }
 
         nlohmann::ordered_json json;
         try {
             file >> json;
-        } catch (...) {
-            SPDLOG_ERROR(
-                "Failed to read physical printer from json file: {}",
-                entry.path().string()
-            );
+        } catch (const std::exception& e) {
+            fail(fmt::format("The file is not a valid JSON: {}", e.what()));
             continue;
         }
 
         auto printer = printer_from_json(json);
         if (!printer) {
-            SPDLOG_ERROR(
-                "Failed to parse physical printer {}: {}",
-                entry.path().string(),
-                printer.error()
-            );
+            fail(printer.error());
             continue;
         }
         if (printer->uuid.empty()) {
-            SPDLOG_ERROR(
-                "Physical printer configuration was not loaded due missing uuid: {}",
-                entry.path().string()
-            );
+            fail("The printer has no uuid.");
             continue;
         }
 
         const std::string uuid = printer->uuid;
-        m_map[uuid]            = std::move(printer.value());
+        loaded_files[file_name] = uuid;
+        m_map[uuid]             = std::move(printer.value());
     }
 
-    consolidate_files();
+    consolidate_files(loaded_files);
 }
 
-void PhysicalPrinterStorage::consolidate_files()
+void
+PhysicalPrinterStorage::consolidate_files(const std::map<std::string, std::string>& loaded_files)
 {
     const fs::path dir_path = storage_dir();
-    boost::system::error_code ec;
-    fs::directory_iterator it(dir_path, ec);
-
-    if (ec) {
-        SPDLOG_ERROR("Failed to consolidate Physical Printer Configurations: {}", ec.message());
-        return;
-    }
-
-    bool needs_save = false;
-    for (const auto& entry : it) {
-        std::string current_stem = entry.path().stem().string();
-        if (m_map.find(current_stem) == m_map.end()) {
-            fs::remove(entry.path(), ec);
-            needs_save = true;
+    for (const auto& [file_name, uuid] : loaded_files) {
+        const std::string target_name = uuid + ".json";
+        if (file_name == target_name) {
+            continue;
         }
-    }
-    if (needs_save) {
-        save_all();
+        const bool target_not_loaded = std::any_of(
+            m_load_failures.begin(),
+            m_load_failures.end(),
+            [&](const StoredPrinterLoadFailure& failure)
+            { return failure.file_name == target_name; }
+        );
+        if (target_not_loaded) {
+            // Saving would overwrite the file which could not be loaded, keep both as they are.
+            continue;
+        }
+        save_one(uuid);
+        boost::system::error_code ec;
+        fs::remove(dir_path / file_name, ec);
+        if (ec) {
+            SPDLOG_ERROR("Failed to delete physical printer file {}: {}", file_name, ec.message());
+        }
     }
 }
 
@@ -165,16 +181,14 @@ void PhysicalPrinterStorage::remove_one(const std::string& uuid)
     }
 }
 
-void PhysicalPrinterStorage::save_all()
-{
-    for (const auto& [uuid, printer] : m_map) {
-        save_one(uuid);
-    }
-}
-
 const UuidPrinterMap& PhysicalPrinterStorage::all_printers() const
 {
     return m_map;
+}
+
+const std::vector<StoredPrinterLoadFailure>& PhysicalPrinterStorage::load_failures() const
+{
+    return m_load_failures;
 }
 
 const Biz::PhysicalPrinter::PhysicalPrinterConfig& PhysicalPrinterStorage::save_or_create(

@@ -100,6 +100,12 @@ public:
 
     void remove_uuid(const std::string& uuid);
 
+    /// Stored physical printer files which could not be loaded at startup and were kept.
+    const std::vector<StoredPrinterLoadFailure>& stored_printer_load_failures() const
+    {
+        return m_storage.load_failures();
+    }
+
     std::string selected_uuid() const
     {
         return m_selected_uuid;

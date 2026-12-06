@@ -10,6 +10,7 @@
 
 #include <fmt/format.h>
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterInteractor.hpp"
 
 #include <ranges>
 #include <boost/filesystem/operations.hpp>
@@ -49,6 +50,32 @@ PopNotificationCenter::PopNotificationCenter(Biz::ProjectInteractor& project_int
         return false;
     };
     m_list_sort_filter.set_sort_fn(sort_fn);
+
+    notify_stored_printer_load_failures();
+}
+
+void PopNotificationCenter::notify_stored_printer_load_failures()
+{
+    const std::vector<PhysicalPrinter::StoredPrinterLoadFailure>& failures =
+        m_project_interactor.physical_printer_interactor().stored_printer_load_failures();
+    if (failures.empty()) {
+        return;
+    }
+    // TRN Notification shown at startup when some stored physical printers cannot be loaded.
+    std::string text =
+        _u8L("Some stored physical printers could not be loaded. Their files were kept unchanged:");
+    for (const PhysicalPrinter::StoredPrinterLoadFailure& failure : failures) {
+        text += fmt::format("\n{}: {}", failure.file_name, failure.reason);
+    }
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::Custom,
+            PopNotificationLevel::Warning,
+            0s,
+            PopNotificationLayoutText{std::move(text)}
+        },
+        never_equal_matcher
+    );
 }
 
 void PopNotificationCenter::upsert_notification(PopNotificationData data, PopNotificationObservableList::Matcher matcher)
