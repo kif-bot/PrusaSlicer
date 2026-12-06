@@ -1,0 +1,36 @@
+Negative control on head 348fb97afdbdc45e0747e60ba1d05dc2679eaa80: the round-2 fixes disabled (number rule = qi::double_; keep_applying_where_replaced returns at once).
+slic3r-shared-tests "[SaveInvariant],[PresetSaver],[expr]":
+test cases:   12 |    7 passed |  5 failed
+assertions: 4229 | 4163 passed | 66 failed
+
+TEST_EXIT=42
+
+Failed checks per test line:
+      8 PresetInteractorTests.cpp:744: FAILED
+      8 PresetInteractorTests.cpp:750: FAILED
+      8 PresetInteractorTests.cpp:751: FAILED
+      8 PresetInteractorTests.cpp:752: FAILED
+     28 PresetInteractorTests.cpp:775: FAILED
+      1 PresetInteractorTests.cpp:928: FAILED
+      1 PresetSaverTests.cpp:205: FAILED
+      1 PresetSaverTests.cpp:213: FAILED
+      2 SimplifyTests.cpp:328: FAILED
+      1 SimplifyTests.cpp:354: FAILED
+
+Failing test cases:
+      1 A number is parsed as the closest double
+      1 A printed expression is parsed as the same expression
+      2 A saved preset applies also where the replaced one applied
+      1 Saving a print preset does not change the selected presets of any bundled
+      1 Saving a print preset keeps the print presets saved before
+
+Generator cases failing:
+     12 HF, 0.4 HF, layer height 0.123457
+      8 Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.123457
+      5 Prusa XL+ 0.4 HF, layer height 0.123457
+      6 Prusa XL+ 2T 0.4 HF, 0.4 HF, layer height 0.123457
+      9 Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, layer height 0.123457
+      5 Prusa XL 0.4, layer height 0.123457
+      6 Prusa XL 2T 0.4, 0.4, layer height 0.123457
+      9 Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4, layer height 0.123457
+(The log prints layer heights with 6 digits: these are the 0.12345678901234501 cases; the 0.123456789 cases passed with the rounding parser already in round 1.)

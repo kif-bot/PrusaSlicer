@@ -49,3 +49,11 @@ which stays selected with a layer height of 0.17 mm (`after/user-presets.txt`):
 
 The material slots show "Prusament PLA" instead of "(From 3mf) Prusament PLA" after saving on both
 the base and the head; the values are the same.
+
+## Round 2 (review 513-r1)
+
+`review-r1/`: the fixes for the findings of the first review (numbers in conditions read exactly;
+saving a print preset keeps the print presets saved before), the targeted and full test results,
+and a negative control: with those fixes disabled, the new tests fail (66 checks: the number tests,
+the generator cases at 0.12345678901234501 mm on the CORE One INDX, XL and XL+, the test of saving a
+second print preset, and the saver unit test).

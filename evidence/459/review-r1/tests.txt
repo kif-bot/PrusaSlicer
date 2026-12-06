@@ -1,0 +1,15 @@
+Head 348fb97afdbdc45e0747e60ba1d05dc2679eaa80 (round-2 fixes for review 513-r1).
+slic3r-shared-tests "[SaveInvariant],[PresetSaver],[expr],[yaml],[PresetInteractor]":
+===============================================================================
+All tests passed (4499 assertions in 37 test cases)
+
+TEST_EXIT=0
+
+Full ctest -j8 (two runs): slic3r-app-cli-tests fails intermittently in CLIMultiBedTests.cpp:1011/1633 (random first printer, #514, from #492); all other 16 suites pass:
+ctest4.log:94% tests passed, 1 tests failed out of 17
+ctest4.log:	  9 - slic3r-app-cli-tests (Failed)
+ctest3.log:94% tests passed, 1 tests failed out of 17
+ctest3.log:	  9 - slic3r-app-cli-tests (Failed)
+
+slic3r-app-cli-tests alone on the same build:
+100% tests passed, 0 tests failed out of 1
