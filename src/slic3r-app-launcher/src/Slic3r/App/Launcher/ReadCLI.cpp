@@ -521,7 +521,9 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
            "--loglevel",
            params.misc.loglevel,
            "Sets logging sensitivity. 0:critical, 1:error, 2:warning, 3:info, 4:debug, "
-           "5:trace. For example, --loglevel=2 logs critical, error and warning messages."
+           "5:trace. For example, --loglevel=2 logs critical, error and warning messages. "
+           "Default at startup: 1 on the command line, 3 in the desktop app (5 in debug "
+           "builds). Overrides the SLIC3R_LOGLEVEL environment variable."
     )
         ->type_name("N")
         ->check(
