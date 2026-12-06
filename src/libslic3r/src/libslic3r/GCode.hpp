@@ -379,12 +379,13 @@ private:
     );
 
     /**
-     * @brief Moves the print head to the height of a lifted travel above the given Z.
+     * @brief Moves the print head to the travel height above the given Z: the lift above it for a retracted
+     * travel, otherwise the Z itself.
      *
-     * Used before a travel from an unknown position, e.g. after a tool change, which may leave the
-     * print head at the height of the print. Emits nothing if travels at that Z are not lifted.
+     * Used before a travel from an unknown position, e.g. after a tool change or the start G-code, which may
+     * leave the print head at any height. Always emits the absolute Z, also when the travel is not lifted.
      */
-    std::string lift_to_travel_height(
+    std::string travel_to_travel_height(
         const double z,
         const Biz::Slicing::ExtrudeConfig& config,
         const std::string_view comment

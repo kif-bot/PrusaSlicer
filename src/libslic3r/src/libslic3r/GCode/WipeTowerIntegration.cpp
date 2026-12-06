@@ -93,7 +93,7 @@ std::string WipeTowerIntegration::append_tcr(
                 );
             } else {
                 // The position is unknown, e.g. after a tool change.
-                gcode += gcodegen.lift_to_travel_height(current_z, extrude_config, comment);
+                gcode += gcodegen.travel_to_travel_height(current_z, extrude_config, comment);
                 gcode += gcodegen.writer().travel_to_xy_force(
                     gcodegen.point_to_gcode(xy_point),
                     comment
@@ -176,7 +176,7 @@ std::string WipeTowerIntegration::append_tcr(
         // A tool changer may leave the new tool at the height of the print. The wipe tower G-code travels
         // to the purge start at the travel height then, the de-retraction restores the layer Z.
         if (!tcr.priming && !config.get<bool>("single_extruder_multi_material")) {
-            toolchange_gcode_str += gcodegen.lift_to_travel_height(
+            toolchange_gcode_str += gcodegen.travel_to_travel_height(
                 tool_change_z,
                 travel_config,
                 "lift after tool change"
