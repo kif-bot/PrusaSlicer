@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 
 #include "Slic3r/Biz/Algorithms/StringUtils.hpp"
+#include "Slic3r/Log.hpp"
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem/operations.hpp>
@@ -73,7 +74,7 @@ std::string redact_app_urls(const std::string& text)
 
 std::string compose_message_json(const std::string& type, const std::string& data)
 {
-    const nlohmann::json message{{"type", type}, {"data", data}};
+    const nlohmann::json message{{"type", type}, {"data", data}, {"format", MESSAGE_FORMAT}};
     return message.dump(-1, ' ', true, nlohmann::json::error_handler_t::replace);
 }
 
@@ -88,16 +89,43 @@ std::optional<Message> parse_message_json(const std::string& text)
         if (message.contains("data")) {
             result.data = message["data"].get<std::string>();
         }
+        if (message.contains("format")) {
+            result.format = message["format"].get<int>();
+        }
         return result;
     } catch (const nlohmann::json::exception&) {
         return std::nullopt;
     }
 }
 
+std::optional<boost::filesystem::path> current_directory()
+{
+    boost::system::error_code ec;
+    boost::filesystem::path directory = boost::filesystem::current_path(ec);
+    if (ec || !directory.is_absolute()) {
+        return std::nullopt;
+    }
+    return directory;
+}
+
 namespace {
 bool is_app_url(const std::string& input)
 {
     return boost::algorithm::istarts_with(input, "prusaslicer://");
+}
+
+/**
+ * @brief Whether the text passes a message unchanged: JSON strings are Unicode, so a file name
+ * which is not valid UTF-8 would be replaced by another one.
+ */
+bool is_utf8(const std::string& text)
+{
+    try {
+        (void) nlohmann::json(text).dump(-1, ' ', true, nlohmann::json::error_handler_t::strict);
+        return true;
+    } catch (const nlohmann::json::type_error&) {
+        return false;
+    }
 }
 
 /**
@@ -120,26 +148,35 @@ boost::filesystem::path legacy_path(const std::string& input)
 }
 } // namespace
 
-std::vector<std::string> forwarded_inputs(
+ResolvedInputs resolve_forwarded_inputs(
     const std::vector<std::string>& input_files,
-    const boost::filesystem::path& working_directory
+    const std::optional<boost::filesystem::path>& working_directory
 )
 {
-    std::vector<std::string> inputs;
+    ResolvedInputs result;
     for (const std::string& input : input_files) {
         if (input.empty()) {
             continue;
         }
         if (is_app_url(input)) {
-            inputs.push_back(input);
+            result.inputs.push_back(input);
             continue;
         }
+        const boost::filesystem::path path(input);
+        boost::filesystem::path absolute;
         boost::system::error_code ec;
-        const boost::filesystem::path path =
-            boost::filesystem::absolute(boost::filesystem::path(input), working_directory, ec);
-        inputs.push_back(ec ? input : path.string());
+        if (path.is_absolute()) {
+            absolute = path;
+        } else if (working_directory && working_directory->is_absolute()) {
+            absolute = boost::filesystem::absolute(path, *working_directory, ec);
+        }
+        if (ec || !absolute.is_absolute() || !is_utf8(absolute.string())) {
+            result.rejected.push_back(input);
+            continue;
+        }
+        result.inputs.push_back(absolute.string());
     }
-    return inputs;
+    return result;
 }
 
 std::string encode_forwarded_inputs(const std::vector<std::string>& inputs)
@@ -157,7 +194,7 @@ std::optional<std::vector<std::string>> decode_forwarded_inputs(const std::strin
     return inputs;
 }
 
-ForwardedInputs sort_forwarded_inputs(const std::vector<std::string>& inputs)
+ForwardedInputs sort_forwarded_inputs(const std::vector<std::string>& inputs, int message_format)
 {
     ForwardedInputs result;
     for (const std::string& input : inputs) {
@@ -169,6 +206,8 @@ ForwardedInputs sort_forwarded_inputs(const std::vector<std::string>& inputs)
             continue;
         } else if (boost::filesystem::path(input).is_absolute()) {
             result.files.emplace_back(input);
+        } else if (message_format >= MESSAGE_FORMAT) {
+            SPDLOG_ERROR("Another instance forwarded a relative path, not opening it: {}", input);
         } else if (boost::filesystem::path path = legacy_path(input); !path.empty()) {
             result.files.push_back(std::move(path));
         }

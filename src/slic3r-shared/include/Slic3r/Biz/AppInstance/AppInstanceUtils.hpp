@@ -19,10 +19,19 @@ unsigned get_current_pid();
 std::string redact_app_urls(const std::string& text);
 
 /**
+ * @brief Value of the "format" field of every message composed by compose_message_json().
+ *
+ * Messages without the field come from older senders, which forwarded their whole command line
+ * unresolved.
+ */
+constexpr int MESSAGE_FORMAT = 2;
+
+/**
  * @brief Text of a message to another instance, see AbstractAppInstanceMessageHandler::handle_message().
  *
  * Valid JSON in ASCII only, so that any data passes every transport (D-Bus, WM_COPYDATA,
- * distributed notifications) unchanged.
+ * distributed notifications) unchanged. Older instances read the type and the data and ignore the
+ * format.
  */
 std::string compose_message_json(const std::string& type, const std::string& data);
 
@@ -30,6 +39,7 @@ struct Message
 {
     std::string type;
     std::string data;
+    int format = 0; ///< 0 for a message of an older sender, otherwise MESSAGE_FORMAT
 };
 
 /**
@@ -38,13 +48,31 @@ struct Message
 std::optional<Message> parse_message_json(const std::string& text);
 
 /**
+ * @return The current working directory, std::nullopt when it can't be determined, for example
+ * because it was deleted.
+ */
+std::optional<boost::filesystem::path> current_directory();
+
+struct ResolvedInputs
+{
+    /// prusaslicer:// URLs as they are and absolute paths, each one exactly as the sender knows it.
+    std::vector<std::string> inputs;
+    /// Inputs which can't be forwarded exactly, as given on the command line.
+    std::vector<std::string> rejected;
+};
+
+/**
  * @brief What the command line of a second instance gives to the first one: its positional
  * inputs, prusaslicer:// URLs as they are and files made absolute against its working directory,
  * which the first instance does not know. Option values are not inputs.
+ *
+ * An input is rejected when it can't be forwarded exactly: a relative path when the working
+ * directory is not known, or a path which is not valid UTF-8 (messages are JSON text). The other
+ * instance must never get a substitute of the path or a path to resolve in its own directory.
  */
-std::vector<std::string> forwarded_inputs(
+ResolvedInputs resolve_forwarded_inputs(
     const std::vector<std::string>& input_files,
-    const boost::filesystem::path& working_directory
+    const std::optional<boost::filesystem::path>& working_directory
 );
 
 /**
@@ -69,9 +97,12 @@ struct ForwardedInputs
 };
 
 /**
- * @brief Sorts decoded inputs. An absolute path is a file as it is. A relative path can only
- * come from an older sender, which forwarded its whole command line unresolved: it is a file
- * only when it exists in the current directory.
+ * @brief Sorts decoded inputs of a "CLI" message.
+ *
+ * A sender of the current format (message_format == MESSAGE_FORMAT) forwards only absolute paths:
+ * any other path is left out and never looked up in the current directory. An older sender
+ * forwarded its whole command line unresolved: an absolute path is a file as it is, a relative
+ * one only when it exists in the current directory.
  */
-ForwardedInputs sort_forwarded_inputs(const std::vector<std::string>& inputs);
+ForwardedInputs sort_forwarded_inputs(const std::vector<std::string>& inputs, int message_format);
 } // namespace Slic3r::Biz::AppInstance

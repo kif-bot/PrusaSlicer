@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
 #include <Slic3r/Biz/Platform/IAppInstanceMessageHandler.hpp>
 
@@ -53,7 +54,7 @@ protected:
     void dispatch_go_to_front();
 
 private:
-    using MessageHandlerFn = std::function<void(const std::string&)>;
+    using MessageHandlerFn = std::function<void(const Message&)>;
 
     mutable std::mutex
         m_dispatcher_mutex; // There are 2 worker threads on linux, so we need to protect the dispatcher call.
@@ -62,9 +63,10 @@ private:
 
     /**
      * @brief Handles the message type "CLI" and calls the appropriate listener method.
+     * @param message_format See sort_forwarded_inputs().
      * On linux, this is called from the worker thread!
      */
-    void handle_message_type_cli(const std::string& data);
+    void handle_message_type_cli(const std::string& data, int message_format);
 
     /**
      * @brief Handles the message type "LOGIN" - a login callback forwarded from another

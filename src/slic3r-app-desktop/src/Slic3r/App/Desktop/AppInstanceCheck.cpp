@@ -23,21 +23,39 @@ namespace Slic3r::App::Desktop::AppInstance {
 
 namespace {
 /**
- * @brief The positional inputs only, files resolved here: the other instance may run in another
- * working directory. Files which don't exist are still sent, the other instance reports them.
+ * @brief Hands the positional inputs over to the instance which holds the lock. Files are
+ * resolved here: the other instance may run in another working directory.
+ * @return false when this instance has to open the inputs itself because some of them can't be
+ * handed over exactly.
  */
-std::string get_forwarded_inputs(const Slic3r::App::InitParams& init_params)
+bool forward_inputs(const Slic3r::App::InitParams& init_params, size_t instance_hash)
 {
+    const Biz::AppInstance::ResolvedInputs resolved = Biz::AppInstance::resolve_forwarded_inputs(
+        init_params.input.input_files,
+        Biz::AppInstance::current_directory()
+    );
+    if (!resolved.rejected.empty()) {
+        for (const std::string& input : resolved.rejected) {
+            SPDLOG_WARN("Can't hand over exactly to the running instance: {}", input);
+        }
+        SPDLOG_WARN("Another instance is running, this one starts and opens the inputs itself.");
+        return false;
+    }
     boost::system::error_code ec;
-    const boost::filesystem::path working_directory = boost::filesystem::current_path(ec);
-    const std::vector<std::string> inputs =
-        Biz::AppInstance::forwarded_inputs(init_params.input.input_files, working_directory);
-    for (const std::string& input : inputs) {
+    for (const std::string& input : resolved.inputs) {
         if (boost::filesystem::path(input).is_absolute() && !boost::filesystem::exists(input, ec)) {
             SPDLOG_ERROR("File not found: {}", input);
         }
     }
-    return Biz::AppInstance::encode_forwarded_inputs(inputs);
+    const std::unique_ptr<Biz::AppInstance::AbstractAppInstanceMessageSender> sender =
+        Biz::AppInstance::create_app_instance_message_sender();
+    sender->broadcast_message(
+        "CLI",
+        Biz::AppInstance::encode_forwarded_inputs(resolved.inputs),
+        instance_hash,
+        nullptr
+    );
+    return true;
 }
 
 #ifdef _WIN32
@@ -109,10 +127,7 @@ bool instance_check(const Slic3r::App::InitParams& init_params, bool app_config_
     ASSERT(single_instance_checker != nullptr);
 
     bool is_another_running = single_instance_checker->is_another_running();
-    if (is_another_running && should_send_and_exit) {
-        std::unique_ptr<Biz::AppInstance::AbstractAppInstanceMessageSender>
-            sender = Biz::AppInstance::create_app_instance_message_sender();
-        sender->broadcast_message("CLI", get_forwarded_inputs(init_params), hashed_path, nullptr);
+    if (is_another_running && should_send_and_exit && forward_inputs(init_params, hashed_path)) {
         return true;
     }
     Biz::Platform::PlatformServices::instance().set_single_instance_checker(

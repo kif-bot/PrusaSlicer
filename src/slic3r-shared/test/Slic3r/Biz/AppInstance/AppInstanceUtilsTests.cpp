@@ -109,7 +109,7 @@ TEST_CASE(
     ::Tests::TestTempDir sender;
     const fs::path sender_directory = sender.path() / "prints;2026";
     // read_cli() puts option values into their options, input_files holds positional inputs only.
-    const std::vector<std::string> inputs = forwarded_inputs(
+    const ResolvedInputs resolved = resolve_forwarded_inputs(
         {
             "part.stl",
             "missing.3mf",
@@ -119,6 +119,8 @@ TEST_CASE(
         },
         sender_directory
     );
+    CHECK(resolved.rejected.empty());
+    const std::vector<std::string>& inputs = resolved.inputs;
     REQUIRE(inputs.size() == 4);
     CHECK(fs::path(inputs[0]) == sender_directory / "part.stl");
     CHECK(fs::path(inputs[1]) == sender_directory / "missing.3mf");
@@ -138,23 +140,112 @@ TEST_CASE("Forwarded files are not looked up in the receiver's directory", "[App
     }
 
     const fs::path missing       = sender.path() / "project.3mf";
-    const ForwardedInputs sorted = sort_forwarded_inputs({
-        missing.string(),
-        "prusaslicer://login?code=1",
-        "prusaslicer://open?file=x",
-        "prusaslicer://unknown",
-    });
+    const ForwardedInputs sorted = sort_forwarded_inputs(
+        {
+            missing.string(),
+            "prusaslicer://login?code=1",
+            "prusaslicer://open?file=x",
+            "prusaslicer://unknown",
+        },
+        MESSAGE_FORMAT
+    );
     CHECK(sorted.files == std::vector<fs::path>{missing});
     CHECK(sorted.login_urls == std::vector<std::string>{"prusaslicer://login?code=1"});
     CHECK(sorted.open_urls == std::vector<std::string>{"prusaslicer://open?file=x"});
 
+    // The current format never carries a relative path, it is not resolved here.
+    CHECK(sort_forwarded_inputs({"project.3mf"}, MESSAGE_FORMAT).files.empty());
+
     // An older sender forwarded its arguments unresolved, they are understood as before.
     const ForwardedInputs legacy =
-        sort_forwarded_inputs({"project.3mf", "--printer-profile", "absent.stl"});
+        sort_forwarded_inputs({"project.3mf", "--printer-profile", "absent.stl"}, 0);
     CHECK(legacy.files == std::vector<fs::path>{"project.3mf"});
 
     fs::current_path(previous);
 }
+
+TEST_CASE("Messages carry their format, older ones have none", "[AppInstance]")
+{
+    const std::optional<Message> current = parse_message_json(compose_message_json("CLI", "a"));
+    REQUIRE(current);
+    CHECK(current->format == MESSAGE_FORMAT);
+    // What 3.0 alpha senders composed by hand.
+    const std::optional<Message> older =
+        parse_message_json("{ \"type\" : \"CLI\" , \"data\" : \"project.3mf;\"}");
+    REQUIRE(older);
+    CHECK(older->type == "CLI");
+    CHECK(older->data == "project.3mf;");
+    CHECK(older->format == 0);
+}
+
+#ifndef _WIN32
+TEST_CASE("A file name which is not valid UTF-8 is not forwarded", "[AppInstance]")
+{
+    // Windows names are UTF-16, they reach the application as valid UTF-8.
+    ::Tests::TestTempDir sender;
+    // Two different files: the first name has the byte 0xFF, the second one U+FFFD, which a JSON
+    // encoder puts in place of that byte.
+    const std::string invalid     = "part-\xff.stl";
+    const std::string replacement = "part-\xef\xbf\xbd.stl";
+    std::ofstream((sender.path() / invalid).string()) << "invalid";
+    std::ofstream((sender.path() / replacement).string()) << "replacement";
+
+    const ResolvedInputs resolved = resolve_forwarded_inputs(
+        {invalid, (sender.path() / invalid).string(), replacement},
+        sender.path()
+    );
+    CHECK(
+        resolved.rejected == std::vector<std::string>{invalid, (sender.path() / invalid).string()}
+    );
+    REQUIRE(resolved.inputs.size() == 1);
+    CHECK(fs::path(resolved.inputs[0]) == sender.path() / replacement);
+    // The name with U+FFFD itself round-trips exactly.
+    CHECK(round_trip(resolved.inputs) == resolved.inputs);
+
+    // Also a valid name in a directory whose name is not valid UTF-8.
+    const ResolvedInputs in_directory =
+        resolve_forwarded_inputs({"part.stl"}, sender.path() / "dir-\xff");
+    CHECK(in_directory.rejected == std::vector<std::string>{"part.stl"});
+    CHECK(in_directory.inputs.empty());
+}
+#endif
+
+TEST_CASE("A relative path is not forwarded when the working directory is unknown", "[AppInstance]")
+{
+    ::Tests::TestTempDir sender;
+    const fs::path absolute = sender.path() / "absolute.stl";
+
+    const ResolvedInputs resolved = resolve_forwarded_inputs(
+        {"part.stl", absolute.string(), "prusaslicer://open?file=x"},
+        std::nullopt
+    );
+    CHECK(resolved.rejected == std::vector<std::string>{"part.stl"});
+    CHECK(
+        resolved.inputs == std::vector<std::string>{absolute.string(), "prusaslicer://open?file=x"}
+    );
+}
+
+#ifdef __linux__
+TEST_CASE("A deleted working directory is not known", "[AppInstance]")
+{
+    // Linux reports no working directory once it is deleted. Windows does not delete the working
+    // directory of a process.
+    ::Tests::TestTempDir temp;
+    const fs::path previous = fs::current_path();
+    const fs::path deleted  = temp.path() / "deleted";
+    fs::create_directory(deleted);
+    fs::current_path(deleted);
+    fs::remove(deleted);
+
+    const std::optional<fs::path> directory = current_directory();
+    const ResolvedInputs resolved           = resolve_forwarded_inputs({"part.stl"}, directory);
+    fs::current_path(previous);
+
+    CHECK_FALSE(directory);
+    CHECK(resolved.rejected == std::vector<std::string>{"part.stl"});
+    CHECK(resolved.inputs.empty());
+}
+#endif
 
 TEST_CASE("A forwarded message opens exactly the files of the sender", "[AppInstance]")
 {
@@ -171,7 +262,9 @@ TEST_CASE("A forwarded message opens exactly the files of the sender", "[AppInst
     const fs::path directory = sender.path() / "prints;2026";
     services.app_instance_message_handler().handle_message(compose_message_json(
         "CLI",
-        encode_forwarded_inputs(forwarded_inputs({"part.stl", "d\xc3\xadl.3mf"}, directory))
+        encode_forwarded_inputs(
+            resolve_forwarded_inputs({"part.stl", "d\xc3\xadl.3mf"}, directory).inputs
+        )
     ));
     ::Tests::dispatch_until(dispatcher, [&] { return !opened.batches.empty(); });
     CHECK(

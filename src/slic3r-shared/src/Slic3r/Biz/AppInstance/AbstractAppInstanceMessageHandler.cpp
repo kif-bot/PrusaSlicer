@@ -20,18 +20,18 @@ AbstractAppInstanceMessageHandler::AbstractAppInstanceMessageHandler(
 ) :
     m_dispatcher{dispatcher}
 {
-    m_message_handlers["CLI"] = [this](const std::string& data) //
-    { handle_message_type_cli(data); };
-    m_message_handlers["LOGIN"] = [this](const std::string& data)
-    { handle_message_type_login(data); };
-    m_message_handlers["STORE_READ"] = [this](const std::string& data)
-    { handle_message_type_store_read(data); };
-    m_message_handlers["OTHER_CLOSING"] = [this](const std::string& data)
-    { handle_message_type_other_closed(data); };
-    m_message_handlers["BACKUP_ID_REQUEST"] = [this](const std::string& data)
-    { handle_message_type_request_backup_id(data); };
-    m_message_handlers["BACKUP_ID_ANSWER"] = [this](const std::string& data)
-    { handle_message_type_backup_id(data); };
+    m_message_handlers["CLI"] = [this](const Message& message) //
+    { handle_message_type_cli(message.data, message.format); };
+    m_message_handlers["LOGIN"] = [this](const Message& message)
+    { handle_message_type_login(message.data); };
+    m_message_handlers["STORE_READ"] = [this](const Message& message)
+    { handle_message_type_store_read(message.data); };
+    m_message_handlers["OTHER_CLOSING"] = [this](const Message& message)
+    { handle_message_type_other_closed(message.data); };
+    m_message_handlers["BACKUP_ID_REQUEST"] = [this](const Message& message)
+    { handle_message_type_request_backup_id(message.data); };
+    m_message_handlers["BACKUP_ID_ANSWER"] = [this](const Message& message)
+    { handle_message_type_backup_id(message.data); };
 }
 
 AbstractAppInstanceMessageHandler::~AbstractAppInstanceMessageHandler()
@@ -55,7 +55,6 @@ void AbstractAppInstanceMessageHandler::handle_message(const std::string& messag
         return;
     }
     const std::string& type = parsed->type;
-    const std::string& data = parsed->data;
 
     DEBUG_ASSERT(!type.empty());
     DEBUG_ASSERT(
@@ -63,11 +62,12 @@ void AbstractAppInstanceMessageHandler::handle_message(const std::string& messag
         "Message type that has no handler callback set."
     );
     if (m_message_handlers.find(type) != m_message_handlers.end()) {
-        m_message_handlers[type](data);
+        m_message_handlers[type](*parsed);
     }
 }
 
-void AbstractAppInstanceMessageHandler::handle_message_type_cli(const std::string& data)
+void AbstractAppInstanceMessageHandler::
+    handle_message_type_cli(const std::string& data, int message_format)
 {
     SPDLOG_INFO(__FUNCTION__);
     const bool is_primary =
@@ -82,7 +82,7 @@ void AbstractAppInstanceMessageHandler::handle_message_type_cli(const std::strin
         );
         return;
     }
-    ForwardedInputs inputs = sort_forwarded_inputs(*args);
+    ForwardedInputs inputs = sort_forwarded_inputs(*args, message_format);
     for (const std::string& url : inputs.login_urls) {
         dispatch_login(url);
     }
