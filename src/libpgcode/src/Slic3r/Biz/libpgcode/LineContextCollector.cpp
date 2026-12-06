@@ -96,4 +96,32 @@ LineContextCollector::attach_to(LineView& gcode, ObjectTable objects, std::vecto
     return true;
 }
 
+bool attach_contexts(LineView& gcode, const LineView& source, const std::vector<MoveKind>& kinds)
+{
+    if (!source.has_contexts() || source.size() != gcode.size() || kinds.size() != gcode.size()) {
+        gcode.clear_contexts();
+        return false;
+    }
+    const LineContextTable& source_table = *source.context_table();
+    auto table                           = std::make_shared<LineContextTable>();
+    // Each context of the source combined with each kind is interned once.
+    std::vector<std::array<uint32_t, size_t(MoveKind::Count)>> kind_ids(source_table.size());
+    for (auto& ids : kind_ids)
+        ids.fill(INVALID_ID);
+    std::vector<uint32_t> ids(gcode.size());
+    for (size_t i = 0; i < ids.size(); ++i) {
+        const uint32_t source_id = source.context_id(i);
+        uint32_t& id             = kind_ids[source_id][size_t(kinds[i])];
+        if (id == INVALID_ID) {
+            LineContext context = source_table[source_id];
+            context.kind        = kinds[i];
+            id                  = table->intern(context);
+        }
+        ids[i] = id;
+    }
+    gcode.set_contexts(std::move(table), std::move(ids));
+    gcode.set_objects(source.objects());
+    return true;
+}
+
 } // namespace Slic3r::Biz::libpgcode
