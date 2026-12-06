@@ -39,7 +39,8 @@ public:
             const std::string& suffix,
             wxBoxSizer* sizer,
             SavePresetDialog* parent,
-            bool is_for_multiple_save
+            bool is_for_multiple_save,
+            size_t name_index = 0
         );
         Item(
             wxWindow* parent,
@@ -128,7 +129,8 @@ public:
         size_t slot_index,
         const std::string& name,
         const std::string& suffix,
-        bool is_for_multiple_save
+        bool is_for_multiple_save,
+        size_t name_index = 0
     );
 
     const Biz::Preset::IPresetNameProvider& preset_interactor() const;

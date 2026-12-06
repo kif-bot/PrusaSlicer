@@ -6,6 +6,8 @@
 #include "Slic3r/App/WX/WidgetsConfig.hpp"
 #include "Slic3r/App/WX/I18N.hpp"
 
+#include <map>
+#include <string>
 #include <vector>
 #include <memory>
 #include <ranges>
@@ -115,7 +117,8 @@ SavePresetDialog::Item::Item(
     const std::string& suffix,
     wxBoxSizer* sizer,
     SavePresetDialog* parent,
-    bool is_for_multiple_save
+    bool is_for_multiple_save,
+    size_t name_index
 ) :
     m_kind(kind),
     m_slot_index(slot_index),
@@ -144,6 +147,11 @@ SavePresetDialog::Item::Item(
                 name;
             break;
         }
+    }
+    if (!init_name.empty() && name_index > 0) {
+        // Several slots use the same preset: suggest a distinct name for each of them, as one
+        // name can only be used once.
+        init_name = fmt::format("{} {}", init_name, name_index + 1);
     }
 #ifndef NDEBUG
     if (init_name.empty()) {
@@ -388,8 +396,10 @@ void SavePresetDialog::build(
         m_scrolled_panel->SetSizer(m_presets_sizer);
     }
     for (const auto& [kind, names] : names_per_kinds) {
+        std::map<std::string, size_t> name_counts;
         for (size_t slot_index{}; slot_index < names.size(); slot_index++) {
-            AddItem(kind, slot_index, names.at(slot_index), suffix, is_for_multiple_save);
+            const std::string& name = names.at(slot_index);
+            AddItem(kind, slot_index, name, suffix, is_for_multiple_save, name_counts[name]++);
         }
     }
 
@@ -446,13 +456,20 @@ void SavePresetDialog::AddItem(
     size_t slot_index,
     const std::string& name,
     const std::string& suffix,
-    bool is_for_multiple_save
+    bool is_for_multiple_save,
+    size_t name_index
 )
 {
-    m_items.emplace_back(
-        std::make_unique<
-            Item>(kind, slot_index, name, suffix, m_presets_sizer, this, is_for_multiple_save)
-    );
+    m_items.emplace_back(std::make_unique<Item>(
+        kind,
+        slot_index,
+        name,
+        suffix,
+        m_presets_sizer,
+        this,
+        is_for_multiple_save,
+        name_index
+    ));
     check_reserved_preset_names(kind);
 }
 
