@@ -9,11 +9,17 @@
 #include "Slic3r/App/Scene/Scene.hpp"
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/Mouse3D/Mouse3DController.hpp"
+#include "Slic3r/App/Yoga/RootItem.hpp"
 
 namespace Slic3r::App {
 
 void RenderModuleBase::on_scene_keyboard_event(const Platform::KeyboardEvent& e)
 {
+    // One Esc press acts on the innermost layer only: dialogs and popups first, then the active
+    // tool, then the selection (neither its auto-repeat nor its release, e.g. cancelling a drag)
+    if (root_item().handle_escape_key(e)) {
+        return;
+    }
     if (!m_render_module_navigator->is_any_modal_dialog_opened()
         && !m_gizmo_manager->on_scene_keyboard_event(e))
     {
