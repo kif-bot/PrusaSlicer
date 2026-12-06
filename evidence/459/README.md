@@ -74,3 +74,11 @@ unsaved changes fails, so the changes are kept; each save writes to a file aside
 targeted and full test results, and a negative control: with each of the first two fixes disabled
 on its own, the new tests fail (2 and 3 checks). The failure tests make the preset directory
 read-only. The non-atomic save of a group of presets is follow-up #516.
+
+## Round 5 (review 513-r4)
+
+`review-r4/`: the fixes for the findings of the fourth review (a failed save of the unsaved changes
+ends the preset switch as on the base, so no switch is made halfway; the file aside has a short name
+of its own, so presets with long names can be saved), the targeted and full test results, and a
+negative control: with each fix disabled on its own, the new tests fail (3 and 6 checks). Stopping
+the switch cleanly after a failed save is follow-up #517.

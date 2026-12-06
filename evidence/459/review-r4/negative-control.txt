@@ -1,0 +1,31 @@
+Negative control on head f2615739962069bb077172a068a16d3cad808536: each round-5 fix disabled on its own, then
+slic3r-shared-tests "[SaveInvariant]" (failed checks, counted):
+
+6-long-name: the file aside is named after the preset file plus the unique suffix.
+7-switch: a failed save of the unsaved changes is reported and the preset switch goes on.
+
+== mutation 6-long-name
+      1   CHECK( Slic3r::Domain::Preset::short_name(preset_interactor.selected_printer_preset().print.name) == name )
+      1   CHECK( fs::exists(preset_interactor.selected_user_preset_path( Slic3r::Domain::Preset::PresetKind::FdmPrint, name )) )
+      1   CHECK( preset_dialog_manager.save_errors.empty() )
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1336: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1337: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1341: FAILED:
+      1 assertions: 4192 | 4189 passed | 3 failed
+      1 test cases:    6 |    5 passed | 1 failed
+== mutation 7-switch
+      1   CHECK( not_switched.print_id == saved.print_id )
+      2   CHECK( preset_dialog_manager.save_errors.empty() )
+      1   CHECK( print_layer_height(not_switched.preset) == 0.13 )
+      1   CHECK( read_file(path) != saved_file )
+      1   CHECK_THROWS( select_other_print() )
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1295: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1298: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1302: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1303: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1307: FAILED:
+      1 src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1308: FAILED:
+      1 assertions: 4192 | 4186 passed | 6 failed
+      1 test cases:    6 |    5 passed | 1 failed
+RESTORED_BUILD=0
+MUT_DONE
