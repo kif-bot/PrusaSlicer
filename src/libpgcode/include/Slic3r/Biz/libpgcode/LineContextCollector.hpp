@@ -20,17 +20,6 @@ class LineView;
 bool is_move_command(std::string_view line);
 
 /**
- * @brief The tool selected by a line of G-code.
- *
- * The command starts with `prefix`, the tool change prefix of the flavor ("T", "M135 T" or
- * "M108 T"), followed by an integer which is the whole argument (`T1`, `T1 X10`, `T1 ; comment`,
- * not `T1.5`). Returns the tool if it is lower than `tool_count`, -1 for `T-1` if `deselection` is
- * allowed (RepRap firmwares deselect all tools with it), std::nullopt otherwise.
- */
-std::optional<int>
-tool_selection(std::string_view line, std::string_view prefix, size_t tool_count, bool deselection);
-
-/**
  * @brief Derives LineContext::kind of G-code lines from the parsed commands.
  *
  * G0/G1/G2/G3 with XY and positive E: Extrude; with XY and no E movement: Travel; E only, negative:

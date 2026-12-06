@@ -150,33 +150,6 @@ bool is_move_command(const std::string_view line)
         && code <= 3;
 }
 
-std::optional<int> tool_selection(
-    std::string_view line,
-    const std::string_view prefix,
-    const size_t tool_count,
-    const bool deselection
-)
-{
-    while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
-        line.remove_suffix(1);
-    while (!line.empty() && is_blank(line.front()))
-        line.remove_prefix(1);
-    if (prefix.empty() || line.substr(0, prefix.size()) != prefix)
-        return std::nullopt;
-    const char* const begin = line.data() + prefix.size();
-    const char* const end   = line.data() + line.size();
-    int tool                = 0;
-    const auto [ptr, ec]    = std::from_chars(begin, end, tool);
-    // The number has to be the whole argument.
-    if (ec != std::errc{} || ptr == begin || (ptr != end && !is_blank(*ptr) && *ptr != ';'))
-        return std::nullopt;
-    if (tool >= 0 && size_t(tool) < tool_count)
-        return tool;
-    if (tool == -1 && deselection)
-        return -1;
-    return std::nullopt;
-}
-
 void MoveKindClassifier::set_extrusion_axis(const char axis)
 {
     m_extrusion_axis = to_upper(axis);

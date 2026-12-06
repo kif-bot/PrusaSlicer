@@ -1,5 +1,6 @@
 #include "Slic3r/Biz/GCodeReader/Utils.hpp"
 #include "Slic3r/Biz/libpgcode/ContextMarker.hpp"
+#include "Slic3r/Biz/libpgcode/ToolSelection.hpp"
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
 #include "Slic3r/Domain/enum_bitmask.hpp"
 #include "libslic3r/libslic3r.h"
@@ -4500,10 +4501,7 @@ void GCodeGenerator::init_line_contexts(const Print& print)
     m_line_context_objects.clear();
     m_line_context_islands.clear();
     m_line_context_tool_count = print.config().hw_config().material_slot_count();
-    // T-1 deselects all tools on RepRap firmwares, the same as in GCodeProcessor.
-    const auto flavor               = print.config().get<Domain::GCodeFlavor>("gcode_flavor");
-    m_line_context_tool_deselection = flavor == Domain::GCodeFlavor::gcfRepRapFirmware
-        || flavor == Domain::GCodeFlavor::gcfRepRapSprinter;
+    m_line_context_flavor     = print.config().get<Domain::GCodeFlavor>("gcode_flavor");
 
     // The object table lists the print instances ordered by their model object and model instance.
     struct Instance
@@ -4577,24 +4575,19 @@ GCodeGenerator::with_line_source(const Biz::libpgcode::LineSource source, std::s
 
 std::string GCodeGenerator::with_tool_selections(const std::string& gcode)
 {
-    // The same tool selection as the one detected by CoolingBuffer and GCodeProcessor. In the tool change
-    // of the wipe tower, the text is unescaped C-style before it is written (see
-    // GCode::WipeTowerIntegration::append_tcr()): the selections are detected on the unescaped lines and
-    // the markers are inserted where the unescaped lines start.
-    const std::string prefix = m_writer.toolchange_prefix();
-    const bool escaped       = m_custom_gcode_unescaped && gcode.find('\\') != std::string::npos;
+    // The tool selections as the G-code processor reads them. In the tool change of the wipe tower, the
+    // text is unescaped C-style before it is written (see GCode::WipeTowerIntegration::append_tcr()): the
+    // selections are detected on the unescaped lines and the markers are inserted where the unescaped
+    // lines start.
+    const bool escaped = m_custom_gcode_unescaped && gcode.find('\\') != std::string::npos;
     std::vector<std::pair<size_t, int16_t>> selections;
     std::string line;
     size_t line_start = 0;
     int16_t tool      = m_line_context.tool;
     auto end_line     = [&](const size_t next_line_start)
     {
-        if (const std::optional<int> selected = Biz::libpgcode::tool_selection(
-                line,
-                prefix,
-                m_line_context_tool_count,
-                m_line_context_tool_deselection
-            );
+        if (const std::optional<int> selected = Biz::libpgcode::
+                tool_selection(line, m_line_context_flavor, m_line_context_tool_count);
             selected && int16_t(*selected) != tool)
         {
             tool = int16_t(*selected);

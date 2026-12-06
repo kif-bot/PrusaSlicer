@@ -2,13 +2,18 @@
 
 #include "Slic3r/Biz/libpgcode/LineContextCollector.hpp"
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
+#include "Slic3r/Biz/libpgcode/Processor.hpp"
+#include "Slic3r/Biz/libpgcode/ToolSelection.hpp"
 
+#include <map>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
 using namespace Slic3r::Biz::libpgcode;
 using Slic3r::Domain::GCodeExtrusionRole;
+using Slic3r::Domain::GCodeFlavor;
 
 namespace {
 
@@ -21,6 +26,60 @@ classify(const std::vector<std::string>& lines, const char extrusion_axis = 'E')
     for (const std::string& line : lines)
         out.emplace_back(classifier.classify(line));
     return out;
+}
+
+ProcessorConfig processor_config(const GCodeFlavor flavor, const uint8_t tools)
+{
+    ProcessorConfig config;
+    config.producer           = GCodeProducer::PrusaSlicer;
+    config.flavor             = flavor;
+    config.extruders.count    = tools;
+    return config;
+}
+
+std::string joined(const std::vector<std::string>& lines)
+{
+    std::string gcode;
+    for (const std::string& line : lines)
+        gcode += line + "\n";
+    return gcode;
+}
+
+// Line index -> tool, for each line on which the processor changes the tool.
+std::map<size_t, int>
+processor_tool_changes(const std::vector<std::string>& lines, const GCodeFlavor flavor)
+{
+    Processor processor(processor_config(flavor, 3));
+    processor.process_buffer(joined(lines));
+    const ProcessorResult result = processor.finalize();
+    std::map<size_t, int> changes;
+    int tool = 0;
+    for (const MoveVertex& move : *result.const_moves())
+        // A selection of a tool out of range is stored with the current tool.
+        if (move.type == MoveType::ToolChange && move.extruder_id != tool) {
+            // The ids of the lines start at one.
+            REQUIRE(move.gcode_id >= 1);
+            tool                       = move.extruder_id;
+            changes[move.gcode_id - 1] = tool;
+        }
+    return changes;
+}
+
+// Line index -> tool, for each line on which tool_selection() changes the tool. The processor starts
+// with the first tool and keeps it on a deselection (T-1).
+std::map<size_t, int>
+selected_tool_changes(const std::vector<std::string>& lines, const GCodeFlavor flavor)
+{
+    std::map<size_t, int> changes;
+    int tool = 0;
+    for (size_t i = 0; i < lines.size(); ++i)
+        if (const std::optional<int> selected = tool_selection(lines[i], flavor, 3);
+            selected && *selected >= 0 && *selected != tool)
+        {
+            tool       = *selected;
+            changes[i] = tool;
+        }
+    return changes;
 }
 
 } // namespace
@@ -286,11 +345,15 @@ TEST_CASE("Move kind ignores comments, line numbers and checksums", "[LineContex
 
 TEST_CASE("Tool selection lines", "[LineContext]")
 {
-    const auto t = [](const std::string_view line, const bool deselection = false)
-    { return tool_selection(line, "T", 3, deselection); };
+    const auto t =
+        [](const std::string_view line, const GCodeFlavor flavor = GCodeFlavor::gcfMarlinFirmware)
+    { return tool_selection(line, flavor, 3); };
     CHECK(t("T1") == 1);
+    CHECK(t("t1") == 1);
     CHECK(t("T0\n") == 0);
+    CHECK(t("T0\r\n") == 0);
     CHECK(t("  T2 ; comment") == 2);
+    CHECK(t("\tT2") == 2);
     CHECK(t("T1 X10 Y10") == 1);
     CHECK(t("T1;comment") == 1);
     CHECK(t("T1.5") == std::nullopt);
@@ -300,17 +363,81 @@ TEST_CASE("Tool selection lines", "[LineContext]")
     CHECK(t("T") == std::nullopt);
     CHECK(t("Tx") == std::nullopt);
     CHECK(t("T3") == std::nullopt);
+    CHECK(t("T256") == std::nullopt);
     CHECK(t("; T1") == std::nullopt);
     CHECK(t("M104 T1 S200") == std::nullopt);
-    CHECK(t("t1") == std::nullopt);
     // RepRap firmwares deselect all tools with T-1.
     CHECK(t("T-1") == std::nullopt);
-    CHECK(t("T-1", true) == -1);
-    CHECK(t("T-2", true) == std::nullopt);
-    // The prefix of the MakerWare and Sailfish flavors.
-    CHECK(tool_selection("M135 T1", "M135 T", 3, false) == 1);
-    CHECK(tool_selection("M108 T2", "M108 T", 3, false) == 2);
-    CHECK(tool_selection("T1", "M135 T", 3, false) == std::nullopt);
+    CHECK(t("T-1", GCodeFlavor::gcfRepRapFirmware) == -1);
+    CHECK(t("T-1", GCodeFlavor::gcfRepRapSprinter) == -1);
+    CHECK(t("T-2", GCodeFlavor::gcfRepRapFirmware) == std::nullopt);
+    // The legacy commands of Sailfish and MakerWare, the tool command is the rest of the line from the
+    // first T.
+    CHECK(t("M108 T2", GCodeFlavor::gcfSailfish) == 2);
+    CHECK(t("M108  T2", GCodeFlavor::gcfSailfish) == 2);
+    CHECK(t("m108\tT2", GCodeFlavor::gcfSailfish) == 2);
+    CHECK(t("M108 T2 ; comment", GCodeFlavor::gcfSailfish) == std::nullopt);
+    CHECK(t("M108 t2", GCodeFlavor::gcfSailfish) == std::nullopt);
+    CHECK(t("M108 T2", GCodeFlavor::gcfMakerWare) == std::nullopt);
+    CHECK(t("M135 T1", GCodeFlavor::gcfMakerWare) == 1);
+    CHECK(t("M135\tT1", GCodeFlavor::gcfMakerWare) == 1);
+    CHECK(t("M135 T1", GCodeFlavor::gcfSailfish) == std::nullopt);
+    CHECK(t("M135 T1") == std::nullopt);
+    CHECK(t("T1", GCodeFlavor::gcfMakerWare) == 1);
+
+    CHECK(tool_number("T12") == 12);
+    CHECK(tool_number("t-1") == -1);
+    CHECK(tool_number("T1 ") == std::nullopt);
+    CHECK(legacy_tool_command("M108 T1") == "T1");
+    CHECK(legacy_tool_command("M108") == std::nullopt);
+}
+
+TEST_CASE("Tool selections agree with the processor", "[LineContext]")
+{
+    // The lines alternate the tools, so that each accepted selection changes the tool.
+    const std::vector<std::pair<GCodeFlavor, std::vector<std::string>>> cases{
+        {GCodeFlavor::gcfMarlinFirmware,
+         {"T1",         "t2",         "  T0 ; comment",
+          "T1 X10 Y10", "T0;comment", "T2.5",
+          "T1a",        "T1(c)",      "T+1",
+          "Tx",         "Tc",         "T?",
+          "T3",         "; T1",       "M104 T1 S200",
+          "M108 T1",    "M135 T2",    "T",
+          "T-1",        "t1",         "T0\r",
+          "\tT2",       "T1 ; c",     "t0"}},
+        {GCodeFlavor::gcfMarlinLegacy, {"t1", "T0", "Tx", "T2", "t-1"}},
+        {GCodeFlavor::gcfKlipper, {"T1", "t2", "T0", "T9"}},
+        {GCodeFlavor::gcfSailfish,
+         {"M108 T1",
+          "M108  T2",
+          "M108\tT0",
+          "m108 T1",
+          "M108 T2 ; comment",
+          "M108 ; T2",
+          "M108 t0",
+          "M108 T1.5",
+          "M135 T0",
+          "T0",
+          "M108 X1 T2",
+          "M1080 T1"}},
+        {GCodeFlavor::gcfMakerWare,
+         {"M135 T1",
+          "M135  T2",
+          "M135\tT0",
+          "m135 T1",
+          "M135 T2 (c)",
+          "M108 T2",
+          "T2",
+          "M135 T-1"}},
+        {GCodeFlavor::gcfRepRapFirmware, {"T1", "T-1", "T0", "T-1", "t2", "T-2"}},
+        {GCodeFlavor::gcfRepRapSprinter, {"T-1", "T2", "t1"}},
+    };
+    for (const auto& [flavor, lines] : cases) {
+        CAPTURE(int(flavor));
+        const std::map<size_t, int> expected = processor_tool_changes(lines, flavor);
+        CHECK(!expected.empty());
+        CHECK(selected_tool_changes(lines, flavor) == expected);
+    }
 }
 
 TEST_CASE("Move kind inside a wipe block", "[LineContext]")

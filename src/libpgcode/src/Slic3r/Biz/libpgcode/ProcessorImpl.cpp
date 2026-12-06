@@ -1,5 +1,6 @@
 
 #include "ProcessorImpl.hpp"
+#include "Slic3r/Biz/libpgcode/ToolSelection.hpp"
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
 #include "Slic3r/Domain/Constants.hpp"
 #include "Slic3r/Math.hpp"
@@ -1452,10 +1453,8 @@ void ProcessorImpl::process_M108(const GCodeReader::GCodeLine& line)
     if (m_config.flavor != GCodeFlavor::gcfSailfish)
         return;
 
-    std::string cmd = line.raw();
-    size_t pos = cmd.find("T");
-    if (pos != std::string::npos)
-        process_T(cmd.substr(pos));
+    if (const std::optional<std::string_view> command = legacy_tool_command(line.raw()))
+        process_T(*command);
 }
 
 void ProcessorImpl::process_M109(const GCodeReader::GCodeLine& line)
@@ -1500,10 +1499,8 @@ void ProcessorImpl::process_M135(const GCodeReader::GCodeLine& line)
     if (m_config.flavor != GCodeFlavor::gcfMakerWare)
         return;
 
-    const std::string cmd = line.raw();
-    const size_t pos = cmd.find("T");
-    if (pos != std::string::npos)
-        process_T(cmd.substr(pos));
+    if (const std::optional<std::string_view> command = legacy_tool_command(line.raw()))
+        process_T(*command);
 }
 
 void ProcessorImpl::process_M201(const GCodeReader::GCodeLine& line)
@@ -1791,8 +1788,8 @@ void ProcessorImpl::
     process_T(const std::string_view command, const std::optional<Vec2f>& return_position)
 {
     if (command.length() > 1) {
-        int eid = 0;
-        if (!parse_number(command.substr(1), eid) || eid < 0 || eid > 255) {
+        const std::optional<int> eid = tool_number(command);
+        if (!eid || *eid < 0 || *eid > 255) {
             // Specific to the MMU2 V2 (see https://www.help.prusa3d.com/en/article/prusa-specific-g-codes_112173):
             if ((m_config.flavor == GCodeFlavor::gcfMarlinLegacy
                  || m_config.flavor == GCodeFlavor::gcfMarlinFirmware
@@ -1809,7 +1806,7 @@ void ProcessorImpl::
             }
         }
         else {
-            uint8_t id = uint8_t(eid);
+            uint8_t id = uint8_t(*eid);
             if (m_extruder_id != id) {
                 if (((m_config.producer == GCodeProducer::PrusaSlicer || m_config.producer == GCodeProducer::Slic3rPE || m_config.producer == GCodeProducer::Slic3r) && id >= m_result.extruders_count) ||
                     ((m_config.producer != GCodeProducer::PrusaSlicer && m_config.producer != GCodeProducer::Slic3rPE && m_config.producer != GCodeProducer::Slic3r) && id >= m_result.extruder_str_colors.size())) {

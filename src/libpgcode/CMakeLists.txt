@@ -11,6 +11,7 @@ add_library(libpgcode
     include/Slic3r/Biz/libpgcode/ProcessorConfig.hpp
     include/Slic3r/Biz/libpgcode/ProcessorResult.hpp
     include/Slic3r/Biz/libpgcode/Sections.hpp
+    include/Slic3r/Biz/libpgcode/ToolSelection.hpp
     include/Slic3r/Biz/libpgcode/Types.hpp
     include/Slic3r/Biz/libpgcode/Utils.hpp
 
@@ -33,6 +34,7 @@ add_library(libpgcode
     src/Slic3r/Biz/libpgcode/TimeMachine.cpp
     src/Slic3r/Biz/libpgcode/TimeProcessor.hpp
     src/Slic3r/Biz/libpgcode/TimeProcessor.cpp
+    src/Slic3r/Biz/libpgcode/ToolSelection.cpp
     src/Slic3r/Biz/libpgcode/Types.cpp
     src/Slic3r/Biz/libpgcode/UsedFilaments.hpp
     src/Slic3r/Biz/libpgcode/UsedFilaments.cpp

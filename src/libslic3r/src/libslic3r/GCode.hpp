@@ -469,8 +469,8 @@ private:
     std::unordered_map<const PrintInstance*, int32_t> m_line_context_objects;
     // Number of the tools a tool selection can select, the same as the tool count of the G-code processor.
     size_t m_line_context_tool_count{0};
-    // A tool selection can deselect all tools (T-1).
-    bool m_line_context_tool_deselection{false};
+    // The flavor of the tool selections.
+    Domain::GCodeFlavor m_line_context_flavor{Domain::GCodeFlavor::gcfRepRapSprinter};
 
     // Ids of the islands extruded so far on the current layer, per print instance. An island keeps its id
     // when its extrusions are split between extruders.
