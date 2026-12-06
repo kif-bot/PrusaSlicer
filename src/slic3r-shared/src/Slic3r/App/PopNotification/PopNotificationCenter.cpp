@@ -987,6 +987,21 @@ void PopNotificationCenter::on_print_host_error(size_t print_host_id, const std:
     );
 }
 
+void PopNotificationCenter::on_result_export_failed(const std::string& message)
+{
+    // No export job was started, so there is no export notification to turn into a failed one.
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::ResultExportError,
+            PopNotificationLevel::Error,
+            0s,
+            // TRN Header of an export notification.
+            PopNotificationLayoutHeaderText{_u8L("Export failed"), message}
+        },
+        never_equal_matcher
+    );
+}
+
 void PopNotificationCenter::on_print_host_cancel(size_t print_host_id)
 {
     m_notification_list.erase_notification_by_predicate(

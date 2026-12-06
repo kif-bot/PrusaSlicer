@@ -11,6 +11,7 @@
 #include "Slic3r/Biz/IProjectsChangedListener.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 #include "Slic3r/Biz/PrintHost/PrintHostJobInfoTag.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
 #include "Slic3r/Biz/Connect/IConnectHandlerListener.hpp"
 #include "Slic3r/Biz/Preset/IPrinterPresetSelectorListener.hpp"
 #include "Slic3r/App/Platform/IFileExplorerErrorListener.hpp"
@@ -35,6 +36,7 @@ class PopNotificationCenter :
     public Biz::IArrangeEventsListener,
     public Biz::Connect::IConnectHandlerListener,
     public Biz::Preset::IPrinterPresetSelectorListener,
+    public Biz::ResultExport::IResultExportFailedListener,
     public Platform::IFileExplorerErrorListener,
     public Lua::IPluginInstallationListener
 {
@@ -60,6 +62,7 @@ public:
     void on_print_host_cancel(size_t id);
     void on_print_host_done(size_t id);
     void on_print_host_info(size_t id, const Biz::PrintHost::PrintHostJobInfoTag& tag, const std::string& msg);
+    void on_result_export_failed(const std::string& message) override;
 
     // Removable Drive
     void on_removable_drive_status_changed(const boost::filesystem::path& drive_path, Biz::RemovableDrive::RemovableDriveStatus status) override;
