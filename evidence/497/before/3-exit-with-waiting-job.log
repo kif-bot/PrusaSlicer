@@ -7,15 +7,15 @@ Run with -? for options
 -------------------------------------------------------------------------------
 Closing the jobs at exit does not wait for a job that waits for an earlier job
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:278
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:283
 ...............................................................................
 
-src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:297: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:301: FAILED:
   CHECK( std::chrono::steady_clock::now() - start < 1s )
 with expansion:
-  3004476156 ns < 1 s
+  3001145498 ns < 1 s
 
-src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:298: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:302: FAILED:
   CHECK_FALSE( signals.next_uploaded )
 with expansion:
   !1

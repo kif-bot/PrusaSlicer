@@ -17,7 +17,7 @@ Closing the jobs at exit does not wait for a job that waits for an earlier job
 A copied file has the content of the source and no temporary file is left
 A copy that cannot be renamed into place reports why and leaves no temporary file
 A target folder that refuses the existence check is reported\, not thrown
-A failed copy keeps a file that already had the temporary name
+A copy keeps a file that already had the temporary name
 A failed copy keeps a symbolic link that had the temporary name
 LIST
 echo DONE > "$OUT/done.txt"
