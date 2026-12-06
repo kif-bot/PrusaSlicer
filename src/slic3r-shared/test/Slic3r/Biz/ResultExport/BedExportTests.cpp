@@ -1,6 +1,14 @@
 #include "Slic3r/Biz/ResultExport/BedExport.hpp"
+#include "Slic3r/Domain/ConfigContainer.hpp"
+#include "Slic3r/Domain/Project.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
 
 #include <boost/filesystem/path.hpp>
 
@@ -16,4 +24,139 @@ TEST_CASE("Bed number suffix is appended to the file name stem", "[ResultExport]
         == fs::path("dir") / "my.print_bed12.bgcode"
     );
     CHECK(with_bed_number_suffix(fs::path("dir") / "out", 3) == fs::path("dir") / "out_bed3");
+}
+
+TEST_CASE("Printer name and bed number suffix is appended to the file name stem", "[ResultExport]")
+{
+    CHECK(with_bed_suffix(fs::path("out.gcode"), "MK4", 1) == fs::path("out_MK4_bed1.gcode"));
+    CHECK(with_bed_suffix(fs::path("out.gcode"), "MK4", std::nullopt) == fs::path("out_MK4.gcode"));
+    CHECK(with_bed_suffix(fs::path("out.gcode"), std::nullopt, 2) == fs::path("out_bed2.gcode"));
+    // The suffix goes before the extension, also when the printer name contains a dot.
+    CHECK(
+        with_bed_suffix(fs::path("dir") / "out.bgcode", "MK3.5", 2)
+        == fs::path("dir") / "out_MK3.5_bed2.bgcode"
+    );
+}
+
+namespace {
+
+/**
+ * @brief Returns a project with printers of the given printer preset names.
+ */
+Slic3r::Domain::Project make_project(const std::vector<std::string>& names)
+{
+    Slic3r::Domain::Project project;
+    for (const std::string& name : names) {
+        auto config_container = std::make_unique<Slic3r::Domain::ConfigContainer>();
+        config_container->mutable_selected_preset().hw_config.name = name;
+        project.config_containers().push_back(std::move(config_container));
+    }
+    return project;
+}
+
+} // namespace
+
+TEST_CASE("Printer names in output file names are safe and unique", "[ResultExport]")
+{
+    using Names = std::vector<std::string>;
+
+    SECTION("Distinct names are kept")
+    {
+        CHECK(
+            printer_names(make_project({"MK4S", "Original Prusa MK3.5"}))
+            == Names{"MK4S", "Original Prusa MK3.5"}
+        );
+    }
+
+    SECTION("Characters not allowed in file names are replaced, spaces at the ends removed")
+    {
+        CHECK(
+            printer_names(make_project({" Bench: XL/5T ", "a<b>c\"d\\e|f?g*h\ti"}))
+            == Names{"Bench_ XL_5T", "a_b_c_d_e_f_g_h_i"}
+        );
+        CHECK(printer_names(make_project({"", "  "})) == Names{"printer", "printer_2"});
+        // A comma separates the beds given to --bed.
+        CHECK(printer_names(make_project({"Line:1, XL"})) == Names{"Line_1_ XL"});
+    }
+
+    SECTION("Later printers of the same name get their position")
+    {
+        CHECK(
+            printer_names(make_project({"MK4", "XL", "MK4", "MK4"}))
+            == Names{"MK4", "XL", "MK4_3", "MK4_4"}
+        );
+        // Names made the same by replaced characters or letter case are the same name.
+        CHECK(printer_names(make_project({"A/B", "A:B", "a_b"})) == Names{"A_B", "A_B_2", "a_b_3"});
+    }
+
+    SECTION("A position does not make a name of another printer")
+    {
+        CHECK(
+            printer_names(make_project({"MK4_3", "MK4", "MK4"})) == Names{"MK4_3", "MK4", "MK4_3_3"}
+        );
+        CHECK(
+            printer_names(make_project({"MK4", "MK4", "MK4_2"})) == Names{"MK4", "MK4_2", "MK4_2_3"}
+        );
+    }
+
+    SECTION("The name of one printer")
+    {
+        const Slic3r::Domain::Project project = make_project({"MK4", "MK4"});
+        CHECK(printer_name(project, *project.config_containers()[1]) == "MK4_2");
+    }
+}
+
+TEST_CASE("Printers are found by their names", "[ResultExport]")
+{
+    const auto found_index = [](const std::variant<std::size_t, std::string>& found)
+    { return std::get_if<std::size_t>(&found) != nullptr ? std::get<std::size_t>(found) : 99; };
+
+    SECTION("By the name in output file names first")
+    {
+        const Slic3r::Domain::Project project = make_project({"MK4", "MK4", "XL"});
+        CHECK(found_index(find_printer(project, "MK4")) == 0);
+        CHECK(found_index(find_printer(project, "MK4_2")) == 1);
+        CHECK(found_index(find_printer(project, "XL")) == 2);
+    }
+
+    SECTION("By the printer preset name when no name in output file names matches")
+    {
+        const Slic3r::Domain::Project project = make_project({"MK4", "Bench/XL"});
+        CHECK(found_index(find_printer(project, "Bench/XL")) == 1);
+        CHECK(found_index(find_printer(project, "Bench_XL")) == 1);
+    }
+
+    SECTION("A printer preset name of several printers is ambiguous")
+    {
+        const Slic3r::Domain::Project project              = make_project({"Bench/XL", "Bench/XL"});
+        const std::variant<std::size_t, std::string> found = find_printer(project, "Bench/XL");
+        REQUIRE(std::holds_alternative<std::string>(found));
+        CHECK(std::get<std::string>(found).find("Bench_XL, Bench_XL_2") != std::string::npos);
+        CHECK(found_index(find_printer(project, "Bench_XL_2")) == 1);
+    }
+
+    SECTION("A name in output file names does not hide the printer preset name of another printer")
+    {
+        // The names in output file names are "MK4", "MK4_2" and "MK4_2_3".
+        const Slic3r::Domain::Project project              = make_project({"MK4", "MK4", "MK4_2"});
+        const std::variant<std::size_t, std::string> found = find_printer(project, "MK4_2");
+        REQUIRE(std::holds_alternative<std::string>(found));
+        CHECK(std::get<std::string>(found).find("MK4_2, MK4_2_3") != std::string::npos);
+        CHECK(found_index(find_printer(project, "MK4_2_3")) == 2);
+        CHECK(found_index(find_printer(project, "MK4")) == 0);
+
+        // Also a name made by replaced characters.
+        const Slic3r::Domain::Project replaced = make_project({"A/B", "A_B"});
+        CHECK(std::holds_alternative<std::string>(find_printer(replaced, "A_B")));
+        CHECK(found_index(find_printer(replaced, "A/B")) == 0);
+        CHECK(found_index(find_printer(replaced, "A_B_2")) == 1);
+    }
+
+    SECTION("An unknown name is an error")
+    {
+        const Slic3r::Domain::Project project              = make_project({"MK4", "XL"});
+        const std::variant<std::size_t, std::string> found = find_printer(project, "mk4");
+        REQUIRE(std::holds_alternative<std::string>(found));
+        CHECK(std::get<std::string>(found).find("MK4, XL") != std::string::npos);
+    }
 }

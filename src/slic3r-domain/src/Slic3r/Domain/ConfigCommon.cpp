@@ -170,7 +170,7 @@ void init_common_fdm_sla_config_items(ConfigDefinitions& defs, const PrinterTech
     def->tooltip = L("You can use all configuration options as variables inside this template. "
                    "For example: [layer_height], [fill_density] etc. You can also use [timestamp], "
                    "[year], [month], [day], [hour], [minute], [second], [version], "
-                   "[input_filename_base], [default_output_extension], [bed_number].");
+                   "[input_filename_base], [default_output_extension], [bed_number], [printer_name].");
     def->full_width = true;
     def->init_fn = init_with("[input_filename_base].gcode");
 

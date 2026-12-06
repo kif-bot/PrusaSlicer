@@ -21,6 +21,7 @@
 #include <memory>
 #include <string>
 #include <variant>
+#include <vector>
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem.hpp>
@@ -354,7 +355,8 @@ overriding_config_slot_count(const ConfigLocation& location, const HwPrinterConf
     return 0;
 }
 
-static bool apply_config_overrides(CLIRuntime& runtime, const InitParams& init_params)
+static bool
+apply_config_overrides(CLIRuntime& runtime, const std::vector<ConfigItem>& config_overrides)
 {
     ProjectInteractor& project_interactor = runtime.project_interactor();
     PresetInteractor& preset_interactor   = project_interactor.preset_interactor();
@@ -362,7 +364,7 @@ static bool apply_config_overrides(CLIRuntime& runtime, const InitParams& init_p
 
     const PrinterTechnology selected_technology = config_container.selected_preset().technology();
 
-    for (const ConfigItem& config_item_override : init_params.config_overrides) {
+    for (const ConfigItem& config_item_override : config_overrides) {
         const ConfigLocation& location = config_item_override.def().location;
         const std::string& option_name = config_item_override.def().name;
 
@@ -460,6 +462,60 @@ static bool apply_config_overrides(CLIRuntime& runtime, const InitParams& init_p
 }
 
 /**
+ * @brief Applies the output filename format given on the command line to the printers (config
+ * containers) of the selected project other than the selected one.
+ *
+ * Output file names are job-wide: one command line exports the beds of every printer, and one
+ * format (e.g. using [printer_name]) names all of them. The other options, such as gcode_flavor
+ * or start_gcode, belong to a printer: they are applied to the selected printer only, not copied
+ * to the other printers, which may be different ones.
+ */
+static bool
+apply_output_filename_format_to_other_printers(CLIRuntime& runtime, const InitParams& init_params)
+{
+    std::vector<ConfigItem> fff_overrides;
+    std::vector<ConfigItem> sla_overrides;
+    for (const ConfigItem& config_item_override : init_params.config_overrides) {
+        if (config_item_override.def().name != "output_filename_format") {
+            continue;
+        }
+        // The FFF and the SLA option of the name are different options.
+        if (std::holds_alternative<FDMConfigLocation>(config_item_override.def().location)) {
+            fff_overrides.push_back(config_item_override);
+        } else {
+            sla_overrides.push_back(config_item_override);
+        }
+    }
+    if (fff_overrides.empty() && sla_overrides.empty()) {
+        return true;
+    }
+
+    ProjectInteractor& project_interactor = runtime.project_interactor();
+    const SelectionId selected_config_container_id =
+        project_interactor.selected_config_container().id().id;
+
+    bool result = true;
+    for (const std::unique_ptr<ConfigContainer>& config_container :
+         project_interactor.selected_project().config_containers())
+    {
+        const std::vector<ConfigItem>& config_overrides =
+            config_container->selected_preset().technology() == PrinterTechnology::FFF ?
+            fff_overrides :
+            sla_overrides;
+        if (config_container->id().id == selected_config_container_id || config_overrides.empty()) {
+            continue;
+        }
+        project_interactor.select_config_container(config_container->id().id);
+        if (!apply_config_overrides(runtime, config_overrides)) {
+            result = false;
+            break;
+        }
+    }
+    project_interactor.select_config_container(selected_config_container_id);
+    return result;
+}
+
+/**
  * @brief Centers every given project on its selected bed.
  */
 static void
@@ -543,7 +599,10 @@ bool load_print_data(
             }
         }
 
-        if (!apply_config_overrides(runtime, init_params)) {
+        if (!apply_config_overrides(runtime, init_params.config_overrides)) {
+            return false;
+        }
+        if (!apply_output_filename_format_to_other_printers(runtime, init_params)) {
             return false;
         }
     }

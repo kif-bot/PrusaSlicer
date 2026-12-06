@@ -7,10 +7,12 @@
 #include <CLI/CLI.hpp>
 
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <vector>
 
 using namespace Slic3r;
+using Slic3r::App::BedSelection;
 using Slic3r::App::InitParams;
 
 namespace {
@@ -52,7 +54,7 @@ TEST_CASE("--bed takes one comma-separated argument", "[cli]")
     {
         const InitParams params = read_arguments({"--export-gcode", "--bed", "2", "project.3mf"});
         REQUIRE_FALSE(params.exit_code.has_value());
-        CHECK(params.misc.beds == std::vector<uint32_t>{2});
+        CHECK(params.misc.beds == std::vector<BedSelection>{{std::nullopt, 2}});
         CHECK(params.input.input_files == std::vector<std::string>{"project.3mf"});
     }
 
@@ -60,7 +62,7 @@ TEST_CASE("--bed takes one comma-separated argument", "[cli]")
     {
         const InitParams params = read_arguments({"--export-gcode", "--bed", "1,2", "project.3mf"});
         REQUIRE_FALSE(params.exit_code.has_value());
-        CHECK(params.misc.beds == std::vector<uint32_t>{1, 2});
+        CHECK(params.misc.beds == std::vector<BedSelection>{{std::nullopt, 1}, {std::nullopt, 2}});
         CHECK(params.input.input_files == std::vector<std::string>{"project.3mf"});
     }
 
@@ -68,7 +70,7 @@ TEST_CASE("--bed takes one comma-separated argument", "[cli]")
     {
         const InitParams params = read_arguments({"--export-gcode", "--bed=1,2", "project.3mf"});
         REQUIRE_FALSE(params.exit_code.has_value());
-        CHECK(params.misc.beds == std::vector<uint32_t>{1, 2});
+        CHECK(params.misc.beds == std::vector<BedSelection>{{std::nullopt, 1}, {std::nullopt, 2}});
         CHECK(params.input.input_files == std::vector<std::string>{"project.3mf"});
     }
 
@@ -148,4 +150,94 @@ TEST_CASE("CLI rejects a malformed number", "[cli]")
     REQUIRE(params.exit_code.has_value());
     CHECK(*params.exit_code != EXIT_SUCCESS);
     CHECK(params.config_overrides.empty());
+}
+
+TEST_CASE("--bed takes beds of printers given by name", "[cli]")
+{
+    const auto read_beds = [](const std::vector<std::string>& bed_arguments)
+    {
+        std::vector<std::string> arguments{"--export-gcode"};
+        for (const std::string& bed_argument : bed_arguments) {
+            arguments.push_back("--bed");
+            arguments.push_back(bed_argument);
+        }
+        arguments.push_back("project.3mf");
+        return read_arguments(arguments);
+    };
+
+    SECTION("A printer name and a bed number")
+    {
+        const InitParams params = read_beds({"MK4:2"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.beds == std::vector<BedSelection>{{"MK4", 2}});
+        CHECK(params.input.input_files == std::vector<std::string>{"project.3mf"});
+    }
+
+    SECTION("Plain bed numbers and beds of printers")
+    {
+        const InitParams params = read_beds({"1,Original Prusa MK4:2, XL 5T : 3"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(
+            params.misc.beds
+            == std::vector<BedSelection>{{std::nullopt, 1}, {"Original Prusa MK4", 2}, {"XL 5T", 3}}
+        );
+    }
+
+    SECTION("A printer name may contain colons and spaces")
+    {
+        const InitParams params = read_beds({"Bench: left:1,Bench: right side :2"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(
+            params.misc.beds
+            == std::vector<BedSelection>{{"Bench: left", 1}, {"Bench: right side", 2}}
+        );
+    }
+
+    SECTION("Every comma separates two beds")
+    {
+        const InitParams params = read_beds({"Line:1, XL:1"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.beds == std::vector<BedSelection>{{"Line", 1}, {"XL", 1}});
+
+        const InitParams numbers = read_beds({"1, XL:1"});
+        REQUIRE_FALSE(numbers.exit_code.has_value());
+        CHECK(numbers.misc.beds == std::vector<BedSelection>{{std::nullopt, 1}, {"XL", 1}});
+    }
+
+    SECTION("--bed may be given several times")
+    {
+        const InitParams params = read_beds({"Left:1", "Right:1,2", "Left:2"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(
+            params.misc.beds
+            == std::vector<BedSelection>{{"Left", 1}, {"Right", 1}, {std::nullopt, 2}, {"Left", 2}}
+        );
+    }
+
+    SECTION("Invalid beds are an error")
+    {
+        for (const std::string& bed_argument :
+             {"MK4:0",
+              "MK4:",
+              ":1",
+              "MK4",
+              "1,",
+              ",1",
+              "1,,2",
+              "1, ,2",
+              "",
+              "MK4:-1",
+              "MK4:4294967296",
+              "1,MK4",
+              "Bench, left:1",
+              "010",
+              "MK4:010",
+              "0x10"})
+        {
+            const InitParams params = read_beds({bed_argument});
+            INFO(bed_argument);
+            REQUIRE(params.exit_code.has_value());
+            CHECK(params.exit_code.value() != 0);
+        }
+    }
 }

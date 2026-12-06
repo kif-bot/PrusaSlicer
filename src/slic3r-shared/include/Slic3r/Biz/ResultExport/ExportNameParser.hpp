@@ -24,6 +24,8 @@ struct ExportNameData
     std::string preferred_extension;
     /** The filename was made using the bed number placeholder (ResultExport::BED_NUMBER_PLACEHOLDER). */
     bool uses_bed_number{false};
+    /** The filename was made using the printer name placeholder (ResultExport::PRINTER_NAME_PLACEHOLDER). */
+    bool uses_printer_name{false};
 };
     
 /**
