@@ -7,7 +7,7 @@ Reproducers are unit tests in `slic3r-shared-tests`:
 `run-tests.sh` runs each test case separately, with a 60 s timeout, on a Linux Release build. The tests ran as a normal user, not as the superuser, so the "folder without permissions" variant did run.
 
 - **before**: fork master `b1f5eddd7b` plus `fc1849f7d6` (the test seam: `PrintHostJobManager::emplace_job()` with a given print host, with no change in behaviour) plus the two test files.
-- **after**: PR #554 head `25e0ec8723` (review round 3, rebased on master `618cc406db`).
+- **after**: PR #554 head `4baeddc7b9` (review round 4, rebased on master `618cc406db`).
 
 | # | Test case | before | after |
 |---|-----------|--------|-------|

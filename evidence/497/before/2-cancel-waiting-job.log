@@ -14,7 +14,7 @@ src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:258
 src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:272: FAILED:
   CHECK( std::chrono::steady_clock::now() - start < 1s )
 with expansion:
-  3001404679 ns < 1 s
+  3001172562 ns < 1 s
 
 src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:279: FAILED:
   CHECK_FALSE( signals.next_uploaded )

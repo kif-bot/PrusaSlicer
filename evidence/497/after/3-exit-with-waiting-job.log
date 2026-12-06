@@ -1,5 +1,5 @@
 Filters: "Closing the jobs at exit does not wait for a job that waits for an earlier job"
 ===============================================================================
-All tests passed (3 assertions in 1 test case)
+All tests passed (4 assertions in 1 test case)
 
 EXIT=0

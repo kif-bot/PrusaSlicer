@@ -13,15 +13,20 @@ src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:283
 src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:301: FAILED:
   CHECK( std::chrono::steady_clock::now() - start < 1s )
 with expansion:
-  3001145498 ns < 1 s
+  3001172242 ns < 1 s
 
 src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:302: FAILED:
   CHECK_FALSE( signals.next_uploaded )
 with expansion:
   !1
 
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp:310: FAILED:
+  REQUIRE_FALSE( signals.release.load() )
+with expansion:
+  !true
+
 ===============================================================================
 test cases: 1 | 1 failed
-assertions: 3 | 1 passed | 2 failed
+assertions: 4 | 1 passed | 3 failed
 
 EXIT=42
