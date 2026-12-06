@@ -1,0 +1,141 @@
+Filters: [R1]
+Randomness seeded to: 3702693808
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+R1 finding 1: open_external replaces only a disposable project
+  unsaved preset changes are kept
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:533
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:538: FAILED:
+  CHECK( workbench.projects().size() == 2 )
+with expansion:
+  1 == 2
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:539: FAILED:
+  CHECK( exists(original) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+R1 finding 1: open_external replaces only a disposable project
+  changed while the project was loading
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:541
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:546: FAILED:
+  CHECK( workbench.projects().size() == 2 )
+with expansion:
+  1 == 2
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:547: FAILED:
+  CHECK( exists(original) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+R1 finding 1: open_external replaces only a disposable project
+  the project it was opened from, not the one selected when it is loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:549
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:554: FAILED:
+  CHECK_FALSE( exists(original) )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:555: FAILED:
+  CHECK( exists(selected_meanwhile) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+R1 finding 1: open_external replaces only a disposable project
+  closed while the project was loading
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:558
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:564: FAILED:
+  CHECK( exists(selected_meanwhile) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:565: FAILED:
+  CHECK( workbench.projects().size() == 2 )
+with expansion:
+  1 == 2
+
+-------------------------------------------------------------------------------
+R1 finding 6: a directory does not count as a model
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:569
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:575: FAILED:
+  CHECK( opener().open_external({file, directory}) == std::vector<fs::path>{file} )
+with expansion:
+  { "<tmp>/project.3mf", "
+  <tmp>/parts.stl" }
+  ==
+  { "<tmp>/project.3mf" }
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:576: FAILED:
+  CHECK( events.unsupported == std::vector<fs::path>{directory} )
+with expansion:
+  {  }
+  ==
+  { "<tmp>/parts.stl" }
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:577: FAILED:
+  REQUIRE( wait_until([&] { return selected_project().loaded_file_path() == file; }) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+R1 finding 4: a missing relative file opens the receiver's file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:648
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:657: FAILED:
+  CHECK( batches.empty() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+R1 finding 4: an option value is forwarded as a file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:660
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:668: FAILED:
+  CHECK( batches[0] == std::vector<fs::path>{dir / "project.3mf"} )
+with expansion:
+  { "<tmp>/work/draft.3mf", "/
+  tmp/<tmp>/work/project.3mf" }
+  ==
+  { "<tmp>/work/project.3mf" }
+
+-------------------------------------------------------------------------------
+R1 finding 5: a directory with a semicolon is not forwarded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:671
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp:677: FAILED:
+  REQUIRE( batches.size() == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases:  5 |  5 failed
+assertions: 20 | 6 passed | 14 failed
+

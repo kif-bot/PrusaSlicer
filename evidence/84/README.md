@@ -28,3 +28,6 @@ the notification show the result.
 (`split_openable_files`, `paths_from_command_line`, `FileOpeningInteractor::open_external`).
 Those tests use a new API, so they do not compile on the base commit. The GUI runs above are the
 failing reproducer on the base.
+
+## Review round 1
+Tests on the reviewed head 66ee81e4e8 and on 1fef34a6fb, and second-instance GUI runs before and after: [review-r1/](review-r1/README.md).
