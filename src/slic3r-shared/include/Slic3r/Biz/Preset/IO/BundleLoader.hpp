@@ -7,8 +7,6 @@ namespace Slic3r::Biz::Preset::IO {
 void populate_local_bundle(const BundlePaths& bundle_paths);
 Domain::Preset::Bundle load_bundle(const BundlePaths& bundle_paths);
 
-void save_bundle_configs(const Domain::Preset::Bundle& bundle, const std::string& config_path);
-
 /**
  * @brief Writes the bundle into a binary cache file.
  * @return false if the footprint of the preset folders could not be calculated (the cache file is

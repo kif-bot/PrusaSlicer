@@ -83,8 +83,6 @@ Domain::Preset::Bundle load_bundle(const BundlePaths& bundle_paths)
     HwConfigLoader config_loader;
     PresetLoader preset_loader;
 
-    fs::path config_base{bundle_paths.user_config_path};
-
     std::set<std::pair<std::string, std::string>> repo_vendor_pairs;
 
     for (const auto& base_dir : {bundle_paths.local_bundle_path, bundle_paths.app_bundle_path}) {
@@ -160,9 +158,6 @@ Domain::Preset::Bundle load_bundle(const BundlePaths& bundle_paths)
 
                 std::tie(vendor_bundle.presets, vendor_bundle.preset_names) = preset_loader.release();
 
-                // TODO read/append user printer configs
-                //vendor_bundle.printer_configs = load_vendor_user_configs((config_base / vendor_bundle.vendor_data.info.id).string(), vendor_bundle.vendor_data);
-
                 bundle.vendor_bundles.emplace(vendor_bundle.vendor_data.info.id, std::move(vendor_bundle));
 
                 // prevent continuing with fallback
@@ -176,18 +171,6 @@ Domain::Preset::Bundle load_bundle(const BundlePaths& bundle_paths)
 
     return bundle;
 }
-
-void save_bundle_configs(const Domain::Preset::Bundle& bundle, const std::string& config_path)
-{
-    fs::path config_base{config_path};
-    for (const auto& [_, vendor_bundle] : bundle.vendor_bundles)
-        save_vendor_user_configs(
-            vendor_bundle.printer_configs,
-            (config_base / vendor_bundle.vendor_data.info.id).string(),
-            vendor_bundle.vendor_data
-        );
-}
-
 
 static size_t combine_hashes(size_t hash1, size_t hash2)
 {
