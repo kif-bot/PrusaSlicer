@@ -68,7 +68,7 @@ void CoolingBuffer::reset(const Vec3d &position)
     m_current_pos[AxisIdx::Z] = float(position.z());
     m_current_pos[AxisIdx::E] = 0.f;
     m_current_pos[AxisIdx::F] = float(m_config.travel_speed);
-    m_unknown_xyz.fill(false);
+    m_axes                    = AxesState{};
     m_fan_speed = -1;
 }
 
@@ -582,7 +582,8 @@ std::string CoolingBuffer::process_layer(std::string &&gcode, size_t layer_id, b
     if (flush) {
         // This is either an object layer or the very last print layer. Calculate cool down over the collected support layers
         // and one object layer.
-        std::vector<PerExtruderAdjustments> per_extruder_adjustments = this->parse_layer_gcode(m_gcode, m_current_pos, m_unknown_xyz);
+        std::vector<PerExtruderAdjustments> per_extruder_adjustments =
+            this->parse_layer_gcode(m_gcode, m_current_pos, m_axes);
         float layer_time_stretched = this->calculate_layer_slowdown(per_extruder_adjustments);
         out = this->apply_layer_cooldown(m_gcode, layer_id, layer_time_stretched, per_extruder_adjustments);
         m_gcode.clear();
@@ -600,12 +601,100 @@ static std::string get_extrusion_axis(const Biz::Slicing::CoolingBufferConfig& c
                                                             "E";
 }
 
+namespace {
+
+/**
+ * @brief Effect of a G-code command on the X, Y and Z axes, other than of the moves G0 - G3 and of G92.
+ */
+enum class AxesEffect
+{
+    none,
+    absolute_coordinates,
+    relative_coordinates,
+    unknown_position
+};
+
+/**
+ * @brief Effect of the command of a G-code line on the X, Y and Z axes.
+ *
+ * Custom G-code may home, probe, park or pause, the firmware or the user may move the print head then.
+ */
+AxesEffect get_axes_effect(const std::string_view line)
+{
+    if (line.size() < 2 || (line.front() != 'G' && line.front() != 'M')) {
+        return AxesEffect::none;
+    }
+
+    unsigned int code{0};
+    const char* const line_end{line.data() + line.size()};
+    const auto [code_end, error]{std::from_chars(line.data() + 1, line_end, code)};
+    if (error != std::errc{}) {
+        return AxesEffect::none;
+    }
+    const bool has_subcode{code_end != line_end && *code_end == '.'};
+    if (!has_subcode
+        && code_end != line_end
+        && *code_end != ' '
+        && *code_end != '\t'
+        && *code_end != ';')
+    {
+        return AxesEffect::none;
+    }
+
+    if (line.front() == 'M') {
+        switch (code) {
+        case 0: // Stop, the user may move the print head.
+        case 1:
+        case 25: // Pause.
+        case 125: // Park.
+        case 226: // Pause.
+        case 600: // Filament change.
+        case 601: // Pause.
+        case 701: // Load filament.
+        case 702: // Unload filament.
+            return AxesEffect::unknown_position;
+        default:
+            return AxesEffect::none;
+        }
+    }
+
+    if (has_subcode) {
+        return AxesEffect::unknown_position;
+    }
+    switch (code) {
+    case 0: // The moves with coordinates are parsed by the caller.
+    case 1:
+    case 2:
+    case 3:
+    case 4: // Dwell.
+    case 10: // Firmware retraction, restores the position when it de-retracts.
+    case 11:
+    case 22:
+    case 23:
+    case 17: // Arc plane.
+    case 18:
+    case 19:
+    case 21: // Millimeters.
+        return AxesEffect::none;
+    case 90:
+        return AxesEffect::absolute_coordinates;
+    case 91:
+        return AxesEffect::relative_coordinates;
+    default:
+        // Homing, probing, parking, restoring a saved position, G92 without coordinates, other coordinate systems
+        // or units.
+        return AxesEffect::unknown_position;
+    }
+}
+
+} // namespace
+
 // Parse the layer G-code for the moves, which could be adjusted.
 // Return the list of parsed lines, bucketed by an extruder.
 std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(
     const std::string& gcode,
     std::array<float, 5>& current_pos,
-    std::array<bool, 3>& unknown_xyz
+    AxesState& axes
 ) const
 {
     std::vector<PerExtruderAdjustments> per_extruder_adjustments(m_extruder_ids.size());
@@ -677,9 +766,15 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(
                     //auto [pend, ec] = 
                         fast_float::from_chars(&*(++ c), sline.data() + sline.size(), new_pos[axis]);
                     if (axis <= AxisIdx::Z) {
-                        if (unknown_xyz[axis]) {
+                        if (line.type & CoolingLine::TYPE_G92) {
+                            // A redefined coordinate, a following move to it may still move the print head.
+                            axes.unknown[axis] = true;
+                        } else if (axes.relative) {
+                            // Relative to the current position, an unknown position stays unknown.
+                            new_pos[axis] += current_pos[axis];
+                        } else if (axes.unknown[axis]) {
                             line.type |= CoolingLine::TYPE_RESTORES_POSITION;
-                            unknown_xyz[axis] = false;
+                            axes.unknown[axis] = false;
                         }
                     } else if (axis == AxisIdx::F) {
                         // Convert mm/min to mm/sec.
@@ -834,6 +929,14 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(
                 // Reset extruder accumulator.
                 current_pos[AxisIdx::E] = 0.f;
             }
+        } else if (const AxesEffect axes_effect{get_axes_effect(stripped_sline)};
+                   axes_effect != AxesEffect::none)
+        {
+            if (axes_effect == AxesEffect::unknown_position) {
+                axes.unknown.fill(true);
+            } else {
+                axes.relative = axes_effect == AxesEffect::relative_coordinates;
+            }
         } else if (boost::starts_with(sline, ";_EXTRUDE_END")) {
             // Closing a block of non-zero length extrusion moves.
             line.type = CoolingLine::TYPE_EXTRUDE_END;
@@ -860,7 +963,8 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(
                 // Only change extruder in case the number is meaningful. User could provide an out-of-range index through custom gcodes - those shall be ignored.
                 if (new_extruder < map_extruder_to_per_extruder_adjustment.size()) {
                     if (new_extruder != current_extruder) {
-                        // Switch the tool.
+                        // Switch the tool. A tool changer may move the print head anywhere.
+                        axes.unknown.fill(true);
                         line.type = CoolingLine::TYPE_SET_TOOL;
                         current_extruder = new_extruder;
                         adjustment         = &per_extruder_adjustments[map_extruder_to_per_extruder_adjustment[current_extruder]];
@@ -915,7 +1019,7 @@ std::vector<PerExtruderAdjustments> CoolingBuffer::parse_layer_gcode(
         } else if (boost::starts_with(sline, TOOLCHANGE_END_TAG)) {
             line.type = CoolingLine::TYPE_TOOLCHANGE_END;
             // The tool change may have moved the print head anywhere.
-            unknown_xyz.fill(true);
+            axes.unknown.fill(true);
         }
 
         if (line.type != 0)
