@@ -403,6 +403,63 @@ TEST_CASE(
     CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
 }
 
+TEST_CASE("Two instances keep each other's changes", "[AppConfig][Persistence]")
+{
+    TemporaryDataDir data_dir;
+    {
+        std::unique_ptr<AppConfig> first_start = AppConfig::create_app_config();
+        REQUIRE(first_start->save());
+    }
+
+    std::unique_ptr<AppConfig> first  = AppConfig::create_app_config();
+    std::unique_ptr<AppConfig> second = AppConfig::create_app_config();
+    first->set<bool>("show_splash_screen", false);
+    REQUIRE(first->save());
+    // The second instance still has the old value of show_splash_screen in memory.
+    second->set<bool>("restore_win_position", false);
+    REQUIRE(second->save());
+    // And keeps it in memory: its later saves do not put it back either.
+    second->set<bool>("show_estimated_times_in_dbl_slider", false);
+    REQUIRE(second->save());
+    REQUIRE(second->save());
+    first.reset();
+    second.reset();
+
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config();
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+    CHECK_FALSE(restarted->get<bool>("restore_win_position"));
+    CHECK_FALSE(restarted->get<bool>("show_estimated_times_in_dbl_slider"));
+}
+
+TEST_CASE(
+    "Two instances started from the backup keep each other's changes",
+    "[AppConfig][Persistence]"
+)
+{
+    TemporaryDataDir data_dir;
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        app_config->set<bool>("initialized", true);
+        REQUIRE(app_config->save());
+    }
+    // Only the backup is left.
+    fs::remove(data_dir.settings_file());
+
+    std::unique_ptr<AppConfig> first  = AppConfig::create_app_config();
+    std::unique_ptr<AppConfig> second = AppConfig::create_app_config();
+    first->set<bool>("show_splash_screen", false);
+    REQUIRE(first->save());
+    second->set<bool>("restore_win_position", false);
+    REQUIRE(second->save());
+    first.reset();
+    second.reset();
+
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config();
+    CHECK(restarted->get<bool>("initialized"));
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+    CHECK_FALSE(restarted->get<bool>("restore_win_position"));
+}
+
 TEST_CASE("Sections and members of another version are kept", "[AppConfig][Persistence]")
 {
     TemporaryDataDir data_dir;

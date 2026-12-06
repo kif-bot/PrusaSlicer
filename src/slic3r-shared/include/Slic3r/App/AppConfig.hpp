@@ -5,6 +5,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <chrono>
+
 #include <optional>
 #include <string>
 #include <vector>
@@ -135,6 +137,10 @@ public:
      * @brief Writes the settings to the file name and to its backup copy. Each file is replaced
      * atomically (see Biz::Utils::write_file_atomically()), so an interrupted save leaves at least
      * one of them complete.
+     *
+     * When another instance saved the file since this one loaded or saved it, only the settings
+     * this instance changed since then are written over the file; the other instance's changes
+     * stay.
      * @return false when the settings file could not be written (it keeps its previous content then)
      * or saving is disabled, see AppConfigLoadReport::saving_disabled.
      */
@@ -275,12 +281,41 @@ private:
     nlohmann::ordered_json m_loaded = nlohmann::ordered_json::object();
     /**
      * @brief The settings as last loaded or saved (serialize()), see save_if_changed(). Empty when
-     * all settings are to be written.
+     * all settings are to be written. Also the base to tell what this instance changed from what
+     * another instance changed in the file meanwhile.
      */
     mutable std::string m_saved_content;
+    /**
+     * @brief The settings file as this instance last read or wrote it, null when it read none. When
+     * the file differs from it, another instance saved meanwhile, see merge_with_file().
+     */
+    mutable nlohmann::ordered_json m_file_json;
+    /**
+     * @brief This instance has all settings of m_file_json, apart from its own changes, so it may
+     * write all its settings. False after a save merged the changes of another instance: this
+     * instance still has their old values, and every later save merges too.
+     */
+    mutable bool m_file_matches_memory{true};
+    /**
+     * @brief save_if_changed() writes the file also without a change: it was restored from the
+     * backup, or holds values which could not be read.
+     */
+    mutable bool m_rewrite_pending{false};
+    /** @brief save_if_changed() does not try again before this time after a failed save. */
+    mutable std::chrono::steady_clock::time_point m_retry_after{};
+    /** @brief The backup is not written before this time after writing it failed. */
+    mutable std::chrono::steady_clock::time_point m_backup_retry_after{};
     AppConfigLoadReport m_load_report;
 
     std::string serialize() const;
+    /**
+     * @brief @p content with the changes another instance saved to the file since this instance
+     * read or wrote it (m_file_json): a setting (or a member of a section) not changed by this
+     * instance since m_saved_content keeps the value in the file. @p content when nobody else
+     * saved since this instance read or wrote all its settings.
+     * @param all_written Set to whether the result is @p content, all settings of this instance.
+     */
+    std::string merge_with_file(const std::string& content, bool& all_written) const;
     bool write(const std::string& content) const;
 
     /**

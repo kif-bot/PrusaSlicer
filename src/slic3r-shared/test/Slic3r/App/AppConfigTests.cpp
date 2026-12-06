@@ -297,6 +297,29 @@ TEST_CASE("The load report says what was not loaded and where the file was kept"
         CHECK(restarted->load_report().unreadable_keys.empty());
         CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
     }
+    SECTION("a linked settings file which is JSON but no settings file")
+    {
+        {
+            const auto app_config = Slic3r::App::AppConfig::create_app_config(file.string());
+            app_config->set<bool>("show_splash_screen", false);
+            REQUIRE(app_config->save());
+        }
+        const fs::path shared = dir / "shared.json";
+        fs::rename(file, shared);
+        fs::create_symlink(shared, file);
+        write(shared, "{\"app_config_settings\": false}");
+
+        {
+            const auto restored = Slic3r::App::AppConfig::create_app_config(file.string());
+            CHECK(restored->load_report().file_state == FileState::RestoredFromBackup);
+            // The repair without any change: the restored settings, not the rejected file.
+            REQUIRE(restored->save_if_changed());
+        }
+        const auto restarted = Slic3r::App::AppConfig::create_app_config(file.string());
+        CHECK(restarted->load_report().empty());
+        CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+        CHECK(fs::is_symlink(file));
+    }
     SECTION("a copy of a file which was not fully loaded cannot be made")
     {
         if (::geteuid() == 0) {
@@ -370,6 +393,13 @@ TEST_CASE("The load report says what was not loaded and where the file was kept"
         REQUIRE(report.kept_copies.size() == 1);
         CHECK(fs::exists(dir / report.kept_copies[0]));
         CHECK(fs::exists(file));
+
+        // The next save writes the default over the unreadable value (a copy holds it), so the
+        // next start does not report it again.
+        app_config->set<bool>("show_splash_screen", false);
+        REQUIRE(app_config->save());
+        const auto restarted = Slic3r::App::AppConfig::create_app_config(file.string());
+        CHECK(restarted->load_report().empty());
     }
 
     boost::system::error_code ignored;
