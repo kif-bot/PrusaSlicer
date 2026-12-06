@@ -99,9 +99,17 @@ void from_ascii_to_binary_wrapper(const libpgcode::LineView& input, const boost:
 
 void write_lineview_to_path(const libpgcode::LineView& input, const boost::filesystem::path& target_path)
 {
+    // The temporary folder may have been removed while the application runs.
     boost::system::error_code ec;
-    ASSERT(boost::filesystem::exists(target_path.parent_path(), ec) && !ec);
-    
+    const boost::filesystem::path folder = target_path.parent_path();
+    if (!boost::filesystem::is_directory(folder, ec)) {
+        throw std::runtime_error(
+            "The temporary folder does not exist: "
+            + folder.string()
+            + (ec ? " (" + ec.message() + ")" : "")
+        );
+    }
+
     FileGuard file_guard {fopen(target_path.string().c_str(), "wb")};
     if (!file_guard.file) {
         throw std::runtime_error("Failed to open file for writing: " + target_path.string());

@@ -177,3 +177,17 @@ TEST_CASE("Result export finalizer reports a failure to flush the G-code", "[Res
     CHECK(fs::is_empty(temp_dir.path()));
 }
 #endif
+
+TEST_CASE("Result export finalizer reports a missing temporary folder", "[ResultExport]")
+{
+    const Tests::TestTempDir temp_dir;
+    // For example removed while the application runs.
+    const ScopedTempDirOverride temp_dir_override(temp_dir.path() / "missing");
+
+    const FinalizeResult result = finalize_gcode(make_gcode(), [] { return NoLimit{}; });
+
+    CHECK_FALSE(result.source_path.has_value());
+    REQUIRE(result.error.has_value());
+    CHECK(result.error->find("temporary folder") != std::string::npos);
+    CHECK_FALSE(fs::exists(temp_dir.path() / "missing"));
+}
