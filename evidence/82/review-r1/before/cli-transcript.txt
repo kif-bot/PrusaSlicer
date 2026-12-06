@@ -1,0 +1,45 @@
+## 1. --bed followed by the input file
+$ prusa-slicer --export-gcode -o out/second.gcode --bed 2 project.3mf
+--bed: Value project.3mf not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+exit code: 105
+$ ls -R out
+$ prusa-slicer --export-gcode -o out/ --bed=1,2 project.3mf
+--bed: Value project.3mf not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+exit code: 105
+$ ls -R out
+
+## 2a. --output given as a bare file name (run in the output directory)
+$ prusa-slicer --export-gcode --bed 1 -o first.gcode ../project.3mf
+Failed to export file tofirst.gcode. Path does not exists: 
+exit code: 1
+$ ls -R out
+
+## 2b. The encoding follows the configuration, not the --output name
+$ prusa-slicer --export-gcode --bed 1 --output-filename-format job.bgcode -o out/job project.3mf
+Slicing result exported to out/job
+exit code: 0
+$ ls -R out
+job
+  job: ASCII G-code, 2 object(s)
+
+## 3a. Names that collide before slicing: nothing is written
+$ prusa-slicer --export-gcode --output-filename-format 'part{bed_number - bed_number}.gcode' -o out/ project.3mf
+Slicing result exported to out/part0.gcode
+Bed 2: The output file out/part0.gcode was already written by this command, it is not overwritten.
+Export of bed(s) 2 failed.
+exit code: 1
+$ ls -R out
+part0.gcode
+  part0.gcode: ASCII G-code, 2 object(s)
+
+## 3b. Names that collide through a symbolic link: nothing is written
+$ prusa-slicer --export-gcode --output-filename-format '{if bed_number == 1}real{else}alias{endif}/part.gcode' -o out/ project.3mf
+Slicing result exported to out/real/part.gcode
+Slicing result exported to out/alias/part.gcode
+exit code: 0
+$ ls -R out
+alias
+real/part.gcode
+  real/part.gcode: ASCII G-code, 2 object(s)

@@ -1,0 +1,252 @@
+# slic3r-app-cli-tests --reporter compact (e500abdb23 with the tests of the new head)
+RNG seed: <random>
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.gcode
+Slicing result exported to <tmp>/cube_a_0.2mm_PLA_MK3.9MMU3_16m.gcode
+Slicing result exported to <tmp>/cube_b_0.2mm_PLA_MK3.9MMU3_16m.gcode
+All objects are outside of the print volume.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/cube.sl1
+Slicing result exported to <tmp>/out/cube.sl1s
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/print.sl1
+Error: Cannot export G-code for an SLA configuration.
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/two_beds_0.2mm_PLA_MK3.9MMU3_57m_bed1.gcode
+Slicing result exported to <tmp>/out/two_beds_0.2mm_PLA_MK3.9MMU3_57m_bed2.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.sl1
+Slicing result exported to <tmp>/out/print_bed2.sl1
+File exported to <tmp>/cube.3mf
+Some objects are not completely on a bed and would not be printed: outside.stl.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Bed 3 does not exist, the project has 2 bed(s).
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed3.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Bed 2 is empty.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part1.gcode
+Slicing result exported to <tmp>/out/part2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part_bed1.gcode
+Slicing result exported to <tmp>/out/part_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part0.gcode
+Bed 2: The output file <tmp>/out/part0.gcode was already written by this command, it is not overwritten.
+Export of bed(s) 2 failed.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:363: failed: list_file_names(output_dir).empty() for: false
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part00.gcode
+Bed 2: The output file <tmp>/out/part00.gcode was already written by this command, it is not overwritten.
+Export of bed(s) 2 failed.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:372: failed: list_file_names(output_dir).empty() for: false
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/Part.gcode
+Slicing result exported to <tmp>/out/part.gcode
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:380: failed: App::CLI::run(slice_params) == 1 for: 0 == 1
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:381: failed: list_file_names(output_dir).empty() for: false
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/part.gcode
+Bed 2: The output file <tmp>/out/sub/../part.gcode was already written by this command, it is not overwritten.
+Export of bed(s) 2 failed.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:391: failed: list_file_names(output_dir).empty() for: false
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/real/part.gcode
+Slicing result exported to <tmp>/out/alias/part.gcode
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:405: failed: App::CLI::run(slice_params) == 1 for: 0 == 1
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:406: failed: fs::is_empty(output_dir / "real") for: false
+Slicing result exported to <tmp>/out/part.gcode
+The output file <tmp>/out/part.gcode was already written by this command, it is not overwritten.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:426: failed: list_file_names(output_dir).empty() for: false
+Several beds or input files would be exported into the same file <tmp>/out/print.gcode. Nothing was exported.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+All objects are outside of the print volume.
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+Failed to export file toout.gcode. Path does not exists: 
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:551: failed: App::CLI::run(slice_params) == 0 for: 1 == 0
+Slicing result exported to <tmp>/out/job
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:571: failed: is_binary_gcode(output_dir / "job") for: false
+Slicing result exported to <tmp>/out/job.bgcode
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:580: failed: !(is_binary_gcode(output_dir / "job.bgcode")) for: !true
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Bed 2: All objects are outside of the print volume.
+Export of bed(s) 2 failed.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:664: failed: App::CLI::run(slice_params) == 0 for: 1 == 0
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Some objects are not completely on a bed and would not be printed: box_b.stl.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:681: failed: App::CLI::run(slice_params) == 0 for: 1 == 0
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Some objects are not completely on a bed and would not be printed: box_b.stl.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:714: failed: list_file_names(output_dir) == std::vector<std::string>{"print_bed1.gcode"} for: {  } == { "print_bed1.gcode" }
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Some objects are not completely on a bed and would not be printed: box_b.stl.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:720: failed: App::CLI::run(slice_params) == 0 for: 1 == 0
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Some objects are not completely on a bed and would not be printed: box_b.stl.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+All objects are outside of the print volume.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:794: failed: App::CLI::run(slice_params) == 0 for: 1 == 0
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Some objects are not completely on a bed and would not be printed: box_b.stl.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:848: failed: list_file_names(output_dir) == std::vector<std::string>{"print_bed2.gcode", "print_bed3.gcode"} for: { "print_bed1.gcode", "print_bed2.gcode" }
+==
+{ "print_bed2.gcode", "print_bed3.gcode" }
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Bed 3 is empty.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:857: failed: App::CLI::run(slice_params) == 0 for: 1 == 0
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Bed 2 is empty.
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:873: failed: App::CLI::run(slice_params) == 0 for: 1 == 0
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/three_beds.3mf
+Failed to export file to<tmp>/missing-dir/print.gcode. Path does not exists: <tmp>/missing-dir
+Failed to export the slicing result: Failed to open file for writing: <tmp>/not-a-folder/8bbcb5ab-a048-4bd1-93cc-e01dcf6a2499.gcode
+File export to <tmp>/missing-dir/cube.stl failed
+File export to <tmp>/missing-dir/cube.obj failed
+File export to <tmp>/missing-dir/cube.3mf failed
+File export to <tmp>/exported.stl failed
+File export to <tmp>/exported.obj failed
+Error: Cannot export SLA slices for an FFF configuration.
+Cannot show info for empty projects.
+Cannot slice empty projects.
+Error: Unable to load STL file.
+Cannot slice empty projects.
+Failed to generate preset cache <tmp>/cache/bundle_cache
+Failed to generate preset cache <tmp>/cache/bundle_cache
+Cannot write the configuration schema into <tmp>/missing-dir/schema.json
+Cannot write the configuration schema into /dev/full
+Cannot open file <tmp>/missing-dir/config.json for writing
+Cannot write the configuration into /dev/full
+query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
+Or the request can be wrong.
+Cannot write the output for your request into <tmp>/missing-dir/printers.json
+test cases:  38 |  30 passed |  8 failed
+assertions: 411 | 392 passed | 19 failed
+
+
+
+# slic3r-app-cli-tests --reporter compact "CLI does not export several input models into one file"
+Filters: "CLI does not export several input models into one file"
+RNG seed: <random>
+File exported to <tmp>/out/model.stl
+File exported to <tmp>/out/model.stl
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:424: failed: App::CLI::run(export_params) == 1 for: 0 == 1
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:425: failed: list_file_names(output_dir).empty() for: false
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+

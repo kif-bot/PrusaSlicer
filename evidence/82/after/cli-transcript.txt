@@ -48,13 +48,13 @@ plate2.gcode
 
 ## 5. --dont-arrange: one cube on the bed, one far right of it
 $ prusa-slicer <MK4 profiles> --merge --dont-arrange --export-gcode -o out/manual.gcode models/cube_inside.stl models/cube_outside.stl
-Some objects are not completely on a bed and would not be printed: cube_outside.stl.
+Some objects are not on any bed and would not be printed: cube_outside.stl.
 exit code: 1
 $ ls out
 
 ## 6. A 280x5 mm bar fits on the 250x210 mm bed only diagonally
 $ prusa-slicer <MK4 profiles> --export-gcode -o out/bar.gcode models/bar_280x5.stl
-All objects are outside of the print volume.
+Some objects are partially outside of the bed and would not be printed: bar_280x5.stl.
 exit code: 1
 $ ls out
 $ prusa-slicer <MK4 profiles> --arrange-rotations --export-gcode -o out/bar.gcode models/bar_280x5.stl

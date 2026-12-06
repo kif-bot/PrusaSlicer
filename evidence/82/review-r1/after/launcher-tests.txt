@@ -1,0 +1,6 @@
+RNG seed: <random>
+--bed: Value 0 not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+All tests passed (11 assertions in 1 test case)
+
+

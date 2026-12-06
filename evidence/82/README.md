@@ -26,7 +26,11 @@ Fixed by the PR of branch `epic/3-cli-multi-bed` (base `master` 415eddc52e). Own
 3. `--bed 2` writes exactly the requested file; a bed that does not exist is an error.
 4. `plate1.gcode`, `plate2.gcode` (no suffix when the format uses `{bed_number}`).
 5. Error naming the object outside of the bed, nothing written, exit code 1.
+   (Transcript updated for review round 1: the message now says "not on any bed"; in scenario 6 the
+   bar partially outside of the bed fails that bed.)
 6. Without the flag the bar does not fit (as before); with `--arrange-rotations` it is rotated onto the bed.
 7. Error before slicing, nothing written, exit code 1.
 
-The full ctest suite passes on the PR head (15/15).
+The full ctest suite passes on the PR head (16/16).
+
+Review round 1 of the PR: `review-r1/`.

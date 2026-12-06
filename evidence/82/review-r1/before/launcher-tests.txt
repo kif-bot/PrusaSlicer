@@ -1,0 +1,16 @@
+RNG seed: <random>
+--bed: Value project.3mf not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:36: failed: !(params.exit_code.has_value()) for: !true
+--bed: Value project.3mf not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:45: failed: !(params.exit_code.has_value()) for: !true
+--bed: Value project.3mf not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:53: failed: !(params.exit_code.has_value()) for: !true
+--bed: Value 0 not in range [2.22507e-308 - 1.79769e+308]
+Run with --help for more information.
+test cases: 1 | 1 failed
+assertions: 5 | 2 passed | 3 failed
+
+
