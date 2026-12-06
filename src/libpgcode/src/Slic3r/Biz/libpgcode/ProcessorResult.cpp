@@ -70,6 +70,7 @@ void ProcessorResult::reset()
     print_statistics = {};
     print_settings.reset();
     line_kinds.clear();
+    layer_changes = 0;
 }
 
 } // namespace Slic3r::Biz::libpgcode

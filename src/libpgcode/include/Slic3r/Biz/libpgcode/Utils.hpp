@@ -5,6 +5,8 @@
 
 namespace Slic3r::Biz::libpgcode {
 
+class LineView;
+
 std::string_view producer_name(GCodeProducer producer);
 
 std::string_view to_string(TimeMode mode);
@@ -44,6 +46,13 @@ std::string_view skip_whitespaces_both_sides(const std::string_view str);
  * @return true If the string is a color in format #RRGGBB
  */
 bool is_valid_color(const std::string& color);
+
+/**
+ * @brief Number of layer changes in a G-code of PrusaSlicer, counted like the processor does:
+ * comment lines whose comment starts with the ;LAYER_CHANGE tag (whitespace before and after the
+ * ';' is allowed, text after the tag too). A line break is a newline or a lone carriage return.
+ */
+size_t count_layer_changes(const LineView& gcode);
 
 } // namespace Slic3r::Biz::libpgcode
 

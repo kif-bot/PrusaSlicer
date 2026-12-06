@@ -187,6 +187,7 @@ ProcessorResult ProcessorImpl::finalize()
 
     m_used_filaments.process_caches(m_result, m_extruder_id, m_extrusion_role);
     update_basic_statistics();
+    m_result.layer_changes = m_layer_id;
 
     ProcessorResult ret = std::move(m_result);
     return ret;

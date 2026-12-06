@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 #include "Slic3r/Biz/libpgcode/Processor.hpp"
 #include "Slic3r/Biz/libpgcode/ToolSelection.hpp"
+#include "Slic3r/Biz/libpgcode/Utils.hpp"
 
 #include <map>
 #include <optional>
@@ -556,4 +557,28 @@ TEST_CASE("Contexts are attached from the line views a G-code was assembled from
         CHECK_FALSE(attach_contexts(gcode, source, std::vector<MoveKind>(3, MoveKind::Other)));
         CHECK_FALSE(gcode.has_contexts());
     }
+}
+
+TEST_CASE("Layer changes are counted like the processor counts them", "[LineContext]")
+{
+    const std::vector<std::string> lines{
+        ";LAYER_CHANGE",
+        "  ;  LAYER_CHANGE annotated",
+        ";LAYER_CHANGE_X",
+        "; layer change",
+        "G1 X1 ;LAYER_CHANGE",
+        ";Z:0.2",
+        ";HEIGHT:0.2\r;LAYER_CHANGE",
+        "G1 X2 E1",
+        ";LAYER_CHANGE\r",
+        "M84",
+    };
+    const std::string gcode{joined(lines)};
+
+    Processor processor(processor_config(GCodeFlavor::gcfMarlinFirmware, 1));
+    processor.process_buffer(std::string{gcode});
+    const ProcessorResult result{processor.finalize()};
+
+    CHECK(count_layer_changes(LineView(std::string{gcode})) == 5);
+    CHECK(result.layer_changes == 5);
 }
