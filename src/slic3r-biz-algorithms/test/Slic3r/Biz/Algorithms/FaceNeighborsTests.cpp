@@ -564,6 +564,34 @@ void check_edge_pairs_tetrahedra(const FacetList& mesh, const int first, const i
         }
     } while (std::next_permutation(order.begin(), order.end()));
 }
+
+/**
+ * @brief Unit cubes in the cells of an n x n x n grid, with the vertices merged. All the cells: the cubes share
+ * faces, most inner edges are shared by more than two faces. Checker: only the cells with an even coordinate
+ * sum, the cubes touch only along edges, a mesh of closed shells (guarantee G2 of its_face_neighbors()).
+ */
+indexed_triangle_set cube_grid(const int n, const bool checker)
+{
+    const indexed_triangle_set cube = TriMesh::its_make_cube(1., 1., 1.);
+    indexed_triangle_set grid;
+    for (int x = 0; x < n; ++x) {
+        for (int y = 0; y < n; ++y) {
+            for (int z = 0; z < n; ++z) {
+                if (checker && (x + y + z) % 2 != 0) {
+                    continue;
+                }
+                indexed_triangle_set cell = cube;
+                for (Vec3f& vertex : cell.vertices) {
+                    vertex += Vec3f(float(x), float(y), float(z));
+                }
+                Domain::its_merge(grid, cell);
+            }
+        }
+    }
+    TriMesh::its_merge_vertices(grid);
+    return grid;
+}
+
 } // namespace
 
 TEST_CASE(
@@ -1030,4 +1058,41 @@ TEST_CASE("Face neighbors of meshes with vertices without edges", "[its][face_ne
         );
     }
     CHECK(TriMesh::calculate_stats(its).open_edges == open_edges);
+}
+
+TEST_CASE(
+    "The parallel face neighbor index equals the sequential one on large meshes",
+    "[its][face_neighbors]"
+)
+{
+    // In the shuffled face order, the faces around an edge are spread over the whole face range, so that a builder
+    // dividing the faces among its tasks handles them in different tasks. The parallel index is also the default
+    // index of its_split(), its_is_splittable() and its_number_of_patches() without a given index.
+    constexpr int grid_size = 16;
+    std::mt19937 rng(448);
+    for (const bool checker : {false, true}) {
+        CAPTURE(checker);
+        indexed_triangle_set its = cube_grid(grid_size, checker);
+        std::shuffle(its.indices.begin(), its.indices.end(), rng);
+        for (int repetition = 0; repetition < 4; ++repetition) {
+            for (const TriMesh::NeighborOrientation orientation :
+                 {TriMesh::NeighborOrientation::Opposite, TriMesh::NeighborOrientation::Any})
+            {
+                CHECK(
+                    TriMesh::its_face_neighbors_par(its, orientation)
+                    == TriMesh::its_face_neighbors(its, orientation)
+                );
+            }
+        }
+        const size_t patches = TriMesh::its_number_of_patches(
+            its,
+            TriMesh::its_face_neighbors(its, TriMesh::NeighborOrientation::Any)
+        );
+        if (checker) {
+            CHECK(patches == its.indices.size() / 12);
+        }
+        CHECK(TriMesh::its_number_of_patches(its) == patches);
+        CHECK(TriMesh::its_split(its).size() == patches);
+        CHECK(TriMesh::its_is_splittable(its) == (patches > 1));
+    }
 }
