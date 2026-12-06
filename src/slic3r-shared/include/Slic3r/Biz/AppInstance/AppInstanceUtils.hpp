@@ -53,6 +53,25 @@ std::optional<Message> parse_message_json(const std::string& text);
  */
 std::optional<boost::filesystem::path> current_directory();
 
+/**
+ * @brief The absolute path which a file given on the command line of this process names: how the
+ * application resolves its own inputs and those it hands over to another instance.
+ *
+ * A relative path is appended to working_directory. On Windows, a path relative to a drive
+ * ("D:part.stl") or to the root of the current drive ("\part.stl") depends on the current
+ * directory of that drive, which only the process knows. Such a path is resolved by
+ * GetFullPathNameW(), as Windows resolves it when the file is opened; working_directory does not
+ * apply to it.
+ *
+ * @param working_directory The working directory of this process, see current_directory().
+ * @return std::nullopt for a relative path when the working directory is not known or the path
+ * can't be resolved.
+ */
+std::optional<boost::filesystem::path> absolute_input_path(
+    const std::string& input,
+    const std::optional<boost::filesystem::path>& working_directory
+);
+
 struct ResolvedInputs
 {
     /// prusaslicer:// URLs as they are and absolute paths, each one exactly as the sender knows it.

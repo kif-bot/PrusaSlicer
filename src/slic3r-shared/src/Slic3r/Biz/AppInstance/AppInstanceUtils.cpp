@@ -148,6 +148,45 @@ boost::filesystem::path legacy_path(const std::string& input)
 }
 } // namespace
 
+std::optional<boost::filesystem::path> absolute_input_path(
+    const std::string& input,
+    const std::optional<boost::filesystem::path>& working_directory
+)
+{
+    const boost::filesystem::path path(input);
+    if (path.is_absolute()) {
+        return path;
+    }
+#ifdef WIN32
+    if (path.has_root_name() || path.has_root_directory()) {
+        const std::wstring wide = path.wstring();
+        std::wstring full(MAX_PATH, L'\0');
+        DWORD length =
+            GetFullPathNameW(wide.c_str(), static_cast<DWORD>(full.size()), full.data(), nullptr);
+        if (length >= full.size()) {
+            // Too short, the length includes the terminating null character then.
+            full.resize(length);
+            length = GetFullPathNameW(
+                wide.c_str(),
+                static_cast<DWORD>(full.size()),
+                full.data(),
+                nullptr
+            );
+        }
+        if (length == 0 || length >= full.size()) {
+            return std::nullopt;
+        }
+        full.resize(length);
+        const boost::filesystem::path resolved(full);
+        return resolved.is_absolute() ? std::make_optional(resolved) : std::nullopt;
+    }
+#endif
+    if (!working_directory || !working_directory->is_absolute()) {
+        return std::nullopt;
+    }
+    return *working_directory / path;
+}
+
 ResolvedInputs resolve_forwarded_inputs(
     const std::vector<std::string>& input_files,
     const std::optional<boost::filesystem::path>& working_directory
@@ -162,19 +201,13 @@ ResolvedInputs resolve_forwarded_inputs(
             result.inputs.push_back(input);
             continue;
         }
-        const boost::filesystem::path path(input);
-        boost::filesystem::path absolute;
-        boost::system::error_code ec;
-        if (path.is_absolute()) {
-            absolute = path;
-        } else if (working_directory && working_directory->is_absolute()) {
-            absolute = boost::filesystem::absolute(path, *working_directory, ec);
-        }
-        if (ec || !absolute.is_absolute() || !is_utf8(absolute.string())) {
+        const std::optional<boost::filesystem::path> absolute =
+            absolute_input_path(input, working_directory);
+        if (!absolute || !is_utf8(absolute->string())) {
             result.rejected.push_back(input);
             continue;
         }
-        result.inputs.push_back(absolute.string());
+        result.inputs.push_back(absolute->string());
     }
     return result;
 }

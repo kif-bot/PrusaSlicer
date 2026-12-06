@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/FileOpen/ArchiveEntry.hpp"
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
@@ -527,9 +528,10 @@ std::vector<fs::path> paths_from_command_line(const std::vector<std::string>& in
         if (boost::algorithm::istarts_with(input, "prusaslicer://")) {
             continue;
         }
-        boost::system::error_code ec;
-        fs::path path = fs::absolute(fs::path(input), ec);
-        paths.push_back(ec ? fs::path(input) : std::move(path));
+        paths.push_back(
+            AppInstance::absolute_input_path(input, AppInstance::current_directory())
+                .value_or(fs::path(input))
+        );
     }
     return paths;
 }

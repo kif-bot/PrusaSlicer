@@ -247,6 +247,35 @@ TEST_CASE("A deleted working directory is not known", "[AppInstance]")
 }
 #endif
 
+#ifdef _WIN32
+TEST_CASE("Drive and root relative paths resolve as Windows opens them", "[AppInstance]")
+{
+    // Windows keeps a current directory for each drive. Only GetFullPathNameW() knows it, the
+    // working directory given does not apply: boost::filesystem::absolute() would make
+    // "C:part.stl" C:\elsewhere\part.stl, which is not where Windows looks for the file.
+    ::Tests::TestTempDir temp;
+    const fs::path previous = fs::current_path();
+    fs::current_path(temp.path());
+    const fs::path current   = fs::current_path();
+    const std::string drive  = current.root_name().string();
+    const fs::path elsewhere = "Z:\\elsewhere";
+
+    const std::optional<fs::path> drive_relative =
+        absolute_input_path(drive + "part.stl", elsewhere);
+    const std::optional<fs::path> root_relative = absolute_input_path("\\part.stl", elsewhere);
+    const ResolvedInputs resolved = resolve_forwarded_inputs({drive + "part.stl"}, elsewhere);
+    fs::current_path(previous);
+
+    REQUIRE(drive_relative);
+    CHECK(*drive_relative == current / "part.stl");
+    REQUIRE(root_relative);
+    CHECK(*root_relative == current.root_path() / "part.stl");
+    CHECK(resolved.inputs == std::vector<std::string>{(current / "part.stl").string()});
+    // A plain relative path is in the working directory given.
+    CHECK(absolute_input_path("part.stl", elsewhere) == elsewhere / "part.stl");
+}
+#endif
+
 TEST_CASE("A forwarded message opens exactly the files of the sender", "[AppInstance]")
 {
     using Slic3r::Biz::Platform::PlatformServices;
