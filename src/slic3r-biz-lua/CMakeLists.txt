@@ -19,6 +19,23 @@ if(Lua_FOUND AND NOT TARGET Lua::Lua)
     )
 endif()
 
+# Lua randomizes the seed of its string hashes per state (luai_makeseed), which makes the
+# iteration order of tables with string keys differ between runs. The Lua of the dependency
+# bundle (deps/+Lua) defines a fixed seed in luaconf.h; refuse any other Lua (for example a
+# system one picked up by find_package), since plugin results would not be reproducible.
+include(CheckSymbolExists)
+include(CMakePushCheckState)
+cmake_push_check_state(RESET)
+get_target_property(_slic3r_lua_includes Lua::Lua INTERFACE_INCLUDE_DIRECTORIES)
+set(CMAKE_REQUIRED_INCLUDES ${_slic3r_lua_includes})
+check_symbol_exists(luai_makeseed "lua.h" SLIC3R_LUA_HAS_FIXED_SEED)
+cmake_pop_check_state()
+if(NOT SLIC3R_LUA_HAS_FIXED_SEED)
+    message(FATAL_ERROR
+        "The Lua found in '${_slic3r_lua_includes}' does not define a fixed luai_makeseed. "
+        "Build Lua from the dependency bundle (deps/+Lua) and point CMAKE_PREFIX_PATH to it.")
+endif()
+
 find_package(sol2 REQUIRED)
 target_link_libraries(slic3r-biz-lua PUBLIC
     Lua::Lua

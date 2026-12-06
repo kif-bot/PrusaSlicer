@@ -1,0 +1,15 @@
+--- a/src/luaconf.h
++++ b/src/luaconf.h
+@@ -794,6 +794,12 @@
+ ** without modifying the main part of the file.
+ */
+ 
++/*
++** PrusaSlicer: use a fixed seed for the string hashes instead of one derived
++** from addresses and time, so that the iteration order of tables with string
++** keys is the same in every run (plugin results must be reproducible).
++*/
++#define luai_makeseed(L)	((unsigned int)0x2a5e8d1fu)
+ 
+ 
+ 
