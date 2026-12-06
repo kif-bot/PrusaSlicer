@@ -210,6 +210,44 @@ TEST_CASE("A file name which is not valid UTF-8 is not forwarded", "[AppInstance
 }
 #endif
 
+#ifndef _WIN32
+TEST_CASE("A path is checked for UTF-8 once it is resolved", "[AppInstance]")
+{
+    ::Tests::TestTempDir temp;
+    const fs::path base = fs::canonical(temp.path());
+    std::ofstream((base / "part.stl").string()) << "part";
+    const fs::path invalid_directory = base / "dir-\xff";
+    fs::create_directory(invalid_directory);
+
+    // The invalid name is left with "..": the file has a valid name.
+    CHECK(absolute_input_path("../part.stl", invalid_directory) == base / "part.stl");
+    CHECK(
+        absolute_input_path((invalid_directory / ".." / "part.stl").string(), std::nullopt)
+        == base / "part.stl"
+    );
+    const ResolvedInputs resolved = resolve_forwarded_inputs({"../part.stl"}, invalid_directory);
+    CHECK(resolved.rejected.empty());
+    CHECK(resolved.inputs == std::vector<std::string>{(base / "part.stl").string()});
+
+    // ".." after a symbolic link leads to the parent of its target, as when the file is opened.
+    fs::create_directories(base / "other" / "sub");
+    std::ofstream((base / "other" / "part.stl").string()) << "other part";
+    fs::create_directory_symlink(base / "other" / "sub", base / "link-\xff");
+    CHECK(absolute_input_path("link-\xff/../part.stl", base) == base / "other" / "part.stl");
+
+    // A file in the invalid directory itself really has an invalid name.
+    CHECK(absolute_input_path("part.stl", invalid_directory) == invalid_directory / "part.stl");
+    CHECK(
+        resolve_forwarded_inputs({"part.stl"}, invalid_directory).rejected
+        == std::vector<std::string>{"part.stl"}
+    );
+    // Valid names are not touched, a symbolic link stays as given.
+    CHECK(absolute_input_path("link/../x.stl", base) == base / "link/../x.stl");
+    // Drive letters mean nothing here, "D:part.stl" is a file name.
+    CHECK(absolute_input_path("D:part.stl", base) == base / "D:part.stl");
+}
+#endif
+
 TEST_CASE("A relative path is not forwarded when the working directory is unknown", "[AppInstance]")
 {
     ::Tests::TestTempDir sender;

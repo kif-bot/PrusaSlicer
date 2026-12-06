@@ -129,6 +129,23 @@ bool is_utf8(const std::string& text)
 }
 
 /**
+ * @brief The absolute path itself, or the file system's equivalent of it when only that one is
+ * valid UTF-8: an invalid name may be one the path leaves with "..", as "../part.stl" does when
+ * given in such a directory. The file system resolves "..", a symbolic link followed by it leads
+ * elsewhere than the lexical parent.
+ */
+boost::filesystem::path representable_path(const boost::filesystem::path& absolute)
+{
+    if (is_utf8(absolute.string())) {
+        return absolute;
+    }
+    boost::system::error_code ec;
+    const boost::filesystem::path resolved =
+        boost::filesystem::weakly_canonical(absolute, absolute.root_path(), ec);
+    return !ec && is_utf8(resolved.string()) ? resolved : absolute;
+}
+
+/**
  * @brief How senders before the current format were understood: the argument as it is or
  * without quotes, in the current directory.
  */
@@ -155,7 +172,7 @@ std::optional<boost::filesystem::path> absolute_input_path(
 {
     const boost::filesystem::path path(input);
     if (path.is_absolute()) {
-        return path;
+        return representable_path(path);
     }
 #ifdef WIN32
     if (path.has_root_name() || path.has_root_directory()) {
@@ -184,7 +201,7 @@ std::optional<boost::filesystem::path> absolute_input_path(
     if (!working_directory || !working_directory->is_absolute()) {
         return std::nullopt;
     }
-    return *working_directory / path;
+    return representable_path(*working_directory / path);
 }
 
 ResolvedInputs resolve_forwarded_inputs(

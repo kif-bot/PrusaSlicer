@@ -562,6 +562,29 @@ TEST_CASE_METHOD(
 }
 #endif
 
+#ifndef _WIN32
+TEST_CASE("paths_from_command_line names a file by its valid name", "[FileOpen]")
+{
+    // Started in a directory whose name is not valid UTF-8, with "../part.stl".
+    ::Tests::TestTempDir temp;
+    const fs::path base = fs::canonical(temp.path());
+    write_file(base / "part.stl", make_stl_bytes());
+    const fs::path invalid_directory = base / "dir-\xff";
+    fs::create_directory(invalid_directory);
+    const fs::path previous = fs::current_path();
+    fs::current_path(invalid_directory);
+    const std::vector<fs::path> paths = paths_from_command_line({"../part.stl", "part.stl"});
+    fs::current_path(previous);
+
+    REQUIRE(paths.size() == 2);
+    CHECK(paths[0] == base / "part.stl");
+    const OpenableFiles files = split_openable_files(paths);
+    CHECK(files.openable == std::vector<fs::path>{base / "part.stl"});
+    // A file in that directory really has an invalid name.
+    CHECK(files.invalid_name == std::vector<fs::path>{invalid_directory / "part.stl"});
+}
+#endif
+
 TEST_CASE_METHOD(
     FileOpeningInteractorFixture,
     "FileOpeningInteractor open_external does not count a directory as a model",
