@@ -1,0 +1,24 @@
+; single-cube--no-lift--slicer-retraction.gcode, lines 16-38
+G28
+; TEST_CUSTOM_END
+M109 S200 ; set temperature and wait for it to be reached
+G21 ; set units to millimeters
+G90 ; use absolute coordinates
+M83 ; use relative distances for extrusion
+; Filament gcode
+M107
+;LAYER_CHANGE
+;Z:0.2
+;HEIGHT:0.2
+G1 E-2 F2400
+G1 X18.586 Y18.586 F15000
+G1 Z.2
+G1 E2 F2400
+;TYPE:Perimeter
+;WIDTH:0.599999
+G1 F1800
+G1 X1.414 Y18.586 E.79543
+G1 X1.414 Y1.414 E.79543
+G1 X18.586 Y1.414 E.79543
+G1 X18.586 Y18.526 E.79265
+G1 E-2 F2400

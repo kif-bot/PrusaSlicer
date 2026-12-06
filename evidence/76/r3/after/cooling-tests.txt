@@ -1,0 +1,5 @@
+Filters: [Cooling]
+RNG seed: 4120067679
+All tests passed (27 assertions in 3 test cases)
+
+

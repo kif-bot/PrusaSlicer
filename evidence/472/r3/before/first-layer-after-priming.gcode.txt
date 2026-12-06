@@ -1,0 +1,17 @@
+; XL--wipe-tower--two-cubes.gcode, lines 101-116
+G1 X127.048 Y4.214 E-.8
+;WIPE_END
+M300 S800 P500
+M1 Remove priming towers and click button.
+M107
+;LAYER_CHANGE
+;Z:0.2
+;HEIGHT:0.2
+G1 X127.048 Y4.214 Z0 F15000
+G1 X41.858 Y15.502 Z1.5
+G1 X18.586 Y18.586 Z1.5
+G1 Z.2
+G1 E.8 F1500
+;TYPE:Perimeter
+;WIDTH:0.599999
+;HEIGHT:0.2

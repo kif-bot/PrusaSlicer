@@ -1,0 +1,14 @@
+arc-fitting.gcode: zero-length moves removed 2, other lines removed 0, lines added 0
+default.gcode: zero-length moves removed 2, other lines removed 0, lines added 0
+firmware-retraction.gcode: zero-length moves removed 2, other lines removed 0, lines added 0
+lift-above.gcode: zero-length moves removed 3, other lines removed 0, lines added 0
+lift-below.gcode: zero-length moves removed 2, other lines removed 0, lines added 0
+no-lift.gcode: zero-length moves removed 2, other lines removed 0, lines added 0
+no-retraction.gcode: zero-length moves removed 3, other lines removed 0, lines added 1
+    +G1 Z.2 F720
+pyramid-ramping-sloped.gcode: zero-length moves removed 10, other lines removed 0, lines added 0
+pyramid.gcode: zero-length moves removed 17, other lines removed 0, lines added 0
+ramping-sloped.gcode: zero-length moves removed 2, other lines removed 0, lines added 0
+ramping-vertical.gcode: zero-length moves removed 2, other lines removed 88, lines added 135
+sequential.gcode: zero-length moves removed 3, other lines removed 0, lines added 0
+two-objects.gcode: zero-length moves removed 3, other lines removed 0, lines added 0
