@@ -4,7 +4,7 @@ Part of epic #5 (E05). Fixed by "Fix #11073: AppConfig: Save the settings atomic
 
 ## Environment
 - **before:** `master` at 9a4c6439f7 (3.0.0-alpha15), Linux x86_64, Release build
-- **after:** branch `epic/5-settings-persistence` (PR for epic #5), same build configuration. The desktop runs and unit tests were repeated on the head after review round 1.
+- **after:** branch `epic/5-settings-persistence` (PR for epic #5), same build configuration. The desktop runs and unit tests were repeated on the head after review round 2, from a clean build.
 - **Desktop application:** runs under Xvfb and is driven through its test server (`--test`), with a throwaway profile (`--datadir`) seeded from `reproducer/seed.json`: services off, first run done.
 
 ## Reproducer
@@ -35,6 +35,7 @@ The tests use only API that exists on the base commit, so they build and run on 
 | An instance which changed nothing does not overwrite the settings at exit (#89) | fails | passes |
 | A settings section which is not an object does not lose the file | aborts (SIGABRT in `load_box`) | passes |
 | Two instances keep each other's changes (#89) | fails | passes |
+| Two instances started from the backup keep each other's changes (#89) | fails | passes |
 | Sections and members of another version are kept | fails | passes |
 | An advanced setting which cannot be read does not reset the others | fails | passes |
 | Settings restored from the backup stay after a restart | fails | passes |

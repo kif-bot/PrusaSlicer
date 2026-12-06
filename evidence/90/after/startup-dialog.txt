@@ -1,5 +1,5 @@
 The settings file was damaged or missing. PrusaSlicer restored the settings
-from its backup copy, which holds the settings as they were last saved.
+from its backup copy, which is written with every save.
 
 What was not loaded was kept in the folder of the settings as:
 PrusaSlicer.json.damaged-<time>. Nothing was deleted.

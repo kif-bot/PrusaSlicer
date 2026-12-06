@@ -4,7 +4,7 @@ Part of epic #5 (E05). Fixed by "Fix #15804: AppConfig: Save a changed setting w
 
 ## Environment
 - **before:** `master` at 9a4c6439f7 (3.0.0-alpha15), Linux x86_64, Release build
-- **after:** branch `epic/5-settings-persistence` (PR for epic #5), same build configuration. The desktop runs and unit tests were repeated on the head after review round 1.
+- **after:** branch `epic/5-settings-persistence` (PR for epic #5), same build configuration. The desktop runs and unit tests were repeated on the head after review round 2, from a clean build.
 - **Desktop application:** runs under Xvfb and is driven through its test server (`--test`). It uses a throwaway profile seeded as after a first run that disabled the services (`../90/reproducer/seed.json`): `enable_prusa_account=false`, `enable_printables=false`, `initialized=true`.
 
 ## Reproducer
@@ -22,7 +22,8 @@ Part of epic #5 (E05). Fixed by "Fix #15804: AppConfig: Save a changed setting w
 
 Unit tests (`before/unit-tests.txt`, `after/unit-tests.txt`), both fail before and pass after:
 - "An instance which changed nothing does not overwrite the settings at exit". Before the fix, every instance wrote its whole copy of the settings at exit, so a second instance undid the changes of the first.
-- "Two instances keep each other's changes". With a save every second, a second instance that changes anything would otherwise write its stale copy over the first instance's change. A save now reads the file again and writes only the settings this instance changed. Two saves at the same moment can still lose one change, because there is no lock (as in 2.9.7).
+- "Two instances keep each other's changes". With a save every second, a second instance that changes anything would otherwise write its stale copy over the first instance's change. A save now reads the file again and writes only the settings this instance changed, also in all its later saves. Two saves at the same moment can still lose one change, because there is no lock (as in 2.9.7).
+- "Two instances started from the backup keep each other's changes": the same for two instances that both restored the settings from the backup.
 
 ## Not verified here
 The report is from macOS. Only Linux was run, so it is not confirmed which end of the process lost the setting on the reporter's Mac. The code shows that every path except a normal close of the main window lost it. After the fix, a changed setting no longer depends on how the application ends. The Prusa Account sign-in itself (the token) is stored separately and was not part of this test.

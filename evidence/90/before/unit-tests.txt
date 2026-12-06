@@ -80,18 +80,18 @@ assertions: 1 | 1 failed
 
 === Two instances keep each other's changes
 exit=42
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:425: FAILED:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:429: FAILED:
   CHECK_FALSE( restarted->get<bool>("show_splash_screen") )
 with expansion:
 test cases: 1 | 1 failed
-assertions: 5 | 4 passed | 1 failed
+assertions: 8 | 7 passed | 1 failed
 
 === Sections and members of another version are kept
 exit=42
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:445: FAILED:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:479: FAILED:
   CHECK( saved["section_of_a_newer_version"] == json["section_of_a_newer_version"] )
 with expansion:
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:446: FAILED:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:480: FAILED:
   CHECK( saved["app_settings_advanced"]["member_of_a_newer_version"] == "value" )
 with expansion:
 test cases: 1 | 1 failed
@@ -99,10 +99,10 @@ assertions: 3 | 1 passed | 2 failed
 
 === An advanced setting which cannot be read does not reset the others
 exit=42
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:469: FAILED:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:503: FAILED:
   CHECK( advanced.printer_favorite_presets.contains("printer-a") )
 with expansion:
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:470: FAILED:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:504: FAILED:
   CHECK( advanced.dialog_geometry("Dialog").has_value() )
 with expansion:
 test cases: 1 | 1 failed
@@ -110,12 +110,23 @@ assertions: 2 | 2 failed
 
 === Settings restored from the backup stay after a restart
 exit=42
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:484: FAILED:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:518: FAILED:
   CHECK_FALSE( restored->get<bool>("show_splash_screen") )
 with expansion:
-src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:489: FAILED:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:523: FAILED:
   CHECK_FALSE( restarted->get<bool>("show_splash_screen") )
 with expansion:
 test cases: 1 | 1 failed
 assertions: 5 | 3 passed | 2 failed
+
+=== Two instances started from the backup keep each other's changes
+exit=42
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:458: FAILED:
+  CHECK( restarted->get<bool>("initialized") )
+with expansion:
+src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:459: FAILED:
+  CHECK_FALSE( restarted->get<bool>("show_splash_screen") )
+with expansion:
+test cases: 1 | 1 failed
+assertions: 6 | 4 passed | 2 failed
 

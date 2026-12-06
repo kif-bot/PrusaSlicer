@@ -36,7 +36,7 @@ All tests passed (1 assertion in 1 test case)
 
 === Two instances keep each other's changes
 exit=0
-All tests passed (5 assertions in 1 test case)
+All tests passed (8 assertions in 1 test case)
 
 === Sections and members of another version are kept
 exit=0
@@ -49,4 +49,8 @@ All tests passed (2 assertions in 1 test case)
 === Settings restored from the backup stay after a restart
 exit=0
 All tests passed (5 assertions in 1 test case)
+
+=== Two instances started from the backup keep each other's changes
+exit=0
+All tests passed (6 assertions in 1 test case)
 
