@@ -1344,32 +1344,53 @@ const TwoPrinters& two_printers()
                 == 1;
         };
 
-        TwoPrinters printers;
-        std::optional<Project> first_project;
+        std::vector<const TestProfileSet*> candidates;
         for (const TestProfileSet& profile_set : resolved_profile_sets()) {
-            if (profile_set.tool_count != 1) {
-                continue;
+            if (profile_set.tool_count == 1) {
+                candidates.push_back(&profile_set);
             }
-            Project project = load_profile_project(profile_set);
-            if (!is_single_material(project)) {
-                continue;
+        }
+
+        // The projects of the candidates, loaded when first needed, nothing for a candidate with
+        // several materials.
+        std::vector<std::optional<std::optional<Project>>> projects(candidates.size());
+        const auto project = [&](const std::size_t index) -> const std::optional<Project>&
+        {
+            std::optional<std::optional<Project>>& loaded = projects[index];
+            if (!loaded.has_value()) {
+                Project candidate_project = load_profile_project(*candidates[index]);
+                loaded.emplace();
+                if (is_single_material(candidate_project)) {
+                    loaded->emplace(std::move(candidate_project));
+                }
             }
-            if (!first_project.has_value()) {
-                printers.first = &profile_set;
-                first_project.emplace(std::move(project));
+            return loaded.value();
+        };
+
+        // The first pair in the order of the profile sets, among all pairs.
+        TwoPrinters printers;
+        for (std::size_t first = 0; first < candidates.size(); ++first) {
+            if (!project(first).has_value()) {
                 continue;
             }
             const Domain::BoundingBox2d first_bed =
-                first_project->config_containers().front()->bed().contour_aabb();
-            const Domain::BoundingBox2d bed =
-                project.config_containers().front()->bed().contour_aabb();
-            if (profile_set.printer_profile_name != printers.first->printer_profile_name
-                && printer_model(project) != printer_model(*first_project)
-                && bed.min == first_bed.min
-                && bed.max == first_bed.max)
-            {
-                printers.second = &profile_set;
-                break;
+                project(first)->config_containers().front()->bed().contour_aabb();
+            for (std::size_t second = first + 1; second < candidates.size(); ++second) {
+                if (!project(second).has_value()) {
+                    continue;
+                }
+                const Domain::BoundingBox2d bed =
+                    project(second)->config_containers().front()->bed().contour_aabb();
+                if (candidates[second]->printer_profile_name
+                        != candidates[first]->printer_profile_name
+                    && printer_model(*project(second)) != printer_model(*project(first))
+                    && bed.min == first_bed.min
+                    && bed.max == first_bed.max)
+                {
+                    printers.first  = candidates[first];
+                    printers.second = candidates[second];
+                    return printers;
+                }
             }
         }
         return printers;
