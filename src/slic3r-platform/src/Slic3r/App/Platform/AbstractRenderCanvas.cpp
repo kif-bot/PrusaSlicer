@@ -1,5 +1,5 @@
 #include "Slic3r/App/Platform/AbstractRenderCanvas.hpp"
-#include "Slic3r/App/Platform/ImGuiTextEdit.hpp"
+#include "Slic3r/App/Platform/ImGuiInput.hpp"
 
 #include <algorithm>
 #include <utility>

@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
-#include <Slic3r/App/Platform/ImGuiTextEdit.hpp>
+#include <Slic3r/App/Platform/ImGuiInput.hpp>
 #include <Slic3r/App/Yoga/ComboBox.hpp>
 #include <Slic3r/App/Yoga/Dialog.hpp>
 #include <Slic3r/App/Yoga/InputText.hpp>
@@ -12,9 +12,12 @@
 
 #include <imgui_internal.h>
 
+#include <algorithm>
 #include <map>
+#include <optional>
 
 using namespace Slic3r::App::Yoga;
+namespace Platform = Slic3r::App::Platform;
 using Catch::Matchers::WithinAbs;
 
 namespace {
@@ -430,19 +433,39 @@ struct EscapeFixture : public DialogFixture
     }
 
     /**
-     * @brief Esc press as the application delivers it: queued to ImGui, then handled by the scene
-     * before the next frame processes it
+     * @brief Esc key change as the platform delivers it: queued to ImGui, the scene event tagged
+     * with the id of the ImGui event; the scene handles it before the next frame
      */
+    static Platform::KeyboardEvent escape_event(bool down, bool repeat = false)
+    {
+        using Type = Platform::KeyboardEvent::Type;
+        Platform::KeyboardEvent
+            event{down ? Type::KeyDown : Type::KeyUp, Platform::KeyCode::Escape, 0, repeat};
+        event.set_imgui_event_id(Platform::imgui_add_key_event(ImGuiKey_Escape, down));
+        return event;
+    }
+
     bool press_escape()
     {
-        key_down(ImGuiKey_Escape);
-        const bool consumed = root.handle_escape();
+        const bool taken = root.handle_escape_key(escape_event(true));
         render();
         escape_seen_by_imgui = ImGui::IsKeyPressed(ImGuiKey_Escape);
-        key_up(ImGuiKey_Escape);
+        const bool release_taken = root.handle_escape_key(escape_event(false));
+        REQUIRE(release_taken == taken);
         render();
         render();
-        return consumed;
+        return taken;
+    }
+
+    static bool queued(const std::optional<uint32_t>& event_id)
+    {
+        const ImVector<ImGuiInputEvent>& queue = ImGui::GetCurrentContext()->InputEventsQueue;
+        return event_id
+            && std::any_of(
+                   queue.begin(),
+                   queue.end(),
+                   [&](const ImGuiInputEvent& event) { return event.EventId == *event_id; }
+            );
     }
 
     bool escape_seen_by_imgui = false;
@@ -565,11 +588,11 @@ TEST_CASE_METHOD(
     const Vec2f input_pos = input->get_global_pos();
     simulate_click(input_pos.x() + 75.f, input_pos.y() + 15.f);
     // ImGui publishes WantTextInput only in the next frame, the edit is already active
-    REQUIRE(Slic3r::App::Platform::imgui_text_edit_active());
+    REQUIRE(Platform::imgui_text_edit_active());
 
     REQUIRE(press_escape());
     REQUIRE(host->opened());
-    REQUIRE_FALSE(Slic3r::App::Platform::imgui_text_edit_active());
+    REQUIRE_FALSE(Platform::imgui_text_edit_active());
     REQUIRE(escape_seen_by_imgui);
 
     REQUIRE(press_escape());
@@ -585,19 +608,107 @@ TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a consumed press stays hidden behin
 
     // ImGui trickles one button or key change per frame: the press is processed a frame later
     mouse_down();
-    key_down(ImGuiKey_Escape);
-    REQUIRE(root.handle_escape());
+    REQUIRE(root.handle_escape_key(escape_event(true)));
     bool seen = false;
     for (int frame = 0; frame < 3; ++frame) {
         render();
         seen = seen || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyDown(ImGuiKey_Escape);
     }
     mouse_up();
-    key_up(ImGuiKey_Escape);
+    REQUIRE(root.handle_escape_key(escape_event(false)));
     render();
     render();
 
     REQUIRE_FALSE(seen);
     REQUIRE_FALSE(second->opened());
     REQUIRE(first->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a held key closes one layer only")
+{
+    TestDialog* host = add_dialog("HostDialog", 50.f);
+    ComboBox* combo  = host->content()->emplace_back<ComboBox>(
+        std::initializer_list<std::string>{"alpha", "beta", "gamma"}
+    );
+    combo->set_width(150.f);
+    combo->set_height(30.f);
+    render();
+    render();
+    const Vec2f combo_pos = combo->get_global_pos();
+    simulate_click(combo_pos.x() + 75.f, combo_pos.y() + 15.f);
+    render();
+    REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == 1);
+
+    REQUIRE(root.handle_escape_key(escape_event(true)));
+    bool seen = false;
+    for (int repeat = 0; repeat < 3; ++repeat) {
+        render();
+        seen = seen || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyDown(ImGuiKey_Escape);
+        // The OS repeats the held key; ImGui took the press it never saw as a new one
+        REQUIRE(root.handle_escape_key(escape_event(true, true)));
+    }
+    render();
+    seen = seen || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyDown(ImGuiKey_Escape);
+    REQUIRE(root.handle_escape_key(escape_event(false)));
+    render();
+    render();
+
+    REQUIRE_FALSE(seen);
+    REQUIRE(ImGui::GetCurrentContext()->OpenPopupStack.Size == 0);
+    REQUIRE(host->opened());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(host->opened());
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: a held button does not keep the dialog open")
+{
+    TestDialog* host     = add_dialog("HostDialog", 50.f);
+    LayoutButton* button = host->content()->emplace_back<LayoutButton>("Hold");
+    button->set_width(80.f);
+    button->set_height(30.f);
+    render();
+    render();
+    const Vec2f button_pos = button->get_global_pos();
+    mouse_move(button_pos.x() + 40.f, button_pos.y() + 15.f);
+    render();
+    mouse_down();
+    render();
+    render();
+    const ImGuiContext& context = *ImGui::GetCurrentContext();
+    REQUIRE(context.ActiveId != 0);
+    REQUIRE_FALSE(Platform::imgui_text_edit_active());
+
+    REQUIRE(press_escape());
+    REQUIRE_FALSE(host->opened());
+    mouse_up();
+    render();
+}
+
+TEST_CASE_METHOD(EscapeFixture, "Dialog Esc: only the handled press leaves the ImGui queue")
+{
+    TestDialog* host = add_dialog("HostDialog", 50.f);
+    mouse_move(5.f, 5.f);
+    render();
+
+    // A press left to ImGui (a text edit was active) is still queued behind a mouse change
+    mouse_down();
+    const std::optional<uint32_t> earlier_down =
+        Platform::imgui_add_key_event(ImGuiKey_Escape, true);
+    REQUIRE(earlier_down);
+    // Its release reaches the scene, which did not take that press
+    REQUIRE_FALSE(root.handle_escape_key(escape_event(false)));
+    // A new press closes the dialog
+    const Platform::KeyboardEvent press = escape_event(true);
+    REQUIRE(queued(press.imgui_event_id()));
+    REQUIRE(root.handle_escape_key(press));
+
+    REQUIRE(queued(earlier_down));
+    REQUIRE_FALSE(queued(press.imgui_event_id()));
+    render();
+    REQUIRE_FALSE(host->opened());
+    mouse_up();
+    REQUIRE(root.handle_escape_key(escape_event(false)));
+    render();
+    render();
 }

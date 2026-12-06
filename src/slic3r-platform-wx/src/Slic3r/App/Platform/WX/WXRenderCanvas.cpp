@@ -16,6 +16,7 @@
 #include <Slic3r/App/Platform/WX/DpiScale.hpp>
 #include <Slic3r/Biz/Platform/Termination.hpp>
 #include <Slic3r/Biz/Platform/PlatformServices.hpp>
+#include <Slic3r/App/Platform/ImGuiInput.hpp>
 #include <Slic3r/App/Platform/PlatformError.hpp>
 #include <Slic3r/App/Render/Init.hpp>
 #include <Slic3r/App/Render/Context.hpp>
@@ -820,8 +821,9 @@ void WXRenderCanvas::on_keyboard(wxKeyEvent& evt)
         // wxCHECK_MSG(key >= 0 && key < IM_ARRAYSIZE(io.KeysDown), false, "Received invalid key code");
 
         ImGuiKey imgui_key = wx_to_imgui_key(key);
+        std::optional<uint32_t> imgui_event_id;
         if (imgui_key != ImGuiKey_None)
-            io.AddKeyEvent(imgui_key, type == wxEVT_KEY_DOWN);
+            imgui_event_id = imgui_add_key_event(imgui_key, type == wxEVT_KEY_DOWN);
         io.AddKeyEvent(ImGuiMod_Ctrl, evt.ControlDown());
         io.AddKeyEvent(ImGuiMod_Shift, evt.ShiftDown());
         io.AddKeyEvent(ImGuiMod_Alt, evt.AltDown());
@@ -855,6 +857,7 @@ void WXRenderCanvas::on_keyboard(wxKeyEvent& evt)
 
             KeyboardEvent platform_event{event_type, key_code, modifiers(evt),
                 event_type == KeyboardEvent::Type::KeyDown && evt.IsAutoRepeat()};
+            platform_event.set_imgui_event_id(imgui_event_id);
 
             enqueue_keyboard(platform_event);
         }
