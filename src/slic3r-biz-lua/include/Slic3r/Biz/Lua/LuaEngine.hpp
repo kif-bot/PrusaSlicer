@@ -1,7 +1,12 @@
 #pragma once
 
+#include <chrono>
+#include <cstdint>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 
 #include <lua.hpp>
 #include <sol/sol.hpp>
@@ -9,20 +14,114 @@
 
 namespace Slic3r::Biz::Lua {
 class LuaEngine;
+class Sandbox;
 
 using LuaRegistry = std::function<void(LuaEngine&)>;
 
+/**
+ * @brief Why a run of a pipeline engine was stopped by the host.
+ */
+enum class AbortReason
+{
+    None,
+    Cancelled,
+    Timeout,
+    /// An allocation was refused by the memory limit even after Lua's emergency collection.
+    MemoryLimit,
+};
 
+/**
+ * @brief Sandboxed Lua state used by the plugins.
+ *
+ * Every engine opens the `base`, `table`, `math` and `string` libraries without `dofile`,
+ * `loadfile` and `load`, and restricts `getmetatable` / `setmetatable` to tables.
+ *
+ * An engine constructed with PipelineOptions (the profile of the plugins that run inside the
+ * slicing pipeline) additionally:
+ * - limits the Lua heap: an allocation that the limit still refuses after Lua's emergency
+ *   garbage collection stops the run like the deadline does (AbortReason::MemoryLimit), so
+ *   `pcall` cannot catch it and the output never depends on the configured limit,
+ * - stops the run when it is cancelled or exceeds its deadline (see abort_reason()),
+ * - seeds `math.random` from PipelineOptions::random_seed and rejects `math.randomseed()`
+ *   without arguments,
+ * - rejects pattern subjects over 16 MiB in `string.find`, `match`, `gmatch` and `gsub`, and
+ *   string results (including captures) of these functions and of `string.rep` over
+ *   PipelineOptions::output_limit,
+ * - removes `string.dump`, keeps only the `"count"` option of `collectgarbage`, rejects
+ *   metatables with a `__gc` field and redirects `print` to PipelineOptions::log,
+ * - converts tables, functions, userdata and threads without a `__tostring` metamethod to
+ *   their `__name` or type name without an address in `tostring`, `print` and the `%s` of
+ *   `string.format`, and rejects `%p` (addresses differ between runs; `pairs` order over
+ *   table, function and userdata keys remains address-dependent),
+ * - sorts with a fixed pivot sequence in `table.sort` (the order of equal elements is the same
+ *   in every run),
+ * - provides the `json` and `base64` modules.
+ * .
+ * The limits are enforced at Lua instruction granularity, at the entry of every function the
+ * engine provides, periodically inside the loops of the functions it provides, and at the start
+ * and end of run_script() and run_file(). A single call of a standard library C function (for
+ * example a pattern match with heavy backtracking) is not interrupted, so these limits are
+ * best-effort.
+ *
+ * Host code calls Lua through protected calls only (an unprotected Lua error, including a
+ * memory error at the heap limit, would end in the panic handler). In the pipeline profile,
+ * run_script() and run_file() use a message handler that is safe at the memory limit and with
+ * hooks disabled; other protected calls through sol2 use the same handler by default, but a
+ * plugin can replace that default (it is a global variable), so later host calls into plugin
+ * functions pass message_handler() explicitly.
+ */
 class LuaEngine
 {
 public:
     using FilePathResolveFn = std::function<std::string(const std::string&)>;
 
+    /**
+     * @brief Profile of the plugins that run inside the slicing pipeline.
+     *
+     * A limit of 0 means unlimited.
+     */
+    struct PipelineOptions
+    {
+        /// Maximum size of the Lua heap in bytes.
+        std::size_t memory_limit{0};
+        /// Maximum size in bytes of a single string produced by the guarded string functions and
+        /// by the `json` and `base64` encoders.
+        std::size_t output_limit{0};
+        /// The run is stopped when this time point is reached.
+        std::optional<std::chrono::steady_clock::time_point> deadline;
+        /// Polled on the Lua thread; the run is stopped when it returns true.
+        std::function<bool()> cancel_requested;
+        /// Seed of `math.random`.
+        std::uint64_t random_seed{0};
+        /// Receives the text of every `print` call (without a trailing newline).
+        std::function<void(std::string_view)> log;
+    };
+
+    /// Engine of the `project.plugin` and `print.print_mode` plugin types.
     LuaEngine();
+    /// Engine with the pipeline profile.
+    explicit LuaEngine(PipelineOptions options);
+    ~LuaEngine();
+
+    LuaEngine(const LuaEngine&)            = delete;
+    LuaEngine& operator=(const LuaEngine&) = delete;
+    LuaEngine(LuaEngine&&)                 = delete;
+    LuaEngine& operator=(LuaEngine&&)      = delete;
 
     void open_registry(const LuaRegistry& registry);
+    /// Runs a chunk. Throws on a syntax or runtime error. In the pipeline profile, it also
+    /// throws LuaException with the abort message when the run is cancelled, past its deadline
+    /// or over its memory limit: before the chunk is compiled, before it runs, or when it ends.
     sol::protected_function_result run_script(const std::string& source);
+    /// Like run_script(), for a file. In the pipeline profile, the first check comes before the
+    /// file is opened, so a cancelled run is not reported as a missing file or a syntax error.
     sol::protected_function_result run_file(const std::string& file_path);
+
+    /// Message handler of the pipeline profile (an invalid reference for the default engine).
+    const sol::reference& message_handler() const
+    {
+        return m_message_handler;
+    }
 
     sol::state& state() { return m_state; }
     const sol::state& state() const { return m_state; }
@@ -31,8 +130,34 @@ public:
     const FilePathResolveFn& path_resolver() const;
     std::string resolve_file(const std::string& path) const;
 
+    /**
+     * @brief Reason why the run was stopped, AbortReason::None if it was not.
+     *
+     * The abort is sticky: once set, every following Lua instruction and every call of a host
+     * function raises a Lua error again, so `pcall` and `xpcall` cannot swallow it. The host
+     * must check this after the run regardless of the result of the Lua call.
+     * Always AbortReason::None for an engine without the pipeline profile.
+     */
+    AbortReason abort_reason() const;
+
+    /**
+     * @brief Check for cancellation and deadline from a host function bound through sol.
+     *
+     * Throws LuaException when the run is (or becomes) aborted; sol turns it into a Lua error.
+     * Host functions that loop over large inputs call it periodically. Does nothing for an
+     * engine without the pipeline profile.
+     */
+    void throw_if_aborted();
+
 private:
+    /// Loads a chunk of the pipeline profile; throws sol::error on a syntax error.
+    sol::function load_pipeline_chunk(const std::string& source, const std::string& chunk_name);
+    /// Runs a chunk of the pipeline profile, polling at its start and end.
+    sol::protected_function_result run_pipeline_chunk(sol::function chunk);
+
+    std::unique_ptr<Sandbox> m_sandbox;
     sol::state m_state;
+    sol::reference m_message_handler;
     FilePathResolveFn m_path_resolver{nullptr};
 };
 

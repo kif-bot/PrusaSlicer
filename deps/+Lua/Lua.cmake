@@ -1,5 +1,8 @@
+# Fixed string hash seed, required by slic3r-biz-lua (see its CMakeLists.txt).
+set(LUA_PATCH_CMD ${PATCH_CMD} ${CMAKE_CURRENT_LIST_DIR}/0001-Fixed-string-hash-seed.patch)
+
 if(MSVC)
-    set(LUA_PATCH_CMD ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_LIST_DIR}/msvc.mak ./msvc.mak)
+    list(APPEND LUA_PATCH_CMD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_LIST_DIR}/msvc.mak ./msvc.mak)
     set(LUA_BUILD_CMD ${CMAKE_COMMAND} -E env nmake /nologo /f msvc.mak
         "CC=${CMAKE_C_COMPILER}"
         "LD=${CMAKE_LINKER}"
@@ -39,7 +42,6 @@ else()
         set(LUA_MAKE_TARGET "linux") # Defaults to linux for standard UNIX
     endif()
     # Pass the expanded LUA_ENV list to the environment
-    set(LUA_PATCH_CMD "")
     set(LUA_BUILD_CMD make echo ${LUA_MAKE_TARGET} ${LUA_ENV})
     set(LUA_INSTALL_CMD make install "INSTALL_TOP=${${PROJECT_NAME}_DEP_INSTALL_PREFIX}")
 endif ()
