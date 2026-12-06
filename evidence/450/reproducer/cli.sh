@@ -4,7 +4,8 @@
 BIN=$PWD/$1/src/slic3r-app-launcher/slic3r-app-launcher
 HERE=$PWD/evidence-450
 WORK=$2
-rm -rf "$WORK" && mkdir -p "$WORK/out" && cd "$WORK"
+mkdir "$WORK" || { echo "$WORK must be a new directory"; exit 1; }
+mkdir "$WORK/out" && cd "$WORK"
 python3 "$HERE/make_cube.py" cube.stl
 python3 "$HERE/make_cube.py" cubes.stl 30
 FFF=(--printer-profile "Prusa MK4 0.4" --print-profile "0.20mm SPEED @MK4 0.4" --material-profile "Prusament PLA @MK4 0.4")

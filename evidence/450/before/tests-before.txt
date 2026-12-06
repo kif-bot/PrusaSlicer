@@ -24,7 +24,7 @@ exit code: 134
 
 $ slic3r-shared-tests "Local export reports a prepared file that cannot be read"
 Assertion failed at PrintHostLocal.cpp:29: bool Slic3r::Biz::PrintHost::PrintHostLocal::move_file(const boost::filesystem::path&, const boost::filesystem::path&, std::string&) const:
-src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostLocalTests.cpp:59: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/PrintHost/PrintHostLocalTests.cpp:64: FAILED:
 due to a fatal error condition:
   SIGABRT - Abort (abnormal termination) signal
 test cases: 1 | 1 failed
