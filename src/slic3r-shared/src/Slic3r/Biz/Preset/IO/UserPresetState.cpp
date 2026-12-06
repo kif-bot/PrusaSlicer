@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <ctime>
 #include <iterator>
 
@@ -20,7 +21,7 @@ namespace fs = boost::filesystem;
 using nlohmann::ordered_json;
 
 /** @brief Version written to both files. */
-constexpr unsigned FILE_VERSION = 1;
+constexpr std::uint64_t FILE_VERSION = 1;
 
 std::string dump(const ordered_json& json, int indent = -1)
 {
@@ -60,7 +61,11 @@ tl::expected<std::optional<ordered_json>, std::string> read_versioned_object(con
         return tl::unexpected{std::string{"The file is not a JSON object."}};
     }
     const auto version = json.find("version");
-    if (version == json.end() || !version->is_number_unsigned() || version->get<unsigned>() < 1) {
+    // At the width of a JSON unsigned integer, so that no version reads as another one.
+    if (version == json.end()
+        || !version->is_number_unsigned()
+        || version->get<std::uint64_t>() < 1)
+    {
         return tl::unexpected{std::string{"The file has no valid version."}};
     }
     return std::make_optional(std::move(json));
@@ -85,7 +90,7 @@ std::string config_name(const ordered_json& entry)
 
 bool is_newer_version(const ordered_json& json)
 {
-    return json.at("version").get<unsigned>() > FILE_VERSION;
+    return json.at("version").get<std::uint64_t>() > FILE_VERSION;
 }
 
 tl::expected<StoredPresetRef, std::string> load_ref(const ordered_json& json, const char* key)
@@ -178,10 +183,17 @@ std::optional<StoredFileError> check_stored_file(const fs::path& path)
     return std::nullopt;
 }
 
+std::optional<StoredFileError> check_preset_selection_file(const fs::path& path)
+{
+    if (!load_preset_selection(path)) {
+        return StoredFileError::Damaged;
+    }
+    return check_stored_file(path);
+}
+
 tl::expected<std::string, StoredFileError> update_user_printer_configs(
     const fs::path& path,
     const std::vector<Domain::Preset::HwPrinterConfig>& configs,
-    const std::set<std::string>& skip_if_template_stored,
     bool replace_damaged
 )
 {
@@ -218,17 +230,7 @@ tl::expected<std::string, StoredFileError> update_user_printer_configs(
         );
         if (same_id != entries.end()) {
             *same_id = ordered_json(config);
-        } else if (!skip_if_template_stored.contains(config.id)
-                   || std::ranges::none_of(
-                       entries,
-                       [&config](const ordered_json& entry)
-                       {
-                           return string_member(entry, "vendor_id") == config.vendor_id
-                               && string_member(entry, "template_id")
-                               == config.template_id.value_or("");
-                       }
-                   ))
-        {
+        } else {
             entries.push_back(ordered_json(config));
         }
     }

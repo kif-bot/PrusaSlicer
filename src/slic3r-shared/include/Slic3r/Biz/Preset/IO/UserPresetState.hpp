@@ -6,7 +6,6 @@
 #include <tl/expected.hpp>
 
 #include <optional>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -69,18 +68,21 @@ enum class StoredFileError
 std::optional<StoredFileError> check_stored_file(const boost::filesystem::path& path);
 
 /**
- * @brief Returns the content of the file of the printer configurations at @p path with
- * @p configs written into it. A configuration replaces the entry with its id, or it is appended,
- * except a configuration whose id is in @p skip_if_template_stored when the file has an entry of
- * the same vendor and template already (a configuration which another instance made from the
- * template meanwhile). All other entries and members of the file stay as they are.
+ * @brief Checks whether the file of the last selection @p path may be written over, like
+ * check_stored_file(). It is damaged also when load_preset_selection() cannot read it.
+ */
+std::optional<StoredFileError> check_preset_selection_file(const boost::filesystem::path& path);
+
+/**
+ * @brief Returns the content of the file of the printer configurations at @p path with all of
+ * @p configs written into it: a configuration replaces the entry with its id, or it is appended.
+ * All other entries and members of the file stay as they are.
  * @param replace_damaged When the file is damaged, return a new file instead of the error.
- * @return check_stored_file() of @p path when it is not empty, unless @p replace_damaged.
+ * @return The error of check_stored_file() for @p path, unless @p replace_damaged.
  */
 tl::expected<std::string, StoredFileError> update_user_printer_configs(
     const boost::filesystem::path& path,
     const std::vector<Domain::Preset::HwPrinterConfig>& configs,
-    const std::set<std::string>& skip_if_template_stored,
     bool replace_damaged
 );
 

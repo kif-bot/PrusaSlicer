@@ -1052,23 +1052,39 @@ void DesktopApp::report_preset_state_restore(const Biz::Preset::PresetStateResto
 
 void DesktopApp::save_user_preset_state()
 {
-    if (!m_project_interactor
-        || m_project_interactor->preset_interactor().save_user_preset_state()
-        || m_preset_state_save_failure_reported)
-    {
+    if (!m_project_interactor) {
         return;
     }
-    // Retried every second: told once per run.
-    m_preset_state_save_failure_reported = true;
+    using Biz::Preset::PresetStateSaveResult;
+    const PresetStateSaveResult result =
+        m_project_interactor->preset_interactor().save_user_preset_state();
+    // Tried again every second: told once per run.
+    std::string message;
+    if (result == PresetStateSaveResult::Failed && !m_preset_state_save_failure_reported) {
+        m_preset_state_save_failure_reported = true;
+        message                              = Biz::_u8L(
+            "Your printers and the selected presets could not be saved. PrusaSlicer keeps "
+                                         "trying; the log tells why."
+        );
+    } else if (result == PresetStateSaveResult::NewerVersion
+               && !m_preset_state_newer_version_reported)
+    {
+        m_preset_state_newer_version_reported = true;
+        message                               = Biz::_u8L(
+            "Your printers and the selected presets were saved by a newer version of "
+                                          "PrusaSlicer. This version does not overwrite them, so the changes you make to them "
+                                          "now are not kept after a restart."
+        );
+    }
+    if (message.empty()) {
+        return;
+    }
     AppServices::instance().pop_notification_center().upsert_notification(
         PopNotification::PopNotificationData{
             PopNotification::PopNotificationType::Custom,
             PopNotification::PopNotificationLevel::Warning,
             std::chrono::seconds{0},
-            PopNotification::PopNotificationLayoutText{Biz::_u8L(
-                "Your printers and the selected presets could not be saved. PrusaSlicer keeps "
-                "trying; the log tells why."
-            )}
+            PopNotification::PopNotificationLayoutText{message}
         },
         PopNotification::never_equal_matcher
     );

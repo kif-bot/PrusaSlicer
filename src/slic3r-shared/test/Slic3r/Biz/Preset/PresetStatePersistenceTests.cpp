@@ -32,6 +32,7 @@ using Slic3r::Biz::Preset::PresetInteractor;
 using Slic3r::Biz::Preset::PresetItem;
 using Slic3r::Biz::Preset::PresetItemObservableList;
 using Slic3r::Biz::Preset::PresetStateRestoreReport;
+using Slic3r::Biz::Preset::PresetStateSaveResult;
 using Slic3r::Biz::Preset::SelectedPresetIds;
 using Slot   = PresetStateRestoreReport::Slot;
 namespace IO = Slic3r::Biz::Preset::IO;
@@ -247,7 +248,7 @@ store_selection(const DataFolder& folder, const std::function<void(ordered_json&
     {
         Run run{folder.paths};
         selected = select_non_default_presets(run);
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
     ordered_json json = read_json(folder.selection_file());
     modify(json);
@@ -283,6 +284,79 @@ bool reported(const PresetStateRestoreReport& report, Slot slot, size_t index = 
     );
 }
 
+/** @brief Replaces the only occurrence of @p from in @p text by @p to. */
+std::string replace_once(std::string text, const std::string& from, const std::string& to)
+{
+    const size_t position = text.find(from);
+    REQUIRE(position != std::string::npos);
+    REQUIRE(text.find(from, position + 1) == std::string::npos);
+    return text.replace(position, from.size(), to);
+}
+
+/**
+ * @brief Profiles of a preset update: the small test bundle with a second printer preset of the
+ * CORE One, which no print preset is for. In a new folder @p root, which the caller removes.
+ */
+fs::path profiles_with_printer_preset_without_prints(const fs::path& root)
+{
+    const fs::path source = Tests::get_datadir() / "presets";
+    const fs::path vendor = root / "presets" / "prusa-research-fff" / "PrusaResearch";
+    for (const auto& entry : fs::recursive_directory_iterator(source)) {
+        const fs::path target = root / "presets" / fs::relative(entry.path(), source);
+        if (fs::is_directory(entry.path())) {
+            fs::create_directories(target);
+        } else {
+            fs::copy_file(entry.path(), target);
+        }
+    }
+    // A feature of printer presets, which only the new printer preset has.
+    write_text(
+        vendor / "vendor.yaml",
+        replace_once(
+            read_text(vendor / "vendor.yaml"),
+            "features:\n  printer:\n",
+            "features:\n  presets:\n    printer:\n      no_prints:\n        default: false\n"
+            "  printer:\n"
+        )
+    );
+    std::string printer = read_text(vendor / "preset-printer-coreone.yaml");
+    printer             = replace_once(printer, "id: 9oiDZIygQrOmKuZubkyK+g", "id: no-prints");
+    printer             = replace_once(
+        printer,
+        "  name: Prusa CORE One\n  id: P6ZsQDqxQUuKdhiVLj/hcg\n",
+        "  name: A Prusa CORE One without prints\n  id: no-prints-coreone\n"
+                    "  features:\n    no_prints: true\n"
+    );
+    printer = replace_once(printer, "id: EQiG/w4URV2KPIajbrrqdA", "id: no-prints-mmu");
+    write_text(vendor / "preset-printer-a-no-prints.yaml", printer);
+    // No print preset for it.
+    const std::string condition =
+        "printer.base_model == \"COREONE\" or printer.base_model == "
+        "\"MK4\" or printer.base_model == \"XL\" or "
+        "printer.base_model == \"MK3.5\"";
+    write_text(
+        vendor / "preset-print-fdm.yaml",
+        replace_once(
+            read_text(vendor / "preset-print-fdm.yaml"),
+            "- condition: " + condition + "\n",
+            "- condition: '! printer.no_prints and (" + condition + ")'\n"
+        )
+    );
+    return root;
+}
+
+/** @brief Removes a folder at the end of a scope. */
+struct TemporaryFolder
+{
+    const fs::path path{fs::temp_directory_path() / fs::unique_path()};
+
+    ~TemporaryFolder()
+    {
+        boost::system::error_code error;
+        fs::remove_all(path, error);
+    }
+};
+
 } // namespace
 
 TEST_CASE(
@@ -308,7 +382,7 @@ TEST_CASE(
         REQUIRE(xl.tools.at(4).id == "0.6");
 
         first_run_ids = storable_config_ids(run);
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
 
     Run restarted{folder.paths};
@@ -481,6 +555,31 @@ TEST_CASE(
 }
 
 TEST_CASE(
+    "Stored tool and material slots which the printer does not have are reported",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    const SelectedPresetIds selected = store_selection(
+        folder,
+        [](ordered_json& json)
+        {
+            json["tool_prints"].push_back({{"id", "tool-6"}, {"name", "Tool 6 preset"}});
+            json["materials"].push_back({{"id", "material-6"}, {"name", "Material 6"}});
+        }
+    );
+
+    Run restarted{folder.paths};
+    CHECK(restarted.report.printer_config_restored);
+    const SelectedPresetIds restored = restarted.presets().selected_preset_ids();
+    CHECK(restored.tool_ids == selected.tool_ids);
+    CHECK(restored.material_ids == selected.material_ids);
+    REQUIRE(restarted.report.not_restored_presets.size() == 2);
+    CHECK(reported(restarted.report, Slot::ToolPrint, selected.tool_ids.size()));
+    CHECK(reported(restarted.report, Slot::Material, selected.material_ids.size()));
+}
+
+TEST_CASE(
     "A damaged selection file is kept as a copy and does not stop the start",
     "[PresetStatePersistence]"
 )
@@ -488,9 +587,10 @@ TEST_CASE(
     DataFolder folder;
     {
         Run run{folder.paths};
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
-    const std::string damaged = "{\"version\": 1, \"printer_config\": ";
+    const std::string damaged       = "{\"version\": 1, \"printer_config\": ";
+    const std::string damaged_again = "{\"version\": 1, \"print\": 5}";
     write_text(folder.selection_file(), damaged);
 
     SelectedPresetIds selected;
@@ -500,20 +600,66 @@ TEST_CASE(
         CHECK(!run.report.printer_config_restored);
         CHECK(is_default_printer(run));
 
+        // Replaced meanwhile by something else which cannot be read: kept as well.
+        write_text(folder.selection_file(), damaged_again);
+
         // The next selection is stored again, and what could not be read is kept.
         selected = select_non_default_presets(run);
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
     const std::vector<fs::path> copies = files_starting_with(
         folder.selection_file().parent_path(),
         std::string{IO::PRESET_SELECTION_FILE_NAME} + ".damaged-"
     );
-    REQUIRE(copies.size() == 1);
-    CHECK(read_text(copies[0]) == damaged);
+    std::multiset<std::string> contents;
+    for (const fs::path& copy : copies) {
+        contents.insert(read_text(copy));
+    }
+    CHECK(contents == std::multiset<std::string>{damaged, damaged_again});
 
     Run restarted{folder.paths};
     CHECK(restarted.report.empty());
     CHECK(restarted.presets().selected_preset_ids().hw_config_id == selected.hw_config_id);
+}
+
+TEST_CASE(
+    "A selection file damaged while the application runs is kept as a copy",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    const SelectedPresetIds selected = store_selection(folder, [](ordered_json&) {});
+    Run run{folder.paths};
+    REQUIRE(run.report.empty());
+    const std::string folder_path = folder.selection_file().parent_path().string();
+    const std::string copy_prefix = std::string{IO::PRESET_SELECTION_FILE_NAME} + ".damaged-";
+
+    // Replaced by a file which has a version, but not a selection.
+    const std::string damaged = "{\"version\": 1, \"printer_config\": 5}";
+    write_text(folder.selection_file(), damaged);
+    run.presets().select_print_preset(
+        other_item_id(run.presets().print_presets(), selected.print_id)
+    );
+    REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    std::vector<fs::path> copies = files_starting_with(folder_path, copy_prefix);
+    REQUIRE(copies.size() == 1);
+    CHECK(read_text(copies[0]) == damaged);
+    CHECK(IO::load_preset_selection(folder.selection_file()).has_value());
+
+    // Damaged again, differently: copied again.
+    const std::string damaged_again = "{\"version\": 1, \"materials\": []}";
+    write_text(folder.selection_file(), damaged_again);
+    run.presets().select_print_preset(selected.print_id);
+    REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    copies = files_starting_with(folder_path, copy_prefix);
+    REQUIRE(copies.size() == 2);
+    CHECK(
+        std::ranges::count_if(
+            copies,
+            [&damaged_again](const fs::path& copy) { return read_text(copy) == damaged_again; }
+        )
+        == 1
+    );
 }
 
 TEST_CASE(
@@ -538,7 +684,7 @@ TEST_CASE(
         // The printers start from the vendor templates.
         xl_id = run.config_id_of_template("xl-5t");
         CHECK(!xl_id.empty());
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
     Run restarted{folder.paths};
     CHECK(restarted.report.empty());
@@ -553,7 +699,7 @@ TEST_CASE(
     DataFolder folder;
     {
         Run run{folder.paths};
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
 
     // A configuration of a vendor which is not installed, with a member this version does not
@@ -598,7 +744,7 @@ TEST_CASE(
         CHECK(!xl_id.empty());
         CHECK(xl_id != removed_xl_id);
 
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
         ordered_json saved = read_json(folder.printer_configs_file());
         CHECK(config_entry(saved, xl_id).value("template_id", "") == "xl-1t");
     }
@@ -610,40 +756,35 @@ TEST_CASE(
 }
 
 TEST_CASE(
-    "A stored printer configuration without printer presets gives way to its template",
+    "A printer configuration without printer presets is not stored",
     "[PresetStatePersistence]"
 )
 {
-    // The XL templates of this bundle have no printer presets.
+    // The XL templates of this bundle have no printer presets: a stored configuration of them
+    // would not be used after a restart.
     DataFolder folder{Tests::get_datadir()};
-    std::string xl_id;
     {
         Run run{folder.paths};
-        xl_id = run.config_id_of_template("xl-2t");
-        REQUIRE(!xl_id.empty());
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(!run.config_id_of_template("xl-2t").empty());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
-    const size_t stored_count =
-        read_json(folder.printer_configs_file()).at("printer_configs").size();
-
-    Run restarted{folder.paths};
-    CHECK(!restarted.printer_configs().contains(xl_id));
+    const std::string stored = read_text(folder.printer_configs_file());
+    const ordered_json json  = ordered_json::parse(stored);
+    CHECK(!json.at("printer_configs").empty());
     CHECK(
-        std::ranges::any_of(
-            restarted.report.not_loaded_printer_configs,
-            [](const auto& entry) { return entry.name.find("XL 2T") != std::string::npos; }
+        std::ranges::none_of(
+            json.at("printer_configs"),
+            [](const ordered_json& entry)
+            { return entry.value("template_id", "").starts_with("xl-"); }
         )
     );
-    // As without the stored one: the template has a configuration.
-    const std::string new_xl_id = restarted.config_id_of_template("xl-2t");
-    CHECK(!new_xl_id.empty());
-    CHECK(new_xl_id != xl_id);
 
-    // The stored one stays, and no second one of the same template is stored.
-    REQUIRE(restarted.presets().save_user_preset_state());
-    ordered_json saved = read_json(folder.printer_configs_file());
-    CHECK(saved.at("printer_configs").size() == stored_count);
-    CHECK(config_entry(saved, xl_id).value("template_id", "") == "xl-2t");
+    // A restart makes them from the templates again, and stores nothing new.
+    Run restarted{folder.paths};
+    CHECK(restarted.report.empty());
+    CHECK(!restarted.config_id_of_template("xl-2t").empty());
+    REQUIRE(restarted.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    CHECK(read_text(folder.printer_configs_file()) == stored);
 }
 
 TEST_CASE(
@@ -658,7 +799,7 @@ TEST_CASE(
         Run run{folder.paths};
         xl5_id = run.config_id_of_template("xl-5t");
         xl2_id = run.config_id_of_template("xl-2t");
-        REQUIRE(run.presets().save_user_preset_state());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     }
 
     Run idle{folder.paths};
@@ -671,14 +812,14 @@ TEST_CASE(
     const std::string other_selection = "{\"version\": 1, \"from\": \"another instance\"}";
     write_text(folder.selection_file(), other_selection);
 
-    REQUIRE(idle.presets().save_user_preset_state());
+    REQUIRE(idle.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     CHECK(read_text(folder.printer_configs_file()) == other_configs);
     CHECK(read_text(folder.selection_file()) == other_selection);
 
     // A change of another printer is written next to the change of the other instance.
     idle.presets().select_printer_config(xl2_id);
     REQUIRE(idle.presets().select_printer_tool_item(1, "0.6"));
-    REQUIRE(idle.presets().save_user_preset_state());
+    REQUIRE(idle.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
     json = read_json(folder.printer_configs_file());
     CHECK(config_entry(json, xl5_id).at("tools").at("4").at("id") == "0.6");
     CHECK(config_entry(json, xl2_id).at("tools").at("1").at("id") == "0.6");
@@ -710,7 +851,7 @@ TEST_CASE("The files of a newer version are read, but not written", "[PresetStat
     const std::string xl2_id = run.config_id_of_template("xl-2t");
     run.presets().select_printer_config(xl2_id);
     REQUIRE(run.presets().select_printer_tool_item(1, "0.6"));
-    CHECK(run.presets().save_user_preset_state());
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::NewerVersion);
     CHECK(read_text(folder.printer_configs_file()) == stored_configs);
     CHECK(read_text(folder.selection_file()) == stored_selection);
 }
@@ -728,7 +869,7 @@ TEST_CASE(
     CHECK(!run.report.printer_configs_error.empty());
     CHECK(run.report.printer_configs_copy.empty());
     select_non_default_presets(run);
-    CHECK(!run.presets().save_user_preset_state());
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
     // It would select a printer which does not exist after a restart.
     CHECK(!fs::exists(folder.selection_file()));
 }
@@ -757,6 +898,10 @@ TEST_CASE(
     REQUIRE(loaded->has_value());
     CHECK(**loaded == selection);
     CHECK(IO::check_stored_file(folder.selection_file()) == IO::StoredFileError::NewerVersion);
+    // A version which does not fit 32 bits is not read as a smaller one.
+    json["version"] = std::uint64_t{1} << 32 | 1;
+    write_text(folder.selection_file(), json.dump());
+    CHECK(IO::check_stored_file(folder.selection_file()) == IO::StoredFileError::NewerVersion);
 
     for (const char* content : {"", "[]", "{}", "{\"version\": \"1\"}", "{\"version\": 1}"}) {
         write_text(folder.selection_file(), content);
@@ -767,4 +912,131 @@ TEST_CASE(
     REQUIRE(missing.has_value());
     CHECK(!missing->has_value());
     CHECK(!IO::check_stored_file(folder.selection_file()).has_value());
+}
+
+TEST_CASE(
+    "A printer preset without print presets of a stored printer configuration cannot be selected",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder{Tests::get_datadir()};
+    std::string config_id;
+    {
+        Run run{folder.paths};
+        config_id = run.default_config_id;
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+        ordered_json stored = read_json(folder.printer_configs_file());
+        REQUIRE(config_entry(stored, config_id).value("template_id", "") == "c1-default");
+    }
+
+    // A preset update adds a printer preset of the CORE One which no print preset is for.
+    TemporaryFolder update;
+    IO::BundlePaths updated = folder.paths;
+    updated.app_bundle_path =
+        (profiles_with_printer_preset_without_prints(update.path) / "presets").string();
+
+    // The start selects a printer preset of the stored configuration before the selection is
+    // restored: it must not be that one.
+    Run restarted{updated};
+    REQUIRE(restarted.printer_configs().contains(config_id));
+    CHECK(restarted.default_config_id == config_id);
+    const auto& evaluated = restarted.workbench.preset_bundle().evaluated_presets.at(config_id);
+    CHECK(!evaluated.empty());
+    CHECK(
+        std::ranges::none_of(
+            evaluated,
+            [](const Slic3r::Domain::Preset::EvaluatedPrinterPreset& epp)
+            { return epp.preset.name == "A Prusa CORE One without prints"; }
+        )
+    );
+    const PresetItemObservableList& printers = restarted.presets().printer_presets();
+    for (size_t i = 0; i < printers.items().size(); ++i) {
+        CHECK(printers.items().at(i).name != "A Prusa CORE One without prints");
+    }
+    CHECK(!restarted.presets().selected_preset_ids().print_id.empty());
+}
+
+TEST_CASE(
+    "A configuration which replaces a stored one that cannot be used is stored with its changes",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string stored_id;
+    {
+        Run run{folder.paths};
+        stored_id = run.config_id_of_template("xl-5t");
+        REQUIRE(!stored_id.empty());
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    // After a preset update, no printer preset is for the nozzle of its fifth tool.
+    ordered_json json  = read_json(folder.printer_configs_file());
+    ordered_json& tool = config_entry(json, stored_id).at("tools").at("4");
+    tool["id"]         = "0.9";
+    tool["name"]       = "0.9";
+    if (tool.contains("features") && tool["features"].contains("nozzle_diameter")) {
+        tool["features"]["nozzle_diameter"] = 0.9;
+    }
+    write_text(folder.printer_configs_file(), json.dump(4));
+    const ordered_json unusable = config_entry(json, stored_id);
+
+    std::string new_id;
+    {
+        Run run{folder.paths};
+        CHECK(!run.printer_configs().contains(stored_id));
+        CHECK(!run.report.not_loaded_printer_configs.empty());
+        new_id = run.config_id_of_template("xl-5t");
+        REQUIRE(!new_id.empty());
+        CHECK(new_id != stored_id);
+
+        // Selected and changed before it is stored for the first time.
+        run.presets().select_printer_config(new_id);
+        REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+        REQUIRE(run.presets().selected_preset_ids().hw_config_id == new_id);
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+
+        ordered_json saved = read_json(folder.printer_configs_file());
+        CHECK(config_entry(saved, new_id).at("tools").at("4").at("id") == "0.6");
+        CHECK(config_entry(saved, stored_id) == unusable);
+    }
+
+    Run restarted{folder.paths};
+    CHECK(restarted.report.printer_config_restored);
+    CHECK(restarted.report.not_restored_presets.empty());
+    CHECK(restarted.presets().selected_preset_ids().hw_config_id == new_id);
+    REQUIRE(restarted.printer_configs().contains(new_id));
+    CHECK(restarted.printer_configs().at(new_id).tools.at(4).id == "0.6");
+    CHECK(restarted.config_id_of_template("xl-5t") == new_id);
+}
+
+TEST_CASE(
+    "A selection is not stored while its printer configuration as it is now is not",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl_id;
+    {
+        Run run{folder.paths};
+        xl_id = run.config_id_of_template("xl-5t");
+        run.presets().select_printer_config(xl_id);
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    const std::string stored_selection = read_text(folder.selection_file());
+
+    Run run{folder.paths};
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl_id);
+    // The file of the printer configurations cannot be written any more.
+    fs::remove(folder.printer_configs_file());
+    fs::create_directories(folder.printer_configs_file());
+
+    // The selected printer configuration changes in place, and so does the selection.
+    REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl_id);
+    run.presets().select_print_preset(
+        other_item_id(run.presets().print_presets(), run.presets().selected_preset_ids().print_id)
+    );
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+    // A restart would restore it with the old nozzle of the fifth tool.
+    CHECK(read_text(folder.selection_file()) == stored_selection);
 }
