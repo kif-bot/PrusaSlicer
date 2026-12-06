@@ -1,0 +1,5 @@
+Filters: "CLI reads no printer name in a list in brackets"
+Randomness seeded to: 938013704
+===============================================================================
+All tests passed (30 assertions in 1 test case)
+

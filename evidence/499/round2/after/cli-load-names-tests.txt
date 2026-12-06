@@ -1,0 +1,32 @@
+Filters: "CLI names the printer of a project as loaded before --load"
+Randomness seeded to: 826627354
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/cube.3mf
+File exported to <temporary directory>/two_beds.3mf
+File exported to <temporary directory>/copy.3mf
+===============================================================================
+All tests passed (35 assertions in 1 test case)
+

@@ -1,0 +1,53 @@
+# one_printer.3mf: one printer "Prusa MK3 0.4". G-code substitutions given as a list in brackets whose first item starts with the printer name.
+$ prusa-slicer one_printer.3mf --export-gcode -o out/print.gcode --gcode-substitutions \[Prusa\ MK3\ 0.4:\ ready\,ready\,i\,rename\]
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3
+    ; layer_height = 0.2
+    ; printer_notes = 
+    ; gcode_substitutions = " ready";ready;i;rename
+
+# two_printers.3mf: printers "Prusa MK3 0.4" and "Prusa MK3.9S 0.4 HF", each holding an object; the same list.
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --gcode-substitutions \[Prusa\ MK3\ 0.4:\ ready\,ready\,i\,rename\]
+Slicing result exported to out/print_Prusa MK3 0.4_bed1.gcode
+Slicing result exported to out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+exit code: 0
+  wrote out/print_Prusa MK3 0.4_bed1.gcode
+    ; printer_model = MK3
+    ; layer_height = 0.2
+    ; printer_notes = 
+    ; gcode_substitutions = " ready";ready;i;rename
+  wrote out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+    ; printer_model = MK3.9S
+    ; layer_height = 0.2
+    ; printer_notes = 
+    ; gcode_substitutions = 
+
+# one_printer.3mf with --load mk39.json, which replaces its printer by "Prusa MK3.9S 0.4 HF": a value starting with the name of that printer.
+$ prusa-slicer one_printer.3mf --load mk39.json --export-gcode -o out/print.gcode --printer-notes Prusa\ MK3.9S\ 0.4\ HF:\ verify\ belt\ tension
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode
+    ; printer_model = MK3.9S
+    ; layer_height = 0.2
+    ; printer_notes =  verify belt tension
+    ; gcode_substitutions = 
+
+# The same project and --load: a value naming the printer of the project.
+$ prusa-slicer one_printer.3mf --load mk39.json --export-gcode -o out/print.gcode --layer-height Prusa\ MK3\ 0.4:0.15
+Error for the printer Prusa MK3.9S 0.4 HF: Could not convert: --layer-height = Prusa MK3 0.4:0.15
+exit code: 1
+
+# A query has no printers.
+$ prusa-slicer --query-printer-models --gcode-flavor typo:klipper -o out/models.json
+Output for your request is written into out/models.json
+exit code: 0
+  wrote out/models.json
+
+# Two values for --layer-height.
+$ prusa-slicer one_printer.3mf --export-gcode -o out/print.gcode --layer-height 0.2\,0.3
+--option: At Most 1 required but received 2
+Run with --help for more information.
+exit code: 114
+

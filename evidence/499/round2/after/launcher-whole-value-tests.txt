@@ -1,0 +1,13 @@
+Filters: "CLI reads the configuration values as a whole for an action without printers"
+Randomness seeded to: 3354529374
+--gcode-flavor: Invalid value 'typo:klipper', accepted values are: reprap, reprapfirmware, repetier, teacup, makerware, marlin, marlin2, prusabuddy, klipper, sailfish, mach3, machinekit, smoothie, no-extrusion
+Run with --help for more information.
+Could not convert: --layer-height = MK4:0.2
+Run with --help for more information.
+Could not convert: --layer-height = MK4:0.2
+Run with --help for more information.
+Could not convert: --layer-height = MK4:0.2
+Run with --help for more information.
+===============================================================================
+All tests passed (14 assertions in 1 test case)
+

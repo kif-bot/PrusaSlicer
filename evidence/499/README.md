@@ -81,3 +81,35 @@ After (`05994d0b67`, master `b9474888d8`, a fresh build):
 - `round1/after/launcher-help-tests.txt`: "CLI shows the help whatever the configuration values are" (4 assertions).
 - `round1/after/launcher-sla-name-tests.txt`: "Launcher names the SLA archive by --output-filename-format" (#501, 8 assertions).
 - `round1/after/launcher-tests.txt`: all launcher tests, 21 test cases, 328 assertions.
+
+## Round 2 (review fixes)
+- **before:** `fe5d20a793`, the head of #542 before round 2 (round 1 rebased onto master `b1f5eddd7b`), Linux, Release.
+- **master:** `b1f5eddd7b`, the behaviour to keep, Linux, Release.
+- **after:** `6ba5509faf` (on master `b1f5eddd7b`), Linux, Release, a fresh build with the new dependencies.
+
+### Reproducer
+`round2/{before,master,after}/cli-transcript-r2.{txt,png}` run the same script. `one_printer.3mf` holds one printer `Prusa MK3 0.4`. `mk39.json` is a configuration of `Prusa MK3.9S 0.4 HF` saved by `--save`.
+
+| | before (`fe5d20a793`) | master | after (`6ba5509faf`) |
+|---|---|---|---|
+| `one_printer.3mf --gcode-substitutions "[Prusa MK3 0.4: ready,ready,i,rename]"` | `" ready";ready;i;rename` (printer name taken from the first item) | `"Prusa MK3 0.4: ready";ready;i;rename` | as on master |
+| the same on `two_printers.3mf` (both printers hold objects) | applied to `Prusa MK3 0.4` only | applied to the first printer | error: objects on several printers, as for every value without a printer name |
+| `one_printer.3mf --load mk39.json --printer-notes "Prusa MK3.9S 0.4 HF: verify belt tension"` | `printer_notes =  verify belt tension` | the full text | the full text |
+| `one_printer.3mf --load mk39.json --layer-height "Prusa MK3 0.4:0.15"` | `Error for the printer Prusa MK3.9S 0.4 HF: Could not convert`, exit code 1 | `Could not convert`, exit code 104 (no printer names) | `layer_height = 0.15` |
+| `--query-printer-models --gcode-flavor typo:klipper -o out/models.json` | `models.json` written, exit code 0 | `Invalid value 'typo:klipper'`, exit code 105 | as on master, nothing written |
+| `one_printer.3mf --layer-height 0.2,0.3` | `--option: At Most 1 required but received 2`, exit code 114 | `--layer-height: …`, exit code 114 | as on master |
+
+The round 1 transcript (`round1/after/cli-transcript.txt`) gives the same output on `6ba5509faf`.
+
+### Tests
+After (`6ba5509faf`, master `b1f5eddd7b`, a fresh build):
+- `round2/after/ctest-full.txt`: full ctest, 18/18 suites passed.
+- `round2/after/ctest-cli-{1,2,3}.txt`: `ctest -R slic3r-app-cli-tests` three times, passed each time.
+- `round2/after/launcher-bracket-tests.txt`: "CLI reads no printer name in a list in brackets" (`ReadCLITests.cpp`), the `--gcode-substitutions` list for a project of one printer and for printers that all hold objects (30 assertions).
+- `round2/after/cli-bracket-unit-tests.txt`: section "A list in brackets names no printer" (`ConfigOptionSelectionTests.cpp`, 7 assertions).
+- `round2/after/cli-load-names-tests.txt`: "CLI names the printer of a project as loaded before --load" (`CLIMultiBedTests.cpp`, 35 assertions).
+- `round2/after/launcher-whole-value-tests.txt`: "CLI reads the configuration values as a whole for an action without printers" (`ReadCLITests.cpp`, 14 assertions): `--query-printer-models --gcode-flavor typo:klipper` exits with 105; the queries, `--help-fff` and the desktop application refuse `--layer-height MK4:0.2`; an export keeps both values.
+- `round2/after/launcher-query-tests.txt`: "Launcher checks a configuration value before a query" (`LauncherOutputTests.cpp`, the launcher executable): exit code 105, no `models.json` (3 assertions).
+- `round2/after/launcher-arity-tests.txt`: "CLI names the option of a value with too many items" (`ReadCLITests.cpp`): `--layer-height: At Most 1 required but received 2`, exit code 114 (3 assertions).
+- `round2/after/cli-option-tests.txt`: the option tests of the CLI, 10 test cases, 270 assertions.
+- `round2/after/launcher-tests.txt`: all launcher tests, 26 test cases, 387 assertions.

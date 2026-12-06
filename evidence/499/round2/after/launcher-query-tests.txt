@@ -1,0 +1,5 @@
+Filters: "Launcher checks a configuration value before a query"
+Randomness seeded to: 837888778
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+

@@ -1,0 +1,5 @@
+Filters: "CLI names the option of a value with too many items"
+Randomness seeded to: 910902425
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+

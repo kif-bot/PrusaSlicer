@@ -1,0 +1,41 @@
+Test project build-499-r2
+      Start  1: slic3r-base-tests
+      Start  2: slic3r-domain-tests
+      Start  3: slic3r-biz-algorithms-tests
+      Start  4: slic3r-biz-cgal-algorithms-tests
+      Start  5: slic3r-biz-crypto-tests
+      Start  6: slic3r-biz-parser-tests
+      Start  7: libpgcode-tests
+      Start  8: slic3r-biz-arrange-tests
+      Start  9: slic3r-biz-lua-tests
+      Start 10: slic3r-app-cli-tests
+      Start 11: slic3r-app-launcher-tests
+      Start 12: slic3r-platform-tests
+      Start 13: slic3r-shared-tests
+      Start 14: slic3r-app-desktop-tests
+      Start 15: thumbnails_tests
+      Start 16: libslic3r_tests
+      Start 17: fff_print_tests
+      Start 18: sla_print_tests
+ 1/18 Test  #1: slic3r-base-tests ..................   Passed    0.01 sec
+ 2/18 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.01 sec
+ 3/18 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
+ 4/18 Test  #7: libpgcode-tests ....................   Passed    0.01 sec
+ 5/18 Test #15: thumbnails_tests ...................   Passed    0.01 sec
+ 6/18 Test  #2: slic3r-domain-tests ................   Passed    0.02 sec
+ 7/18 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.02 sec
+ 8/18 Test  #8: slic3r-biz-arrange-tests ...........   Passed    0.05 sec
+ 9/18 Test #12: slic3r-platform-tests ..............   Passed    0.08 sec
+10/18 Test #14: slic3r-app-desktop-tests ...........   Passed    0.10 sec
+11/18 Test #16: libslic3r_tests ....................   Passed    2.48 sec
+12/18 Test  #3: slic3r-biz-algorithms-tests ........   Passed    3.98 sec
+13/18 Test  #9: slic3r-biz-lua-tests ...............   Passed    8.52 sec
+14/18 Test #11: slic3r-app-launcher-tests ..........   Passed   11.69 sec
+15/18 Test #18: sla_print_tests ....................   Passed   12.03 sec
+16/18 Test #17: fff_print_tests ....................   Passed   82.26 sec
+17/18 Test #13: slic3r-shared-tests ................   Passed  143.97 sec
+18/18 Test #10: slic3r-app-cli-tests ...............   Passed  229.23 sec
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) = 229.24 sec

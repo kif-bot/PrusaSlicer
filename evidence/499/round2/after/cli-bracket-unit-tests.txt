@@ -1,0 +1,5 @@
+Filters: "A configuration value may start with the name of a printer"
+Randomness seeded to: 1049837792
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
