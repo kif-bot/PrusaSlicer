@@ -1796,6 +1796,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Yoga/TreeDumpTests.cpp
 
             test/Slic3r/Biz/ProjectInteractorTests.cpp
+            test/Slic3r/Biz/HwConfigMutationTests.cpp
             test/Slic3r/Biz/ExportGcodeTests.cpp
             test/Slic3r/Biz/ResultExport/BedExportTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
