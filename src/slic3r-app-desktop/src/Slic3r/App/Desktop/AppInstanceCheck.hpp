@@ -7,7 +7,8 @@
 namespace Slic3r::App::Desktop::AppInstance {
 
     /**
-     * @brief Searches for other running instances of the same app and sends them argv.
+     * @brief Searches for other running instances of the same app and sends them the inputs.
+     * Inputs which do not reach the other instance are listed in a message box.
      * @return True if this instance should terminate. 
      */
     bool instance_check(const Slic3r::App::InitParams& init_params, bool app_config_single_instance);
