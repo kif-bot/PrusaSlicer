@@ -89,7 +89,8 @@ std::string slice_model(Domain::Model& model, const TestConfig& config)
         config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
     )};
     if (const auto* invalid{std::get_if<Biz::Slicing::ApplyStatus::InvalidData>(&result.status)}) {
         for (const Biz::Slicing::Error& error : invalid->errors) {

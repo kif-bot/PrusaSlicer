@@ -94,7 +94,8 @@ void update(Print& print, Domain::Model& model, const TestConfig& config)
         config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
     );
 }
 } // namespace
@@ -377,7 +378,8 @@ TEST_CASE("Changing all config values works", "[PrintApply]")
         Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
         Domain::ModelWipeTower{},
         std::nullopt,
-        {0}
+        {0},
+        Domain::PostProcessPlan{}
     ).status};
     REQUIRE(std::holds_alternative<Biz::Slicing::ApplyStatus::Unchanged>(apply_status));
 
@@ -417,7 +419,8 @@ TEST_CASE("Changing all config values works", "[PrintApply]")
         Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
         Domain::ModelWipeTower{},
         std::nullopt,
-        {0}
+        {0},
+        Domain::PostProcessPlan{}
     ).status;
     REQUIRE(std::holds_alternative<Biz::Slicing::ApplyStatus::Changed>(apply_status));
 }
@@ -517,7 +520,8 @@ void apply_and_check(
         Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, context.config),
         Domain::ModelWipeTower{},
         std::nullopt,
-        {0}
+        {0},
+        Domain::PostProcessPlan{}
     ).status};
     REQUIRE(std::holds_alternative<Biz::Slicing::ApplyStatus::Changed>(apply_status));
     REQUIRE(is_exclusively_undone(context.print, expected_undone));
@@ -643,7 +647,8 @@ TEST_CASE("Apply rejects invalid extruders", "[PrintApply]") {
         config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
     )};
     REQUIRE(std::holds_alternative<InvalidData>(result.status));
     const auto errors{std::get<InvalidData>(result.status).errors};
@@ -679,7 +684,8 @@ TEST_CASE("Apply rejects invalid extruders", "[PrintApply]") {
         config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
     );
     REQUIRE(std::holds_alternative<Changed>(result.status));
 }
@@ -796,7 +802,8 @@ struct SLAApplyTestFixture
             config,
             bed_instance,
             preset_metadata,
-            Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+            Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+            Domain::PostProcessPlan{}
         );
     }
 };
@@ -824,7 +831,8 @@ void apply_and_check(
         context.config,
         context.bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, context.config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, context.config),
+        Domain::PostProcessPlan{}
     )};
     REQUIRE(is_exclusively_undone(context.print, expected_undone));
 }

@@ -92,7 +92,7 @@ Domain::Point PrintInstance::shift() const
 }
 
 Print::Print() :
-    m_on_fdm_result([](Biz::libpgcode::ProcessorResult&&) {}),
+    m_on_fdm_result([](Biz::Slicing::FDMResultPayload&&) {}),
     m_on_wipe_tower_geometry([](Biz::Slicing::OptWipeTowerGeometry&&) {}),
     m_on_generated_support_points([](GeneratedSupportPointsSnapshot&&) {})
 {}
@@ -100,11 +100,13 @@ Print::Print() :
 Print::Print(
     const OnFdmResult& on_fdm_result,
     const OnWipeTowerGeometry& on_wipe_tower_geometry,
-    const OnGeneratedSupportPoints& on_generated_support_points
+    const OnGeneratedSupportPoints& on_generated_support_points,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook
 ) :
     m_on_fdm_result(on_fdm_result),
     m_on_wipe_tower_geometry(on_wipe_tower_geometry),
-    m_on_generated_support_points(on_generated_support_points)
+    m_on_generated_support_points(on_generated_support_points),
+    m_post_process_hook(std::move(post_process_hook))
 {}
 
 Print::~Print() { this->clear(); }
@@ -419,7 +421,8 @@ Biz::Slicing::UpdateResult Print::update(
     const ConfigPack& config,
     const Domain::BedInstance& bed,
     const Domain::Preset::SelectedPresetMetadata& metadata,
-    const MetadataSerializeFn& serializer
+    const MetadataSerializeFn& serializer,
+    const Domain::PostProcessPlan& post_process_plan
 )
 {
     namespace ApplyStatus = Biz::Slicing::ApplyStatus;
@@ -478,7 +481,8 @@ Biz::Slicing::UpdateResult Print::update(
             serializer,
             bed.wipe_tower,
             bed.custom_gcode,
-            extruder_candidates
+            extruder_candidates,
+            post_process_plan
         );
         if (!is_any_printable(model.objects)) {
             result.status = ApplyStatus::Empty{};
@@ -516,7 +520,7 @@ Biz::Slicing::UpdateResult Print::update(
 
     if (std::holds_alternative<ApplyStatus::Changed>(result.status) && m_pre_preview) {
         if (m_pre_preview->invalidate(*this)) {
-            m_on_fdm_result(m_pre_preview->generate_result());
+            m_on_fdm_result(Biz::Slicing::FDMResultPayload{m_pre_preview->generate_result()});
         }
     } else if (!std::holds_alternative<ApplyStatus::Unchanged>(result.status)) {
         m_on_fdm_result({});
@@ -1522,7 +1526,7 @@ void Print::process()
 // The export_gcode may die for various reasons (fails to process output_filename_format,
 // write error into the G-code, cannot execute post-processing scripts).
 // It is up to the caller to show an error message.
-Biz::libpgcode::ProcessorResult Print::process_gcode()
+Biz::Slicing::FDMResultPayload Print::process_gcode()
 {
     // output everything to a G-code file
     // The following call may die if the output_filename_format template substitution fails.
@@ -1535,17 +1539,19 @@ Biz::libpgcode::ProcessorResult Print::process_gcode()
     // TODO: provide stats stored in result.print_statistics here
     auto serialized_config = m_metadata_serializer(Domain::BasicPrintStatistics{});
 
-    Biz::libpgcode::ProcessorResult result{gcode->do_export(this, serialized_config)};
+    Biz::Slicing::FDMResultPayload payload{gcode->do_export(this, serialized_config)};
 
-    result.sequential_collision_detected = m_sequential_collision_detected;
+    payload.result.sequential_collision_detected = m_sequential_collision_detected;
 
-    return result;
+    return payload;
 }
 
 namespace {
+// One request for the configured sizes followed by the other sizes the post-processors request.
 Thumbnails request_thumbnails(
     const Domain::SlicingId& slicing_id,
     const std::string& thumbnails_request,
+    const Domain::Sizes& post_process_sizes,
     Biz::Slicing::IThumbnailImageGenerator& thumbnail_generator
 )
 {
@@ -1567,7 +1573,14 @@ Thumbnails request_thumbnails(
         );
     }
 
-    if (request_data->sizes.empty()) {
+    Domain::Sizes sizes{request_data->sizes};
+    for (const Domain::Size& size : post_process_sizes) {
+        if (std::find(sizes.begin(), sizes.end(), size) == sizes.end()) {
+            sizes.push_back(size);
+        }
+    }
+
+    if (sizes.empty()) {
         std::promise<Biz::Slicing::ThumbnailImageResults> promise;
         promise.set_value(Biz::Slicing::ThumbnailImageResults{});
         return {
@@ -1583,7 +1596,7 @@ Thumbnails request_thumbnails(
             .bed_instance_id         = slicing_id.bed_instance_id,
             .bed_instance_with_error = false,
             .pixel_format            = Domain::PixelFormat::RGBA8,
-            .sizes                   = request_data->sizes
+            .sizes                   = std::move(sizes)
         }
     };
 
@@ -1652,7 +1665,13 @@ void Print::slice(
         return;
     }
 
-    thumbnails = request_thumbnails(slicing_id, config().get<std::string>("thumbnails"), thumbnail_generator);
+    m_slicing_id = slicing_id;
+    thumbnails   = request_thumbnails(
+        slicing_id,
+        config().get<std::string>("thumbnails"),
+        m_post_process_plan.thumbnail_sizes(),
+        thumbnail_generator
+    );
 
     ASSERT(
         !this->is_step_done(psGCodeExport),
@@ -1661,11 +1680,13 @@ void Print::slice(
     this->process();
 
     m_pre_preview = std::make_unique<Biz::Slicing::PrePreview>(*this);
-    m_on_fdm_result(m_pre_preview->generate_result());
-    Biz::libpgcode::ProcessorResult result{this->process_gcode()};
-    result.contained_in_bed = check_result(result, config(), append_warning_callback);
+    m_on_fdm_result(Biz::Slicing::FDMResultPayload{m_pre_preview->generate_result()});
+    Biz::Slicing::FDMResultPayload payload{this->process_gcode()};
+    // On the final result, after the G-code post-processors.
+    payload.result.contained_in_bed =
+        check_result(payload.result, config(), append_warning_callback);
 
-    m_on_fdm_result(std::move(result));
+    m_on_fdm_result(std::move(payload));
 }
 
 void Print::_make_skirt()

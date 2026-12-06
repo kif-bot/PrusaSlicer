@@ -192,7 +192,8 @@ std::string slice_model(Domain::Model &model, const TestConfig &config)
         config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
     )};
     REQUIRE(std::holds_alternative<Biz::Slicing::ApplyStatus::Changed>(result.status));
     print.validate();

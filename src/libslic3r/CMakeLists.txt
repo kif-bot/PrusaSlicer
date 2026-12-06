@@ -205,6 +205,8 @@ set(SLIC3R_SOURCES
     src/libslic3r/GCode/LabelObjects.hpp
     src/libslic3r/GCode/ModelVisibility.cpp
     src/libslic3r/GCode/ModelVisibility.hpp
+    src/libslic3r/GCode/PostProcessChain.cpp
+    src/libslic3r/GCode/PostProcessChain.hpp
     src/libslic3r/GCode/PostProcessor.cpp
     src/libslic3r/GCode/PostProcessor.hpp
     src/libslic3r/GCode/PressureEqualizer.cpp
@@ -412,6 +414,8 @@ set(SLIC3R_SOURCES
 set(SLIC3R_PUBLIC_HEADERS
     include/libslic3r/CustomGCode.hpp
     include/libslic3r/ExtruderCandidates.hpp
+    include/libslic3r/FDMResultPayload.hpp
+    include/libslic3r/GCode/PostProcessHook.hpp
     include/libslic3r/GeneratedSupportPoints.hpp
     include/libslic3r/IPrint.hpp
     include/libslic3r/InitPrint.hpp

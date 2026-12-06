@@ -916,7 +916,8 @@ Biz::Slicing::UpdateResult SLAPrint::update(
     const ConfigPack& config,
     const Domain::BedInstance& bed,
     const Domain::Preset::SelectedPresetMetadata& metadata,
-    const MetadataSerializeFn& serializer
+    const MetadataSerializeFn& serializer,
+    const Domain::PostProcessPlan& /* post_process_plan, FDM only */
 )
 {
     namespace ApplyStatus = Biz::Slicing::ApplyStatus;

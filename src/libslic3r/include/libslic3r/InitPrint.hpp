@@ -2,6 +2,8 @@
 
 #include <memory>
 #include "Slic3r/Biz/libpgcode/ProcessorResult.hpp"
+#include "libslic3r/FDMResultPayload.hpp"
+#include "libslic3r/GCode/PostProcessHook.hpp"
 #include "libslic3r/GeneratedSupportPoints.hpp"
 #include "libslic3r/IPrint.hpp"
 #include "libslic3r/WipeTowerGeometry.hpp"
@@ -9,7 +11,7 @@
 
 namespace Slic3r::Biz::Slicing {
 
-using FDMResult = libpgcode::ProcessorResult;
+using FDMResult = FDMResultPayload;
 
 class IProcessCallbacks {
 public:
@@ -24,7 +26,16 @@ public:
     virtual ~IProcessCallbacks() = default;
 };
 
-std::unique_ptr<IPrint> init_print(const Domain::PrinterTechnology& printer_technology,
-                                   IProcessCallbacks& callbacks,
-                                   const Domain::SlicingId id);
+/**
+ * @brief Creates the print of a plate.
+ *
+ * @param post_process_hook Runs the G-code post-processors of an FDM print, none if empty: then
+ * a plan with post-processors makes the G-code export fail. Ignored for SLA.
+ */
+std::unique_ptr<IPrint> init_print(
+    const Domain::PrinterTechnology& printer_technology,
+    IProcessCallbacks& callbacks,
+    const Domain::SlicingId id,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook = nullptr
+);
 } // namespace Slic3r::Biz::Slicing

@@ -2,9 +2,12 @@
 
 #include "Slic3r/Domain/ObjectID.hpp"
 #include "Slic3r/Domain/Percentage.hpp"
+#include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Exception.hpp"
 #include <array>
+#include <optional>
 #include <ostream>
+#include <string>
 #include <variant>
 #include <map>
 
@@ -28,6 +31,8 @@ enum class ProgressInfo : int
     CalculatingOverhangingPerimeters,
     ProcessingTriangulatedMesh,
     CheckingStability,
+    PostProcessingGCode,
+    AnalysingPostProcessedGCode,
 
     // SLA
     AssemblingModel,
@@ -99,6 +104,7 @@ enum class ErrorCode
     NoExtrusions,
     EmptyPrint, // "The print is empty. The model is not printable with current print settings."
     InvalidThumbnailRequest,
+    PostProcessor,
 
     // SLA
     NoPadGenerated,
@@ -113,11 +119,25 @@ struct InvalidThumbnailRequestPayload {
     bool invalid_ext{false};
 };
 
+/**
+ * @brief A G-code post-processor failed, or the post-processing could not run.
+ */
+struct PostProcessorErrorPayload
+{
+    // Full id of the post-processor, empty if the error is not caused by a single one.
+    std::string plugin_id;
+    // The config entry of the post-processor, if known.
+    std::optional<Domain::PostProcessorEntryRef> entry;
+    std::string message;
+    // Where the error happened in the plugin (e.g. "main.lua:12"), if known.
+    std::string location;
+};
+
 using ErrorPayload = std::variant<
     std::monostate,
     PlaceholderParserErrorPayload,
-    InvalidThumbnailRequestPayload
->;
+    InvalidThumbnailRequestPayload,
+    PostProcessorErrorPayload>;
 
 struct Error {
     ErrorCode code{ErrorCode::None};
@@ -146,7 +166,8 @@ enum class WarningCode
     GCodeConflict,
     XYSizeCompensationIgnoredMultiMaterialPainting,
     XYSizeCompensationIgnoredFuzzySkinPainting,
-    VirtualExtruderMixesFilamentTypes
+    VirtualExtruderMixesFilamentTypes,
+    PostProcessor
 };
 
 struct StabilityWarningPayload {
@@ -171,14 +192,26 @@ struct GCodeConflictWarningPayload {
     double height{0.};
 };
 
+/**
+ * @brief A warning of a G-code post-processor or of the post-processing.
+ */
+struct PostProcessorWarningPayload
+{
+    // Full id of the post-processor, empty if the warning is not caused by a single one.
+    std::string plugin_id;
+    // The config entry of the post-processor, if known.
+    std::optional<Domain::PostProcessorEntryRef> entry;
+    std::string message;
+};
+
 using WarningPayload = std::variant<
     std::monostate,
     StabilityWarningPayload,
     EmptyLayersWarningPayload,
     CustomGCodeReservedKeywordsWarningPayload,
     InvalidToolchangeWarningPayload,
-    GCodeConflictWarningPayload
-    >;
+    GCodeConflictWarningPayload,
+    PostProcessorWarningPayload>;
 
 enum class WarningSeverity {
     LOW,

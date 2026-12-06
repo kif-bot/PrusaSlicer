@@ -10,6 +10,7 @@
 #include "Slic3r/Exception.hpp"
 #include "libslic3r/ExtrusionEntity.hpp"
 #include "libslic3r/Geometry/ConvexHull.hpp"
+#include "libslic3r/GCode/PostProcessChain.hpp"
 #include "libslic3r/GCode/PostProcessor.hpp"
 #include "libslic3r/GCode/PrintExtents.hpp"
 #include "libslic3r/GCode/Thumbnails.hpp"
@@ -32,6 +33,7 @@
 #include <atomic>
 #include <charconv>
 #include <cstdlib>
+#include <ctime>
 #include <chrono>
 #include <math.h>
 #include <optional>
@@ -717,16 +719,23 @@ GCodeGenerator::GCodeGenerator(const Print* print) :
 }
 
 
-Biz::libpgcode::ProcessorResult GCodeGenerator::do_export(
-    Print* print,
-    const Biz::Slicing::SerializedConfig& serialized_config
-)
+Biz::Slicing::FDMResultPayload
+GCodeGenerator::do_export(Print* print, const Biz::Slicing::SerializedConfig& serialized_config)
 {
     using namespace Biz::libpgcode;
     CNumericLocalesSetter locales_setter;
+    const std::time_t export_time{std::time(nullptr)};
 
     // Enabled and either not done, or marked as done while the output file is missing.
     print->set_started(psGCodeExport);
+
+    // A plan which cannot run fails before the G-code is generated.
+    const Domain::PostProcessPlan& post_process_plan{print->post_process_plan()};
+    GCode::check_post_process_plan(post_process_plan, print->post_process_hook());
+    for (Biz::Slicing::Warning& warning : GCode::post_process_plan_warnings(post_process_plan)) {
+        print->append_warning_callback(std::move(warning));
+    }
+    m_post_process_thumbnails.clear();
 
     // check if any custom gcode contains keywords used by the gcode processor to
     // produce time estimation and gcode toolpaths
@@ -754,6 +763,10 @@ Biz::libpgcode::ProcessorResult GCodeGenerator::do_export(
     );
     // The move kinds of the line contexts.
     processor_config.line_kinds_enabled = true;
+    // The post-processed G-code is analysed with the same configuration.
+    const std::optional<ProcessorConfig> post_process_processor_config{
+        post_process_plan.entries.empty() ? std::nullopt : std::optional{processor_config}
+    };
     Processor processor(std::move(processor_config));
     GCodeOutputStream file(processor);
 
@@ -782,19 +795,55 @@ Biz::libpgcode::ProcessorResult GCodeGenerator::do_export(
         ))
         SPDLOG_ERROR("The line contexts do not match the generated G-code, they are dropped.");
     PostProcessorConfig post_processor_config = processor.post_processor_config();
-    result                                    = GCode::post_process(
-        post_processor_config,
-        std::move(result),
-        m_writer.extruders(),
-        extra_print_statistics,
-        [print](Biz::Slicing::Warning warning)
-        { print->append_warning_callback(std::move(warning)); }
-    );
+    const auto warning_callback               = [print](Biz::Slicing::Warning warning)
+    { print->append_warning_callback(std::move(warning)); };
+
+    if (!post_process_processor_config) {
+        result = GCode::post_process(
+            post_processor_config,
+            std::move(result),
+            m_writer.extruders(),
+            extra_print_statistics,
+            warning_callback
+        );
+        SPDLOG_DEBUG("Finished processing gcode, {}", log_memory_info());
+
+        print->set_done(psGCodeExport);
+
+        return Biz::Slicing::FDMResultPayload{.result = std::move(result)};
+    }
+
+    const GCode::PostProcessChainSetup setup{
+        .plan                   = post_process_plan,
+        .hook                   = *print->post_process_hook(),
+        .processor_config       = *post_process_processor_config,
+        .post_processor_config  = post_processor_config,
+        .extruders              = m_writer.extruders(),
+        .extra_print_statistics = extra_print_statistics,
+        .config                 = print->config(),
+        .thumbnails             = m_post_process_thumbnails,
+        .slicing_id             = print->slicing_id(),
+        .plate_name             = print->bed_name(),
+        .slicing_time           = export_time,
+        .is_canceled            = [print]() { return print->canceled(); },
+        .throw_if_canceled      = [print]() { print->throw_if_canceled(); },
+        .progress =
+            [print](const float fraction, const Biz::Slicing::ProgressInfo info)
+        {
+            print->set_status(
+                Domain::Percentage{95. + 3. * std::clamp(double(fraction), 0., 1.)},
+                info
+            );
+        },
+        .warning_callback = warning_callback,
+    };
+    Biz::Slicing::FDMResultPayload payload{GCode::run_post_process_chain(std::move(result), setup)};
+    m_post_process_thumbnails.clear();
     SPDLOG_DEBUG("Finished processing gcode, {}", log_memory_info());
 
     print->set_done(psGCodeExport);
 
-    return result;
+    return payload;
 }
 
 // free functions called by GCodeGenerator::_do_export()
@@ -1132,6 +1181,35 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
 
         if (!thumbnails.empty() && !thumbnails.front().images.empty()) {
             ASSERT(thumbnails.size() == 1);
+            Domain::Images& images{thumbnails.front().images};
+            const size_t formats_count{print.thumbnails.formats.size()};
+            if (!print.post_process_plan().entries.empty()) {
+                // The post-processors get each size once, see Print::slice().
+                for (size_t i = 0; i < images.size(); ++i) {
+                    const auto same_size =
+                        [&image = images[i]](const GCode::PostProcessThumbnail& other)
+                    {
+                        return other.image.width() == image.width()
+                            && other.image.height() == image.height();
+                    };
+                    if (std::none_of(
+                            m_post_process_thumbnails.begin(),
+                            m_post_process_thumbnails.end(),
+                            same_size
+                        ))
+                    {
+                        m_post_process_thumbnails.push_back(
+                            {.image = images[i], .in_gcode = i < formats_count}
+                        );
+                    }
+                }
+            }
+            // The images of the sizes only the post-processors requested.
+            if (images.size() > formats_count) {
+                images.erase(images.begin() + formats_count, images.end());
+            }
+        }
+        if (!thumbnails.empty() && !thumbnails.front().images.empty()) {
             GCodeThumbnails::export_thumbnails_to_file(
                 std::move(thumbnails.front()),
                 print.thumbnails.formats,

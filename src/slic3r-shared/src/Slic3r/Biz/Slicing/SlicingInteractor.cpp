@@ -19,10 +19,14 @@ using Domain::ConfigPack;
 
 SlicingInteractor::SlicingInteractor(
     Platform::IMainThreadDispatcher& dispatcher,
-    IThumbnailImageGenerator& thumbnail_image_generator
+    IThumbnailImageGenerator& thumbnail_image_generator,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook,
+    std::shared_ptr<const IPostProcessPlanResolver> post_process_plan_resolver
 ) :
     m_dispatcher(dispatcher),
-    m_thumbnail_image_generator(thumbnail_image_generator)
+    m_thumbnail_image_generator(thumbnail_image_generator),
+    m_post_process_hook(std::move(post_process_hook)),
+    m_post_process_plan_resolver(std::move(post_process_plan_resolver))
 {
     Slic3r::I18N_libslic3r::set_translate_callback(Biz::_u8);
 }
@@ -42,7 +46,8 @@ void SlicingInteractor::create_process(
     const SelectedPresetMetadata& preset_metadata,
     const ConfigPack& config,
     const Domain::BedInstance& bed,
-    const SlicingId id
+    const SlicingId id,
+    const Domain::PostProcessPlan& post_process_plan
 )
 {
     ZoneScoped;
@@ -58,10 +63,21 @@ void SlicingInteractor::create_process(
             preset_metadata,
             config,
             bed,
-            id
+            id,
+            post_process_plan,
+            m_post_process_hook
         )
     );
     invoke_background_process_state_changed(id);
+}
+
+Domain::PostProcessPlan SlicingInteractor::resolve_post_process_plan(const ConfigPack& config) const
+{
+    const auto* fdm_config{std::get_if<Domain::ConfigPackFDM>(&config)};
+    if (m_post_process_plan_resolver == nullptr || fdm_config == nullptr) {
+        return {};
+    }
+    return m_post_process_plan_resolver->resolve(*fdm_config);
 }
 
 void SlicingInteractor::update_process(
@@ -81,13 +97,28 @@ void SlicingInteractor::update_process(
         stop_slicing_bed(id);
         m_update_requests.insert_or_assign(
             id,
-            UpdateRequest{model, project_metadata, preset_metadata, config, bed}
+            UpdateRequest{
+                model,
+                project_metadata,
+                preset_metadata,
+                config,
+                bed,
+                resolve_post_process_plan(config)
+            }
         );
         process_update_requests();
         return;
     }
 
-    create_process(model, project_metadata, preset_metadata, config, bed, id);
+    create_process(
+        model,
+        project_metadata,
+        preset_metadata,
+        config,
+        bed,
+        id,
+        resolve_post_process_plan(config)
+    );
 }
 
 void SlicingInteractor::remove_bed(const Domain::SelectionId bed_instance_id)
@@ -244,7 +275,12 @@ void SlicingInteractor::on_status(const StatusUpdate status_update, const Slicin
 
 void SlicingInteractor::on_fdm_result(FDMResult&& result, const SlicingId id)
 {
-    SPDLOG_TRACE("{}: FDMResult{{moves_count: {}}}", fmt::streamed(id), result.const_moves()->size());
+    SPDLOG_TRACE(
+        "{}: FDMResult{{moves_count: {}, post-processed: {}}}",
+        fmt::streamed(id),
+        result.result.const_moves()->size(),
+        result.before.has_value()
+    );
 
     using Platform::MoveOnlyFunction;
 
@@ -436,7 +472,8 @@ void SlicingInteractor::process_update_requests()
                 request.preset_metadata,
                 request.config,
                 request.bed.get(),
-                id
+                id,
+                request.post_process_plan
             );
         } else {
             process.update(
@@ -444,7 +481,8 @@ void SlicingInteractor::process_update_requests()
                 request.project_metadata,
                 request.preset_metadata,
                 request.config,
-                request.bed.get()
+                request.bed.get(),
+                request.post_process_plan
             );
             invoke_background_process_state_changed(id);
         }

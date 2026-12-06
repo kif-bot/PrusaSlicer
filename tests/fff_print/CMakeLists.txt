@@ -32,6 +32,7 @@ add_executable(${_TEST_NAME}_tests
 	test_multi.cpp
 	test_tool_change_motion.cpp
 	test_perimeters.cpp
+    test_post_process_hook.cpp
 	test_print.cpp
 	test_printgcode.cpp
 	test_printobject.cpp

@@ -95,10 +95,17 @@ BackgroundProcess::BackgroundProcess(
     const Domain::Preset::SelectedPresetMetadata& preset_metadata,
     const ConfigPack& config,
     const Domain::BedInstance& bed,
-    const Domain::SlicingId id
+    const Domain::SlicingId id,
+    const Domain::PostProcessPlan& post_process_plan,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook
 ) :
     m_hw_config_id{preset_metadata.hw_config.id},
-    m_print{init_print(preset_metadata.hw_config.technology, callbacks, id)},
+    m_print{init_print(
+        preset_metadata.hw_config.technology,
+        callbacks,
+        id,
+        std::move(post_process_hook)
+    )},
     m_on_status{[call = std::reference_wrapper(callbacks), id](const StatusUpdate status) {
         call.get().on_status(status, id);
     }},
@@ -107,7 +114,7 @@ BackgroundProcess::BackgroundProcess(
     }},
     m_id{id}
 {
-    this->update(model, project_metadata, preset_metadata, config, bed);
+    this->update(model, project_metadata, preset_metadata, config, bed, post_process_plan);
 };
 
 BackgroundProcess::BackgroundProcess(
@@ -118,7 +125,8 @@ BackgroundProcess::BackgroundProcess(
     const Domain::Preset::SelectedPresetMetadata& preset_metadata,
     const ConfigPack& config,
     const Domain::BedInstance& bed,
-    const Domain::SlicingId id
+    const Domain::SlicingId id,
+    const Domain::PostProcessPlan& post_process_plan
 )
     : m_hw_config_id{preset_metadata.hw_config.id}
     , m_print{std::move(print)}
@@ -126,7 +134,7 @@ BackgroundProcess::BackgroundProcess(
     , m_get_status{[call = std::reference_wrapper(callbacks), id]() { return call.get().get_status(id); }}
     , m_id{id}
 {
-    this->update(model, project_metadata, preset_metadata, config, bed);
+    this->update(model, project_metadata, preset_metadata, config, bed, post_process_plan);
 };
 
 BackgroundProcess::~BackgroundProcess() {
@@ -142,7 +150,8 @@ void BackgroundProcess::update(
     const Domain::ProjectMetadata& project_metadata,
     const Domain::Preset::SelectedPresetMetadata& preset_metadata,
     const ConfigPack& config,
-    const Domain::BedInstance& bed
+    const Domain::BedInstance& bed,
+    const Domain::PostProcessPlan& post_process_plan
 )
 {
     SPDLOG_TRACE("{}: update", fmt::streamed(m_id));
@@ -201,7 +210,9 @@ void BackgroundProcess::update(
         config,
         bed,
         preset_metadata,
-        build_metadata_serializer(metadata, preset_metadata, config));
+        build_metadata_serializer(metadata, preset_metadata, config),
+        post_process_plan
+    );
 
     apply_status = update_result.status;
     m_state.extruder_candidates = update_result.extruder_candidates;

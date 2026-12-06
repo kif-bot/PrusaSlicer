@@ -78,10 +78,11 @@ SCENARIO("Model construction", "[Model]") {
                     config,
                     bed_instance,
                     preset_metadata,
-                    Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+                    Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+                    Domain::PostProcessPlan{}
                 );
-			    print.process();
-                const Biz::libpgcode::ProcessorResult result{print.process_gcode()};
+                print.process();
+                const Biz::libpgcode::ProcessorResult result{print.process_gcode().result};
                 CHECK(result.const_gcode()->str().size() > 0);
 			}
         }
