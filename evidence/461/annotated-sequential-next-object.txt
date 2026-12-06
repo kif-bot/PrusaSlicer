@@ -21,7 +21,7 @@
 [l0 z0.2 r6 k0 o1 t0 s2 d-1 n-1 p0 i0] ; printing object object.stl id:0 copy 1
 [l0 z0.2 r6 k0 o1 t0 s2 d-1 n-1 p0 i0] G92 E0
 [l0 z0.2 r6 k2 o1 t0 s2 d-1 n-1 p0 i0] G1 X98.586 Y108.586
-[l0 z0.2 r6 k0 o1 t0 s2 d-1 n-1 p0 i0] G1 Z.2
+[l0 z0.2 r6 k2 o1 t0 s2 d-1 n-1 p0 i0] G1 Z.2
 [l0 z0.2 r6 k4 o1 t0 s2 d-1 n-1 p0 i0] G1 E2 F2400
 [l0 z0.2 r1 k0 o1 t0 s2 d2 n0 p1 i0] ;TYPE:Perimeter
 [l0 z0.2 r1 k0 o1 t0 s2 d2 n0 p1 i0] ;WIDTH:0.599999

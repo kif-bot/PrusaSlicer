@@ -1,13 +1,13 @@
 # Evidence for #461: line context side-band (E06 step 1)
 
-Base: fork master 415eddc52e. Head: the PR branch after the round 2 review fixes (1fddab7f6e).
+Base: fork master 415eddc52e. Head: the PR branch after the round 3 review fixes (9b7b315e0b).
 Release build, Linux.
 
 | File | Content |
 |---|---|
 | `before.txt` | Base: the context API does not exist; the new test does not compile against the base tree, no `[LineContext]` tests exist. |
-| `after.txt` | Head: `libpgcode-tests` and `fff_print_tests` `[LineContext]` results, full ctest (16/16 suites, including the new `libpgcode-tests`). |
-| `byte-identity-base-vs-head.txt` | The corpus exported by the base and by the head (markers enabled, stripped by the output stream), compared byte for byte: all eleven jobs identical, with the full SHA-256 of each normalized export. |
+| `after.txt` | Head: `libpgcode-tests` and `fff_print_tests` `[LineContext]` results, full ctest (16/16 suites, including the new `libpgcode-tests`), and the results of the first round 3 commit built alone. |
+| `byte-identity-base-vs-head.txt` | The corpus exported by the base and by the head (markers enabled, stripped by the output stream), compared byte for byte: all twelve jobs identical, with the full SHA-256 of each normalized export. |
 | `test_line_context_export.cpp` | The export-only harness built into `fff_print_tests` of the base commit (the corpus and the export helpers of the head test, no new API). |
 | `compare-corpus.sh` | The comparison producing `byte-identity-base-vs-head.txt` from the two dump directories. |
 | `annotated-*.txt` | Excerpts of exported G-code with the per-line contexts, for illustration. |
@@ -38,7 +38,10 @@ Corpus:
   marker positions with `s` mode, and one across a retraction and the next line);
 - object labels disabled with a substitution of the empty text (`\A\z`), a substitution expanding one
   line into two and one deleting a line of the start G-code;
-- color change, pause and custom G-code (two instances).
+- color change, pause and custom G-code (two instances);
+- relative extrusion, custom positioning, lower case tool selection (M83, the layer G-code lifts and
+  lowers Z with `G91` ... `G90`, the escaped wipe tower tool change G-code selects the tool with
+  `t[next_extruder]`).
 
 To reproduce the base/head comparison:
 1. Base: check out 415eddc52e, copy `test_line_context_export.cpp` to `tests/fff_print/`, add it to the
@@ -69,3 +72,18 @@ Round 2 review changes in the evidence:
   escaped newlines (`;TOOLCHANGE_MARK\nT[next_extruder]\n;AFTER_SELECTION_MARK`). After the unescaping
   the `T1` line and the lines after it carry tool 1, `;TOOLCHANGE_MARK` the old tool 0. The writer's
   own `T1` follows, as on the base.
+
+Round 3 review changes in the evidence:
+- The move kinds (`k`) of all excerpts now come from the G-code processor, which records the kind of
+  the last move it stores for each line; the separate classifier is removed. The tool selections are
+  read with the processor's own rules (`T<n>` or `t<n>`, `M108` for Sailfish, `M135` for MakerWare).
+  Changed kinds in the older excerpts: the moving unretraction of the wipe tower (`G1 X69.25 Y12 E10`)
+  is now k4 Unretract instead of k1 Extrude in both wipe tower excerpts, the inserted `M73` after it in `annotated-multi-tool-toolchange.txt` is k0 Other
+  instead of k1 Extrude, and the `G1 Z.2` of the next object in the sequential print job is k2 Travel
+  instead of k0 Other, as the processor reads them.
+- `annotated-relative-extrusion-lowercase-toolchange.txt` (new job): the relative lift and descent of
+  the layer G-code are k6 ZHop and k2 Travel, the extrusions after `G90` stay k1 Extrude under M83. The
+  decoded lower case `t0` and the lines after it carry tool 0, `;TOOLCHANGE_MARK` the previous tool 1.
+- The head test "Line contexts agree with the reserved tags and the G-code processor" runs the
+  processor over each exported text and requires the tool and the kind of every line to match the
+  processor's moves, for all twelve jobs.

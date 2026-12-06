@@ -251,6 +251,29 @@ std::vector<Job> corpus()
         jobs.emplace_back(std::move(job));
     }
     {
+        // Relative extrusion (M83) kept over a custom relative lift (G91 ... G90) after each layer
+        // change. The escaped tool change G-code of the wipe tower selects the tool in lower case, the
+        // G-code processor accepts it, the writer selects the tool once more after it.
+        Job job{
+            "relative extrusion, custom positioning, lower case tool selection",
+            base_config(2),
+            {TestMesh::cube_20x20x20, TestMesh::cube_20x20x20}
+        };
+        job.extruders = {1, 2};
+        job.parts     = true;
+        job.config.print.items.opt("wipe_tower").set(true);
+        job.config.printer.items.opt("use_relative_e_distances").set(true);
+        job.config.printer.items.opt("layer_gcode")
+            .set(
+                ";LAYER_MARK [layer_num]\nG92 E0\nG91\nG1 Z0.2 F600\nG1 Z-0.2\nG90\n;POSITIONING_MARK"
+            );
+        job.config.print.items.opt("support_material_extruder").set(0);
+        job.config.print.items.opt("support_material_interface_extruder").set(0);
+        job.config.printer.items.opt("toolchange_gcode")
+            .set(";TOOLCHANGE_MARK\\nt[next_extruder]\\n;AFTER_SELECTION_MARK");
+        jobs.emplace_back(std::move(job));
+    }
+    {
         // A single island with its perimeters and its infill printed by different tools, without
         // a wipe tower. The custom tool change G-code does not select the tool, the writer does.
         Job job{"multi-tool split island", base_config(2), {TestMesh::cube_20x20x20}};
