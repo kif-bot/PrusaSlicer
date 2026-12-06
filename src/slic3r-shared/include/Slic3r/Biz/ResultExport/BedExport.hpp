@@ -69,6 +69,17 @@ Domain::ConstModelInstanceList instances_outside_of_beds(const Domain::Project& 
 std::vector<std::string> printer_names(const Domain::Project& project);
 
 /**
+ * @brief Returns the printer preset names of the printers of @p project, in their order.
+ */
+std::vector<std::string> printer_preset_names(const Domain::Project& project);
+
+/**
+ * @brief Returns the names in output file names of the printers of the given printer preset
+ * names, see printer_names(const Domain::Project&).
+ */
+std::vector<std::string> printer_names(const std::vector<std::string>& preset_names);
+
+/**
  * @brief Returns the name of @p config_container in output file names, see printer_names().
  */
 std::string
@@ -86,6 +97,27 @@ printer_name(const Domain::Project& project, const Domain::ConfigContainer& conf
  */
 std::variant<std::size_t, std::string>
 find_printer(const Domain::Project& project, std::string_view name);
+
+/**
+ * @brief Finds the printer named @p name among the printers of the given printer preset names, in
+ * the order of a project, see find_printer(const Domain::Project&, std::string_view). Used to find
+ * a printer by the names its project had before its printer presets were changed.
+ */
+std::variant<std::size_t, std::string>
+find_printer(const std::vector<std::string>& preset_names, std::string_view name);
+
+/**
+ * @brief Tells whether @p name is the name of a printer of @p project as find_printer() looks it
+ * up: its name in output file names or its printer preset name. find_printer() may still find
+ * such a name ambiguous.
+ */
+bool names_printer(const Domain::Project& project, std::string_view name);
+
+/**
+ * @brief Tells whether @p name names a printer of the given printer preset names, see
+ * names_printer(const Domain::Project&, std::string_view).
+ */
+bool names_printer(const std::vector<std::string>& preset_names, std::string_view name);
 
 /**
  * @brief Appends the printer name and the bed number, each when given, to the file name stem of

@@ -152,6 +152,23 @@ TEST_CASE("Printers are found by their names", "[ResultExport]")
         CHECK(found_index(find_printer(replaced, "A_B_2")) == 1);
     }
 
+    SECTION("By the printer preset names the project had")
+    {
+        // The printers as they were before their printer presets changed.
+        const Slic3r::Domain::Project project = make_project({"XL", "MK4"});
+        const std::vector<std::string> preset_names =
+            printer_preset_names(make_project({"MK4", "XL"}));
+        CHECK(preset_names == std::vector<std::string>{"MK4", "XL"});
+        CHECK(found_index(find_printer(preset_names, "MK4")) == 0);
+        CHECK(found_index(find_printer(project, "MK4")) == 1);
+        CHECK(
+            printer_names(std::vector<std::string>{"MK4", "MK4"})
+            == std::vector<std::string>{"MK4", "MK4_2"}
+        );
+        CHECK(names_printer(preset_names, "XL"));
+        CHECK_FALSE(names_printer(preset_names, "XL_2"));
+    }
+
     SECTION("An unknown name is an error")
     {
         const Slic3r::Domain::Project project              = make_project({"MK4", "XL"});
@@ -159,4 +176,18 @@ TEST_CASE("Printers are found by their names", "[ResultExport]")
         REQUIRE(std::holds_alternative<std::string>(found));
         CHECK(std::get<std::string>(found).find("MK4, XL") != std::string::npos);
     }
+}
+
+TEST_CASE("Printer names are told apart from other names", "[ResultExport]")
+{
+    // The names in output file names are "MK4", "MK4_2" and "Bench_ XL".
+    const Slic3r::Domain::Project project = make_project({"MK4", "MK4", "Bench: XL"});
+    CHECK(names_printer(project, "MK4"));
+    CHECK(names_printer(project, "MK4_2"));
+    CHECK(names_printer(project, "Bench: XL"));
+    CHECK(names_printer(project, "Bench_ XL"));
+    CHECK_FALSE(names_printer(project, "Bench"));
+    CHECK_FALSE(names_printer(project, "mk4"));
+    CHECK_FALSE(names_printer(project, "MK4_3"));
+    CHECK_FALSE(names_printer(project, ""));
 }
