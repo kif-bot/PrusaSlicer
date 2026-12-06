@@ -161,6 +161,21 @@ void append_print_preset_feature_values(
     const Domain::Preset::VendorInfo& vendor_info
 );
 
+/**
+ * @brief Returns the values which the conditions of a preset take from the other presets selected
+ * with it: the features of the printer preset, and, if @p print_preset is given (for a tool print
+ * or a material preset), the features and the values of the print preset.
+ *
+ * Unlike the values of the hardware, these values change when the user edits and saves the other
+ * presets, so a saved preset has to apply to their saved values (see `IO::transform_for_saving`).
+ */
+Expr::ValueMap other_preset_values(
+    const Domain::Preset::VendorInfo& vendor_info,
+    const Domain::Preset::FeatureValueMap& printer_preset_features,
+    const Domain::Preset::FeatureValueMap* print_preset_features = nullptr,
+    const Domain::ConfigBox* print_preset                        = nullptr
+);
+
 void append_tool_values(Expr::ValueMap& values, const Domain::Preset::HwToolConfig& tool);
 
 void append_sheet_values(Expr::ValueMap& values, const Domain::Preset::HwSheetConfig& sheet);

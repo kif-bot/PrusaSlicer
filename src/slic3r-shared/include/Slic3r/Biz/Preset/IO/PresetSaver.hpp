@@ -13,9 +13,36 @@ constexpr const char* FEATURE_BASED_ID = "based_id";
 constexpr const char* FEATURE_BASED_ROOT_ID = "based_root_id";
 using KeySet = std::set<std::string>;
 
+/**
+ * @brief The values of the other presets (see `other_preset_values()`) which the conditions of a
+ * saved preset may refer to.
+ */
+struct OtherPresetValues
+{
+    /// The values the saved preset was evaluated with.
+    Biz::Expr::ValueMap evaluated;
+    /// The values as the other presets are saved, i.e. as they are evaluated after saving.
+    Biz::Expr::ValueMap saved;
+};
+
 namespace Details {
 
 Domain::Expr::ExprAst and_chain_exprs(const std::vector<std::string>& exprs);
+
+/**
+ * @brief Returns the condition of a saved preset from @p conditions, the conditions on the path
+ * of the source preset, which held for the values the source preset was evaluated with.
+ *
+ * The conditions on the values of other presets are recomputed: they are replaced by the condition
+ * that each referenced value equals its saved value, so the saved preset applies to the other
+ * presets as they are saved, e.g. a tool print preset saved with a print preset of a changed layer
+ * height applies to the new layer height. The conditions on the hardware are kept. Of a condition
+ * on both, the part on the hardware is kept as it applied for the evaluated values.
+ */
+Domain::Expr::ExprAst condition_for_saving(
+    const std::vector<std::string>& conditions,
+    const OtherPresetValues& other_preset_values
+);
 Domain::Preset::PresetValueMap
 config_box_to_values(const Domain::ConfigBox& cfg, const KeySet& items_to_omit);
 
@@ -28,7 +55,8 @@ template <typename FdmConfig, typename SlaConfig>
 Domain::Preset::RootPresetNode transform_for_saving(
     const Domain::Preset::EvaluatedPreset<FdmConfig, SlaConfig>& source,
     const Domain::Preset::EvaluatedPreset<FdmConfig, SlaConfig>* system,
-    const KeySet& items_to_omit
+    const KeySet& items_to_omit,
+    const OtherPresetValues& other_preset_values
 )
 {
     using namespace Domain::Preset;
@@ -47,7 +75,7 @@ Domain::Preset::RootPresetNode transform_for_saving(
 
     if (!source.conditions.empty()) {
         main.condition = ParsedExpr{
-            SourceLocatedExpr{Expr::simplify(Details::and_chain_exprs(source.conditions))}
+            SourceLocatedExpr{Details::condition_for_saving(source.conditions, other_preset_values)}
         };
         main.condition.value().expr_str = Domain::Expr::to_string(*main.condition.value().expr);
     }
@@ -61,17 +89,22 @@ Domain::Preset::RootPresetNode transform_for_saving(
         const auto& system_cb = system->config_box();
         diff_keys = source_cb.diff_keys(system_cb);
     } else {
-        auto append_keys = [&diff_keys]<typename T>(const T& items) {
+        auto append_keys = [&diff_keys]<typename T>(const T& items, const auto& included)
+        {
             std::ranges::copy(
                 items.all_items()
-                    | std::views::transform(
-                        [](const auto& it) -> const auto& { return it.name(); }
-                    ),
+                    | std::views::transform([](const auto& it) -> const auto& { return it.name(); })
+                    | std::views::filter(included),
                 std::back_inserter(diff_keys)
             );
         };
-        append_keys(source_cb.items);
-        append_keys(source_cb.overrides);
+        append_keys(source_cb.items, [](const std::string&) { return true; });
+        // A stored override is enabled when loaded, so the disabled ones are not stored.
+        append_keys(
+            source_cb.overrides,
+            [&source_cb](const std::string& name)
+            { return source_cb.overrides.get(name).has_value(); }
+        );
     }
 
     KeySet items_to_include;

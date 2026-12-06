@@ -15,6 +15,8 @@
 #include "Slic3r/Biz/Preset/IPresetChangedListener.hpp"
 #include "Slic3r/Biz/Preset/ProjectPresetView.hpp"
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
+#include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
+#include "Slic3r/Biz/Expr/Parser.hpp"
 
 #include "Slic3r/Biz/PrintToolConfigObservableList.hpp"
 #include "Slic3r/Biz/OverridableConfigBoxObservableList.hpp"
@@ -449,6 +451,7 @@ std::vector<std::string> save_preset(
     Domain::Preset::EvaluatedPreset<FdmConfigT, SlaConfigT>& t,
     const Domain::Preset::EvaluatedPreset<FdmConfigT, SlaConfigT>* system,
     const KeySet& item_names_to_omit,
+    const IO::OtherPresetValues& other_preset_values,
     const Domain::Preset::PresetNames& names,
     std::string&& new_name
 )
@@ -488,7 +491,7 @@ std::vector<std::string> save_preset(
     }
 
     auto path = IO::preset_path(paths, t.kind, t.name, vendor_id, repo_id);
-    auto node = IO::transform_for_saving(t, system, item_names_to_omit);
+    auto node = IO::transform_for_saving(t, system, item_names_to_omit, other_preset_values);
     IO::save_transformed_preset_as_user(node, path.string());
 
     auto& vendor_bundle = bundle.vendor_bundles.at(vendor_id);
@@ -619,59 +622,197 @@ void PresetInteractor::save_user_preset(
     save_user_preset_internal(kind, slot_index, {}, std::move(new_name), bag);
 }
 
+namespace {
+
+/**
+ * @brief Returns whether a preset evaluated with @p conditions on its path applies for @p values.
+ */
+bool conditions_hold(const std::vector<std::string>& conditions, const Expr::ValueMap& values)
+{
+    for (const std::string& condition : conditions) {
+        try {
+            const Expr::Value result = Expr::Eval{}.eval(Expr::Parser{}.parse(condition), values);
+            const bool* holds        = boost::get<bool>(&result);
+            if (holds == nullptr || !*holds)
+                return false;
+        } catch (const std::exception& e) {
+            SPDLOG_ERROR("Evaluation of preset condition {} failed: {}", condition, e.what());
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+IPresetDialogManager::SlotsPerKindMap PresetInteractor::presets_to_save_with_print() const
+{
+    const auto& selected_preset = selected_printer_preset();
+    const auto& hw_config       = selected_preset.hw_config;
+    const auto& vendor_info =
+        m_workbench.preset_bundle().vendor_bundles.at(hw_config.vendor_id).vendor_data.info;
+
+    // The values the tool print and material presets are evaluated with once the print preset is
+    // saved with its current values, as in PresetEvaluator::evaluate().
+    Expr::ValueMap print_values;
+    append_printer_values(print_values, hw_config);
+    for (auto& [name, value] : other_preset_values(
+             vendor_info,
+             selected_preset.printer.features,
+             &selected_preset.print.features,
+             &selected_preset.print.config_box()
+         ))
+    {
+        print_values[name] = std::move(value);
+    }
+
+    IPresetDialogManager::SlotsPerKindMap slots;
+    const auto add_if_not_applying =
+        [&slots, &print_values](
+            Domain::Preset::PresetKind kind,
+            size_t slot_index,
+            const Domain::Preset::HwToolConfig& tool,
+            const std::vector<std::string>& conditions
+        )
+    {
+        Expr::ValueMap values = print_values;
+        append_tool_values(values, tool);
+        if (!conditions_hold(conditions, values))
+            slots[kind].push_back(slot_index);
+    };
+
+    if (hw_config.technology == Domain::PrinterTechnology::FFF) {
+        ASSERT(selected_preset.tools.size() == hw_config.tools.size());
+        for (size_t slot_index = 0; slot_index < selected_preset.tools.size(); ++slot_index) {
+            add_if_not_applying(
+                Domain::Preset::tool_print_kind(hw_config.technology),
+                slot_index,
+                hw_config.tools[slot_index],
+                selected_preset.tools[slot_index].conditions
+            );
+        }
+    }
+    size_t slot_index = 0;
+    for (const auto& it : Domain::Preset::MaterialIterator{hw_config}) {
+        if (slot_index >= selected_preset.materials.size())
+            break;
+        add_if_not_applying(
+            Domain::Preset::material_kind(hw_config.technology),
+            slot_index,
+            it.tool_config(),
+            selected_preset.materials[slot_index].conditions
+        );
+        ++slot_index;
+    }
+    return slots;
+}
+
+IO::OtherPresetValues
+PresetInteractor::other_preset_values_for_saving(Domain::Preset::PresetKind kind) const
+{
+    const auto& selected_preset = selected_printer_preset();
+    const auto& ids             = m_unsaved_changes_selected_ids;
+    const auto& vendor_info =
+        m_workbench.preset_bundle().vendor_bundles.at(ids.vendor_id).vendor_data.info;
+    const auto& printer_features = selected_preset.printer.features;
+
+    if (Domain::Preset::is_printer(kind))
+        return {};
+    if (Domain::Preset::is_print(kind)) {
+        Expr::ValueMap values = other_preset_values(vendor_info, printer_features);
+        return {.evaluated = values, .saved = values};
+    }
+
+    // A tool print or material preset was evaluated with the print preset as it is stored, and
+    // after saving it applies to the print preset saved together with it, or to the stored one.
+    const auto& stored_print =
+        get_print_preset(ids.hw_config_id, ids.printer_id, ids.print_id).first.get();
+    const bool print_saved  = m_saved_presets_refresh && m_saved_presets_refresh->print_saved;
+    const auto& saved_print = print_saved ? selected_preset.print : stored_print;
+    return {
+        .evaluated = other_preset_values(
+            vendor_info,
+            printer_features,
+            &stored_print.features,
+            &stored_print.config_box()
+        ),
+        .saved = other_preset_values(
+            vendor_info,
+            printer_features,
+            &saved_print.features,
+            &saved_print.config_box()
+        ),
+    };
+}
+
 void PresetInteractor::save_user_tool_print_presets()
 {
     InvokeLaterBag bag;
     const auto& selected_preset = selected_printer_preset();
-    ASSERT(selected_preset.technology() == Domain::PrinterTechnology::FFF);
 
     using namespace Domain::Preset;
-    const size_t tools_cnt = selected_preset.tools.size();
-    if (tools_cnt == 1) {
-        save_user_preset(PresetKind::FdmPrint, 0);
+    const PresetKind print_kind = Domain::Preset::print_kind(selected_preset.technology());
+    const PresetKind tool_kind  = tool_print_kind(selected_preset.technology());
+    const PresetKind mat_kind   = material_kind(selected_preset.technology());
+    const size_t tools_cnt      = selected_preset.tools.size();
+    // The presets which would not apply to the saved print preset are saved with it, so that
+    // saving does not change the selected presets.
+    const IPresetDialogManager::SlotsPerKindMap saved_with_print = presets_to_save_with_print();
+    if (tools_cnt <= 1 && saved_with_print.empty()) {
+        save_user_preset(print_kind, 0);
         return;
     }
 
     IPresetDialogManager::NamesPerKindMap original_names_per_kind = {
-        {PresetKind::FdmPrint, {std::string{selected_preset.print.short_name()}}},
-        {PresetKind::FdmToolPrint, {std::string{selected_preset.tools.at(0).short_name()}}}
+        {print_kind, {std::string{selected_preset.print.short_name()}}}
     };
-    for (size_t slot_index{1}; slot_index < tools_cnt; slot_index++) {
-        original_names_per_kind.at(PresetKind::FdmToolPrint)
-            .emplace_back(selected_preset.tools.at(slot_index).short_name());
-    };
+    // The names are listed per slot, so all the slots of a kind are listed.
+    if (tools_cnt > 1 || saved_with_print.contains(tool_kind)) {
+        for (const auto& tool : selected_preset.tools)
+            original_names_per_kind[tool_kind].emplace_back(tool.short_name());
+    }
+    if (saved_with_print.contains(mat_kind)) {
+        for (const auto& material : selected_preset.materials)
+            original_names_per_kind[mat_kind].emplace_back(material.short_name());
+    }
 
     m_unsaved_changes_selected_ids = from_selected_preset(selected_printer_preset());
     ASSERT(m_dialog_manager != nullptr);
-    IPresetDialogManager::NamesPerKindMap new_names =
-        m_dialog_manager->show_save_print_tool_dialog(original_names_per_kind, *this);
+    IPresetDialogManager::NamesPerKindMap new_names = m_dialog_manager->show_save_print_tool_dialog(
+        original_names_per_kind,
+        saved_with_print,
+        *this
+    );
 
     if (new_names.empty()) {
         // cancel was pressed
         return;
     }
 
-    if (!new_names.at(PresetKind::FdmPrint).front().empty()) {
+    // The print preset first, the presets saved with it apply to it as saved.
+    if (!new_names.at(print_kind).front().empty()) {
         save_user_preset_internal(
-            PresetKind::FdmPrint,
+            print_kind,
             0,
             {},
-            std::move(new_names.at(PresetKind::FdmPrint).front()),
+            std::move(new_names.at(print_kind).front()),
             bag
         );
     }
 
-    for (size_t slot_index{}; slot_index < tools_cnt; slot_index++) {
-        if (new_names.at(PresetKind::FdmToolPrint).at(slot_index).empty())
+    for (const PresetKind kind : {tool_kind, mat_kind}) {
+        const auto names_it = new_names.find(kind);
+        if (names_it == new_names.end() || !original_names_per_kind.contains(kind))
             continue;
-        save_user_preset_internal(
-            PresetKind::FdmToolPrint,
-            slot_index,
-            {},
-            new_names.at(PresetKind::FdmToolPrint).at(slot_index),
-            bag
-        );
-    };
+        const size_t slot_count = original_names_per_kind.at(kind).size();
+        for (size_t slot_index{}; slot_index < std::min(slot_count, names_it->second.size());
+             slot_index++)
+        {
+            if (names_it->second.at(slot_index).empty())
+                continue;
+            save_user_preset_internal(kind, slot_index, {}, names_it->second.at(slot_index), bag);
+        }
+    }
 }
 
 void PresetInteractor::save_user_preset_internal(
@@ -688,6 +829,7 @@ void PresetInteractor::save_user_preset_internal(
     auto names = get_all_vendor_preset_names(kind, ids.vendor_id);
     std::vector<std::string> ids_to_delete;
     Domain::Preset::PresetOrigin source_origin;
+    const IO::OtherPresetValues other_values = other_preset_values_for_saving(kind);
 
     switch (kind) {
     case Domain::Preset::PresetKind::FdmPrinter:
@@ -699,12 +841,9 @@ void PresetInteractor::save_user_preset_internal(
             ids.repo_id,
             preset_bundle,
             selected_preset.printer,
-            get_printer_system_preset(
-                m_selected_project_id,
-                ids.hw_config_id,
-                ids.printer_id
-            ),
+            get_printer_system_preset(m_selected_project_id, ids.hw_config_id, ids.printer_id),
             item_names_to_omit,
+            other_values,
             names,
             std::move(new_name)
         );
@@ -726,6 +865,7 @@ void PresetInteractor::save_user_preset_internal(
                 ids.print_id
             ),
             item_names_to_omit,
+            other_values,
             names,
             std::move(new_name)
         );
@@ -749,6 +889,7 @@ void PresetInteractor::save_user_preset_internal(
                 ids.tool_ids[slot_index]
             ),
             item_names_to_omit,
+            other_values,
             names,
             std::move(new_name)
         );
@@ -772,6 +913,7 @@ void PresetInteractor::save_user_preset_internal(
                 ids.material_ids[slot_index]
             ),
             item_names_to_omit,
+            other_values,
             names,
             std::move(new_name)
         );
@@ -801,6 +943,8 @@ void PresetInteractor::save_user_preset_internal(
             return 3;
         }
     };
+    const bool print_saved = Domain::Preset::is_print(kind)
+        || (m_saved_presets_refresh && m_saved_presets_refresh->print_saved);
     if (!m_saved_presets_refresh
         || refresh_order(kind) < refresh_order(m_saved_presets_refresh->kind))
     {
@@ -809,6 +953,7 @@ void PresetInteractor::save_user_preset_internal(
             .reselect_saved = source_origin == Domain::Preset::PresetOrigin::Runtime
         };
     }
+    m_saved_presets_refresh->print_saved = print_saved;
 
     bag.add(
         [this, &selected_preset, vendor_id = ids.vendor_id]

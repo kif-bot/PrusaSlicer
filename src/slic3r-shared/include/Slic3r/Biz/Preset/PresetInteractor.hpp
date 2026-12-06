@@ -35,6 +35,10 @@ class SlicingInteractor;
 
 namespace Slic3r::Biz::Preset {
 
+namespace IO {
+struct OtherPresetValues;
+} // namespace IO
+
 // Minimal interface used by NameValidator to query existing preset names.
 class IPresetNameProvider
 {
@@ -133,6 +137,14 @@ public:
         size_t slot_index
     );
     void save_user_tool_print_presets();
+
+    /**
+     * @brief Returns the slots of the selected tool print and material presets which do not
+     * apply to the selected print preset with its current values, e.g. after its layer height
+     * was changed. Saving the print preset without them would change the selected presets, so
+     * they are saved together with it.
+     */
+    [[nodiscard]] IPresetDialogManager::SlotsPerKindMap presets_to_save_with_print() const;
 
     const PresetInteractorConfigContainerContext& config_container_context(
         Domain::SelectionId project_id,
@@ -1035,6 +1047,13 @@ private:
     const std::string& selected_hw_config_id() const;
 
     void save_user_preset_internal(Domain::Preset::PresetKind kind, size_t slot_index, const KeySet& item_names_to_omit, std::string new_name, InvokeLaterBag& bag);
+    /**
+     * @brief Returns the values of the other presets which the conditions of the selected preset
+     * of @p kind refer to, as it was evaluated and as it is evaluated after the presets being
+     * saved now are saved.
+     */
+    [[nodiscard]] IO::OtherPresetValues
+    other_preset_values_for_saving(Domain::Preset::PresetKind kind) const;
     void update_vendor_presets(std::mutex& mut, Domain::Preset::Bundle& preset_bundle, const std::string& vendor_id);
     void reload_vendor_presets(const std::string& vendor_id);
     /**
@@ -1211,6 +1230,9 @@ private:
         Domain::Preset::PresetKind kind;
         // The saved preset of this kind was a runtime preset, the saved one has to be selected.
         bool reselect_saved;
+        // A print preset was saved: the tool print and material presets saved with it apply to
+        // it as saved.
+        bool print_saved{false};
     };
 
     std::optional<SavedPresetsRefresh> m_saved_presets_refresh;

@@ -415,15 +415,20 @@ std::string DialogManager::show_save_dialog(
 
 Biz::Preset::IPresetDialogManager::NamesPerKindMap DialogManager::show_save_print_tool_dialog(
     const NamesPerKindMap& original_names_per_kind,
+    const SlotsPerKindMap& slots_saved_with_print,
     const Biz::Preset::PresetInteractor& preset_interactor
 )
 {
-    using namespace Domain::Preset;
-    ASSERT(
-        original_names_per_kind.at(PresetKind::FdmPrint).size() == 1
-        && original_names_per_kind.at(PresetKind::FdmToolPrint).size() > 1
+    // The print preset with the tool print and material presets which may be saved with it.
+    ASSERT(original_names_per_kind.size() > 1);
+    SavePresetDialog save_dlg(
+        nullptr,
+        original_names_per_kind,
+        preset_interactor,
+        "",
+        false,
+        slots_saved_with_print
     );
-    SavePresetDialog save_dlg(nullptr, original_names_per_kind, preset_interactor, "");
 
     if (save_dlg.ShowModal() == wxID_OK)
         return save_dlg.get_names_per_kind();

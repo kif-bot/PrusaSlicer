@@ -28,6 +28,7 @@ public:
     using PresetKind      = Domain::Preset::PresetKind;
     using ValidationType  = Biz::Preset::NameValidator::ValidationType;
     using NamesPerKindMap = std::map<PresetKind, std::vector<std::string>>;
+    using SlotsPerKindMap = std::map<PresetKind, std::vector<size_t>>;
 
     struct Item
     {
@@ -72,6 +73,12 @@ public:
 
         std::string preset_name() const;
         void set_reserved_preset_names(const std::vector<std::string>& reserved_preset_names);
+        /**
+         * @brief Selects the item and keeps it selected while @p saved_with_print, as its preset
+         * has to be saved together with the print preset (see
+         * `IPresetDialogManager::show_save_print_tool_dialog()`).
+         */
+        void set_saved_with_print(bool saved_with_print);
 
     private:
         void init_input_name_ctrl(wxBoxSizer* input_name_sizer, const std::string& preset_name);
@@ -93,6 +100,8 @@ public:
         wxComboBox* m_combo{nullptr};
         wxTextCtrl* m_text_ctrl{nullptr};
         wxStaticText* m_valid_label{nullptr};
+        wxCheckBox* m_selector{nullptr};
+        wxStaticText* m_saved_with_print_label{nullptr};
         bool m_selected{true};
     };
 
@@ -101,8 +110,9 @@ public:
         wxWindow* parent,
         NamesPerKindMap names_per_kinds,
         const Biz::Preset::IPresetNameProvider& preset_interactor,
-        std::string suffix     = "",
-        bool template_filament = false
+        std::string suffix                     = "",
+        bool template_filament                 = false,
+        SlotsPerKindMap slots_saved_with_print = {}
     );
     SavePresetDialog(
         wxWindow* parent,
@@ -147,6 +157,11 @@ public:
 
     void check_reserved_preset_names(PresetKind kind);
 
+    bool is_saved_with_print(PresetKind kind, size_t slot_index) const;
+    // Keeps the presets which have to be saved with the print preset selected while the print
+    // preset is.
+    void update_saved_with_print();
+
 private:
     void build(
         const NamesPerKindMap& names_per_kinds,
@@ -163,6 +178,7 @@ private:
     wxStaticText* m_label{nullptr};
     wxBoxSizer* m_radio_sizer{nullptr};
     wxCheckBox* m_template_filament_checkbox{nullptr};
+    SlotsPerKindMap m_slots_saved_with_print;
 
     std::string m_ph_printer_name;
     std::string m_old_preset_name;
