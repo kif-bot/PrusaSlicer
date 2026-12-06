@@ -21,6 +21,7 @@
 #include "Slic3r/Biz/IProjectsChangedListener.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
+#include "Slic3r/Biz/Preset/NameValidator.hpp"
 #include "Slic3r/Biz/Preset/PresetSelectionCheck.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
 #include "Slic3r/Biz/Slicing/TestUtils.hpp"
@@ -944,6 +945,220 @@ TEST_CASE_METHOD(
                   saved_a.preset.tools[slot].config_box()
         )
                   .empty());
+    }
+}
+
+namespace {
+
+/**
+ * @brief Returns the names the save dialog suggests for the print preset saved as @p print_name
+ * and for the presets saved with it, and no name for the other presets, which are not saved.
+ */
+Slic3r::Biz::Preset::IPresetDialogManager::NamesPerKindMap suggested_names(
+    const Slic3r::Biz::Preset::PresetInteractor& preset_interactor,
+    const Slic3r::Biz::Preset::IPresetDialogManager::NamesPerKindMap& original,
+    const Slic3r::Biz::Preset::IPresetDialogManager::SlotsPerKindMap& required,
+    const std::string& print_name
+)
+{
+    Slic3r::Biz::Preset::IPresetDialogManager::NamesPerKindMap names;
+    for (const auto& [kind, original_names] : original) {
+        std::vector<std::string> names_taken;
+        for (size_t slot = 0; slot < original_names.size(); ++slot) {
+            const bool is_required = required.contains(kind)
+                && std::ranges::find(required.at(kind), slot) != required.at(kind).end();
+            if (Slic3r::Domain::Preset::is_print(kind)) {
+                names[kind].push_back(print_name);
+            } else if (is_required) {
+                const Slic3r::Biz::Preset::NameValidator
+                    validator{preset_interactor, kind, original_names[slot], false};
+                names_taken.push_back(validator.unused_name(
+                    fmt::format("{} - Copy", original_names[slot]),
+                    true,
+                    names_taken
+                ));
+                names[kind].push_back(names_taken.back());
+            } else {
+                names[kind].emplace_back();
+            }
+        }
+    }
+    return names;
+}
+
+std::optional<std::string> find_print_preset_id(
+    Slic3r::Biz::Preset::PresetInteractor& preset_interactor,
+    const std::string& print_name
+)
+{
+    const auto& selected = preset_interactor.selected_printer_preset();
+    for (const auto& [print, is_runtime] :
+         preset_interactor.get_print_presets(selected.hw_config.id, selected.printer.id))
+    {
+        if (Slic3r::Domain::Preset::short_name(print.get().name) == print_name)
+            return print.get().id;
+    }
+    return std::nullopt;
+}
+
+std::optional<double> tool_perimeter_speed(const Slic3r::Domain::Preset::SelectedPreset& preset)
+{
+    const auto item = preset.tools.at(0).config_box().overrides.get("perimeter_speed");
+    if (!item.has_value())
+        return std::nullopt;
+    return item->value().get<double>();
+}
+
+} // namespace
+
+TEST_CASE_METHOD(
+    BundledProfilesInteractorFixture,
+    "Print presets saved from the same print preset keep their own tool print presets",
+    "[PresetInteractor][preset][SaveInvariant]"
+)
+{
+    using Slic3r::Domain::Preset::PresetKind;
+    using NamesPerKindMap = Slic3r::Biz::Preset::IPresetDialogManager::NamesPerKindMap;
+    using SlotsPerKindMap = Slic3r::Biz::Preset::IPresetDialogManager::SlotsPerKindMap;
+
+    // The tool print presets of print preset C are saved with the names the dialog suggests, or
+    // the user chooses the names of the ones of print preset B, to replace them.
+    const bool replace_b = GENERATE(false, true);
+    INFO("replace the tool print presets of print preset B " << replace_b);
+
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto* printer     = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [](const auto& item) { return item.name.starts_with("Prusa CORE One INDX 4T"); }
+    );
+    REQUIRE(printer != nullptr);
+    preset_interactor.select_printer_config(printer->hw_printer_config_id);
+
+    NamesPerKindMap saved_names;
+    auto save =
+        [&](const std::string& print_name,
+            const std::optional<NamesPerKindMap>& names = std::nullopt)
+    {
+        preset_dialog_manager.print_tool_names_provider =
+            [&](const NamesPerKindMap& original, const SlotsPerKindMap& required)
+        {
+            saved_names =
+                names ? *names : suggested_names(preset_interactor, original, required, print_name);
+            return saved_names;
+        };
+        preset_interactor.save_user_tool_print_presets();
+    };
+
+    // No system tool print preset applies to these layer heights.
+    set_print_layer_height(preset_interactor, 0.17);
+    save("print A");
+    const SelectedState saved_a{preset_interactor.selected_printer_preset()};
+    REQUIRE(Slic3r::Domain::Preset::short_name(saved_a.print_name) == "print A");
+
+    set_print_layer_height(preset_interactor, 0.13);
+    save("print B");
+    const SelectedState saved_b{preset_interactor.selected_printer_preset()};
+    REQUIRE(Slic3r::Domain::Preset::short_name(saved_b.print_name) == "print B");
+    const NamesPerKindMap names_b = saved_names;
+    REQUIRE(names_b.contains(PresetKind::FdmToolPrint));
+
+    // Back to print preset A, a tool prints its perimeters slower in print preset C.
+    const auto print_a_id = find_print_preset_id(preset_interactor, "print A");
+    REQUIRE(print_a_id.has_value());
+    preset_interactor.select_print_preset(*print_a_id, true);
+    // Selecting a print preset selects the first tool print preset which applies in each slot:
+    // the ones saved with print preset A are equal.
+    const auto is_subset =
+        [](const std::vector<std::string>& ids, const std::vector<std::string>& of)
+    {
+        return std::ranges::
+            all_of(ids, [&of](const auto& id) { return std::ranges::find(of, id) != of.end(); });
+    };
+    REQUIRE(is_subset(
+        SelectedState{preset_interactor.selected_printer_preset()}.tool_ids,
+        saved_a.tool_ids
+    ));
+    const auto* perimeter_speed =
+        preset_interactor.selected_printer_preset()
+            .tools.at(0)
+            .config_box()
+            .find("perimeter_speed")
+            .item;
+    REQUIRE(perimeter_speed != nullptr);
+    preset_interactor.set_item_override(*perimeter_speed, true, 0);
+    preset_interactor.set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Tool,
+        0,
+        "perimeter_speed",
+        [](auto& item) { item.set(23.); }
+    );
+    set_print_layer_height(preset_interactor, 0.18);
+    if (replace_b) {
+        NamesPerKindMap names_c          = names_b;
+        names_c.at(PresetKind::FdmPrint) = {"print C"};
+        save("print C", names_c);
+    } else {
+        save("print C");
+    }
+    const SelectedState saved_c{preset_interactor.selected_printer_preset()};
+    REQUIRE(Slic3r::Domain::Preset::short_name(saved_c.print_name) == "print C");
+    CHECK(print_layer_height(saved_c.preset) == 0.18);
+    CHECK(tool_perimeter_speed(saved_c.preset) == 23.);
+    if (!replace_b) {
+        // The dialog suggests names of no saved preset.
+        for (const auto& name : saved_names.at(PresetKind::FdmToolPrint)) {
+            INFO(name);
+            CHECK(
+                std::ranges::find(names_b.at(PresetKind::FdmToolPrint), name)
+                == names_b.at(PresetKind::FdmToolPrint).end()
+            );
+        }
+    }
+
+    // Every tool print preset file keeps an identity of its own.
+    std::set<std::string> tool_root_ids;
+    std::set<std::string> tool_ids;
+    size_t tool_root_id_count{0};
+    size_t tool_id_count{0};
+    for (const auto& name : preset_interactor.get_all_vendor_preset_names(PresetKind::FdmToolPrint))
+    {
+        if (name.origin != Slic3r::Domain::Preset::PresetOrigin::User)
+            continue;
+        tool_root_ids.insert(name.root_id.begin(), name.root_id.end());
+        tool_root_id_count += name.root_id.size();
+        tool_ids.insert(name.id.begin(), name.id.end());
+        tool_id_count += name.id.size();
+    }
+    CHECK(tool_root_ids.size() == tool_root_id_count);
+    CHECK(tool_ids.size() == tool_id_count);
+    // The tool print presets saved with print preset A keep their identities.
+    for (const auto& id : saved_a.tool_ids)
+        CHECK(tool_ids.contains(id));
+    for (size_t slot = 0; slot < saved_c.tool_ids.size(); ++slot) {
+        INFO("tool " << slot);
+        CHECK(
+            std::ranges::find(saved_a.tool_ids, saved_c.tool_ids[slot]) == saved_a.tool_ids.end()
+        );
+    }
+
+    // Print preset A is offered with its tool print presets as they were.
+    preset_interactor.select_print_preset(*print_a_id, true);
+    const SelectedState selected_a{preset_interactor.selected_printer_preset()};
+    CHECK(is_subset(selected_a.tool_ids, saved_a.tool_ids));
+    CHECK(print_layer_height(selected_a.preset) == 0.17);
+    CHECK(tool_perimeter_speed(selected_a.preset) == tool_perimeter_speed(saved_a.preset));
+
+    // Print preset B is offered with its tool print presets as they were, unless the user chose
+    // to replace them.
+    const auto print_b_id = find_print_preset_id(preset_interactor, "print B");
+    REQUIRE(print_b_id.has_value());
+    preset_interactor.select_print_preset(*print_b_id, true);
+    const SelectedState selected_b{preset_interactor.selected_printer_preset()};
+    CHECK(print_layer_height(selected_b.preset) == 0.13);
+    if (!replace_b) {
+        CHECK(is_subset(selected_b.tool_ids, saved_b.tool_ids));
+        CHECK(tool_perimeter_speed(selected_b.preset) == tool_perimeter_speed(saved_b.preset));
     }
 }
 

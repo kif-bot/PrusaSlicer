@@ -515,7 +515,9 @@ std::vector<std::string> save_preset(
         t.id = generate_uuid();
         t.root_id = generate_uuid();
         t.origin = Domain::Preset::PresetOrigin::User;
-    } else if (is_new) {
+    } else if (is_new || !ids_to_detach.empty()) {
+        // A new preset, or a user preset saved over another one: either way the saved file needs
+        // an identity of its own, distinct from the file the preset was saved from.
         t.root_id = generate_uuid();
         t.id = generate_uuid();
     }
