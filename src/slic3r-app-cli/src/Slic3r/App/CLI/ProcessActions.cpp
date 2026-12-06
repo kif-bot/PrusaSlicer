@@ -291,20 +291,22 @@ static std::string output_filename_and_path(
 namespace {
 
 /**
- * @brief A bed to slice and export, planned before slicing.
+ * @brief A bed to slice and export.
  */
 struct BedExport
 {
+    size_t config_container_id{0};
     size_t bed_instance_id{0};
     /** The 1-based number of the bed, as shown in the user interface. */
     size_t bed_number{0};
-    /** Several beds of the project are exported, the output name has to carry the bed number. */
-    bool several_beds{false};
-    /**
-     * The output file when it is known before slicing (--output names a file). Otherwise the name
-     * is made from the output filename format after slicing.
-     */
-    std::optional<fs::path> output_path;
+    /** The failure of the bed. A failed bed is not sliced or exported any further. */
+    std::optional<std::string> error;
+    /** The output file when --output names a file, the bed number is appended with several beds. */
+    std::optional<fs::path> requested_path;
+    /** The output file: empty or known before slicing, final after slicing. */
+    fs::path export_path;
+    /** The extension deciding the format of the exported data, as without --output. */
+    std::string format_extension;
 };
 
 /**
@@ -313,55 +315,68 @@ struct BedExport
 struct ProjectExport
 {
     SelectionId project_id{0};
+    /** Several beds of the project are exported, the output names have to carry the bed number. */
+    bool several_beds{false};
     std::vector<BedExport> beds;
 };
 
 } // namespace
 
 /**
- * @brief Returns the absolute normalized form of @p path to compare output files.
+ * @brief Names the objects of the given instances, sorted and without duplicates.
  */
-static fs::path normalized_output_path(const fs::path& path)
-{
-    return fs::absolute(path).lexically_normal();
-}
-
-/**
- * @brief Names the instances which are not completely on a bed of the selected printer.
- */
-static std::string format_instances_outside_of_beds(const Domain::ConstModelInstanceList& instances)
+static std::string format_object_names(const Domain::ConstModelInstanceList& instances)
 {
     std::set<std::string> object_names;
     for (const Domain::ModelInstance* model_instance : instances) {
         object_names.insert(model_instance->get_object()->name);
     }
-
-    return "Some objects are not completely on a bed and would not be printed: "
-        + boost::algorithm::join(object_names, ", ")
-        + ".";
+    return boost::algorithm::join(object_names, ", ");
 }
 
 /**
  * @brief Plans the export of the beds of the selected project selected by --bed, or of all its
  * occupied beds.
- * @return The error preventing the export.
+ *
+ * A bed holding objects partially outside of it is planned with its error, the other beds are
+ * still exported.
+ * @return The error preventing the export of the project.
  */
 static std::optional<std::string>
-plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, std::vector<BedExport>& bed_exports)
+plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& project_export)
 {
     const ProjectInteractor& project_interactor = runtime.project_interactor();
-    const ConfigContainer& config_container     = project_interactor.selected_config_container();
+    const Project& project                      = project_interactor.selected_project();
 
-    const std::vector<std::reference_wrapper<const BedInstance>> occupied_beds =
-        ResultExport::occupied_beds(config_container);
-    if (occupied_beds.empty()) {
-        return "All objects are outside of the print volume.";
+    const Domain::ConstModelInstanceList instances_outside_of_beds =
+        ResultExport::instances_outside_of_beds(project);
+    if (!instances_outside_of_beds.empty()) {
+        return "Some objects are not on any bed and would not be printed: "
+            + format_object_names(instances_outside_of_beds)
+            + ".";
     }
 
-    const Domain::ConstModelInstanceList instances_outside_of_beds = ResultExport::
-        instances_outside_of_beds(project_interactor.selected_project(), config_container);
-    if (!instances_outside_of_beds.empty()) {
-        return format_instances_outside_of_beds(instances_outside_of_beds);
+    // The beds of every printer are numbered from 1, so the beds of several printers would share
+    // their numbers and output file names.
+    const ConfigContainer* config_container = nullptr;
+    std::vector<std::reference_wrapper<const BedInstance>> occupied_beds;
+    for (const std::unique_ptr<ConfigContainer>& project_config_container :
+         project.config_containers())
+    {
+        std::vector<std::reference_wrapper<const BedInstance>> container_occupied_beds =
+            ResultExport::occupied_beds(*project_config_container);
+        if (container_occupied_beds.empty()) {
+            continue;
+        }
+        if (config_container != nullptr) {
+            return "The project has objects on the beds of several printers. Exporting the beds "
+                   "of several printers at once is not supported yet.";
+        }
+        config_container = project_config_container.get();
+        occupied_beds    = std::move(container_occupied_beds);
+    }
+    if (config_container == nullptr) {
+        return "All objects are outside of the print volume.";
     }
 
     std::vector<std::reference_wrapper<const BedInstance>> beds;
@@ -371,18 +386,22 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, std::vector<BedExp
         const std::set<uint32_t> bed_numbers(misc.beds.begin(), misc.beds.end());
         for (const uint32_t bed_number : bed_numbers) {
             const auto bed_it = std::ranges::find_if(
-                config_container.bed_instances(),
+                config_container->bed_instances(),
                 [bed_number](const std::unique_ptr<BedInstance>& bed_instance)
                 { return bed_instance->index() == bed_number; }
             );
-            if (bed_it == config_container.bed_instances().end()) {
+            if (bed_it == config_container->bed_instances().end()) {
                 return "Bed "
                     + std::to_string(bed_number)
                     + " does not exist, the project has "
-                    + std::to_string(config_container.bed_instances().size())
+                    + std::to_string(config_container->bed_instances().size())
                     + " bed(s).";
             }
-            if ((*bed_it)->model_instances.empty()) {
+            if (std::ranges::none_of(
+                    occupied_beds,
+                    [&bed_it](const BedInstance& bed) { return &bed == bed_it->get(); }
+                ))
+            {
                 return "Bed " + std::to_string(bed_number) + " is empty.";
             }
             beds.emplace_back(**bed_it);
@@ -391,17 +410,27 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, std::vector<BedExp
 
     // A directory keeps the names made from the output filename format.
     const bool output_is_file = misc.output.has_value() && !fs::is_directory(misc.output.value());
-    const bool several_beds   = beds.size() > 1;
+    project_export.several_beds = beds.size() > 1;
     for (const BedInstance& bed : beds) {
-        BedExport& bed_export      = bed_exports.emplace_back();
-        bed_export.bed_instance_id = bed.id().id;
-        bed_export.bed_number      = bed.index();
-        bed_export.several_beds    = several_beds;
+        BedExport& bed_export          = project_export.beds.emplace_back();
+        bed_export.config_container_id = config_container->id().id;
+        bed_export.bed_instance_id     = bed.id().id;
+        bed_export.bed_number          = bed.index();
         if (output_is_file) {
             const fs::path output_path(misc.output.value());
-            bed_export.output_path = several_beds ?
+            bed_export.requested_path = project_export.several_beds ?
                 ResultExport::with_bed_number_suffix(output_path, bed.index()) :
                 output_path;
+        }
+
+        const Domain::ConstModelInstanceList instances_partially_outside =
+            ResultExport::instances_partially_outside(bed);
+        if (!instances_partially_outside.empty()) {
+            bed_export.error =
+                "Some objects are partially outside of the bed and would not be "
+                "printed: "
+                + format_object_names(instances_partially_outside)
+                + ".";
         }
     }
 
@@ -409,44 +438,185 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, std::vector<BedExp
 }
 
 /**
- * @brief Slices one bed of the selected project and exports the result.
- * @param exported_files Files exported so far, the bed is not exported over any of them. The
- * exported file is added.
- * @return The error of slicing or of the export.
+ * @brief Selects the bed, the output filename format and the configuration are those of the
+ * selected bed.
  */
-static std::optional<std::string> slice_and_export_bed(
+static void select_bed(CLIRuntime& runtime, const BedExport& bed_export)
+{
+    runtime.project_interactor().scene_interactor().bed_selection().select_one(
+        {bed_export.config_container_id, bed_export.bed_instance_id}
+    );
+}
+
+/**
+ * @brief Returns the output file of the selected bed named by the configuration (the output
+ * filename format), i.e. without --output naming a file.
+ * @param name_data The name made from the output filename format, nothing when it is not known.
+ */
+static fs::path configured_output_path(
     CLIRuntime& runtime,
-    const BedExport& bed_export,
     const std::optional<std::string>& output_path,
-    std::set<fs::path>& exported_files
+    const ProjectExport& project_export,
+    const BedExport& bed_export,
+    const std::optional<ExportNameParser::ExportNameData>& name_data
 )
+{
+    const ProjectInteractor& project_interactor = runtime.project_interactor();
+    fs::path result                             = output_filename_and_path(
+        project_interactor.selected_project(),
+        project_interactor.selected_config_container(),
+        output_path
+    );
+
+    std::string output_filename_format;
+    if (const Domain::ConfigItem* item =
+            project_interactor.preset_interactor()
+                .selected_printer_preset()
+                .print.config_box()
+                .items.find("output_filename_format"))
+    {
+        output_filename_format = item->get<std::string>();
+    }
+
+    const bool has_name = name_data.has_value() && !name_data->filename.empty();
+    if (has_name) {
+        result = result.parent_path() / name_data->filename;
+    }
+    if (project_export.several_beds
+        && !(has_name && ResultExport::uses_bed_number(output_filename_format)))
+    {
+        result = ResultExport::with_bed_number_suffix(result, bed_export.bed_number);
+    }
+    return result;
+}
+
+/**
+ * @brief Returns the output file of the selected bed when it is known before slicing, i.e. when
+ * --output names a file, or the output filename format does not use the slicing statistics.
+ */
+static std::optional<fs::path> output_path_before_slicing(
+    CLIRuntime& runtime,
+    const std::optional<std::string>& output_path,
+    const ProjectExport& project_export,
+    const BedExport& bed_export
+)
+{
+    if (bed_export.requested_path.has_value()) {
+        return bed_export.requested_path;
+    }
+
+    const std::optional<ExportNameParser::ExportNameData> name_data =
+        ExportNameParser::parse_export_name_before_slicing(runtime.project_interactor());
+    if (!name_data.has_value()) {
+        return std::nullopt;
+    }
+    return configured_output_path(runtime, output_path, project_export, bed_export, name_data);
+}
+
+/**
+ * @brief Resolves the output file of the selected bed after slicing.
+ */
+static void resolve_output_path(
+    CLIRuntime& runtime,
+    const std::optional<std::string>& output_path,
+    const ProjectExport& project_export,
+    BedExport& bed_export
+)
+{
+    std::optional<ExportNameParser::ExportNameData> name_data;
+    try {
+        name_data = ExportNameParser::parse_export_name(runtime.project_interactor());
+    } catch (const Slic3r::PlaceholderParserError& parser_error) {
+        boost::nowide::cerr
+            << "Failed to parse output filename: "
+            << parser_error.what()
+            << std::endl;
+    }
+
+    const fs::path configured_path =
+        configured_output_path(runtime, output_path, project_export, bed_export, name_data);
+    // The format of the data follows the configuration, not the name given by --output.
+    bed_export.format_extension = configured_path.extension().string();
+    bed_export.export_path      = bed_export.requested_path.value_or(configured_path);
+}
+
+/**
+ * @brief Tells whether writing to @p path_a and to @p path_b writes the same file.
+ *
+ * Paths may differ and still name one file: through symbolic links, hard links, "." and "..",
+ * or by the case of the file name on file systems that ignore it. File names differing only in
+ * case are taken as the same file on every file system.
+ */
+static bool is_same_output_file(const fs::path& path_a, const fs::path& path_b)
+{
+    boost::system::error_code error;
+    if (fs::equivalent(path_a, path_b, error) && !error) {
+        return true;
+    }
+
+    if (!boost::algorithm::iequals(path_a.filename().string(), path_b.filename().string())) {
+        return false;
+    }
+
+    const fs::path directory_a = fs::absolute(path_a).parent_path();
+    const fs::path directory_b = fs::absolute(path_b).parent_path();
+    error.clear();
+    if (fs::equivalent(directory_a, directory_b, error) && !error) {
+        return true;
+    }
+
+    // At least one of the directories does not exist, compare the paths.
+    boost::system::error_code error_a;
+    boost::system::error_code error_b;
+    const fs::path canonical_a = fs::weakly_canonical(directory_a, error_a);
+    const fs::path canonical_b = fs::weakly_canonical(directory_b, error_b);
+    return boost::algorithm::iequals(
+        (error_a ? directory_a.lexically_normal() : canonical_a).generic_string(),
+        (error_b ? directory_b.lexically_normal() : canonical_b).generic_string()
+    );
+}
+
+/**
+ * @brief Finds two beds that would be exported into one file.
+ * @param output_path Returns the output file of a bed, nothing when the bed is not exported or its
+ * output file is not known.
+ * @return The error naming the file.
+ */
+static std::optional<std::string> find_output_collision(
+    const std::vector<ProjectExport>& project_exports,
+    const std::function<std::optional<fs::path>(const BedExport&)>& output_path
+)
+{
+    std::vector<fs::path> output_paths;
+    for (const ProjectExport& project_export : project_exports) {
+        for (const BedExport& bed_export : project_export.beds) {
+            if (const std::optional<fs::path> path = output_path(bed_export)) {
+                for (const fs::path& other_path : output_paths) {
+                    if (is_same_output_file(path.value(), other_path)) {
+                        return "Several beds or input files would be exported into the same file "
+                            + path->string()
+                            + ".";
+                    }
+                }
+                output_paths.push_back(path.value());
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+/**
+ * @brief Slices the selected bed and waits for the result.
+ * @return The error of slicing.
+ */
+static std::optional<std::string>
+slice_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
 {
     ProjectInteractor& project_interactor = runtime.project_interactor();
     SlicingInteractor& slicing_interactor = project_interactor.slicing_interactor();
     StatusCache& status_cache             = project_interactor.status_cache();
 
-    const ConfigContainer& config_container = project_interactor.selected_config_container();
-    // The output filename format is evaluated for the selected bed.
-    project_interactor.scene_interactor().bed_selection().select_one(
-        {config_container.id().id, bed_export.bed_instance_id}
-    );
-
     const SlicingId slicing_id = project_interactor.selected_bed_slicing_id();
-    const BedInstance* selected_bed_instance =
-        project_interactor.selected_project().find_bed_instance_by_id(slicing_id.bed_instance_id);
-    if (selected_bed_instance == nullptr) {
-        return "Bed " + std::to_string(bed_export.bed_number) + " cannot be selected.";
-    }
-
-    Project& project = project_interactor.selected_project();
-    slicing_interactor.update_process(
-        project.model(),
-        project.metadata(),
-        config_container.selected_preset().metadata(),
-        config_container.build_print_config(),
-        *selected_bed_instance
-    );
-
     const std::function<bool()> terminal_status_predicate = [&status_cache, slicing_id]()
     {
         const std::optional<Slicing::Status> current_status = status_cache.get_status(slicing_id);
@@ -468,53 +638,21 @@ static std::optional<std::string> slice_and_export_bed(
             + std::to_string(bed_export.bed_number)
             + " was removed.";
     } else if (current_status.code == Slicing::StatusCode::InvalidData) {
-        return format_slicing_errors(current_status.errors, project);
-    } else {
-        ASSERT(current_status.code == Slicing::StatusCode::Finished);
+        return format_slicing_errors(current_status.errors, project_interactor.selected_project());
     }
 
-    fs::path export_path;
-    if (bed_export.output_path.has_value()) {
-        export_path = bed_export.output_path.value();
-    } else {
-        export_path = output_filename_and_path(project, config_container, output_path);
+    ASSERT(current_status.code == Slicing::StatusCode::Finished);
+    return std::nullopt;
+}
 
-        std::string output_filename_format;
-        if (const Domain::ConfigItem* item =
-                project_interactor.preset_interactor()
-                    .selected_printer_preset()
-                    .print.config_box()
-                    .items.find("output_filename_format"))
-        {
-            output_filename_format = item->get<std::string>();
-        }
-
-        ExportNameParser::ExportNameData name_data;
-        try {
-            name_data = ExportNameParser::parse_export_name(project_interactor);
-        } catch (const Slic3r::PlaceholderParserError& parser_error) {
-            boost::nowide::cerr
-                << "Failed to parse output filename: "
-                << parser_error.what()
-                << std::endl;
-        }
-
-        const bool name_has_bed_number =
-            !name_data.filename.empty() && ResultExport::uses_bed_number(output_filename_format);
-        if (!name_data.filename.empty()) {
-            export_path = export_path.parent_path() / name_data.filename;
-        }
-        if (bed_export.several_beds && !name_has_bed_number) {
-            export_path = ResultExport::with_bed_number_suffix(export_path, bed_export.bed_number);
-        }
-    }
-
-    if (!exported_files.insert(normalized_output_path(export_path)).second) {
-        return "The output file "
-            + export_path.string()
-            + " was already written by this command, "
-            + "it is not overwritten.";
-    }
+/**
+ * @brief Exports the slicing result of the selected bed into its output file.
+ * @return The error of the export.
+ */
+static std::optional<std::string>
+export_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
+{
+    ProjectInteractor& project_interactor = runtime.project_interactor();
 
     PlatformServices& platform_services = PlatformServices::instance();
     ExportFinishedJobManagerStatusListener export_finished_listener;
@@ -529,10 +667,16 @@ static std::optional<std::string> slice_and_export_bed(
     // Formats storing their own name inside (SL1) get the one of the requested output, not the one
     // of the output filename format.
     std::string job_name;
-    if (bed_export.output_path.has_value()) {
-        job_name = bed_export.output_path->stem().string();
+    if (bed_export.requested_path.has_value()) {
+        job_name = bed_export.requested_path->stem().string();
     }
-    project_interactor.do_result_export(slicing_id, export_path, job_name);
+    // A relative path is relative to the working directory, also when it is a bare file name.
+    project_interactor.do_result_export(
+        project_interactor.selected_bed_slicing_id(),
+        fs::absolute(bed_export.export_path),
+        job_name,
+        bed_export.format_extension
+    );
 
     runtime.wait_until([&export_finished_listener]()
                        { return export_finished_listener.export_finished; });
@@ -547,7 +691,10 @@ static std::optional<std::string> slice_and_export_bed(
         return export_finished_listener.export_error;
     }
 
-    boost::nowide::cout << "Slicing result exported to " << export_path.string() << std::endl;
+    boost::nowide::cout
+        << "Slicing result exported to "
+        << bed_export.export_path.string()
+        << std::endl;
     return std::nullopt;
 }
 
@@ -928,8 +1075,39 @@ static bool perform_model_exports(
 }
 
 /**
+ * @brief Passes the model and the configuration of the selected bed to its slicing process.
+ * @return The error when the bed cannot be found.
+ */
+static std::optional<std::string>
+update_selected_bed_process(CLIRuntime& runtime, const BedExport& bed_export)
+{
+    ProjectInteractor& project_interactor = runtime.project_interactor();
+    Project& project                      = project_interactor.selected_project();
+
+    const BedInstance* bed_instance = project.find_bed_instance_by_id(
+        project_interactor.selected_bed_slicing_id().bed_instance_id
+    );
+    if (bed_instance == nullptr || bed_instance->id().id != bed_export.bed_instance_id) {
+        return "Bed " + std::to_string(bed_export.bed_number) + " cannot be selected.";
+    }
+
+    const ConfigContainer& config_container = project_interactor.selected_config_container();
+    project_interactor.slicing_interactor().update_process(
+        project.model(),
+        project.metadata(),
+        config_container.selected_preset().metadata(),
+        config_container.build_print_config(),
+        *bed_instance
+    );
+    return std::nullopt;
+}
+
+/**
  * @brief Slices every project and exports the result (--slice/--export-gcode/
  * --export-sla), one file per bed.
+ *
+ * Nothing is written before the output files of all beds are known and none of them collide:
+ * names known before slicing are checked before slicing, the rest after all beds are sliced.
  */
 static bool perform_slicing_exports(
     CLIRuntime& runtime,
@@ -937,29 +1115,16 @@ static bool perform_slicing_exports(
     const std::vector<SelectionId>& project_ids
 )
 {
-    const ActionParams& action            = init_params.action;
-    const TransformParams& transform      = init_params.transform;
-    ProjectInteractor& project_interactor = runtime.project_interactor();
+    const ActionParams& action               = init_params.action;
+    const TransformParams& transform         = init_params.transform;
+    const std::optional<std::string>& output = init_params.misc.output;
+    ProjectInteractor& project_interactor    = runtime.project_interactor();
 
     // Prepare every project and plan its beds first, so that nothing is exported when any of them
     // cannot be exported.
     std::vector<ProjectExport> project_exports;
     for (const SelectionId project_id : project_ids) {
         project_interactor.select_project(project_id);
-
-        const PrinterTechnology printer_technology =
-            project_interactor.selected_config_container().selected_preset().technology();
-        if (action.export_gcode && printer_technology == PrinterTechnology::SLA) {
-            boost::nowide::cerr
-                << "Error: Cannot export G-code for an SLA configuration."
-                << std::endl;
-            return false;
-        } else if (action.export_sla && printer_technology == PrinterTechnology::FFF) {
-            boost::nowide::cerr
-                << "Error: Cannot export SLA slices for an FFF configuration."
-                << std::endl;
-            return false;
-        }
 
         // If all objects have defined instances, their relative positions will be
         // honored when printing (they will be only centered, unless --dont-arrange
@@ -974,55 +1139,117 @@ static bool perform_slicing_exports(
         ProjectExport& project_export = project_exports.emplace_back();
         project_export.project_id     = project_id;
         if (const std::optional<std::string> plan_error =
-                plan_bed_exports(runtime, init_params.misc, project_export.beds))
+                plan_bed_exports(runtime, init_params.misc, project_export))
         {
             boost::nowide::cerr << plan_error.value() << std::endl;
             return false;
         }
-    }
 
-    // Output files known before slicing must not be written twice.
-    std::set<fs::path> planned_files;
-    for (const ProjectExport& project_export : project_exports) {
-        for (const BedExport& bed_export : project_export.beds) {
-            if (bed_export.output_path.has_value()
-                && !planned_files.insert(normalized_output_path(bed_export.output_path.value()))
-                        .second)
-            {
-                boost::nowide::cerr
-                    << "Several beds or input files would be exported into the same file "
-                    << bed_export.output_path->string()
-                    << ". Nothing was exported."
-                    << std::endl;
-                return false;
+        const ConfigContainer* config_container =
+            project_interactor.selected_project()
+                .find_config_container(project_export.beds.front().config_container_id);
+        ASSERT(config_container != nullptr);
+        const PrinterTechnology printer_technology =
+            config_container->selected_preset().technology();
+        if (action.export_gcode && printer_technology == PrinterTechnology::SLA) {
+            boost::nowide::cerr
+                << "Error: Cannot export G-code for an SLA configuration."
+                << std::endl;
+            return false;
+        } else if (action.export_sla && printer_technology == PrinterTechnology::FFF) {
+            boost::nowide::cerr
+                << "Error: Cannot export SLA slices for an FFF configuration."
+                << std::endl;
+            return false;
+        }
+
+        // The slicing processes know the extruders of their bed, the output filename format may
+        // use them.
+        for (BedExport& bed_export : project_export.beds) {
+            if (bed_export.error.has_value()) {
+                continue;
+            }
+            select_bed(runtime, bed_export);
+            bed_export.error = update_selected_bed_process(runtime, bed_export);
+            if (!bed_export.error.has_value()) {
+                const std::optional<fs::path> path =
+                    output_path_before_slicing(runtime, output, project_export, bed_export);
+                bed_export.export_path = path.value_or(fs::path{});
             }
         }
     }
 
-    // A failing bed does not stop the export of the other ones.
+    // Output files known before slicing.
+    if (const std::optional<std::string> collision = find_output_collision(
+            project_exports,
+            [](const BedExport& bed_export) -> std::optional<fs::path>
+            {
+                if (bed_export.error.has_value() || bed_export.export_path.empty()) {
+                    return std::nullopt;
+                }
+                return bed_export.export_path;
+            }
+        ))
+    {
+        boost::nowide::cerr << collision.value() << " Nothing was exported." << std::endl;
+        return false;
+    }
+
+    // Slice every bed, a failing bed does not stop the other ones.
+    for (ProjectExport& project_export : project_exports) {
+        project_interactor.select_project(project_export.project_id);
+        for (BedExport& bed_export : project_export.beds) {
+            if (bed_export.error.has_value()) {
+                continue;
+            }
+            select_bed(runtime, bed_export);
+            bed_export.error = slice_selected_bed(runtime, bed_export);
+            if (!bed_export.error.has_value()) {
+                resolve_output_path(runtime, output, project_export, bed_export);
+            }
+        }
+    }
+
+    // All output files are known now.
+    if (const std::optional<std::string> collision = find_output_collision(
+            project_exports,
+            [](const BedExport& bed_export) -> std::optional<fs::path>
+            {
+                if (bed_export.error.has_value()) {
+                    return std::nullopt;
+                }
+                return bed_export.export_path;
+            }
+        ))
+    {
+        boost::nowide::cerr << collision.value() << " Nothing was exported." << std::endl;
+        return false;
+    }
+
     bool success = true;
-    std::set<fs::path> exported_files;
-    for (const ProjectExport& project_export : project_exports) {
+    for (ProjectExport& project_export : project_exports) {
         project_interactor.select_project(project_export.project_id);
 
         std::vector<std::string> failed_beds;
-        for (const BedExport& bed_export : project_export.beds) {
-            const std::optional<std::string> error =
-                slice_and_export_bed(runtime, bed_export, init_params.misc.output, exported_files);
-            if (!error.has_value()) {
+        for (BedExport& bed_export : project_export.beds) {
+            if (!bed_export.error.has_value()) {
+                select_bed(runtime, bed_export);
+                bed_export.error = export_selected_bed(runtime, bed_export);
+            }
+            if (!bed_export.error.has_value()) {
                 continue;
             }
 
-            if (bed_export.several_beds) {
+            if (project_export.several_beds) {
                 boost::nowide::cerr << "Bed " << bed_export.bed_number << ": ";
             }
-            boost::nowide::cerr << error.value() << std::endl;
+            boost::nowide::cerr << bed_export.error.value() << std::endl;
             failed_beds.push_back(std::to_string(bed_export.bed_number));
         }
 
         if (!failed_beds.empty()) {
             success = false;
-            if (project_export.beds.size() > 1) {
+            if (project_export.several_beds) {
                 boost::nowide::cerr
                     << "Export of bed(s) "
                     << boost::algorithm::join(failed_beds, ", ")

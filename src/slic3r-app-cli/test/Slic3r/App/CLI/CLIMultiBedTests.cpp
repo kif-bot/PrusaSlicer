@@ -4,9 +4,11 @@
 
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/Init.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Domain/Bed.hpp"
+#include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -17,10 +19,13 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 
 using Slic3r::Domain::Project;
 using Slic3r::Domain::Vec2d;
@@ -349,15 +354,76 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         );
     }
 
-    SECTION("A file is not overwritten by another bed")
+    SECTION("Names known before slicing that collide are an error before slicing")
     {
         slice_params.config_overrides.push_back(
             make_output_filename_format("part{bed_number - bed_number}.gcode")
         );
-        // The first bed is kept, the second one fails.
         CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
-        CHECK(list_file_names(output_dir) == std::vector<std::string>{"part0.gcode"});
+        CHECK(list_file_names(output_dir).empty());
     }
+
+    SECTION("Names made from slicing statistics that collide are an error before any write")
+    {
+        slice_params.config_overrides.push_back(make_output_filename_format(
+            "part{bed_number - bed_number}{total_toolchanges * 0}.gcode"
+        ));
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("Names differing only in case are one file on some file systems")
+    {
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{if bed_number == 1}Part{else}part{endif}.gcode")
+        );
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("Names differing by a parent directory reference are one file")
+    {
+        fs::create_directories(output_dir / "sub");
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{if bed_number == 1}part{else}sub/../part{endif}.gcode")
+        );
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+
+    SECTION("Names in a directory and in a symbolic link to it are one file")
+    {
+        fs::create_directories(output_dir / "real");
+        boost::system::error_code link_error;
+        fs::create_directory_symlink(output_dir / "real", output_dir / "alias", link_error);
+        if (link_error) {
+            SKIP("Symbolic links cannot be created: " << link_error.message());
+        }
+        slice_params.config_overrides.push_back(
+            make_output_filename_format("{if bed_number == 1}real{else}alias{endif}/part.gcode")
+        );
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(fs::is_empty(output_dir / "real"));
+    }
+}
+
+TEST_CASE("CLI does not export several inputs into one file named by the format", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    App::InitParams slice_params   = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files = {
+        write_cube_stl(temp_dir.path(), "cube_a.stl", 20.).string(),
+        write_cube_stl(temp_dir.path(), "cube_b.stl", 20.).string()
+    };
+    slice_params.action.export_gcode = true;
+    slice_params.misc.output         = output_dir.string();
+    slice_params.config_overrides.push_back(make_output_filename_format("part.gcode"));
+
+    CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+    CHECK(list_file_names(output_dir).empty());
 }
 
 TEST_CASE("CLI does not export several inputs into one file", "[cli]")
@@ -428,5 +494,311 @@ TEST_CASE("CLI arrange rotates the objects with --arrange-rotations", "[cli][tim
         slice_params.transform.arrange_rotations = true;
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+}
+
+namespace {
+
+/**
+ * @brief Changes the working directory for the scope.
+ */
+class ScopedCurrentPath final
+{
+public:
+    explicit ScopedCurrentPath(const fs::path& path) : m_previous_path(fs::current_path())
+    {
+        fs::current_path(path);
+    }
+
+    ~ScopedCurrentPath()
+    {
+        boost::system::error_code error;
+        fs::current_path(m_previous_path, error);
+    }
+
+    ScopedCurrentPath(const ScopedCurrentPath&)            = delete;
+    ScopedCurrentPath& operator=(const ScopedCurrentPath&) = delete;
+
+private:
+    fs::path m_previous_path;
+};
+
+/**
+ * @brief Tells whether the file is a binary G-code, it starts with the binary G-code magic.
+ */
+bool is_binary_gcode(const fs::path& path)
+{
+    boost::nowide::ifstream stream(path.string(), std::ios::binary);
+    std::string magic(4, '\0');
+    stream.read(magic.data(), static_cast<std::streamsize>(magic.size()));
+    return stream && magic == "GCDE";
+}
+
+} // namespace
+
+TEST_CASE("CLI writes --output given as a bare file name", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path working_dir = temp_dir.path() / "work";
+    fs::create_directories(working_dir);
+
+    App::InitParams slice_params     = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    slice_params.action.export_gcode = true;
+    slice_params.misc.output         = "out.gcode";
+
+    const ScopedCurrentPath current_path(working_dir);
+    REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+    CHECK(list_file_names(working_dir) == std::vector<std::string>{"out.gcode"});
+}
+
+TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    App::InitParams slice_params     = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    slice_params.action.export_gcode = true;
+
+    SECTION("A binary G-code is binary under a name without extension")
+    {
+        slice_params.config_overrides.push_back(make_output_filename_format("job.bgcode"));
+        slice_params.misc.output = (output_dir / "job").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job"});
+        CHECK(is_binary_gcode(output_dir / "job"));
+    }
+
+    SECTION("An ASCII G-code is ASCII under a binary G-code extension")
+    {
+        slice_params.config_overrides.push_back(make_output_filename_format("job.gcode"));
+        slice_params.misc.output = (output_dir / "job.bgcode").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.bgcode"});
+        CHECK_FALSE(is_binary_gcode(output_dir / "job.bgcode"));
+    }
+}
+
+namespace {
+
+/**
+ * @brief Returns the objects of @p project ordered by the X position of their first instance, i.e.
+ * by their beds, which are laid out along X.
+ */
+std::vector<Domain::ModelObject*> objects_along_x(Project& project)
+{
+    std::vector<Domain::ModelObject*> objects = project.model().objects;
+    std::ranges::sort(
+        objects,
+        [](const Domain::ModelObject* a, const Domain::ModelObject* b)
+        { return a->instances.front()->get_offset().x() < b->instances.front()->get_offset().x(); }
+    );
+    return objects;
+}
+
+/**
+ * @brief Returns the bounding box of a bed of @p project in world coordinates.
+ */
+Domain::BoundingBox2d world_bed_bounding_box(
+    const Project& project,
+    const size_t config_container_index,
+    const size_t bed_index
+)
+{
+    const Domain::ConfigContainer& config_container =
+        *project.config_containers().at(config_container_index);
+    const Vec3d offset =
+        config_container.bed_instances().at(bed_index)->transformation.get_offset();
+
+    Domain::BoundingBox2d result = config_container.bed().contour_aabb();
+    result.min += Vec2d{offset.x(), offset.y()};
+    result.max += Vec2d{offset.x(), offset.y()};
+    return result;
+}
+
+/**
+ * @brief Moves @p model_instance so that the center of its bounding box lies at @p center in XY.
+ */
+void move_instance_center(Domain::ModelInstance& model_instance, const Vec2d& center)
+{
+    const Domain::BoundingBox3d bounding_box = Biz::Algorithms::ModelObject::
+        instance_bounding_box(*model_instance.get_object(), model_instance);
+    const Vec3d bounding_box_center = (bounding_box.min + bounding_box.max) / 2.;
+    model_instance.set_offset(
+        model_instance.get_offset()
+        + Vec3d{center.x() - bounding_box_center.x(), center.y() - bounding_box_center.y(), 0.}
+    );
+}
+
+Project load_project(const fs::path& project_path)
+{
+    return Biz::FileLoadingLogic::
+        load_file_as_project(project_path, Domain::Preset::Bundle{}, nullptr);
+}
+
+} // namespace
+
+TEST_CASE("CLI ignores objects that are not printable", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path two_bed_path =
+        write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    Project project                                 = load_project(two_bed_path);
+    const std::vector<Domain::ModelObject*> objects = objects_along_x(project);
+    REQUIRE(objects.size() == 2);
+    Domain::ModelInstance& second_instance = *objects[1]->instances.front();
+    second_instance.printable              = false;
+
+    SECTION("A bed holding only objects that are not printable is empty")
+    {
+        const fs::path project_path = temp_dir.path() / "disabled_on_bed.3mf";
+        store_3mf(project_path.string(), project);
+
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+
+    SECTION("An object that is not printable may lie outside of the beds")
+    {
+        // Across the right edge of the first bed.
+        const Domain::BoundingBox2d first_bed = world_bed_bounding_box(project, 0, 0);
+        move_instance_center(
+            second_instance,
+            Vec2d{first_bed.max.x(), (first_bed.min.y() + first_bed.max.y()) / 2.}
+        );
+        const fs::path project_path = temp_dir.path() / "disabled_outside.3mf";
+        store_3mf(project_path.string(), project);
+
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+}
+
+TEST_CASE("CLI fails only the bed with an object partially outside of it", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path two_bed_path =
+        write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    // A copy of the object of the second bed across the right edge of that bed.
+    Project project                                 = load_project(two_bed_path);
+    const std::vector<Domain::ModelObject*> objects = objects_along_x(project);
+    REQUIRE(objects.size() == 2);
+    Domain::ModelInstance& straddling_instance =
+        *objects[1]->add_instance(*objects[1]->instances.front());
+    const Domain::BoundingBox2d second_bed = world_bed_bounding_box(project, 0, 1);
+    move_instance_center(
+        straddling_instance,
+        Vec2d{second_bed.max.x(), (second_bed.min.y() + second_bed.max.y()) / 2.}
+    );
+    const fs::path project_path = temp_dir.path() / "straddling.3mf";
+    store_3mf(project_path.string(), project);
+
+    App::InitParams slice_params =
+        make_project_slice_params(project_path, output_dir / "print.gcode");
+
+    SECTION("The other beds are exported")
+    {
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print_bed1.gcode"});
+    }
+
+    SECTION("A bed that is not selected does not matter")
+    {
+        slice_params.misc.beds = {1};
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+
+    SECTION("The selected bed fails")
+    {
+        slice_params.misc.beds = {2};
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
+    }
+}
+
+namespace {
+
+/**
+ * @brief Writes a project with two printers, each with one bed, from the two-bed project
+ * @p two_bed_path. The first printer keeps the first bed, the second printer gets the second one.
+ * @param keep_first_bed_object Keep the object of the first bed, otherwise only the bed of the
+ * second printer holds an object.
+ */
+fs::path write_two_printer_project(
+    const fs::path& two_bed_path,
+    const fs::path& project_path,
+    const bool keep_first_bed_object
+)
+{
+    Project project = load_project(two_bed_path);
+    REQUIRE(project.config_containers().size() == 1);
+    Domain::ConfigContainer& first_printer = *project.config_containers().front();
+    REQUIRE(first_printer.bed_instances().size() == 2);
+
+    const std::unordered_map<const Domain::Bed*, const Domain::Bed*> bed_translation_table{
+        {&first_printer.bed(), &first_printer.bed()}
+    };
+    std::unordered_map<Domain::ModelInstance*, Domain::ModelInstance*> instance_translation_table;
+    for (Domain::ModelObject* model_object : project.model().objects) {
+        for (Domain::ModelInstance* model_instance : model_object->instances) {
+            instance_translation_table.emplace(model_instance, model_instance);
+        }
+    }
+    std::unique_ptr<Domain::ConfigContainer> second_printer =
+        first_printer.copy(bed_translation_table, instance_translation_table);
+
+    first_printer.remove_bed_instance_by_id(first_printer.bed_instances().back()->id().id);
+    second_printer->remove_bed_instance_by_id(second_printer->bed_instances().front()->id().id);
+    project.config_containers().push_back(std::move(second_printer));
+
+    if (!keep_first_bed_object) {
+        REQUIRE(project.model().delete_object(objects_along_x(project).front()));
+    }
+
+    store_3mf(project_path.string(), project);
+    return project_path;
+}
+
+} // namespace
+
+TEST_CASE("CLI slices the beds of a project with several printers", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path two_bed_path =
+        write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    SECTION("The bed of the second printer is exported")
+    {
+        const fs::path project_path =
+            write_two_printer_project(two_bed_path, temp_dir.path() / "second_printer.3mf", false);
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(list_file_names(output_dir) == std::vector<std::string>{"print.gcode"});
+    }
+
+    SECTION("Objects on the beds of several printers are an error, nothing is exported")
+    {
+        const fs::path project_path =
+            write_two_printer_project(two_bed_path, temp_dir.path() / "two_printers.3mf", true);
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.gcode");
+        CHECK(App::CLI::run(slice_params) == EXIT_FAILURE);
+        CHECK(list_file_names(output_dir).empty());
     }
 }

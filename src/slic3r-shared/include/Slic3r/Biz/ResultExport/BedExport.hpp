@@ -25,23 +25,26 @@ namespace Slic3r::Biz::ResultExport {
 inline constexpr std::string_view BED_NUMBER_PLACEHOLDER{"bed_number"};
 
 /**
- * @brief Returns the beds of @p config_container holding at least one object instance, ordered by
- * their numbers.
+ * @brief Returns the beds of @p config_container holding at least one printable object instance,
+ * ordered by their numbers.
+ *
+ * Instances partially outside of a bed count for that bed. Instances that are not printable (as
+ * set in the user interface) are ignored, slicing ignores them too.
  */
 std::vector<std::reference_wrapper<const Domain::BedInstance>>
 occupied_beds(const Domain::ConfigContainer& config_container);
 
 /**
- * @brief Returns the object instances of @p project that are not placed on any bed of
- * @p config_container, so slicing its beds does not print them.
- *
- * These are instances outside of every bed, partially outside of a bed, or on a bed of another
- * printer of the project.
+ * @brief Returns the printable object instances partially outside of @p bed_instance. Slicing the
+ * bed does not print them.
  */
-Domain::ConstModelInstanceList instances_outside_of_beds(
-    const Domain::Project& project,
-    const Domain::ConfigContainer& config_container
-);
+Domain::ConstModelInstanceList instances_partially_outside(const Domain::BedInstance& bed_instance);
+
+/**
+ * @brief Returns the printable object instances of @p project that are neither completely nor
+ * partially on any bed of any printer of the project, so slicing no bed prints them.
+ */
+Domain::ConstModelInstanceList instances_outside_of_beds(const Domain::Project& project);
 
 /**
  * @brief Tells whether @p output_filename_format uses BED_NUMBER_PLACEHOLDER in a placeholder
