@@ -2,6 +2,9 @@
 
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/ResultExport/BedExport.hpp"
+#include "Slic3r/Domain/BedInstance.hpp"
+#include "Slic3r/Domain/ConfigContainer.hpp"
+#include "Slic3r/Domain/Project.hpp"
 #include "Slic3r/Domain/PrintStatistics.hpp"
 #include "Slic3r/Biz/Parser/PlaceholderParser.hpp"
 #include "Slic3r/Biz/Units.hpp"
@@ -25,6 +28,25 @@ std::string resolve_preferred_extension(const std::string& output_filename_forma
 std::string remove_spaces(std::string s) {
     s.erase(std::remove_if(s.begin(), s.end(), ::isspace), s.end());
     return s;
+}
+
+/**
+ * @brief Sets the printer name placeholder of @p parser to the name of the printer of
+ * @p bed_instance.
+ */
+void set_printer_name(
+    Biz::Parser::PlaceholderParser& parser,
+    const Domain::Project& project,
+    const Domain::BedInstance& bed_instance
+)
+{
+    const Domain::ConfigContainer* config_container =
+        project.find_config_container_by_bed_instance_id(bed_instance.id().id);
+    ASSERT(config_container != nullptr);
+    parser.set(
+        std::string{ResultExport::PRINTER_NAME_PLACEHOLDER},
+        ResultExport::printer_name(project, *config_container)
+    );
 }
 
 /**
@@ -174,6 +196,7 @@ ExportNameData parse_fdm_export_name(
         std::string{ResultExport::BED_NUMBER_PLACEHOLDER},
         static_cast<int>(bed_instance->index())
     );
+    set_printer_name(parser, project, *bed_instance);
 
     // TODO
     //physical_printer_preset
@@ -183,6 +206,8 @@ ExportNameData parse_fdm_export_name(
     result.filename = parser.process(output_filename_format, variables_read);
     result.uses_bed_number =
         variables_read.contains(std::string{ResultExport::BED_NUMBER_PLACEHOLDER});
+    result.uses_printer_name =
+        variables_read.contains(std::string{ResultExport::PRINTER_NAME_PLACEHOLDER});
     return result;
 }
 
@@ -264,12 +289,15 @@ ExportNameData parse_sla_export_name(
         std::string{ResultExport::BED_NUMBER_PLACEHOLDER},
         static_cast<int>(bed_instance->index())
     );
+    set_printer_name(parser, project, *bed_instance);
 
     // This line might throw PlaceholderParserError
     std::set<std::string> variables_read;
     result.filename = parser.process(output_filename_format, variables_read);
     result.uses_bed_number =
         variables_read.contains(std::string{ResultExport::BED_NUMBER_PLACEHOLDER});
+    result.uses_printer_name =
+        variables_read.contains(std::string{ResultExport::PRINTER_NAME_PLACEHOLDER});
     return result;
 }
 

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 
 namespace Slic3r::Biz::ResultExport {
@@ -77,12 +78,150 @@ Domain::ConstModelInstanceList instances_outside_of_beds(const Domain::Project& 
     return result;
 }
 
+namespace {
+
+/**
+ * @brief Returns @p name made safe for a part of a file name, see printer_names().
+ */
+std::string file_name_safe(std::string name)
+{
+    // A comma separates the beds given to --bed, a name in output file names has none.
+    constexpr std::string_view forbidden = "<>:\"/\\|?*,";
+    for (char& c : name) {
+        const auto uc = static_cast<unsigned char>(c);
+        if (uc < 0x20 || uc == 0x7f || forbidden.find(c) != std::string_view::npos) {
+            c = '_';
+        }
+    }
+
+    const std::size_t begin = name.find_first_not_of(' ');
+    if (begin == std::string::npos) {
+        return "printer";
+    }
+    return name.substr(begin, name.find_last_not_of(' ') + 1 - begin);
+}
+
+/**
+ * @brief Returns @p name with the ASCII letters in lower case.
+ */
+std::string ascii_lower_case(std::string name)
+{
+    for (char& c : name) {
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    return name;
+}
+
+} // namespace
+
+std::vector<std::string> printer_names(const Domain::Project& project)
+{
+    std::vector<std::string> result;
+    std::unordered_set<std::string> used_names;
+    for (std::size_t position = 1; position <= project.config_containers().size(); ++position) {
+        const Domain::ConfigContainer& config_container =
+            *project.config_containers()[position - 1];
+        std::string name = file_name_safe(config_container.selected_preset().hw_config.name);
+        // The appended position makes the name unique, unless another printer is named so.
+        while (used_names.contains(ascii_lower_case(name))) {
+            name += "_" + std::to_string(position);
+        }
+        used_names.insert(ascii_lower_case(name));
+        result.push_back(std::move(name));
+    }
+    return result;
+}
+
+std::string
+printer_name(const Domain::Project& project, const Domain::ConfigContainer& config_container)
+{
+    const auto& config_containers = project.config_containers();
+    const auto it                 = std::ranges::find_if(
+        config_containers,
+        [&config_container](const std::unique_ptr<Domain::ConfigContainer>& project_container)
+        { return project_container.get() == &config_container; }
+    );
+    if (it == config_containers.end()) {
+        return file_name_safe(config_container.selected_preset().hw_config.name);
+    }
+    return printer_names(project)[static_cast<std::size_t>(it - config_containers.begin())];
+}
+
+std::variant<std::size_t, std::string>
+find_printer(const Domain::Project& project, const std::string_view name)
+{
+    const std::vector<std::string> names = printer_names(project);
+    const auto preset_name               = [&project](const std::size_t index) -> const std::string&
+    { return project.config_containers()[index]->selected_preset().hw_config.name; };
+
+    // The printers having the name as their printer preset name.
+    std::vector<std::size_t> found;
+    for (std::size_t index = 0; index < project.config_containers().size(); ++index) {
+        if (preset_name(index) == name) {
+            found.push_back(index);
+        }
+    }
+
+    std::string result;
+    std::vector<std::string> listed_names;
+    if (const auto it = std::ranges::find(names, name); it != names.end()) {
+        const auto index = static_cast<std::size_t>(it - names.begin());
+        // A name made unique by an appended position (or by replaced characters) must not hide a
+        // printer having it as its printer preset name. The later printers sharing the printer
+        // preset name of this one are told apart by their names in output file names.
+        if (found.empty() || preset_name(index) == name) {
+            return index;
+        }
+        result = "The name \""
+            + std::string{name}
+            + "\" is the name in output file names of one printer of the project and the printer "
+              "preset name of another one. The printers concerned are: ";
+        listed_names.push_back(names[index]);
+        for (const std::size_t found_index : found) {
+            listed_names.push_back(names[found_index]);
+        }
+    } else if (found.size() == 1) {
+        return found.front();
+    } else if (found.empty()) {
+        result =
+            "The project has no printer named \"" + std::string{name} + "\". Its printers are: ";
+        listed_names = names;
+    } else {
+        result = "Several printers of the project are named \""
+            + std::string{name}
+            + "\". Select a printer by its name in output file names: ";
+        for (const std::size_t index : found) {
+            listed_names.push_back(names[index]);
+        }
+    }
+    for (std::size_t index = 0; index < listed_names.size(); ++index) {
+        result += (index == 0 ? "" : ", ") + listed_names[index];
+    }
+    return result + ".";
+}
+
+boost::filesystem::path with_bed_suffix(
+    const boost::filesystem::path& path,
+    const std::optional<std::string_view> printer_name,
+    const std::optional<std::size_t> bed_number
+)
+{
+    std::string file_name = path.stem().string();
+    if (printer_name.has_value()) {
+        file_name += "_" + std::string{printer_name.value()};
+    }
+    if (bed_number.has_value()) {
+        file_name += "_bed" + std::to_string(bed_number.value());
+    }
+    return path.parent_path() / (file_name + path.extension().string());
+}
+
 boost::filesystem::path
 with_bed_number_suffix(const boost::filesystem::path& path, const std::size_t bed_number)
 {
-    const std::string file_name =
-        path.stem().string() + "_bed" + std::to_string(bed_number) + path.extension().string();
-    return path.parent_path() / file_name;
+    return with_bed_suffix(path, std::nullopt, bed_number);
 }
 
 } // namespace Slic3r::Biz::ResultExport
