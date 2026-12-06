@@ -25,10 +25,18 @@ bool PrintHostLocal::perform(ProgressFn progress_fn, RetryFn retry_fn, ErrorFn e
 
 bool PrintHostLocal::move_file(const boost::filesystem::path& source, const boost::filesystem::path& dest, std::string& msg) const
 {
+    // The prepared result waits in the temporary folder until the export runs, something may
+    // remove it there meanwhile.
     boost::system::error_code ec;
-    ASSERT(fs::exists(source, ec) && !ec);
-    ec.clear();
-    ASSERT(fs::file_size(source, ec) != 0 && !ec);
+    const boost::uintmax_t source_size = fs::file_size(source, ec);
+    if (ec) {
+        msg = fmt::format("Cannot read the prepared file {}: {}", source.string(), ec.message());
+        return false;
+    }
+    if (source_size == 0) {
+        msg = fmt::format("The prepared file is empty: {}", source.string());
+        return false;
+    }
     ec.clear();
 
     if (!fs::exists(dest.parent_path(), ec) || ec || !fs::is_directory(dest.parent_path(), ec) || ec)
