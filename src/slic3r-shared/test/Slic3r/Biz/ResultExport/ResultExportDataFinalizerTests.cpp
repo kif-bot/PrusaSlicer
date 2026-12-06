@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Log.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 #include "Slic3r/TestUtils/ScopedThreadDispatcher.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 
@@ -17,11 +18,6 @@
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
-
-#ifndef _WIN32
-#include <csignal>
-#include <sys/resource.h>
-#endif
 
 using namespace Slic3r::Biz;
 
@@ -133,44 +129,16 @@ TEST_CASE("Result export finalizer writes the G-code", "[ResultExport]")
 #ifndef _WIN32
 TEST_CASE("Result export finalizer reports a failure to flush the G-code", "[ResultExport]")
 {
-    /**
-     * @brief Limits the size of the files the process may write (as a full disk would), for the
-     * lifetime of the object. Writing beyond the limit fails with EFBIG.
-     */
-    class ScopedFileSizeLimit final
-    {
-    public:
-        explicit ScopedFileSizeLimit(const rlim_t limit)
-        {
-            m_original_handler = std::signal(SIGXFSZ, SIG_IGN);
-            REQUIRE(getrlimit(RLIMIT_FSIZE, &m_original_limit) == 0);
-            rlimit new_limit   = m_original_limit;
-            new_limit.rlim_cur = limit;
-            REQUIRE(setrlimit(RLIMIT_FSIZE, &new_limit) == 0);
-        }
-
-        ~ScopedFileSizeLimit()
-        {
-            setrlimit(RLIMIT_FSIZE, &m_original_limit);
-            std::signal(SIGXFSZ, m_original_handler);
-        }
-
-        ScopedFileSizeLimit(const ScopedFileSizeLimit&)            = delete;
-        ScopedFileSizeLimit& operator=(const ScopedFileSizeLimit&) = delete;
-
-    private:
-        rlimit m_original_limit{};
-        void (*m_original_handler)(int){nullptr};
-    };
-
     const Tests::TestTempDir temp_dir;
     const ScopedTempDirOverride temp_dir_override(temp_dir.path());
 
     // The G-code is written with one fwrite() call, which writes all complete blocks and keeps
     // the rest in the buffer of the stream. Writing that rest when the file is closed exceeds the
     // limit, as a disk getting full at the end of the export would.
-    const FinalizeResult result =
-        finalize_gcode(make_gcode(), [] { return std::make_unique<ScopedFileSizeLimit>(4096); });
+    const FinalizeResult result = finalize_gcode(
+        make_gcode(),
+        [] { return std::make_unique<Tests::ScopedFileSizeLimit>(4096); }
+    );
 
     CHECK_FALSE(result.source_path.has_value());
     CHECK(result.error.has_value());
