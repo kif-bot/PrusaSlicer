@@ -1,0 +1,25 @@
+[l1 z0.4 r5 k1 o0 t1 s2 d-1 n-1 p0 i0] G1 X106.631 Y108.717 E27.3507
+[l1 z0.4 r5 k3 o0 t1 s2 d-1 n-1 p0 i0] G1 E25.3507 F2400
+[l1 z0.4 r5 k0 o0 t1 s2 d-1 n-1 p0 i0] G92 E0
+[l1 z0.4 r5 k2 o0 t1 s2 d-1 n-1 p0 i0] G1 X108.41 Y107.466 F7800
+[l1 z0.4 r5 k4 o0 t1 s2 d-1 n-1 p0 i0] G1 E2 F2400
+[l1 z0.4 r5 k0 o0 t1 s2 d-1 n-1 p0 i0] ;WIDTH:0.449999
+[l1 z0.4 r5 k0 o0 t1 s2 d-1 n-1 p0 i0] G1 F1200
+[l1 z0.4 r5 k1 o0 t1 s2 d-1 n-1 p0 i0] G1 X107.322 Y108.554 E2.05208
+[l1 z0.4 r5 k1 o0 t1 s2 d-1 n-1 p0 i0] G1 X108.554 Y108.554 E2.09378
+[l1 z0.4 r5 k1 o0 t1 s2 d-1 n-1 p0 i0] G1 X108.554 Y107.322 E2.13548
+[l1 z0.4 r5 k0 o0 t1 s2 d-1 n-1 p0 i0] ; stop printing object object.stl id:0 copy 0
+[l1 z0.4 r5 k3 o-1 t1 s2 d-1 n-1 p0 i0] G1 E-7.86452 F2400
+[l1 z0.4 r5 k0 o-1 t1 s2 d-1 n-1 p0 i0] G92 E0
+[l1 z0.4 r5 k0 o-1 t1 s2 d-1 n-1 p0 i0] ;END_FILAMENT_MARK
+[l1 z0.4 r5 k0 o-1 t1 s7 d-1 n-1 p0 i0] ;TOOLCHANGE_MARK
+[l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] T0
+[l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] G92 E0
+[l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] M107
+[l1 z0.4 r5 k0 o-1 t0 s2 d-1 n-1 p0 i0] ;START_FILAMENT_MARK
+[l1 z0.4 r5 k2 o-1 t0 s2 d-1 n-1 p0 i0] G1 X108.961 Y108.961 F7800
+[l1 z0.4 r5 k4 o-1 t0 s2 d-1 n-1 p0 i0] G1 E10 F2400
+[l1 z0.4 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ; printing object object.stl id:0 copy 0
+[l1 z0.4 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] G92 E0
+[l1 z0.4 r1 k0 o0 t0 s2 d2 n0 p1 i0] ;TYPE:Perimeter
+[l1 z0.4 r1 k0 o0 t0 s2 d2 n0 p1 i0] G1 F3600

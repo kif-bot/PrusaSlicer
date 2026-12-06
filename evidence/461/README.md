@@ -1,13 +1,13 @@
 # Evidence for #461: line context side-band (E06 step 1)
 
-Base: fork master 415eddc52e. Head: the PR branch (commits "libpgcode: Add line contexts and G-code
-section helpers" and "GCode: Emit line contexts of the generated G-code"). Release build, Linux.
+Base: fork master 415eddc52e. Head: the PR branch after the round 1 review fixes (6965329dc5).
+Release build, Linux.
 
 | File | Content |
 |---|---|
 | `before.txt` | Base: the context API does not exist; the new test does not compile against the base tree, no `[LineContext]` tests exist. |
 | `after.txt` | Head: `libpgcode-tests` and `fff_print_tests` `[LineContext]` results, full ctest (16/16 suites, including the new `libpgcode-tests`). |
-| `byte-identity-base-vs-head.txt` | The corpus exported by the base and by the head (markers enabled, stripped by the output stream), compared byte for byte: all eight jobs identical. |
+| `byte-identity-base-vs-head.txt` | The corpus exported by the base and by the head (markers enabled, stripped by the output stream), compared byte for byte: all ten jobs identical. |
 | `annotated-*.txt` | Excerpts of exported G-code with the per-line contexts, for illustration. |
 
 Two byte-identity checks were run:
@@ -28,8 +28,12 @@ Corpus:
 - multi-tool with wipe tower (one object with two parts on two extruders, filament start/end and tool
   change G-code);
 - sequential print (two instances, between-objects G-code);
+- multi-tool split island (one island, perimeters on extruder 1 and infill on extruder 2, no wipe
+  tower, custom tool change G-code without a tool selection, so the writer selects the tool);
 - `gcode_substitutions` (a plain pattern, two multi-line regular expressions, one of which spans the
-  marker positions with `s` mode, and one across a retraction and a lift);
+  marker positions with `s` mode, and one across a retraction and the next line);
+- object labels disabled with a substitution of the empty text (`\A\z`), a substitution expanding one
+  line into two and one deleting a line of the start G-code;
 - color change, pause and custom G-code (two instances).
 
 Annotation format of the excerpts: `[l<layer> z<z> r<role> k<kind> o<object> t<tool> s<source>
@@ -38,3 +42,12 @@ d<perimeter depth> n<perimeter ordinal> p<loop kind> i<island>]`, with the enum 
 6 LayerGCode, 7 ToolChangeGCode, 8 ColorChange, 9 Pause, 10 Template, 11 BetweenObjects, 12 WipeTower;
 `MoveKind`: 0 Other, 1 Extrude, 2 Travel, 3 Retract, 4 Unretract, 5 Wipe, 6 ZHop; `LoopKind`: 0 None,
 1 Contour, 2 Hole).
+
+Round 1 review changes in the evidence:
+- `annotated-multi-tool-toolchange.txt` (wipe tower) and `annotated-split-island-toolchange.txt` (no
+  wipe tower): the lines before the tool selection (`;END_FILAMENT_MARK`, `;TOOLCHANGE_MARK`) carry the
+  old tool, the selection (`T1` / `T0`) and the lines after it the new one. In the split island job the
+  perimeters and the infill of the island share island 0.
+- `annotated-substitutions-labels-disabled.txt`: the `; empty write` comments of empty writes, the
+  start G-code after the deletion of its second line (the generated lines after it keep source 2), and
+  the expanded before layer G-code line (both lines carry source 5, the next line source 2).

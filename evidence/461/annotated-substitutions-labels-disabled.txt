@@ -1,0 +1,22 @@
+[l-1 z0 r0 k0 o-1 t-1 s0 d-1 n-1 p0 i-1] 
+[l-1 z0 r0 k0 o-1 t-1 s0 d-1 n-1 p0 i-1] M73 P0 R18
+[l-1 z0 r0 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] ; empty write
+[l-1 z0 r0 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] ; empty write
+[l-1 z0 r0 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] M104 S200 ; set temperature
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] ;TYPE:Custom
+[l-1 z0 r14 k0 o-1 t-1 s3 d-1 n-1 p0 i-1] ;START_MARK
+[l-1 z0 r14 k0 o-1 t-1 s3 d-1 n-1 p0 i-1] G28
+[l-1 z0 r14 k6 o-1 t-1 s3 d-1 n-1 p0 i-1] G1 Z5 F5000
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] M109 S200 ; set temperature and wait for it to be reached
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] G21 ; set units to millimeters
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] G90 ; use absolute coordinates
+[l-1 z0 r14 k0 o-1 t-1 s2 d-1 n-1 p0 i-1] M82 ; use absolute distances for extrusion
+...
+[l2 z0.6 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ;LAYER_CHANGE
+[l2 z0.6 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ;Z:0.6
+[l2 z0.6 r5 k0 o0 t0 s2 d-1 n-1 p0 i0] ;HEIGHT:0.2
+[l2 z0.6 r5 k0 o0 t0 s5 d-1 n-1 p0 i0] ;BEFORE_LAYER_MARK 2
+[l2 z0.6 r5 k0 o0 t0 s5 d-1 n-1 p0 i0] ;EXPANDED_MARK
+[l2 z0.6 r5 k6 o0 t0 s2 d-1 n-1 p0 i0] G1 Z.6 F7800
+[l2 z0.6 r5 k0 o0 t0 s6 d-1 n-1 p0 i0] ;LAYER_MARK 2
+[l2 z0.6 r5 k0 o0 t0 s6 d-1 n-1 p0 i0] 

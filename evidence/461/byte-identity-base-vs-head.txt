@@ -3,7 +3,9 @@ Masked lines: the export time (normalized by the test) and the per-process rando
 arc_fitting: 8472 lines, base sha256 bb3e293275797d06, head sha256 bb3e293275797d06, differing lines 0
 color_change__pause_and_custom_G_code: 15684 lines, base sha256 986b125cb2807013, head sha256 986b125cb2807013, differing lines 0
 cooling_slowdown: 2470 lines, base sha256 982cf89714c2fc64, head sha256 982cf89714c2fc64, differing lines 0
-gcode_substitutions: 8459 lines, base sha256 1eff387a74cd0ee5, head sha256 1eff387a74cd0ee5, differing lines 0
+gcode_substitutions: 8460 lines, base sha256 f7f22b5a8933a7c8, head sha256 f7f22b5a8933a7c8, differing lines 0
+labels_disabled__line_count_changing_substitutions: 8457 lines, base sha256 36975cb62e080d39, head sha256 36975cb62e080d39, differing lines 0
+multi_tool_split_island: 8802 lines, base sha256 4751642b19960302, head sha256 4751642b19960302, differing lines 0
 multi_tool_with_wipe_tower: 19461 lines, base sha256 e77b799b1082a13a, head sha256 e77b799b1082a13a, differing lines 0
 pressure_equalizer: 12933 lines, base sha256 3858a4f0695a9629, head sha256 3858a4f0695a9629, differing lines 0
 sequential_print: 15768 lines, base sha256 d87401d7296c2568, head sha256 d87401d7296c2568, differing lines 0
