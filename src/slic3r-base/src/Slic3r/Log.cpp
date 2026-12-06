@@ -6,6 +6,7 @@
 #include <spdlog/sinks/msvc_sink.h>
 #endif
 #include <spdlog/sinks/rotating_file_sink.h>
+#include <spdlog/sinks/stdout_color_sinks.h>
 
 namespace Slic3r {
 
@@ -45,29 +46,38 @@ static spdlog::level::level_enum log_level_to_spdlog(LogLevel level)
 
 void init_logging()
 {
+    // Logs are diagnostics, keep them on stderr. The standard output belongs to what a command
+    // line action prints, which scripts parse.
+    auto console_sink = std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
+    spdlog::set_default_logger(std::make_shared<spdlog::logger>("", std::move(console_sink)));
 #if defined(WIN32) || defined(_WIN32) || defined(__WIN32__) || defined(__NT__)
     msvc_sink = std::make_shared<spdlog::sinks::msvc_sink_mt>();
     spdlog::apply_all([&](std::shared_ptr<spdlog::logger> l) { l->sinks().push_back(msvc_sink); });
 #endif
     spdlog::set_level(s_current_log_level);
-    if (!file_log_config.log_file.empty()) {
+}
+
+void start_file_logging()
+{
+    if (file_log_config.log_file.empty()) {
+        return;
+    }
 #ifdef WIN32
-        std::wstring os_specific_path = boost::nowide::widen(file_log_config.log_file);
+    std::wstring os_specific_path = boost::nowide::widen(file_log_config.log_file);
 #else
-        const std::string& os_specific_path = file_log_config.log_file;
+    const std::string& os_specific_path = file_log_config.log_file;
 #endif
-        try {
-            file_logger = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
-                os_specific_path,
-                file_log_config.log_file_size,
-                1
-            );
-            spdlog::apply_all(
-                [&](std::shared_ptr<spdlog::logger> l) { l->sinks().push_back(file_logger); }
-            );
-        } catch (const std::exception& e) {
-            SPDLOG_ERROR(e.what());
-        }
+    try {
+        file_logger = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
+            os_specific_path,
+            file_log_config.log_file_size,
+            1
+        );
+        spdlog::apply_all(
+            [&](std::shared_ptr<spdlog::logger> l) { l->sinks().push_back(file_logger); }
+        );
+    } catch (const std::exception& e) {
+        SPDLOG_ERROR(e.what());
     }
 }
 

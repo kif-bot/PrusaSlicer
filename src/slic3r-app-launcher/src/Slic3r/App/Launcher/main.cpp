@@ -91,7 +91,7 @@ int main(int argc, char** argv)
         return init_params.exit_code.value();
     }
 
-    Slic3r::App::init_common();
+    Slic3r::App::init_common(init_params);
 
     try {
         Slic3r::App::init_paths(init_params);
@@ -103,10 +103,6 @@ int main(int argc, char** argv)
             << filesystem_error.code().message()
             << std::endl;
         return EXIT_FAILURE;
-    }
-
-    if (init_params.misc.loglevel.has_value()) {
-        Slic3r::set_log_level(init_params.misc.loglevel.value());
     }
 
     if (init_params.misc.threads.has_value()) {

@@ -200,6 +200,12 @@ std::optional<LogLevel> log_level_from_env();
 
 void init_paths(const InitParams& init_params);
 
-void init_common();
+/**
+ * @brief Sets up logging, the platform detection and the resource directories.
+ *
+ * Log lines go to stderr. The log level requested on the command line (or by SLIC3R_LOGLEVEL)
+ * applies from the first log line.
+ */
+void init_common(const InitParams& init_params);
 
 } // namespace Slic3r::App
