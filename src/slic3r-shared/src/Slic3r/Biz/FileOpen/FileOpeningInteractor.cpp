@@ -530,6 +530,22 @@ std::vector<fs::path> paths_from_command_line(const std::vector<std::string>& in
     return paths;
 }
 
+namespace {
+/**
+ * @brief Of two parts of one request: loaded when anything was.
+ */
+FileLoadResult combined_result(FileLoadResult first, FileLoadResult second)
+{
+    if (first == FileLoadResult::Loaded || second == FileLoadResult::Loaded) {
+        return FileLoadResult::Loaded;
+    }
+    if (first == FileLoadResult::Cancelled || second == FileLoadResult::Cancelled) {
+        return FileLoadResult::Cancelled;
+    }
+    return FileLoadResult::Failed;
+}
+} // namespace
+
 std::vector<fs::path>
 FileOpeningInteractor::open_external(std::vector<fs::path> paths, FileLoadDoneFn on_done)
 {
@@ -558,31 +574,46 @@ FileOpeningInteractor::open_external(std::vector<fs::path> paths, FileLoadDoneFn
         return {};
     }
     // A project replaces only a disposable one, models still go to the selected project then.
-    open(
-        files.openable,
-        {.new_project = m_project_interactor.is_disposable_project(
-             m_project_interactor.selected_project_id()
-         )},
-        std::move(on_done)
+    const auto open_step = [this](std::vector<fs::path> step, FileLoadDoneFn step_done)
+    {
+        open(
+            std::move(step),
+            {.new_project = m_project_interactor.is_disposable_project(
+                 m_project_interactor.selected_project_id()
+             )},
+            std::move(step_done)
+        );
+    };
+    std::vector<fs::path> archives;
+    std::vector<fs::path> others;
+    for (const fs::path& path : files.openable) {
+        (FileLoadingLogic::is_archive_file(path.string()) ? archives : others).push_back(path);
+    }
+    if (archives.empty() || others.empty()) {
+        open_step(files.openable, std::move(on_done));
+        return std::move(files.openable);
+    }
+    // The archives follow the other files as a step of their own, the rules apply to them again:
+    // what they contain goes where the other files went.
+    open_step(
+        std::move(others),
+        [open_step,
+         archives = std::move(archives),
+         on_done  = std::move(on_done)](FileLoadResult others_result)
+        {
+            open_step(
+                archives,
+                [others_result, on_done](FileLoadResult archives_result)
+                {
+                    if (on_done) {
+                        on_done(combined_result(others_result, archives_result));
+                    }
+                }
+            );
+        }
     );
     return std::move(files.openable);
 }
-
-namespace {
-/**
- * @brief Of two parts of one request: loaded when anything was.
- */
-FileLoadResult combined_result(FileLoadResult first, FileLoadResult second)
-{
-    if (first == FileLoadResult::Loaded || second == FileLoadResult::Loaded) {
-        return FileLoadResult::Loaded;
-    }
-    if (first == FileLoadResult::Cancelled || second == FileLoadResult::Cancelled) {
-        return FileLoadResult::Cancelled;
-    }
-    return FileLoadResult::Failed;
-}
-} // namespace
 
 void FileOpeningInteractor::open(
     std::vector<fs::path> paths,

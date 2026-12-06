@@ -661,6 +661,45 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external opens a 3mf next to an archive as a project",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    // The archive is not counted: the 3mf is the only file, the archive follows on its own.
+    const DataDirScope data_dir_scope{temp.path()};
+    const fs::path file    = project_file("project.3mf");
+    const fs::path archive = write_zip(temp.path() / "parts.zip", {{"part.stl", make_stl_bytes()}});
+    const Slic3r::Domain::SelectionId original{project_interactor->selected_project_id()};
+    std::optional<FileLoadResult> done;
+    const auto on_done = [&done](FileLoadResult r) { done = r; };
+
+    SECTION("in place of the disposable project")
+    {
+        opener().open_external({file, archive}, on_done);
+        REQUIRE(wait_until([&] { return done.has_value(); }));
+        CHECK(done == FileLoadResult::Loaded);
+        CHECK(selected_project().loaded_file_path() == file);
+        CHECK_FALSE(project_exists(original));
+        CHECK(workbench.projects().size() == 1);
+    }
+    SECTION("next to a project which is not disposable")
+    {
+        project_interactor->backup_store().invalidate_backup(original);
+        opener().open_external({archive, file}, on_done);
+        REQUIRE(wait_until([&] { return done.has_value(); }));
+        CHECK(done == FileLoadResult::Loaded);
+        CHECK(selected_project().loaded_file_path() == file);
+        CHECK(project_exists(original));
+        CHECK(object_count(original) == 0);
+        CHECK(workbench.projects().size() == 2);
+    }
+    // The model of the archive goes to the selected project, which is the opened one now.
+    CHECK(selected_objects().size() == 2);
+    REQUIRE(wait_until([&] { return extraction_count() == 0; }));
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
     "FileOpeningInteractor open_external opens separate batches each on its own",
     "[FileOpen][FileOpeningInteractor]"
 )

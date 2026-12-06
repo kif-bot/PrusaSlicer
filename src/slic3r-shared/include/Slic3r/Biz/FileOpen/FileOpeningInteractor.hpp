@@ -197,9 +197,11 @@ public:
      * @brief Opens one batch of files handed over from outside the application: one command line,
      * one open-documents event of the operating system or one message of another instance.
      *
-     * Missing and unsupported files are skipped and reported to the listeners, the rest opens like
-     * a drop, except that a project takes over the selected project when that one is disposable,
-     * see ProjectInteractor::is_disposable_project().
+     * Missing and unsupported files are skipped and reported to the listeners. The other files open
+     * like a drop, except that a project takes over the selected project when that one is
+     * disposable (see ProjectInteractor::is_disposable_project()) and models go to the selected
+     * project. Archives follow as a step of their own with the same rules, so a 3MF next to an
+     * archive still opens as a project and the content of the archive goes to that project.
      *
      * @param on_done Called once the batch is opened, failed or cancelled; right away when nothing
      *                can be opened.
