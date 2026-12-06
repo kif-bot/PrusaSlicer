@@ -1,0 +1,93 @@
+# slic3r-biz-lua-tests at e34a6987a5, Lua 5.4.8 + patch built with -DLUA_USE_APICHECK
+
+Lua build (excerpt):
+gcc -std=gnu99 -O2 -Wall -Wextra -DLUA_COMPAT_5_3 -DLUA_USE_LINUX -DLUA_USE_APICHECK   -c -o lapi.o lapi.c
+gcc -std=gnu99 -O2 -Wall -Wextra -DLUA_COMPAT_5_3 -DLUA_USE_LINUX -DLUA_USE_APICHECK  -c lcode.c
+gcc -std=gnu99 -O2 -Wall -Wextra -DLUA_COMPAT_5_3 -DLUA_USE_LINUX -DLUA_USE_APICHECK   -c -o lctype.o lctype.c
+
+Randomness seeded to: 1485105001
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile exposes only the sandboxed libraries
+0.000 s: Pipeline profile restricts collectgarbage to count
+0.000 s: Pipeline profile rejects finalizers
+0.000 s: Pipeline profile sends print to the log callback
+0.000 s: Memory limit stops allocation bombs
+0.008 s: Memory limit stops allocation bombs
+0.011 s: Memory limit stops allocation bombs
+0.033 s: Memory limit stops allocation bombs
+0.030 s: Memory limit stops allocation bombs
+0.037 s: Memory limit stops allocation bombs
+0.005 s: Memory limit error can be caught like any Lua error
+0.123 s: Unlimited memory is the default
+0.300 s: Deadline stops endless Lua code
+0.700 s: Abort cannot be swallowed by pcall or xpcall
+0.002 s: xpcall keeps its semantics
+0.401 s: Deadline stops the table functions on huge lengths
+0.000 s: Table functions keep their semantics
+0.050 s: Cancellation from another thread stops the run
+0.000 s: A throwing cancel callback cancels the run
+0.000 s: host functions raise
+0.000 s: Abort is sticky
+0.000 s: every following instruction raises
+0.000 s: Abort is sticky
+0.000 s: the provided functions raise
+0.000 s: Abort is sticky
+0.031 s: Pattern functions reject large subjects
+0.035 s: Pattern functions reject large subjects
+0.079 s: Pattern functions reject large subjects
+0.029 s: Pattern functions reject large subjects
+0.092 s: Pattern functions reject large subjects
+0.089 s: Pattern functions reject large subjects
+1.165 s: String results are limited by the output limit
+0.000 s: math.random is seeded by the host
+0.001 s: Iteration order of string keys is the same in every state
+0.050 s: Pattern captures are limited by the output limit
+0.002 s: Native helpers poll cancellation inside long inputs
+0.095 s: Native helpers poll cancellation inside long inputs
+0.010 s: Native helpers poll cancellation inside long inputs
+0.034 s: Native helpers poll cancellation inside long inputs
+0.026 s: Native helpers poll cancellation inside long inputs
+0.007 s: Native helpers poll cancellation inside long inputs
+0.002 s: Native helpers poll cancellation inside long inputs
+0.003 s: Native helpers poll cancellation inside long inputs
+0.201 s: Deadline stops table.sort and table.concat on huge lengths
+0.001 s: table.sort and table.concat keep their semantics
+0.033 s: table.sort orders equal elements the same way in every run
+0.000 s: Pipeline profile formats values without addresses
+0.000 s: Pipeline profile keeps the metatable rules
+0.000 s: a run cancelled before it starts does not run
+0.000 s: run_script polls cancellation and deadline at its boundaries
+0.000 s: a run past its deadline does not run
+0.000 s: run_script polls cancellation and deadline at its boundaries
+0.000 s: a cancellation during a short run is not lost
+0.000 s: run_script polls cancellation and deadline at its boundaries
+0.000 s: a normal run returns its results
+0.000 s: run_script polls cancellation and deadline at its boundaries
+0.500 s: run_script ignores a message handler set by the plugin
+0.170 s: Runtime errors near the memory limit are reported
+0.000 s: Default engine keeps the plugin sandbox
+0.000 s: Default engine keeps the functions the pipeline profile restricts
+0.000 s: Default engine is never aborted
+0.000 s: json.encode writes sorted objects and arrays
+0.000 s: json.encode rejects values without a JSON form
+0.000 s: json.decode reads strict JSON
+0.029 s: json.decode rejects invalid input
+0.000 s: json round trips
+0.000 s: base64 encodes and decodes RFC 4648 vectors
+0.000 s: base64.decode rejects invalid input
+0.000 s: Encoders respect the output limit
+0.001 s: json nesting is limited to 128 levels
+0.000 s: json errors report the position
+0.004 s: json.encode checks the output limit while it writes
+===============================================================================
+All tests passed (544 assertions in 43 test cases)
+

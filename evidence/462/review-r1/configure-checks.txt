@@ -1,0 +1,121 @@
+# Configure checks of the fixed hash seed (head e34a6987a5 / 64f33596e5, same CMake code)
+
+## 1. Old dependency bundle (built before this PR)
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Found Lua: <deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Failed
+CMake Error at src/slic3r-biz-lua/CMakeLists.txt:59 (message):
+  The Lua library found (headers '<deps-old>/include',
+  libraries
+  '<deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl')
+  was not built with the fixed string hash seed of the dependency bundle.
+  Rebuild Lua from the dependency bundle (deps/+Lua) and point
+  CMAKE_PREFIX_PATH to it.
+-- Configuring incomplete, errors occurred!
+
+## 2. One build tree switched between bundles (both Lua paths given explicitly)
+### 2a. old bundle
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Found Lua: <deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Failed
+CMake Error at src/slic3r-biz-lua/CMakeLists.txt:59 (message):
+  The Lua library found (headers '<deps-old>/include',
+  libraries
+  '<deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl')
+  was not built with the fixed string hash seed of the dependency bundle.
+  Rebuild Lua from the dependency bundle (deps/+Lua) and point
+  CMAKE_PREFIX_PATH to it.
+-- Configuring incomplete, errors occurred!
+### 2b. same tree, new bundle (-DLUA_INCLUDE_DIR=<deps-new>/include -DLUA_LIBRARY=<deps-new>/lib/liblua.a)
+-- SLIC3R_LUA_HAS_FIXED_SEED: 
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Found Lua: <deps-new>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Success
+  No doxygen targets found, skipping definition of top-level all-doxygens
+  target
+  src/CMakeLists.txt:55 (add_doxygen_target)
+-- emmylua_doc_cli not found; 'slic3r-lua-docs' target will be a no-op.
+-- Configuring done (2.3s)
+-- Generating done (0.3s)
+### 2c. same tree, old bundle again
+-- SLIC3R_LUA_HAS_FIXED_SEED: 1
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Found Lua: <deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Failed
+CMake Error at src/slic3r-biz-lua/CMakeLists.txt:59 (message):
+  The Lua library found (headers '<deps-old>/include',
+  libraries
+  '<deps-old>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl')
+  was not built with the fixed string hash seed of the dependency bundle.
+  Rebuild Lua from the dependency bundle (deps/+Lua) and point
+  CMAKE_PREFIX_PATH to it.
+-- Configuring incomplete, errors occurred!
+
+## 3. Lua from the first revision of this PR (patched luaconf.h, library without the marker)
+-- SLIC3R_LUA_HAS_FIXED_SEED: 1
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Failed
+CMake Error at src/slic3r-biz-lua/CMakeLists.txt:59 (message):
+  The Lua library found (headers
+  '<deps-first-revision>/include', libraries
+  '<deps-first-revision>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl')
+  was not built with the fixed string hash seed of the dependency bundle.
+  Rebuild Lua from the dependency bundle (deps/+Lua) and point
+  CMAKE_PREFIX_PATH to it.
+-- Configuring incomplete, errors occurred!
+### 3b. same tree after rebuilding Lua with the current patch
+-- SLIC3R_LUA_HAS_FIXED_SEED: 
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Success
+  No doxygen targets found, skipping definition of top-level all-doxygens
+  target
+  src/CMakeLists.txt:55 (add_doxygen_target)
+-- emmylua_doc_cli not found; 'slic3r-lua-docs' target will be a no-op.
+-- Configuring done (4.1s)
+-- Generating done (0.6s)
+
+## 4. New dependency bundle (deps tree 12715276f8), fresh build tree
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+-- Found Lua: <deps-new>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED
+-- Performing Test SLIC3R_LUA_HAS_FIXED_SEED - Success
+  No doxygen targets found, skipping definition of top-level all-doxygens
+  target
+  src/CMakeLists.txt:55 (add_doxygen_target)
+-- emmylua_doc_cli not found; 'slic3r-lua-docs' target will be a no-op.
+-- Configuring done (3.6s)
+-- Generating done (0.4s)

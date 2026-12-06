@@ -1,0 +1,89 @@
+# New test files run one test case at a time against the old head 2611fe34e7 (timeout 60 s each),
+# built against the same LUA_USE_APICHECK Lua; the old configure check was bypassed with
+# -DSLIC3R_LUA_HAS_FIXED_SEED=1. Run with the test files of 64f33596e5; the final version of
+# 'run_script ignores a message handler set by the plugin' uses LuaEngine::message_handler(), which
+# the old head does not have (the earlier version passed there, see the reply).
+
+passed: Pipeline profile exposes only the sandboxed libraries
+passed: Pipeline profile restricts collectgarbage to count
+passed: Pipeline profile rejects finalizers
+passed: Pipeline profile sends print to the log callback
+passed: Memory limit stops allocation bombs
+passed: Memory limit error can be caught like any Lua error
+passed: Unlimited memory is the default
+passed: Deadline stops endless Lua code
+passed: Abort cannot be swallowed by pcall or xpcall
+passed: xpcall keeps its semantics
+passed: Deadline stops the table functions on huge lengths
+passed: Table functions keep their semantics
+passed: Cancellation from another thread stops the run
+passed: A throwing cancel callback cancels the run
+passed: Abort is sticky
+passed: Pattern functions reject large subjects
+passed: String results are limited by the output limit
+passed: math.random is seeded by the host
+passed: Iteration order of string keys is the same in every state
+failed (exit 42): Pattern captures are limited by the output limit
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:493: FAILED:
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:494: FAILED:
+      CHECK_THAT( result.text, ContainsSubstring("exceeds the output limit") )
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:493: FAILED:
+failed (exit 42): Native helpers poll cancellation inside long inputs
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:540: FAILED:
+      CHECK_THAT( result.text, ContainsSubstring("was cancelled") )
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:541: FAILED:
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:539: FAILED:
+TIMEOUT (60 s): Deadline stops table.sort and table.concat on huge lengths
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:544: FAILED:
+passed: table.sort and table.concat keep their semantics
+passed: table.sort orders equal elements the same way in every run
+failed (exit 42): Pipeline profile formats values without addresses
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:615: FAILED:
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:630: FAILED:
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:631: FAILED:
+      CHECK_THAT( pointer.text, ContainsSubstring("%p") )
+passed: Pipeline profile keeps the metatable rules
+failed (exit 42): run_script polls cancellation and deadline at its boundaries
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:667: FAILED:
+      CHECK_THROWS_WITH( lua.run_script("ran = true"), ContainsSubstring("was cancelled") )
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:668: FAILED:
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:670: FAILED:
+      CHECK( lua_getglobal(L, "ran") == 0 )
+passed: run_script ignores a message handler set by the plugin
+ABORTED (SIGABRT): Runtime errors near the memory limit are reported
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:743: FAILED:
+      CHECK_THAT( what, ContainsSubstring("memory") || ContainsSubstring("error in error handling") )
+    with expansion:
+    slic3r-biz-lua-tests: lapi.c:1052: lua_pcallk: Assertion `(L->status == 0) && "cannot do calls on non-normal thread"' failed.
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:743: FAILED:
+passed: Default engine keeps the plugin sandbox
+passed: Default engine keeps the functions the pipeline profile restricts
+passed: Default engine is never aborted
+passed: json.encode writes sorted objects and arrays
+passed: json.encode rejects values without a JSON form
+passed: json.decode reads strict JSON
+ABORTED (SIGABRT): json.decode rejects invalid input
+    slic3r-biz-lua-tests: lapi.c:767: lua_createtable: Assertion `(L->top.p <= L->ci->top.p) && "stack overflow"' failed.
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:123: FAILED:
+passed: json round trips
+passed: base64 encodes and decodes RFC 4648 vectors
+passed: base64.decode rejects invalid input
+passed: Encoders respect the output limit
+ABORTED (SIGABRT): json nesting is limited to 128 levels
+    slic3r-biz-lua-tests: lapi.c:767: lua_createtable: Assertion `(L->top.p <= L->ci->top.p) && "stack overflow"' failed.
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:235: FAILED:
+failed (exit 42): json errors report the position
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:304: FAILED:
+      CHECK_THAT( eval(lua, "return json.decode('[1, 2,]')"), ContainsSubstring("at byte 7") )
+    with expansion:
+    <src>/oldhead/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/JsonBase64Tests.cpp:311: FAILED:
+      CHECK_THAT( eval(lua, "return json.decode('01')"), ContainsSubstring("unexpected data") )
+    with expansion:
+passed: json.encode checks the output limit while it writes
