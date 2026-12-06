@@ -301,6 +301,28 @@ TEST_CASE("Move kinds of lines ended by a lone carriage return", "[LineContext]"
     );
 }
 
+TEST_CASE("Move kinds of a line with a null character", "[LineContext]")
+{
+    // The processor stops reading at the null character: the line keeps the kind of the move read
+    // before it, the rest of the buffer is not read.
+    using namespace std::string_literals;
+    Processor processor(processor_config(GCodeFlavor::gcfMarlinFirmware, 1));
+    processor.process_buffer("M83\n"s);
+    processor.process_buffer("G1 X9 E4\0 ignored\nG1 X10 E5\n"s);
+    processor.process_buffer("G1 X11 E1\nG1 X12\0\n"s);
+    const ProcessorResult result = processor.finalize();
+    CHECK(
+        result.line_kinds
+        == std::vector<MoveKind>{
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::Other,
+            MoveKind::Extrude,
+            MoveKind::Travel
+        }
+    );
+}
+
 TEST_CASE("Tool selection lines", "[LineContext]")
 {
     const auto t =

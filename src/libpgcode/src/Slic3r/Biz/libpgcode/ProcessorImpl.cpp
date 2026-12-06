@@ -95,7 +95,15 @@ void ProcessorImpl::process_buffer(std::string&& buffer, std::function<void(floa
                 m_line_kind = MoveKind::Other;
             }
         }
-        // The reader stops at a null character, the rest of the buffer are lines without a move.
+        // The reader stops at a null character. The line it stops in keeps the kind of the moves read
+        // before the null character, the rest of the buffer are lines without a move.
+        if (*ptr == 0
+            && ptr != end
+            && ptr != buffer.c_str()
+            && ptr[-1] != '\n'
+            && line_kinds.size() < lines_end)
+            line_kinds.emplace_back(m_line_kind);
+        m_line_kind = MoveKind::Other;
         assert(line_kinds.size() <= lines_end);
         line_kinds.resize(lines_end, MoveKind::Other);
     } else
