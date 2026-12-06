@@ -2281,16 +2281,43 @@ TEST_CASE_METHOD(
         // file system cannot show that, two hard links name one file the same way: the file
         // "<uuid>.JSON" is found as the file of the uuid by the file system, not by its name.
         const std::string spelled{STORED_PRINTER_UUID + ".JSON"};
+        const std::string file_name{stored_printer_path().filename().string()};
         write_file(dir / spelled, rejected);
-        fs::create_hard_link(dir / spelled, stored_printer_path());
-        write_file(copy, valid);
-        {
-            const PhysicalPrinterStorage storage;
-            check_moved_aside(storage, spelled);
-            CHECK(fs::exists(rejected_dir / stored_printer_path().filename()));
-            CHECK_FALSE(fs::exists(dir / spelled));
+        boost::system::error_code setup_ec;
+        const bool case_insensitive{
+            fs::exists(stored_printer_path(), setup_ec)
+            && fs::equivalent(dir / spelled, stored_printer_path(), setup_ec)
+        };
+        std::vector<std::string> moved_names{spelled};
+        if (!case_insensitive) {
+            setup_ec.clear();
+            fs::create_hard_link(dir / spelled, stored_printer_path(), setup_ec);
+            moved_names.push_back(file_name);
         }
-        check_removal_and_edit({spelled, stored_printer_path().filename().string()});
+        const auto entry_names = [](const fs::path& path)
+        {
+            std::set<std::string> names;
+            boost::system::error_code ec;
+            for (fs::directory_iterator it{path, ec}, end; !ec && it != end; it.increment(ec)) {
+                names.insert(it->path().filename().string());
+            }
+            return names;
+        };
+        if (setup_ec) {
+            WARN("No hard links here, skipped: " << setup_ec.message());
+        } else {
+            write_file(copy, valid);
+            {
+                const PhysicalPrinterStorage storage;
+                check_moved_aside(storage, spelled);
+                CHECK(
+                    entry_names(rejected_dir)
+                    == std::set<std::string>{moved_names.begin(), moved_names.end()}
+                );
+                CHECK_FALSE(entry_names(dir).contains(spelled));
+            }
+            check_removal_and_edit(moved_names);
+        }
     }
     SECTION("the file of the uuid fails the checks and cannot be moved aside")
     {
@@ -2308,7 +2335,10 @@ TEST_CASE_METHOD(
                         && failure.reason.find("could not be moved aside") != std::string::npos);
             }
             CHECK(reported);
-            // Neither startup nor a removal deletes or writes a file of the printer.
+            // Neither startup nor an edit or a removal deletes or writes a file of the printer.
+            auto printer{storage.all_printers().at(STORED_PRINTER_UUID)};
+            printer.host = "edited.local";
+            storage.save_or_create(printer);
             storage.remove_one(STORED_PRINTER_UUID);
             CHECK(read_file(stored_printer_path()) == rejected);
             CHECK(read_file(copy) == valid);
