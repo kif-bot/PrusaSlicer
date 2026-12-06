@@ -123,10 +123,12 @@ struct OpenableFiles
 {
     std::vector<boost::filesystem::path> openable; ///< Models, projects and archives.
     std::vector<boost::filesystem::path> unsupported; ///< E.g. G-code, other files and directories.
+    std::vector<boost::filesystem::path> missing; ///< Do not exist.
 };
 
 /**
- * @brief Splits files by their extension, case-insensitively, keeping their order.
+ * @brief Splits files by whether they exist and are regular files, then by their extension,
+ * case-insensitively, keeping their order.
  */
 OpenableFiles split_openable_files(std::vector<boost::filesystem::path> paths);
 
@@ -148,6 +150,11 @@ public:
      * @brief Files handed over from outside the application which can't be opened.
      */
     virtual void on_unsupported_files_skipped(const std::vector<boost::filesystem::path>& files) {}
+
+    /**
+     * @brief Files handed over from outside the application which do not exist.
+     */
+    virtual void on_missing_files_skipped(const std::vector<boost::filesystem::path>& files) {}
     virtual void on_archive_files_skipped(std::size_t count) {}
     virtual void on_archive_open_failed(const std::string& message) {}
     /**
@@ -189,7 +196,8 @@ public:
      * @brief Opens files handed over from outside the application: given on the command line,
      * by the operating system or by another instance.
      *
-     * Unsupported files are skipped and reported to the listeners, the rest opens like a drop,
+     * Missing and unsupported files are skipped and reported to the listeners, the rest opens like
+     * a drop,
      * except that a project takes over the selected project when that one is disposable, see
      * ProjectInteractor::is_disposable_project().
      *

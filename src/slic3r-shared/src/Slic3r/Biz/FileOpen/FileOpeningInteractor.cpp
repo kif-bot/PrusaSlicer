@@ -496,8 +496,18 @@ OpenableFiles split_openable_files(std::vector<fs::path> paths)
 {
     OpenableFiles files;
     for (fs::path& path : paths) {
+        boost::system::error_code ec;
+        const fs::file_status status = fs::status(path, ec);
+        if (!fs::exists(status)) {
+            files.missing.push_back(std::move(path));
+            continue;
+        }
+        // Before the extension: a directory named "parts.stl" must not count as a model.
         const std::string name = path.string();
-        if (FileLoadingLogic::is_supported_file(name) || FileLoadingLogic::is_archive_file(name)) {
+        if (fs::is_regular_file(status)
+            && (FileLoadingLogic::is_supported_file(name)
+                || FileLoadingLogic::is_archive_file(name)))
+        {
             files.openable.push_back(std::move(path));
         } else {
             files.unsupported.push_back(std::move(path));
@@ -523,6 +533,14 @@ std::vector<fs::path> paths_from_command_line(const std::vector<std::string>& in
 std::vector<fs::path> FileOpeningInteractor::open_external(std::vector<fs::path> paths)
 {
     OpenableFiles files = split_openable_files(std::move(paths));
+    if (!files.missing.empty()) {
+        for (const fs::path& path : files.missing) {
+            SPDLOG_WARN("File does not exist, not opening {}", path.string());
+        }
+        invoke_listeners<IFileOpenEventListener>(
+            [&files](IFileOpenEventListener* l) { l->on_missing_files_skipped(files.missing); }
+        );
+    }
     if (!files.unsupported.empty()) {
         for (const fs::path& path : files.unsupported) {
             SPDLOG_WARN("File type is not supported, not opening {}", path.string());

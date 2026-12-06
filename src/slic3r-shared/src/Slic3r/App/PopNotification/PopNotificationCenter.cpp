@@ -1321,14 +1321,21 @@ void PopNotificationCenter::on_geometry_only_imported()
     );
 }
 
-void PopNotificationCenter::on_unsupported_files_skipped(
-    const std::vector<boost::filesystem::path>& files
-)
+namespace {
+std::string file_names(const std::vector<boost::filesystem::path>& files)
 {
     std::string names;
     for (const boost::filesystem::path& file : files) {
         names += (names.empty() ? "" : "\n") + file.filename().string();
     }
+    return names;
+}
+} // namespace
+
+void PopNotificationCenter::on_unsupported_files_skipped(
+    const std::vector<boost::filesystem::path>& files
+)
+{
     upsert_notification(
         PopNotificationData{
             PopNotificationType::UnsupportedFilesSkipped,
@@ -1342,7 +1349,30 @@ void PopNotificationCenter::on_unsupported_files_skipped(
                     "These files can't be opened, their type is not supported:",
                     static_cast<int>(files.size())
                 ),
-                names
+                file_names(files)
+            }
+        },
+        never_equal_matcher
+    );
+}
+
+void
+PopNotificationCenter::on_missing_files_skipped(const std::vector<boost::filesystem::path>& files)
+{
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::MissingFilesSkipped,
+            PopNotificationLevel::Warning,
+            0s,
+            PopNotificationLayoutHeaderText{
+                // TRN Notification header: files given on the command line, by the operating
+                // system or by another PrusaSlicer instance do not exist. The file names follow.
+                _L_PLURAL_u8(
+                    "This file can't be opened, it does not exist:",
+                    "These files can't be opened, they do not exist:",
+                    static_cast<int>(files.size())
+                ),
+                file_names(files)
             }
         },
         never_equal_matcher

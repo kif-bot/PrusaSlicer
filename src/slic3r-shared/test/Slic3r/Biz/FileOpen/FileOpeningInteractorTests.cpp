@@ -43,10 +43,16 @@ struct FakeEventListener : IFileOpenEventListener
     std::vector<std::string> failures;
     std::vector<std::vector<fs::path>> postponed;
     std::vector<fs::path> unsupported;
+    std::vector<fs::path> missing;
 
     void on_unsupported_files_skipped(const std::vector<fs::path>& files) override
     {
         unsupported.insert(unsupported.end(), files.begin(), files.end());
+    }
+
+    void on_missing_files_skipped(const std::vector<fs::path>& files) override
+    {
+        missing.insert(missing.end(), files.begin(), files.end());
     }
 
     void on_archive_files_skipped(std::size_t count) override
@@ -408,43 +414,66 @@ TEST_CASE_METHOD(FileOpeningInteractorFixture, "FileOpeningInteractor reports an
 
 TEST_CASE("split_openable_files keeps the files open() can open", "[FileOpen]")
 {
+    ::Tests::TestTempDir temp;
+    const auto file = [&temp](const std::string& name)
+    {
+        const fs::path path = temp.path() / name;
+        write_file(path, "content");
+        return path;
+    };
+    const auto directory = [&temp](const std::string& name)
+    {
+        const fs::path path = temp.path() / name;
+        fs::create_directory(path);
+        return path;
+    };
+
     const OpenableFiles files = split_openable_files({
-        "a.stl",
-        "B.STL",
-        "c.3mf",
-        "D.3MF",
-        "e.obj",
-        "f.Step",
-        "g.stp",
-        "h.svg",
-        "i.zip",
-        "print.gcode",
-        "print.bgcode",
-        "notes.txt",
-        "directory",
+        file("a.stl"),
+        file("B.STL"),
+        file("c.3mf"),
+        file("D.3MF"),
+        file("e.obj"),
+        file("f.Step"),
+        file("g.stp"),
+        file("h.svg"),
+        file("i.zip"),
+        file("print.gcode"),
+        file("print.bgcode"),
+        file("notes.txt"),
+        directory("directory"),
+        directory("parts.stl"),
+        directory("archive.zip"),
+        temp.path() / "missing.stl",
+        temp.path() / "missing",
     });
     CHECK(
         files.openable
         == std::vector<fs::path>{
-            "a.stl",
-            "B.STL",
-            "c.3mf",
-            "D.3MF",
-            "e.obj",
-            "f.Step",
-            "g.stp",
-            "h.svg",
-            "i.zip",
+            temp.path() / "a.stl",
+            temp.path() / "B.STL",
+            temp.path() / "c.3mf",
+            temp.path() / "D.3MF",
+            temp.path() / "e.obj",
+            temp.path() / "f.Step",
+            temp.path() / "g.stp",
+            temp.path() / "h.svg",
+            temp.path() / "i.zip",
         }
     );
     CHECK(
         files.unsupported
         == std::vector<fs::path>{
-            "print.gcode",
-            "print.bgcode",
-            "notes.txt",
-            "directory",
+            temp.path() / "print.gcode",
+            temp.path() / "print.bgcode",
+            temp.path() / "notes.txt",
+            temp.path() / "directory",
+            temp.path() / "parts.stl",
+            temp.path() / "archive.zip",
         }
+    );
+    CHECK(
+        files.missing == std::vector<fs::path>{temp.path() / "missing.stl", temp.path() / "missing"}
     );
 }
 
@@ -484,6 +513,32 @@ TEST_CASE_METHOD(
         CHECK(workbench.projects().size() == 1);
         CHECK(project_interactor->selected_project_is_empty());
     }
+    SECTION("missing files")
+    {
+        const fs::path missing = temp.path() / "missing.stl";
+        const fs::path stl     = stl_file("part.stl");
+        CHECK(opener().open_external({missing, stl}) == std::vector<fs::path>{stl});
+        CHECK(events.missing == std::vector<fs::path>{missing});
+        CHECK(events.unsupported.empty());
+        REQUIRE(wait_until([&] { return selected_objects().size() == 1; }));
+    }
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external does not count a directory as a model",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const fs::path file      = project_file("project.3mf");
+    const fs::path directory = temp.path() / "parts.stl";
+    fs::create_directory(directory);
+
+    CHECK(opener().open_external({file, directory}) == std::vector<fs::path>{file});
+    CHECK(events.unsupported == std::vector<fs::path>{directory});
+    // The project opens with its settings, not as geometry next to the directory.
+    REQUIRE(wait_until([&] { return selected_project().loaded_file_path() == file; }));
+    CHECK(workbench.projects().size() == 1);
 }
 
 TEST_CASE_METHOD(

@@ -38,6 +38,7 @@ enum class PopNotificationType
     GeometryOnlyImport,
     ArchiveFilesSkipped,
     UnsupportedFilesSkipped,
+    MissingFilesSkipped,
     ArchiveOpenPostponed,
     UserAccountCredentialExpiry
 };
