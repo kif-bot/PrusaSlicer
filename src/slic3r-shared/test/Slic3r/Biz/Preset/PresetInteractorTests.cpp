@@ -1206,30 +1206,106 @@ TEST_CASE_METHOD(
     };
     const std::string saved_file = read_file(path);
 
-    // The file cannot be written, so replacing the saved preset fails: it is the case also when
-    // the disk is full, see the test of writing files.
-    fs::path staged = path;
-    staged += ".saving";
-    fs::create_directory(staged);
+    // The preset directory cannot be written, so replacing the saved preset fails: it is the case
+    // also when the disk is full, see the test of writing files.
+    const fs::path preset_dir  = path.parent_path();
+    const auto dir_permissions = fs::status(preset_dir).permissions();
+    fs::permissions(preset_dir, fs::owner_read | fs::owner_exe);
+
+    struct RestorePermissions
+    {
+        fs::path dir;
+        fs::perms perms;
+
+        ~RestorePermissions()
+        {
+            fs::permissions(dir, perms);
+        }
+    } restore_permissions{preset_dir, dir_permissions};
+
+    {
+        // E.g. running as root, the directory stays writable.
+        std::ofstream probe{(preset_dir / "probe").string()};
+        if (probe.is_open()) {
+            probe.close();
+            fs::remove(preset_dir / "probe");
+            SKIP("The preset directory cannot be made read-only");
+        }
+    }
+    const auto files_in_dir = [&preset_dir]
+    {
+        std::set<std::string> files;
+        for (const auto& entry : fs::directory_iterator{preset_dir})
+            files.insert(entry.path().filename().string());
+        return files;
+    };
+    const std::set<std::string> saved_files = files_in_dir();
     set_print_layer_height(preset_interactor, 0.13);
-    save();
 
-    CHECK(preset_dialog_manager.save_errors.size() == 1);
-    CHECK(read_file(path) == saved_file);
-    const SelectedState selected{preset_interactor.selected_printer_preset()};
-    CHECK(selected.print_id == saved.print_id);
-    CHECK(selected.print_name == saved.print_name);
-    // The changes are kept, so that they can be saved again.
-    CHECK(print_layer_height(selected.preset) == 0.13);
+    SECTION("saving the print settings")
+    {
+        save();
 
-    fs::remove(staged);
-    save();
-    CHECK(preset_dialog_manager.save_errors.size() == 1);
-    CHECK(read_file(path) != saved_file);
-    CHECK(!fs::exists(staged));
-    const auto print_a_id = find_print_preset_id(preset_interactor, "print A");
-    REQUIRE(print_a_id.has_value());
-    CHECK(*print_a_id == saved.print_id);
+        CHECK(preset_dialog_manager.save_errors.size() == 1);
+        CHECK(read_file(path) == saved_file);
+        CHECK(files_in_dir() == saved_files);
+        const SelectedState selected{preset_interactor.selected_printer_preset()};
+        CHECK(selected.print_id == saved.print_id);
+        CHECK(selected.print_name == saved.print_name);
+        // The changes are kept, so that they can be saved again.
+        CHECK(print_layer_height(selected.preset) == 0.13);
+
+        fs::permissions(preset_dir, dir_permissions);
+        save();
+        CHECK(preset_dialog_manager.save_errors.size() == 1);
+        CHECK(read_file(path) != saved_file);
+        // No file written aside is left.
+        for (const auto& file : files_in_dir())
+            CHECK(!file.ends_with(".saving"));
+        const auto print_a_id = find_print_preset_id(preset_interactor, "print A");
+        REQUIRE(print_a_id.has_value());
+        CHECK(*print_a_id == saved.print_id);
+        CHECK(print_layer_height(preset_interactor.selected_printer_preset()) == 0.13);
+    }
+
+    SECTION("saving the changes when another print preset is selected")
+    {
+        std::optional<std::string> other_print_id;
+        const auto& selected = preset_interactor.selected_printer_preset();
+        for (const auto& [print, is_runtime] :
+             preset_interactor.get_print_presets(selected.hw_config.id, selected.printer.id))
+        {
+            if (print.get().id != saved.print_id && !is_runtime)
+                other_print_id = print.get().id;
+        }
+        REQUIRE(other_print_id.has_value());
+        preset_dialog_manager.operation = Slic3r::Biz::Preset::PresetDiffOperation::Save;
+        preset_dialog_manager.new_name  = "print A";
+        // As the sidebar does: the unsaved changes are resolved first, here saved.
+        const auto select_other_print = [&]
+        {
+            REQUIRE(
+                Slic3r::Biz::Preset::PresetSelectionCheck::
+                    can_select_print_preset(preset_interactor, *other_print_id)
+            );
+            preset_interactor.select_print_preset(*other_print_id, true);
+        };
+        select_other_print();
+
+        // The other print preset is not selected, the changes are kept.
+        CHECK(preset_dialog_manager.save_errors.size() == 1);
+        CHECK(read_file(path) == saved_file);
+        CHECK(files_in_dir() == saved_files);
+        const SelectedState not_switched{preset_interactor.selected_printer_preset()};
+        CHECK(not_switched.print_id == saved.print_id);
+        CHECK(print_layer_height(not_switched.preset) == 0.13);
+
+        fs::permissions(preset_dir, dir_permissions);
+        select_other_print();
+        CHECK(preset_dialog_manager.save_errors.size() == 1);
+        CHECK(read_file(path) != saved_file);
+        CHECK(preset_interactor.selected_printer_preset().print.id == *other_print_id);
+    }
 }
 
 namespace {

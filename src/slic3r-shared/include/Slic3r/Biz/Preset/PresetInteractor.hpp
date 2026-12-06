@@ -1175,14 +1175,23 @@ private:
         PresetDiffOperation operation,
         Domain::Preset::PresetKind kind,
         std::optional<size_t> tool_id = std::nullopt);
-    void
+    /**
+     * @brief Saves the presets the user chose to save in the unsaved changes dialog. Returns false
+     * if one could not be saved: the user has been told, the change the dialog was shown for is
+     * not to be made, and the unsaved changes are kept.
+     */
+    [[nodiscard]] bool
     process_all_save_changes(Domain::Preset::SelectedPreset& selected_preset, InvokeLaterBag& bag);
-    void process_operation_from_unsaved_changes(
+    /**
+     * @brief Returns false if a preset to save with @p kind could not be saved, see
+     * process_all_save_changes().
+     */
+    bool process_operation_from_unsaved_changes(
         Domain::Preset::SelectedPreset& selected_preset,
         PresetDiffOperation operation,
         ListenerInvokeLaterBag& bag,
         std::optional<Domain::Preset::PresetKind> kind = std::nullopt,
-        std::optional<size_t> tool_id = std::nullopt
+        std::optional<size_t> tool_id                  = std::nullopt
     );
 
     void delete_preset(Domain::Preset::PresetKind kind, const std::string& preset_ids);
