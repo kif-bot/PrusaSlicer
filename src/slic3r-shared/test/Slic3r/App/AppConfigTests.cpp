@@ -213,9 +213,16 @@ TEST_CASE("The load report says what was not loaded and where the file was kept"
             REQUIRE(report.kept_copies.size() == 1);
             CHECK(read(dir / report.kept_copies[0]) == "{\"app_config_settings\": {");
             // The read-only file stays where it is, unchanged, and is not replaced by a save.
-            CHECK_FALSE(restored->save());
+            // The backup, the only good copy of the settings, stays too.
+            const std::string backup = read(dir / "PrusaSlicer.json.bak");
+            restored->set<bool>("show_splash_screen", true);
+            CHECK_FALSE(restored->save_if_changed());
             CHECK(read(file) == "{\"app_config_settings\": {");
             CHECK((fs::status(file).permissions() & fs::all_all) == fs::owner_read);
+            CHECK(read(dir / "PrusaSlicer.json.bak") == backup);
+            const auto restarted = Slic3r::App::AppConfig::create_app_config(file.string());
+            CHECK(restarted->load_report().file_state == FileState::RestoredFromBackup);
+            CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
             fs::permissions(file, fs::owner_read | fs::owner_write);
         }
 #endif

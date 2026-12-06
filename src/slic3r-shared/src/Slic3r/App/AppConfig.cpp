@@ -1163,9 +1163,17 @@ bool AppConfig::write(const std::string& content) const
     if (m_filename.empty()) {
         return true;
     }
+    const boost::filesystem::path path{m_filename};
+    boost::system::error_code ignored;
+    if (boost::filesystem::exists(path, ignored) && !may_be_written(path)) {
+        // A read-only settings file is not replaced, see write_file_atomically(). Its backup stays
+        // too: after a damaged read-only file, the backup may be the only good copy of the settings.
+        SPDLOG_ERROR("The settings file {} may not be written.", m_filename);
+        m_retry_after = std::chrono::steady_clock::now() + retry_delay_after_failed_save;
+        return false;
+    }
     bool all_written         = true;
     const std::string merged = merge_with_file(content, all_written);
-    const boost::filesystem::path path{m_filename};
     // The backup first: when the settings file is replaced, the backup already holds the same
     // content, so one of them is complete also where the rename is not atomic. When the backup
     // cannot be written, the settings file is still written: its replacement is atomic on POSIX
