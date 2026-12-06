@@ -867,6 +867,8 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/ObservableListWithSelection.hpp
         src/Slic3r/Biz/Utils/CopyFile.cpp
         include/Slic3r/Biz/Utils/CopyFile.hpp
+        src/Slic3r/Biz/Utils/AtomicFile.cpp
+        include/Slic3r/Biz/Utils/AtomicFile.hpp
         include/Slic3r/Biz/ObjectSettingsInteractor.hpp
         src/Slic3r/Biz/ObjectSettingsInteractor.cpp
         include/Slic3r/Biz/ObjectSettingsObservableList.hpp
@@ -1739,6 +1741,7 @@ if(SLIC3R_BUILD_TESTS)
             test/main.cpp
 
             test/Slic3r/App/AppConfigTests.cpp
+            test/Slic3r/Biz/Utils/AtomicFileTests.cpp
             test/Slic3r/App/AccountServiceSwitcherTests.cpp
             test/Slic3r/App/DialogNavigationTests.cpp
             test/Slic3r/App/LoadingProgressDialogTests.cpp
