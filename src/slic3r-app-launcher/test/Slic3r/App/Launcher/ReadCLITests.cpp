@@ -546,7 +546,7 @@ TEST_CASE("CLI converts a value naming a printer for that printer", "[cli]")
     CHECK(joined->front().get<std::vector<double>>() == std::vector<double>{1000., 1200., 1500.});
 }
 
-TEST_CASE("CLI reads a flag without a printer name as before", "[cli]")
+TEST_CASE("CLI sets and clears a flag without a printer name", "[cli]")
 {
     const std::vector<std::string> printers{"MK4"};
     const auto flag = [&printers](const std::vector<std::string>& args)
@@ -558,18 +558,66 @@ TEST_CASE("CLI reads a flag without a printer name as before", "[cli]")
         return converted->front().get<bool>();
     };
 
-    // The values as the command line read them before, a value is counted, not read as a
-    // boolean: --no-gcode-comments is another name of --gcode-comments, "false" counts -1.
     CHECK(flag({"--gcode-comments"}));
-    CHECK(flag({"--no-gcode-comments"}));
+    CHECK(flag({"--gcode-comments=true"}));
+    CHECK(flag({"--gcode-comments=1"}));
     CHECK(flag({"--gcode-comments", "--gcode-comments"}));
-    CHECK(flag({"--gcode-comments=false"}));
-    CHECK(flag({"--gcode-comments=true", "--gcode-comments=false", "--gcode-comments"}));
+    CHECK_FALSE(flag({"--no-gcode-comments"}));
+    CHECK_FALSE(flag({"--no-gcode-comments=true"}));
+    CHECK_FALSE(flag({"--gcode-comments=false"}));
     CHECK_FALSE(flag({"--gcode-comments=0"}));
-    CHECK_FALSE(flag({"--gcode-comments=MK4"}));
+    // A value starting with a colon names no printer.
+    CHECK_FALSE(flag({"--gcode-comments=:false"}));
+    // The last occurrence counts.
+    CHECK(flag({"--no-gcode-comments", "--gcode-comments"}));
+    CHECK_FALSE(flag({"--gcode-comments", "--no-gcode-comments"}));
     CHECK_FALSE(flag({"--gcode-comments=true", "--gcode-comments=false"}));
-    // A value naming no printer is a value without a printer name.
-    CHECK_FALSE(flag({"--gcode-comments=XL:true"}));
+    CHECK(flag({"--gcode-comments=false", "--gcode-comments=1"}));
+}
+
+TEST_CASE("CLI names a flag given an invalid value", "[cli]")
+{
+    for (const std::vector<std::string>& args :
+         {std::vector<std::string>{"--gcode-comments=MK4"},
+          std::vector<std::string>{"--gcode-comments=yes"},
+          std::vector<std::string>{"--gcode-comments=2"},
+          std::vector<std::string>{"--gcode-comments=MK4:maybe"},
+          std::vector<std::string>{"--gcode-comments=MK4:no"},
+          std::vector<std::string>{"--gcode-comments=MK4:"},
+          std::vector<std::string>{"--gcode-comments", "--gcode-comments=off"},
+          std::vector<std::string>{"--no-gcode-comments=false"},
+          std::vector<std::string>{"--no-gcode-comments=MK4:true"}})
+    {
+        for (const bool loads_print_data : {true, false}) {
+            INFO(args.back() << (loads_print_data ? " exporting" : " querying"));
+            std::vector<std::string> command_line = args;
+            if (!loads_print_data) {
+                command_line.insert(command_line.begin(), "--query-printer-models");
+            }
+            std::ostringstream errors;
+            std::streambuf* const cerr_buffer = std::cerr.rdbuf(errors.rdbuf());
+            const App::InitParams params =
+                loads_print_data ? read_export_cli(command_line) : read_cli(command_line);
+            std::cerr.rdbuf(cerr_buffer);
+            INFO(errors.str());
+            REQUIRE(params.exit_code.has_value());
+            CHECK(*params.exit_code != EXIT_SUCCESS);
+            CHECK(params.config_options.empty());
+            CHECK(errors.str().find("gcode-comments") != std::string::npos);
+        }
+    }
+}
+
+TEST_CASE("--help-fff shows the negation of a flag beside the flag", "[cli]")
+{
+    std::ostringstream help;
+    std::streambuf* const cerr_buffer = std::cerr.rdbuf(help.rdbuf());
+    const App::InitParams params      = read_cli({"--help-fff"});
+    std::cerr.rdbuf(cerr_buffer);
+    CHECK(params.exit_code == EXIT_SUCCESS);
+    CHECK(help.str().find("--gcode-comments, --no-gcode-comments") != std::string::npos);
+    // The negation is not listed on its own.
+    CHECK(help.str().find("  --no-gcode-comments") == std::string::npos);
 }
 
 TEST_CASE("CLI reads a flag naming a printer as a boolean value", "[cli]")
@@ -588,9 +636,9 @@ TEST_CASE("CLI reads a flag naming a printer as a boolean value", "[cli]")
     CHECK(flag({"--gcode-comments=XL:1"}));
     CHECK_FALSE(flag({"--gcode-comments=MK4:false"}));
     CHECK_FALSE(flag({"--gcode-comments=MK4:0"}));
-    CHECK_FALSE(flag({"--gcode-comments=MK4:no"}));
 
-    const auto error = convert_options({"--gcode-comments=MK4:maybe"}, printers);
+    // Read as a value without a printer name, which is not a boolean value.
+    const auto error = convert_options({"--gcode-comments=Mini:true"}, printers);
     REQUIRE_FALSE(error.has_value());
     CHECK(error.error().find("--gcode-comments") != std::string::npos);
 
