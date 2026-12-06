@@ -1,0 +1,4 @@
+app alive after Ctrl+S: no
+app process: exited
+project file: unchanged (a4e0dbc8d7dba30d)
+files in the project folder: project.3mf 

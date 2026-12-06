@@ -1,0 +1,16 @@
+### A failed project backup does not end the application and later backups still run
+exit code: 0
+All tests passed (4 assertions in 1 test case)
+
+### Project backups without a backup folder do not end the application
+exit code: 0
+All tests passed (4 assertions in 1 test case)
+
+### Closing with a damaged backup folder does not end the application
+exit code: 0
+All tests passed (2 assertions in 1 test case)
+
+### A crashed project which cannot be discarded does not end the application
+exit code: 0
+All tests passed (2 assertions in 1 test case)
+

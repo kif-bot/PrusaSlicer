@@ -1,0 +1,2 @@
+terminate called after throwing an instance of 'boost::filesystem::filesystem_error'
+  what():  Unable to open Zip writer to the file.: Success [system:0]

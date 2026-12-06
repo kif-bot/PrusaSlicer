@@ -1,0 +1,31 @@
+### A 3MF store which cannot store an object keeps the previous file
+exit code: 42
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:784: FAILED:
+  CHECK( read_file(file_path) == previous_content )
+test cases: 1 | 1 failed
+
+### A 3MF store on a full disk keeps the previous file
+exit code: 42
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:807: FAILED:
+  CHECK( read_file(file_path) == previous_content )
+test cases: 1 | 1 failed
+
+### A failed project save keeps the project as it was and reports why
+exit code: 42
+src/slic3r-shared/test/Slic3r/Biz/ProjectSaveTests.cpp:134: FAILED:
+  CHECK( selected_project().metadata().version == saved_version )
+src/slic3r-shared/test/Slic3r/Biz/ProjectSaveTests.cpp:135: FAILED:
+  CHECK( selected_project().loaded_file_path() == saved_path )
+src/slic3r-shared/test/Slic3r/Biz/ProjectSaveTests.cpp:136: FAILED:
+  CHECK( selected_project().file_name() == "saved" )
+test cases: 1 | 1 failed
+
+### A project which cannot be stored keeps the previous file
+exit code: 42
+src/slic3r-shared/test/Slic3r/Biz/ProjectSaveTests.cpp:154: FAILED:
+  CHECK( read_file(path) == "previous project" )
+src/slic3r-shared/test/Slic3r/Biz/ProjectSaveTests.cpp:155: FAILED:
+  CHECK( selected_project().loaded_file_path().empty() )
+  false
+test cases: 1 | 1 failed
+

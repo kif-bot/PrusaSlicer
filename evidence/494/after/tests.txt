@@ -1,0 +1,16 @@
+### A 3MF store which cannot store an object keeps the previous file
+exit code: 0
+All tests passed (3 assertions in 1 test case)
+
+### A 3MF store on a full disk keeps the previous file
+exit code: 0
+All tests passed (5 assertions in 1 test case)
+
+### A failed project save keeps the project as it was and reports why
+exit code: 0
+All tests passed (11 assertions in 1 test case)
+
+### A project which cannot be stored keeps the previous file
+exit code: 0
+All tests passed (7 assertions in 1 test case)
+

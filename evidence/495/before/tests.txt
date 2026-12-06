@@ -1,0 +1,42 @@
+### A failed project backup does not end the application and later backups still run
+exit code: 42
+src/slic3r-shared/test/Slic3r/Biz/BackupStoreTests.cpp:162: FAILED:
+  CHECK_NOTHROW( wait_for_backup() )
+due to unexpected exception with message:
+src/slic3r-shared/test/Slic3r/Biz/BackupStoreTests.cpp:107: FAILED:
+explicitly with message:
+src/slic3r-shared/test/Slic3r/Biz/BackupStoreTests.cpp:167: FAILED:
+  CHECK_NOTHROW( wait_for_backup() )
+due to unexpected exception with message:
+test cases: 1 | 1 failed
+  [json.exception.type_error.316] invalid UTF-8 byte at index 5: 0xFF
+  The backup job did not finish.
+  Exception translation was disabled by CATCH_CONFIG_FAST_COMPILE
+
+### Project backups without a backup folder do not end the application
+exit code: 42
+src/slic3r-shared/test/Slic3r/Biz/BackupStoreTests.cpp:180: FAILED:
+  REQUIRE_NOTHROW( create_project_interactor() )
+due to unexpected exception with message:
+test cases: 1 | 1 failed
+  boost::filesystem::create_directories: File exists [system:17]: "<temp>
+
+### Closing with a damaged backup folder does not end the application
+scripts/run-tests.sh: line 5:  1262 Aborted                    (core dumped) timeout 120 "$B" "$t" > t.log 2>&1
+exit code: 134
+terminate called without an active exception
+src/slic3r-shared/test/Slic3r/Biz/BackupStoreTests.cpp:201: FAILED:
+due to a fatal error condition:
+test cases: 1 | 1 failed
+
+### A crashed project which cannot be discarded does not end the application
+exit code: 42
+src/slic3r-shared/test/Slic3r/Biz/BackupStoreTests.cpp:218: FAILED:
+  CHECK_NOTHROW( backup_store().restore_backups({{crashed, false}}) )
+due to unexpected exception with message:
+src/slic3r-shared/test/Slic3r/Biz/BackupStoreTests.cpp:221: FAILED:
+  CHECK( listener.completed )
+  false
+test cases: 1 | 1 failed
+  boost::filesystem::remove: Directory not empty [system:39]: "<temp>
+
