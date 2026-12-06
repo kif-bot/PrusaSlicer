@@ -1,0 +1,65 @@
+Filters: "Profile options keep one value per occurrence"
+Randomness seeded to: 2295367777
+--print-profile: At Most 1 required but received 2
+Run with --help for more information.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-launcher-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Profile options keep one value per occurrence
+  --printer-profile and --print-profile may be given once per printer
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:181
+...............................................................................
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:194: FAILED:
+  REQUIRE_FALSE( params.exit_code.has_value() )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+Profile options keep one value per occurrence
+  A material list is split by the CLI after the printer name
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:200
+...............................................................................
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:212: FAILED:
+  CHECK( params.input.material_profile_presets == Values{"MK4:Prusament PLA,Prusament PETG", "XL:Prusament ASA"} )
+with expansion:
+  { "MK4:Prusament PLA", "Prusament PETG", "XL:Prusament ASA" }
+  ==
+  { "MK4:Prusament PLA,Prusament PETG", "XL:Prusament ASA" }
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:216: FAILED:
+  CHECK( params.input.tool_profile_presets == Values{"XL:T0,T1"} )
+with expansion:
+  { "XL:T0", "T1", "project.3mf" }
+  ==
+  { "XL:T0,T1" }
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:217: FAILED:
+  CHECK( params.input.input_files == Values{"project.3mf"} )
+with expansion:
+  {  } == { "project.3mf" }
+
+-------------------------------------------------------------------------------
+Profile options keep one value per occurrence
+  The arguments of one occurrence are one list
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:220
+...............................................................................
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:226: FAILED:
+  CHECK( params.input.material_profile_presets == Values{"MK4:Prusament PLA,Prusament PETG,Generic PLA"} )
+with expansion:
+  { "MK4:Prusament PLA", "Prusament PETG", "Generic PLA" }
+  ==
+  { "MK4:Prusament PLA,Prusament PETG,Generic PLA" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 3 passed | 5 failed
+

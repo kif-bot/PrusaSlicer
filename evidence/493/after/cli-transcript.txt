@@ -1,0 +1,30 @@
+# two_printers.3mf: printers "Prusa MK3 0.4" and "Prusa MK3.9S 0.4 HF", one object on bed 1 of each
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4 --print-profile 0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusament\ PLA\ @MK2.5_MK3\ 0.4
+Error while loading config from profiles: --printer-profile "Prusa MK3 0.4": The project has objects on the beds of several printers (Prusa MK3 0.4, Prusa MK3.9S 0.4 HF). Give the printer of every profile as <printer name>:<profile>, e.g. --printer-profile "Prusa MK3 0.4:Prusa MK3 0.4".
+exit code: 1
+
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4:Prusa\ MK3.9S\ 0.4\ HF --print-profile Prusa\ MK3\ 0.4:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Prusa\ MK3\ 0.4:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4
+Slicing result exported to out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+Slicing result exported to out/print_Prusa MK3.9S 0.4 HF_2_bed1.gcode
+exit code: 0
+  wrote out/print_Prusa MK3.9S 0.4 HF_2_bed1.gcode  (; printer_model = MK3.9S)
+  wrote out/print_Prusa MK3.9S 0.4 HF_bed1.gcode  (; printer_model = MK3.9S)
+
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4:Prusa\ MK3.9S\ 0.4\ HF --print-profile Prusa\ MK3\ 0.4:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Prusa\ MK3\ 0.4:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4 --printer-profile Prusa\ MK3.9S\ 0.4\ HF:Prusa\ MK3\ 0.4 --print-profile Prusa\ MK3.9S\ 0.4\ HF:0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusa\ MK3.9S\ 0.4\ HF:Prusament\ PLA\ @MK2.5_MK3\ 0.4
+Slicing result exported to out/print_Prusa MK3.9S 0.4 HF_bed1.gcode
+Slicing result exported to out/print_Prusa MK3 0.4_bed1.gcode
+exit code: 0
+  wrote out/print_Prusa MK3 0.4_bed1.gcode  (; printer_model = MK3)
+  wrote out/print_Prusa MK3.9S 0.4 HF_bed1.gcode  (; printer_model = MK3.9S)
+
+# second_printer_only.3mf: the same printers, only "Prusa MK3.9S 0.4 HF" holds an object
+$ prusa-slicer second_printer_only.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4 --print-profile 0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusament\ PLA\ @MK2.5_MK3\ 0.4
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode  (; printer_model = MK3)
+
+$ prusa-slicer second_printer_only.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3.9S\ 0.4\ HF:Prusa\ MK3\ 0.4 --print-profile Prusa\ MK3.9S\ 0.4\ HF:0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusa\ MK3.9S\ 0.4\ HF:Prusament\ PLA\ @MK2.5_MK3\ 0.4
+Slicing result exported to out/print.gcode
+exit code: 0
+  wrote out/print.gcode  (; printer_model = MK3)
+

@@ -1,0 +1,129 @@
+Filters: "CLI selects the profiles of the printers of a project by name","CLI reads the profile options of model files as before"
+Randomness seeded to: 2934660467
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Some objects are not on any bed and would not be printed: box_b.stl.
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa MK2.5 0.4:Prusa MK4 0.4' wasn't found.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  Profiles given for one printer change that printer only
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1851
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1857: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  1 == 0
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa MK4 0.4:Prusa MK2.5 0.4' wasn't found.
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  Profiles given for every printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1870
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1878: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  1 == 0
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa MK4 0.4:Prusa MK2.5 0.4' wasn't found.
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  The project keeps its printers
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1890
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1899: FAILED:
+  REQUIRE( App::CLI::run(export_params) == 0 )
+with expansion:
+  1 == 0
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Some objects are not on any bed and would not be printed: box_b.stl.
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  A single printer holding objects takes profiles without its name or with it
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1910
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1922: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  1 == 0
+with message:
+  no printer name
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa MK2.5 0.4:Prusa MK4 0.4' wasn't found.
+File exported to cube.3mf
+File exported to two_beds.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa MK2.5 0.4:Prusa MK4 0.4' wasn't found.
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  A project with one printer takes profiles with its name
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1938
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1944: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  1 == 0
+
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa MK4 0.4:Prusa MK4 0.4' wasn't found.
+File exported to cube.3mf
+File exported to cube.3mf
+File exported to two_beds.3mf
+File exported to cube.3mf
+Error while loading config from profiles: 
+Printer profile 'Prusa MK4 0.4:Prusa MK4 0.4' wasn't found.
+Slicing result exported to out/cube.gcode
+Error while loading config from profiles: 
+Printer profile 'Prusa XL+ 2T 0.4 HF, 0.4 HF:Prusa XL+ 2T 0.4 HF, 0.4 HF' wasn't found.
+===============================================================================
+test cases:   2 |   1 passed | 1 failed
+assertions: 140 | 135 passed | 5 failed
+

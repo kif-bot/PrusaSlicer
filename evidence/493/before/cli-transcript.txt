@@ -1,0 +1,25 @@
+# two_printers.3mf: printers "Prusa MK3 0.4" and "Prusa MK3.9S 0.4 HF", one object on bed 1 of each
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4 --print-profile 0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusament\ PLA\ @MK2.5_MK3\ 0.4
+Some objects are not on any bed and would not be printed: box_b.stl.
+exit code: 1
+
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4:Prusa\ MK3.9S\ 0.4\ HF --print-profile Prusa\ MK3\ 0.4:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Prusa\ MK3\ 0.4:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4
+Error while loading config from profiles: 
+Printer profile 'Prusa MK3 0.4:Prusa MK3.9S 0.4 HF' wasn't found.
+exit code: 1
+
+$ prusa-slicer two_printers.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4:Prusa\ MK3.9S\ 0.4\ HF --print-profile Prusa\ MK3\ 0.4:0.20mm\ SPEED\ @MK4S\ 0.4HF --material-profile Prusa\ MK3\ 0.4:Prusament\ PLA\ @MK4S\ HF0.4@MK4S\ 0.4 --printer-profile Prusa\ MK3.9S\ 0.4\ HF:Prusa\ MK3\ 0.4 --print-profile Prusa\ MK3.9S\ 0.4\ HF:0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusa\ MK3.9S\ 0.4\ HF:Prusament\ PLA\ @MK2.5_MK3\ 0.4
+--print-profile: At Most 1 required but received 2
+Run with --help for more information.
+exit code: 114
+
+# second_printer_only.3mf: the same printers, only "Prusa MK3.9S 0.4 HF" holds an object
+$ prusa-slicer second_printer_only.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3\ 0.4 --print-profile 0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusament\ PLA\ @MK2.5_MK3\ 0.4
+Some objects are not on any bed and would not be printed: box_b.stl.
+exit code: 1
+
+$ prusa-slicer second_printer_only.3mf --export-gcode -o out/print.gcode --printer-profile Prusa\ MK3.9S\ 0.4\ HF:Prusa\ MK3\ 0.4 --print-profile Prusa\ MK3.9S\ 0.4\ HF:0.20mm\ QUALITY\ @MK3\ 0.4 --material-profile Prusa\ MK3.9S\ 0.4\ HF:Prusament\ PLA\ @MK2.5_MK3\ 0.4
+Error while loading config from profiles: 
+Printer profile 'Prusa MK3.9S 0.4 HF:Prusa MK3 0.4' wasn't found.
+exit code: 1
+
