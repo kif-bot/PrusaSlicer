@@ -595,8 +595,18 @@ TEST_CASE("CLI names a flag given an invalid value", "[cli]")
           std::vector<std::string>{"--gcode-comments=", "model.stl"},
           std::vector<std::string>{"--no-gcode-comments=true", "--layer-height", "0.2"},
           // "--" ends the arguments of a list option, the flag is read as a flag.
-          std::vector<std::string>{"--material-profile", "PLA", "--", "--gcode-comments="},
-          std::vector<std::string>{"--material-profile", "PLA", "--", "--no-gcode-comments=1"}})
+          std::vector<std::string>{
+              "--machine-max-acceleration-extruding",
+              "1000",
+              "--",
+              "--gcode-comments="
+          },
+          std::vector<std::string>{
+              "--machine-max-acceleration-extruding",
+              "1000",
+              "--",
+              "--no-gcode-comments=1"
+          }})
     {
         for (const bool loads_print_data : {true, false}) {
             INFO(args.back() << (loads_print_data ? " exporting" : " querying"));
@@ -868,18 +878,27 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         CHECK(params.input.input_files == Values{"project.3mf"});
     }
 
-    SECTION("The arguments of one occurrence are one list")
+    SECTION("A list option takes one argument, the following arguments are input files")
     {
-        // As before, a list option takes the following arguments, an input file is given first.
         const InitParams params = read_arguments(
-            {"model.stl", "--material-profile", "MK4:Prusament PLA", "Prusament PETG,Generic PLA"}
+            {"--printer-profile",
+             "Original Prusa MK4",
+             "--material-profile",
+             "MK4:Prusament PLA,Prusament PETG",
+             "--tool-print-profile",
+             "T0",
+             "project.3mf",
+             "--material-profile",
+             "Generic PLA",
+             "model.stl"}
         );
         REQUIRE_FALSE(params.exit_code.has_value());
         CHECK(
             params.input.material_profile_presets
-            == Values{"MK4:Prusament PLA,Prusament PETG,Generic PLA"}
+            == Values{"MK4:Prusament PLA,Prusament PETG", "Generic PLA"}
         );
-        CHECK(params.input.input_files == Values{"model.stl"});
+        CHECK(params.input.tool_profile_presets == Values{"T0"});
+        CHECK(params.input.input_files == Values{"project.3mf", "model.stl"});
     }
 
     SECTION("A printer or print profile is taken literally, also in brackets")
@@ -924,9 +943,7 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
              "--tool-print-profile",
              "{}",
              "--material-profile",
-             "PLA",
              "%%",
-             "PETG",
              "--material-profile",
              "MK4:%%"}
         );
@@ -934,15 +951,14 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         CHECK(print_profiles(params) == Values{"{}"});
         CHECK(printer_profiles(params) == Values{"%%"});
         CHECK(params.input.tool_profile_presets == Values{"{}"});
-        CHECK(params.input.material_profile_presets == Values{"PLA,%%,PETG", "MK4:%%"});
+        CHECK(params.input.material_profile_presets == Values{"%%", "MK4:%%"});
         CHECK(params.input.input_files == Values{"project.3mf"});
     }
 
-    SECTION("\"{}\" followed by \"%%\" are two profile names")
+    SECTION("\"{}\" and \"%%\" in a bracketed list")
     {
-        const InitParams params = read_arguments(
-            {"project.3mf", "--material-profile=PLA", "--material-profile={}", "%%"}
-        );
+        const InitParams params =
+            read_arguments({"project.3mf", "--material-profile=PLA", "--material-profile=[{},%%]"});
         REQUIRE_FALSE(params.exit_code.has_value());
         CHECK(params.input.material_profile_presets == Values{"PLA", "{},%%"});
         CHECK(params.input.input_files == Values{"project.3mf"});

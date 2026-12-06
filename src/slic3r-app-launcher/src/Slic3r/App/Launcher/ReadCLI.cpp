@@ -207,10 +207,11 @@ void set_option_value(ConfigItem& item, const std::string& option_name, const T&
  *
  * CLI11's conversion to a vector would read a sole "{}" as an empty list and "%%" as the end of
  * an occurrence, both are valid preset names.
- * @param list The option takes a list of profiles: the arguments of one occurrence (a bracketed
- * list split by CLI11 as before) are joined by commas, the CLI splits them after reading the
- * printer name the value may start with. Otherwise the option takes one literal argument per
- * occurrence (no bracket expansion), the following arguments are input files.
+ * The option takes one argument per occurrence, the following arguments are input files.
+ * @param list The option takes a list of profiles: the items of a bracketed list (split by CLI11
+ * as before) are joined by commas, the CLI splits the list at the commas after reading the
+ * printer name the value may start with. Otherwise the argument is taken literally (no bracket
+ * expansion).
  */
 CLI::Option* add_profile_option(
     CLI::App& app,
@@ -243,7 +244,8 @@ CLI::Option* add_profile_option(
             ->multi_option_policy(CLI::MultiOptionPolicy::TakeAll);
     *added_option = option;
     if (list) {
-        option->expected(1, CLI::detail::expected_max_vector_size)->allow_extra_args();
+        // Without extra arguments CLI11 takes one argument, still expanding a bracketed list.
+        option->expected(1, CLI::detail::expected_max_vector_size)->allow_extra_args(false);
     } else {
         option->expected(1)->allow_extra_args(false);
     }
@@ -262,6 +264,11 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         "is given by the name used in the output file names. A value starting with a colon names "
         "no printer, the profile follows the colon.";
 
+    // A list profile option takes one argument, as --bed.
+    const std::string list_argument_help =
+        " The option takes one argument, give several profiles separated by commas, e.g. "
+        "\"Prusament PLA,Prusament PETG\"; the following arguments are input files.";
+
     app.add_option(
            "--load",
            params.input.config_file,
@@ -276,6 +283,7 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         true,
         "Name(s) of the material preset(s) used for slicing (comma-separated). Could be "
         "filaments or sla_material preset name(s) depending on printer technology."
+            + list_argument_help
             + printer_prefix_help
     )
         ->option_text("[PRINTER:]ABCD[,...]");
@@ -286,6 +294,7 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         params.input.tool_profile_presets,
         true,
         "Name(s) of the tool print preset(s) used for slicing (comma-separated)."
+            + list_argument_help
             + printer_prefix_help
     )
         ->option_text("[PRINTER:]ABCD[,...]");
