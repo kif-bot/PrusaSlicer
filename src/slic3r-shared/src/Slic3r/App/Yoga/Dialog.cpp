@@ -8,6 +8,7 @@
 #include "Slic3r/App/Yoga/RectangleButton.hpp"
 #include "Slic3r/App/Yoga/RootItem.hpp"
 #include "Slic3r/App/Yoga/Separator.hpp"
+#include "Slic3r/App/Yoga/Text.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Utils.hpp"
 
@@ -75,6 +76,16 @@ Dialog::Dialog(const std::string& name)
     // Rounds the top right corner like the window, the top left one too without tabs
     buttons_rect->set_rounding(window->rounding());
     buttons_rect->set_flags(ImDrawFlags_RoundCornersTop);
+
+    // The only tab is shown as the title of the dialog instead of a tab bar
+    m_title = buttons_rect->emplace_back<Text>(std::string{});
+    m_title->set_object_name("DialogTitle");
+    m_title->set_font_type(Render::ImguiFontType::SemiBold);
+    m_title->set_wrap_mode(Text::WrapMode::NoWrap);
+    m_title->set_align(Align{AlignH::Left, AlignV::Center});
+    m_title->set_flex_shrink(0);
+    m_title->set_margin({0, 0, 10_fpx, 0});
+    m_title->set_visible(false);
 
     // Empty part of the header, shows a move cursor and a hover state where it can be dragged
     m_drag_handle = buttons_rect->emplace_back<RectangleButton>();
@@ -206,6 +217,11 @@ Menu* Dialog::header_menu() const
     return m_header_menu;
 }
 
+Text* Dialog::title() const
+{
+    return m_title;
+}
+
 Separator* Dialog::add_separator()
 {
     Separator* separator = m_content->emplace_back<Separator>(Orientation::Horizontal);
@@ -226,13 +242,13 @@ LayoutButton* Dialog::append_tab(const std::string& tab)
     if (m_tab_buttons.empty()) {
         tab_button->set_checked(true);
         tab_button->set_draw_flags(ImDrawFlags_RoundCornersTopLeft);
-        m_buttons_rect->set_flags(ImDrawFlags_RoundCornersTopRight);
     } else {
         tab_button->set_rounding(0);
     }
 
     m_tab_buttons.push_back(tab_button);
     m_tab_button_group.insert_button(tab_button);
+    update_tab_bar();
 
     return tab_button;
 }
@@ -244,9 +260,26 @@ void Dialog::remove_tab(size_t index)
     m_tab_button_group.remove_button(button);
     m_tab_container->remove(m_tab_container->get_item(index));
     m_tab_buttons.erase(m_tab_buttons.cbegin() + index);
-    if (m_tab_buttons.empty()) {
-        m_buttons_rect->set_flags(ImDrawFlags_RoundCornersTop);
+    if (!m_tab_buttons.empty()) {
+        m_tab_buttons.front()->set_draw_flags(ImDrawFlags_RoundCornersTopLeft);
+        m_tab_buttons.front()->set_rounding(content_item()->rounding());
     }
+    update_tab_bar();
+}
+
+void Dialog::update_tab_bar()
+{
+    const bool single_tab = m_tab_buttons.size() == 1;
+    m_tab_container->set_visible(m_tab_buttons.size() > 1);
+    m_title->set_visible(single_tab);
+    if (single_tab) {
+        m_title->set_text(m_tab_buttons.front()->label());
+    }
+    // The header rounds the top left corner too, unless a tab bar is there
+    m_buttons_rect->set_flags(
+        m_tab_buttons.size() > 1 ? ImDrawFlags_RoundCornersTopRight : ImDrawFlags_RoundCornersTop
+    );
+    m_buttons_rect->set_flex_grow(m_tab_buttons.size() > 1 && m_tab_flex_grow > 0.f ? 0.f : 1.f);
 }
 
 void Dialog::set_current_tab(size_t current_index)
@@ -277,10 +310,10 @@ void Dialog::set_tab_flex_grow(float flex_grow)
     }
     m_tab_flex_grow = flex_grow;
     m_tab_container->set_flex_grow(flex_grow);
-    m_buttons_rect->set_flex_grow(flex_grow > 0.f ? 0.f : 1.f);
     for (LayoutButton* tab_button : m_tab_buttons) {
         tab_button->set_flex_grow(flex_grow);
     }
+    update_tab_bar();
 }
 
 void Dialog::set_implicit_size(const std::optional<Unit>& width, const std::optional<Unit>& height)
@@ -506,6 +539,11 @@ void Dialog::reset_geometry()
 
 void Dialog::render(const Vec2f& pos, const Vec2f& size)
 {
+    // The tab label can change after the tab was added (e.g. Effective values for another key)
+    if (m_tab_buttons.size() == 1 && m_title->text() != m_tab_buttons.front()->label()) {
+        m_title->set_text(m_tab_buttons.front()->label());
+    }
+
     IDialogGeometryStore* store = geometry_store();
     if (m_geometry_dirty && store && pinned()) {
         store->set_dialog_geometry(content_item()->base_object_name(), current_geometry());

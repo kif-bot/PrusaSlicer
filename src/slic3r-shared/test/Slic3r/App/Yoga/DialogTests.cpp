@@ -8,6 +8,7 @@
 #include <Slic3r/App/Yoga/LayoutButton.hpp>
 #include <Slic3r/App/Yoga/Menu.hpp>
 #include <Slic3r/App/Yoga/MenuItem.hpp>
+#include <Slic3r/App/Yoga/Text.hpp>
 #include <Slic3r/App/Yoga/Validator.hpp>
 
 #include "YogaComponentFixture.hpp"
@@ -50,7 +51,9 @@ struct TestDialog : public Dialog
     using Dialog::header_menu;
     using Dialog::maximize_button;
     using Dialog::pin_button;
+    using Dialog::remove_tab;
     using Dialog::set_implicit_size;
+    using Dialog::title;
 };
 
 struct DialogFixture : public YogaComponentFixture
@@ -178,6 +181,9 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: tab flex grow fills the top row with a 
     Item* label       = tab->emplace_back<Item>();
     label->set_width(30.f);
     label->set_height(10.f);
+    // A single tab is a title, the tab bar needs two
+    LayoutButton* second_tab = tabbed->append_tab(std::string{});
+    second_tab->emplace_back<Item>()->set_width(30.f);
     tabbed->open();
     render();
     render();
@@ -189,13 +195,75 @@ TEST_CASE_METHOD(DialogFixture, "Dialog: tab flex grow fills the top row with a 
     tabbed->set_tab_flex_grow(1);
     render();
     render();
-    REQUIRE(tab->width() > initial_buttons_width);
-    REQUIRE(buttons_area->width() < initial_tab_width);
+    REQUIRE(tab->width() > initial_tab_width);
+    REQUIRE(buttons_area->width() < initial_buttons_width);
     REQUIRE_THAT(
-        tab->width() + buttons_area->width(),
+        tab->width() + second_tab->width() + buttons_area->width(),
         WithinAbs(tabbed->content_item()->width(), 1.f)
     );
     REQUIRE_THAT(label->left() + label->width() * 0.5f, WithinAbs(tab->width() * 0.5f, 1.f));
+}
+
+TEST_CASE_METHOD(DialogFixture, "Dialog: a single tab is shown as the title")
+{
+    dialog->set_movable(true);
+    LayoutButton* first = dialog->append_tab("First");
+    open_and_settle();
+    const Text* title = dialog->title();
+
+    // One tab: a left-aligned title in the header, no tab bar, the rest is the drag area
+    REQUIRE(title->is_visible());
+    REQUIRE_FALSE(first->is_visible());
+    REQUIRE(title->text() == "First");
+    REQUIRE(title->font_type() == Slic3r::App::Render::ImguiFontType::SemiBold);
+    REQUIRE_THAT(title->get_global_pos().x() - pos().x(), WithinAbs(10.f, 1.f));
+    REQUIRE(title->width() > 10.f);
+    const Item* header = dialog->close_button()->parent_item();
+    REQUIRE_THAT(header->get_global_pos().x(), WithinAbs(pos().x(), 1.f));
+    REQUIRE_THAT(header->width(), WithinAbs(size().x(), 1.f));
+    // Vertically centered in the header, the drag area starts right of it
+    const Vec2f header_center = header->get_global_pos() + Vec2f{0.f, header->height() * 0.5f};
+    REQUIRE_THAT(
+        title->get_global_pos().y() + title->height() * 0.5f,
+        WithinAbs(header_center.y(), 1.f)
+    );
+    const Item* handle = dialog->close_button()->parent_item()->get_item(1);
+    REQUIRE(handle->get_global_pos().x() >= title->get_global_pos().x() + title->width() + 9.f);
+
+    // Not a control: a click on the title changes nothing, a drag next to it moves the dialog
+    const Vec2f title_point = title->get_global_pos() + Vec2f{2.f, title->height() * 0.5f};
+    simulate_click(title_point.x(), title_point.y());
+    render();
+    REQUIRE(first->checked());
+    REQUIRE_FALSE(dialog->detached());
+    const Vec2f initial = pos();
+    drag(
+        title->get_global_pos() + Vec2f{title->width() + 20.f, title->height() * 0.5f},
+        {30.f, 20.f}
+    );
+    require_close(pos(), initial + Vec2f{30.f, 20.f});
+
+    // The title follows the tab label
+    first->set_label("Renamed");
+    render();
+    render();
+    REQUIRE(title->text() == "Renamed");
+
+    // Two tabs: the tab bar, no title
+    LayoutButton* second = dialog->append_tab("Second");
+    render();
+    render();
+    REQUIRE_FALSE(title->is_visible());
+    REQUIRE(first->is_visible());
+    REQUIRE(second->is_visible());
+    REQUIRE(header->get_global_pos().x() > pos().x() + first->width() - 1.f);
+
+    // Back to one tab
+    dialog->remove_tab(1);
+    render();
+    render();
+    REQUIRE(title->is_visible());
+    REQUIRE(title->text() == "Renamed");
 }
 
 TEST_CASE_METHOD(DialogFixture, "Dialog: header drag detaches until closed")
