@@ -1,0 +1,5 @@
+Filters: "Placeholder parser reports the variables a template reads"
+Randomness seeded to: 1791790413
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+

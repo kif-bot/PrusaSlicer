@@ -1,0 +1,53 @@
+## B2. An output name without extension is an ASCII G-code, whatever -o says
+$ prusa-slicer --export-gcode --bed 1 --output-filename-format job -o out/result.bgcode project.3mf
+Slicing result exported to out/result.bgcode
+exit code: 0
+$ ls -R out
+result.bgcode
+  result.bgcode: ASCII G-code, 2 object(s)
+
+## B1. A name and a symbolic link to it are one file, also before the file exists
+$ prusa-slicer --export-gcode --output-filename-format '{if bed_number == 1}part{else}alias{endif}.gcode' -o out/ project.3mf
+Several beds or input files would be exported into the same file out/alias.gcode. Nothing was exported.
+exit code: 1
+$ ls -l out
+alias.gcode -> part.gcode
+$ ls -R out
+alias.gcode
+
+## B1. A collision found after slicing leaves nothing behind, existing files are kept
+$ prusa-slicer --export-gcode --output-filename-format '{if bed_number == 2}part{total_toolchanges * 0}{else}part0{endif}.gcode' -o out/ project.3mf
+Several beds or input files would be exported into the same file out/part0.gcode. Nothing was exported.
+exit code: 1
+$ ls out; cat out/existing.gcode
+existing.gcode
+previous result
+
+## S1. Names differing only in case are two files on a case-sensitive file system
+$ prusa-slicer --export-gcode --output-filename-format '{if bed_number == 1}Part{else}part{endif}.gcode' -o out/ project.3mf
+Slicing result exported to out/Part.gcode
+Slicing result exported to out/part.gcode
+exit code: 0
+$ ls -R out
+Part.gcode
+part.gcode
+  Part.gcode: ASCII G-code, 2 object(s)
+  part.gcode: ASCII G-code, 2 object(s)
+$ prusa-slicer --export-stl -o out/ models/a/Part.stl models/b/part.stl
+File exported to out/Part.stl
+File exported to out/part.stl
+exit code: 0
+$ ls out
+Part.stl
+part.stl
+
+## S4. "bed_number" in a string literal is not the bed number placeholder
+$ prusa-slicer --export-gcode --output-filename-format '{"bed_number"}.gcode' -o out/ project.3mf
+Slicing result exported to out/bed_number_bed1.gcode
+Slicing result exported to out/bed_number_bed2.gcode
+exit code: 0
+$ ls -R out
+bed_number_bed1.gcode
+bed_number_bed2.gcode
+  bed_number_bed1.gcode: ASCII G-code, 2 object(s)
+  bed_number_bed2.gcode: ASCII G-code, 2 object(s)
