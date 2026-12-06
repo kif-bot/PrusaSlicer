@@ -12,6 +12,7 @@
 #include "GCodeWriter.hpp"
 #include "libslic3r/GCode/PressureEqualizer.hpp"
 #include "Slic3r/Exception.hpp"
+#include "Slic3r/Biz/libpgcode/ContextMarker.hpp"
 
 namespace Slic3r {
 
@@ -100,10 +101,20 @@ void PressureEqualizer::process_layer(const std::string &gcode)
             // Slic3r always generates end of lines in a Unix style.
             for (; *gcode_end != 0 && *gcode_end != '\n'; ++gcode_end);
 
-            m_gcode_lines.emplace_back();
-            if (!this->process_line(gcode_begin, gcode_end, m_gcode_lines.back())) {
-                // The line has to be forgotten. It contains comment marks, which shall be filtered out of the target g-code.
-                m_gcode_lines.pop_back();
+            if (Biz::libpgcode::
+                    is_context_marker(std::string_view(gcode_begin, gcode_end - gcode_begin)))
+            {
+                m_pending_context_markers.append(gcode_begin, gcode_end);
+                m_pending_context_markers += '\n';
+            } else {
+                m_gcode_lines.emplace_back();
+                if (!this->process_line(gcode_begin, gcode_end, m_gcode_lines.back())) {
+                    // The line has to be forgotten. It contains comment marks, which shall be filtered out of the target g-code.
+                    m_gcode_lines.pop_back();
+                } else if (!m_pending_context_markers.empty()) {
+                    m_gcode_lines.back().context_markers = std::move(m_pending_context_markers);
+                    m_pending_context_markers.clear();
+                }
             }
             gcode_begin = gcode_end;
             if (*gcode_begin == '\n')
@@ -203,6 +214,11 @@ LayerResult PressureEqualizer::process_layer(LayerResult &&input)
     for (size_t line_idx = 0; line_idx < next_layer_first_idx; ++line_idx)
         output_gcode_line(line_idx);
     m_gcode_lines.erase(m_gcode_lines.begin(), m_gcode_lines.begin() + int(next_layer_first_idx));
+    if (input.nop_layer_result && !m_pending_context_markers.empty()) {
+        // The markers after the last line of the last layer.
+        push_to_output(m_pending_context_markers.data(), m_pending_context_markers.size(), false);
+        m_pending_context_markers.clear();
+    }
 
     if (output_buffer_length > 0)
         prev_layer_result->gcode = std::string(output_buffer.data());
@@ -525,6 +541,8 @@ void PressureEqualizer::GCodeLine::update_end_position(const float *position_sta
 void PressureEqualizer::output_gcode_line(const size_t line_idx)
 {
     GCodeLine &line = m_gcode_lines[line_idx];
+    if (!line.context_markers.empty())
+        push_to_output(line.context_markers.data(), line.context_markers.size(), false);
     if (!line.modified) {
         push_to_output(line.raw.data(), line.raw_length, true);
         return;

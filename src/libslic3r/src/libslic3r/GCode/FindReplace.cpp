@@ -13,6 +13,7 @@
 #include "libslic3r/Utils.hpp"
 #include "Slic3r/Exception.hpp"
 #include "libslic3r/ConfigViews.hpp"
+#include "Slic3r/Biz/libpgcode/ContextMarker.hpp"
 
 namespace Slic3r {
 
@@ -115,7 +116,26 @@ static void find_and_replace_whole_word(std::string &inout, const std::string &m
     }
 }
 
-std::string GCodeFindReplace::process_layer(const std::string &ain)
+std::string GCodeFindReplace::process_layer(const std::string& gcode)
+{
+    using namespace Biz::libpgcode;
+
+    // The substitutions do not see the line context markers of the generator, they are applied to
+    // the same text as without the markers. Markers produced by the substitutions are escaped.
+    if (gcode.find(CONTEXT_MARKER) == std::string::npos) {
+        std::string out = this->substitute(gcode);
+        escape_context_markers(out);
+        return out;
+    }
+    const MaskedContextMarkers masked = mask_context_markers(gcode);
+    if (masked.text.empty())
+        return gcode;
+    std::string out = this->substitute(masked.text);
+    escape_context_markers(out);
+    return unmask_context_markers(out, masked);
+}
+
+std::string GCodeFindReplace::substitute(const std::string& ain)
 {
     std::string out;
     const std::string *in = &ain;

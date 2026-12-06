@@ -89,6 +89,9 @@ private:
     std::optional<uint16_t>         m_current_perimeter_index;
     bool                            m_retracted;
     bool                            m_use_relative_e_distances;
+    // Line context markers of the G-code generator waiting for the next line. They are kept out of
+    // the processed lines, which are looked at in windows of a fixed number of lines.
+    std::string m_pending_context_markers;
 
     // Indicate if extrude set speed block was opened using the tag ";_EXTRUDE_SET_SPEED"
     // or not (not opened, or it was closed using the tag ";_EXTRUDE_END").
@@ -146,6 +149,8 @@ private:
         // We try to keep the string buffer once it has been allocated, so it will not be reallocated over and over.
         std::vector<char>   raw;
         size_t              raw_length;
+        // Line context markers preceding this line, emitted before it.
+        std::string context_markers;
         // If modified, the raw text has to be adapted by the new extrusion rate,
         // or maybe the line needs to be split into multiple lines.
         bool                modified;

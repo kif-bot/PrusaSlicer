@@ -1,0 +1,643 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
+#include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
+#include "Slic3r/Biz/libpgcode/ContextMarker.hpp"
+#include "Slic3r/Biz/libpgcode/LineView.hpp"
+#include "Slic3r/Biz/libpgcode/Sections.hpp"
+#include "Slic3r/Biz/libpgcode/Utils.hpp"
+#include "Slic3r/Domain/CustomGCode.hpp"
+#include "libslic3r/ExtrusionRole.hpp"
+#include "libslic3r/GCode.hpp"
+#include "libslic3r/Print.hpp"
+#include "test_data.hpp"
+
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/nowide/fstream.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <map>
+#include <optional>
+#include <set>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+using namespace Slic3r;
+using namespace Slic3r::Biz::libpgcode;
+using boost::algorithm::starts_with;
+using Domain::CustomGCode::Info;
+using Domain::CustomGCode::Item;
+using Domain::CustomGCode::Mode;
+using Domain::CustomGCode::Type;
+using Test::TestConfig;
+using Test::TestMesh;
+
+namespace {
+
+// Disables the emission of the line context markers while alive.
+class MarkersDisabled
+{
+public:
+    MarkersDisabled()
+    {
+        GCode::set_line_context_markers_enabled(false);
+    }
+
+    ~MarkersDisabled()
+    {
+        GCode::set_line_context_markers_enabled(true);
+    }
+};
+
+struct Job
+{
+    std::string name;
+    TestConfig config;
+    std::vector<TestMesh> meshes;
+    // 1-based extruder of each mesh, 0: default.
+    std::vector<int> extruders;
+    unsigned duplicates{1};
+    std::optional<Info> custom_gcode;
+    // The meshes are the side by side parts of a single object. The order of the object labels of
+    // several model objects follows their addresses, which differ between the exports.
+    bool parts{false};
+};
+
+struct Exported
+{
+    std::shared_ptr<const LineView> gcode;
+    std::vector<Biz::Slicing::Warning> warnings;
+};
+
+// Builds the arranged model of the job with the extruders of its objects (parts).
+void build_model(const Job& job, Domain::Model& model)
+{
+    Print print;
+    std::vector<Domain::TriangleMesh> meshes;
+    for (const TestMesh mesh : job.meshes)
+        meshes.emplace_back(Test::mesh(mesh));
+    if (job.parts)
+        meshes.resize(1);
+    Test::init_print(std::move(meshes), print, model, job.config, job.duplicates);
+
+    std::vector<Domain::ModelVolume*> volumes;
+    for (const Domain::ModelObject* object : model.objects)
+        volumes.emplace_back(object->volumes.front());
+    for (size_t i = 1; job.parts && i < job.meshes.size(); ++i) {
+        volumes.emplace_back(
+            Biz::Algorithms::ModelObject::
+                add_volume(model.objects.front(), Test::mesh(job.meshes[i]))
+        );
+        Biz::Algorithms::ModelVolume::translate(*volumes.back(), 25. * double(i), 0., 0.);
+    }
+    for (size_t i = 0; i < job.extruders.size() && i < volumes.size(); ++i) {
+        if (job.extruders[i] > 0) {
+            Domain::VolumeSettings settings;
+            settings.overrides.set("extruder", job.extruders[i]);
+            volumes[i]->volume_settings = settings;
+        }
+    }
+}
+
+// Exports the G-code of a model built by build_model().
+Exported export_gcode(const Job& job, Domain::Model& model)
+{
+    // Apply with the extruders, the custom G-codes and a wipe tower away from the objects.
+    Print print;
+    Domain::Bed bed;
+    Domain::BedInstance bed_instance{bed};
+    for (const Domain::ModelObject* object : model.objects)
+        for (Domain::ModelInstance* instance : object->instances)
+            bed_instance.model_instances.push_back(instance);
+    bed_instance.custom_gcode        = job.custom_gcode;
+    bed_instance.wipe_tower.position = Vec2d{10., 10.};
+    const auto preset_metadata = Test::create_dummy_selected_preset_metadata(job.config.hw_config);
+    const auto metadata = Biz::Slicing::build_gcode_metadata({}, preset_metadata, job.config);
+    const auto result   = print.update(
+        model,
+        job.config,
+        bed_instance,
+        preset_metadata,
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, job.config)
+    );
+    if (const auto* invalid = std::get_if<Biz::Slicing::ApplyStatus::InvalidData>(&result.status)) {
+        for (const Biz::Slicing::Error& error : invalid->errors)
+            for (const std::string& key : error.item_keys)
+                UNSCOPED_INFO("invalid data: error " << int(error.code) << " " << key);
+    }
+    REQUIRE(!std::holds_alternative<Biz::Slicing::ApplyStatus::InvalidData>(result.status));
+    print.validate();
+
+    Exported exported;
+    print.append_warning_callback = [&exported](Biz::Slicing::Warning warning)
+    { exported.warnings.emplace_back(std::move(warning)); };
+    print.process();
+    exported.gcode = print.process_gcode().const_gcode();
+    return exported;
+}
+
+Exported export_gcode(const Job& job)
+{
+    Domain::Model model;
+    build_model(job, model);
+    return export_gcode(job, model);
+}
+
+// Writes the G-code for inspection if the environment variable is set.
+void dump(const std::string& name, const std::string& text)
+{
+    if (const char* dir = std::getenv("LINE_CONTEXT_TEST_DUMP_DIR"); dir != nullptr) {
+        std::string file_name = name;
+        std::replace_if(
+            file_name.begin(),
+            file_name.end(),
+            [](const char c) { return !std::isalnum(static_cast<unsigned char>(c)); },
+            '_'
+        );
+        boost::nowide::ofstream(std::string(dir) + "/" + file_name + ".gcode") << text;
+    }
+}
+
+// The lines with their contexts, for inspection.
+std::string annotated(const LineView& gcode)
+{
+    std::ostringstream out;
+    for (size_t i = 0; i < gcode.size(); ++i) {
+        const LineContext& c = gcode.context(i);
+        out
+            << "[l"
+            << c.layer
+            << " z"
+            << c.z
+            << " r"
+            << int(c.role)
+            << " k"
+            << int(c.kind)
+            << " o"
+            << c.object
+            << " t"
+            << c.tool
+            << " s"
+            << int(c.source)
+            << " d"
+            << c.perimeter_depth
+            << " n"
+            << c.perimeter_ordinal
+            << " p"
+            << int(c.loop)
+            << " i"
+            << c.island
+            << "] "
+            << gcode[i];
+    }
+    return out.str();
+}
+
+// The text without the header line, which contains the time of the export.
+// The G-code without the lines containing the export time.
+std::string normalized(const LineView& gcode)
+{
+    std::string out;
+    for (const std::string_view line : gcode)
+        if (!starts_with(line, "; generated by ") && !starts_with(line, ";     \"time\": "))
+            out += line;
+    return out;
+}
+
+TestConfig base_config(const int extruders = 1)
+{
+    TestConfig config = extruders > 1 ? TestConfig{extruders} : TestConfig{};
+    config.printer.items.opt("remaining_times").set(true);
+    config.print.items.opt("gcode_label_objects").set(Domain::LabelObjectsStyle::Octoprint);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.printer.items.opt("start_gcode").set(";START_MARK\nG28\nG1 Z5 F5000");
+    config.printer.items.opt("end_gcode").set(";END_MARK\nM84");
+    config.printer.items.opt("before_layer_gcode").set(";BEFORE_LAYER_MARK [layer_num]");
+    config.printer.items.opt("layer_gcode").set(";LAYER_MARK [layer_num]\n");
+    return config;
+}
+
+std::vector<Job> corpus()
+{
+    std::vector<Job> jobs;
+
+    {
+        Job job{"vase mode", base_config(), {TestMesh::cube_20x20x20}};
+        job.config.print.items.opt("perimeters").set(1);
+        job.config.print.items.opt("fill_density").set(Domain::Percentage{0});
+        job.config.print.items.opt("top_solid_layers").set(0);
+        job.config.print.items.opt("bottom_solid_layers").set(1);
+        job.config.print.items.opt("spiral_vase").set(true);
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        Job job{"pressure equalizer", base_config(), {TestMesh::cube_with_hole}};
+        job.config.print.items.opt("max_volumetric_extrusion_rate_slope_positive").set(2.);
+        job.config.print.items.opt("max_volumetric_extrusion_rate_slope_negative").set(2.);
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        Job job{"cooling slowdown", base_config(), {TestMesh::cube_2x20x10}};
+        job.config.filament[0].items.opt("cooling").set(true);
+        job.config.filament[0].items.opt("slowdown_below_layer_time").set(60);
+        job.config.filament[0].items.opt("min_print_speed").set(5.);
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        Job job{"arc fitting", base_config(), {TestMesh::cube_with_hole}};
+        job.config.print.items.opt("arc_fitting").set(Domain::ArcFittingType::EmitCenter);
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        Job job{
+            "multi-tool with wipe tower",
+            base_config(2),
+            {TestMesh::cube_20x20x20, TestMesh::cube_20x20x20}
+        };
+        job.extruders = {1, 2};
+        job.parts     = true;
+        job.config.print.items.opt("wipe_tower").set(true);
+        // The wipe tower requires relative extrusions (with a reset at each layer) and supports
+        // printed without a tool change.
+        job.config.printer.items.opt("use_relative_e_distances").set(true);
+        job.config.printer.items.opt("layer_gcode").set(";LAYER_MARK [layer_num]\nG92 E0");
+        job.config.print.items.opt("support_material_extruder").set(0);
+        job.config.print.items.opt("support_material_interface_extruder").set(0);
+        job.config.printer.items.opt("toolchange_gcode").set(";TOOLCHANGE_MARK\nT[next_extruder]");
+        for (int i = 0; i < 2; ++i) {
+            job.config.filament[i]
+                .items.opt("start_filament_gcode")
+                .set(std::string{";START_FILAMENT_MARK"});
+            job.config.filament[i]
+                .items.opt("end_filament_gcode")
+                .set(std::string{";END_FILAMENT_MARK"});
+        }
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        // Instances of a single object, see Job::parts.
+        Job job{"sequential print", base_config(), {TestMesh::cube_20x20x20}, {}, 2};
+        job.config.print.items.opt("complete_objects").set(true);
+        job.config.printer.items.opt("between_objects_gcode").set(";BETWEEN_OBJECTS_MARK");
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        Job job{"gcode substitutions", base_config(), {TestMesh::cube_20x20x20}};
+        job.config.print.items.opt("gcode_substitutions")
+            .set(
+                std::vector<std::string>{
+                    // Plain text.
+                    "G28",
+                    "G28 ; home",
+                    "",
+                    "",
+                    // A multi-line regular expression: swap the role and the width tags.
+                    "(;TYPE:External perimeter\\n)(;WIDTH:[^\\n]*\\n)",
+                    "${2}${1}",
+                    "r",
+                    "",
+                    // A multi-line regular expression spanning the markers ('.' matches the newlines).
+                    "(;TYPE:Perimeter\\n.*?)(;TYPE:)",
+                    "${1}; end of perimeters\\n${2}",
+                    "rs",
+                    "",
+                    // A multi-line regular expression across a retraction and a lift.
+                    "(G1 E-[^\\n]*\\n)(G1 Z)",
+                    "${1}; retracted\\n${2}",
+                    "r",
+                    "",
+                }
+            );
+        jobs.emplace_back(std::move(job));
+    }
+    {
+        Job job{
+            "color change, pause and custom G-code",
+            base_config(),
+            {TestMesh::cube_20x20x20},
+            {},
+            2
+        };
+        job.config.printer.items.opt("color_change_gcode").set("M600 ;COLOR_CHANGE_MARK");
+        job.config.printer.items.opt("pause_print_gcode").set("M601 ;PAUSE_MARK");
+        job.config.printer.items.opt("template_custom_gcode").set(";TEMPLATE_MARK");
+        job.custom_gcode = Info{
+            Mode::SingleExtruder,
+            {
+                Item{.print_z = 2.0, .type = Type::ColorChange, .extruder = 1, .color = "#FF0000"},
+                Item{
+                    .print_z  = 4.0,
+                    .type     = Type::PausePrint,
+                    .extruder = 1,
+                    .extra    = "Pause message"
+                },
+                Item{.print_z = 6.0, .type = Type::Template, .extruder = 1},
+                Item{
+                    .print_z  = 8.0,
+                    .type     = Type::Custom,
+                    .extruder = 1,
+                    .extra    = ";SLIDER_CUSTOM_MARK"
+                },
+            }
+        };
+        jobs.emplace_back(std::move(job));
+    }
+    return jobs;
+}
+
+const std::string& role_tag()
+{
+    static const std::string tag = ";" + std::string(reserved_tag(Tags::Role));
+    return tag;
+}
+
+// Collects the disagreements of the line contexts with the reserved tags of the G-code.
+std::vector<std::string> check_contexts(const LineView& gcode)
+{
+    std::vector<std::string> errors;
+    auto error = [&errors](const size_t i, const std::string_view line, const std::string& message)
+    {
+        if (errors.size() < 10)
+            errors.emplace_back(
+                "line "
+                + std::to_string(i)
+                + " \""
+                + std::string(line.substr(0, line.size() - 1))
+                + "\": "
+                + message
+            );
+    };
+
+    if (!gcode.has_contexts() || gcode.context_ids().size() != gcode.size()) {
+        errors.emplace_back("the G-code has no line contexts");
+        return errors;
+    }
+
+    // Object table index by the label of the object.
+    std::map<std::string, int> objects;
+    for (size_t i = 0; i < gcode.objects().size(); ++i) {
+        const ObjectInfo& object = gcode.objects()[i];
+        objects
+            [object.name
+             + " id:"
+             + std::to_string(object.id)
+             + " copy "
+             + std::to_string(object.instance)] = int(i);
+    }
+
+    const SectionBounds bounds = find_sections(gcode);
+    int layer                  = -1;
+    std::optional<float> z;
+    float layer_z = 0.f;
+    std::string role;
+    int object = -1;
+    for (size_t i = 0; i < gcode.size(); ++i) {
+        const std::string_view line = gcode[i];
+        const LineContext& context  = gcode.context(i);
+
+        if (is_context_marker(line))
+            error(i, line, "a marker is left in the text");
+
+        const bool prologue = i < bounds.body_begin;
+        const bool epilogue = i >= bounds.body_end;
+        if (prologue != (context.source == LineSource::Prologue))
+            error(i, line, "the prologue is not contiguous");
+        if (epilogue != (context.source == LineSource::Epilogue))
+            error(i, line, "the epilogue is not contiguous");
+        if ((prologue || epilogue)
+            && !line.empty()
+            && line.front() != ';'
+            && line.front() != '\n'
+            && !starts_with(line, "M73 "))
+            error(i, line, "a command outside of the body");
+
+        if (starts_with(line, ";" + std::string(reserved_tag(Tags::Layer_Change)))) {
+            // The layer index restarts with each object of a sequential print, its first layer is
+            // lower than the last layer of the previous object.
+            const float next_z = i + 1 < gcode.size() && starts_with(gcode[i + 1], ";Z:") ?
+                std::stof(std::string(gcode[i + 1].substr(3))) :
+                layer_z;
+            layer              = next_z < layer_z ? 0 : layer + 1;
+            layer_z            = next_z;
+            z.reset();
+        } else if (starts_with(line, ";Z:")) {
+            z = std::stof(std::string(line.substr(3)));
+        }
+        // The lines inserted by the post-processing inherit the context of the following line.
+        const bool inserted = starts_with(line, "M73 ");
+        if (!inserted && context.layer != layer)
+            error(
+                i,
+                line,
+                "layer " + std::to_string(context.layer) + " instead of " + std::to_string(layer)
+            );
+        if (!inserted && z && std::abs(context.z - *z) > 1e-4f)
+            error(i, line, "z " + std::to_string(context.z) + " instead of " + std::to_string(*z));
+
+        if (starts_with(line, role_tag()))
+            role = std::string(line.substr(role_tag().size(), line.size() - role_tag().size() - 1));
+
+        // Object labels, the header of all objects precedes the first layer.
+        if (layer >= 0 && starts_with(line, "; printing object ")) {
+            const auto it = objects.find(std::string(line.substr(18, line.size() - 19)));
+            object        = it == objects.end() ? -2 : it->second;
+        }
+        if (!inserted && context.object != object)
+            error(
+                i,
+                line,
+                "object " + std::to_string(context.object) + " instead of " + std::to_string(object)
+            );
+        if (layer >= 0 && starts_with(line, "; stop printing object "))
+            object = -1;
+
+        if (context.role == GCodeExtrusionRole::WipeTower
+            && (context.perimeter_depth != -1
+                || context.perimeter_ordinal != -1
+                || context.loop != LoopKind::None
+                || context.island != -1))
+            error(i, line, "a wipe tower line with the path of an object");
+
+        if (context.kind == MoveKind::Extrude && layer >= 0) {
+            if (gcode_extrusion_role_to_string(context.role) != role)
+                error(
+                    i,
+                    line,
+                    "role " + gcode_extrusion_role_to_string(context.role) + " instead of " + role
+                );
+            const bool external  = context.role == GCodeExtrusionRole::ExternalPerimeter;
+            const bool perimeter = context.role == GCodeExtrusionRole::Perimeter;
+            const bool overhang  = context.role == GCodeExtrusionRole::OverhangPerimeter;
+            if ((external && context.perimeter_depth != 0)
+                || (perimeter && context.perimeter_depth < 1)
+                || (overhang && context.perimeter_depth < 0)
+                || (!external && !perimeter && !overhang && context.perimeter_depth != -1))
+                error(i, line, "perimeter depth " + std::to_string(context.perimeter_depth));
+            if ((external || perimeter || overhang)
+                && (context.perimeter_ordinal < 0 || context.island < 0))
+                error(i, line, "a perimeter without an ordinal or an island");
+            if (context.object < 0
+                && context.role != GCodeExtrusionRole::WipeTower
+                && context.role != GCodeExtrusionRole::Skirt
+                && context.role != GCodeExtrusionRole::Custom)
+                error(i, line, "an object extrusion without an object");
+        }
+    }
+    return errors;
+}
+
+// Line source of the first line containing `text`.
+std::optional<LineSource>
+source_of(const LineView& gcode, const std::string_view text, const size_t offset = 0)
+{
+    for (size_t i = 0; i < gcode.size(); ++i)
+        if (gcode[i].find(text) != std::string_view::npos)
+            return i + offset < gcode.size() ?
+                std::optional{gcode.context(i + offset).source} :
+                std::nullopt;
+    return std::nullopt;
+}
+
+} // namespace
+
+TEST_CASE("Line context markers do not change the exported G-code", "[LineContext]")
+{
+    for (const Job& job : corpus()) {
+        INFO(job.name);
+        const Exported with_markers = export_gcode(job);
+        Exported without_markers;
+        {
+            MarkersDisabled disabled;
+            without_markers = export_gcode(job);
+        }
+        REQUIRE(with_markers.gcode);
+        REQUIRE(without_markers.gcode);
+        CHECK(with_markers.gcode->size() > 100);
+        const std::string text_with_markers    = normalized(*with_markers.gcode);
+        const std::string text_without_markers = normalized(*without_markers.gcode);
+        const bool identical                   = text_with_markers == text_without_markers;
+        // The exported G-code, also for a comparison with other builds.
+        dump(job.name + " with markers", text_with_markers);
+        if (!identical)
+            dump(job.name + " without markers", text_without_markers);
+        CHECK(identical);
+    }
+}
+
+TEST_CASE("Line contexts agree with the reserved tags", "[LineContext]")
+{
+    for (const Job& job : corpus()) {
+        INFO(job.name);
+        const Exported exported = export_gcode(job);
+        REQUIRE(exported.gcode);
+        dump(job.name + " annotated", annotated(*exported.gcode));
+        const std::vector<std::string> errors = check_contexts(*exported.gcode);
+        for (const std::string& error : errors)
+            UNSCOPED_INFO(error);
+        CHECK(errors.empty());
+    }
+}
+
+TEST_CASE("Line contexts tag the custom G-code blocks", "[LineContext]")
+{
+    const std::vector<Job> jobs = corpus();
+    auto find_job               = [&jobs](const std::string& name) -> const Job&
+    {
+        return *std::
+            find_if(jobs.begin(), jobs.end(), [&name](const Job& job) { return job.name == name; });
+    };
+
+    {
+        const Exported exported = export_gcode(find_job("color change, pause and custom G-code"));
+        const LineView& gcode   = *exported.gcode;
+        CHECK(source_of(gcode, ";START_MARK") == LineSource::StartGCode);
+        CHECK(source_of(gcode, ";END_MARK") == LineSource::EndGCode);
+        CHECK(source_of(gcode, ";BEFORE_LAYER_MARK") == LineSource::BeforeLayerGCode);
+        CHECK(source_of(gcode, ";LAYER_MARK") == LineSource::LayerGCode);
+        CHECK(source_of(gcode, ";COLOR_CHANGE_MARK") == LineSource::ColorChange);
+        CHECK(source_of(gcode, ";PAUSE_MARK") == LineSource::Pause);
+        CHECK(source_of(gcode, ";TEMPLATE_MARK") == LineSource::Template);
+        // Pending a decision: the custom G-code of the slider keeps the surrounding source.
+        CHECK(source_of(gcode, ";SLIDER_CUSTOM_MARK") == LineSource::Generated);
+        // The source is restored after the block.
+        CHECK(source_of(gcode, ";START_MARK", 3) == LineSource::Generated);
+        CHECK(source_of(gcode, ";PAUSE_MARK", 1) == LineSource::Generated);
+        CHECK(source_of(gcode, "; generated by ") == LineSource::Prologue);
+        CHECK(source_of(gcode, "; prusaslicer_config = begin") == LineSource::Epilogue);
+        CHECK(gcode.objects().size() == 2);
+    }
+    {
+        const Exported exported = export_gcode(find_job("multi-tool with wipe tower"));
+        const LineView& gcode   = *exported.gcode;
+        CHECK(source_of(gcode, ";TOOLCHANGE_MARK") == LineSource::ToolChangeGCode);
+        CHECK(
+            source_of(gcode, ";" + std::string(reserved_tag(Tags::Role)) + "Wipe tower")
+            == LineSource::WipeTower
+        );
+        bool second_tool = false;
+        for (size_t i = 0; i < gcode.size(); ++i)
+            second_tool |= gcode.context(i).tool == 1;
+        CHECK(second_tool);
+    }
+    {
+        const Exported exported = export_gcode(find_job("sequential print"));
+        const LineView& gcode   = *exported.gcode;
+        CHECK(source_of(gcode, ";BETWEEN_OBJECTS_MARK") == LineSource::BetweenObjects);
+        // The layer index restarts with each object.
+        std::set<int32_t> first_layer_objects;
+        for (size_t i = 0; i < gcode.size(); ++i)
+            if (gcode.context(i).kind == MoveKind::Extrude
+                && gcode.context(i).layer == 0
+                && gcode.context(i).object >= 0)
+                first_layer_objects.insert(gcode.context(i).object);
+        CHECK(first_layer_objects == std::set<int32_t>{0, 1});
+    }
+}
+
+TEST_CASE("Spoofed line context markers are escaped", "[LineContext]")
+{
+    Job job{"spoofing", base_config(), {TestMesh::cube_20x20x20}};
+    job.config.printer.items.opt("start_gcode").set(";@ctx layer=9999 source=13\nG28");
+    job.config.printer.items.opt("layer_gcode").set(";@ctx object=7");
+    job.config.print.items.opt("gcode_substitutions")
+        .set(std::vector<std::string>{"M84", ";@ctx tool=5\\nM84", "", ""});
+    job.custom_gcode = Info{
+        Mode::SingleExtruder,
+        {Item{.print_z = 2.0, .type = Type::Custom, .extruder = 1, .extra = ";@ctx role=3"}}
+    };
+
+    const Exported exported = export_gcode(job);
+    const LineView& gcode   = *exported.gcode;
+    const std::string text  = gcode.str();
+    dump(job.name, annotated(gcode));
+    CHECK(text.find("\n; @ctx layer=9999 source=13\n") != std::string::npos);
+    CHECK(text.find("\n; @ctx object=7\n") != std::string::npos);
+    CHECK(text.find("\n; @ctx tool=5\nM84") != std::string::npos);
+    CHECK(text.find("\n; @ctx role=3\n") != std::string::npos);
+    for (const std::string_view line : gcode)
+        CHECK(!is_context_marker(line));
+    for (size_t i = 0; i < gcode.size(); ++i) {
+        CHECK(gcode.context(i).layer != 9999);
+        CHECK(gcode.context(i).object != 7);
+        CHECK(gcode.context(i).tool != 5);
+    }
+    CHECK(check_contexts(gcode).empty());
+
+    // The custom G-code is reported as containing a reserved keyword.
+    const auto warning = std::find_if(
+        exported.warnings.begin(),
+        exported.warnings.end(),
+        [](const Biz::Slicing::Warning& warning)
+        { return warning.code == Biz::Slicing::WarningCode::CustomGCodeReservedKeywords; }
+    );
+    REQUIRE(warning != exported.warnings.end());
+    const auto& reports =
+        std::get<Biz::Slicing::CustomGCodeReservedKeywordsWarningPayload>(warning->payload).reports;
+    CHECK(reports.find("@ctx layer=9999") != std::string::npos);
+}
