@@ -50,7 +50,11 @@ LuaEngine::LuaEngine(PipelineOptions options) :
     m_state(sol::default_at_panic, &Sandbox::allocate, m_sandbox.get())
 {
     open_common_sandbox(m_state);
-    m_sandbox->install(m_state.lua_state());
+    lua_State* L = m_state.lua_state();
+    m_sandbox->install(L);
+    lua_pushcfunction(L, &Sandbox::message_handler);
+    m_message_handler = sol::reference(L, -1);
+    lua_pop(L, 1);
 }
 
 LuaEngine::~LuaEngine() = default;
@@ -62,7 +66,39 @@ void LuaEngine::open_registry(const LuaRegistry& registry)
 
 sol::protected_function_result LuaEngine::run_script(const std::string& source)
 {
+    if (m_sandbox) {
+        throw_if_aborted();
+        return run_pipeline_chunk(load_pipeline_chunk(source, {}));
+    }
     return m_state.script(source);
+}
+
+sol::function
+LuaEngine::load_pipeline_chunk(const std::string& source, const std::string& chunk_name)
+{
+    sol::load_result loaded =
+        chunk_name.empty() ? m_state.load(source) : m_state.load(source, chunk_name);
+    if (!loaded.valid()) {
+        sol::error error = loaded;
+        throw error;
+    }
+    // A reference: the load result pops its stack slot when it is destroyed.
+    return loaded.get<sol::function>();
+}
+
+sol::protected_function_result LuaEngine::run_pipeline_chunk(sol::function chunk)
+{
+    // A run that was cancelled or reached its deadline before it started, or while it ran but
+    // before the first poll of the count hook, must not count as finished.
+    throw_if_aborted();
+    sol::protected_function function(std::move(chunk), m_message_handler);
+    sol::protected_function_result result = function();
+    throw_if_aborted();
+    if (!result.valid()) {
+        sol::error error = result;
+        throw error;
+    }
+    return result;
 }
 
 sol::protected_function_result LuaEngine::run_file(const std::string& file_path)
@@ -74,6 +110,10 @@ sol::protected_function_result LuaEngine::run_file(const std::string& file_path)
 
     std::stringstream buffer;
     buffer << file.rdbuf();
+
+    if (m_sandbox) {
+        return run_pipeline_chunk(load_pipeline_chunk(buffer.str(), "@" + file_path));
+    }
 
     // prepend @ to file_path so lua error reporting will treat this as file
     sol::load_result loaded_chunk = m_state.load(buffer.str(), "@" + file_path);

@@ -41,14 +41,30 @@ enum class AbortReason
  * - seeds `math.random` from PipelineOptions::random_seed and rejects `math.randomseed()`
  *   without arguments,
  * - rejects pattern subjects over 16 MiB in `string.find`, `match`, `gmatch` and `gsub`, and
- *   results of `string.rep` and `string.gsub` over PipelineOptions::output_limit,
+ *   string results (including captures) of these functions and of `string.rep` over
+ *   PipelineOptions::output_limit,
  * - removes `string.dump`, keeps only the `"count"` option of `collectgarbage`, rejects
  *   metatables with a `__gc` field and redirects `print` to PipelineOptions::log,
+ * - converts tables, functions, userdata and threads without a `__tostring` metamethod to
+ *   their `__name` or type name without an address in `tostring`, `print` and the `%s` of
+ *   `string.format`, and rejects `%p` (addresses differ between runs; `pairs` order over
+ *   table, function and userdata keys remains address-dependent),
+ * - sorts with a fixed pivot sequence in `table.sort` (the order of equal elements is the same
+ *   in every run),
  * - provides the `json` and `base64` modules.
  * .
- * The limits are enforced at Lua instruction granularity and at the entry of every function the
- * engine provides. A single call of a standard library C function (for example a pattern match
- * with heavy backtracking) is not interrupted, so these limits are best-effort.
+ * The limits are enforced at Lua instruction granularity, at the entry of every function the
+ * engine provides, periodically inside the loops of the functions it provides, and at the start
+ * and end of run_script() and run_file(). A single call of a standard library C function (for
+ * example a pattern match with heavy backtracking) is not interrupted, so these limits are
+ * best-effort.
+ *
+ * Host code calls Lua through protected calls only (an unprotected Lua error, including a
+ * memory error at the heap limit, would end in the panic handler). In the pipeline profile,
+ * run_script() and run_file() use a message handler that is safe at the memory limit and with
+ * hooks disabled; other protected calls through sol2 use the same handler by default, but a
+ * plugin can replace that default (it is a global variable), so later host calls into plugin
+ * functions pass message_handler() explicitly.
  */
 class LuaEngine
 {
@@ -89,8 +105,18 @@ public:
     LuaEngine& operator=(LuaEngine&&)      = delete;
 
     void open_registry(const LuaRegistry& registry);
+    /// Runs a chunk. Throws on a syntax or runtime error. In the pipeline profile, it also
+    /// throws LuaException with the abort message when the run is cancelled or past its
+    /// deadline, before it starts or when it ends.
     sol::protected_function_result run_script(const std::string& source);
+    /// Like run_script(), for a file.
     sol::protected_function_result run_file(const std::string& file_path);
+
+    /// Message handler of the pipeline profile (an invalid reference for the default engine).
+    const sol::reference& message_handler() const
+    {
+        return m_message_handler;
+    }
 
     sol::state& state() { return m_state; }
     const sol::state& state() const { return m_state; }
@@ -119,8 +145,14 @@ public:
     void throw_if_aborted();
 
 private:
+    /// Loads a chunk of the pipeline profile; throws sol::error on a syntax error.
+    sol::function load_pipeline_chunk(const std::string& source, const std::string& chunk_name);
+    /// Runs a chunk of the pipeline profile, polling at its start and end.
+    sol::protected_function_result run_pipeline_chunk(sol::function chunk);
+
     std::unique_ptr<Sandbox> m_sandbox;
     sol::state m_state;
+    sol::reference m_message_handler;
     FilePathResolveFn m_path_resolver{nullptr};
 };
 

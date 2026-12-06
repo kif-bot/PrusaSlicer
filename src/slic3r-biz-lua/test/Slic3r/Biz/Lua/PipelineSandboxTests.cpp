@@ -471,3 +471,293 @@ TEST_CASE(
         CHECK(other == orders.front());
     }
 }
+
+TEST_CASE("Pattern captures are limited by the output limit", "[lua][sandbox][limits]")
+{
+    LuaEngine::PipelineOptions options;
+    options.output_limit = MiB;
+    LuaEngine lua{std::move(options)};
+    // `..` is not limited by the output limit, so the subject can be larger than it.
+    REQUIRE(run(lua, "local half = string.rep('a', 1024 * 1024) big = half .. half .. 'b'").ok);
+
+    for (const std::string code :
+         {"big:match('(a+)')",
+          "big:match('a+')",
+          "big:match('(a+)(b)')",
+          "select(3, big:find('(a+)'))",
+          "(function() for c in big:gmatch('(a+)') do end end)()",
+          "(function() for c in big:gmatch('a+') do end end)()"})
+    {
+        CAPTURE(code);
+        const RunResult result = run(lua, "local r = " + code);
+        CHECK_FALSE(result.ok);
+        CHECK_THAT(result.text, ContainsSubstring("exceeds the output limit"));
+    }
+    CHECK(run(lua, R"(
+        local first, last = big:find('a+')
+        assert(first == 1 and last == 2 * 1024 * 1024)
+        assert(big:match('(aa)b') == 'aa')
+        assert(big:match('()b') == 2 * 1024 * 1024 + 1)
+        local n = 0
+        for a, p in big:gmatch('(a)()') do n = n + 1 if n == 3 then assert(p == 4) break end end
+        assert(n == 3)
+        local words = {}
+        for w in ('one two'):gmatch('%a+') do words[#words + 1] = w end
+        assert(words[1] == 'one' and words[2] == 'two' and #words == 2)
+    )")
+              .ok);
+}
+
+TEST_CASE("Native helpers poll cancellation inside long inputs", "[lua][sandbox][limits]")
+{
+    // The flag is set from Lua right before the helper is called, so the helper itself has to
+    // notice it. Without polling, each case would finish (or run out of memory) instead.
+    bool cancel = false;
+    LuaEngine::PipelineOptions options;
+    options.memory_limit     = 512 * MiB;
+    options.cancel_requested = [&cancel] { return cancel; };
+    LuaEngine lua{std::move(options)};
+    lua.state().set_function("arm", [&cancel] { cancel = true; });
+
+    const std::string code = GENERATE(
+        as<std::string>{},
+        // About 4 GiB of output from a small, shared structure.
+        "local s = string.rep('x', 1024) local row = {} for i = 1, 1000 do row[i] = s end "
+        "local t = {} for i = 1, 1000 do t[i] = row end arm() return json.encode(t)",
+        "local t = {} for i = 1, 200000 do t['k' .. i] = i end arm() return json.encode(t)",
+        "local text = '[' .. string.rep('1,', 4 * 1024 * 1024) .. '1]' arm() "
+        "return json.decode(text)",
+        "local text = '\"' .. string.rep('a', 16 * 1024 * 1024 - 2) .. '\"' arm() "
+        "return json.decode(text)",
+        "local s = string.rep('a', 16 * 1024 * 1024) arm() return base64.encode(s)",
+        "local s = string.rep('YWJj', 4 * 1024 * 1024) arm() return base64.decode(s)",
+        "local t = {} for i = 1, 200000 do t[i] = 'x' end arm() return table.concat(t)",
+        "local t = {} for i = 1, 200000 do t[i] = -i end arm() table.sort(t)"
+    );
+    CAPTURE(code);
+    const RunResult result = run(lua, code);
+    CHECK_FALSE(result.ok);
+    CHECK_THAT(result.text, ContainsSubstring("was cancelled"));
+    CHECK(lua.abort_reason() == AbortReason::Cancelled);
+}
+
+TEST_CASE("Deadline stops table.sort and table.concat on huge lengths", "[lua][sandbox][limits]")
+{
+    // rawlen and rawequal are C functions: element access neither allocates nor runs Lua code.
+    check_stopped_by_deadline(
+        "local t = setmetatable({}, {__len = function() return (1 << 31) - 2 end, "
+        "__index = rawlen, __newindex = rawequal}) table.sort(t)"
+    );
+    check_stopped_by_deadline(
+        "local t = setmetatable({}, {__len = function() return 1 << 40 end, __index = rawlen}) "
+        "table.concat(t)"
+    );
+}
+
+TEST_CASE("table.sort and table.concat keep their semantics", "[lua][sandbox]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    CHECK(run(lua, R"(
+        local t = {5, 3, 9, 1, 7, 2, 8, 4, 6, 0}
+        table.sort(t)
+        assert(table.concat(t, ',') == '0,1,2,3,4,5,6,7,8,9')
+        table.sort(t, function(a, b) return a > b end)
+        assert(table.concat(t, ',') == '9,8,7,6,5,4,3,2,1,0')
+        local words = {'pear', 'apple', 'fig'}
+        table.sort(words)
+        assert(table.concat(words, ' ') == 'apple fig pear')
+        local big = {} for i = 1, 5000 do big[i] = (i * 7919) % 5003 end
+        table.sort(big)
+        for i = 2, #big do assert(big[i - 1] <= big[i]) end
+        assert(not pcall(table.sort, {9, 8, 7, 6, 5, 4, 3, 2, 1, 0}, function() return true end))
+        assert(not pcall(table.sort, {1, 'x'}))
+        assert(not pcall(table.sort, {1, 2}, 'not a function'))
+        table.sort({})
+        assert(table.concat({1, 2, 3}, ', ', 2, 3) == '2, 3')
+        assert(table.concat({}, ',') == '')
+        assert(table.concat({'a'}, ',', 1, 0) == '')
+        assert(not pcall(table.concat, {1, {}, 3}))
+        assert(table.concat(setmetatable({}, {__len = function() return 2 end,
+            __index = function(_, i) return 'v' .. i end})) == 'v1v2')
+    )")
+              .ok);
+}
+
+TEST_CASE(
+    "table.sort orders equal elements the same way in every run",
+    "[lua][sandbox][determinism]"
+)
+{
+    // Many equal keys and a pattern that unbalances the partitions.
+    const std::string code = R"(
+        local t = {}
+        for i = 1, 20000 do t[i] = {key = (i % 7 == 0) and i or (i % 3), id = i} end
+        table.sort(t, function(a, b) return a.key < b.key end)
+        local ids = {}
+        for i = 1, #t do ids[i] = t[i].id end
+        return table.concat(ids, ',')
+    )";
+    LuaEngine first{LuaEngine::PipelineOptions{}};
+    LuaEngine second{LuaEngine::PipelineOptions{}};
+    const RunResult a = run(first, code);
+    REQUIRE(a.ok);
+    CHECK(a.text == run(second, code).text);
+}
+
+TEST_CASE("Pipeline profile formats values without addresses", "[lua][sandbox][determinism]")
+{
+    std::vector<std::string> lines;
+    LuaEngine::PipelineOptions options;
+    options.log = [&lines](std::string_view line) { lines.emplace_back(line); };
+    LuaEngine lua{std::move(options)};
+
+    CHECK(run(lua, R"(
+        assert(tostring({}) == 'table')
+        assert(tostring(print) == 'function')
+        assert(tostring(function() end) == 'function')
+        assert(tostring(json.null) == 'userdata')
+        assert(tostring(setmetatable({}, {__name = 'Layer'})) == 'Layer')
+        assert(tostring(setmetatable({}, {__tostring = function() return 'custom' end})) == 'custom')
+        assert(tostring(1.5) == '1.5' and tostring(10) == '10' and tostring(nil) == 'nil')
+        assert(string.format('%s|%s|%s', {}, print, 'x') == 'table|function|x')
+        assert(string.format('%5s|%-6s|', 1, true) == '    1|true  |')
+        assert(string.format('%d%%', 50) == '50%')
+        assert(not pcall(tostring))
+    )")
+              .ok);
+    const RunResult pointer = run(lua, "return string.format('%p', {})");
+    CHECK_FALSE(pointer.ok);
+    CHECK_THAT(pointer.text, ContainsSubstring("%p"));
+    CHECK_FALSE(run(lua, "return string.format('%10p', print)").ok);
+    REQUIRE(run(lua, "print({}, print)").ok);
+    REQUIRE(lines.size() == 1);
+    CHECK(lines[0] == "table\tfunction");
+}
+
+TEST_CASE("Pipeline profile keeps the metatable rules", "[lua][sandbox]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+
+    CHECK(run(lua, R"(
+        local mt = {}
+        local t = setmetatable({}, mt)
+        assert(getmetatable(t) == mt)
+        assert(getmetatable({}) == nil)
+        local locked = setmetatable({}, {__metatable = 'locked'})
+        assert(getmetatable(locked) == 'locked')
+        assert(not pcall(setmetatable, locked, {}))
+        assert(not pcall(setmetatable, {}, 1))
+        assert(not pcall(getmetatable, 'text'))
+        assert(setmetatable(t, nil) == t and getmetatable(t) == nil)
+    )")
+              .ok);
+    const RunResult result = run(lua, "getmetatable('text')");
+    CHECK_FALSE(result.ok);
+    CHECK_THAT(result.text, ContainsSubstring("Invalid metadata target"));
+}
+
+TEST_CASE("run_script polls cancellation and deadline at its boundaries", "[lua][sandbox][limits]")
+{
+    SECTION("a run cancelled before it starts does not run")
+    {
+        LuaEngine::PipelineOptions options;
+        options.cancel_requested = [] { return true; };
+        LuaEngine lua{std::move(options)};
+        CHECK_THROWS_WITH(lua.run_script("ran = true"), ContainsSubstring("was cancelled"));
+        CHECK(lua.abort_reason() == AbortReason::Cancelled);
+        lua_State* L = lua.state().lua_state();
+        CHECK(lua_getglobal(L, "ran") == LUA_TNIL);
+        lua_pop(L, 1);
+    }
+    SECTION("a run past its deadline does not run")
+    {
+        LuaEngine lua{with_deadline(-1s)};
+        CHECK_THROWS_WITH(lua.run_script("return 1"), ContainsSubstring("exceeded its time limit"));
+        CHECK(lua.abort_reason() == AbortReason::Timeout);
+    }
+    SECTION("a cancellation during a short run is not lost")
+    {
+        // Too short for the count hook: only the poll at the end sees the cancellation.
+        int polls = 0;
+        LuaEngine::PipelineOptions options;
+        options.cancel_requested = [&polls] { return ++polls > 1; };
+        LuaEngine lua{std::move(options)};
+        CHECK_THROWS_WITH(lua.run_script("return 1"), ContainsSubstring("was cancelled"));
+        CHECK(lua.abort_reason() == AbortReason::Cancelled);
+        CHECK(polls == 2);
+    }
+    SECTION("a normal run returns its results")
+    {
+        LuaEngine lua{with_deadline(1h)};
+        CHECK(lua.run_script("return 1 + 1").get<int>() == 2);
+        CHECK_THROWS(lua.run_script("error('plugin failed')"));
+        CHECK_THROWS(lua.run_script("this is not Lua"));
+        CHECK(lua.abort_reason() == AbortReason::None);
+    }
+}
+
+TEST_CASE("run_script ignores a message handler set by the plugin", "[lua][sandbox][limits]")
+{
+    // sol2 keeps its default message handler in a global variable and reads it when a protected
+    // call is created. A plugin replacing it with an endless function must not hang a later run:
+    // Lua runs the handler of an abort raised by the count hook with hooks disabled.
+    LuaEngine lua{with_deadline(500ms)};
+    lua.run_script(
+        "_G['sol.\xF0\x9F\x94\xA9'] = function() while true do end end "
+        "function loop() while true do end end"
+    );
+    const auto start = Clock::now();
+    CHECK_THROWS_WITH(
+        lua.run_script("while true do end"),
+        ContainsSubstring("exceeded its time limit")
+    );
+    // Host calls into plugin functions pass the handler of the engine explicitly.
+    sol::protected_function loop(lua.state()["loop"].get<sol::function>(), lua.message_handler());
+    const sol::protected_function_result result = loop();
+    CHECK_FALSE(result.valid());
+    CHECK(lua.abort_reason() == AbortReason::Timeout);
+    CHECK(Clock::now() - start < 20s);
+}
+
+TEST_CASE("Runtime errors near the memory limit are reported", "[lua][sandbox][limits]")
+{
+    // The heap is filled up to the limit, then a few blocks are released, so the message handler
+    // (the traceback) runs with less and less memory: sometimes it fits, sometimes the traceback
+    // itself fails with a memory error. Every run must end with a Lua error, never in a crash or
+    // a C++ object skipped by longjmp.
+    bool traceback_seen    = false;
+    bool memory_error_seen = false;
+    for (int released = 0; released <= 64; ++released) {
+        CAPTURE(released);
+        LuaEngine::PipelineOptions options;
+        options.memory_limit = 2 * MiB;
+        LuaEngine lua{std::move(options)};
+        const std::string code = "local message = 'plugin failed' local head "
+                                 "pcall(function() while true do head = {head} end end) "
+                                 "for i = 1, "
+            + std::to_string(released)
+            + " do head = head[1] end "
+              "error(message, 0)";
+        try {
+            lua.run_script(code);
+            FAIL("the script did not fail");
+        } catch (const std::exception& e) {
+            const std::string what = e.what();
+            if (what.find("stack traceback") != std::string::npos) {
+                CHECK_THAT(what, ContainsSubstring("plugin failed"));
+                traceback_seen = true;
+            } else {
+                CHECK_THAT(
+                    what,
+                    ContainsSubstring("memory") || ContainsSubstring("error in error handling")
+                );
+                memory_error_seen = true;
+            }
+        }
+        // The engine stays usable once the garbage is collected.
+        CHECK(run(lua, "head = nil local t = {} for i = 1, 100 do t[i] = {} end").ok);
+    }
+    CHECK(traceback_seen);
+    CHECK(memory_error_seen);
+}

@@ -46,6 +46,10 @@ public:
         return m_options;
     }
 
+    /// Message handler for protected calls into the profile: adds a traceback. It is safe to run
+    /// at the memory limit and with hooks disabled (no Lua code, no C++ objects).
+    static int message_handler(lua_State* L);
+
     /// Raises the abort error if the run was already aborted (cheap, for function entries).
     static void raise_if_aborted(lua_State* L);
     /// Polls and raises the abort error if the run is aborted (for long loops).
