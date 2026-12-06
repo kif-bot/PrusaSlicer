@@ -869,10 +869,29 @@ static bool export_projects(
 {
     ProjectInteractor& project_interactor = runtime.project_interactor();
 
+    // Several inputs (without --merge) must not be exported into one file.
+    std::vector<std::string> paths;
     for (const SelectionId project_id : project_ids) {
-        Project& project       = project_interactor.project(project_id);
-        const std::string path = output_filepath(project, format, cmdline_param);
-        bool success           = false;
+        const std::string path =
+            output_filepath(project_interactor.project(project_id), format, cmdline_param);
+        for (const std::string& other_path : paths) {
+            if (is_same_output_file(path, other_path)) {
+                boost::nowide::cerr
+                    << "Several input files would be exported into the same file "
+                    << path
+                    << ". Nothing was exported."
+                    << std::endl;
+                return false;
+            }
+        }
+        paths.push_back(path);
+    }
+
+    for (size_t project_index = 0; project_index < project_ids.size(); ++project_index) {
+        const SelectionId project_id = project_ids[project_index];
+        Project& project             = project_interactor.project(project_id);
+        const std::string& path      = paths[project_index];
+        bool success                 = false;
         switch (format) {
         case IO::OBJ: {
             success = store_obj(path.c_str(), &project.model());

@@ -407,6 +407,24 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
     }
 }
 
+TEST_CASE("CLI does not export several input models into one file", "[cli]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    App::InitParams export_params   = make_params(resolved_profile_sets().front());
+    export_params.input.input_files = {
+        write_cube_stl(temp_dir.path(), "cube_a.stl", 20.).string(),
+        write_cube_stl(temp_dir.path(), "cube_b.stl", 20.).string()
+    };
+    export_params.action.export_stl = true;
+    export_params.misc.output       = (output_dir / "model.stl").string();
+
+    CHECK(App::CLI::run(export_params) == EXIT_FAILURE);
+    CHECK(list_file_names(output_dir).empty());
+}
+
 TEST_CASE("CLI does not export several inputs into one file named by the format", "[cli][timeout]")
 {
     const ScopedTempDir temp_dir;
