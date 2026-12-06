@@ -3,6 +3,7 @@
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfig.hpp"
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -38,12 +39,17 @@ public:
 private:
     void load_all();
     void save_one(const std::string& uuid);
+    /// Saves every printer except those whose file is one of kept_files.
+    void save_all(const std::set<std::string>& kept_files);
     /**
-     * Renames each loaded file to the name given by the uuid of its printer, unless a file or
-     * anything else of that name exists already. A file which cannot be renamed is kept as it is,
-     * files which could not be loaded are never touched.
+     * Deletes loaded files whose name is not the uuid of a printer held in memory, then saves the
+     * printers. Files which were not loaded (kept_files) are never deleted or written, and a copy
+     * whose printer would be written to such a file is kept.
      */
-    void consolidate_files(const std::map<std::string, std::string>& loaded_files);
+    void consolidate_files(
+        const std::map<std::string, std::string>& loaded_files,
+        const std::set<std::string>& kept_files
+    );
 
 private:
     UuidPrinterMap m_map;

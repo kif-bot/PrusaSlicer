@@ -2151,55 +2151,74 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     HwConfigMutationFixture,
-    "A stored physical printer file is renamed only when nothing is in the way",
+    "A stored physical printer file which cannot be loaded is kept and reported",
     "[HwConfigMutation][HwConfigReview]"
 )
 {
     using Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage;
     const fs::path dir{stored_printer_path().parent_path()};
     fs::create_directories(dir);
-    const fs::path backup{dir / (STORED_PRINTER_UUID + ".bak")};
-    const std::string content{stored_printer(printer_fixture("single tool")).dump(2)};
-    write_file(backup, content);
+    const fs::path copy{dir / "printer-backup.json"};
+    const std::string valid{stored_printer(printer_fixture("single tool")).dump(2)};
+    ordered_json rejected_json = stored_printer(printer_fixture("XL multi-tool"));
+    ordered_json& rejected_hw_config{rejected_json.at("hw_config")};
+    rejected_hw_config["tool_count"] = rejected_hw_config.at("tool_count").get<int>() - 1;
+    const std::string rejected{rejected_json.dump(2)};
+    const auto reason = [](const PhysicalPrinterStorage& storage, const fs::path& path)
+    {
+        for (const auto& failure : storage.load_failures()) {
+            if (failure.file_name == path.filename().string()) {
+                return std::optional<std::string>{failure.reason};
+            }
+        }
+        return std::optional<std::string>{};
+    };
 
-    SECTION("nothing of the name of the uuid")
+    SECTION("a differently named file failing the checks")
     {
+        write_file(copy, rejected);
         {
             const PhysicalPrinterStorage storage;
-            CHECK(storage.all_printers().contains(STORED_PRINTER_UUID));
+            CHECK_FALSE(storage.all_printers().contains(STORED_PRINTER_UUID));
+            const std::optional<std::string> failure{reason(storage, copy)};
+            REQUIRE(failure);
+            CHECK(failure->find("Invalid tool count stored") != std::string::npos);
         }
-        CHECK_FALSE(fs::exists(backup));
-        REQUIRE(fs::is_regular_file(stored_printer_path()));
-        CHECK(read_file(stored_printer_path()) == content);
+        CHECK(read_file(copy) == rejected);
+        CHECK_FALSE(fs::exists(stored_printer_path()));
     }
-    SECTION("the file of the uuid cannot be written")
+    SECTION("a file which is not a valid JSON")
     {
-        // A directory in place of the file: writing the file fails.
-        fs::create_directories(stored_printer_path());
+        const std::string broken{valid.substr(0, valid.size() / 2)};
+        write_file(copy, broken);
         {
             const PhysicalPrinterStorage storage;
-            CHECK(storage.all_printers().contains(STORED_PRINTER_UUID));
+            CHECK_FALSE(storage.all_printers().contains(STORED_PRINTER_UUID));
+            CHECK(reason(storage, copy));
         }
-        REQUIRE(fs::is_regular_file(backup));
-        CHECK(read_file(backup) == content);
-        CHECK(fs::is_directory(stored_printer_path()));
+        CHECK(read_file(copy) == broken);
+        CHECK_FALSE(fs::exists(stored_printer_path()));
     }
-    SECTION("the file of the uuid exists")
+    SECTION("the file of the uuid fails the checks, a differently named copy loads")
     {
-        const std::string other{stored_printer(printer_fixture("XL multi-tool")).dump(2)};
-        write_file(stored_printer_path(), other);
-        {
+        // The copy would be replaced by the file of its uuid, which is the rejected file.
+        write_file(stored_printer_path(), rejected);
+        write_file(copy, valid);
+        for (int start = 0; start < 2; ++start) {
             const PhysicalPrinterStorage storage;
-            CHECK(storage.all_printers().contains(STORED_PRINTER_UUID));
+            REQUIRE(storage.all_printers().contains(STORED_PRINTER_UUID));
+            CHECK(storage.all_printers().at(STORED_PRINTER_UUID).name == "Stored single tool");
+            const std::optional<std::string> failure{reason(storage, stored_printer_path())};
+            REQUIRE(failure);
+            CHECK(failure->find("Invalid tool count stored") != std::string::npos);
+            CHECK(read_file(stored_printer_path()) == rejected);
+            CHECK(read_file(copy) == valid);
         }
-        REQUIRE(fs::is_regular_file(backup));
-        CHECK(read_file(backup) == content);
-        CHECK(read_file(stored_printer_path()) == other);
     }
 
     boost::system::error_code ec;
-    fs::remove(backup, ec);
-    fs::remove_all(stored_printer_path(), ec);
+    fs::remove(copy, ec);
+    fs::remove(stored_printer_path(), ec);
 }
 
 TEST_CASE_METHOD(

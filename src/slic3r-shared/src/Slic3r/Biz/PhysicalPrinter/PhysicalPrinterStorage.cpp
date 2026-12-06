@@ -48,20 +48,23 @@ void PhysicalPrinterStorage::load_all()
         return;
     }
 
-    // Loaded file name -> uuid of its printer.
+    // Loaded file name -> uuid of its printer, and the files which were not loaded.
     std::map<std::string, std::string> loaded_files;
+    std::set<std::string> kept_files;
     for (const auto& entry : it) {
+        const std::string file_name = entry.path().filename().string();
         if (!fs::is_regular_file(entry.path(), ec)) {
+            kept_files.insert(file_name);
             continue;
         }
-        const std::string file_name = entry.path().filename().string();
-        const auto fail             = [&](std::string reason)
+        const auto fail = [&](std::string reason)
         {
             SPDLOG_ERROR(
                 "Physical printer {} was not loaded, the file is kept: {}",
                 entry.path().string(),
                 reason
             );
+            kept_files.insert(file_name);
             m_load_failures.push_back({file_name, std::move(reason)});
         };
 
@@ -94,40 +97,43 @@ void PhysicalPrinterStorage::load_all()
         m_map[uuid]             = std::move(printer.value());
     }
 
-    consolidate_files(loaded_files);
+    consolidate_files(loaded_files, kept_files);
 }
 
-void
-PhysicalPrinterStorage::consolidate_files(const std::map<std::string, std::string>& loaded_files)
+void PhysicalPrinterStorage::consolidate_files(
+    const std::map<std::string, std::string>& loaded_files,
+    const std::set<std::string>& kept_files
+)
 {
     const fs::path dir_path = storage_dir();
-    for (const auto& [file_name, uuid] : loaded_files) {
-        const std::string target_name = uuid + ".json";
-        if (file_name == target_name) {
+    boost::system::error_code ec;
+    fs::directory_iterator it(dir_path, ec);
+
+    if (ec) {
+        SPDLOG_ERROR("Failed to consolidate Physical Printer Configurations: {}", ec.message());
+        return;
+    }
+
+    bool needs_save = false;
+    for (const auto& entry : it) {
+        // A file which was not loaded is never touched.
+        const auto loaded = loaded_files.find(entry.path().filename().string());
+        if (loaded == loaded_files.end()) {
             continue;
         }
-        // The file is moved as it is, so a failure leaves it in place and nothing is written.
-        // An existing file of that name (a copy, or a file which could not be loaded) is kept.
-        const fs::path target = dir_path / target_name;
-        boost::system::error_code ec;
-        const fs::file_status target_status = fs::symlink_status(target, ec);
-        if (target_status.type() != fs::file_not_found) {
-            SPDLOG_WARN(
-                "Physical printer file {} is kept, the file {} exists already.",
-                file_name,
-                target_name
-            );
-            continue;
+        std::string current_stem = entry.path().stem().string();
+        if (m_map.find(current_stem) == m_map.end()) {
+            // The printer is written to the file of its uuid below, which must not be a file which
+            // was not loaded. Keep the copy then.
+            if (kept_files.contains(loaded->second + ".json")) {
+                continue;
+            }
+            fs::remove(entry.path(), ec);
+            needs_save = true;
         }
-        fs::rename(dir_path / file_name, target, ec);
-        if (ec) {
-            SPDLOG_ERROR(
-                "Physical printer file {} is kept, it cannot be renamed to {}: {}",
-                file_name,
-                target_name,
-                ec.message()
-            );
-        }
+    }
+    if (needs_save) {
+        save_all(kept_files);
     }
 }
 
@@ -182,6 +188,15 @@ void PhysicalPrinterStorage::remove_one(const std::string& uuid)
             file_path.string(),
             ec.message()
         );
+    }
+}
+
+void PhysicalPrinterStorage::save_all(const std::set<std::string>& kept_files)
+{
+    for (const auto& [uuid, printer] : m_map) {
+        if (!kept_files.contains(uuid + ".json")) {
+            save_one(uuid);
+        }
     }
 }
 
