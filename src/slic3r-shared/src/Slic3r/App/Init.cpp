@@ -58,7 +58,7 @@ std::optional<LogLevel> log_level_from_env()
     return static_cast<LogLevel>(log_level);
 }
 
-void init_common()
+void init_common(const InitParams& init_params)
 {
 #ifdef _WIN32
     // nowide_filesystem calls std::locale("") which may throw on Linux
@@ -66,14 +66,22 @@ void init_common()
     boost::nowide::nowide_filesystem();
 #endif
 
+    // Logging goes to stderr at the requested level before anything else can log, such as the
+    // data directory lookup or a failure to open the log file. The command line overrides
+    // SLIC3R_LOGLEVEL.
+    Slic3r::init_logging();
+    Slic3r::set_log_level(
+        init_params.misc.loglevel.has_value() ?
+            init_params.misc.loglevel.value() :
+            log_level_from_env().value_or(default_log_level())
+    );
+
     const boost::filesystem::path log_path =
         boost::filesystem::path{Slic3r::get_default_datadir()} / "shared_runtime" / "log.txt";
     Slic3r::set_file_log_config(FileLogConfig{log_path.string(), log_file_max_size});
-    Slic3r::init_logging();
+    Slic3r::start_file_logging();
 
-    Slic3r::set_log_level(log_level_from_env().value_or(default_log_level()));
-
-    // Detect the operating system flavor after SLIC3R_LOGLEVEL is set.
+    // Detect the operating system flavor after the log level is set.
     Slic3r::detect_platform();
 
 #ifdef WIN32

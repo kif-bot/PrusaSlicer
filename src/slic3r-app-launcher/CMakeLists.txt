@@ -90,6 +90,21 @@ if (SLIC3R_BUILD_TESTS)
     target_include_directories(slic3r-app-launcher-tests PRIVATE src)
     target_link_libraries(slic3r-app-launcher-tests PRIVATE slic3r-app-cli CLI11::CLI11 Catch2::Catch2WithMain)
 
+    # The output tests run the launcher executable of the build tree. Only on Linux, where HOME
+    # and XDG_CONFIG_HOME keep the run away from the profile (and the log file) of the user
+    # running the tests, and only when the launcher finds the resources of the build tree
+    # (not installed to a FHS prefix, not in a per-configuration folder).
+    get_property(_launcher_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT SLIC3R_FHS AND NOT _launcher_multi_config)
+        target_sources(slic3r-app-launcher-tests PRIVATE
+            test/Slic3r/App/Launcher/LauncherOutputTests.cpp
+        )
+        add_dependencies(slic3r-app-launcher-tests slic3r-app-launcher)
+        target_compile_definitions(slic3r-app-launcher-tests PRIVATE
+            LAUNCHER_EXECUTABLE="$<TARGET_FILE:slic3r-app-launcher>"
+        )
+    endif ()
+
     add_test(NAME slic3r-app-launcher-tests
         COMMAND slic3r-app-launcher-tests ${CATCH_ALL_ARGS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}

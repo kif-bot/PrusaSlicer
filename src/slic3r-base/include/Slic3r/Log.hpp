@@ -22,7 +22,19 @@ struct FileLogConfig
     size_t log_file_size;
 };
 
+/**
+ * @brief Directs log lines to stderr (and to the debugger output on Windows).
+ *
+ * Call it before anything is logged: until then, spdlog writes to stdout.
+ */
 void init_logging();
+
+/**
+ * @brief Adds the log file set by set_file_log_config() to the log sinks.
+ *
+ * A failure to open the file is logged.
+ */
+void start_file_logging();
 
 void set_log_level(LogLevel level);
 const FileLogConfig& get_file_log_config();
