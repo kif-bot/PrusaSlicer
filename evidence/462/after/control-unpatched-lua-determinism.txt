@@ -1,0 +1,35 @@
+Filters: [determinism]
+Randomness seeded to: 2485699858
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-lua-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Iteration order of string keys is the same in every state
+-------------------------------------------------------------------------------
+<src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:445
+...............................................................................
+
+<src>/src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:471: FAILED:
+  CHECK( other == orders.front() )
+with expansion:
+  "key53,key450,key459,key102,key200,key116,key284,key187,key232,key134,key429,
+  a much longer string key over forty characters,key427,key60,key327,z,layer,
+  key130,key253,key463,key499,key262,key70,key73,key498,key120,key465,key497,
+  key34,key448,key495,key44,key63,key65,key356,key436,key151,key451,key321,
+  key43,key490,key444,key107,key479,key295,key180,key12,key61,key364,key380,
+  key170,key487,key486,key92,key136,key480,key381,key240,key270,key462,key331,
+  key263,key166,key28,key118,key482,key220,key165,key161,key141,key241,key481,
+  key311,key485,key82,key329,key163,key488,key254,key387,key478,key132,key226,
+  key147,key174,key183,key477,key201,key476,key225,key376,key473,key301,key135,
+  key405,key126,key472,key471,key402,key29,key228,key300,key363,key159,key222,
+  key131,key469,key302,key468,key227,key137,key85,key467,key466,key464,key215,
+  key243,key196,key484,key461,key395,key113,key458,key224,key456,key186,key88,
+  key317,key127,key154,key205,key181,key119,key455,key276,key143,key441,key454,
+  key188,key218,key287,key288,key164,key452,key75,key191,key492,key150,key489,
+[... order lists truncated ...]
+===============================================================================
+test cases:  2 | 1 passed | 1 failed
+assertions: 15 | 8 passed | 7 failed
+

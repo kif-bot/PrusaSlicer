@@ -1,0 +1,3 @@
+== endless pcall-wrapped loop on the default engine, run under 'timeout 5':
+running: while true do pcall(function() while true do end end) end
+exit code: 124 (124 = killed by timeout, the loop never stopped)

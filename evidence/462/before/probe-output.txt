@@ -1,0 +1,20 @@
+== base commit: 833d999ef9
+-- run 1
+state 0: first keys of pairs(): key57,key106,key404,key355,key34,key209
+state 1: first keys of pairs(): key235,key29,key231,key122,key208,key379
+state 2: first keys of pairs(): key282,key486,key158,key52,key13,key232
+state 0: math.random(1, 1000000) = 795743
+state 1: math.random(1, 1000000) = 813008
+state 2: math.random(1, 1000000) = 951474
+type(string.dump): function
+collectgarbage('collect'): allowed
+math.randomseed(): allowed
+setmetatable({}, {__gc = ...}): allowed
+json, base64: nil, nil
+-- run 2 (another process)
+state 0: first keys of pairs(): key228,key407,key46,key88,key87,key339
+state 1: first keys of pairs(): key117,key263,key133,key255,key256,key46
+state 2: first keys of pairs(): key7,key299,key60,key453,key140,key307
+state 0: math.random(1, 1000000) = 603404
+state 1: math.random(1, 1000000) = 740221
+state 2: math.random(1, 1000000) = 748375

@@ -1,0 +1,5 @@
+Filters: "Existing plugin types load and run with the default engine"
+Randomness seeded to: 3567801469
+===============================================================================
+All tests passed (9 assertions in 1 test case)
+

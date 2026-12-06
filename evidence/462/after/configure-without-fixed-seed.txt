@@ -1,0 +1,10 @@
+-- Found Lua: <deps-without-fixed-seed>/lib/liblua.a;/usr/lib/x86_64-linux-gnu/libm.so;dl (found version "5.4.8")
+-- Looking for luai_makeseed
+-- Looking for luai_makeseed - not found
+CMake Error at src/slic3r-biz-lua/CMakeLists.txt:38 (message):
+  The Lua found in '<deps-without-fixed-seed>/include' does not define a
+  fixed luai_makeseed.  Build Lua from the dependency bundle (deps/+Lua) and
+  point CMAKE_PREFIX_PATH to it.
+
+
+-- Configuring incomplete, errors occurred!
