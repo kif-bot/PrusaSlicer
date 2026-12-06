@@ -1,0 +1,1 @@
+CRASH 6850 [stored printer / SLA] /hw_config/tools tool added at '1' and counted :: exit 134 ::   what():  Assertion failed at ProjectSettingsInteractor.cpp:81: void Slic3r::Biz::{anonymous}::set_stored_colors(Slic3r::Domain::ConfigContainer&, std::vector<std::string>):     ASSERT(colors.size() == 1); 

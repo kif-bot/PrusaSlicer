@@ -1,0 +1,26 @@
+Filters: [HwConfigReview]
+Randomness seeded to: 3788715209
+CASE 0 [Connect / MMU3] feeder at 0.0
+RESULT 0 reported: The printer "Connect MMU3" cannot be selected: The feeder at "0.0" is not attached to a slot of a feeder.
+CASE 1 [Connect / single tool] tool 255
+RESULT 1 reported: The printer "Connect single tool" cannot be selected: The printer has 256 tools, it can have at most 255 tools.
+CASE 2 [Connect / single tool] unknown vendor
+RESULT 2 reported: The printer "Connect single tool" cannot be selected: Cannot find vendor bundle 'UnknownVendor'
+CASE 3 [Connect / single tool] vendor without the technology
+RESULT 3 reported: The printer "Connect single tool" cannot be selected: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+CASE 4 [3MF / SLA] two tools
+RESULT 4 reported: Loading file failed: An SLA printer has to have one tool and no feeder.
+CASE 5 [--load / SLA] two tools
+RESULT 5 reported: An SLA printer has to have one tool and no feeder.
+CASE 6 [stored printer / MMU3] unknown feeder type
+RESULT 6 reported: Invalid hw_config: Invalid tools: Invalid feeder "0": 'unknown' is not a valid enum value
+CASE 7 [3MF / MMU3] feeder under a missing parent
+RESULT 7 reported: Loading file failed: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 8 [3MF / MMU3] slot count 2^32 + 5
+RESULT 8 reported: Loading file failed: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 9 [--load / MMU3] slot count 2^32 + 5
+RESULT 9 reported: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+===============================================================================
+All tests passed (93 assertions in 6 test cases)
+
+TEST_EXIT=0

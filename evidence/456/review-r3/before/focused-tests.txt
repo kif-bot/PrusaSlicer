@@ -1,0 +1,231 @@
+Filters: [HwConfigReview]
+Randomness seeded to: 3026688695
+CASE 0 [Connect / MMU3] feeder at 0.0
+RESULT 0 DEFECT: assertion: Assertion failed at HwConfig.cpp:366: size_t Slic3r::Domain::Preset::HwPrinterConfig::material_slot_count() const:
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Selecting a Connect printer whose feeder is not attached to its tool shows why
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1447
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1467: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  assertion: Assertion failed at HwConfig.cpp:366: size_t Slic3r::Domain::
+  Preset::HwPrinterConfig::material_slot_count() const:
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1468: FAILED:
+  CHECK( contains(result.detail, "The feeder at \"0.0\" is not attached") )
+with expansion:
+  false
+with message:
+  assertion: Assertion failed at HwConfig.cpp:366: size_t Slic3r::Domain::
+  Preset::HwPrinterConfig::material_slot_count() const:
+
+CASE 1 [Connect / single tool] tool 255
+RESULT 1 DEFECT: assertion: Assertion failed at HwConfigConnectJson.cpp:145: tl::expected<Slic3r::Domain::Preset::HwPrinterConfig, std::string> Slic3r::Biz::Preset::IO::load_external_hw_config(std::string_view):
+-------------------------------------------------------------------------------
+Selecting a Connect printer which cannot be evaluated shows why
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1471
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1503: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  tool 255: assertion: Assertion failed at HwConfigConnectJson.cpp:145: tl::
+  expected<Slic3r::Domain::Preset::HwPrinterConfig, std::string> Slic3r::Biz::
+  Preset::IO::load_external_hw_config(std::string_view):
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1504: FAILED:
+  CHECK( contains(result.detail, reason) )
+with expansion:
+  false
+with message:
+  tool 255: assertion: Assertion failed at HwConfigConnectJson.cpp:145: tl::
+  expected<Slic3r::Domain::Preset::HwPrinterConfig, std::string> Slic3r::Biz::
+  Preset::IO::load_external_hw_config(std::string_view):
+
+CASE 2 [Connect / single tool] unknown vendor
+RESULT 2 DEFECT: exception: map::at
+-------------------------------------------------------------------------------
+Selecting a Connect printer which cannot be evaluated shows why
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1471
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1503: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  unknown vendor: exception: map::at
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1504: FAILED:
+  CHECK( contains(result.detail, reason) )
+with expansion:
+  false
+with message:
+  unknown vendor: exception: map::at
+
+CASE 3 [Connect / single tool] vendor without the technology
+RESULT 3 DEFECT: assertion: Assertion failed at HwBundleEvaluator.cpp:116: Slic3r::Biz::Preset::HwBundleEvaluator::evaluate_config(const Slic3r::Domain::Preset::HwPrinterConfig&) const::<lambda(const auto:273&)> [with auto:273 = Slic3r::Domain::Preset::HwPrinterConfigTemplate]:
+-------------------------------------------------------------------------------
+Selecting a Connect printer which cannot be evaluated shows why
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1471
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1503: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  vendor without the technology: assertion: Assertion failed at
+  HwBundleEvaluator.cpp:116: Slic3r::Biz::Preset::HwBundleEvaluator::
+  evaluate_config(const Slic3r::Domain::Preset::HwPrinterConfig&) const::
+  <lambda(const auto:273&)> [with auto:273 = Slic3r::Domain::Preset::
+  HwPrinterConfigTemplate]:
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1504: FAILED:
+  CHECK( contains(result.detail, reason) )
+with expansion:
+  false
+with message:
+  vendor without the technology: assertion: Assertion failed at
+  HwBundleEvaluator.cpp:116: Slic3r::Biz::Preset::HwBundleEvaluator::
+  evaluate_config(const Slic3r::Domain::Preset::HwPrinterConfig&) const::
+  <lambda(const auto:273&)> [with auto:273 = Slic3r::Domain::Preset::
+  HwPrinterConfigTemplate]:
+
+CASE 4 [3MF / SLA] two tools
+RESULT 4 DEFECT: a project is left behind by the failed load: Loading file failed: vector::_M_range_check: __n (which is 1) >= this->size() (which is 1)
+CASE 5 [--load / SLA] two tools
+RESULT 5 DEFECT: exception: vector::_M_range_check: __n (which is 1) >= this->size() (which is 1)
+-------------------------------------------------------------------------------
+An SLA project with two tools is not loaded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1507
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1538: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  3MF: a project is left behind by the failed load: Loading file failed:
+  vector::_M_range_check: __n (which is 1) >= this->size() (which is 1)
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1539: FAILED:
+  CHECK( contains(result.detail, "An SLA printer has to have one tool") )
+with expansion:
+  false
+with message:
+  3MF: a project is left behind by the failed load: Loading file failed:
+  vector::_M_range_check: __n (which is 1) >= this->size() (which is 1)
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1538: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  --load: exception: vector::_M_range_check: __n (which is 1) >= this->size()
+  (which is 1)
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1539: FAILED:
+  CHECK( contains(result.detail, "An SLA printer has to have one tool") )
+with expansion:
+  false
+with message:
+  --load: exception: vector::_M_range_check: __n (which is 1) >= this->size()
+  (which is 1)
+
+CASE 6 [stored printer / MMU3] unknown feeder type
+RESULT 6 DEFECT: the stored printer which could not be loaded was deleted
+-------------------------------------------------------------------------------
+A stored physical printer which cannot be loaded is kept and reported
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1543
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1561: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  2 == 0
+with message:
+  the stored printer which could not be loaded was deleted
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1562: FAILED:
+  CHECK( contains(result.detail, "feeder") )
+with expansion:
+  false
+with message:
+  the stored printer which could not be loaded was deleted
+
+CASE 7 [3MF / MMU3] feeder under a missing parent
+RESULT 7 reported: Loading file failed: The loaded project is empty.
+-------------------------------------------------------------------------------
+A 3MF configuration which is not loaded reports why
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1565
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1587: FAILED:
+  CHECK( contains(result.detail, "The feeder at \"0.7.0\"") )
+with expansion:
+  false
+with message:
+  Loading file failed: The loaded project is empty.
+
+CASE 8 [3MF / MMU3] slot count 2^32 + 5
+RESULT 8 completed: 
+CASE 9 [--load / MMU3] slot count 2^32 + 5
+RESULT 9 completed: 
+-------------------------------------------------------------------------------
+A feeder slot count beyond 32 bits is not narrowed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1590
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1622: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  1 == 0
+with message:
+  3MF: 
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1623: FAILED:
+  CHECK( contains(result.detail, "slot_count") )
+with expansion:
+  false
+with message:
+  3MF: 
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1622: FAILED:
+  CHECK( result.outcome == Outcome::Reported )
+with expansion:
+  1 == 0
+with message:
+  --load: 
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:1623: FAILED:
+  CHECK( contains(result.detail, "slot_count") )
+with expansion:
+  false
+with message:
+  --load: 
+
+===============================================================================
+test cases:  6 |  0 passed |  6 failed
+assertions: 93 | 74 passed | 19 failed
+
+TEST_EXIT=42
