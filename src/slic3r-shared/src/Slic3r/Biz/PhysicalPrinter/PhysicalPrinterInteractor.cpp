@@ -20,6 +20,7 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <fmt/format.h>
 
 #include <algorithm>
 #include <memory>
@@ -46,13 +47,22 @@ PhysicalPrinterConfig connect_printer_config(const ConnectPrinter::ConnectPrinte
     ConnectUpload upload;
     upload.printer_uuid = printer.uuid;
     upload.state        = printer.state;
-    return {
+    PhysicalPrinterConfig config{
         std::move(upload),
         {},
         printer.name.empty() ? printer.model : printer.name,
         printer.uuid,
-        hw_config_from_connect_json(printer.json)
     };
+    tl::expected<Domain::Preset::HwPrinterConfig, std::string> hw_config =
+        hw_config_from_connect_json(printer.json);
+    if (hw_config.has_value()) {
+        config.hw_config = std::move(hw_config.value());
+    } else if (!printer.model.empty()) {
+        // A printer without a model (incomplete data) can still be used for uploads, its
+        // hardware is unknown. Hardware reported but malformed cannot be used.
+        config.hw_config_issue = hw_config.error();
+    }
+    return config;
 }
 
 } // namespace
@@ -168,8 +178,14 @@ bool PhysicalPrinterInteractor::apply_selection(const std::string& uuid, bool ap
                 physical_printer.name,
                 result.error()
             );
-            // TRN Warning shown when a picked printer has no matching printer profile.
-            m_printer_preset_selector.warn(_u8L("No local printer profile matches the selected printer."));
+            m_printer_preset_selector.warn(
+                fmt::format(
+                    "{}\n{}",
+                    // TRN Warning shown when a picked printer has no matching printer profile.
+                    _u8L("No local printer profile matches the selected printer."),
+                    result.error()
+                )
+            );
             return false;
         }
 
@@ -247,7 +263,20 @@ bool PhysicalPrinterInteractor::can_apply_hw_config(const PhysicalPrinterConfig&
 
 bool PhysicalPrinterInteractor::select_uuid(const std::string& uuid)
 {
-    if (!can_apply_hw_config(printer_config_at(index_of(uuid)))) {
+    const PhysicalPrinterConfig& printer = printer_config_at(index_of(uuid));
+    if (!printer.hw_config_issue.empty()) {
+        m_printer_preset_selector.warn(
+            fmt::format(
+                // TRN Warning shown when a picked Connect printer reported hardware which cannot be
+                // used. 1st {} is the printer name, 2nd {} is the reason (in English).
+                fmt::runtime(_u8L("The printer \"{}\" cannot be selected: {}")),
+                printer.name,
+                printer.hw_config_issue
+            )
+        );
+        return false;
+    }
+    if (!can_apply_hw_config(printer)) {
         return false;
     }
     return select_uuid_internal(uuid);
@@ -522,8 +551,13 @@ PhysicalPrinterConfig PhysicalPrinterInteractor::create_connect_printer_config(
             printer.name,
             full_hw_config.error()
         );
+        // The reported configuration is not checked, it must not be used.
+        config.hw_config.reset();
+        config.hw_config_issue = full_hw_config.error();
         return config;
     }
+    // The evaluated configuration passed get_hw_config_issue(). The entry keeps the features that
+    // the printer reported, and takes the tool count, the tool ids and the feeders from it.
     Domain::Preset::HwPrinterConfig& hw_config = *config.hw_config;
     hw_config.printer_id = full_hw_config->printer_id;
     hw_config.repo_id    = full_hw_config->repo_id;
@@ -594,6 +628,7 @@ void PhysicalPrinterInteractor::on_updated(const IndexRange& index_range)
             || std::get<ConnectUpload>(config.payload).state
                 != std::get<ConnectUpload>(current.payload).state
             || config.hw_config.has_value() != current.hw_config.has_value()
+            || config.hw_config_issue != current.hw_config_issue
             || (config.hw_config.has_value()
                 && config.hw_config->printer_id != current.hw_config->printer_id))
         {

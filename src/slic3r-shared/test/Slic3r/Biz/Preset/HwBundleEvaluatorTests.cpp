@@ -110,7 +110,7 @@ TEST_CASE_METHOD(
             continue;
         }
         INFO("Printer: " << printer.value("name", std::string()));
-        const std::optional<Domain::Preset::HwPrinterConfig> hw_config =
+        const tl::expected<Domain::Preset::HwPrinterConfig, std::string> hw_config =
             Biz::PhysicalPrinter::hw_config_from_connect_json(printer.dump());
         REQUIRE(hw_config.has_value());
         CHECK(hw_config->model.model == printer["model"].get<std::string>());

@@ -42,14 +42,14 @@ bool is_connect_printer(const PhysicalPrinterConfig& printer)
     return std::holds_alternative<ConnectUpload>(printer.payload);
 }
 
-std::optional<Domain::Preset::HwPrinterConfig> hw_config_from_connect_json(std::string_view json)
+tl::expected<Domain::Preset::HwPrinterConfig, std::string>
+hw_config_from_connect_json(std::string_view json)
 {
     auto result = Preset::IO::load_external_hw_config(json);
     if (!result.has_value()) {
         SPDLOG_WARN("Failed load external hw_config from json: {}", result.error());
-        return std::nullopt;
     }
-    return result.value();
+    return result;
 }
 
 bool has_unresolved_model(const PhysicalPrinterConfig& printer)

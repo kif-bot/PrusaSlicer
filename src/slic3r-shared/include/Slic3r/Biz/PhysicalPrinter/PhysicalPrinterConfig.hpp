@@ -4,6 +4,8 @@
 #include "Slic3r/Domain/Preset/HwConfig.hpp"
 #include "Slic3r/Biz/ConnectPrinter/ConnectPrinter.hpp"
 
+#include <tl/expected.hpp>
+
 #include <functional>
 #include <string>
 
@@ -98,6 +100,13 @@ struct PhysicalPrinterConfig
     std::string name;
     std::string uuid;
     std::optional<Domain::Preset::HwPrinterConfig> hw_config;
+    /**
+     * @brief Why the hardware reported by Prusa Connect cannot be used, empty otherwise.
+     *
+     * The printer has no hw_config then, and it cannot be selected: selecting it shows this
+     * reason instead.
+     */
+    std::string hw_config_issue;
     /// Created for a project loaded from 3mf, never stored nor editable.
     bool is_runtime{false};
 };
@@ -110,9 +119,11 @@ bool is_connect_printer(const PhysicalPrinterConfig& printer);
 /**
  * @brief Load external hw config from Connect JSON
  * @param json Connect JSON describing the printer
- * @return External hw config (containing only info available in Connect JSON).
+ * @return External hw config (containing only info available in Connect JSON), or why it could
+ * not be loaded.
  */
-std::optional<Domain::Preset::HwPrinterConfig> hw_config_from_connect_json(std::string_view json);
+tl::expected<Domain::Preset::HwPrinterConfig, std::string>
+hw_config_from_connect_json(std::string_view json);
 
 /// Connect printer whose data did not resolve to a known printer model, so it is unknown which
 /// logical printer preset belongs to it.
