@@ -2,37 +2,18 @@
 
 #include "Slic3r/App/Yoga/Dialog.hpp"
 #include "Slic3r/App/Yoga/Popup.hpp"
+#include "Slic3r/App/Platform/ImGuiInput.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 
 #include <imgui_internal.h>
 #include <fmt/format.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace Slic3r::App::Yoga {
 
 namespace {
-
-/**
- * @brief Removes the current Esc press from the ImGui input queue
- *
- * The scene gets the press before ImGui::NewFrame() processes it. Without it ImGui keyboard
- * navigation or IsKeyPressed() users would act on another layer with the same press.
- */
-void consume_escape()
-{
-    ImGuiContext& context = *ImGui::GetCurrentContext();
-    for (int index = 0; index < context.InputEventsQueue.Size; ++index) {
-        const ImGuiInputEvent& event = context.InputEventsQueue[index];
-        if (event.Type == ImGuiInputEventType_Key
-            && event.Key.Key == ImGuiKey_Escape
-            && event.Key.Down)
-        {
-            context.InputEventsQueue.erase(context.InputEventsQueue.Data + index);
-            return;
-        }
-    }
-}
 
 ImGuiWindow* imgui_window(const Popup& popup)
 {
@@ -269,16 +250,55 @@ std::vector<Popup*> RootItem::opened_popups() const
     return popups;
 }
 
-bool RootItem::handle_escape()
+bool RootItem::handle_escape_key(const Platform::KeyboardEvent& event)
+{
+    if (event.code() != Platform::KeyCode::Escape) {
+        return false;
+    }
+    const auto hide_from_imgui = [&event]
+    {
+        if (event.imgui_event_id()) {
+            Platform::imgui_discard_input_event(*event.imgui_event_id());
+        }
+    };
+
+    if (event.type() == Platform::KeyboardEvent::Type::KeyUp) {
+        if (!std::exchange(m_escape_press_taken, false)) {
+            return false;
+        }
+        if (std::exchange(m_escape_press_hidden, false)) {
+            hide_from_imgui();
+        }
+        return true;
+    }
+    if (event.is_repeat()) {
+        // ImGui takes a repeat of a press it never saw as a new press
+        if (m_escape_press_hidden) {
+            hide_from_imgui();
+        }
+        return m_escape_press_taken;
+    }
+
+    const EscapeResult result =
+        event.key_modifiers() == 0 ? handle_escape() : EscapeResult::NotHandled;
+    m_escape_press_taken  = result != EscapeResult::NotHandled;
+    m_escape_press_hidden = result == EscapeResult::Handled;
+    if (m_escape_press_hidden) {
+        hide_from_imgui();
+    }
+    return m_escape_press_taken;
+}
+
+RootItem::EscapeResult RootItem::handle_escape()
 {
     const ImGuiContext& context      = *ImGui::GetCurrentContext();
     const std::vector<Popup*> popups = opened_popups();
     const ImGuiPopupData* imgui_popup =
         context.OpenPopupStack.empty() ? nullptr : &context.OpenPopupStack.back();
 
-    // An active widget (a text edit just started, a held slider) is cancelled by ImGui itself
-    if (context.ActiveId != 0) {
-        return true;
+    // A text edit (also one started in the last frame) is cancelled by ImGui itself
+    if (Platform::imgui_text_edit_active()) {
+        return EscapeResult::LeftToImGui;
     }
 
     // 1. Popup, combo list or (context) menu
@@ -286,8 +306,7 @@ bool RootItem::handle_escape()
         && !(imgui_popup->Window && (imgui_popup->Window->Flags & ImGuiWindowFlags_Modal)))
     {
         ImGui::ClosePopupToLevel(context.OpenPopupStack.Size - 1, true);
-        consume_escape();
-        return true;
+        return EscapeResult::Handled;
     }
 
     // 2. Topmost modal popup
@@ -299,7 +318,7 @@ bool RootItem::handle_escape()
         );
         if (!yoga_modal) {
             // A modal of another UI handles Esc itself, but it still blocks the layers below
-            return true;
+            return EscapeResult::LeftToImGui;
         }
     }
     const auto modal = std::find_if(
@@ -311,8 +330,7 @@ bool RootItem::handle_escape()
         if (Dialog* dialog = dynamic_cast<Dialog*>(*modal)) {
             dialog->request_close();
         }
-        consume_escape();
-        return true;
+        return EscapeResult::Handled;
     }
 
     // 3. Most recently focused non-modal dialog, its open children first
@@ -325,14 +343,13 @@ bool RootItem::handle_escape()
     }
     Dialog* target = most_recently_focused_dialog(dialogs, nullptr);
     if (!target) {
-        return false;
+        return EscapeResult::NotHandled;
     }
     while (Dialog* child = most_recently_focused_dialog(dialogs, target)) {
         target = child;
     }
     target->request_close();
-    consume_escape();
-    return true;
+    return EscapeResult::Handled;
 }
 
 void RootItem::close_popup(Popup* popup)

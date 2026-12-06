@@ -70,10 +70,6 @@ protected:
     Yoga::Passthrough<EffectiveValuesDialog> m_effective_values_dialog;
     MenuManager m_menu_manager{m_command_registry};
     CommandBindingManager m_command_binding_manager{m_command_registry};
-
-private:
-    /// The last Esc press was consumed by a dialog layer, its release must be ignored too
-    bool m_escape_press_consumed{false};
 };
 
 } // namespace Slic3r::App

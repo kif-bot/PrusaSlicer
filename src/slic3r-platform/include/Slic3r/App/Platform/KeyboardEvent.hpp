@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include "KeyCode.hpp"
 #include "KeyModifers.hpp"
 
@@ -24,11 +25,16 @@ public:
     KeyModifiers key_modifiers() const { return m_key_modifiers; }
     bool is_repeat() const { return m_repeat; }
 
+    /** @return id of the ImGui input event queued for the same key change, if any */
+    std::optional<uint32_t> imgui_event_id() const { return m_imgui_event_id; }
+    void set_imgui_event_id(std::optional<uint32_t> event_id) { m_imgui_event_id = event_id; }
+
 private:
     Type m_type;
     KeyModifiers m_key_modifiers;
     KeyCode m_code;
     bool m_repeat;
+    std::optional<uint32_t> m_imgui_event_id;
 };
 
 } // namespace Slic3r::App::Platform

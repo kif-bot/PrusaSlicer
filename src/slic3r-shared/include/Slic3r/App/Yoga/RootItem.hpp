@@ -2,6 +2,7 @@
 
 #include "Slic3r/App/Yoga/Item.hpp"
 #include "Slic3r/App/Yoga/ItemEvents.hpp"
+#include "Slic3r/App/Platform/KeyboardEvent.hpp"
 
 #include <list>
 #include <vector>
@@ -29,17 +30,19 @@ public:
     void close_popup(Popup* popup);
 
     /**
-     * @brief Hierarchical Esc: acts on the innermost open layer of this tree only
+     * @brief Hierarchical Esc: one press acts on the innermost open layer of this tree only
      *
-     * Layers from the innermost: an active ImGui widget (a text edit, a held slider; ImGui
-     * cancels it), an open ImGui popup (combo list, menu, context menu), the
-     * topmost modal popup, the most recently focused non-modal dialog (an open child dialog
-     * before its parent). A non-closable dialog is never closed; a modal one still consumes Esc.
-     * Call it between frames, after the press was queued to ImGui and before ImGui processes it:
-     * a press acted on here is removed from the ImGui input queue.
-     * @return true when Esc was consumed and lower layers (tools, selection) must ignore it
+     * Layers from the innermost: a text field being edited (ImGui cancels the edit), an open
+     * ImGui popup (combo list, menu, context menu), the topmost modal popup, the most recently
+     * focused non-modal dialog (an open child dialog before its parent). A non-closable dialog
+     * is never closed; a modal one still takes Esc.
+     * A press taken here keeps its auto-repeats and its release; when this tree acted on it,
+     * they are also removed from the ImGui input queue (Platform::KeyboardEvent::imgui_event_id),
+     * so ImGui navigation or IsKeyPressed() users never act on another layer with it.
+     * Call it with the scene keyboard events, before the next frame lets ImGui process them.
+     * @return true when the event was taken and lower layers (tools, selection) must ignore it
      */
-    bool handle_escape();
+    bool handle_escape_key(const Platform::KeyboardEvent& event);
 
     IDialogGeometryStore* dialog_geometry_store() const;
     /**
@@ -86,7 +89,22 @@ protected:
     IDialogGeometryStore* m_dialog_geometry_store = nullptr;
 
 private:
+    enum class EscapeResult
+    {
+        NotHandled,
+        /// ImGui acts on it (a text edit, a modal of another UI); lower layers must ignore it
+        LeftToImGui,
+        /// A layer of this tree acted on it, ImGui must not see it
+        Handled,
+    };
+    EscapeResult handle_escape();
+
     int m_last_rendered_frame = -1;
+
+    /// The current Esc press was taken by this tree, its auto-repeats and release too
+    bool m_escape_press_taken = false;
+    /// ... and removed from the ImGui input queue
+    bool m_escape_press_hidden = false;
 };
 
 } // namespace Slic3r::App::Yoga
