@@ -1,5 +1,7 @@
 #include "AppInstanceMessageHandlerWin32.hpp"
 
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
+
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Assert.hpp"
@@ -39,11 +41,6 @@ void update_windows_properties(HWND window_handle, bool maximized)
     size_t is_maximized        = maximized ? 1 : 0;
     HANDLE handle_is_maximized = UIntToPtr(is_maximized);
     SetPropW(window_handle, Instance_Is_Maximized, handle_is_maximized);
-}
-
-std::string compose_message_json(const std::string& type, const std::string& data)
-{
-    return fmt::format("{{ \"type\" : \"{}\" , \"data\" : \"{}\"}}", type, data);
 }
 
 } // namespace

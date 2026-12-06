@@ -54,18 +54,13 @@
 
 @end
 
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 
 #include "Slic3r/LegacyFormat.hpp"
 
 namespace Slic3r::Biz::AppInstance {
 
-namespace {
-std::string compose_message_json(const std::string& type, const std::string& data)
-{
-    return format("{ \"type\" : \"%1%\" , \"data\" : \"%2%\"}", type, data);
-}
-} // namespace
 void AppInstanceMessageSenderMac::multicast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle)
 {
     std::string msg = compose_message_json(message_type, message_data);

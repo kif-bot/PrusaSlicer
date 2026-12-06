@@ -1870,6 +1870,7 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/Biz/BundleCacheTests.cpp
 
+            test/Slic3r/Biz/AppInstance/AppInstanceUtilsTests.cpp
             test/Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp
             test/Slic3r/Biz/FileOpen/ArchiveExtractionTests.cpp
             test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp

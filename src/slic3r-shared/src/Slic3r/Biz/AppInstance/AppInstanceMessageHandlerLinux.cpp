@@ -139,11 +139,6 @@ bool multicast_one_message(const std::string &message_text, const std::string &i
     return true;
 }
 
-std::string compose_message_json(const std::string& type, const std::string& data)
-{
-    return format("{ \"type\" : \"%1%\" , \"data\" : \"%2%\"}", type, data);
-}
-
 } // namespace 
 
 void AppInstanceMessageSenderLinux::multicast_message(const std::string& message_type, const std::string& message_data, size_t instance_hash, void* window_handle)

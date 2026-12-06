@@ -6,6 +6,7 @@
 #include "Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp"
 #include "Slic3r/Biz/Platform/ISingleInstanceChecker.hpp"
 #include "Slic3r/Biz/AppInstance/AbstractAppInstanceMessageHandler.hpp"
+#include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Log.hpp"
 
@@ -21,25 +22,22 @@
 namespace Slic3r::App::Desktop::AppInstance {
 
 namespace {
-std::string get_init_params_in_string(int argc, char** argv)
+/**
+ * @brief The positional inputs only, files resolved here: the other instance may run in another
+ * working directory. Files which don't exist are still sent, the other instance reports them.
+ */
+std::string get_forwarded_inputs(const Slic3r::App::InitParams& init_params)
 {
-    std::string result;
-    for (int i = 1; i < argc; ++i) {
-        std::string token = argv[i];
-        // The other instance may run in another working directory.
-        boost::system::error_code ec;
-        if (boost::filesystem::exists(token, ec)) {
-            const boost::filesystem::path absolute = boost::filesystem::absolute(token, ec);
-            if (!ec) {
-                token = absolute.string();
-            }
+    boost::system::error_code ec;
+    const boost::filesystem::path working_directory = boost::filesystem::current_path(ec);
+    const std::vector<std::string> inputs =
+        Biz::AppInstance::forwarded_inputs(init_params.input.input_files, working_directory);
+    for (const std::string& input : inputs) {
+        if (boost::filesystem::path(input).is_absolute() && !boost::filesystem::exists(input, ec)) {
+            SPDLOG_ERROR("File not found: {}", input);
         }
-        // We do now want escape_strings_cstyle that quotes strings
-        // It would not be possible to use inside json
-        result += Biz::Algorithms::escape_string_cstyle(token);
-        result += ";";
     }
-    return result;
+    return Biz::AppInstance::encode_forwarded_inputs(inputs);
 }
 
 #ifdef _WIN32
@@ -114,8 +112,7 @@ bool instance_check(const Slic3r::App::InitParams& init_params, bool app_config_
     if (is_another_running && should_send_and_exit) {
         std::unique_ptr<Biz::AppInstance::AbstractAppInstanceMessageSender>
             sender = Biz::AppInstance::create_app_instance_message_sender();
-        std::string forwarded_args = get_init_params_in_string(init_params.argc, init_params.argv);
-        sender->broadcast_message("CLI", forwarded_args, hashed_path, nullptr);
+        sender->broadcast_message("CLI", get_forwarded_inputs(init_params), hashed_path, nullptr);
         return true;
     }
     Biz::Platform::PlatformServices::instance().set_single_instance_checker(
