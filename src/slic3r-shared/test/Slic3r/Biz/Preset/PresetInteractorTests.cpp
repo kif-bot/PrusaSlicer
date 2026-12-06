@@ -981,7 +981,7 @@ Slic3r::Biz::Preset::IPresetDialogManager::NamesPerKindMap suggested_names(
                     validator{preset_interactor, kind, original_names[slot], false};
                 names_taken.push_back(validator.unused_name(
                     fmt::format("{} - Copy", original_names[slot]),
-                    true,
+                    false,
                     names_taken
                 ));
                 names[kind].push_back(names_taken.back());

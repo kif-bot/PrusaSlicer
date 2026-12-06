@@ -151,7 +151,7 @@ SavePresetDialog::Item::Item(
             // one name can only be used once.
             init_name = m_validator.unused_name(
                 is_copy ? fmt::format("{} - {}", name, suffix) : name,
-                is_copy,
+                !is_copy,
                 names_taken
             );
             names_taken.push_back(init_name);

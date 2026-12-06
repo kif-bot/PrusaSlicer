@@ -82,14 +82,14 @@ std::string NameValidator::get_conflict_name(const std::string& preset_name) con
 
 std::string NameValidator::unused_name(
     const std::string& base,
-    bool existing_taken,
+    bool base_may_exist,
     const std::vector<std::string>& taken
 ) const
 {
     const auto is_taken = [&](const std::string& name)
     {
         const std::string lower_name = boost::to_lower_copy<std::string>(name);
-        return (existing_taken && !get_conflict_name(name).empty())
+        return (!(base_may_exist && name == base) && !get_conflict_name(name).empty())
             || std::ranges::any_of(
                    taken,
                    [&](const std::string& t) { return boost::to_lower_copy(t) == lower_name; }
