@@ -753,6 +753,46 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     FileOpeningInteractorFixture,
+    "FileOpeningInteractor open_external adds the model of an archive to the selected project",
+    "[FileOpen][FileOpeningInteractor]"
+)
+{
+    const fs::path archive = write_zip(temp.path() / "part.zip", {{"part.stl", make_stl_bytes()}});
+    const Slic3r::Domain::SelectionId original{project_interactor->selected_project_id()};
+    CHECK(project_interactor->is_disposable_project(original));
+    std::optional<FileLoadResult> done;
+    const auto on_done = [&done](FileLoadResult r) { done = r; };
+
+    SECTION("the disposable project is still selected")
+    {
+        opener().open_external({archive}, on_done);
+        REQUIRE(wait_until([&] { return done.has_value(); }));
+        CHECK(done == FileLoadResult::Loaded);
+        CHECK(workbench.projects().size() == 1);
+        CHECK(object_count(original) == 1);
+    }
+    SECTION("a project with a model selected during the extraction")
+    {
+        opener().open_external({archive}, on_done);
+        // Before the extraction job reports its result, which the dispatcher delivers only below.
+        const Slic3r::Domain::SelectionId selected_meanwhile{project_interactor->new_project()};
+        Slic3r::Domain::ModelObject* object = selected_project().model().add_object();
+        Slic3r::Biz::Algorithms::ModelObject::
+            add_volume(object, Slic3r::Biz::Algorithms::TriangleMesh::make_cube(10.0, 10.0, 10.0));
+        object->add_instance();
+        REQUIRE(wait_until([&] { return done.has_value(); }));
+        CHECK(done == FileLoadResult::Loaded);
+        // No project of its own: the model joins the selected one, the other stays as it was.
+        CHECK(workbench.projects().size() == 2);
+        CHECK(project_interactor->selected_project_id() == selected_meanwhile);
+        CHECK(object_count(selected_meanwhile) == 2);
+        CHECK(object_count(original) == 0);
+    }
+    REQUIRE(wait_until([&] { return extraction_count() == 0; }));
+}
+
+TEST_CASE_METHOD(
+    FileOpeningInteractorFixture,
     "FileOpeningInteractor open_external opens separate batches each on its own",
     "[FileOpen][FileOpeningInteractor]"
 )

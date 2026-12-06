@@ -24,6 +24,11 @@ struct OpenFilesOptions
 {
     bool new_project = false; ///< Models go to a new project, a project takes over the selected one when it is disposable.
     bool as_geometry = false; ///< 3MF files are imported as models, inside an archive the user may still open them as projects.
+    /**
+     * @brief A project takes over the selected one when it is disposable, models go to the project
+     * selected when they are loaded: what open_external() asks for.
+     */
+    bool replace_disposable = false;
 };
 
 /**

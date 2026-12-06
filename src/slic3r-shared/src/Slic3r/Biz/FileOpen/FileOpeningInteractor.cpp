@@ -592,7 +592,7 @@ FileOpeningInteractor::open_external(std::vector<fs::path> paths, FileLoadDoneFn
     {
         open(
             std::move(step),
-            {.new_project = m_project_interactor.is_disposable_project(
+            {.replace_disposable = m_project_interactor.is_disposable_project(
                  m_project_interactor.selected_project_id()
              )},
             std::move(step_done)
@@ -636,7 +636,8 @@ void FileOpeningInteractor::open(
 )
 {
     // Bound now: the selection may change before the project is loaded.
-    const std::optional<Domain::SelectionId> replaced_project = options.new_project ?
+    const std::optional<Domain::SelectionId> replaced_project =
+        options.new_project || options.replace_disposable ?
         std::make_optional(m_project_interactor.selected_project_id()) :
         std::nullopt;
 
