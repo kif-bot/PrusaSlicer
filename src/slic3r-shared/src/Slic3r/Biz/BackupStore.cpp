@@ -36,6 +36,35 @@ namespace {
         return uid;
     }
 }
+
+/**
+ * @brief The regular files in @p directory. A folder or an entry which cannot be read is logged and
+ * skipped: nothing here throws.
+ */
+std::vector<boost::filesystem::path> regular_files(const boost::filesystem::path& directory)
+{
+    std::vector<boost::filesystem::path> files;
+    boost::system::error_code error;
+    boost::filesystem::directory_iterator file_it(directory, error);
+    const boost::filesystem::directory_iterator end;
+    while (!error && file_it != end) {
+        boost::system::error_code status_error;
+        if (boost::filesystem::is_regular_file(file_it->path(), status_error)) {
+            files.push_back(file_it->path());
+        } else if (status_error) {
+            SPDLOG_WARN(
+                "Cannot read the backup {}: {}",
+                file_it->path().string(),
+                status_error.message()
+            );
+        }
+        file_it.increment(error);
+    }
+    if (error) {
+        SPDLOG_WARN("Cannot list the backups in {}: {}", directory.string(), error.message());
+    }
+    return files;
+}
 } // namespace
 
 constexpr const char* JOB_NAME = "BackupJob";
@@ -49,10 +78,13 @@ struct BackupProjectsJobData
     std::vector<std::string> unsaved_project_prefixes;
 };
 
+// A backup which fails is logged and skipped: the other projects are still backed up, and the next
+// change starts a new backup. No file operation throws.
 BackupProjectsJobData
 perform_job(Biz::JThread::StopToken stop_token, BackupProjectsJobData&& job_data)
 {
-    if (!boost::filesystem::is_directory(job_data.dest_directory)) {
+    boost::system::error_code error;
+    if (!boost::filesystem::is_directory(job_data.dest_directory, error)) {
         SPDLOG_WARN(
             "Cannot backup, directory {} does not exists",
             job_data.dest_directory.string()
@@ -78,27 +110,20 @@ perform_job(Biz::JThread::StopToken stop_token, BackupProjectsJobData&& job_data
             project_filename += ".3mf";
         }
 
+        const boost::filesystem::path part_path =
+            job_data.dest_directory / (project_filename + ".part");
+        try {
+            store_3mf(part_path.string(), project.second, {});
+        } catch (const std::exception& e) {
+            SPDLOG_ERROR("Cannot backup project {}: {}", project_filename, e.what());
+            continue;
+        }
         filenames.emplace_back(project_filename);
-
-        project_filename += ".part";
-
-        store_3mf(
-            boost::filesystem::path(job_data.dest_directory / project_filename).string(),
-            project.second,
-            {}
-        );
     }
 
     // remove all saved files handled by this project
-    for (boost::filesystem::directory_iterator file_it(job_data.dest_directory), end;
-         file_it != end;
-         ++file_it)
-    {
-        if (!boost::filesystem::is_regular_file(file_it->path())) {
-            continue;
-        }
-
-        const std::string filename = file_it->path().filename().string();
+    for (const boost::filesystem::path& path : regular_files(job_data.dest_directory)) {
+        const std::string filename = path.filename().string();
         if (!filename.starts_with(job_data.slic3r_id) || filename.ends_with(".part")) {
             // ignore not our project and part files for now
             continue;
@@ -114,7 +139,8 @@ perform_job(Biz::JThread::StopToken stop_token, BackupProjectsJobData&& job_data
         }
 
         // only our saved project files remain, remove them
-        if (!boost::filesystem::remove(file_it->path())) {
+        boost::system::error_code remove_error;
+        if (!boost::filesystem::remove(path, remove_error)) {
             SPDLOG_WARN("Could not remove our own project from backups");
         }
     }
@@ -123,7 +149,7 @@ perform_job(Biz::JThread::StopToken stop_token, BackupProjectsJobData&& job_data
     for (const std::string& filename : std::as_const(filenames)) {
         boost::filesystem::path project_part_path(job_data.dest_directory / (filename + ".part"));
 
-        if (!boost::filesystem::exists(project_part_path)) {
+        if (!boost::filesystem::exists(project_part_path, error)) {
             SPDLOG_WARN(
                 "Cannot found partially saved backup project! {}",
                 project_part_path.string()
@@ -131,7 +157,10 @@ perform_job(Biz::JThread::StopToken stop_token, BackupProjectsJobData&& job_data
             continue;
         }
 
-        boost::filesystem::rename(project_part_path, job_data.dest_directory / filename);
+        boost::filesystem::rename(project_part_path, job_data.dest_directory / filename, error);
+        if (error) {
+            SPDLOG_WARN("Cannot finish backup {}: {}", filename, error.message());
+        }
     }
 
     return std::move(job_data);
@@ -147,9 +176,11 @@ BackupStore::BackupStore(ProjectInteractor& project_interactor) :
 {
     m_project_interactor.add_listener<IProjectsChangedListener>(this);
 
-    boost::filesystem::path backup_dir = backup_directory();
-    if (!boost::filesystem::exists(backup_dir)) {
-        boost::filesystem::create_directories(backup_dir);
+    // Without the folder, backups are skipped (and logged), the application still runs.
+    boost::system::error_code error;
+    boost::filesystem::create_directories(backup_directory(), error);
+    if (error) {
+        SPDLOG_ERROR("Cannot create the backup folder: {}", error.message());
     }
 }
 
@@ -224,7 +255,8 @@ void BackupStore::restore_backups(
             recovery_projects.push_back(path);
         } else {
             // Only discard this project (remove from filesystem)
-            if (!boost::filesystem::remove(path)) {
+            boost::system::error_code error;
+            if (!boost::filesystem::remove(path, error)) {
                 SPDLOG_WARN("Could not remove found crashed project");
             }
         }
@@ -247,23 +279,19 @@ void BackupStore::clear_backups()
         // Probably add some sleep here
     }
 
-    if (!boost::filesystem::exists(backup_directory())) {
+    // Runs from the destructor: no file operation may throw.
+    boost::system::error_code error;
+    if (!boost::filesystem::exists(backup_directory(), error)) {
         return;
     }
 
-    for (boost::filesystem::directory_iterator file_it(backup_directory()), end; file_it != end;
-         ++file_it)
-    {
-        if (!boost::filesystem::is_regular_file(file_it->path())) {
-            continue;
-        }
-
-        const boost::filesystem::path path = file_it->path();
+    for (const boost::filesystem::path& path : regular_files(backup_directory())) {
         if (!path.filename().string().starts_with(m_slic3r_uuid)) {
             continue;
         }
 
-        if (!boost::filesystem::remove(path)) {
+        boost::system::error_code remove_error;
+        if (!boost::filesystem::remove(path, remove_error)) {
             SPDLOG_WARN("Project backup {} could not be removed", path.string());
         }
     }
@@ -302,13 +330,19 @@ void BackupStore::write_backups()
             Platform::PlatformServices::instance().job_manager();
 
         job_manager.create_job(JOB_NAME, perform_job, std::move(data))
-            .on_result(
-                [this](const BackupProjectsJobData& job_data)
+            .on_result([this](const BackupProjectsJobData&) { on_backup_job_finished(); })
+            .on_exception(
+                [this](const std::exception_ptr exception)
                 {
-                    m_job_running = false;
-                    if (m_queued_backup) {
-                        write_backups();
+                    // A failed backup must not end the application nor stop later backups.
+                    try {
+                        std::rethrow_exception(exception);
+                    } catch (const std::exception& e) {
+                        SPDLOG_ERROR("Project backup failed: {}", e.what());
+                    } catch (...) {
+                        SPDLOG_ERROR("Project backup failed");
                     }
+                    on_backup_job_finished();
                 }
             )
             .start();
@@ -317,17 +351,20 @@ void BackupStore::write_backups()
     }
 }
 
+void BackupStore::on_backup_job_finished()
+{
+    m_job_running = false;
+    if (m_queued_backup) {
+        write_backups();
+    }
+}
+
 void BackupStore::scan_for_crashes()
 {
+    // Runs from a timer: a folder which cannot be read is logged, the backups found are offered.
     std::vector<boost::filesystem::path> detected_crashes;
-    for (boost::filesystem::directory_iterator file_it(backup_directory()), end; file_it != end;
-         ++file_it)
-    {
-        if (!boost::filesystem::is_regular_file(file_it->path())) {
-            continue;
-        }
-
-        const std::string filename = file_it->path().filename().string();
+    for (const boost::filesystem::path& path : regular_files(backup_directory())) {
+        const std::string filename = path.filename().string();
         if (filename.starts_with(m_slic3r_uuid) || !filename.ends_with(".3mf")) {
             continue;
         }
@@ -341,7 +378,7 @@ void BackupStore::scan_for_crashes()
         if (found) {
             continue;
         }
-        detected_crashes.push_back(file_it->path());
+        detected_crashes.push_back(path);
     }
 
     if (!detected_crashes.empty()) {

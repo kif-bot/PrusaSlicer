@@ -524,7 +524,9 @@ void ProjectInteractor::load_projects(
         if (state->queue.empty()) {
             if (restored_projects) {
                 for (const boost::filesystem::path& restored : state->restored) {
-                    if (!boost::filesystem::remove(restored)) {
+                    // A backup which cannot be removed (a read-only folder) is offered again.
+                    boost::system::error_code error;
+                    if (!boost::filesystem::remove(restored, error)) {
                         SPDLOG_WARN("Could not removed backed project marked for deletion");
                     }
                 }

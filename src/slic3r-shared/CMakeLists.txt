@@ -1805,6 +1805,7 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/Biz/ProjectInteractorTests.cpp
             test/Slic3r/Biz/ProjectSaveTests.cpp
+            test/Slic3r/Biz/BackupStoreTests.cpp
             test/Slic3r/Biz/HwConfigMutationTests.cpp
             test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfigTests.cpp
             test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp
