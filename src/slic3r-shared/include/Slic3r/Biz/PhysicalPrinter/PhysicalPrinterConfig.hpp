@@ -103,10 +103,20 @@ struct PhysicalPrinterConfig
     /**
      * @brief Why the hardware reported by Prusa Connect cannot be used, empty otherwise.
      *
-     * The printer has no hw_config then, and it cannot be selected: selecting it shows this
-     * reason instead.
+     * The printer has no hw_config then, its hardware is never applied, and it is not compatible
+     * with any printer configuration: selecting it shows this reason instead. The only exception
+     * is hw_config_unreadable.
      */
     std::string hw_config_issue;
+    /**
+     * @brief The hardware reported by Prusa Connect could not be read (not rejected by the
+     * evaluation), hw_config_issue says why.
+     *
+     * Such a printer is still compatible with a printer configuration which has its model and
+     * counts (connect_printer_matches()). It is used for uploads only then, as the upload to
+     * Connect identifies the printer by the same comparison.
+     */
+    bool hw_config_unreadable{false};
     /// Created for a project loaded from 3mf, never stored nor editable.
     bool is_runtime{false};
 };
@@ -124,6 +134,17 @@ bool is_connect_printer(const PhysicalPrinterConfig& printer);
  */
 tl::expected<Domain::Preset::HwPrinterConfig, std::string>
 hw_config_from_connect_json(std::string_view json);
+
+/**
+ * @brief Whether the printer reported by Prusa Connect has the model, the base model, the tool count
+ * and the number of tools of @p hw_config.
+ *
+ * Compares the report itself, so it works also for a printer whose hardware cannot be read.
+ */
+bool connect_printer_matches(
+    std::string_view printer_json,
+    const Domain::Preset::HwPrinterConfig& hw_config
+);
 
 /// Connect printer whose data did not resolve to a known printer model, so it is unknown which
 /// logical printer preset belongs to it.

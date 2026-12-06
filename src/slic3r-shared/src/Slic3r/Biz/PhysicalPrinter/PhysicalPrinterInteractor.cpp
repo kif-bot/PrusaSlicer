@@ -59,8 +59,9 @@ PhysicalPrinterConfig connect_printer_config(const ConnectPrinter::ConnectPrinte
         config.hw_config = std::move(hw_config.value());
     } else if (!printer.model.empty()) {
         // A printer without a model (incomplete data) can still be used for uploads, its
-        // hardware is unknown. Hardware reported but malformed cannot be used.
-        config.hw_config_issue = hw_config.error();
+        // hardware is unknown. Hardware reported but malformed is never applied.
+        config.hw_config_issue      = hw_config.error();
+        config.hw_config_unreadable = true;
     }
     return config;
 }
@@ -265,16 +266,36 @@ bool PhysicalPrinterInteractor::select_uuid(const std::string& uuid)
 {
     const PhysicalPrinterConfig& printer = printer_config_at(index_of(uuid));
     if (!printer.hw_config_issue.empty()) {
+        if (!is_upload_only_match(printer, m_preset_interactor.current_printer_config())) {
+            m_printer_preset_selector.warn(
+                fmt::format(
+                    // TRN Warning shown when a picked Connect printer reported hardware which
+                    // cannot be used. 1st {} is the printer name, 2nd {} is the reason (in English).
+                    fmt::runtime(_u8L("The printer \"{}\" cannot be selected: {}")),
+                    printer.name,
+                    printer.hw_config_issue
+                )
+            );
+            return false;
+        }
+        // The printer is used for uploads, the current printer profile is kept.
+        if (!select_uuid_internal(uuid)) {
+            return false;
+        }
         m_printer_preset_selector.warn(
             fmt::format(
                 // TRN Warning shown when a picked Connect printer reported hardware which cannot be
-                // used. 1st {} is the printer name, 2nd {} is the reason (in English).
-                fmt::runtime(_u8L("The printer \"{}\" cannot be selected: {}")),
+                // read, but it is the same printer as the current printer profile. 1st {} is the
+                // printer name, 2nd {} is the reason (in English).
+                fmt::runtime(_u8L(
+                    "The hardware of the printer \"{}\" could not be applied, the "
+                    "current printer profile is kept: {}"
+                )),
                 printer.name,
                 printer.hw_config_issue
             )
         );
-        return false;
+        return true;
     }
     if (!can_apply_hw_config(printer)) {
         return false;
@@ -681,11 +702,25 @@ bool PhysicalPrinterInteractor::is_printer_compatible(
 {
     const PhysicalPrinterConfig& printer = m_observable_list.at(index);
     // Connect printer with incomplete data has no hw config to compare. One whose hardware cannot
-    // be used is never compatible, as select_uuid() refuses it.
+    // be used is compatible only as select_uuid() accepts it.
     if (is_connect_printer(printer) && !printer.hw_config.has_value()) {
-        return printer.hw_config_issue.empty();
+        return printer.hw_config_issue.empty() || is_upload_only_match(printer, config);
     }
     return is_physical_printer_compatible(printer, config);
+}
+
+bool PhysicalPrinterInteractor::is_upload_only_match(
+    const PhysicalPrinterConfig& printer,
+    const Domain::Preset::HwPrinterConfig& config
+) const
+{
+    const auto* upload = std::get_if<ConnectUpload>(&printer.payload);
+    if (upload == nullptr || !printer.hw_config_unreadable) {
+        return false;
+    }
+    const ConnectPrinter::ConnectPrinter* connect_printer =
+        m_connect_printer_service.find(upload->printer_uuid);
+    return connect_printer != nullptr && connect_printer_matches(connect_printer->json, config);
 }
 
 void PhysicalPrinterInteractor::on_selected_config_container_changed(

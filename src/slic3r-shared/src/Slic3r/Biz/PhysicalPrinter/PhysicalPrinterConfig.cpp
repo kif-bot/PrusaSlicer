@@ -5,8 +5,10 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdint>
 
 namespace Slic3r::Biz::PhysicalPrinter {
 
@@ -50,6 +52,29 @@ hw_config_from_connect_json(std::string_view json)
         SPDLOG_WARN("Failed load external hw_config from json: {}", result.error());
     }
     return result;
+}
+
+bool connect_printer_matches(
+    std::string_view printer_json,
+    const Domain::Preset::HwPrinterConfig& hw_config
+)
+{
+    try {
+        const nlohmann::json j = nlohmann::json::parse(printer_json);
+
+        const std::string j_model       = j.value("model", "");
+        const std::string j_base_model  = j.value("base_model", "");
+        const uint8_t j_tool_count      = j.value("tool_count", static_cast<uint8_t>(0));
+        const size_t j_tools_array_size = j.contains("tools") ? j.at("tools").size() : 0;
+
+        return hw_config.model.model == j_model
+            && hw_config.model.base_model == j_base_model
+            && hw_config.tool_count == j_tool_count
+            && hw_config.material_slot_count() == j_tools_array_size;
+    } catch (const nlohmann::json::exception& e) {
+        SPDLOG_ERROR("Failed to parse printer json: {}", e.what());
+    }
+    return false;
 }
 
 bool has_unresolved_model(const PhysicalPrinterConfig& printer)
