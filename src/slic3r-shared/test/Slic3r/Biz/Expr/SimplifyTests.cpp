@@ -3,6 +3,10 @@
 #include <Slic3r/Biz/Expr/Parser.hpp>
 #include <boost/variant/get.hpp>
 #include <iostream>
+#include <cmath>
+#include <set>
+#include <string>
+#include <vector>
 
 TEST_CASE("Simplify tests", "[expr]")
 {
@@ -242,5 +246,111 @@ TEST_CASE("Simplify tests", "[expr]")
         auto expr       = parser.parse(complex_source);
         auto simplified = simplify(expr);
         REQUIRE(equals_to(simplified, parser.parse(expected_result)));
+    }
+}
+
+TEST_CASE("Referenced variables", "[expr]")
+{
+    using namespace Slic3r::Biz::Expr;
+    Parser parser;
+    CHECK(referenced_variables(parser.parse("true")).empty());
+    CHECK(
+        referenced_variables(parser.parse("!(a.b == 1) && (c < 2 || f(d, \"e\")) && a.b != 3"))
+        == std::set<std::string>{"a.b", "c", "d"}
+    );
+}
+
+TEST_CASE("Substitute variables", "[expr]")
+{
+    using namespace Slic3r::Domain::Expr;
+    using namespace Slic3r::Biz::Expr;
+    Parser parser;
+    const ValueMap values{{"h", 0.15}, {"q", std::string{"speed"}}, {"on", true}};
+
+    struct Case
+    {
+        const char* source;
+        const char* expected;
+    };
+
+    for (const auto& [source, expected] :
+         std::vector<Case>{
+             {"h == 0.15", "true"},
+             {"!(h == 0.1)", "true"},
+             {"h == 0.1", "false"},
+             {"d == 0.4 && h == 0.15", "d == 0.4"},
+             {"h == 0.15 && d == 0.4", "d == 0.4"},
+             {"d == 0.4 && h == 0.1", "false"},
+             {"d == 0.4 || h < 0.1", "d == 0.4"},
+             {"d == 0.4 || h > 0.1", "true"},
+             {"q =~ /sp.*/ && on", "true"},
+             {"-h < 0", "true"},
+             {"f(h, d)", "f(0.15, d)"},
+             // Not evaluated, its evaluation reports the type mismatch.
+             {"q && d", "\"speed\" && d"},
+         })
+    {
+        INFO(source);
+        const ExprAst result = substitute(parser.parse(source), values);
+        INFO(to_string(result));
+        CHECK(equals_to(result, parser.parse(expected)));
+    }
+}
+
+TEST_CASE("A printed expression is parsed as the same expression", "[expr]")
+{
+    using namespace Slic3r::Domain::Expr;
+    using namespace Slic3r::Biz::Expr;
+    Parser parser;
+    for (const ExprAst& literal :
+         std::vector<ExprAst>{
+             true,
+             false,
+             0.4,
+             0.17,
+             0.123456789,
+             0.1 + 0.2,
+             1e-7,
+             1234567.25,
+             // Numbers which need 17 significant digits.
+             0.12345678901234501,
+             std::nextafter(0.123456789012345, 1.0),
+             0.30000000000000004,
+             1.7976931348623157e308,
+             4.9406564584124654e-324,
+             std::string{"plain"},
+             std::string{"with \"quotes\" and \\ backslash"},
+         })
+    {
+        const ExprAst expr        = Binary{BinaryOp::Eq, VarRef{"v"}, literal};
+        const std::string printed = to_string(expr);
+        INFO(printed);
+        CHECK(equals_to(parser.parse(printed), expr));
+    }
+}
+
+TEST_CASE("A number is parsed as the closest double", "[expr]")
+{
+    using namespace Slic3r::Domain::Expr;
+    using namespace Slic3r::Biz::Expr;
+    Parser parser;
+
+    struct Case
+    {
+        const char* text;
+        double value;
+    };
+
+    for (const auto& [text, value] :
+         {
+             Case{"0.12345678901234501", 0.12345678901234501},
+             Case{"0.30000000000000004", 0.30000000000000004},
+             Case{"1e-07", 1e-7},
+             Case{"4.9406564584124654e-324", 4.9406564584124654e-324},
+         })
+    {
+        INFO(text);
+        const ExprAst parsed = parser.parse(std::string{"v == "} + text);
+        CHECK(equals_to(parsed, Binary{BinaryOp::Eq, VarRef{"v"}, value}));
     }
 }

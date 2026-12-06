@@ -1,6 +1,7 @@
 #include "Slic3r/Domain/Expr/ExprAst.hpp"
 #include <sstream>
 #include <boost/variant/get.hpp>
+#include <fmt/format.h>
 
 namespace Slic3r::Domain::Expr {
 
@@ -78,21 +79,31 @@ bool equals_to(const ExprAst& lhs, const ExprAst& rhs)
     return boost::apply_visitor(IsEqualVisitor(rhs), lhs);
 }
 
+// The printed expression is parsed again when a saved preset is loaded, so every literal is
+// printed in the syntax of the parser and with the same value.
+
 std::ostream& ExprPrinter::operator()(bool val)
 {
-    os << val;
+    os << (val ? "true" : "false");
     return os;
 }
 
 std::ostream& ExprPrinter::operator()(double val)
 {
-    os << val;
+    // The shortest text which the parser reads as the same value, independent of the locale.
+    os << fmt::format("{}", val);
     return os;
 }
 
 std::ostream& ExprPrinter::operator()(const std::string& val)
 {
-    os << "\"" << val << "\"";
+    os << "\"";
+    for (const char c : val) {
+        if (c == '"' || c == '\\')
+            os << '\\';
+        os << c;
+    }
+    os << "\"";
     return os;
 }
 

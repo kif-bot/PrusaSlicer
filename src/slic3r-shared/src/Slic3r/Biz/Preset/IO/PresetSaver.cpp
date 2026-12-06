@@ -4,8 +4,12 @@
 #include "Slic3r/Biz/Yaml/YamlSlic3rTypes.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetYamlDesc.hpp"
 #include "Slic3r/Biz/Expr/Parser.hpp"
+#include "Slic3r/Biz/Expr/Simplify.hpp"
 
 #include "boost/filesystem/operations.hpp"
+#include <boost/variant/get.hpp>
+
+#include <set>
 
 namespace Slic3r::Biz::Preset::IO::Details {
 
@@ -20,6 +24,78 @@ Domain::Expr::ExprAst and_chain_exprs(const std::vector<std::string>& exprs)
     }
 
     return ret;
+}
+
+namespace {
+
+void
+collect_conjuncts(const Domain::Expr::ExprAst& expr, std::vector<Domain::Expr::ExprAst>& conjuncts)
+{
+    if (const auto* binary = boost::get<Domain::Expr::Binary>(&expr);
+        binary != nullptr && binary->op == Domain::Expr::BinaryOp::And)
+    {
+        collect_conjuncts(binary->left, conjuncts);
+        collect_conjuncts(binary->right, conjuncts);
+        return;
+    }
+    conjuncts.push_back(expr);
+}
+
+} // namespace
+
+Domain::Expr::ExprAst condition_for_saving(
+    const std::vector<std::string>& conditions,
+    const OtherPresetValues& other_preset_values
+)
+{
+    using namespace Domain::Expr;
+
+    std::vector<ExprAst> conjuncts;
+    collect_conjuncts(and_chain_exprs(conditions), conjuncts);
+
+    ExprAst condition = true;
+    std::set<std::string> other_names;
+    for (ExprAst& conjunct : conjuncts) {
+        size_t other_count                = 0;
+        const std::set<std::string> names = Biz::Expr::referenced_variables(conjunct);
+        for (const std::string& name : names) {
+            if (other_preset_values.evaluated.contains(name)) {
+                other_names.insert(name);
+                ++other_count;
+            }
+        }
+        if (other_count == 0) {
+            // A condition on the hardware is kept.
+        } else if (other_count == names.size()) {
+            // A condition on other presets only is replaced by their saved values below. It is
+            // not evaluated, it does not have to hold for the values of e.g. a preset of a
+            // project, whose conditions come from the evaluation of another application session.
+            continue;
+        } else {
+            // The part on the hardware of a condition on both, as it applied when evaluated.
+            conjunct = Biz::Expr::substitute(conjunct, other_preset_values.evaluated);
+            if (const bool* value = boost::get<bool>(&conjunct); value != nullptr && !*value)
+                continue;
+        }
+        condition = Binary{BinaryOp::And, std::move(condition), std::move(conjunct)};
+    }
+
+    for (const std::string& name : other_names) {
+        const auto saved_it = other_preset_values.saved.find(name);
+        if (saved_it == other_preset_values.saved.end()) {
+            // The saved presets do not have this value any more (e.g. a feature of the
+            // evaluated preset only), the saved preset does not depend on it.
+            continue;
+        }
+        ExprAst saved_value = boost::
+            apply_visitor([](const auto& value) -> ExprAst { return value; }, saved_it->second);
+        condition = Binary{
+            BinaryOp::And,
+            std::move(condition),
+            Binary{BinaryOp::Eq, VarRef{name}, std::move(saved_value)}
+        };
+    }
+    return Biz::Expr::simplify(condition);
 }
 
 std::string convert(bool v)
@@ -194,6 +270,34 @@ config_box_to_values(const Domain::ConfigBox& cfg, const KeySet& items_to_includ
 } // namespace Slic3r::Biz::Preset::IO::Details
 
 namespace Slic3r::Biz::Preset::IO {
+
+void keep_applying_where_replaced(
+    Domain::Preset::RootPresetNode& saved,
+    const Domain::Preset::RootPresetNode& replaced
+)
+{
+    // A user preset is saved as a root with one variant, which has the condition.
+    if (saved.variants.size() != 1 || replaced.variants.size() != 1)
+        return;
+    Domain::Preset::PresetNode& saved_main          = saved.variants.front();
+    const Domain::Preset::PresetNode& replaced_main = replaced.variants.front();
+    if (saved_main.unconditional_inherits != replaced_main.unconditional_inherits
+        || !saved_main.condition.has_value())
+        return;
+    if (!replaced_main.condition.has_value()) {
+        saved_main.condition.reset();
+        return;
+    }
+    const Domain::Expr::ExprAst condition = Biz::Expr::simplify(
+        Domain::Expr::Binary{
+            Domain::Expr::BinaryOp::Or,
+            *replaced_main.condition->expr,
+            *saved_main.condition->expr
+        }
+    );
+    saved_main.condition = Domain::Preset::ParsedExpr{Domain::Preset::SourceLocatedExpr{condition}};
+    saved_main.condition->expr_str = Domain::Expr::to_string(condition);
+}
 
 void save_transformed_preset_as_user(const Domain::Preset::RootPresetNode& root_preset, const std::string& path)
 {

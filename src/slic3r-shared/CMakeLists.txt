@@ -1833,6 +1833,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Yaml/YamlTests.cpp
             test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp
             test/Slic3r/Biz/Preset/IO/PresetLoaderTests.cpp
+            test/Slic3r/Biz/Preset/IO/PresetSaverTests.cpp
             test/Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoaderTests.cpp
             test/Slic3r/Biz/Preset/IO/HwConfigConnectJsonTests.cpp
             test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp
@@ -1919,6 +1920,9 @@ if(SLIC3R_BUILD_TESTS)
     set(TEST_DATA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/test/data)
     file(TO_NATIVE_PATH "${TEST_DATA_DIR}" TEST_DATA_DIR)
     target_compile_definitions(slic3r-shared-tests PRIVATE TEST_DATA_DIR=R"\(${TEST_DATA_DIR}\)")
+    # Some tests check the profile bundles shipped with the application.
+    file(TO_NATIVE_PATH "${SLIC3R_RESOURCES_DIR}" TEST_RESOURCES_DIR)
+    target_compile_definitions(slic3r-shared-tests PRIVATE TEST_RESOURCES_DIR=R"\(${TEST_RESOURCES_DIR}\)")
 
     add_test(NAME slic3r-shared-tests
             COMMAND slic3r-shared-tests ${CATCH_ALL_ARGS}

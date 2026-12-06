@@ -161,6 +161,18 @@ struct SerializationError : std::runtime_error
     {}
 };
 
+// The file to write cannot be opened, so nothing has been written to it.
+struct OpenFileError : SerializationError
+{
+    using SerializationError::SerializationError;
+};
+
+// The file was opened, but the data could not be written to it, e.g. the disk is full.
+struct WriteError : SerializationError
+{
+    using SerializationError::SerializationError;
+};
+
 template <typename T>
 T value_or_throw(const Result<T>& result)
 {
@@ -286,7 +298,13 @@ Result<T> parse_with_from_chars(const YamlAdapter::NodeRef& node)
 template <typename T>
 YamlAdapter::NodeRef serialize_via_to_string(T val)
 {
-    return YamlAdapter::create_scalar_node(std::to_string(val));
+    if constexpr (std::is_floating_point_v<T>) {
+        // The shortest text which parses as the same value. std::to_string() keeps six decimal
+        // places only and depends on the locale.
+        return YamlAdapter::create_scalar_node(fmt::format("{}", val));
+    } else {
+        return YamlAdapter::create_scalar_node(std::to_string(val));
+    }
 }
 
 #define TYPE_TRAITS_WITH_FROM_CHARS_PARSE(T)                    \
@@ -979,11 +997,14 @@ void write_file(const T& val, const char* filename)
     auto data = write_string(val);
     boost::nowide::ofstream file(filename, std::ios::binary | std::ios::out);
     if (!file.good()) {
-        throw SerializationError(fmt::format("Cannot write file {}", filename), filename);
+        throw OpenFileError(fmt::format("Cannot write file {}", filename), filename);
     }
     file.write(data.data(), data.size());
     file.close();
-
+    if (file.fail()) {
+        // E.g. the disk is full: the buffered data is written only on closing the file.
+        throw WriteError(fmt::format("Cannot write file {}", filename), filename);
+    }
 }
 
 namespace Details {

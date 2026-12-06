@@ -40,6 +40,7 @@ public:
 
     using PresetsSwitchStates = std::map<PresetSwitchKindId, PresetSwitchState>;
     using NamesPerKindMap = std::map<Domain::Preset::PresetKind, std::vector<std::string>>;
+    using SlotsPerKindMap     = std::map<Domain::Preset::PresetKind, std::vector<size_t>>;
 
     virtual PresetsSwitchStates show_unsaved_changes_dialog(
         const std::string& dialog_name,
@@ -58,9 +59,22 @@ public:
         const PresetInteractor& preset_interactor
     ) = 0;
 
+    /**
+     * @brief Asks for the names of the print preset and of the tool print and material presets
+     * to save with it, an empty name for a preset not to save.
+     *
+     * @param slots_saved_with_print The tool print and material presets which do not apply to
+     * the print preset as saved. If the print preset is saved, these are saved with it.
+     */
     virtual NamesPerKindMap show_save_print_tool_dialog(
         const NamesPerKindMap& original_names_per_kind,
+        const SlotsPerKindMap& slots_saved_with_print,
         const PresetInteractor& preset_interactor
     ) = 0;
+
+    /**
+     * @brief Tells that a preset could not be saved, @p message says which one and why.
+     */
+    virtual void show_save_error(const std::string& message) = 0;
 };
 } // namespace Slic3r::Biz::Preset

@@ -406,11 +406,144 @@ private:
     }
 };
 
+class VariableCollector : public boost::static_visitor<void>
+{
+public:
+    explicit VariableCollector(std::set<std::string>& names) : m_names(names) {}
+
+    template <typename T>
+    void operator()(const T&) const
+    {}
+
+    void operator()(const VarRef& v) const
+    {
+        m_names.insert(v.name);
+    }
+
+    void operator()(const Unary& u) const
+    {
+        boost::apply_visitor(*this, u.expr);
+    }
+
+    void operator()(const Binary& b) const
+    {
+        boost::apply_visitor(*this, b.left);
+        boost::apply_visitor(*this, b.right);
+    }
+
+    void operator()(const FuncCall& f) const
+    {
+        for (const auto& arg : f.args)
+            boost::apply_visitor(*this, arg);
+    }
+
+private:
+    std::set<std::string>& m_names;
+};
+
+struct ValueToAst : boost::static_visitor<ExprAst>
+{
+    ValueToAst() = default;
+
+    template <typename T>
+    ExprAst operator()(const T& v) const
+    {
+        return v;
+    }
+};
+
+bool is_literal(const ExprAst& expr)
+{
+    return boost::get<bool>(&expr) != nullptr
+        || boost::get<double>(&expr) != nullptr
+        || boost::get<std::string>(&expr) != nullptr
+        || boost::get<RegEx>(&expr) != nullptr;
+}
+
+class Substitutor : public boost::static_visitor<ExprAst>
+{
+public:
+    explicit Substitutor(const ValueMap& values) : m_values(values) {}
+
+    template <typename T>
+    ExprAst operator()(const T& val) const
+    {
+        return val;
+    }
+
+    ExprAst operator()(const VarRef& v) const
+    {
+        const auto it = m_values.find(v.name);
+        if (it == m_values.end())
+            return v;
+        return boost::apply_visitor(ValueToAst{}, it->second);
+    }
+
+    ExprAst operator()(const Unary& u) const
+    {
+        Unary result{u.op, boost::apply_visitor(*this, u.expr)};
+        return is_literal(result.expr) ? evaluated(result) : ExprAst{std::move(result)};
+    }
+
+    ExprAst operator()(const Binary& b) const
+    {
+        Binary
+            result{b.op, boost::apply_visitor(*this, b.left), boost::apply_visitor(*this, b.right)};
+        if (is_literal(result.left) && is_literal(result.right))
+            return evaluated(result);
+        if (result.op == BinaryOp::And || result.op == BinaryOp::Or) {
+            // A known operand decides the result, or leaves the other operand only.
+            const bool deciding = result.op == BinaryOp::Or;
+            for (const auto& [known, other] :
+                 {std::pair{&result.left, &result.right}, std::pair{&result.right, &result.left}})
+            {
+                if (const bool* value = boost::get<bool>(known)) {
+                    return *value == deciding ? ExprAst{deciding} : *other;
+                }
+            }
+        }
+        return result;
+    }
+
+    ExprAst operator()(const FuncCall& f) const
+    {
+        FuncCall result = f;
+        for (auto& arg : result.args)
+            arg = boost::apply_visitor(*this, arg);
+        return result;
+    }
+
+private:
+    static ExprAst evaluated(const ExprAst& expr)
+    {
+        try {
+            return boost::apply_visitor(ValueToAst{}, Eval{}.eval(expr));
+        } catch (const EvalError&) {
+            // Kept, its evaluation reports the error.
+            return expr;
+        }
+    }
+
+    const ValueMap& m_values;
+};
+
 } // namespace
 
 ExprAst simplify(const ExprAst& expr)
 {
     return Simplifier::simplify(expr);
+}
+
+std::set<std::string> referenced_variables(const ExprAst& expr)
+{
+    std::set<std::string> names;
+    boost::apply_visitor(VariableCollector{names}, expr);
+    return names;
+}
+
+ExprAst substitute(const ExprAst& expr, const ValueMap& values)
+{
+    return boost::apply_visitor(Substitutor{values}, expr);
 }
 
 } // namespace Slic3r::Biz::Expr

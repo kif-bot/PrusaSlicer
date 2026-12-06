@@ -609,13 +609,22 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
         );
         update_printer_preset_from_hw_config(hw_config, ep.preset.config_box());
 
+        // The values of the other presets come from other_preset_values() only, the saved
+        // presets recompute their conditions on these values.
+        const auto append = [](Expr::ValueMap& values, const Expr::ValueMap& other_values)
+        {
+            for (const auto& [name, value] : other_values)
+                values[name] = value;
+        };
+        const Expr::ValueMap printer_preset_values =
+            other_preset_values(m_vendor_info, ep.preset.features);
         auto printer_preset_eval_values = printer_tools_values;
         for (auto& v : printer_preset_eval_values) {
             // propagate printer preset features
-            append_printer_preset_feature_values(v, ep.preset.features, m_vendor_info);
+            append(v, printer_preset_values);
         }
         // also propagate features to printer_values (are reused for tool/material preset evals)
-        append_printer_preset_feature_values(printer_values, ep.preset.features, m_vendor_info);
+        append(printer_values, printer_preset_values);
 
         // 2. Print preset
         PresetKind print_kind = Domain::Preset::print_kind(hw_config.technology);
@@ -635,20 +644,14 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
             Domain::Preset::AllToolsEvaluatedToolPrintPresets tools;
 
             Expr::ValueMap print_values = printer_values;
-            append_print_preset_feature_values(
+            append(
                 print_values,
-                evaluated_print_preset.features,
-                m_vendor_info
-            );
-            std::visit(
-                [&print_values](const auto& v)
-                {
-                    append_print_values(
-                        print_values,
-                        v
-                    );
-                },
-                evaluated_print_preset.values
+                other_preset_values(
+                    m_vendor_info,
+                    ep.preset.features,
+                    &evaluated_print_preset.features,
+                    &evaluated_print_preset.config_box()
+                )
             );
 
             if (hw_config.technology == Domain::PrinterTechnology::FFF) {

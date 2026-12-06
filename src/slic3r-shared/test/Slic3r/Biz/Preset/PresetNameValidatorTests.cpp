@@ -55,6 +55,40 @@ PresetName system_preset(std::string name)
     return PresetName{std::move(name), {}, {}, PresetOrigin::System};
 }
 
+TEST_CASE("NameValidator: an unused name is suggested")
+{
+    FakePresetInteractor interactor;
+    interactor.set_presets(
+        {system_preset("Tool"), user_preset("Tool - Copy"), user_preset("tool - copy 2")}
+    );
+    NameValidator validator(interactor, PresetKind::FdmToolPrint, "Tool", false);
+
+    // A name of an existing preset is taken, ignoring the case, except the preset's own name.
+    CHECK(validator.unused_name("Tool - Copy", false, {}) == "Tool - Copy 3");
+    CHECK(validator.unused_name("Tool - Copy", true, {}) == "Tool - Copy");
+    // The names suggested before are taken too.
+    CHECK(validator.unused_name("Tool - Copy", false, {"Tool - Copy 3"}) == "Tool - Copy 4");
+    CHECK(validator.unused_name("Other", false, {}) == "Other");
+    // A numbered name never is the name of another existing preset, also for the preset's own
+    // name taken by another row.
+    CHECK(validator.unused_name("Tool - Copy", true, {"Tool - Copy"}) == "Tool - Copy 3");
+    CHECK(validator.unused_name("Tool", true, {"TOOL"}) == "Tool 2");
+}
+
+TEST_CASE("NameValidator: a numbered name is not the name of another preset")
+{
+    // The rows of three slots with the user presets "Tool", "Tool 2" and "Tool", while "Tool 3"
+    // exists too.
+    FakePresetInteractor interactor;
+    interactor.set_presets({user_preset("Tool"), user_preset("Tool 2"), user_preset("Tool 3")});
+    NameValidator validator(interactor, PresetKind::FdmToolPrint, "Tool", false);
+
+    std::vector<std::string> taken;
+    for (const char* name : {"Tool", "Tool 2", "Tool"})
+        taken.push_back(validator.unused_name(name, true, taken));
+    CHECK(taken == std::vector<std::string>{"Tool", "Tool 2", "Tool 4"});
+}
+
 TEST_CASE("NameValidator: empty name is invalid")
 {
     FakePresetInteractor interactor;

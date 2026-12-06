@@ -69,6 +69,23 @@ void append_print_preset_feature_values(
     append_values(values, "print.", feats);
 }
 
+Expr::ValueMap other_preset_values(
+    const Domain::Preset::VendorInfo& vendor_info,
+    const Domain::Preset::FeatureValueMap& printer_preset_features,
+    const Domain::Preset::FeatureValueMap* print_preset_features,
+    const Domain::ConfigBox* print_preset
+)
+{
+    ASSERT((print_preset_features == nullptr) == (print_preset == nullptr));
+    Expr::ValueMap values;
+    append_printer_preset_feature_values(values, printer_preset_features, vendor_info);
+    if (print_preset != nullptr) {
+        append_print_preset_feature_values(values, *print_preset_features, vendor_info);
+        append_print_values(values, *print_preset);
+    }
+    return values;
+}
+
 void append_tool_values(Expr::ValueMap& values, const Domain::Preset::HwToolConfig& tool)
 {
     append_values(values, "tool.", tool.features);

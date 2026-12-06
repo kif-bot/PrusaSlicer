@@ -403,6 +403,58 @@ TEST_CASE("Minimal roundtrip", "[yaml]")
     }
 }
 
+TEST_CASE("Floating point values are written exactly", "[yaml]")
+{
+    using namespace Slic3r::Biz::Yaml;
+    struct Case
+    {
+        double value;
+        const char* text;
+    };
+    for (const auto& [value, text] : {
+             Case{0.04, "0.04"},
+             Case{0.123456789, "0.123456789"},
+             Case{0.1 + 0.2, "0.30000000000000004"},
+             Case{1e-7, "1e-07"},
+             Case{2.0, "2"},
+         })
+    {
+        INFO(text);
+        auto node = Details::TypeTraits<double>::serialize(value);
+        REQUIRE(node.has_value());
+        auto emitter = YamlAdapter::create_emitter(node.value());
+        CHECK(YamlAdapter::emitter_output(emitter).find(text) != std::string::npos);
+        auto parsed = Details::TypeTraits<double>::parse(node.value());
+        REQUIRE(parsed.has_value());
+        CHECK(*parsed == value);
+    }
+}
+
+#ifdef __linux__
+TEST_CASE("Writing a file fails if the data cannot be written", "[yaml]")
+{
+    // The device accepts opening and buffering the data, the write fails when the file is closed,
+    // as on a full disk.
+    // The file was opened, unlike in the case below.
+    CHECK_THROWS_AS(
+        Slic3r::Biz::Yaml::write_file(0.25, "/dev/full"),
+        Slic3r::Biz::Yaml::WriteError
+    );
+}
+#endif
+
+TEST_CASE("Writing a file fails if the file cannot be opened", "[yaml]")
+{
+    const auto dir = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+    boost::filesystem::create_directories(dir);
+    // A directory cannot be opened as a file.
+    CHECK_THROWS_AS(
+        Slic3r::Biz::Yaml::write_file(0.25, dir.string().c_str()),
+        Slic3r::Biz::Yaml::OpenFileError
+    );
+    boost::filesystem::remove_all(dir);
+}
+
 TEST_CASE("Nested roundtrip", "[yaml]")
 {
     using namespace Slic3r::Biz::Yaml;

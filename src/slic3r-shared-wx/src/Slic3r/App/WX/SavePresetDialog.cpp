@@ -6,6 +6,8 @@
 #include "Slic3r/App/WX/WidgetsConfig.hpp"
 #include "Slic3r/App/WX/I18N.hpp"
 
+#include <map>
+#include <string>
 #include <vector>
 #include <memory>
 #include <ranges>
@@ -115,7 +117,8 @@ SavePresetDialog::Item::Item(
     const std::string& suffix,
     wxBoxSizer* sizer,
     SavePresetDialog* parent,
-    bool is_for_multiple_save
+    bool is_for_multiple_save,
+    std::vector<std::string>& names_taken
 ) :
     m_kind(kind),
     m_slot_index(slot_index),
@@ -131,6 +134,7 @@ SavePresetDialog::Item::Item(
     wxCheckBox* preset_selector = is_for_multiple_save ?
         new wxCheckBox(m_parent, wxID_ANY, from_u8(top_label(m_kind, slot_index)) + from_u8(":")) :
         nullptr;
+    m_selector                  = preset_selector;
 
     wxBoxSizer* input_name_sizer = new wxBoxSizer(wxHORIZONTAL);
     input_name_sizer->Add(m_valid_bmp, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, BORDER_W);
@@ -138,9 +142,19 @@ SavePresetDialog::Item::Item(
     std::string init_name;
     for (const Domain::Preset::PresetName& preset_name : as_const(m_validator.preset_names())) {
         if (preset_name.name == name) {
-            init_name = preset_name.origin == Domain::Preset::PresetOrigin::System ?
-                fmt::format("{} - {}", name, suffix) :
-                name;
+            // A preset saved with the print preset gets a new name also when it is a user preset,
+            // so that the print presets saved with it before keep it as it is.
+            const bool is_copy = preset_name.origin == Domain::Preset::PresetOrigin::System
+                || parent->is_saved_with_print(m_kind, m_slot_index);
+            // A copy gets a name no preset has yet, so that it does not replace a copy saved
+            // before. Several slots may use the same preset: each of them gets a distinct name, as
+            // one name can only be used once.
+            init_name = m_validator.unused_name(
+                is_copy ? fmt::format("{} - {}", name, suffix) : name,
+                !is_copy,
+                names_taken
+            );
+            names_taken.push_back(init_name);
             break;
         }
     }
@@ -165,6 +179,19 @@ SavePresetDialog::Item::Item(
         sizer->Add(preset_selector, 0, wxEXPAND | wxTOP | wxBOTTOM, BORDER_W);
     sizer->Add(input_name_sizer, 0, wxEXPAND | (preset_selector ? 0 : wxTOP) | wxBOTTOM, BORDER_W);
     sizer->Add(m_valid_label, 0, wxEXPAND | wxLEFT, 3 * BORDER_W);
+    if (preset_selector && parent->is_saved_with_print(m_kind, m_slot_index)) {
+        m_saved_with_print_label = new wxStaticText(
+            m_parent,
+            wxID_ANY,
+            Domain::Preset::is_tool_print(m_kind) ?
+                _L("Saved together with the print settings, as the current tool print settings "
+                   "do not apply to the changed print settings.") :
+                _L("Saved together with the print settings, as the current material settings do "
+                   "not apply to the changed print settings.")
+        );
+        m_saved_with_print_label->Wrap(35 * w_config()->em_unit());
+        sizer->Add(m_saved_with_print_label, 0, wxEXPAND | wxLEFT | wxTOP, BORDER_W);
+    }
     if (preset_selector)
         sizer->Add(new wxStaticLine(m_parent), 0, wxEXPAND | wxTOP | wxBOTTOM, BORDER_W);
 
@@ -177,6 +204,8 @@ SavePresetDialog::Item::Item(
                 m_selected = event.IsChecked();
                 if (m_dialog) {
                     m_dialog->check_reserved_preset_names(this->kind());
+                    if (Domain::Preset::is_print(this->kind()))
+                        m_dialog->update_saved_with_print();
                 }
                 if (m_combo)
                     m_combo->Enable(m_selected);
@@ -184,6 +213,23 @@ SavePresetDialog::Item::Item(
         );
     }
 
+    update_state();
+}
+
+void SavePresetDialog::Item::set_saved_with_print(bool saved_with_print)
+{
+    if (m_selector == nullptr || m_saved_with_print_label == nullptr)
+        return;
+    if (saved_with_print) {
+        m_selector->SetValue(true);
+        m_selected = true;
+        if (m_combo)
+            m_combo->Enable(true);
+    }
+    m_selector->Enable(!saved_with_print);
+    m_saved_with_print_label->Show(saved_with_print);
+    if (m_dialog)
+        m_dialog->check_reserved_preset_names(m_kind);
     update_state();
 }
 
@@ -281,7 +327,8 @@ SavePresetDialog::SavePresetDialog(
     NamesPerKindMap names_per_kinds,
     const Biz::Preset::IPresetNameProvider& preset_interactor,
     std::string suffix,
-    bool template_filament /* =false*/
+    bool template_filament /* =false*/,
+    SlotsPerKindMap slots_saved_with_print /* = {}*/
 ) :
     wxDialog(
         parent,
@@ -293,6 +340,7 @@ SavePresetDialog::SavePresetDialog(
             | (names_per_kinds.size() == 1 ? 0 : wxRESIZE_BORDER)
             | wxICON_WARNING
     ),
+    m_slots_saved_with_print(std::move(slots_saved_with_print)),
     m_preset_interactor(preset_interactor)
 {
     build(names_per_kinds, suffix, template_filament);
@@ -353,10 +401,14 @@ void SavePresetDialog::build(
         m_scrolled_panel->SetSizer(m_presets_sizer);
     }
     for (const auto& [kind, names] : names_per_kinds) {
+        std::vector<std::string> names_taken;
         for (size_t slot_index{}; slot_index < names.size(); slot_index++) {
-            AddItem(kind, slot_index, names.at(slot_index), suffix, is_for_multiple_save);
+            const std::string& name = names.at(slot_index);
+            AddItem(kind, slot_index, name, suffix, is_for_multiple_save, names_taken);
         }
     }
+
+    update_saved_with_print();
 
     if (m_scrolled_panel) {
         // Limit the height of the scrolled area, but keep the full width,
@@ -409,12 +461,21 @@ void SavePresetDialog::AddItem(
     size_t slot_index,
     const std::string& name,
     const std::string& suffix,
-    bool is_for_multiple_save
+    bool is_for_multiple_save,
+    std::vector<std::string>& names_taken
 )
 {
     m_items.emplace_back(
-        std::make_unique<
-            Item>(kind, slot_index, name, suffix, m_presets_sizer, this, is_for_multiple_save)
+        std::make_unique<Item>(
+            kind,
+            slot_index,
+            name,
+            suffix,
+            m_presets_sizer,
+            this,
+            is_for_multiple_save,
+            names_taken
+        )
     );
     check_reserved_preset_names(kind);
 }
@@ -503,6 +564,25 @@ void SavePresetDialog::check_reserved_preset_names(PresetKind kind)
             }
         }
         item_checked->set_reserved_preset_names(reserved_preset_names);
+    }
+}
+
+bool SavePresetDialog::is_saved_with_print(PresetKind kind, size_t slot_index) const
+{
+    const auto it = m_slots_saved_with_print.find(kind);
+    return !Domain::Preset::is_print(kind)
+        && it != m_slots_saved_with_print.end()
+        && std::ranges::find(it->second, slot_index) != it->second.end();
+}
+
+void SavePresetDialog::update_saved_with_print()
+{
+    const auto print_item = std::ranges::
+        find_if(m_items, [](const auto& item) { return Domain::Preset::is_print(item->kind()); });
+    const bool print_selected = print_item != m_items.end() && (*print_item)->is_selected();
+    for (const auto& item : m_items) {
+        if (is_saved_with_print(item->kind(), item->slot_index()))
+            item->set_saved_with_print(print_selected);
     }
 }
 

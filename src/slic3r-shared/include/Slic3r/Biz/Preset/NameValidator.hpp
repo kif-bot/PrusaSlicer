@@ -36,6 +36,14 @@ public:
 
     ValidationResult validate(const std::string& name) const;
     std::string get_conflict_name(const std::string& preset_name) const;
+    // Returns `base`, or `base` followed by the lowest number from 2 up, that is neither one of
+    // `taken` nor a name of an existing preset, except that `base` may be one if `base_may_exist`
+    // (it is the preset being saved). The names are compared ignoring case.
+    std::string unused_name(
+        const std::string& base,
+        bool base_may_exist,
+        const std::vector<std::string>& taken
+    ) const;
 
     void set_reserved_preset_names(const std::vector<std::string>& reserved_preset_names);
 
