@@ -353,7 +353,15 @@ OutputFileReservations::Result OutputFileReservations::reserve(const fs::path& p
     }
     const std::optional<fs::path> file = follow_symlinks(absolute_path, error);
     if (!file.has_value()) {
-        return {Status::Failed, error.message()};
+        boost::system::error_code link_error;
+        if (error == boost::system::errc::too_many_symbolic_link_levels
+            || !fs::is_symlink(fs::symlink_status(absolute_path, link_error)))
+        {
+            return {Status::Failed, error.message()};
+        }
+        // A symbolic link whose target cannot be looked up, e.g. in a directory without the search
+        // permission: as a link to a file that cannot be created below.
+        return reserve_symlink(absolute_path);
     }
 
     std::unique_ptr<CreatedFile> created;

@@ -30,6 +30,7 @@
 #ifndef _WIN32
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
 #endif
 
 using Slic3r::Domain::Project;
@@ -1210,5 +1211,37 @@ TEST_CASE("CLI writers keep the mode of an existing output file", "[cli]")
 
     CHECK(fs::file_size(output_path) > 0);
     CHECK(file_permissions(output_path) == 0600);
+}
+
+TEST_CASE(
+    "CLI replaces a symbolic link into a directory it cannot search by the G-code",
+    "[cli][timeout]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The search permission does not apply to the superuser");
+    }
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir  = temp_dir.path() / "out";
+    const fs::path retired_dir = temp_dir.path() / "retired";
+    fs::create_directories(output_dir);
+    fs::create_directories(retired_dir);
+    // The link names the result of an earlier export in a directory the user cannot search.
+    fs::create_symlink("../retired/job.gcode", output_dir / "job.gcode");
+    fs::permissions(retired_dir, fs::owner_read | fs::owner_write);
+
+    App::InitParams slice_params     = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    slice_params.action.export_gcode = true;
+    slice_params.config_overrides.push_back(make_output_filename_format("job.gcode"));
+    slice_params.misc.output = output_dir.string();
+
+    const int exit_code = App::CLI::run(slice_params);
+    fs::permissions(retired_dir, fs::owner_all);
+    REQUIRE(exit_code == EXIT_SUCCESS);
+    CHECK_FALSE(fs::is_symlink(output_dir / "job.gcode"));
+    CHECK(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
+    CHECK(fs::file_size(output_dir / "job.gcode") > 0);
+    CHECK(fs::is_empty(retired_dir));
 }
 #endif
