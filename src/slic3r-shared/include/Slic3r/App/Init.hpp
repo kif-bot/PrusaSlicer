@@ -97,6 +97,15 @@ struct ActionParams
             || !std::holds_alternative<std::monostate>(subcommand_action);
     }
 
+    /**
+     * @brief Whether these actions start the desktop app (no action, or the G-code viewer)
+     * rather than the command line.
+     */
+    bool runs_desktop_app() const
+    {
+        return !has_any_action() || gcode_viewer;
+    }
+
     bool has_preset_updater_action() const
     {
         return preset_updater_sync
@@ -216,6 +225,14 @@ public:
 };
 
 std::optional<LogLevel> log_level_from_env();
+
+/**
+ * @brief The log level the application starts with.
+ *
+ * The --loglevel option, else SLIC3R_LOGLEVEL, else the default of the application: errors only
+ * for the command line (as in PrusaSlicer 2.9), info for the desktop app (trace in debug builds).
+ */
+LogLevel startup_log_level(const InitParams& init_params);
 
 void init_paths(const InitParams& init_params);
 
