@@ -1461,6 +1461,8 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                         //TODO Add a message explaining what the printer is waiting for. This needs a firmware fix.
                         file.write("M1 S10\n");
                     }
+                    // The user may move the print head while the printer waits.
+                    this->last_position = std::nullopt;
                 } else {
                     // This is not Marlin, M1 command is probably not supported.
                     // (See https://github.com/prusa3d/PrusaSlicer/issues/5441.)
@@ -3321,9 +3323,12 @@ std::string GCodeGenerator::change_layer(
     }
 
     const unsigned extruder_id{m_writer.extruder()->id()};
+    // The first layer starts with a travel to its first point from an unknown or a priming position, there is no
+    // print to ramp from.
     const bool do_ramping_layer_change =
         (this->last_position
          && first_point
+         && !first_layer
          && !vase_mode
          && print_z > previous_layer_z
          && config.travel_ramping_lift.at(extruder_id)
