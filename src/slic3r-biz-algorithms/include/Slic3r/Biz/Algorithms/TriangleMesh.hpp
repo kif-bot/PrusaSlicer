@@ -272,6 +272,10 @@ struct EdgeFacetPairings
  *    opening unit (like parentheses around the cycle); the units left all have the same orientation and are
  *    paired with each other in the sorted order. This is done with the facets read as given and read reversed
  *    (opening and closing swapped, also in the order at equal angles).
+ * 4. Instead of 2. and 3., an edge whose end points coincide: it has no angle, and the orientation of its facets
+ *    swaps with the order of its end points. Its units are sorted by their opposite vertex; the units of a facet
+ *    and of its reversed copy are paired with each other, then each unit with the nearest preceding unpaired unit
+ *    of the other orientation, then the units left with each other in this order. Both readings are the same.
  * .
  * Copies of a facet are paired one by one with the copies of the paired facet, the copies left with each other.
  * The result depends neither on the order of the facets nor on the order of the end points of the edge.

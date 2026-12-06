@@ -908,3 +908,83 @@ TEST_CASE(
     CHECK(pairing.partners == std::vector<int>{1, 0, -1, 4, 3});
     CHECK(pairing.groups == std::vector<int>{0, 0, 0, 3, 3});
 }
+
+TEST_CASE(
+    "Renumbering the end points of an edge whose end points coincide keeps the parts and open edges",
+    "[its][face_neighbors]"
+)
+{
+    // Distinct vertices 0 and 1 at the same position, so the edge 0-1 has zero length and no direction.
+    FacetList mesh;
+    mesh.vertices = {
+        Vec3f{0.f, 0.f, 0.f},
+        Vec3f{0.f, 0.f, 0.f},
+        Vec3f{1.f, 0.f, 0.f},
+        Vec3f{2.f, 0.f, 0.f},
+        Vec3f{3.f, 0.f, 0.f},
+        Vec3f{4.f, 0.f, 0.f},
+    };
+    SECTION("four faces on the edge")
+    {
+        mesh.facets = {{0, 1, 2}, {1, 0, 3}, {1, 0, 4}, {1, 0, 5}, {2, 1, 5}};
+    }
+    SECTION("copies of faces on the edge in other vertex fans")
+    {
+        mesh.vertices.push_back(mesh.vertices[2]);
+        mesh.vertices.push_back(mesh.vertices[3]);
+        mesh.facets = {{1, 0, 2}, {0, 1, 3}, {0, 1, 4}, {0, 1, 5}, {2, 0, 5}, {1, 0, 6}, {0, 1, 7}};
+    }
+    FacetList swapped = mesh;
+    for (Index3& facet : swapped.facets) {
+        for (int& vertex : facet) {
+            vertex = vertex < 2 ? 1 - vertex : vertex;
+        }
+    }
+
+    struct Result
+    {
+        Partition sequential;
+        Partition parallel;
+        Partition split;
+        size_t parts{0};
+        size_t open_edges{0};
+        size_t opposite_open_edges{0};
+    };
+
+    const auto result = [](const FacetList& facets, const std::vector<size_t>& order)
+    {
+        const indexed_triangle_set its = ordered(facets, order);
+        Result result;
+        result.sequential = index_partition(
+            TriMesh::its_face_neighbors(its, TriMesh::NeighborOrientation::Any),
+            order
+        );
+        result.parallel = index_partition(
+            TriMesh::its_face_neighbors_par(its, TriMesh::NeighborOrientation::Any),
+            order
+        );
+        result.split                          = split_partition(facets, order);
+        const Domain::TriangleMeshStats stats = TriMesh::calculate_stats(its);
+        result.parts                          = size_t(stats.number_of_parts);
+        result.open_edges                     = stats.open_edges;
+        result.opposite_open_edges = TriMesh::its_num_open_edges(TriMesh::its_face_neighbors(its));
+        return result;
+    };
+    const Result reference = result(mesh, identity_order(mesh.facets.size()));
+    CHECK(reference.parallel == reference.sequential);
+    CHECK(reference.split == reference.sequential);
+    CHECK(reference.parts == reference.sequential.size());
+    for (const std::vector<size_t>& order : test_orders(mesh.facets.size())) {
+        CAPTURE(order);
+        for (const bool swap : {false, true}) {
+            CAPTURE(swap);
+            const Result actual = result(swap ? swapped : mesh, order);
+            CHECK(actual.sequential == reference.sequential);
+            CHECK(actual.parallel == reference.parallel);
+            CHECK(actual.split == reference.split);
+            CHECK(actual.parts == reference.parts);
+            CHECK(actual.open_edges == reference.open_edges);
+            CHECK(actual.opposite_open_edges == reference.opposite_open_edges);
+        }
+    }
+}

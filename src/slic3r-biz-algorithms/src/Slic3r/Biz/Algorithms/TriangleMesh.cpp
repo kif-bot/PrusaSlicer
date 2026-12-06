@@ -2119,6 +2119,48 @@ bool pair_edge_facets_into(
         [&](const Units& unit_partner, std::span<int> partners, std::span<int> groups)
     { expand_unit_pairing(unit_partner, members, begin, partners, groups); };
 
+    if (!swapped && !lexicographically_less(first, second)) {
+        // The end points coincide: there is no angle, and the orientation of the facets relative to the edge swaps
+        // with its end points. So only the orientations of the units are compared. In the order of their opposite
+        // vertices, the units of a facet and of its reversed copy are paired with each other, then each unit with
+        // the nearest preceding unpaired unit of the other orientation, then the units left, which all have the
+        // same orientation, with each other. Both readings are the same.
+        const auto pair_units = [&given](const int lhs, const int rhs)
+        {
+            given[lhs] = rhs;
+            given[rhs] = lhs;
+        };
+        const auto opposite = [&](const int unit) -> const Vec3f&
+        { return facets[size_t(members[size_t(begin[unit])])].opposite_vertex; };
+        Units order(count);
+        std::iota(order.begin(), order.end(), 0);
+        std::sort(
+            order.begin(),
+            order.end(),
+            [&opposite](const int lhs, const int rhs)
+            { return lexicographically_less(opposite(lhs), opposite(rhs)); }
+        );
+        Units unpaired;
+        for (int i = 0; i < count; ++i) {
+            const int unit = order[i];
+            if (i + 1 < count && !lexicographically_less(opposite(unit), opposite(order[i + 1]))) {
+                pair_units(unit, order[++i]);
+            } else if (!unpaired.empty() && closes[unpaired.back()] != closes[unit]) {
+                pair_units(unpaired.back(), unit);
+                unpaired.pop_back();
+            } else {
+                unpaired.push_back(unit);
+            }
+        }
+        for (size_t i = 0; i + 1 < unpaired.size(); i += 2) {
+            pair_units(unpaired[i], unpaired[i + 1]);
+        }
+        expand(given, given_partners, given_groups);
+        std::copy(given_partners.begin(), given_partners.end(), reversed_partners.begin());
+        std::copy(given_groups.begin(), given_groups.end(), reversed_groups.begin());
+        return false;
+    }
+
     // Closed shells, each consistently oriented: the two facets of each shell are next to each other around the
     // edge, opening and closing its wedge (outward) or closing and opening it (reversed).
     if (count >= 4 && count % 2 == 0 && distinct_angles) {

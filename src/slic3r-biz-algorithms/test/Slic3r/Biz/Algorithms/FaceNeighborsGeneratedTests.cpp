@@ -759,7 +759,7 @@ void check_order_independence(
 
 /**
  * @brief Perturbs a mesh of shells out of G2: reversed, removed, copied and degenerate faces, copies in another
- * vertex fan.
+ * vertex fan, and fans of faces around an edge between a vertex and its copy at the same position (zero length).
  */
 ShellMesh perturbed(ShellMesh mesh, std::mt19937& rng)
 {
@@ -768,6 +768,7 @@ ShellMesh perturbed(ShellMesh mesh, std::mt19937& rng)
     std::bernoulli_distribution copy(0.08);
     std::bernoulli_distribution own_vertex(0.5);
     std::bernoulli_distribution degenerate(0.02);
+    std::bernoulli_distribution collapsed(0.02);
     ShellMesh result;
     result.vertices    = mesh.vertices;
     result.shell_count = mesh.shell_count;
@@ -799,8 +800,48 @@ ShellMesh perturbed(ShellMesh mesh, std::mt19937& rng)
         if (degenerate(rng)) {
             add(Index3{indices[0], indices[1], indices[0]}, shell);
         }
+        if (collapsed(rng)) {
+            // The renumbering of shuffled() swaps the end points of the edge in half of the cases.
+            const int vertex = indices[0];
+            const int copy   = int(result.vertices.size());
+            result.vertices.push_back(result.vertices[size_t(vertex)]);
+            const int count = std::uniform_int_distribution<int>(3, 5)(rng);
+            for (int i = 0; i < count; ++i) {
+                const int choice = std::uniform_int_distribution<int>(0, 2)(rng);
+                int opposite     = choice < 2 ?
+                        indices[choice + 1] :
+                        std::uniform_int_distribution<int>(0, int(mesh.vertices.size()) - 1)(rng);
+                if (opposite == vertex) {
+                    opposite = indices[1];
+                }
+                const bool forward = std::bernoulli_distribution(0.5)(rng);
+                add(forward ? Index3{vertex, copy, opposite} : Index3{copy, vertex, opposite},
+                    shell);
+            }
+        }
     }
     return result;
+}
+
+/**
+ * @brief The mesh has an edge of more than two faces whose end points are distinct vertices at the same position.
+ */
+bool has_collapsed_shared_edge(const ShellMesh& mesh)
+{
+    std::map<std::pair<int, int>, int> face_counts;
+    for (const Index3& face : mesh.faces) {
+        for (int i = 0; i < 3; ++i) {
+            const int a = face[i];
+            const int b = face[(i + 1) % 3];
+            if (a != b
+                && mesh.vertices[size_t(a)] == mesh.vertices[size_t(b)]
+                && ++face_counts[{std::min(a, b), std::max(a, b)}] == 3)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /**
@@ -1041,6 +1082,7 @@ TEST_CASE(
 )
 {
     Failures failures;
+    size_t collapsed_meshes = 0;
     for (unsigned seed = 1; seed <= 1000; ++seed) {
         std::mt19937 rng(seed * 104729u);
         Arrangement arrangement;
@@ -1050,9 +1092,12 @@ TEST_CASE(
         if (mesh.faces.empty()) {
             continue;
         }
+        collapsed_meshes += has_collapsed_shared_edge(mesh);
         check_order_independence(mesh, rng, failures, case_name("perturbed", seed, 0));
     }
     INFO(failures.report());
+    INFO("meshes with a collapsed edge of more than two faces: " << collapsed_meshes);
+    CHECK(collapsed_meshes >= 500);
     WARN("G1:\n" << failures.report());
     CHECK(failures.total() == 0);
 }
