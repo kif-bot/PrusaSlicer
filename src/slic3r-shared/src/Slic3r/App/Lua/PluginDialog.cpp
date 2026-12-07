@@ -210,6 +210,7 @@ PluginDialog::PluginDialog(
 
     this->set_closable(true);
     content_item()->set_modal(true);
+    set_movable(true);
     content()->set_gap(5);
 }
 

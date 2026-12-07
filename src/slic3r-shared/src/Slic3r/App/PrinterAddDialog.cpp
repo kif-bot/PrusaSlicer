@@ -15,6 +15,7 @@ PrinterAddDialog::PrinterAddDialog(
     m_project_interactor(project_interactor),
     m_navigator(navigator)
 {
+    set_movable(true);
     content_item()->set_width(100_ww);
     content_item()->set_height(100_wh);
     content_item()->set_max_width(800_fpx);

@@ -442,12 +442,13 @@ EffectiveValuesDialog::EffectiveValuesDialog(
 {
     set_closable(true);
     content_item()->set_modal(true);
-    content_item()->set_width(380_fpx);
-    content_item()->set_height(200_fpx);
+    set_resizable(true);
+    set_implicit_size(380_fpx, 200_fpx);
+    content_item()->set_min_width(300_fpx);
+    content_item()->set_min_height(150_fpx);
 
     const ImColor bg_alternate = m_theme->color_imgui(Platform::Color::WindowBgAlternate);
 
-    set_tab_flex_grow(1);
     m_title = append_tab(std::string{});
     m_title->set_label_font_type(Render::ImguiFontType::Bold);
     m_title->label_object()->set_font_size(15_fpx);
@@ -667,9 +668,11 @@ void EffectiveValuesDialog::update_effective_value_table(const std::string& key)
     }
 
     m_table->set_rows(tools, rows);
-    // Grow the dialog so that all tool columns fit next to the content padding.
-    content_item()->set_width(fpx(std::max(380.0f, m_table->width().value + 60.f)));
-    content_item()->set_height(400_fpx);
+    // Grow the dialog so that all tool columns fit next to the content padding, and keep them
+    // visible when the dialog is resized (the table has fixed column widths).
+    const float table_width = m_table->width().value + 60.f;
+    set_implicit_size(fpx(std::max(380.0f, table_width)), 400_fpx);
+    content_item()->set_min_width(fpx(std::max(300.0f, table_width)));
 }
 
 void EffectiveValuesDialog::clear()
@@ -677,8 +680,8 @@ void EffectiveValuesDialog::clear()
     m_title->set_label(Biz::_u8L("Settings"));
     m_description->set_text("");
     m_table->clear();
-    content_item()->set_width(380_fpx);
-    content_item()->set_height(200_fpx);
+    set_implicit_size(380_fpx, 200_fpx);
+    content_item()->set_min_width(300_fpx);
 }
 
 } // namespace Slic3r::App

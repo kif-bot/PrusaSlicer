@@ -74,9 +74,9 @@ void Theme::initialize_dark_colors()
         std::make_unique<ImColor>(0.51f, 0.51f, 0.51f, 1.00f)
     };
     m_colors[Platform::Color::ResizeGrip] = ColorEntry{
-        {1.00f, 1.00f, 1.00f, 0.50f},
+        {1.00f, 1.00f, 1.00f, 0.75f},
         nullptr,
-        std::make_unique<ImColor>(1.00f, 1.00f, 1.00f, 0.80f),
+        std::make_unique<ImColor>(1.00f, 1.00f, 1.00f, 0.90f),
         std::make_unique<ImColor>(1.00f, 1.00f, 1.00f, 1.00f)
     };
 
@@ -174,9 +174,9 @@ void Theme::initialize_light_colors()
         std::make_unique<ImColor>(0.33f, 0.33f, 0.33f, 1.00f) // active - darkest
     };
     m_colors[Platform::Color::ResizeGrip] = ColorEntry{
-        {0.25f, 0.25f, 0.25f, 0.50f},
+        {0.25f, 0.25f, 0.25f, 0.75f},
         nullptr,
-        std::make_unique<ImColor>(0.25f, 0.25f, 0.25f, 0.80f),
+        std::make_unique<ImColor>(0.25f, 0.25f, 0.25f, 0.90f),
         std::make_unique<ImColor>(0.25f, 0.25f, 0.25f, 1.00f)
     };
 

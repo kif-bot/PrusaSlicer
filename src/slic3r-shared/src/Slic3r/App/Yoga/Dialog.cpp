@@ -3,6 +3,7 @@
 
 #include "Slic3r/App/Yoga/Rectangle.hpp"
 #include "Slic3r/App/Yoga/LayoutButton.hpp"
+#include "Slic3r/App/Yoga/RectangleButton.hpp"
 #include "Slic3r/App/Yoga/RootItem.hpp"
 #include "Slic3r/App/Yoga/Separator.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
@@ -69,11 +70,17 @@ Dialog::Dialog(const std::string& name)
     buttons_rect->set_padding(dialog_padding);
     buttons_rect->set_fill(m_theme->color_imgui(Platform::Color::WindowBgAlternate));
     buttons_rect->set_flex_grow(1);
-    buttons_rect->set_rounding(0);
+    // Rounds the top right corner like the window, the top left one too without tabs
+    buttons_rect->set_rounding(window->rounding());
+    buttons_rect->set_flags(ImDrawFlags_RoundCornersTop);
 
-    m_drag_handle = buttons_rect->emplace_back<AbstractButton>();
+    // Empty part of the header, shows a move cursor and a hover state where it can be dragged
+    m_drag_handle = buttons_rect->emplace_back<RectangleButton>();
+    m_drag_handle->set_object_name("DialogDragHandle");
     m_drag_handle->set_flex_grow(1);
     m_drag_handle->set_self_align(YGAlignStretch);
+    m_drag_handle->set_background_color(Platform::Color::WindowBgAlternate);
+    m_drag_handle->set_cursor(ImGuiMouseCursor_ResizeAll);
     m_drag_handle->set_visible(false);
 
     m_pin_button = buttons_rect->emplace_back<LayoutButton>(std::string{}, Render::Icon::Pin);
@@ -203,6 +210,7 @@ LayoutButton* Dialog::append_tab(const std::string& tab)
     if (m_tab_buttons.empty()) {
         tab_button->set_checked(true);
         tab_button->set_draw_flags(ImDrawFlags_RoundCornersTopLeft);
+        m_buttons_rect->set_flags(ImDrawFlags_RoundCornersTopRight);
     } else {
         tab_button->set_rounding(0);
     }
@@ -220,6 +228,9 @@ void Dialog::remove_tab(size_t index)
     m_tab_button_group.remove_button(button);
     m_tab_container->remove(m_tab_container->get_item(index));
     m_tab_buttons.erase(m_tab_buttons.cbegin() + index);
+    if (m_tab_buttons.empty()) {
+        m_buttons_rect->set_flags(ImDrawFlags_RoundCornersTop);
+    }
 }
 
 void Dialog::set_current_tab(size_t current_index)
@@ -460,6 +471,8 @@ void Dialog::update_geometry_controls()
     const bool resizable = m_resizable;
 
     m_drag_handle->set_visible(movable);
+    // A maximized dialog cannot be dragged, only restored by a double click
+    m_drag_handle->set_cursor(m_maximized ? ImGuiMouseCursor_Arrow : ImGuiMouseCursor_ResizeAll);
     m_maximize_button->set_visible(resizable);
     m_pin_button->set_visible(movable && m_pinnable);
 
