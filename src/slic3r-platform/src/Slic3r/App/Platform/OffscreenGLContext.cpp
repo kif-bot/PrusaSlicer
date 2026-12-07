@@ -36,8 +36,7 @@ bool load_gl_entry_points(std::string& error)
 }
 
 /**
- * @return Whether the current context reports at least OpenGL 3.1, the version the render layer
- * needs, as checked by the desktop render canvas.
+ * @return Whether the current context reports at least the required OpenGL version.
  */
 bool has_required_gl_version(std::string& error)
 {
@@ -45,9 +44,17 @@ bool has_required_gl_version(std::string& error)
     GLint minor = 0;
     glGetIntegerv(GL_MAJOR_VERSION, &major);
     glGetIntegerv(GL_MINOR_VERSION, &minor);
-    if (glGetError() != GL_NO_ERROR || major < 3 || (major == 3 && minor < 1)) {
+    if (glGetError() != GL_NO_ERROR
+        || major < OFFSCREEN_GL_REQUIRED_MAJOR_VERSION
+        || (major == OFFSCREEN_GL_REQUIRED_MAJOR_VERSION
+            && minor < OFFSCREEN_GL_REQUIRED_MINOR_VERSION))
+    {
         const char* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
-        error               = std::string("OpenGL 3.1 or higher is required, the context reports ")
+        error               = "OpenGL "
+            + std::to_string(OFFSCREEN_GL_REQUIRED_MAJOR_VERSION)
+            + "."
+            + std::to_string(OFFSCREEN_GL_REQUIRED_MINOR_VERSION)
+            + " or higher is required, the context reports "
             + (version != nullptr ? version : "no version");
         glGetError();
         return false;

@@ -10,16 +10,23 @@
 namespace Slic3r::App::Platform {
 
 /**
- * @brief The OpenGL context version requested from the native API. It is the one requested by the
- * desktop render canvas.
+ * @brief The OpenGL context version requested from the native API: 3.3, the first version with
+ * GLSL 3.30, which the ambient occlusion shaders of the scene need (the thumbnails use them). On
+ * macOS, the 3.2 core profile is requested, which gives the highest core version (4.1).
  */
 #if defined(__APPLE__)
 constexpr int OFFSCREEN_GL_MAJOR_VERSION = 3;
 constexpr int OFFSCREEN_GL_MINOR_VERSION = 2;
 #else
 constexpr int OFFSCREEN_GL_MAJOR_VERSION = 3;
-constexpr int OFFSCREEN_GL_MINOR_VERSION = 1;
+constexpr int OFFSCREEN_GL_MINOR_VERSION = 3;
 #endif
+
+/**
+ * @brief The lowest OpenGL version of a usable offscreen context, on all platforms.
+ */
+constexpr int OFFSCREEN_GL_REQUIRED_MAJOR_VERSION = 3;
+constexpr int OFFSCREEN_GL_REQUIRED_MINOR_VERSION = 3;
 
 class NativeGLContext
 {
@@ -42,8 +49,7 @@ public:
 /**
  * @brief Creates a context of the version OFFSCREEN_GL_MAJOR_VERSION and
  * OFFSCREEN_GL_MINOR_VERSION (or a later compatible one), which is current on the calling thread
- * on success. The core profile is requested; the native APIs ignore it below OpenGL 3.2, where the
- * driver may give a context with the compatibility extension, as for the desktop render canvas.
+ * on success. It is a core profile context.
  *
  * @param[out] error Why no context was created, when the result is nullptr.
  */

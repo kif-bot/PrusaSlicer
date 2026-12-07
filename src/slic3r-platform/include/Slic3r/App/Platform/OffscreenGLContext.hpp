@@ -12,8 +12,9 @@ class NativeGLContext;
  * @brief An OpenGL context without a window, for rendering into framebuffers, e.g. thumbnails
  * rendered by the command line application.
  *
- * The context has the attributes of the context of the desktop render canvas (OpenGL 3.1, on
- * macOS 3.2, core profile requested; a 3.1 context may have the compatibility extension). It is created with the native API of the platform: EGL on Linux and
+ * The context is a core profile context of OpenGL 3.3 or later: the scene renders the thumbnails
+ * with ambient occlusion shaders written in GLSL 3.30. (The desktop render canvas requests 3.1.)
+ * It is created with the native API of the platform: EGL on Linux and
  * BSD (surfaceless when the driver supports it, otherwise a pbuffer of the default display),
  * CGL on macOS and WGL with a hidden window on Windows. On Linux and BSD, the EGL library is
  * loaded at run time, so that a system without it can still run the application.
@@ -31,7 +32,7 @@ public:
      *
      * @param[out] error Why no context was created, when the result is nullptr.
      * @return The context, or nullptr when the platform cannot create one, e.g. there is no OpenGL
-     * driver, the driver does not support OpenGL 3.1, or the shaders of the render layer do not
+     * driver, the driver does not support OpenGL 3.3, or the shaders of the render layer do not
      * load or compile.
      */
     [[nodiscard]] static std::unique_ptr<OffscreenGLContext> create(std::string& error);

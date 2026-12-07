@@ -64,17 +64,13 @@ TEST_CASE("An offscreen context renders into a framebuffer", "[OffscreenGLContex
 
     const Render::Context& render_context = Render::Context::instance();
     const bool has_required_version       = render_context.gl_version().maj() > 3
-        || (render_context.gl_version().maj() == 3 && render_context.gl_version().min() >= 1);
+        || (render_context.gl_version().maj() == 3 && render_context.gl_version().min() >= 3);
     CHECK(has_required_version);
-    // Below OpenGL 3.2, the profile is not requested: a 3.1 context may have the compatibility
-    // extension, which the render layer supports as on the desktop.
-    if (render_context.gl_version().maj() > 3
-        || (render_context.gl_version().maj() == 3 && render_context.gl_version().min() >= 2))
+    CHECK(render_context.is_core_profile());
+    // The shaders of the scene compile in the context, including those of GLSL 3.30.
+    for (const char* shader :
+         {"flat", "gouraud_light", "phong_shadows", "mm_gouraud_pulled", "gbuffer_ao"})
     {
-        CHECK(render_context.is_core_profile());
-    }
-    // The shaders of the scene compile in the context.
-    for (const char* shader : {"flat", "gouraud_light", "phong_shadows", "mm_gouraud_pulled"}) {
         INFO("Shader " << shader);
         CHECK(render_context.shader_manager().shader(shader) != nullptr);
     }
@@ -126,11 +122,17 @@ TEST_CASE(
     "[.][OffscreenGLContextNoDriver]"
 )
 {
+    // With the shaders in the resources, a driver that is found anyway fails the test below
+    // instead of passing it with a shader error.
+    Slic3r::set_resources_dir(PLATFORM_TEST_RESOURCES_DIR);
     std::string error;
     const std::unique_ptr<OffscreenGLContext> context = OffscreenGLContext::create(error);
     CHECK(context == nullptr);
     INFO("Error: " << error);
     CHECK(!error.empty());
+    // The native API failed, not a later step.
+    CHECK(error.find("shaders") == std::string::npos);
+    CHECK(error.find("or higher is required") == std::string::npos);
 }
 
 // Run in its own process by CTest, as the render layer is bound to the first context.
