@@ -876,7 +876,7 @@ void TextGizmo::update_from_selected_elements(
         // unknown preset inside volume, create temporary one
         m_preset_manager.load_preset(preset);
     } else {
-        m_preset_manager.load_preset(presets.begin() - preset_it);
+        m_preset_manager.load_preset(static_cast<size_t>(preset_it - presets.begin()));
         m_preset_manager.get_preset() = preset;
     }
 
