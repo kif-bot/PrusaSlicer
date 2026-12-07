@@ -1,0 +1,144 @@
+== A named pipe is written through and stays a pipe
+Filters: "A named pipe is written through and stays a pipe"
+RNG seed: 1151948344
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:193: failed: std::string(buffer, size > 0 ? static_cast<size_t>(size) : 0) == "data" for: "" == "data"
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:194: failed: fs::status(pipe).type() == fs::fifo_file for: 2 == 7
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:193: failed: std::string(buffer, size > 0 ? static_cast<size_t>(size) : 0) == "data" for: "" == "data"
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:194: failed: fs::status(pipe).type() == fs::fifo_file for: 2 == 7
+test cases:  1 | 1 failed
+assertions: 12 | 8 passed | 4 failed
+
+
+exit=42
+== A folder is not replaced
+Filters: "A folder is not replaced"
+RNG seed: 2579638683
+All tests passed (9 assertions in 1 test case)
+
+
+exit=0
+== Writing a file whose written data cannot replace it is no write error
+Filters: "Writing a file whose written data cannot replace it is no write error"
+RNG seed: 1635988936
+src/slic3r-shared/test/Slic3r/Biz/Yaml/YamlTests.cpp:492: failed: explicitly with 1 message: 'A serialization error: Cannot write file /tmp/catch2_test_3ab96f71-379f-4d31-8e0e-5aac23437afd/preset.yaml: Permission denied'
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+
+exit=42
+== write_string and write_file
+Filters: "write_string and write_file"
+RNG seed: 1936141936
+All tests passed (5 assertions in 1 test case)
+
+
+exit=0
+== A preset which cannot be saved stays as it was -c saving the changes when another print preset is selected, the file written aside cannot be published
+Filters: "A preset which cannot be saved stays as it was"
+RNG seed: 709351728
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1392: failed: expected exception, got none; expression was: select_other_print()
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1395: failed: preset_dialog_manager.save_errors.empty() for: false
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1399: failed: not_switched.print_id == saved.print_id for: "dn/LCSaPQV2DY3WmRh1Q5A"
+==
+"4f22b986-7047-4179-93fa-2347fb5d2b2c"
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1400: failed: print_layer_height(not_switched.preset) == 0.13 for: 0.25 == 0.13
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1403: failed: preset_dialog_manager.save_errors.empty() for: false
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1404: failed: read_file(path) != saved_file for: "kind: print
+id: 5918bfc0-9ab4-4c4e-865e-8910be9f8792
+variants:
+  - condition: (((((printer.model == "XL") and (printer.tool_count == 1)) and (tool.nozzle_diameter == 0.4)) and not tool.nozzle_high_flow) and not (printer.base_model != "XL"))
+    id: 4f22b986-7047-4179-93fa-2347fb5d2b2c
+    name: print A
+    unconditional_inherits:
+      - NaHmyj5mTtC6Yb4eeZPQyQ
+    values:
+      layer_height: 0.17
+    features:
+      based_id: NaHmyj5mTtC6Yb4eeZPQyQ
+      based_root_id: 9XBedIhZSsabd2+hKKUPDw
+"
+!=
+"kind: print
+id: 5918bfc0-9ab4-4c4e-865e-8910be9f8792
+variants:
+  - condition: (((((printer.model == "XL") and (printer.tool_count == 1)) and (tool.nozzle_diameter == 0.4)) and not tool.nozzle_high_flow) and not (printer.base_model != "XL"))
+    id: 4f22b986-7047-4179-93fa-2347fb5d2b2c
+    name: print A
+    unconditional_inherits:
+      - NaHmyj5mTtC6Yb4eeZPQyQ
+    values:
+      layer_height: 0.17
+    features:
+      based_id: NaHmyj5mTtC6Yb4eeZPQyQ
+      based_root_id: 9XBedIhZSsabd2+hKKUPDw
+"
+test cases:  1 |  0 passed | 1 failed
+assertions: 17 | 11 passed | 6 failed
+
+
+exit=42
+== A preset which cannot be saved stays as it was
+Filters: "A preset which cannot be saved stays as it was"
+RNG seed: 29553465
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1392: failed: expected exception, got none; expression was: select_other_print()
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1395: failed: preset_dialog_manager.save_errors.empty() for: false
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1399: failed: not_switched.print_id == saved.print_id for: "dn/LCSaPQV2DY3WmRh1Q5A"
+==
+"4e37c65c-08df-4e11-8362-ffd4bbd7264d"
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1400: failed: print_layer_height(not_switched.preset) == 0.13 for: 0.25 == 0.13
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1403: failed: preset_dialog_manager.save_errors.empty() for: false
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1404: failed: read_file(path) != saved_file for: "kind: print
+id: 52956ca9-229a-47ee-8389-8439db3bc1b3
+variants:
+  - condition: (((((printer.model == "XL") and (printer.tool_count == 1)) and (tool.nozzle_diameter == 0.4)) and not tool.nozzle_high_flow) and not (printer.base_model != "XL"))
+    id: 4e37c65c-08df-4e11-8362-ffd4bbd7264d
+    name: print A
+    unconditional_inherits:
+      - NaHmyj5mTtC6Yb4eeZPQyQ
+    values:
+      layer_height: 0.17
+    features:
+      based_id: NaHmyj5mTtC6Yb4eeZPQyQ
+      based_root_id: 9XBedIhZSsabd2+hKKUPDw
+"
+!=
+"kind: print
+id: 52956ca9-229a-47ee-8389-8439db3bc1b3
+variants:
+  - condition: (((((printer.model == "XL") and (printer.tool_count == 1)) and (tool.nozzle_diameter == 0.4)) and not tool.nozzle_high_flow) and not (printer.base_model != "XL"))
+    id: 4e37c65c-08df-4e11-8362-ffd4bbd7264d
+    name: print A
+    unconditional_inherits:
+      - NaHmyj5mTtC6Yb4eeZPQyQ
+    values:
+      layer_height: 0.17
+    features:
+      based_id: NaHmyj5mTtC6Yb4eeZPQyQ
+      based_root_id: 9XBedIhZSsabd2+hKKUPDw
+"
+test cases:  1 |  0 passed | 1 failed
+assertions: 69 | 63 passed | 6 failed
+
+
+exit=42
+== PresetUpdater keeps the stored sources when they cannot be written
+Filters: "PresetUpdater keeps the stored sources when they cannot be written"
+RNG seed: 3739104396
+All tests passed (15 assertions in 1 test case)
+
+
+exit=0
+== A copy onto an empty folder fails and keeps the folder
+Filters: "A copy onto an empty folder fails and keeps the folder"
+RNG seed: 757686664
+All tests passed (5 assertions in 1 test case)
+
+
+exit=0
+== Text styles which cannot be stored keep the stored file
+Filters: "Text styles which cannot be stored keep the stored file"
+RNG seed: 4189819073
+All tests passed (5 assertions in 1 test case)
+
+
+exit=0

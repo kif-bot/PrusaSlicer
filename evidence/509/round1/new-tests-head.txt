@@ -1,0 +1,63 @@
+== A named pipe is written through and stays a pipe
+Filters: "A named pipe is written through and stays a pipe"
+RNG seed: 4144468508
+All tests passed (12 assertions in 1 test case)
+
+
+exit=0
+== A folder is not replaced
+Filters: "A folder is not replaced"
+RNG seed: 1443651748
+All tests passed (9 assertions in 1 test case)
+
+
+exit=0
+== Writing a file whose written data cannot replace it is no write error
+Filters: "Writing a file whose written data cannot replace it is no write error"
+RNG seed: 225431607
+All tests passed (4 assertions in 1 test case)
+
+
+exit=0
+== write_string and write_file
+Filters: "write_string and write_file"
+RNG seed: 78766954
+All tests passed (5 assertions in 1 test case)
+
+
+exit=0
+== A preset which cannot be saved stays as it was -c saving the changes when another print preset is selected, the file written aside cannot be published
+Filters: "A preset which cannot be saved stays as it was"
+RNG seed: 2061951530
+All tests passed (17 assertions in 1 test case)
+
+
+exit=0
+== A preset which cannot be saved stays as it was
+Filters: "A preset which cannot be saved stays as it was"
+RNG seed: 83024414
+All tests passed (69 assertions in 1 test case)
+
+
+exit=0
+== PresetUpdater keeps the stored sources when they cannot be written
+Filters: "PresetUpdater keeps the stored sources when they cannot be written"
+RNG seed: 3888851814
+All tests passed (15 assertions in 1 test case)
+
+
+exit=0
+== A copy onto an empty folder fails and keeps the folder
+Filters: "A copy onto an empty folder fails and keeps the folder"
+RNG seed: 1010042220
+All tests passed (5 assertions in 1 test case)
+
+
+exit=0
+== Text styles which cannot be stored keep the stored file
+Filters: "Text styles which cannot be stored keep the stored file"
+RNG seed: 2773175300
+All tests passed (5 assertions in 1 test case)
+
+
+exit=0
