@@ -310,6 +310,8 @@ set(SLIC3R_SOURCES
     src/libslic3r/PrintRegion.cpp
     src/libslic3r/SequentialArrange.cpp
     include/libslic3r/SequentialArrange.hpp
+    src/libslic3r/SequentialClearance.cpp
+    include/libslic3r/SequentialClearance.hpp
     src/libslic3r/SequentialPrint.cpp
     src/libslic3r/SequentialPrint.hpp
     src/libslic3r/ShortEdgeCollapse.cpp
