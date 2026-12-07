@@ -9,6 +9,12 @@
  */
 /*================================================================*/
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+
 #include "seq_defs.hpp"
 
 #include "Slic3r/Biz/Algorithms/DouglasPeucker.hpp"
@@ -578,6 +584,102 @@ void grow_PolygonForContainedness(coord_t center_x, coord_t center_y, Slic3r::Po
 }
 
 
+coord_t calc_PolygonDecimationMaxExtension(const BoundingBox& original_box)
+{
+    const int64_t size = std::max(
+        int64_t{original_box.max.x()} - original_box.min.x(),
+        int64_t{original_box.max.y()} - original_box.min.y()
+    );
+    const int64_t extension = int64_t(SEQ_POLYGON_DECIMATION_MAX_RELATIVE_EXTENSION * double(size));
+    return coord_t(
+        std::clamp<int64_t>(
+            extension,
+            SEQ_POLYGON_DECIMATION_MAX_EXTENSION,
+            SEQ_POLYGON_DECIMATION_MAX_COORDINATE
+        )
+    );
+}
+
+
+bool can_grow_PolygonForContainedness(
+    coord_t center_x,
+    coord_t center_y,
+    const BoundingBox& original_box,
+    const Slic3r::Polygon& polygon
+)
+{
+    // The same steps as grow_PolygonForContainedness(), in double and 64-bit integers.
+    const double max_coordinate = SEQ_POLYGON_DECIMATION_MAX_COORDINATE;
+    const int64_t extension     = calc_PolygonDecimationMaxExtension(original_box);
+    const int64_t bound         = SEQ_POLYGON_DECIMATION_MAX_COORDINATE;
+    const int64_t limit_min_x   = std::max(original_box.min.x() - extension, -bound);
+    const int64_t limit_min_y   = std::max(original_box.min.y() - extension, -bound);
+    const int64_t limit_max_x   = std::min(original_box.max.x() + extension, bound);
+    const int64_t limit_max_y   = std::min(original_box.max.y() + extension, bound);
+    int64_t min_x               = std::numeric_limits<int64_t>::max();
+    int64_t min_y               = std::numeric_limits<int64_t>::max();
+    int64_t max_x               = std::numeric_limits<int64_t>::min();
+    int64_t max_y               = std::numeric_limits<int64_t>::min();
+
+    for (const Point& point : polygon.points) {
+        const double x = point.x() * SEQ_POLYGON_DECIMATION_GROW_FACTOR;
+        const double y = point.y() * SEQ_POLYGON_DECIMATION_GROW_FACTOR;
+        if (std::abs(x) > max_coordinate || std::abs(y) > max_coordinate) {
+            return false;
+        }
+        min_x = std::min(min_x, static_cast<int64_t>(x));
+        min_y = std::min(min_y, static_cast<int64_t>(y));
+        max_x = std::max(max_x, static_cast<int64_t>(x));
+        max_y = std::max(max_y, static_cast<int64_t>(y));
+    }
+    if (polygon.points.empty()) {
+        return true;
+    }
+    const int64_t shift_x = (min_x + max_x) / 2 - center_x;
+    const int64_t shift_y = (min_y + max_y) / 2 - center_y;
+
+    return min_x - shift_x >= limit_min_x
+        && max_x - shift_x <= limit_max_x
+        && min_y - shift_y >= limit_min_y
+        && max_y - shift_y <= limit_max_y;
+}
+
+
+bool check_PolygonUnreachableZoneRange(
+    const Slic3r::Polygon& polygon,
+    const std::vector<Slic3r::Polygon>& extruder_polygons
+)
+{
+    const auto max_coordinate = [](const Slic3r::Polygon& polygon)
+    {
+        int64_t max = 0;
+        for (const Point& point : polygon.points) {
+            max = std::max({max, std::abs(int64_t{point.x()}), std::abs(int64_t{point.y()})});
+        }
+        return max;
+    };
+    const int64_t polygon_max = max_coordinate(polygon);
+    for (const Slic3r::Polygon& extruder_polygon : extruder_polygons) {
+        if (polygon_max + max_coordinate(extruder_polygon) > SEQ_CLIPPER_MAX_COORDINATE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Whether polygon contains all points of original_polygon.
+static bool
+contains_PolygonPoints(const Slic3r::Polygon& polygon, const Slic3r::Polygon& original_polygon)
+{
+    for (unsigned int i = 0; i < original_polygon.points.size(); ++i) {
+        if (!Algorithms::Polygon::contains(polygon, original_polygon.points[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+
 void decimate_PolygonForSequentialSolver(const SolverConfiguration &solver_configuration,
 					 const Slic3r::Polygon     &polygon,
 					 Slic3r::Polygon           &decimated_polygon,
@@ -601,55 +703,91 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
 
     BoundingBox polygon_box = get_extents(polygon);
     
-    coord_t center_x = (polygon_box.min.x() + polygon_box.max.x()) / 2;
-    coord_t center_y = (polygon_box.min.y() + polygon_box.max.y()) / 2;
+    coord_t center_x = coord_t((int64_t{polygon_box.min.x()} + polygon_box.max.x()) / 2);
+    coord_t center_y = coord_t((int64_t{polygon_box.min.y()} + polygon_box.max.y()) / 2);
     
-    if (decimated_polygon.points.size() >= 4)
+    if (std::max(
+            {-int64_t{polygon_box.min.x()},
+             -int64_t{polygon_box.min.y()},
+             int64_t{polygon_box.max.x()},
+             int64_t{polygon_box.max.y()}}
+        )
+        > SEQ_POLYGON_DECIMATION_MAX_COORDINATE)
     {
-	while (true)
-	{
-	    grow_PolygonForContainedness(center_x, center_y, decimated_polygon);
-	    	    
-	    bool contains = true;
-	    for (unsigned int i = 0; i < polygon.points.size(); ++i)
-	    {
-		if (!Algorithms::Polygon::contains(decimated_polygon, polygon.points[i]))
-		{
-		    contains = false;
-		    break;
-		}
-	    }
-	    
-	    if (contains)
-	    {
-		if (extra_safety)
-		{
-		    Slic3r::Polygon prefinal_polygon = decimated_polygon;
+        // Out of the range of the growth; the unreachable zones reject such a polygon.
+        decimated_polygon = Algorithms::Geometry::convex_hull(polygon.points);
+        Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
+    } else if (decimated_polygon.points.size() >= 4) {
+        // The growth is about the center of the bounding box of the original polygon. When that
+        // center lies on or close to an edge that the decimation kept, the edge stays on or near
+        // its line and a dropped vertex beyond it is not covered, so the growth is bounded, in
+        // steps, by the bounding box of the original polygon and by the range of the coordinates,
+        // and falls back to the convex hull of the original polygon, which contains it.
+        bool contains = false;
+        for (int growth = 0; growth < SEQ_POLYGON_DECIMATION_MAX_GROWTHS && !contains; ++growth) {
+            if (!can_grow_PolygonForContainedness(
+                    center_x,
+                    center_y,
+                    polygon_box,
+                    decimated_polygon
+                ))
+            {
+                break;
+            }
+            grow_PolygonForContainedness(center_x, center_y, decimated_polygon);
+            contains = contains_PolygonPoints(decimated_polygon, polygon);
+        }
+        if (!contains) {
+            decimated_polygon = Algorithms::Geometry::convex_hull(polygon.points);
+            Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
+        }
 
-		    while (true)
-		    {
-			grow_PolygonForContainedness(center_x, center_y, decimated_polygon);
-			Slic3r::Polygon truncated_polygon = truncate_PolygonAsSeenBySequentialSolver(SEQ_SLICER_SCALE_FACTOR, decimated_polygon);
+        if (extra_safety) {
+            Slic3r::Polygon prefinal_polygon = decimated_polygon;
 
-			bool trunc_contains = true;		    
-			for (unsigned int i = 0; i < prefinal_polygon.points.size(); ++i)
-			{
-			    if (!Slic3r::Biz::Algorithms::Polygon::contains(truncated_polygon, prefinal_polygon.points[i], false))
-			    {
-				trunc_contains = false;
-				break;
-			    }
-			}
+            for (int growth = 0; growth < SEQ_POLYGON_DECIMATION_MAX_GROWTHS; ++growth) {
+                if (!can_grow_PolygonForContainedness(
+                        center_x,
+                        center_y,
+                        polygon_box,
+                        decimated_polygon
+                    ))
+                {
+                    break;
+                }
+                grow_PolygonForContainedness(center_x, center_y, decimated_polygon);
+                Slic3r::Polygon truncated_polygon = truncate_PolygonAsSeenBySequentialSolver(
+                    SEQ_SLICER_SCALE_FACTOR,
+                    decimated_polygon
+                );
 
-			if (trunc_contains)
-			{
-			    return;
-			}
-		    }
-		}
-		return;
-	    }
-	}
+                bool trunc_contains = true;
+                for (unsigned int i = 0; i < prefinal_polygon.points.size(); ++i) {
+                    if (!Slic3r::Biz::Algorithms::Polygon::
+                            contains(truncated_polygon, prefinal_polygon.points[i], false))
+                    {
+                        trunc_contains = false;
+                        break;
+                    }
+                }
+
+                if (trunc_contains) {
+                    return;
+                }
+            }
+            // The bounding rectangle grown by two steps of the solver contains the polygon strictly
+            // also as the solver truncates it (toward zero, by less than one step); the polygon is
+            // within SEQ_POLYGON_DECIMATION_MAX_COORDINATE, so its coordinates are representable.
+            BoundingBox prefinal_box = get_extents(prefinal_polygon);
+            const coord_t margin     = 2 * SEQ_SLICER_SCALE_FACTOR;
+
+            decimated_polygon = {
+                {prefinal_box.min.x() - margin, prefinal_box.min.y() - margin},
+                {prefinal_box.max.x() + margin, prefinal_box.min.y() - margin},
+                {prefinal_box.max.x() + margin, prefinal_box.max.y() + margin},
+                {prefinal_box.min.x() - margin, prefinal_box.max.y() + margin}
+            };
+        }
     }
     else
     {
@@ -763,6 +901,15 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 		throw ObjectTooLargeException("OBJECT TOO LARGE");
 	    }
 	    
+	    // The unreachable zones add the extruder slices to the polygon in coordinates that must
+	    // stay within the range of the 32-bit Clipper.
+	    std::map<coord_t, std::vector<Polygon> >::const_iterator range_slice = printer_geometry.extruder_slices.find(height);
+	    if (range_slice != printer_geometry.extruder_slices.end()
+		&& !check_PolygonUnreachableZoneRange(decimated_polygon, range_slice->second))
+	    {
+		throw ObjectTooLargeException("OBJECT TOO LARGE");
+	    }
+
 	    if (printer_geometry.convex_heights.find(height) != printer_geometry.convex_heights.end())
 	    {
 		std::map<coord_t, std::vector<Polygon> >::const_iterator extruder_slice = printer_geometry.extruder_slices.find(height);

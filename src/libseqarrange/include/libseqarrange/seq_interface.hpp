@@ -15,6 +15,8 @@
 
 /*----------------------------------------------------------------*/
 
+#include <cstdint>
+
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Domain/BoundingBox.hpp"
 #include "Slic3r/Domain/Polygon.hpp"
@@ -30,6 +32,12 @@ using namespace Slic3r;
 namespace Sequential
 {
     class ObjectTooLargeException : public std::runtime_error { public: explicit ObjectTooLargeException(const std::string& msg) : std::runtime_error(msg) {}};
+
+// The largest absolute coordinate that the bundled Clipper accepts in its 32-bit mode (the range
+// test of its clipper.cpp), so that the coordinates and their differences fit 32 bits. The
+// unreachable zones of an object (its polygon plus the extruder slices), and the outlines built
+// like them, stay within it; otherwise the object is rejected as too large.
+const int64_t SEQ_CLIPPER_MAX_COORDINATE = int64_t{65536} * 16383;
 
 
     
