@@ -1,0 +1,19 @@
+sla_print_tests built with assertions enabled (-DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2,
+no NDEBUG), each test case run alone. Test cases which fail:
+
+PR base b7a9c25f569d238c44d0737c726dd26ec70a1978 (40 test cases):
+134 | Hollowed cube should be supported from the inside | Assertion `below_self_supported.empty()' failed.
+134 | Uniform sample test islands | Assertion `Biz::Algorithms::Polygon::contains(polygon, center)' failed.
+42 | Disable visualization |
+134 | DefaultSupports::ElevatedSupportGeometryIsValid | Assertion `below_self_supported.empty()' failed.
+134 | DefaultSupports::FloorSupportGeometryIsValid | Assertion `below_self_supported.empty()' failed.
+134 | DefaultSupports::ElevatedSupportsDoNotPierceModel | Assertion `below_self_supported.empty()' failed.
+134 | DefaultSupports::FloorSupportsDoNotPierceModel | Assertion `below_self_supported.empty()' failed.
+134 | BranchingSupports::ElevatedSupportsDoNotPierceModel | Assertion `below_self_supported.empty()' failed.
+134 | BranchingSupports::FloorSupportsDoNotPierceModel | Assertion `below_self_supported.empty()' failed.
+
+PR head 8a4c1bf158d1d9c774a37419524793c73e54cc83 (43 test cases): the same 9 test cases, nothing else.
+The 3 test cases added by the PR pass, among them "Sample frame with thin walls":
+All tests passed (3 assertions in 1 test case)
+
+The 8 aborts are filed as #612. "Disable visualization" checks that the build has NDEBUG.

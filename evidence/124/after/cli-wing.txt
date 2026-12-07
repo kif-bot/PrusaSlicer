@@ -1,4 +1,4 @@
 $ slic3r-app-launcher wing.stl --export-sla --printer-profile "SL1S SPEED" --print-profile "0.05 Normal @SL1S" --material-profile "Prusament Resin Model Prusa Orange @SL1S 0.05"
-(same model, PR head 24f06e94628424b631f516c1ca9d4ad526099a4c)
+(same model, PR head 8a4c1bf158d1d9c774a37419524793c73e54cc83)
 Slicing result exported to out-wing/wing.sl1s
-RESULT wing: exit=0 after 5s, outputs: wing.sl1s
+RESULT wing: exit=0 after 7s, outputs: wing.sl1s

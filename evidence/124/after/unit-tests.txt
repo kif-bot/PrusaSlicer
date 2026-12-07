@@ -1,6 +1,8 @@
-$ sla_print_tests "Sample frame with thin walls"   (PR head 24f06e94628424b631f516c1ca9d4ad526099a4c)
-Filters: "Sample frame with thin walls"
-Randomness seeded to: 4147858697
+$ sla_print_tests [SupportIsland]   (PR head 8a4c1bf158d1d9c774a37419524793c73e54cc83)
+Filters: [SupportIsland]
+Randomness seeded to: 2649921554
 ===============================================================================
-All tests passed (3 assertions in 1 test case)
+All tests passed (15 assertions in 5 test cases)
 
+
+The tag covers the frame test and the two tests of the duplicit points added by the PR.
