@@ -1,0 +1,34 @@
+Filters: [cli] ~[timeout]
+Randomness seeded to: 3426696996
+Some objects are partially outside of the bed and would not be printed: cube.stl.
+Error: Cannot export G-code for an SLA configuration.
+Several input files would be exported into the same file  Nothing was exported.
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+File exported to 
+Cannot create the output file  No such file or directory.
+Failed to export the slicing result: The temporary folder does not exist: 
+Cannot create the output file  No such file or directory. Nothing was exported.
+Cannot create the output file  No such file or directory. Nothing was exported.
+Cannot create the output file  No such file or directory. Nothing was exported.
+File export to  failed
+File export to  failed
+Error: Cannot export SLA slices for an FFF configuration.
+Cannot show info for empty projects.
+Cannot slice empty projects.
+Error: Unable to load STL file.
+Cannot slice empty projects.
+Failed to generate preset cache 
+Failed to generate preset cache 
+Cannot write the configuration schema into 
+Cannot write the configuration schema into /dev/full
+ Invalid tool count stored, expecting 2 but found 1
+Cannot open file  for writing
+Cannot write the configuration into /dev/full
+query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
+Or the request can be wrong.
+Cannot write the output for your request into 
+===============================================================================
+All tests passed (353 assertions in 40 test cases)
+

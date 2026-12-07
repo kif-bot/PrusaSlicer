@@ -1,0 +1,5 @@
+Filters: "A value naming a printer holding no objects is warned about","A configuration value naming a printer holding no objects is warned about"
+Randomness seeded to: 2185301115
+===============================================================================
+All tests passed (24 assertions in 2 test cases)
+

@@ -1,0 +1,66 @@
+Filters: "CLI gives the configuration options for the printers they name"
+Randomness seeded to: 888940818
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI gives the configuration options for the printers they name
+  A value for a printer holding no objects is used with a warning
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2487
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2498: FAILED:
+  CHECK( errors.text().find("Warning: --start-gcode \"" + project.first_name + ":") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2502: FAILED:
+  CHECK( errors.text().find("--start-gcode \":" + text + "\"") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+File exported to 
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 42 | 40 passed | 2 failed
+

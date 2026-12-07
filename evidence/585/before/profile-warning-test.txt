@@ -1,0 +1,83 @@
+Filters: "CLI selects the profiles of the printers of a project by name"
+Randomness seeded to: 4160502666
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI selects the profiles of the printers of a project by name
+  Profiles for a printer holding no objects change that printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2149
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2168: FAILED:
+  CHECK( warnings.find("Warning: " + option + " \"" + project.second_name + ":") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2168: FAILED:
+  CHECK( warnings.find("Warning: " + option + " \"" + project.second_name + ":") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2168: FAILED:
+  CHECK( warnings.find("Warning: " + option + " \"" + project.second_name + ":") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2173: FAILED:
+  CHECK( warnings.find( "The value is for the printer " + project.second_name + ", which holds no objects, and the printer " + project.first_name + " holding the objects gets no value of --print-profile." ) != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 47 | 43 passed | 4 failed
+

@@ -1,0 +1,34 @@
+Filters: "CLI selects the profiles of the printers of a project by name"
+Randomness seeded to: 787895404
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+File exported to 
+===============================================================================
+All tests passed (47 assertions in 1 test case)
+

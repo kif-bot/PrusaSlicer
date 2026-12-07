@@ -1,0 +1,49 @@
+                              Name(s) of the material preset(s) used for slicing 
+                              (comma-separated). Could be filaments or sla_material preset 
+                              name(s) depending on printer technology. The option takes one 
+                              argument, several profiles are separated by commas; the following 
+                              arguments are input files. When the objects of a project are on 
+                              the beds of several printers, give the printer as <printer 
+                              name>:<profile> and repeat the option for every printer. The 
+                              printer name is given as for --bed and ends at the first colon, a 
+                              printer preset name containing a colon is given by the name used 
+                              in the output file names. A value starting with a colon names no 
+                              printer, the profile follows the colon; scripts should give a 
+                              profile name that may contain a colon as ":<profile>", since 
+                              whether the text before it names a printer depends on the 
+                              project. 
+          --tool-print-profile [PRINTER:]ABCD[,...] 
+                              Name(s) of the tool print preset(s) used for slicing 
+                              (comma-separated). The option takes one argument, several 
+                              profiles are separated by commas; the following arguments are 
+                              input files. When the objects of a project are on the beds of 
+                              several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon; scripts should give a profile name 
+                              that may contain a colon as ":<profile>", since whether the text 
+                              before it names a printer depends on the project. 
+          --print-profile [PRINTER:]ABCD 
+                              Name of the print preset used for slicing. When the objects of a 
+                              project are on the beds of several printers, give the printer as 
+                              <printer name>:<profile> and repeat the option for every printer. 
+--
+Note: In a project with several printers, a profile or configuration option 
+is given for one printer as <printer name>:<value>, e.g. --layer-height 
+"MK4:0.2", repeated for every printer. The printer name is given as for 
+--bed and ends at the first colon; a printer preset name containing a colon 
+is given by the name used in the output file names. A value without a 
+printer name is for the only printer holding objects, or for the selected 
+printer when no printer holds objects; it is an error when objects are on 
+the beds of several printers. A value starting with a colon names no 
+printer, the value is the text after the colon, e.g. --start-gcode 
+":M117 MK4: ready". Whether the text before the first colon names a 
+printer depends on the printers of the project, so scripts should give 
+every value that may contain a colon as ":<value>" or with the printer 
+name; a value naming a printer holding no objects, while the only printer 
+holding objects gets no value of the option, is used with a warning. A 
+flag takes the printer as --<flag>=<printer name>:<true|false>. 
+--output-filename-format is used for every printer and takes no printer name. 
+
