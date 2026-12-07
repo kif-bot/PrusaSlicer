@@ -1198,6 +1198,16 @@ TEST_CASE("Layer ranges of a sequential print have one object each", "[PostProce
         };
         input.config.finalize();
         CHECK(written(ranges, input) == "0:1-3:a;0:4-6:b;");
+        // Each object has its own layer, as the analyser times them: two one-layer objects
+        // have two layers, two heights and two times.
+        CHECK(
+            written(
+                "string.format('%d %d %d %.1f %.1f', ctx.stats.layer_count, #ctx.stats.layer_z, "
+                "#ctx.stats.layer_times, ctx.stats.layer_z[1], ctx.stats.layer_z[2])",
+                input
+            )
+            == "2 2 2 0.2 0.2"
+        );
     }
     SECTION("not sequential: one range per layer")
     {

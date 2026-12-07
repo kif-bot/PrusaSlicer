@@ -1281,16 +1281,15 @@ struct PostProcessorRun::Impl
         );
         stats["layer_times"] = sol::as_table(setup.input.layer_times);
         // The layers of the chain input R0, as all statistics; gcode:layers() is the input of
-        // this post-processor.
+        // this post-processor. A layer is a layer change of the G-code, as the analyser that
+        // measured layer_times counts them: in a sequential print, each layer of each object.
         const std::vector<LayerRange> input_layers{
             &setup.input.body == &body ? layers() : compute_layers(setup.input.body)
         };
         std::vector<float> layer_z;
-        for (size_t i = 0; i < input_layers.size(); ++i) {
-            // The ranges of the objects of a sequential print within one layer count once.
-            if (i == 0 || input_layers[i].index != input_layers[i - 1].index) {
-                layer_z.push_back(input_layers[i].z);
-            }
+        layer_z.reserve(input_layers.size());
+        for (const LayerRange& range : input_layers) {
+            layer_z.push_back(range.z);
         }
         stats["layer_count"] = layer_z.size();
         stats["layer_z"]     = sol::as_table(std::move(layer_z));

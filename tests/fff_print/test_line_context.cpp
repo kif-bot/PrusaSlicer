@@ -1079,6 +1079,50 @@ TEST_CASE(
     }
 }
 
+TEST_CASE(
+    "The layer statistics of a Lua post-processor agree with the layer times",
+    "[LineContext][PostProcessor]"
+)
+{
+    // ctx.stats.layer_count and layer_z come from the line contexts of the chain input,
+    // layer_times from the G-code analyser: one entry per layer change in all of them.
+    Domain::PostProcessPlan plan{lua_identity_plan()};
+    plan.entries.front().bundle_files = std::make_shared<
+        const Domain::PostProcessBundleFiles>(Domain::PostProcessBundleFiles{
+        {"identity.lua",
+         "info = {id = 'identity', type = 'gcode.post_processor'}\n"
+         "function process(gcode, ctx)\n"
+         "    ctx.output:keep_range(1, gcode:count())\n"
+         "    local s = ctx.stats\n"
+         "    ctx.output:write(string.format('; layer statistics %d %d %d', s.layer_count,\n"
+         "        #s.layer_z, #s.layer_times))\n"
+         "end\n"}
+    });
+    const auto runner = std::make_shared<App::Lua::GCodePostProcessorRunner>();
+    for (const Job& job : corpus()) {
+        INFO(job.name);
+        const Exported processed = export_gcode(job, runner, plan);
+        REQUIRE(processed.gcode);
+        std::optional<std::string> statistics;
+        for (size_t i = 0; i < processed.gcode->size(); ++i) {
+            const std::string_view line{(*processed.gcode)[i]};
+            if (line.starts_with("; layer statistics ")) {
+                statistics = std::string{line.substr(19)};
+                while (!statistics->empty()
+                       && std::isspace(static_cast<unsigned char>(statistics->back())))
+                    statistics->pop_back();
+            }
+        }
+        REQUIRE(statistics);
+        INFO(*statistics);
+        int count{-1}, heights{-2}, times{-3};
+        std::istringstream{*statistics} >> count >> heights >> times;
+        CHECK(count > 0);
+        CHECK(count == heights);
+        CHECK(count == times);
+    }
+}
+
 TEST_CASE("Line contexts agree with the reserved tags and the G-code processor", "[LineContext]")
 {
     for (const Job& job : corpus()) {
