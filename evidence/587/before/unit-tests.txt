@@ -1,0 +1,57 @@
+The round-1 head (9eedfa4c97) with the #587 test, run before the fix (it was named PROBE then):
+
+Filters: [.probe] [.probe]
+Randomness seeded to: 636625179
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+PROBE undo after the start keeps the restored selection
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1679
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1369: FAILED:
+  CHECK( actual.hw_config_id == expected.hw_config_id )
+with expansion:
+  "f5892728-655a-495e-b377-a5e5e4bd6ef1"
+  ==
+  "fe56380c-0d5d-4a5e-a897-85081150a29f"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1370: FAILED:
+  CHECK( actual.printer_id == expected.printer_id )
+with expansion:
+  "2clJ4GxITzaQ1Vu4gqG2eQ"
+  ==
+  "tMm/XedsThCqLydJ9dji3w"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1371: FAILED:
+  CHECK( actual.print_id == expected.print_id )
+with expansion:
+  "VV9Gi9wpQrS5etKWhPj8ag"
+  ==
+  "8qhYL+N9QjCR7j9rw40IXg"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1372: FAILED:
+  CHECK( actual.tool_ids == expected.tool_ids )
+with expansion:
+  { "N+crXA1SSmC9VuVxwSiJxQ" }
+  ==
+  { "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+
+  9Q", "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+9Q" }
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1373: FAILED:
+  CHECK( actual.material_ids == expected.material_ids )
+with expansion:
+  { "9ql4eJIDTX+KVNeIbbae2g" }
+  ==
+  { "dtMHBekKSkiGn3HGesnyqA", "cWiquKjmTPijZkIsQ977oQ",
+  "cWiquKjmTPijZkIsQ977oQ", "cWiquKjmTPijZkIsQ977oQ", "cWiquKjmTPijZkIsQ977oQ"
+  }
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 25 | 20 passed | 5 failed
+

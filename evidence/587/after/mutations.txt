@@ -1,0 +1,40 @@
+Each part of the #587 fix reverted on its own, then the [PresetStatePersistence] test cases:
+
+- P1: the first project does not get the stored selection (the default or favorite printer).
+- P2: a stored printer configuration which is not selected is not reported.
+- P3: a stored printer preset which is not selected is not reported.
+- P4: a stored print preset which is not selected is not reported.
+- P5: stored tool slots which the printer does not have are not reported.
+- P6: material slots are not reported.
+- P7: the error of reading the selection file is not reported.
+
+== P1-first-project-without-stored-selection: test cases:  33 |  18 passed | 15 failed
+   FAIL: A changed printer configuration keeps its tools and its id after a restart
+   FAIL: A configuration which replaces a stored one that cannot be used is stored with
+   FAIL: A damaged selection file is kept as a copy and does not stop the start
+   FAIL: A selection file damaged while the application runs is kept as a copy
+   FAIL: A selection is not stored for a printer configuration which another instance
+   FAIL: A selection is not stored while its printer configuration as it is now is not
+   FAIL: A selection is not stored while the change of its printer configuration cannot
+   FAIL: A stored preset which no longer exists is replaced by its default
+   FAIL: A stored printer configuration of the earlier layout is found by its id
+   FAIL: A stored printer preset which no longer exists is replaced by another one of
+   FAIL: After a new project, the next start keeps the printer and the presets
+   FAIL: Stored tool and material slots which the printer does not have are reported
+   FAIL: The files of a newer version are read, but not written
+   FAIL: The selected presets survive a restart
+   FAIL: Undo after the start keeps the restored printer and presets
+== P2-printer-config-not-reported: test cases:  33 |  32 passed | 1 failed
+   FAIL: A stored printer which no longer exists falls back to the default printer
+== P3-printer-not-reported: test cases:  33 |  32 passed | 1 failed
+   FAIL: A stored printer preset which no longer exists is replaced by another one of
+== P4-print-not-reported: test cases:  33 |  32 passed | 1 failed
+   FAIL: A stored preset which no longer exists is replaced by its default
+== P5-missing-tool-slots-not-reported: test cases:  33 |  32 passed | 1 failed
+   FAIL: Stored tool and material slots which the printer does not have are reported
+== P6-materials-not-reported: test cases:  33 |  31 passed | 2 failed
+   FAIL: A stored preset which no longer exists is replaced by its default
+   FAIL: Stored tool and material slots which the printer does not have are reported
+== P7-read-error-not-reported: test cases:  33 |  31 passed | 2 failed
+   FAIL: A damaged selection file is kept as a copy and does not stop the start
+   FAIL: A selection file of a newer version which this version cannot read is not

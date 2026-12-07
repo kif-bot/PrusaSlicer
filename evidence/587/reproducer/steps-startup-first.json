@@ -1,0 +1,98 @@
+[
+ {
+  "click_text": "Get started",
+  "wait": 2
+ },
+ {
+  "click_text": "Offline (restricted environments)",
+  "wait": 1
+ },
+ {
+  "click_text": "Continue",
+  "wait": 2
+ },
+ {
+  "click_text": "Choose a printer",
+  "wait": 2
+ },
+ {
+  "click_hint": "Search printer"
+ },
+ {
+  "type": "XL 5T",
+  "wait": 2
+ },
+ {
+  "click_text": "Prusa XL 5T",
+  "exact": false,
+  "wait": 2
+ },
+ {
+  "open_combo": "0.6 HF",
+  "index": 4
+ },
+ {
+  "key": "Down",
+  "wait": 0.3
+ },
+ {
+  "key": "Down",
+  "wait": 0.3
+ },
+ {
+  "key": "Down",
+  "wait": 0.3
+ },
+ {
+  "key": "Down",
+  "wait": 0.3
+ },
+ {
+  "key": "Enter",
+  "wait": 1
+ },
+ {
+  "shot": "w6"
+ },
+ {
+  "click_text": "Save",
+  "wait": 2
+ },
+ {
+  "click_text": "Finish",
+  "wait": 3
+ },
+ {
+  "open_combo": "PrintPresetComboBox_1",
+  "wait": 1.5
+ },
+ {
+  "combo_row": "PrintPresetComboBox_1",
+  "item": "0.25mm",
+  "wait": 2
+ },
+ {
+  "click_text": "Prusament PLA",
+  "index": 4,
+  "wait": 2
+ },
+ {
+  "click_text": "Prusament PLA Blend",
+  "wait": 2
+ },
+ {
+  "sleep": 2
+ },
+ {
+  "shot": "1-configured"
+ },
+ {
+  "tree": "1-configured"
+ },
+ {
+  "sleep": 3
+ },
+ {
+  "exit": true
+ }
+]

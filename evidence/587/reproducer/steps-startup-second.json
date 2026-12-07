@@ -1,0 +1,46 @@
+[
+ {
+  "sleep": 4
+ },
+ {
+  "shot": "s1-start"
+ },
+ {
+  "tree": "s1-start"
+ },
+ {
+  "file_answer": "resources/lua/com.prusa3d.slicer.calibration/temp_tower-base.stl"
+ },
+ {
+  "key": "I",
+  "mods": [
+   "ctrl"
+  ],
+  "wait": 6
+ },
+ {
+  "dialogs": true
+ },
+ {
+  "shot": "s2-imported"
+ },
+ {
+  "tree": "s2-imported"
+ },
+ {
+  "key": "Z",
+  "mods": [
+   "ctrl"
+  ],
+  "wait": 4
+ },
+ {
+  "shot": "s3-undone"
+ },
+ {
+  "tree": "s3-undone"
+ },
+ {
+  "exit": true
+ }
+]
