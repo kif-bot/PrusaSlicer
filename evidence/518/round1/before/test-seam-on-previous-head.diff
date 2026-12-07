@@ -1,0 +1,87 @@
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp b/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp
+index fbe91341f5..22e1346b18 100644
+--- a/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp
+@@ -1,4 +1,5 @@
+ #include "Slic3r/Biz/Utils/FileLock.hpp"
++#include "Slic3r/Biz/Utils/TestHooks.hpp"
+ 
+ #include <thread>
+ #include <utility>
+@@ -99,10 +100,12 @@ FileLock::acquire(const boost::filesystem::path& path, const std::chrono::millis
+         return tl::unexpected(std::error_code(errno, std::generic_category()));
+     }
+     for (;;) {
+-        if (::flock(descriptor, LOCK_EX | LOCK_NB) == 0) {
++        const TestHooks::LockAttempt& hook = TestHooks::lock_attempt();
++        const int injected = hook.function != nullptr ? hook.function(hook.context) : 0;
++        if (injected == 0 && ::flock(descriptor, LOCK_EX | LOCK_NB) == 0) {
+             return FileLock{descriptor};
+         }
+-        const int error = errno;
++        const int error = injected != 0 ? injected : errno;
+         if (error == EINTR) {
+             continue;
+         }
+@@ -155,4 +158,12 @@ FileLock::~FileLock()
+     release();
+ }
+ 
++namespace TestHooks {
++LockAttempt& lock_attempt()
++{
++    constinit thread_local LockAttempt hook;
++    return hook;
++}
++} // namespace TestHooks
++
+ } // namespace Slic3r::Biz::Utils
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/Utils/TestHooks.hpp b/src/slic3r-shared/src/Slic3r/Biz/Utils/TestHooks.hpp
+new file mode 100644
+index 0000000000..ad9655dbbb
+--- /dev/null
++++ b/src/slic3r-shared/src/Slic3r/Biz/Utils/TestHooks.hpp
+@@ -0,0 +1,43 @@
++#pragma once
++
++#include <boost/filesystem/path.hpp>
++
++/**
++ * Hooks which let the tests act inside the file utilities. Private to the library and its tests.
++ * Each hook belongs to one thread and acts only on that thread; while it is unset (the default),
++ * it does nothing. They hold plain pointers, so they have no constructor or destructor which could
++ * run at the wrong time, for example during static destruction.
++ */
++namespace Slic3r::Biz::Utils::TestHooks {
++
++/**
++ * @brief Called by write_file_atomically() and write_file_atomically_with() when they are about to
++ * replace the file @p target (after following links), after its new content is complete. A test
++ * runs another writer of the file there. An exception of the function fails that write, which
++ * then removes its temporary file.
++ */
++struct BeforeReplace
++{
++    void (*function)(void* context){nullptr};
++    void* context{nullptr};
++    const boost::filesystem::path* target{nullptr};
++};
++
++/** @brief The hook of the calling thread. */
++BeforeReplace& before_replace();
++
++/**
++ * @brief Called by FileLock::acquire() before each attempt to lock the file. A non-zero result is
++ * taken as the error of the attempt (errno on POSIX systems, a Windows error code on Windows)
++ * instead of attempting; zero lets the attempt go on.
++ */
++struct LockAttempt
++{
++    int (*function)(void* context){nullptr};
++    void* context{nullptr};
++};
++
++/** @brief The hook of the calling thread. */
++LockAttempt& lock_attempt();
++
++} // namespace Slic3r::Biz::Utils::TestHooks

@@ -28,3 +28,53 @@ Before: `before/presets.txt` (exit code 42). After: `after/presets.txt` (also `A
 
 ## Full test suite
 `after/ctest-summary.txt`: 20/20 test suites pass on the PR head.
+
+# Review round 1
+
+**Before:** the previous PR head `13f8e56ef7`, plus only the test seams and the new tests:
+- the reworked `write_file_atomically()` test hook (round-1 commit `Utils: Give the test hook of write_file_atomically() a file and no destructor`);
+- a call of the new lock-attempt hook before `flock()`, see `round1/before/test-seam-on-previous-head.diff`;
+- the new test cases that compile against the previous API. Tests that need `FileLock::is_unsupported()` or `SaveAttempt` cannot be built there.
+
+**After:** the new PR head `3a952ebf51`, rebased on master `eecc40906c`. Linux, Release. `scripts/run-round1-tests.sh` runs the tests.
+
+## Lock identity: two profiles that link one shared file
+"Two profiles which link the same settings file keep each other's changes" and "Two profiles which link the same printer configurations keep each other's changes". Each profile's file is a symbolic link to one shared file. The second instance saves while the first one is about to replace the shared file.
+
+| | before | after |
+|---|---|---|
+| settings | **a change is lost** (`round1/before/appconfig.txt`): the two profiles lock two different lock files | both changes kept |
+| printer configurations | **XL 2T nozzle `"0.4" == "0.6"`**: the change is lost (`round1/before/presets.txt`) | both changes kept |
+
+## Lock errors
+"A save which cannot lock the settings writes them only without lock support" and "A store which cannot lock the files writes them only without lock support".
+
+| injected error of the lock attempt | before | after |
+|---|---|---|
+| `EACCES` (as reported by an SMB share) while another instance holds the lock | **written without the lock** | nothing written, the change is kept for the next save |
+| `EIO` | **written without the lock** | nothing written, the change is kept for the next save |
+| `ENOLCK` (no lock support) | written without the lock | written without the lock |
+
+`FileLock` itself ("A file lock tries again after an attempt which another holder makes fail", `round1/before/filelock.txt`):
+- **Before:** an `EACCES` is returned at once as an error.
+- **After:** it is retried. If another holder keeps the lock, the call ends with `timed_out` after the budget. If the lock is free, a later attempt takes it.
+
+## Final save at exit
+"The last save of the settings waits longer for another instance". Another instance holds the lock and releases it after 1.5 s. The settings are destroyed, as at exit.
+- **Before:** the 0.5 s wait times out and the change is **lost** (`round1/before/appconfig.txt`).
+- **After:** the final attempt waits up to 5 s, and the change is saved.
+
+## New tests that have no "before" run
+These need the new API, or the old code never returns:
+- "The last store of the printer configurations waits longer for another instance" (uses `SaveAttempt`).
+- "A file lock reports a file system without locks" (uses `is_unsupported()`).
+- "A file lock which signals keep interrupting ends with its budget" (the old loop never ends).
+
+These pass on the new head:
+- "A file lock moved into another lock releases the lock that one held".
+- "The test hook acts only before the replacement of its file".
+- The reworked test with a child process that holds the lock.
+
+## After
+- `round1/after/appconfig.txt`, `round1/after/presets.txt`, `round1/after/filelock.txt` and `round1/after/atomicfile.txt`: all pass.
+- `round1/after/ctest-summary.txt`: 20/20 test suites pass on `3a952ebf51`.

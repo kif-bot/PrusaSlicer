@@ -1,0 +1,6 @@
+Filters: "Two instances which store at the same time*","A store which finds the files locked*","Two profiles which link the same printer configurations*","A store which cannot lock the files*","The last store of the printer configurations*"
+Randomness seeded to: 255992262
+===============================================================================
+All tests passed (64 assertions in 5 test cases)
+
+exit code: 0

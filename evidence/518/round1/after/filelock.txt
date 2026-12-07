@@ -1,0 +1,6 @@
+Filters: [FileLock]
+Randomness seeded to: 1080121805
+===============================================================================
+All tests passed (74 assertions in 7 test cases)
+
+exit code: 0

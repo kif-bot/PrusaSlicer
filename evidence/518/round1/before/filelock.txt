@@ -1,0 +1,68 @@
+Filters: [FileLock]
+Randomness seeded to: 1201832909
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A file lock tries again after an attempt which another holder makes fail
+  Another holder keeps the lock: the budget ends
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:145
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:156: FAILED:
+  CHECK( lock.error() == std::errc::timed_out )
+with expansion:
+  generic:13 == 110
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:157: FAILED:
+  CHECK( std::chrono::steady_clock::now() - start >= short_timeout )
+with expansion:
+  74390 ns >= 100 ms
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:158: FAILED:
+  CHECK( attempts > 1 )
+with expansion:
+  1 > 1
+
+-------------------------------------------------------------------------------
+A file lock tries again after an attempt which another holder makes fail
+  The other holder releases the lock: the next attempt gets it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:161
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:167: FAILED:
+  CHECK( lock.has_value() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:168: FAILED:
+  CHECK( attempts == 4 )
+with expansion:
+  1 == 4
+
+-------------------------------------------------------------------------------
+A file lock tries again after an attempt which another holder makes fail
+  Every attempt fails: the budget ends
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:171
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:181: FAILED:
+  CHECK( lock.error() == std::errc::timed_out )
+with expansion:
+  generic:13 == 110
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:182: FAILED:
+  CHECK( attempts > 1 )
+with expansion:
+  1 > 1
+
+===============================================================================
+test cases:  5 |  4 passed | 1 failed
+assertions: 56 | 49 passed | 7 failed
+
+exit code: 42

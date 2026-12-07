@@ -1,0 +1,6 @@
+Filters: "The test hook acts only before the replacement of its file"
+Randomness seeded to: 1431831258
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+
+exit code: 0
