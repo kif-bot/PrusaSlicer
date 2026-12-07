@@ -73,6 +73,16 @@ sol::protected_function_result LuaEngine::run_script(const std::string& source)
     return m_state.script(source);
 }
 
+sol::protected_function_result
+LuaEngine::run_script(const std::string& source, const std::string& chunk_name)
+{
+    if (m_sandbox) {
+        throw_if_aborted();
+        return run_pipeline_chunk(load_pipeline_chunk(source, chunk_name));
+    }
+    return m_state.script(source, chunk_name);
+}
+
 sol::function
 LuaEngine::load_pipeline_chunk(const std::string& source, const std::string& chunk_name)
 {
