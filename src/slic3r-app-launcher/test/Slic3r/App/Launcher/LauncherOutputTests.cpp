@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdlib>
 #include <optional>
 #include <regex>
 #include <sstream>
@@ -438,9 +439,11 @@ TEST_CASE("Launcher saves the settings before it exits", "[launcher][settings]")
 
     SECTION("after a command which fails")
     {
-        const LauncherOutput output =
-            run_launcher(home.path(), {"--info", (home.path() / "missing.stl").string()});
-        CHECK(output.exit_code != 0);
+        const fs::path missing      = home.path() / "missing.stl";
+        const LauncherOutput output = run_launcher(home.path(), {"--info", missing.string()});
+        // The failure the command line reports, not a crash after it.
+        CHECK(output.exit_code == EXIT_FAILURE);
+        CHECK(output.err.find("No such file: " + missing.string()) != std::string::npos);
         CHECK(nlohmann::json::parse(read_file(settings), nullptr, false).is_object());
     }
 }

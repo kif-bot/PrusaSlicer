@@ -150,17 +150,17 @@ int main(int argc, char** argv)
             }
 #endif
             const int exit_code = Slic3r::App::Desktop::run(init_params, app_services);
-            app_services.shutdown();
+            app_services.save_before_exit();
             return exit_code;
         } else {
             SPDLOG_ERROR("PrusaSlicer was built without GUI support. Quitting.");
-            app_services.shutdown();
+            app_services.save_before_exit();
             return EXIT_FAILURE;
         }
     }
 
     const int exit_code = Slic3r::App::CLI::run(init_params);
-    // Before static destruction, see AppServices::shutdown().
-    app_services.shutdown();
+    // Before static destruction, see AppServices::save_before_exit().
+    app_services.save_before_exit();
     return exit_code;
 }

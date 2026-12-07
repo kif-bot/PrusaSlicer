@@ -107,7 +107,7 @@ public:
 
     /**
      * @brief Does not save the settings: the owner saves them before it destroys them (see
-     * AppServices::shutdown()). An instance owned by a static object is destroyed during static
+     * AppServices::save_before_exit()). An instance owned by a static object is destroyed during static
      * destruction, after the definitions which serialize() reads may be destroyed already.
      */
     ~AppConfig() = default;

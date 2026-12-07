@@ -821,8 +821,29 @@ DesktopApp::~DesktopApp()
     }
 
     Biz::Platform::close();
+    // Again after the teardown, which may change settings: when Windows ends the session, wx
+    // ends the process with exit() after it destroys the application, without a return to main().
+    AppServices::instance().save_before_exit();
     flush_logs();
 }
+
+int DesktopApp::OnExit()
+{
+    // Also called when Windows ends the session and wx then ends the process itself.
+    AppServices::instance().save_before_exit();
+    return wxApp::OnExit();
+}
+
+#ifdef __APPLE__
+void DesktopApp::OSXOnWillTerminate()
+{
+    // As wxWidgets does: the end of the session closes the main window.
+    wxApp::OSXOnWillTerminate();
+    // macOS ends the process after this notice when it terminates the application (also before
+    // OnInit() created the window), without a return to main().
+    AppServices::instance().save_before_exit();
+}
+#endif
 
 void DesktopApp::init_translations()
 {
@@ -857,8 +878,8 @@ void DesktopApp::init_translations()
         );
 
         // std::exit() destroys the static objects without returning to main(), see
-        // AppServices::shutdown().
-        AppServices::instance().shutdown();
+        // AppServices::save_before_exit().
+        AppServices::instance().save_before_exit();
         std::exit(EXIT_FAILURE);
     } else if (!language.empty() && language != localization().active_language()) {
         // Loading the language dictionary failed.

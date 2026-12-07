@@ -39,13 +39,19 @@ public:
     ~AppServices();
 
     /**
-     * @brief Saves the settings when they changed (AppConfig::save_if_changed()) and releases
-     * them, with the services which use them. The entry point calls it before it returns or
-     * exits, so that the settings are neither saved nor used during static destruction, when
-     * the definitions they are serialized with may be destroyed already. Without settings, and
-     * on a further call, it does nothing.
+     * @brief Saves the settings when they changed since they were loaded or saved
+     * (AppConfig::save_if_changed()). Nothing saves them later: ~AppConfig() does not, as this
+     * object is a static one, destroyed after the definitions the settings are serialized with.
+     *
+     * The entry points call it on every way out which ends the process normally: before main()
+     * returns, before std::exit(), and when the desktop application exits (wxApp::OnExit(), which
+     * also runs when Windows ends the session, and the macOS notice that the application
+     * terminates). It only saves: the settings and the services which use them stay, for code
+     * which still runs (workers, the teardown of the application). A further call saves only
+     * what changed since; without settings it does nothing. Call it on the main thread, as the
+     * settings are used there without a lock.
      */
-    void shutdown();
+    void save_before_exit();
 
     void set_pop_notification_center(std::unique_ptr<PopNotification::PopNotificationCenter>&& ptr);
     void set_dialog_manager(std::unique_ptr<IDialogManager>&& manager);

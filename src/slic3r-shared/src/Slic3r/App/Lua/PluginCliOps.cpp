@@ -222,8 +222,8 @@ void fail_error(std::string_view msg)
     console_error(msg);
     Biz::Platform::close();
     // std::exit() destroys the static objects without returning to main(), see
-    // AppServices::shutdown().
-    AppServices::instance().shutdown();
+    // AppServices::save_before_exit().
+    AppServices::instance().save_before_exit();
     std::exit(EXIT_FAILURE);
 }
 
