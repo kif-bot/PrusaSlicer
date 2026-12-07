@@ -1,0 +1,82 @@
+--- Legacy single extruder retraction is imported
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:92
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:104: FAILED:
+  CHECK( fdm.print.items.opt("retract_length").get<double>() == Catch::Approx(0.77) )
+with expansion:
+  2.0 == Approx( 0.77000000000000002 )
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:105: FAILED:
+  CHECK( fdm.print.items.opt("max_layer_height").get<double>() == Catch::Approx(0.33) )
+with expansion:
+  0.0 == Approx( 0.33000000000000002 )
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:106: FAILED:
+  CHECK( fdm.print.items.opt("min_layer_height").get<double>() == Catch::Approx(0.11) )
+with expansion:
+  0.07000000000000001 == Approx( 0.11 )
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:107: FAILED:
+  CHECK( fdm.print.items.opt("wipe").get<bool>() )
+with expansion:
+  false
+
+--- Legacy first layer infill speed is the solid infill speed
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:110
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:116: FAILED:
+  CHECK( fdm.print.items.opt("first_layer_solid_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(37.0) )
+with expansion:
+  0.0 == Approx( 37.0 )
+
+--- Legacy invalid value does not abort the import
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:128
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:138: FAILED:
+  CHECK_NOTHROW( Biz::load_config_from_legacy_file(ini.path()) )
+due to unexpected exception with messages:
+  key := "perimeters"
+  value := "three"
+  Failed loading configuration file "<temp>.ini": Invalid value
+  provided for parameter perimeters: three
+
+--- Legacy import survives any broken value
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:141
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:159: FAILED:
+  CHECK_NOTHROW( Biz::load_config_from_legacy_file(ini.path()) )
+due to unexpected exception with messages:
+  fixture := "legacy_2_9_7_mk4s_full.ini"
+  key := "arc_fitting"
+  broken := ""
+  Failed loading configuration file "<temp>.ini": Invalid value
+  provided for parameter arc_fitting: 
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyImportReproTests.cpp:159: FAILED:
+  CHECK_NOTHROW( Biz::load_config_from_legacy_file(ini.path()) )
+due to unexpected exception with messages:
+  fixture := "legacy_2_9_7_mk4s_full.ini"
+  key := "autoemit_temperature_commands"
+  broken := ""
+  Failed loading configuration file "<temp>.ini": Invalid value
+  provided for parameter autoemit_temperature_commands: 
+
+... 1066 failures in total:
+  legacy_2_9_7_mk4s_full.ini, value "": 216 keys abort the load
+  legacy_2_9_7_mk4s_full.ini, value "-1e400": 205 keys abort the load
+  legacy_2_9_7_mk4s_full.ini, value "1,": 73 keys abort the load
+  legacy_2_9_7_mk4s_full.ini, value "x?y": 229 keys abort the load
+  legacy_2_9_7_sl1s_full.ini, value "": 105 keys abort the load
+  legacy_2_9_7_sl1s_full.ini, value "-1e400": 104 keys abort the load
+  legacy_2_9_7_sl1s_full.ini, value "1,": 22 keys abort the load
+  legacy_2_9_7_sl1s_full.ini, value "x?y": 112 keys abort the load
+
+===============================================================================
+test cases:    5 |    1 passed |    4 failed
+assertions: 2083 | 1008 passed | 1075 failed
+
+EXIT=42

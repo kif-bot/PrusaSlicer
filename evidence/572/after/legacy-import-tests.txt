@@ -1,0 +1,5 @@
+Filters: [legacy_import]
+===============================================================================
+All tests passed (2171 assertions in 18 test cases)
+
+EXIT=0

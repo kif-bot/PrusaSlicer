@@ -1,0 +1,14 @@
+Filters: [.legacy_import_report] [.legacy_import_report]
+approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0 (PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.)
+approximated: filament_load_time = 7 -> filament_change_time = 10.5 (PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.)
+approximated: filament_unload_time = 3.5 -> filament_change_time = 10.5 (PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.)
+invalid value: fill_pattern = hexagonal -> fill_pattern = stars (Unknown value, the default stars is used.)
+invalid value: perimeters = three ->  =  (The value cannot be read, the default is used.)
+not imported: post_process = /usr/bin/true ->  =  (External post-processing scripts are not supported by PrusaSlicer 3.0. Use G-code post-processor plugins (Lua) instead.)
+not imported: wipe_into_infill = 1 ->  =  (PrusaSlicer 3.0 sets this option per object or part only.)
+not imported: printhost_password = (set) ->  =  (Print host settings are not imported with a configuration. Set up a physical printer in PrusaSlicer 3.0.)
+not imported: some_other_slicer_option = 42 ->  =  (Unknown option, PrusaSlicer 2.9.7 ignored it as well.)
+dropped with the 2.9.7 default value: 6 keys
+===============================================================================
+All tests passed (1 assertion in 1 test case)
+
