@@ -1,0 +1,17 @@
+# A tall box given first and a low box, arranged by the CLI.
+$ prusa-slicer <CORE One profiles> --complete-objects --gcode-label-objects octoprint --merge --export-gcode -o out/print.gcode tall.stl low.stl
+Slicing result exported to out/print.gcode
+exit code: 0
+files in out/: print.gcode 
+objects in G-code order (from the '; printing object' labels):
+  ; printing object low.stl id:0 copy 0
+  ; printing object tall.stl id:1 copy 0
+
+$ prusa-slicer <CORE One profiles> --complete-objects --gcode-label-objects octoprint --merge --export-gcode -o out/print.gcode --fail-on-sequential-collision tall.stl low.stl
+Slicing result exported to out/print.gcode
+exit code: 0
+files in out/: print.gcode 
+objects in G-code order (from the '; printing object' labels):
+  ; printing object low.stl id:0 copy 0
+  ; printing object tall.stl id:1 copy 0
+

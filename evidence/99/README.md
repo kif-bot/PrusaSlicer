@@ -19,3 +19,37 @@ see `evidence/100/after/ctest.txt`.
 `libseqarrange_tests`. `after/s1-libseqarrange-tests.txt` is the direct run
 of the suite with the ctest filters (`~[Slow] ~[NotWorking]`): 25 test cases
 and 1216 assertions passed.
+
+## S4: arrange for sequential printing
+
+Branch `epic/7-s4-seq-arrange` head bc29e920ac, on S3 d260138cc6. Release
+build with tests.
+
+The CLI transcript is `s4-transcript.sh`, run with the launcher binary of the
+build. It uses the CORE One profiles, `--complete-objects` and the default arrange
+of the CLI. The input is a 180 mm tall box, given first, and a 5 mm low box. On
+the CORE One the gantry reaches the whole bed above 170 mm, so the tall box can
+only be printed last.
+
+- Before (base d260138cc6): `before/s4-cli.txt`. The arrange packs the boxes and
+  keeps the order, so the tall box is printed first. The collision check warns
+  "Extruder will crash into tall.stl while printing low.stl". With
+  `--fail-on-sequential-collision` nothing is exported (exit code 3).
+- After (head bc29e920ac): `after/s4-cli.txt`. Neither run warns, the G-code is
+  exported (exit code 0), and the low box is printed first.
+
+Tests:
+
+- The CLI test "CLI --arrange with complete_objects arranges for sequential
+  printing" runs the same case through `App::CLI::run`. On the base, built with
+  the new test file only: `before/s4-cli-test.txt`, failed with exit code 3 for
+  the collision.
+- The new `[SequentialArrange]` tests in `fff_print_tests` and
+  `slic3r-shared-tests` use the new API, so they do not compile on the base.
+- On the head:
+  - `[SequentialArrange]` in fff_print_tests (with `[SequentialPrint]`): 15 test
+    cases passed.
+  - `[SequentialArrange]` in slic3r-shared-tests: 6 test cases passed.
+  - `[sequential]` in slic3r-app-cli-tests: 6 test cases passed. This includes the
+    S3 two-bed project test, whose project is now made by the sequential arrange.
+- `after/s4-ctest.txt`: the full ctest of the head (`ctest -j12`), 19 of 19 passed.
