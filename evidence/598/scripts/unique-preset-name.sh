@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Opens a project whose text uses a font file and a preset name which is not stored, and opens the
-# text tool: Revert of the font must not be offered. Usage: unique-preset-name.sh <out dir>
+# text tool: Revert of the font must not be offered. Then selects an installed font, and Revert must
+# select the font of the text again. Usage: unique-preset-name.sh <out dir>
 BUILD=${BUILD:-build}; OUT=$1
 DIR=$(cd "$(dirname "$0")" && pwd)
 . "$DIR/gui.sh"
@@ -31,7 +32,7 @@ sleep 4
 nodes > "$OUT/tree-text-tool.txt"; shot 1-text-tool
 grep "^ComboBox\|^InputTextField" "$OUT/tree-text-tool.txt" | head -3 > "$OUT/result.txt"
 # The revert button of a combo box is right of it, on the same row.
-api GET /tree | python3 -c "
+reverts() { api GET /tree | python3 -c "
 import json,sys
 t=json.load(sys.stdin)
 combos=[]; buttons=[]
@@ -43,6 +44,22 @@ def walk(n):
 for r in t['roots']: walk(r)
 for name, r in combos:
     row=[b for b in buttons if abs(b[0][1]+b[0][3]/2-(r[1]+r[3]/2))<5 and b[0][0]>r[0]+r[2]]
-    print(name, 'revert button:', ', '.join('visible=%s rendered=%s' % (b[1], b[2]) for b in row) or 'none')
-" >> "$OUT/result.txt"
+    print(name, 'revert button:', ', '.join('visible=%s rendered=%s at %s %s' % (b[1], b[2], b[0][0]+b[0][2]/2, b[0][1]+b[0][3]/2) for b in row) or 'none')
+"; }
+reverts >> "$OUT/result.txt"
+# Select the first installed font (the second item of the list) and wait for the mesh update.
+read FX FY < <(awk '$1 == "ComboBox" && $5 == "Font" {print $2, $3; exit}' "$OUT/tree-text-tool.txt")
+click $FX $FY; sleep 2
+click $FX $(python3 -c "print($FY + 52.5)"); sleep 8
+nodes > "$OUT/tree-installed.txt"; shot 2-installed-font
+echo "after an installed font was selected and the mesh updated:" >> "$OUT/result.txt"
+grep "^ComboBox" "$OUT/tree-installed.txt" | head -1 >> "$OUT/result.txt"
+reverts > "$OUT/reverts.txt"; cat "$OUT/reverts.txt" >> "$OUT/result.txt"
+read RX RY < <(grep "^Font revert button: visible=True" "$OUT/reverts.txt" | awk '{print $(NF-1), $NF}')
+if [ -n "$RX" ]; then
+    click $RX $RY; sleep 8
+    nodes > "$OUT/tree-reverted.txt"; shot 3-reverted
+    echo "after Revert of the font:" >> "$OUT/result.txt"
+    grep "^ComboBox" "$OUT/tree-reverted.txt" | head -1 >> "$OUT/result.txt"
+fi
 gui_stop
