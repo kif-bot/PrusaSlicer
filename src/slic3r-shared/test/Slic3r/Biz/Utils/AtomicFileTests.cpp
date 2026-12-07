@@ -466,4 +466,12 @@ TEST_CASE("The temporary file of a write is told apart from other files", "[Atom
     CHECK(is_temporary_file_name(written.filename().string()));
     CHECK_FALSE(is_temporary_file_name(file.filename().string()));
     CHECK_FALSE(is_temporary_file_name("partial.json"));
+    // A temporary file without the start of the file name, as in a deep folder on Windows.
+    CHECK(is_temporary_file_name(".1234-0.partial"));
+    // Other files which merely end the same.
+    CHECK_FALSE(is_temporary_file_name("office.partial"));
+    CHECK_FALSE(is_temporary_file_name("office.1234.partial"));
+    CHECK_FALSE(is_temporary_file_name("office.1234-.partial"));
+    CHECK_FALSE(is_temporary_file_name("office.-0.partial"));
+    CHECK_FALSE(is_temporary_file_name("office1234-0.partial"));
 }

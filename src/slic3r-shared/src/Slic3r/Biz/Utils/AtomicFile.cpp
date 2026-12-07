@@ -807,7 +807,31 @@ std::error_code write_file_atomically_with(
 
 bool is_temporary_file_name(const std::string_view name)
 {
-    return name.ends_with(temporary_suffix);
+    // "<start of the file name>.<process id>-<counter>.partial", see create_temporary(). The start
+    // is empty for a deep folder on Windows.
+    if (!name.ends_with(temporary_suffix)) {
+        return false;
+    }
+    std::string_view rest    = name.substr(0, name.size() - temporary_suffix.size());
+    const auto remove_number = [&rest]()
+    {
+        size_t digits = 0;
+        while (
+            digits < rest.size()
+            && rest[rest.size() - 1 - digits] >= '0'
+            && rest[rest.size() - 1 - digits] <= '9'
+        )
+        {
+            ++digits;
+        }
+        rest.remove_suffix(digits);
+        return digits > 0;
+    };
+    if (!remove_number() || !rest.ends_with('-')) {
+        return false;
+    }
+    rest.remove_suffix(1);
+    return remove_number() && rest.ends_with('.');
 }
 
 } // namespace Slic3r::Biz::Utils

@@ -250,6 +250,22 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     StorageFixture,
+    "A printer file whose name merely ends like a temporary file is loaded",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const fs::path canonical{file(UUID + ".json")};
+    const fs::path recovered{file("office.partial")};
+    write_file(recovered, stored_printer(UUID, "office.local").dump(2));
+
+    const PhysicalPrinterStorage storage;
+    REQUIRE(storage.all_printers().contains(UUID));
+    CHECK(storage.all_printers().at(UUID).host == "office.local");
+    CHECK(storage.load_failures().empty());
+}
+
+TEST_CASE_METHOD(
+    StorageFixture,
     "A temporary file left by an interrupted save is not loaded",
     "[PhysicalPrinterStorage]"
 )
