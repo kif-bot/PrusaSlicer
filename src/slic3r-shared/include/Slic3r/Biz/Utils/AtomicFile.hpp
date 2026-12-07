@@ -35,6 +35,19 @@ std::error_code
 write_file_atomically(const boost::filesystem::path& path, std::string_view content);
 
 /**
+ * @brief Whether the content written by write_file_atomically_with() must never be readable by
+ * others, also not for a moment.
+ */
+enum class ContentSecrecy
+{
+    /// A project or a setting: replaced atomically wherever a rename keeps who may access the file.
+    Ordinary,
+    /// Credentials (a physical printer): never written into a new file which others could open from
+    /// its creation, and written in place, as before, when the folder allows no new files.
+    Secret,
+};
+
+/**
  * @brief As write_file_atomically() above, for content which @p write writes into the file at the
  * path it gets (an empty temporary file beside @p path), for example a zip archive.
  *
@@ -42,27 +55,48 @@ write_file_atomically(const boost::filesystem::path& path, std::string_view cont
  * - a new file gets those of any new file of its folder (POSIX: the umask, an inherited access
  *   control list);
  * - a replaced file keeps its permission bits and its access control list (Linux: POSIX, macOS:
- *   extended), or none. The temporary file gets them before the content is written. Other
- *   extended attributes, and alternate data streams on Windows, are not kept.
+ *   extended), or none. The temporary file gets them before the content is written, and on
+ *   POSIX systems is private until then. Other extended attributes, and alternate data streams
+ *   on Windows, are not kept.
  *
  * Only when a rename cannot keep who may access the file, or its other names, @p write writes
  * the file itself in place, as a writer without this function would, and a failure may leave a
- * partly written file. POSIX: the file belongs to another user, or to a group the process cannot
- * give a file to, or has hard links. Windows: the file is encrypted, has hard links, or its owner
- * or access control list is not the one a new file of its folder gets (another owner, entries of
- * its own), or they cannot be read; a volume without access control lists (FAT32) is always
- * written atomically.
+ * partly written file.
+ * - Told before any file is created, so written in place also in a folder which allows no new
+ *   files: POSIX: the file belongs to another user, or to a group the process cannot give a file
+ *   to, or has hard links. Windows: the file is encrypted or has hard links.
+ * - Told once the temporary file exists, so such a file in a folder which allows no new files is
+ *   not written (except as below): Windows: the owner or the access control list of the file is not
+ *   the one the temporary file got from the folder (another owner, entries of its own), or they
+ *   cannot be read, or the folder encrypts new files and the file is not encrypted. A volume
+ *   without access control lists (FAT32) is always written atomically.
+ * - With ContentSecrecy::Secret only: macOS: the access control list of the folder gives new files
+ *   access (an inherited allow entry), or cannot be read, since such an entry would let others open
+ *   the temporary file before it gets the access rights of the file; told before any file is
+ *   created. Any system: the file exists, may be written and is a regular file, but the folder
+ *   allows no new files (creating the temporary file fails with EACCES, EPERM or EROFS).
  *
  * @param write Writes the content into the file at the path it gets, an empty temporary file, or
  * in the case above @p path itself (to be truncated). Reports a failure by throwing: the exception
  * passes on to the caller and the temporary file is removed. @p path is then left unchanged,
  * except when it was written in place.
+ * @param secrecy ContentSecrecy::Secret for content others must never read, see above.
  * @return An empty error code on success. On failure the temporary file is removed and @p path is
  * left unchanged.
  */
 std::error_code write_file_atomically_with(
     const boost::filesystem::path& path,
-    const std::function<void(const boost::filesystem::path& temporary)>& write
+    const std::function<void(const boost::filesystem::path& temporary)>& write,
+    ContentSecrecy secrecy = ContentSecrecy::Ordinary
 );
+
+/**
+ * @brief Whether @p name is the name of a temporary file which the functions above write beside a
+ * file, `<start of the file name>.<process id>-<counter>.partial`, the start being at most 32 bytes
+ * long, or empty. Such a file is left behind only
+ * when the application or the system stopped during a write, so a reader of all the files of a
+ * folder skips it.
+ */
+bool is_temporary_file_name(std::string_view name);
 
 } // namespace Slic3r::Biz::Utils

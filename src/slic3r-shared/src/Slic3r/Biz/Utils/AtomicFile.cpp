@@ -6,11 +6,13 @@
 #include <boost/nowide/cstdio.hpp>
 #include <boost/nowide/convert.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <cstdio>
 #include <optional>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <io.h>
@@ -392,16 +394,128 @@ void flush_in_place(const boost::filesystem::path& path)
 #endif
 }
 
+#ifdef __APPLE__
+/**
+ * @brief Whether the access control list of the folder @p directory gives new files of the folder
+ * an entry which allows access. True when it cannot be told.
+ */
+bool folder_gives_new_files_access(const boost::filesystem::path& directory)
+{
+    const boost::filesystem::path folder = directory.empty() ? "." : directory;
+    acl_t acl                            = ::acl_get_file(folder.c_str(), ACL_TYPE_EXTENDED);
+    if (acl == nullptr) {
+        // ENOENT: the folder has no access control list.
+        return errno != ENOENT && errno != ENOTSUP;
+    }
+    bool gives_access = false;
+    acl_entry_t entry = nullptr;
+    for (int which = ACL_FIRST_ENTRY; !gives_access && ::acl_get_entry(acl, which, &entry) == 0;
+         which     = ACL_NEXT_ENTRY)
+    {
+        acl_tag_t tag       = ACL_UNDEFINED_TAG;
+        acl_flagset_t flags = nullptr;
+        if (::acl_get_tag_type(entry, &tag) != 0 || ::acl_get_flagset_np(entry, &flags) != 0) {
+            gives_access = true;
+        } else {
+            gives_access =
+                tag == ACL_EXTENDED_ALLOW && ::acl_get_flag_np(flags, ACL_ENTRY_FILE_INHERIT) == 1;
+        }
+    }
+    ::acl_free(acl);
+    return gives_access;
+}
+#endif
+
+#ifndef _WIN32
+/**
+ * @brief Whether the process may give a file it owns the group @p group.
+ */
+bool may_give_group(const gid_t group)
+{
+    if (::geteuid() == 0 || group == ::getegid()) {
+        return true;
+    }
+    const int count = ::getgroups(0, nullptr);
+    if (count <= 0) {
+        return false;
+    }
+    std::vector<gid_t> groups(static_cast<size_t>(count));
+    const int read = ::getgroups(count, groups.data());
+    return read > 0
+        && std::find(groups.begin(), groups.begin() + read, group) != groups.begin() + read;
+}
+#endif
+
+/**
+ * @brief Whether @p error of creating a new file says that the folder allows no new files, or is
+ * on a read-only volume.
+ */
+bool is_folder_without_new_files(const std::error_code& error)
+{
+    return error == std::errc::permission_denied
+        || error == std::errc::operation_not_permitted
+        || error == std::errc::read_only_file_system;
+}
+
+bool is_existing_regular_file(const boost::filesystem::path& path)
+{
+    boost::system::error_code error;
+    return boost::filesystem::is_regular_file(path, error);
+}
+
+/**
+ * @brief Whether the file @p path must be written in place, because a new file renamed over it
+ * would change who may access it or which names it has. Told before any file is created, so that
+ * such a file is written as before also in a folder which allows no new files.
+ *
+ * POSIX: @p path belongs to another user (only the superuser may give a file to another user), or
+ * to a group the process cannot give a file to, or has other names (hard links). Windows: @p path
+ * is encrypted or has other names. macOS, for ContentSecrecy::Secret only: the folder gives new
+ * files access by an inherited entry of its access control list, or that cannot be told. Such an
+ * entry is not restricted by the private mode of a new file, so others could open the new file
+ * before it gets the access control list of @p path, and read the content once it is written.
+ */
+bool must_write_in_place(
+    const boost::filesystem::path& path,
+    [[maybe_unused]] const ContentSecrecy secrecy
+)
+{
+#ifdef _WIN32
+    const std::wstring wide_path = boost::nowide::widen(path.string());
+    const DWORD attributes       = ::GetFileAttributesW(wide_path.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        // A new file: it gets the access the folder gives to new files, as in place.
+        return false;
+    }
+    return (attributes & FILE_ATTRIBUTE_ENCRYPTED) != 0 || !has_one_name(wide_path);
+#else
+    struct stat status;
+    if (::stat(path.c_str(), &status) != 0) {
+        // A new file: it gets the access the folder gives to new files, as in place.
+        return false;
+    }
+    if (status.st_nlink > 1 || status.st_uid != ::geteuid() || !may_give_group(status.st_gid)) {
+        return true;
+    }
+#ifdef __APPLE__
+    if (secrecy == ContentSecrecy::Secret && folder_gives_new_files_access(path.parent_path())) {
+        return true;
+    }
+#endif
+    return false;
+#endif
+}
+
 /**
  * @brief Whether the new file @p temporary (open as @p file) can be renamed over the file @p path
- * without changing who may access it or which names it has. When not, the file is written in place
- * as before, not atomically.
+ * without changing who may access it, after must_write_in_place() said so before it was created.
+ * When not, the file is written in place as before, not atomically.
  *
- * POSIX: the owner and the group of the new file are those of @p path (only the superuser may give
- * a file to another user, only a member to another group), and @p path has no other names (hard
- * links). Windows: @p path is not encrypted, has no hard links, and the new file got the same owner
- * and the same access control list from the folder as @p path has (none of its own entries,
- * nothing changed since); or the volume has no access control lists (FAT32).
+ * POSIX: the owner and the group of the new file are those of @p path, and @p path has no other
+ * names (in case either changed meanwhile). Windows: the new file is encrypted only when @p path
+ * is (a folder may encrypt new files), and it got the same owner and the same access control list
+ * from the folder as @p path has (none of its own entries, nothing changed since); or the volume
+ * has no access control lists (FAT32).
  */
 bool keeps_access_when_renamed(
     [[maybe_unused]] std::FILE* file,
@@ -416,7 +530,13 @@ bool keeps_access_when_renamed(
         // A new file: it gets the access the folder gives to new files, as in place.
         return true;
     }
-    if ((attributes & FILE_ATTRIBUTE_ENCRYPTED) != 0 || !has_one_name(wide_path)) {
+    const std::wstring wide_temporary = boost::nowide::widen(temporary.string());
+    const DWORD temporary_attributes  = ::GetFileAttributesW(wide_temporary.c_str());
+    if (temporary_attributes == INVALID_FILE_ATTRIBUTES
+        || (attributes & FILE_ATTRIBUTE_ENCRYPTED)
+            != (temporary_attributes & FILE_ATTRIBUTE_ENCRYPTED)
+        || !has_one_name(wide_path))
+    {
         return false;
     }
     wchar_t volume[MAX_PATH + 1];
@@ -430,7 +550,7 @@ bool keeps_access_when_renamed(
     std::string replaced;
     std::string replacement;
     return access_entries(wide_path, replaced)
-        && access_entries(boost::nowide::widen(temporary.string()), replacement)
+        && access_entries(wide_temporary, replacement)
         && replaced == replacement;
 #else
     struct stat replaced;
@@ -632,7 +752,8 @@ std::error_code write_file_atomically(const boost::filesystem::path& path, std::
 
 std::error_code write_file_atomically_with(
     const boost::filesystem::path& path,
-    const std::function<void(const boost::filesystem::path& temporary)>& write
+    const std::function<void(const boost::filesystem::path& temporary)>& write,
+    const ContentSecrecy secrecy
 )
 {
     boost::filesystem::path target;
@@ -644,10 +765,37 @@ std::error_code write_file_atomically_with(
         return error;
     }
 
+    if (must_write_in_place(target, secrecy)) {
+        // In place, as before: a failure may leave a partly written file.
+        write(target);
+        flush_in_place(target);
+        return {};
+    }
+
+    // A replacement is private until it has the access rights of the file it replaces, so that
+    // nobody the folder or the umask lets in can open it meanwhile and read the content later. A
+    // new file gets the access rights of any new file of the folder, as in place.
+    boost::system::error_code exists_error;
+    const NewFileAccess access = boost::filesystem::exists(target, exists_error) ?
+        NewFileAccess::Private :
+        NewFileAccess::Default;
     boost::filesystem::path temporary;
-    std::FILE* file = create_temporary(target, temporary, NewFileAccess::Default);
+    std::FILE* file = create_temporary(target, temporary, access);
     if (file == nullptr) {
-        return last_errno();
+        const std::error_code error = last_errno();
+        if (secrecy == ContentSecrecy::Secret
+            && access == NewFileAccess::Private
+            && is_folder_without_new_files(error)
+            && is_existing_regular_file(target))
+        {
+            // The folder allows no new files, but the file may be written (see check_writable()).
+            // Nothing is written yet. In place, as before: a failure may leave a partly written
+            // file.
+            write(target);
+            flush_in_place(target);
+            return {};
+        }
+        return error;
     }
     std::error_code error = keep_access_control_list(file, target);
     if (!error) {
@@ -690,6 +838,35 @@ std::error_code write_file_atomically_with(
     }
     flush_directory(target.parent_path());
     return {};
+}
+
+bool is_temporary_file_name(const std::string_view name)
+{
+    // "<start of the file name>.<process id>-<counter>.partial", see create_temporary(). The start
+    // is empty for a deep folder on Windows.
+    if (!name.ends_with(temporary_suffix)) {
+        return false;
+    }
+    std::string_view rest    = name.substr(0, name.size() - temporary_suffix.size());
+    const auto remove_number = [&rest]()
+    {
+        size_t digits = 0;
+        while (
+            digits < rest.size()
+            && rest[rest.size() - 1 - digits] >= '0'
+            && rest[rest.size() - 1 - digits] <= '9'
+        )
+        {
+            ++digits;
+        }
+        rest.remove_suffix(digits);
+        return digits > 0;
+    };
+    if (!remove_number() || !rest.ends_with('-')) {
+        return false;
+    }
+    rest.remove_suffix(1);
+    return remove_number() && rest.ends_with('.') && rest.size() - 1 <= max_temporary_name_start;
 }
 
 } // namespace Slic3r::Biz::Utils

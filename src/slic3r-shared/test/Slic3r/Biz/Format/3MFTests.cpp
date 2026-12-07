@@ -28,6 +28,10 @@
 #include <utility>
 #include <vector>
 
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
 using namespace Slic3r;
 using namespace Slic3r::Biz;
 
@@ -808,5 +812,31 @@ TEST_CASE("A 3MF store on a full disk keeps the previous file", "[3mf]")
 
     CHECK(read_file(file_path) == previous_content);
     CHECK(entry_count(temp_dir.path()) == 1);
+}
+
+TEST_CASE("A project in a folder which allows no new files is not written in place", "[3mf]")
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may create files in any folder.");
+    }
+    const Tests::TestTempDir temp_dir;
+    const fs::path folder    = temp_dir.path() / "projects";
+    const fs::path file_path = folder / "project.3mf";
+    fs::create_directory(folder);
+    Project previous;
+    previous.model() = Test::generate_cubes(1, 1);
+    store_3mf(file_path.string(), previous);
+    const std::string previous_content = read_file(file_path);
+
+    // Unlike a physical printer file (ContentSecrecy::Secret), a project is written only
+    // atomically here, so that a failed save cannot cut the previous project.
+    fs::permissions(folder, fs::owner_read | fs::owner_exe);
+    Project project;
+    project.model() = Test::generate_cubes(2, 1);
+    CHECK_THROWS_AS(store_3mf(file_path.string(), project), fs::filesystem_error);
+    fs::permissions(folder, fs::owner_all);
+
+    CHECK(read_file(file_path) == previous_content);
+    CHECK(entry_count(folder) == 1);
 }
 #endif

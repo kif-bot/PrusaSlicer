@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterJson.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Log.hpp"
 
@@ -15,6 +16,7 @@
 #include <fmt/format.h>
 
 #include <algorithm>
+#include <stdexcept>
 
 namespace fs = boost::filesystem;
 
@@ -23,8 +25,7 @@ namespace Slic3r::Biz::PhysicalPrinter {
 namespace {
 inline fs::path storage_dir()
 {
-    static const fs::path dir = fs::path{data_dir()} / "physical_printer";
-    return dir;
+    return fs::path{data_dir()} / "physical_printer";
 }
 } // namespace
 
@@ -55,6 +56,10 @@ void PhysicalPrinterStorage::load_all()
     std::set<std::string> kept_files;
     for (const auto& entry : it) {
         const std::string file_name = entry.path().filename().string();
+        if (Utils::is_temporary_file_name(file_name)) {
+            // Left by a save which was interrupted, see save_one(). The printer file is intact.
+            continue;
+        }
         if (!fs::is_regular_file(entry.path(), ec)) {
             kept_files.insert(file_name);
             continue;
@@ -246,17 +251,42 @@ void PhysicalPrinterStorage::save_one(const std::string& uuid)
         SPDLOG_ERROR("Physical printer {} is not saved, {} is kept.", uuid, full_path.string());
         return;
     }
-    boost::nowide::ofstream out(full_path.string());
-
-    if (!out.is_open()) {
-        SPDLOG_ERROR("Failed to open file for writing: {}", full_path.string());
-        return;
-    }
+    // Replaced atomically, so that a failed or interrupted save keeps the previous file, with
+    // the permissions and the access control list of the file, which holds credentials. A file
+    // which a rename cannot keep (see write_file_atomically_with()) is written in place as before.
+    // Secret: the credentials are never written into a file others could open from its creation,
+    // and a file in a folder which allows no new files is written in place as before.
     try {
-        nlohmann::ordered_json json = printer_to_json(it->second);
-        out << json.dump(2);
-    } catch (...) {
-        SPDLOG_ERROR("Failed to write physical printer in json file: {}", full_path.string());
+        const std::string content   = printer_to_json(it->second).dump(2);
+        const std::error_code error = Utils::write_file_atomically_with(
+            full_path,
+            [&content](const fs::path& path)
+            {
+                boost::nowide::ofstream out(path.string(), std::ios::binary);
+                if (!out.is_open()) {
+                    throw std::runtime_error("The file cannot be opened for writing.");
+                }
+                out << content;
+                out.close();
+                if (out.fail()) {
+                    throw std::runtime_error("The file cannot be written.");
+                }
+            },
+            Utils::ContentSecrecy::Secret
+        );
+        if (error) {
+            SPDLOG_ERROR(
+                "Failed to write physical printer file {}: {}",
+                full_path.string(),
+                error.message()
+            );
+        }
+    } catch (const std::exception& e) {
+        SPDLOG_ERROR(
+            "Failed to write physical printer in json file {}: {}",
+            full_path.string(),
+            e.what()
+        );
     }
 }
 

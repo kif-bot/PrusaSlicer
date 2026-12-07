@@ -843,11 +843,13 @@ void store_3mf(const std::string& filepath, const Domain::Project& project, cons
         throw boost::filesystem::filesystem_error("Empty filepath", {});
 
     // The archive is written to a temporary file, which then replaces the target. A failed write
-    // (a full disk, an object which cannot be stored) leaves the previous file intact.
+    // (a full disk, an object which cannot be stored) leaves the previous file intact. Ordinary:
+    // a project is not written in place only to keep its content from others for a moment.
     const std::error_code error = Biz::Utils::write_file_atomically_with(
         boost::filesystem::path(filepath),
         [&](const boost::filesystem::path& temporary)
-        { write_3mf(temporary.string(), project, param); }
+        { write_3mf(temporary.string(), project, param); },
+        Biz::Utils::ContentSecrecy::Ordinary
     );
     if (error) {
         // generic: an errno value, system: a Windows error code.

@@ -19,6 +19,7 @@
 #endif
 
 namespace fs = boost::filesystem;
+using Slic3r::Biz::Utils::is_temporary_file_name;
 using Slic3r::Biz::Utils::write_file_atomically;
 using Slic3r::Biz::Utils::write_file_atomically_with;
 
@@ -336,6 +337,72 @@ TEST_CASE("A file with more names is written in place and keeps them", "[AtomicF
         CHECK_FALSE(error);
         CHECK(read_file(link) == "newer");
     }
+
+    SECTION("in a folder which allows no new files")
+    {
+        if (::geteuid() == 0) {
+            SKIP("The superuser may create files in any folder.");
+        }
+        fs::permissions(dir.path(), fs::owner_read | fs::owner_exe);
+        const std::error_code error = write_file_atomically_with(
+            file,
+            [](const fs::path& path) { write_file(path, "newer"); }
+        );
+        fs::permissions(dir.path(), fs::owner_all);
+        // Written in place, as without an atomic write.
+        CHECK_FALSE(error);
+        CHECK(read_file(file) == "newer");
+        CHECK(read_file(link) == "newer");
+    }
+}
+
+TEST_CASE("A secret file in a folder which allows no new files is written in place", "[AtomicFile]")
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may create files in any folder.");
+    }
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "printer.json";
+    write_file(file, "old");
+    fs::permissions(dir.path(), fs::owner_read | fs::owner_exe);
+
+    struct RestorePermissions
+    {
+        fs::path dir;
+
+        ~RestorePermissions()
+        {
+            fs::permissions(dir, fs::owner_all);
+        }
+    } restore{dir.path()};
+
+    const auto write_new = [](const fs::path& path) { write_file(path, "new"); };
+
+    SECTION("an ordinary file, such as a project, is not written")
+    {
+        const std::error_code error = write_file_atomically_with(file, write_new);
+        CHECK(error == std::errc::permission_denied);
+        CHECK(read_file(file) == "old");
+    }
+    SECTION("a secret file is written in place, as without an atomic write")
+    {
+        CHECK_FALSE(
+            write_file_atomically_with(file, write_new, Slic3r::Biz::Utils::ContentSecrecy::Secret)
+        );
+        CHECK(read_file(file) == "new");
+    }
+    SECTION("a new secret file is not created")
+    {
+        const fs::path new_file = dir.path() / "other.json";
+        CHECK(write_file_atomically_with(
+            new_file,
+            write_new,
+            Slic3r::Biz::Utils::ContentSecrecy::Secret
+        ));
+        CHECK_FALSE(fs::exists(new_file));
+    }
+    CHECK(entry_count(dir.path()) == 1);
+    CHECK(fs::hard_link_count(file) == 1);
 }
 #endif
 
@@ -431,3 +498,46 @@ TEST_CASE("A replaced file keeps its access control list", "[AtomicFile]")
     }
 }
 #endif
+
+TEST_CASE("The temporary file of a write is told apart from other files", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "printer.json";
+    fs::path written;
+    REQUIRE_FALSE(write_file_atomically_with(
+        file,
+        [&written](const fs::path& temporary)
+        {
+            written = temporary;
+            write_file(temporary, "new");
+        }
+    ));
+    CHECK(is_temporary_file_name(written.filename().string()));
+    CHECK_FALSE(is_temporary_file_name(file.filename().string()));
+    CHECK_FALSE(is_temporary_file_name("partial.json"));
+    // A temporary file without the start of the file name, as in a deep folder on Windows.
+    CHECK(is_temporary_file_name(".1234-0.partial"));
+    // Other files which merely end the same.
+    CHECK_FALSE(is_temporary_file_name("office.partial"));
+    CHECK_FALSE(is_temporary_file_name("office.1234.partial"));
+    CHECK_FALSE(is_temporary_file_name("office.1234-.partial"));
+    CHECK_FALSE(is_temporary_file_name("office.-0.partial"));
+    CHECK_FALSE(is_temporary_file_name("office1234-0.partial"));
+    // The start of the file name is at most 32 bytes long.
+    CHECK(is_temporary_file_name("office-recovered-printer-for-the.1234-0.partial"));
+    CHECK_FALSE(is_temporary_file_name("office-recovered-printer-for-the-workshop.1234-0.partial"));
+
+    // The temporary file of a file with a long name.
+    const fs::path long_file = dir.path() / (std::string(60, 'p') + ".json");
+    REQUIRE_FALSE(write_file_atomically_with(
+        long_file,
+        [&written](const fs::path& temporary)
+        {
+            written = temporary;
+            write_file(temporary, "new");
+        }
+    ));
+    CHECK(written.filename().string().starts_with(std::string(32, 'p') + "."));
+    CHECK(is_temporary_file_name(written.filename().string()));
+    CHECK_FALSE(is_temporary_file_name(long_file.filename().string()));
+}
