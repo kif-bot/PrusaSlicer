@@ -79,7 +79,7 @@ using PluginInstallResult = tl::expected<void, std::string>;
 /**
  * @brief The limits of the discovery of the plugins of a bundle with G-code post-processors.
  *
- * Each script of such a bundle runs first at the plugin scan, in the pipeline profile with these
+ * Each script of such a bundle runs once at the plugin scan, in the pipeline profile with these
  * limits. A script that fails there in any way (over a limit, an error, metadata (`info`) too
  * large to copy) fails the whole bundle (see PluginBundle::load_error()).
  */
@@ -120,13 +120,16 @@ public:
      * @brief Discovers the plugins of the bundle by running its scripts.
      *
      * A bundle that requires the G-code post-processor API is discovered from its snapshot (see
-     * load_snapshot()), it fails without one. Each script runs from the snapshot in the pipeline
-     * profile with `limits` and the globals of a post-processor run, and its metadata are copied
-     * as plain fields within the limits. Any failure there fails the whole bundle, no script runs
-     * again without the limits. A post-processor is discovered from that run. A script that ran
-     * successfully and declared no post-processor (a plugin of another type, also one whose
-     * `info` inherits its fields, or a module) is then discovered from the disk like in a bundle
-     * without post-processors; a post-processor found that way is not loaded.
+     * load_snapshot()), it fails without one. Each of its scripts runs exactly once, from the
+     * snapshot in the pipeline profile with `limits` and the globals of a post-processor run, and
+     * its metadata are copied as plain fields within the limits (fields inherited from the
+     * `__index` tables of metatables included, no Lua code runs). The plugins of every type come
+     * from that copy, a script that declares none is a module. Any failure fails the whole
+     * bundle, and no script runs again in another state. So a plugin of another type in such a
+     * bundle must run in the pipeline profile, e.g. without `math.randomseed()` without a seed.
+     *
+     * A bundle without post-processors is discovered from the disk, each script in the engine of
+     * the project plugins, as before.
      *
      * If the bundle fails, no plugin of the bundle is returned and load_error() tells why.
      */
@@ -173,7 +176,8 @@ private:
     std::string m_load_error;
 
     Plugins discover_from_snapshot(const PluginDiscoveryLimits& limits);
-    // Discovers a script of the bundle from the disk with the engine of the project plugins.
+    // Discovers a script of a bundle without post-processors from the disk, with the engine of
+    // the project plugins.
     std::optional<Plugin> discover_file(const std::string& file) const;
 };
 

@@ -1453,6 +1453,66 @@ TEST_CASE("A bundle that fails at discovery can be uninstalled", "[PostProcessor
     fs::remove_all(data, ec);
 }
 
+TEST_CASE("Uninstalling removes the user copy and not a failed bundled one", "[PostProcessor]")
+{
+    using namespace std::chrono_literals;
+    const std::string previous_data_dir{data_dir()};
+    const fs::path root{
+        fs::temp_directory_path() / fs::unique_path("post-processor-data-%%%%-%%%%-%%%%")
+    };
+    set_data_dir((root / "data").string());
+    const auto manifest = [](const fs::path& dir)
+    {
+        write_file(
+            dir / "manifest.json",
+            R"({"id": "org.test.dup", "name": "Script", "license": "AGPL-3.0-only",
+                "min_slicer_version": "3.0.0-alpha1", "version": "1.0.0", "author": "test",
+                "description": "A test script",
+                "required_apis": {"gcode.post_processor": "1.0.0"}})"
+        );
+    };
+    // A bundled copy that fails, scanned first like the resources, and a healthy user copy with
+    // the same id and version.
+    const fs::path bundled{root / "resources" / "org.test.dup"};
+    manifest(bundled);
+    write_file(bundled / "main.lua", "while true do end\n");
+    const fs::path user{root / "data" / "lua" / "org.test.dup"};
+    manifest(user);
+    write_file(
+        user / "main.lua",
+        "info = {id = 'main', type = 'gcode.post_processor'}\nfunction process(gcode, ctx) end\n"
+    );
+    const auto scan = [&](App::Lua::PluginRegistry& registry)
+    {
+        registry.set_discovery_limits({.time = 200ms, .memory = 16 * 1024 * 1024});
+        registry.scan((root / "resources").string(), true);
+        registry.scan((root / "data" / "lua").string(), false);
+    };
+    {
+        App::Lua::PluginRegistry registry;
+        scan(registry);
+        REQUIRE(registry.plugin_bundles().size() == 2);
+        CHECK_FALSE(registry.plugin_bundles().front().load_error().empty());
+        CHECK(registry.plugins().contains("org.test.dup.main"));
+
+        const App::Lua::PluginInstallResult result{registry.uninstall("org.test.dup", "1.0.0")};
+        CHECK(result.has_value());
+        CHECK_FALSE(fs::exists(user));
+        CHECK(fs::exists(bundled));
+    }
+    {
+        // Only the bundled copy is left, it cannot be uninstalled.
+        App::Lua::PluginRegistry registry;
+        scan(registry);
+        REQUIRE(registry.plugin_bundles().size() == 1);
+        CHECK_FALSE(registry.uninstall("org.test.dup", "1.0.0").has_value());
+        CHECK(fs::exists(bundled));
+    }
+    set_data_dir(previous_data_dir);
+    boost::system::error_code ec;
+    fs::remove_all(root, ec);
+}
+
 namespace {
 
 // A directory bundle whose `unreadable` file cannot be read.
@@ -1617,8 +1677,8 @@ TEST_CASE("Any failure of the limited discovery fails the bundle", "[PostProcess
         fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
     };
     const std::string mixed{R"("gcode.post_processor": "1.0.0", "project.plugin": "1.0.0")"};
-    // Each failing script declares a project plugin after the failure, which the discovery of
-    // the project plugins would load if the script ran again without the limits.
+    // Each failing script declares a project plugin after the failure: a failed script gives no
+    // plugin, and it never runs again in another state.
     const std::string project{
         "\ninfo = {id = 'project', type = 'project.plugin', title = 'Project'}\n"
         "function execute() end\n"
@@ -1710,7 +1770,7 @@ TEST_CASE("A failed copy of a bundle does not hide a copy that loads", "[PostPro
 }
 
 TEST_CASE(
-    "The other plugins of a bundle with post-processors keep their discovery",
+    "The plugins of a bundle with post-processors come from one limited run",
     "[PostProcessor]"
 )
 {
@@ -1743,12 +1803,26 @@ TEST_CASE(
     );
     // A module, it declares no plugin.
     write_file(bundle / "util.lua", "return {answer = 42}\n");
-    // A post-processor must declare its type as a plain field, the limited discovery reads
-    // no metamethod.
+    // A post-processor whose type is inherited from a table.
     write_file(
-        bundle / "hidden.lua",
-        "info = setmetatable({id = 'hidden'}, {__index = {type = 'gcode.post_processor'}})\n"
+        bundle / "inherited_post.lua",
+        "info = setmetatable({id = 'inherited_post'}, {__index = {type = 'gcode.post_processor'}})\n"
         "function process(gcode, ctx) end\n"
+    );
+    // An `__index` function is never called: no type, not a plugin.
+    write_file(
+        bundle / "function.lua",
+        "info = setmetatable({id = 'function'}, {__index = function() while true do end end})\n"
+        "function execute(params) end\n"
+    );
+    // A project plugin that catches the refusal of the string-size guard: its entry comes from
+    // the limited run, the only run of the script.
+    write_file(
+        bundle / "caught.lua",
+        "local unlimited = pcall(string.rep, 'x', 128 * 1024 * 1024)\n"
+        "info = {id = unlimited and 'unlimited' or 'limited', type = 'project.plugin',\n"
+        "    title = 'Caught'}\n"
+        "function execute(params) end\n"
     );
 
     App::Lua::PluginRegistry registry;
@@ -1765,8 +1839,16 @@ TEST_CASE(
     CHECK(
         plugins.at("org.test.mixed.inherited").meta().type == App::Lua::PluginType::ProjectPlugin
     );
-    CHECK_FALSE(plugins.contains("org.test.mixed.hidden"));
-    CHECK(plugins.size() == 3);
+    CHECK(plugins.at("org.test.mixed.inherited").meta().title == "Inherited");
+    REQUIRE(plugins.contains("org.test.mixed.inherited_post"));
+    CHECK(
+        plugins.at("org.test.mixed.inherited_post").meta().type
+        == App::Lua::PluginType::GCodePostProcessor
+    );
+    CHECK_FALSE(plugins.contains("org.test.mixed.function"));
+    CHECK(plugins.contains("org.test.mixed.limited"));
+    CHECK_FALSE(plugins.contains("org.test.mixed.unlimited"));
+    CHECK(plugins.size() == 5);
 
     boost::system::error_code ec;
     fs::remove_all(dir, ec);

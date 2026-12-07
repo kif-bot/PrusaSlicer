@@ -339,10 +339,20 @@ PluginRegistry::uninstall(const std::string& bundle_id, const std::string& versi
         ver = ver_result.value();
     }
 
+    // The copy in the user installation path, whether it loaded or failed: a bundled copy with
+    // the same id and version (listed first) is never the one the user uninstalls.
+    const fs::path user_dir{get_bundle_base_path(bundle_id)};
+    const auto matches = [&](const PluginBundle& b)
+    { return b.meta().id == bundle_id && b.meta().version == ver; };
     auto bundle_it = std::ranges::find_if(
         m_bundles,
-        [&](const auto& b) { return b.meta().id == bundle_id && b.meta().version == ver; }
+        [&](const PluginBundle& b)
+        { return matches(b) && !b.is_protected() && is_path_in_sandbox(user_dir, b.path()); }
     );
+    if (bundle_it == m_bundles.end()) {
+        // A bundled copy only: its uninstall reports that it cannot be uninstalled.
+        bundle_it = std::ranges::find_if(m_bundles, matches);
+    }
     if (bundle_it == m_bundles.end()) {
         return tl::unexpected{fmt::format(
             // TRN First {} is a plugin bundle identifier, the second {} is version
