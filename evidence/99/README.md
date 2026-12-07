@@ -29,9 +29,10 @@ and 1216 assertions passed.
 
 ## S4: arrange for sequential printing
 
-Branch `epic/7-s4-seq-arrange` head 16dcd80d53 (review round 2), on master
-dc7f7dacea (S1, S2 and S3 merged). Release builds with tests, the head in a fresh
-build directory.
+Branch `epic/7-s4-seq-arrange` head fd4f639147 (review round 3), on master
+dc7f7dacea (S1, S2 and S3 merged). Release builds with tests. The head build
+directory was fresh in round 2; round 3 changed no build file and was built
+incrementally in it.
 
 The CLI transcript is `s4-transcript.sh`, run with the launcher binary of the
 build. It uses the CORE One profiles, `--complete-objects` and the default arrange
@@ -51,7 +52,7 @@ of the CLI. The inputs are:
     `--arrange-rotations`. With `--save`, the configuration is still written
     (to the `-o` path, `print.gcode`).
   - The bar and the low box scaled to half are exported.
-- After (head 16dcd80d53): `after/s4-cli.txt`.
+- After (head fd4f639147): `after/s4-cli.txt`.
   - Neither box run warns, the G-code is exported (exit code 0), and the low box
     is printed first.
   - Without `--arrange-rotations`, the sequential arrange fails with
@@ -79,15 +80,18 @@ Tests:
     after `--merge` or `--duplicate` pass on master as well;
   - "CLI arranges transformed copies of several objects on several beds for
     sequential printing": exit code 3 for a collision.
+
+  The new "CLI keeps the ordinary arrange of --duplicate with --dont-arrange and
+  complete_objects" passes on master: it checks that the base behaviour is kept.
 - The new `[SequentialArrange]` tests in `fff_print_tests` and
   `slic3r-shared-tests`, and the new multi-printer test in `CLIMultiBedTests`,
   use the new API, so they do not compile on master.
 - On the head:
   - `[SequentialArrange]` in fff_print_tests (with `[SequentialPrint]`): 19 test
     cases passed (410 assertions);
-  - `[SequentialArrange]` in slic3r-shared-tests: 13 test cases passed (369
+  - `[SequentialArrange]` in slic3r-shared-tests: 14 test cases passed (377
     assertions);
-  - `[sequential]` in slic3r-app-cli-tests: 9 test cases passed (150 assertions).
+  - `[sequential]` in slic3r-app-cli-tests: 10 test cases passed (159 assertions).
     This includes the S3 two-bed project test, whose project is now made by the
     sequential arrange;
   - "CLI arranges an object on no bed for the selected printer only" in

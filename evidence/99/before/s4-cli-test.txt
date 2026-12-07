@@ -1,5 +1,5 @@
 Filters: [sequential]
-Randomness seeded to: 1150070362
+Randomness seeded to: 690171823
 File exported to <temp>/cube.3mf
 Slicing result exported to <temp>/out/print.gcode
 File exported to <temp>/cube.3mf
@@ -141,21 +141,24 @@ with expansion:
   18446744073709551615 (0xffffffffffffffff)
 
 File exported to <temp>/cube.3mf
+File exported to <temp>/cube.3mf
+File exported to <temp>/bar.3mf
+File exported to <temp>/cube.3mf
 Warning: Bed 3: Extruder will crash into tall.stl while printing tall.stl.
 Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).
 -------------------------------------------------------------------------------
 CLI arranges transformed copies of several objects on several beds for
 sequential printing
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:656
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:705
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:686: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:735: FAILED:
   REQUIRE( App::CLI::run(params) == 0 )
 with expansion:
   3 == 0
 
 ===============================================================================
-test cases:   9 |   6 passed | 3 failed
-assertions: 143 | 134 passed | 9 failed
+test cases:  10 |   7 passed | 3 failed
+assertions: 152 | 143 passed | 9 failed
 
