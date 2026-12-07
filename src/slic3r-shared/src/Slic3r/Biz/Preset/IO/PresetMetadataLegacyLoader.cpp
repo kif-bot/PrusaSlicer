@@ -270,4 +270,44 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
     return ret;
 }
 
+tl::expected<Biz::Config::PresetAndConfig, std::string> make_legacy_preset_and_config(
+    const LegacyPresetMetadata& legacy_preset,
+    Domain::ConfigPack config_pack,
+    const Domain::Preset::Bundle& preset_bundle
+)
+{
+    tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> result{
+        load_legacy_preset_metadata(legacy_preset, config_pack, preset_bundle)
+    };
+    if (!result.has_value()) {
+        return tl::unexpected{result.error()};
+    }
+    Domain::Preset::SelectedPresetMetadata& preset_metadata = result.value();
+
+    const size_t n_tools = preset_metadata.hw_config.tool_count;
+    if (auto* fdm_config = std::get_if<Domain::ConfigPackFDM>(&config_pack)) {
+        if (fdm_config->tool.size() > n_tools) {
+            fdm_config->tool.resize(n_tools);
+            fdm_config->resize_tool_parity_items(n_tools, true);
+        }
+    }
+
+    const std::size_t slot_count{preset_metadata.hw_config.material_slot_count()};
+    // If there is a single material for a multi slot printer,
+    // copy the first material to all the slots.
+    if (preset_metadata.materials.size() == 1 && slot_count > 1) {
+        Domain::ConfigPackFDM* config_pack_fdm{std::get_if<Domain::ConfigPackFDM>(&config_pack)};
+        while (preset_metadata.materials.size() < slot_count) {
+            preset_metadata.materials.push_back(preset_metadata.materials.front());
+            if (config_pack_fdm) {
+                config_pack_fdm->filament.push_back(config_pack_fdm->filament.front());
+            }
+        }
+    }
+
+    // The configuration may describe a printer differently from the matched one, e.g. with fewer
+    // extruders: such a configuration is reported instead of being used.
+    return Biz::Config::PresetAndConfig::check(std::move(preset_metadata), std::move(config_pack));
+}
+
 } // namespace Slic3r::Biz::Preset::IO
