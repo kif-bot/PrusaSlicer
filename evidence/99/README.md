@@ -142,3 +142,9 @@ Tests:
   - "CLI --duplicate of a loaded project arranges only the selected printer" in
     slic3r-app-cli-tests: passed (14 assertions).
 - `after/s4-ctest.txt`: the full ctest of the head (`ctest -j8`), 20 of 20 passed.
+
+## S5: the arrange dialog in sequential mode
+
+Branch `epic/7-s5-gui-parity` head 271559ef43 (with #98). The arrange dialog
+says that sequential printing is active, as in 2.9.7: see
+`evidence/98/compare-5-arrange-dialog.png` and `evidence/98/README.md`.
