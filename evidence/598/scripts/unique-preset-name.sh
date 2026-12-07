@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Opens a project whose text uses a font file and a preset name which is not stored, and opens the
 # text tool: Revert of the font must not be offered. Then selects an installed font, and Revert must
-# select the font of the text again. Usage: unique-preset-name.sh <out dir>
+# select the font of the text again, also after
+# a new project tab is opened and the project of the text selected again. Usage: unique-preset-name.sh <out dir>
 BUILD=${BUILD:-build}; OUT=$1
 DIR=$(cd "$(dirname "$0")" && pwd)
 . "$DIR/gui.sh"
@@ -55,10 +56,32 @@ nodes > "$OUT/tree-installed.txt"; shot 2-installed-font
 echo "after an installed font was selected and the mesh updated:" >> "$OUT/result.txt"
 grep "^ComboBox" "$OUT/tree-installed.txt" | head -1 >> "$OUT/result.txt"
 reverts > "$OUT/reverts.txt"; cat "$OUT/reverts.txt" >> "$OUT/result.txt"
+# Open a new project tab and return to the project of the text, with the text tool still open.
+api GET /tree | python3 -c "
+import json,sys
+t=json.load(sys.stdin)
+def walk(n, d=0):
+    r=n.get('rect'); p=n.get('props',{})
+    if r and r[1] < 60:
+        print(n['class'], r[0]+r[2]/2, r[1]+r[3]/2, '|', p.get('text',''), '|', ','.join(n.get('types',[])))
+    for c in n.get('children',[]): walk(c, d+1)
+for r in t['roots']: walk(r)" > "$OUT/tree-tabs.txt"
+read TX TY < <(awk -F' [|] ' '$2 == "text" {split($1, a, " "); print a[length(a)-1], a[length(a)]; exit}' "$OUT/tree-tabs.txt")
+NX=$(python3 -c "print(${TX:-0} + 78)")
+if [ -n "$TX" ]; then
+    click $NX $TY; sleep 5; shot 3-new-project
+    click $TX $TY; sleep 5
+    nodes > "$OUT/tree-returned.txt"; shot 4-returned
+    echo "after a new project tab was opened and the project of the text selected again:" >> "$OUT/result.txt"
+    grep "^ComboBox" "$OUT/tree-returned.txt" | head -1 >> "$OUT/result.txt"
+    reverts > "$OUT/reverts.txt"; cat "$OUT/reverts.txt" >> "$OUT/result.txt"
+else
+    echo "project tab not found" >> "$OUT/result.txt"
+fi
 read RX RY < <(grep "^Font revert button: visible=True" "$OUT/reverts.txt" | awk '{print $(NF-1), $NF}')
 if [ -n "$RX" ]; then
     click $RX $RY; sleep 8
-    nodes > "$OUT/tree-reverted.txt"; shot 3-reverted
+    nodes > "$OUT/tree-reverted.txt"; shot 5-reverted
     echo "after Revert of the font:" >> "$OUT/result.txt"
     grep "^ComboBox" "$OUT/tree-reverted.txt" | head -1 >> "$OUT/result.txt"
 fi

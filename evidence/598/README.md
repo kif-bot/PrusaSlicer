@@ -2,7 +2,7 @@
 
 Builds: Linux, Release, application under Xvfb driven by the test server of the application (`--test`).
 - Before: the text tool code of master (commit 853175a7ba, based on master 08e14b500e, which changes job threads, SLA code, legacy preset data and tests, but not the text tool or the font manager).
-- After: commit 33c91cc31a (branch `epic/12-file-font`, based on master 0e9514e731), or an earlier version of the fix where noted. 33c91cc31a differs from 82b4c06887 only in the font Revert target of a text without a stored preset and in tests.
+- After: commit b1b9dc4f68 (branch `epic/12-file-font`, based on master 0e9514e731), or an earlier version of the fix where noted. b1b9dc4f68 differs from 82b4c06887 only in the font Revert target of a text without a stored preset, in the face of a font collection after a font change, and in tests.
 
 The scripts are in `scripts/`. Run them from the root of the source tree with `BUILD=<build directory>` and an output directory as the argument. `gui.sh` starts the application with a fresh profile, `make_project.py` writes the project.
 
@@ -40,22 +40,32 @@ Result on 82b4c06887 (`reselect-3-font-file-gone-edited.png`): the text tool kee
 
 Result on 82b4c06887 (`moved-2-font-kept-edited.png`): the text tool keeps the open font NORMAL with every setting enabled, and typing " edited" makes the text "Text edited" in the field, in the object list and in the 3D view.
 
-## Text whose preset name is not stored (review rounds 4 and 5)
+## Text whose preset name is not stored (review rounds 4 to 6)
 
 `scripts/unique-preset-name.sh` loads a project whose text uses a font file and the preset name "Shared preset", which is not one of the stored presets, selects the text and presses T. The active stored preset is MODERN with an installed font.
 
-| | 82b4c06887 (`unique-preset-before.png`) | 75d50ef89b and 33c91cc31a (`unique-preset-after.png`) |
+| | 82b4c06887 (`unique-preset-before.png`) | 75d50ef89b to b1b9dc4f68 (`unique-preset-after.png`) |
 |---|---|---|
 | Font row | "Shared preset" with a Revert button, which would replace the font of the text with the font of MODERN | "Shared preset" without a Revert button |
 
 The script then selects the installed font C059 and waits for the update of the mesh.
 
-| | 75d50ef89b (`unique-preset-changed-before.png`) | 33c91cc31a (`unique-preset-changed-after.png`, `unique-preset-reverted-after.png`) |
+| | 75d50ef89b (`unique-preset-changed-before.png`) | 33c91cc31a and b1b9dc4f68 (`unique-preset-changed-after.png`, `unique-preset-reverted-after.png`) |
 |---|---|---|
 | After the mesh update | C059, no Revert button: the update of the mesh made C059 the font to revert to | C059 with a Revert button |
 | Revert of the font | not offered | selects "Shared preset" again |
 
-Master does not show this button either, because it disables the Font row for this text. The unit test "Text dialog reverts a text without a stored preset to its own font" checks the Revert target in the dialog. The text tool sets it when a text is selected, not when the mesh of the same text is updated.
+Before Revert, the script opens a new project tab (`unique-preset-new-project.png`) and selects the tab of the text again, with the text tool still open.
+
+| | 33c91cc31a (`unique-preset-returned-before.png`) | b1b9dc4f68 (`unique-preset-returned-after.png`) |
+|---|---|---|
+| Back in the project of the text | C059, no Revert button | C059 with a Revert button, which selects "Shared preset" again |
+
+Master does not show this button either, because it disables the Font row for this text. The unit test "Text dialog reverts a text without a stored preset to its own font" checks the Revert target in the dialog. The text tool sets it when a text is selected and keeps it for the project, so neither the update of the mesh nor a return to the project changes it. "Text dialog keeps the font to revert to of a text without a stored preset" checks that a font file to revert to is listed again after the fonts are listed again.
+
+## Face of a font collection (review round 6)
+
+A 2.x text can use a face other than the first of a font collection (`collection="1"`). A selected font now resets a face which it does not have. `TextToolTests` "A font with one face replaces a face of a font collection" opens the second face of the shipped NotoSansCJK collection, checks that a font which does not open keeps the face, and that a single-face font gets its own face, and that the text is embossed in both cases. No GUI run.
 
 ## A project font file which is already missing (#618, #619)
 
@@ -63,6 +73,6 @@ Master does not show this button either, because it disables the Font row for th
 
 ## Unit tests
 
-`slic3r-shared-tests "[Emboss]"` passes on 33c91cc31a with 291 assertions in 11 test cases (the surface workflow tests of #613 are included), including the new `TextDialogTests.cpp` and "A font which does not open keeps the open font of the text". The full ctest passes 20/20.
+`slic3r-shared-tests "[Emboss]"` passes on b1b9dc4f68 with 316 assertions in 13 test cases (the surface workflow tests of #613 are included), including the new `TextDialogTests.cpp` and "A font which does not open keeps the open font of the text". The full ctest passes 20/20.
 
 PNG metadata chunks were removed from the screenshots.
