@@ -1,0 +1,1 @@
+Warning: The G-code thumbnails cannot be rendered without an OpenGL context: EGL surfaceless: the surfaceless platform is not available; EGL default display: no display

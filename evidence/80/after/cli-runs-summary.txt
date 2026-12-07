@@ -1,0 +1,13 @@
+3mf.gcode: 3 thumbnail blocks
+; thumbnail_QOI begin 16x16 408
+; thumbnail begin 313x173 30264
+; thumbnail begin 440x240 47868
+stl-no-gl.gcode: 0 thumbnail blocks
+stl.gcode: 3 thumbnail blocks
+; thumbnail_QOI begin 16x16 408
+; thumbnail begin 313x173 30264
+; thumbnail begin 440x240 47868
+stl exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl 
+export3mf exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl 
+3mf exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl 
+stl-no-gl exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl Warning: The G-code thumbnails cannot be rendered without an OpenGL context: EG

@@ -1,0 +1,6 @@
+two_beds:
+  two_beds_0.2mm_PLA_COREONE_1h4m_bed1.gcode: 0 thumbnail blocks
+  two_beds_0.2mm_PLA_COREONE_2h33m_bed2.gcode: 0 thumbnail blocks
+two_beds_with_preview:
+  two_beds_with_preview_0.2mm_PLA_COREONE_1h4m_bed1.gcode: 3 thumbnail blocks
+  two_beds_with_preview_0.2mm_PLA_COREONE_2h33m_bed2.gcode: 3 thumbnail blocks

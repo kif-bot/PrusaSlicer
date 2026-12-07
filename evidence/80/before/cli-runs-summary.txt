@@ -1,0 +1,7 @@
+3mf.gcode: 0 thumbnail blocks
+stl-no-gl.gcode: 0 thumbnail blocks
+stl.gcode: 0 thumbnail blocks
+stl exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:58] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl 
+export3mf exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:58] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl 
+3mf exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:58] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl 
+stl-no-gl exit=0 stderr: [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading [error] [BedGeometry.cpp:58] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl 
