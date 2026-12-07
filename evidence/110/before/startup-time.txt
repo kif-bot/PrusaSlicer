@@ -1,0 +1,4 @@
+font families: 1014
+run 1: ready after 9.6 s
+run 2: ready after 9.0 s
+run 3: ready after 8.7 s

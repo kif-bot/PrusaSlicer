@@ -1,0 +1,22 @@
+Filters: [fonts]
+Randomness seeded to: 1161413482
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Plugin system does not list the installed fonts at startup
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/PluginSystemFontsTests.cpp:101
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginSystemFontsTests.cpp:114: FAILED:
+  CHECK( font_manager.font_listings == 0 )
+with expansion:
+  2 == 0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

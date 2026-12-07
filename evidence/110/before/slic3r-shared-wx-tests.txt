@@ -1,0 +1,38 @@
+Randomness seeded to: 378218217
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-wx-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+-------------------------------------------------------------------------------
+Font list follows the fonts installed while the application runs
+-------------------------------------------------------------------------------
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:78
+...............................................................................
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:78: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  std::bad_alloc
+-------------------------------------------------------------------------------
+Font list of unchanged fonts is read from the cache
+-------------------------------------------------------------------------------
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:102
+...............................................................................
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:128: FAILED:
+  CHECK( boost::filesystem::last_write_time(cache_path) == written_long_ago )
+with expansion:
+  1796646756 (0x6b16a764)
+  ==
+  1000000000 (0x3b9aca00)
+-------------------------------------------------------------------------------
+Font list of unchanged fonts is read from the cache
+-------------------------------------------------------------------------------
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:102
+...............................................................................
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:128: FAILED:
+  CHECK( boost::filesystem::last_write_time(cache_path) == written_long_ago )
+with expansion:
+  1796646756 (0x6b16a764)
+  ==
+  1000000000 (0x3b9aca00)
+===============================================================================
+test cases:  2 | 2 failed
+assertions: 12 | 9 passed | 3 failed
