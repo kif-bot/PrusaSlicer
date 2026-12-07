@@ -12,6 +12,8 @@ run() {
 }
 run --load legacy_2_9_7_mk4s_e2e.ini --export-gcode -o out/e2e.gcode cube.stl
 run --load legacy_2_9_7_mk4s_full.ini --load print.ini --export-gcode -o out/two.gcode cube.stl
-for f in out/e2e.gcode out/two.gcode; do
+run --load legacy_2_9_7_mk4s.gcode --export-gcode -o out/from-gcode.gcode cube.stl
+run --load legacy_2_9_7_mk4s.bgcode --export-gcode -o out/from-bgcode.gcode cube.stl
+for f in out/e2e.gcode out/two.gcode out/from-gcode.gcode out/from-bgcode.gcode; do
   [ -f "$f" ] && { echo "$f:"; grep -E "^; (layer_height|perimeters|retract_length|fill_pattern|seam_position|filament_change_time) = " "$f"; grep -cE "^G1 E-\.77|^G1 E-\.7 " "$f" | sed 's/^/retractions of 0.7x mm: /'; } || echo "$f: not written"
 done

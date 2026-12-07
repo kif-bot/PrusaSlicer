@@ -7,5 +7,15 @@ $ slic3r-app-launcher --load legacy_2_9_7_mk4s_full.ini --load print.ini --expor
 Run with --help for more information.
 exit=114
 
+$ slic3r-app-launcher --load legacy_2_9_7_mk4s.gcode --export-gcode -o out/from-gcode.gcode cube.stl
+Error while reading config file "legacy_2_9_7_mk4s.gcode": [json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: ';'
+exit=1
+
+$ slic3r-app-launcher --load legacy_2_9_7_mk4s.bgcode --export-gcode -o out/from-bgcode.gcode cube.stl
+Error while reading config file "legacy_2_9_7_mk4s.bgcode": [json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: 'G'
+exit=1
+
 out/e2e.gcode: not written
 out/two.gcode: not written
+out/from-gcode.gcode: not written
+out/from-bgcode.gcode: not written

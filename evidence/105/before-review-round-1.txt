@@ -1,0 +1,113 @@
+Filters: "Legacy thumbnails replaced by a later file are not reported"
+Randomness seeded to: 735527890
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Legacy thumbnails replaced by a later file are not reported
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:886
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:892: FAILED:
+  CHECK( find_issue(imported.report, "thumbnails") == nullptr )
+with expansion:
+  0x00005e4e847c31b0 == nullptr
+with message:
+  invalid value: thumbnails = 32x32/PNG ->  =  (The value cannot be read, the
+  default is used.)
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:894: FAILED:
+  CHECK( std::ranges::find(imported_keys, "thumbnails") != imported_keys.end() )
+with expansion:
+  {?} != {?}
+with message:
+  invalid value: thumbnails = 32x32/PNG ->  =  (The value cannot be read, the
+  default is used.)
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 1 passed | 2 failed
+
+EXIT=42
+Filters: "Legacy configurations of different printer technologies are not loaded together"
+Randomness seeded to: 383501820
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Legacy configurations of different printer technologies are not loaded together
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:897
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:900: FAILED:
+  CHECK_THROWS( Biz::import_legacy_config_files( {fixture_path("legacy_2_9_7_sl1s_full.ini"), fixture_path("legacy_2_9_7_mk4s_full.ini")} ) )
+because no exception was thrown where one was expected:
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+EXIT=42
+Filters: "Legacy configurations of PrusaSlicer 2.x and 3.0 are not loaded together"
+Randomness seeded to: 2827421625
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Legacy configurations of PrusaSlicer 2.x and 3.0 are not loaded together
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:907
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:911: FAILED:
+  CHECK_THROWS( Biz::import_legacy_config_files({written_by_3_0.path(), fixture_path("legacy_2_9_7_mk4s_full.ini")}) )
+because no exception was thrown where one was expected:
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:912: FAILED:
+  CHECK_THROWS( Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), written_by_3_0.path()}) )
+because no exception was thrown where one was expected:
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+EXIT=42
+Filters: "CLI refuses a PrusaSlicer 2.x configuration with fewer extruders than its printer"
+Randomness seeded to: 3065857506
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI refuses a PrusaSlicer 2.x configuration with fewer extruders than its
+printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:253
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:263: FAILED:
+  CHECK( run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), printer_path}, cube_stl_path, gcode_path)) == 1 )
+due to unexpected exception with message:
+  vector::_M_range_check: __n (which is 1) >= this->size() (which is 1)
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:267: FAILED:
+  CHECK( errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"XL2IS\"") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 1 passed | 2 failed
+
+EXIT=42
