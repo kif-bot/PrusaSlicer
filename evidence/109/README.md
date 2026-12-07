@@ -1,6 +1,6 @@
 # #109: crash and empty font list after a font is installed (E09)
 
-Before: fork master `1232c88ca7` with the tests of the PR. After: PR head `5b6dc4b128` (branch `epic/9-font-list`).
+Before: fork master `1232c88ca7` with the tests of the PR. After: PR head `5b6dc4b128`, review round 1 head `e237fc4146` (branch `epic/9-font-list`).
 Linux, Release build.
 
 ## Font list after a font change while the application runs
@@ -23,6 +23,11 @@ every font; the empty list was stored in the cache and shown on every later star
 configuration with an empty font directory), presses T on the empty bed to create a text and takes a
 screenshot. Before, the text tool has no preset: the fallback font shipped with the application was
 looked up in the user profile and could not be opened (`before/text-tool-no-installed-fonts.png`).
-After, the preset "Default font" uses `resources/fonts/NotoSans-Regular.ttf`
+After, the preset "Default font" uses `resources/fonts/NotoSans-Regular.ttf` and the text object is
+created with it: the embossed text is on the bed and in the object list
 (`after/text-tool-no-installed-fonts.png`). The boxes in the left bar are GUI labels without any
 installed font, not part of the fix.
+
+What this does not show: the text tool still shows the style "Not available" and disables the other
+settings, because it treats a font given by a file path as unknown. That is pre-existing and tracked
+in #598; the fix here only makes the shipped font usable for creating the text.
