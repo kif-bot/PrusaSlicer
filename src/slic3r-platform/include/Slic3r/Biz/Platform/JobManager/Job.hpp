@@ -15,6 +15,11 @@ public:
     virtual size_t get_id() const = 0;
 };
 
+// Stack size of the thread of a job. The jobs run geometry code, e.g. CGAL corefinement with GMP
+// numbers, which needs more than the 512 kB that a secondary thread gets on macOS. 2.x gave its
+// worker threads the same 4 MB (2 MB on 32-bit systems). A larger default of the platform is kept.
+JThread::StackSize job_stack_size();
+
 namespace Impl {
 
 template <typename Result>
@@ -74,6 +79,7 @@ public:
         ASSERT(m_on_exception);
 
         this->m_thread = JThread::JThread{
+            job_stack_size(),
             [this](Biz::JThread::StopToken stop_token)
             {
                 const auto not_emitted{[&]() { SPDLOG_WARN("{}: job result not emitted!", m_name); }};
