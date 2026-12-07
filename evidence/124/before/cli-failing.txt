@@ -1,0 +1,11 @@
+$ slic3r-app-launcher failing.stl --export-sla --printer-profile "SL1S SPEED" --print-profile "0.05 Normal @SL1S" --material-profile "Prusament Resin Model Prusa Orange @SL1S 0.05"
+(mesh of failing.3mf attached to prusa3d/PrusaSlicer#16353, base b7a9c25f569d238c44d0737c726dd26ec70a1978, killed after 300 s)
+RESULT failing: TIMEOUT after 300s
+
+Stack of the busy thread when it was killed (symbolized, innermost first):
+  std::sort  (move_duplicit_positions(), inlined)
+  (anonymous namespace)::align_samples(SupportIslandPoints&, const ExPolygon&, const SampleConfig&)
+  Slic3r::sla::uniform_support_island(const ExPolygon&, const Points&, const SampleConfig&)
+  Slic3r::sla::generate_support_points(...)
+  Slic3r::SLAPrint::Steps::support_points(SLAPrintObject&)
+  Slic3r::SLAPrint::process()

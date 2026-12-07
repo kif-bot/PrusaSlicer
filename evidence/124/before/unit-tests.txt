@@ -1,0 +1,23 @@
+$ sla_print_tests "Sample frame with thin walls"   (base b7a9c25f569d238c44d0737c726dd26ec70a1978 + the test of the PR, killed after 300 s)
+Filters: "Sample frame with thin walls"
+Randomness seeded to: 2546069138
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sla_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sample frame with thin walls
+-------------------------------------------------------------------------------
+tests/sla_print/sla_supptgen_tests.cpp:675
+...............................................................................
+
+tests/sla_print/sla_supptgen_tests.cpp:675: FAILED:
+due to a fatal error condition:
+  SIGTERM - Termination request signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit=124

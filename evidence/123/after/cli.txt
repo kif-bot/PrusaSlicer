@@ -1,7 +1,7 @@
 $ slic3r-app-launcher pawn.3mf --export-sla --printer-profile "SL1S SPEED" --print-profile "0.05 Normal @SL1S" --material-profile "Prusament Resin Model Prusa Orange @SL1S 0.05" --hollowing-enable
-(same project, PR head)
+(same project, PR head 377693728db7c12dfbb6ca3614a70aafccad19af)
 Slicing result exported to out-pawn/pawn.sl1s
-RESULT pawn: exit=0 after 6s, outputs: pawn.sl1s 
+RESULT pawn: exit=0 after 3s, outputs: pawn.sl1s 
 
 config.ini of the archive: usedMaterial = 9.797695 (ml)
 same project without --hollowing-enable: usedMaterial = 12.821912 (ml)

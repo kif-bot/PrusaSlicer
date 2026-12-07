@@ -1,0 +1,6 @@
+$ sla_print_tests "Sample frame with thin walls"   (PR head 24f06e94628424b631f516c1ca9d4ad526099a4c)
+Filters: "Sample frame with thin walls"
+Randomness seeded to: 4147858697
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+

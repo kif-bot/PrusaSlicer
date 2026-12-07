@@ -1,6 +1,6 @@
-$ slic3r-biz-cgal-algorithms-tests [MeshBoolean]   (master 314066ee11 + new tests)
+$ slic3r-biz-cgal-algorithms-tests [MeshBoolean]   (base b7a9c25f569d238c44d0737c726dd26ec70a1978 + the tests of the PR)
 Filters: [MeshBoolean]
-Randomness seeded to: 1828086333
+Randomness seeded to: 3393304993
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-biz-cgal-algorithms-tests is a Catch2 v3.8.0 host application.
@@ -23,9 +23,18 @@ assertions: 5 | 4 passed | 1 failed
 
 exit=139
 
-$ sla_print_tests [Hollowing]
+$ slic3r-biz-cgal-algorithms-tests "CGAL difference of meshes with unreferenced vertices"   (same build)
+Filters: "CGAL difference of meshes with unreferenced vertices"
+Randomness seeded to: 1348301985
+===============================================================================
+All tests passed (1 assertion in 1 test case)
+
+exit=0
+(This case passes on the base as well: the crash is in the volume check, which the difference does not run.)
+
+$ sla_print_tests [Hollowing]   (same base + tests)
 Filters: [Hollowing]
-Randomness seeded to: 1408591565
+Randomness seeded to: 4202245165
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 sla_print_tests is a Catch2 v3.8.0 host application.
@@ -34,10 +43,10 @@ Run with -? for options
 -------------------------------------------------------------------------------
 Hollowing an object with unreferenced vertices
 -------------------------------------------------------------------------------
-tests/sla_print/sla_print_pipeline_tests.cpp:99
+tests/sla_print/sla_print_pipeline_tests.cpp:96
 ...............................................................................
 
-tests/sla_print/sla_print_pipeline_tests.cpp:99: FAILED:
+tests/sla_print/sla_print_pipeline_tests.cpp:96: FAILED:
 due to a fatal error condition:
   SIGSEGV - Segmentation violation signal
 
