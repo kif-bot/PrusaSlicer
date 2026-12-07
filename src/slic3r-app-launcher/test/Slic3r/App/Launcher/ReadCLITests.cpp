@@ -922,11 +922,13 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
              "[Draft]",
              "--print-profile",
              "MK4:[Draft]",
+             "--print-profile=0.20 Shop,",
+             "--printer-profile=Shop MK4,",
              "project.3mf"}
         );
         REQUIRE_FALSE(params.exit_code.has_value());
-        CHECK(printer_profiles(params) == Values{"[A,B]"});
-        CHECK(print_profiles(params) == Values{"[Draft]", "MK4:[Draft]"});
+        CHECK(printer_profiles(params) == Values{"[A,B]", "Shop MK4,"});
+        CHECK(print_profiles(params) == Values{"[Draft]", "MK4:[Draft]", "0.20 Shop,"});
         CHECK(params.input.input_files == Values{"project.3mf"});
     }
 
@@ -936,12 +938,19 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
             {"project.3mf",
              "--material-profile",
              "[Prusament PLA, Prusament PETG,]",
+             "--material-profile",
+             "[PLA,[PETG,[]],ASA]",
              "--tool-print-profile",
-             "[Draft]"}
+             "[Draft]",
+             "--tool-print-profile",
+             ","}
         );
         REQUIRE_FALSE(params.exit_code.has_value());
-        CHECK(params.input.material_profile_presets == Values{"Prusament PLA,Prusament PETG"});
-        CHECK(params.input.tool_profile_presets == Values{"Draft"});
+        CHECK(
+            params.input.material_profile_presets
+            == Values{"Prusament PLA,Prusament PETG", "PLA,PETG,ASA"}
+        );
+        CHECK(params.input.tool_profile_presets == Values{"Draft", ","});
     }
 
     SECTION("\"{}\" and \"%%\" are profile names")

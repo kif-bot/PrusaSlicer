@@ -203,6 +203,25 @@ void set_option_value(ConfigItem& item, const std::string& option_name, const T&
 }
 
 /**
+ * @brief Appends the items of a list in brackets as CLI11 expands it: recursively, split at the
+ * commas outside quotes and inner brackets, without empty items. Other values are one item.
+ */
+void append_list_items(const std::string& value, std::vector<std::string>& items)
+{
+    if (value.size() >= 2 && value.front() == '[' && value.back() == ']') {
+        for (const std::string& item :
+             CLI::detail::split_up(value.substr(1, value.size() - 2), ','))
+        {
+            if (!item.empty()) {
+                append_list_items(item, items);
+            }
+        }
+    } else {
+        items.push_back(value);
+    }
+}
+
+/**
  * @brief Adds a profile option keeping one value per occurrence, the argument as given.
  *
  * The option takes one argument per occurrence, the following arguments are input files. CLI11
@@ -210,8 +229,8 @@ void set_option_value(ConfigItem& item, const std::string& option_name, const T&
  * and "%%" as the end of an occurrence, both are valid preset names, and its expansion of a list
  * in brackets would take the next argument for an empty list "[]".
  * @param list The option takes a list of profiles, separated by commas: the CLI splits the list
- * after reading the printer name the value may start with. A list in brackets, "[A, B]", is read
- * as "A,B" here, split and without its empty items as CLI11 expanded it before.
+ * after reading the printer name the value may start with. A list in brackets, "[A, [B, C]]", is
+ * read as "A,B,C" here, as CLI11 expanded it before. Otherwise the argument is kept as given.
  */
 CLI::Option* add_profile_option(
     CLI::App& app,
@@ -227,18 +246,16 @@ CLI::Option* add_profile_option(
                name,
                [&values, added_option, list](const CLI::results_t&)
                {
-                   std::string value = CLI::detail::join((*added_option)->results(), ",");
+                   // The one argument of the occurrence, also a trailing comma of a name.
+                   const CLI::results_t& arguments = (*added_option)->results();
+                   std::string value = arguments.empty() ? std::string{} : arguments.front();
                    if (list && value.size() >= 2 && value.front() == '[' && value.back() == ']') {
                        std::vector<std::string> items;
-                       // Split as CLI11 splits a list in brackets.
-                       for (std::string& item :
-                            CLI::detail::split_up(value.substr(1, value.size() - 2), ','))
-                       {
-                           if (!item.empty()) {
-                               items.push_back(std::move(item));
-                           }
+                       append_list_items(value, items);
+                       value.clear();
+                       for (std::size_t index = 0; index < items.size(); ++index) {
+                           value += (index == 0 ? "" : ",") + items[index];
                        }
-                       value = CLI::detail::join(items, ",");
                    }
                    values.push_back(std::move(value));
                    return true;
