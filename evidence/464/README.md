@@ -2,7 +2,7 @@
 
 No GUI is involved. The evidence is test output and a comparison of the G-code corpus.
 
-The head is `764be87370`, on base `10fe2e8e5f`; the branch includes master `dc7f7dacea` (merge `bc7972705e`). Its commits:
+The head is `7ccd3bb8cf`, on base `10fe2e8e5f`; the branch includes master `dc7f7dacea` (merge `bc7972705e`). Its commits:
 
 - `f4d9e5388c` libpgcode: Add a modal state scanner of the G-code
 - `0c4dc851bb` Lua: Run a script with a chunk name
@@ -58,6 +58,10 @@ Round 7 of the review added:
 
 - `764be87370` Lua: Decide what can be uninstalled with one rule
 
+Round 8 of the review added:
+
+- `7ccd3bb8cf` Lua: Require the fields of a post-processor and check thumbnail sizes
+
 ## Before (base `10fe2e8e5f`)
 
 `before/compile-errors.txt` comes from copying the new and changed test files of this PR onto the base, together with the `test/data/post-processors` plugins and the test list entries, then building only the four test objects. None of them compile, because the API under test does not exist on the base:
@@ -65,9 +69,9 @@ Round 7 of the review added:
 - `ModalState.hpp` is missing for `ModalStateTests.cpp`.
 - `GCodePostProcessorRunner.hpp` is missing for `GCodePostProcessorTests.cpp`, `PostProcessTests.cpp` and `test_line_context.cpp`.
 
-## After (head `764be87370`)
+## After (head `7ccd3bb8cf`)
 
-- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 52 test cases and 1645 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
+- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 53 test cases and 1711 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
   - real plugins from `test/data/post-processors`, loaded through the plugin registry and the production resolver;
   - plan errors and warnings: not installed, an API 2 bundle not loaded, an invalid entry at its index, the printer condition, another major version, the parameters, the order of the errors;
   - identity with the contexts;
@@ -125,6 +129,8 @@ Round 7 of the review added:
 
   - since round 7 of the review:
     - uninstall and the installed list use one rule (`PluginRegistry::is_removable()`): a user copy extracted into a version-suffixed directory next to a bundled copy is listed as removable and uninstalled, the bundled copy is kept and then listed as not removable and refused; an unprotected copy outside the user installation root is listed as not removable and refused.
+  - since round 8 of the review:
+    - the fields the parser requires are checked with their path: a missing, empty or dotted `info.id`, a missing or non-function `process`, a missing or empty parameter `name` or `type` (also of the second parameter) each fail their bundle; each thumbnail width and height must be an integer from 1 to 999 (the range of the `thumbnails` config) before it is converted, so 32.5, 0, -32, 1000, 2147483648, `math.huge` and a missing height fail their bundle; sizes 1x999 and 300.0x300 load.
 
   End-to-end tests through the slicing interactor with the production resolver and runner:
   - a plugin pause appears in `custom_gcode_per_print_z`;
@@ -137,10 +143,10 @@ Round 7 of the review added:
   - with two open projects, a plugin removed while project B is selected leaves project A's plate invalid, and project A cannot export its old result.
 - `after/fff-lua-identity-corpus.txt`: `fff_print_tests` with a Lua post-processor that keeps every line, run on the 12 corpus jobs. The G-code is byte-identical to the export without a plan, the line contexts are kept, and there is no post-processor warning.
 - `after/fff-lua-layer-statistics.txt`: `fff_print_tests` with a Lua post-processor that reports `ctx.stats.layer_count`, `#ctx.stats.layer_z` and `#ctx.stats.layer_times` on the 12 corpus jobs; the three agree on every job.
-- `after/corpus-lua-identity-sha256.txt`: per corpus job, the SHA-256 of the normalized G-code without a plan and with the Lua identity plan. All 12 are identical. Since master `dc7f7dacea` is merged into the branch, every export has one more line, with and without the plan, so the hashes differ from the earlier rounds.
+- `after/corpus-lua-identity-sha256.txt`: per corpus job, the SHA-256 of the normalized G-code without a plan and with the Lua identity plan. All 12 are identical. Since master `dc7f7dacea` is merged into the branch, every export has one more line, with and without the plan, so the hashes differ from rounds 1 to 6; at the head they are the same as in round 7.
 - `after/libpgcode-ModalState.txt`: `libpgcode-tests "[ModalState]"`, 6 test cases and 398 assertions. They cover the words of a line, agreement with the parameters of `GCodeReader` (values and presence, bare axes of G28 and G92 included) and their text ranges, the modal state (including G90 keeping E relative after M83), the move kinds, and random access through the checkpoint index.
 - `after/slic3r-shared-PostProcessHook.txt`: the existing `[PostProcessHook]` tests of the slicing interactor. They now use the inherited entry of an installed test plugin.
 - `after/slic3r-biz-lua.txt`: `slic3r-biz-lua-tests`, 52 test cases and 754 assertions. They include the guarded host functions under the memory limit, errors raised from them, and text-only chunks.
 - `after/slic3r-biz-crypto.txt`: `slic3r-biz-crypto-tests`, 6 test cases and 45 assertions. They include a file streamed whole at sizes around the buffer size, an empty file among them, an unreadable file, and a zero buffer size rejected before the file is opened.
-- `after/ctest-head-merged.txt`: build of the head `764be87370` and full ctest, 20 of 20 passed (master adds suites); `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 56 cases and 1704 assertions.
-- `after/ctest-merge-master.txt`: fresh build (new configuration) of the merge of the head `764be87370` with master `e508c22b29` (merge commit `ec76a89fbe`, no conflicts) and full ctest, 20 of 20 passed; `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 56 cases and 1704 assertions.
+- `after/ctest-head-merged.txt`: build of the head `7ccd3bb8cf` and full ctest, 20 of 20 passed (master adds suites); `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 57 cases and 1770 assertions.
+- `after/ctest-merge-master.txt`: build of the merge of the head `7ccd3bb8cf` with master `0e9514e731` (merge commit `2882aaf2b2`, no conflicts) and full ctest, 20 of 20 passed; `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 57 cases and 1770 assertions.
