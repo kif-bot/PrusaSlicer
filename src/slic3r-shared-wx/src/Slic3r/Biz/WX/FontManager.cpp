@@ -34,7 +34,8 @@ void load(Archive& archive, wxString& d)
 
 namespace {
 // increase number when change struct FacenamesSerializer
-constexpr std::uint32_t FACENAMES_VERSION = 1;
+// 2: caches of version 1 could keep an empty font list on Windows, they are validated again.
+constexpr std::uint32_t FACENAMES_VERSION = 2;
 
 struct FacenamesSerializer
 {
@@ -110,7 +111,8 @@ bool load(
 
     if (!std::is_sorted(data.bad.begin(), data.bad.end()))
         return false;
-    if (!std::is_sorted(data.good.begin(), data.good.end()))
+    // good is ordered as fonts (by name) and contains empty names for the extended styles.
+    if (data.good.size() != data.fonts.size())
         return false;
 
     hash     = data.hash;
@@ -155,6 +157,8 @@ const Domain::FontList& FontManager::get_fonts()
 {
     const wxFontEncoding encoding = FONT_ENCODING;
     wxArrayString facenames       = m_enumerate_facenames();
+    // The enumeration order is not defined, the hash must not depend on it.
+    std::sort(facenames.begin(), facenames.end());
 
     // check if it is same as last time
     size_t hash = boost::hash_range(facenames.begin(), facenames.end());
