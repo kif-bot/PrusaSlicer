@@ -1,0 +1,24 @@
+Filters: "Configuration block keeps the print value of a tool without an override"
+Randomness seeded to: 185458233
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Configuration block keeps the print value of a tool without an override
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:676
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:685: FAILED:
+  CHECK( block.find("\nretract_length = 1.2,0.7\n") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

@@ -48,3 +48,15 @@ import of slice 2). Branch `epic/8-legacy-import-converter`.
   on `d586e608d8`.
 - The whole test suite (`ctest`, 18 test executables) passes on the fix, run on `f83eb9d719`;
   `d586e608d8` only adds the G-code fixture case to it.
+
+## Review round 2 fixes
+
+Head `271742b066`. All 44 `[config]` cases and the whole `ctest` (18 test executables) pass on it.
+
+| Finding | Test case | after |
+|---|---|---|
+| A number with extra text (`0.77mm`, `1,`) was imported silently | Legacy number with extra text is read as by PrusaSlicer 2.9.7 and reported | read as 2.9.7 read it (what the user printed with), reported as approximated with the value read |
+| `[filament_load_time_0]` (legacy index syntax) was not found; a string literal was taken for a name | Legacy removed placeholder in the legacy index syntax is reported | reported; a string literal is not |
+| Preset keys (`compatible_printers_condition`, `default_print_profile`, ...) counted as imported | Legacy preset descriptions are not imported | listed as `preset_keys` |
+| An invalid `brim_separation` followed the elephant foot compensation | Legacy invalid brim separation keeps the default | 0, reported as invalid |
+| With two tools and an override on the first only, the configuration block gave both tools the override | Configuration block keeps the print value of a tool without an override | `round2/before-multi-tool-block.txt` (without the fix in `ConfigLegacy.cpp`): fails; passes with it |
