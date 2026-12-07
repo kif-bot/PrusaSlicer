@@ -19,6 +19,8 @@
 #include <ctime>
 #include <limits>
 #include <map>
+#include <memory>
+#include <optional>
 #include <utility>
 
 namespace Slic3r::App::Lua {
@@ -1417,8 +1419,11 @@ void register_bundle_require(
     sol::state_view lua{engine.state()};
     const fs::path script_dir{fs::path{script}.parent_path()};
     sol::table modules{lua.create_table()};
+    // The modules that are loading (no error yet) or failed (their error), by file.
+    const auto unfinished = std::make_shared<std::map<std::string, std::optional<std::string>>>();
     const auto require =
-        [&engine, files, script_dir, modules](const sol::object& name_object) mutable -> sol::object
+        [&engine, files, script_dir, modules, unfinished](const sol::object& name_object) mutable
+        -> sol::object
     {
         sol::state_view lua{engine.state()};
         const std::string name{string_arg(name_object, "The module name")};
@@ -1441,16 +1446,29 @@ void register_bundle_require(
         if (const sol::object cached{modules.raw_get<sol::object>(path)}; !is_nil(cached)) {
             return cached;
         }
-        const Biz::Lua::LuaEngine::LoadResult loaded{engine.load(file->second, "@" + path)};
-        if (!loaded.error.empty()) {
-            throw LuaException{loaded.error};
+        if (const auto it{unfinished->find(path)}; it != unfinished->end()) {
+            // A module runs at most once: a failed one raises its error again.
+            throw LuaException{
+                it->second ? *it->second : fmt::format("circular require of '{}'", name)
+            };
         }
+        unfinished->emplace(path, std::nullopt);
         sol::object value;
-        if (const std::optional<std::string>
-                error{engine.call(loaded.function, {sol::make_object(lua, name)}, &value)})
-        {
-            throw LuaException{*error};
+        try {
+            const Biz::Lua::LuaEngine::LoadResult loaded{engine.load(file->second, "@" + path)};
+            if (!loaded.error.empty()) {
+                throw LuaException{loaded.error};
+            }
+            if (const std::optional<std::string>
+                    error{engine.call(loaded.function, {sol::make_object(lua, name)}, &value)})
+            {
+                throw LuaException{*error};
+            }
+        } catch (const std::exception& e) {
+            (*unfinished)[path] = e.what();
+            throw;
         }
+        unfinished->erase(path);
         if (is_nil(value)) {
             value = sol::make_object(lua, true);
         }

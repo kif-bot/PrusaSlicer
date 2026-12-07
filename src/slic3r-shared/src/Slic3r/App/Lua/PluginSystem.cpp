@@ -197,16 +197,46 @@ void PluginSystem::
 std::vector<InstalledBundle> installed_bundles(const PluginRegistry& registry)
 {
     const auto& bundles = registry.plugin_bundles();
+    // The copy that loaded first, then a user copy, then the first copy.
+    const auto rank = [](const PluginBundle& bundle)
+    {
+        return bundle.load_error().empty() && bundle.shadowed_by().empty() ?
+            0 :
+            !bundle.is_protected() ?
+            1 :
+            2;
+    };
     std::vector<InstalledBundle> result;
-    result.reserve(bundles.size());
+    std::vector<const PluginBundle*> described;
     for (const auto& bundle : bundles) {
         const auto& meta = bundle.meta();
         if (meta.id.empty()) {
             continue;
         }
-        result.push_back(
-            {meta.id, meta.version.to_string(), bundle.is_protected(), bundle.load_error()}
+        const InstalledBundle record{
+            .id           = meta.id,
+            .version      = meta.version.to_string(),
+            .is_protected = bundle.is_protected(),
+            .load_error   = bundle.load_error(),
+            .removable    = !bundle.is_protected(),
+        };
+        const auto same = std::ranges::find_if(
+            result,
+            [&](const InstalledBundle& r)
+            { return r.id == record.id && r.version == record.version; }
         );
+        if (same == result.end()) {
+            result.push_back(record);
+            described.push_back(&bundle);
+            continue;
+        }
+        const std::size_t index{static_cast<std::size_t>(same - result.begin())};
+        const bool removable{same->removable || record.removable};
+        if (rank(bundle) < rank(*described[index])) {
+            *same            = record;
+            described[index] = &bundle;
+        }
+        same->removable = removable;
     }
     return result;
 }

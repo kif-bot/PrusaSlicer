@@ -381,12 +381,25 @@ constexpr std::size_t max_metadata_entries{4096};
 // The most `__index` tables a field of the metadata is looked up in.
 constexpr int max_inheritance_depth{8};
 
+// A field of the metadata (`info`) of a script with a wrong type.
+struct InvalidMetadata : std::runtime_error
+{
+    using std::runtime_error::runtime_error;
+};
+
 /**
  * @brief Copies the fields of `info` that Plugin::parse() reads, without running Lua code.
  *
  * A field is read raw, then, if it is nil, from the `__index` tables of the metatables (a field
  * inherited from a table, at most max_inheritance_depth of them); an `__index` function is never
  * called. The copy has no metatables.
+ *
+ * Each field is checked against its type, which is never converted: `id`, `type`, `title`,
+ * `menu` and `condition` are strings; `params` is a table of tables with the strings `name`,
+ * `label`, `type` and `unit`, a string, number or boolean `default` and a table of strings
+ * `allowed_values`; `thumbnails` is a table of tables with the numbers `w` and `h`. A field may
+ * be nil. A value of another type stops the copy with the path of the field and the expected
+ * type (it throws InvalidMetadata).
  *
  * Runs in native mode. It counts the values it copies and the tables it looks fields up in, and
  * polls the limits of the engine for each of them, so a copy over max_metadata_entries or past a
@@ -397,24 +410,26 @@ class MetadataCopy
 public:
     explicit MetadataCopy(Biz::Lua::LuaEngine& lua) : m_lua(lua), L(lua.state().lua_state()) {}
 
-    // Pushes the copy of the `info` table at `index`, or nil if it is not a table.
+    // Pushes the copy of the `info` table at `index`, or nil if it is nil.
     void push_info(const int index)
     {
-        if (lua_type(L, index) != LUA_TTABLE) {
+        if (lua_isnil(L, index)) {
             lua_pushnil(L);
             return;
         }
+        check_type(index, LUA_TTABLE, "info", "a table");
         const int source{lua_absindex(L, index)};
         push_table();
         for (const char* name : {"id", "type", "title", "menu", "condition"}) {
-            copy_field(source, name, &MetadataCopy::push_scalar);
+            copy_field(source, name, "info", &MetadataCopy::push_string);
         }
-        copy_list_field(source, "params", &MetadataCopy::push_param);
-        copy_list_field(source, "thumbnails", &MetadataCopy::push_thumbnail);
+        copy_field(source, "params", "info", &MetadataCopy::push_params);
+        copy_field(source, "thumbnails", "info", &MetadataCopy::push_thumbnails);
     }
 
 private:
-    using Push = void (MetadataCopy::*)(int);
+    // Pushes the copy of the value at `index`; `path` names it in an error.
+    using Push = void (MetadataCopy::*)(int, const std::string& path);
 
     // Counts one value, stops the copy over the limits.
     void count()
@@ -437,19 +452,42 @@ private:
         lua_newtable(L);
     }
 
-    // A string, a number or a boolean. Any other value is copied as an empty table, so that
-    // Plugin::parse() rejects it as the value it is not, e.g. a table as the condition.
-    void push_scalar(const int index)
+    void check_type(const int index, const int type, const std::string& path, const char* expected)
     {
-        switch (lua_type(L, index)) {
-        case LUA_TSTRING:
-        case LUA_TNUMBER:
-        case LUA_TBOOLEAN:
-            lua_pushvalue(L, index);
-            return;
-        default:
-            push_table();
+        if (lua_type(L, index) != type) {
+            throw InvalidMetadata{fmt::format(
+                "{} must be {}, not a {}",
+                path,
+                expected,
+                lua_typename(L, lua_type(L, index))
+            )};
         }
+    }
+
+    void push_string(const int index, const std::string& path)
+    {
+        check_type(index, LUA_TSTRING, path, "a string");
+        lua_pushvalue(L, index);
+    }
+
+    void push_number(const int index, const std::string& path)
+    {
+        check_type(index, LUA_TNUMBER, path, "a number");
+        lua_pushvalue(L, index);
+    }
+
+    // A string, a number or a boolean.
+    void push_value(const int index, const std::string& path)
+    {
+        const int type{lua_type(L, index)};
+        if (type != LUA_TSTRING && type != LUA_TNUMBER && type != LUA_TBOOLEAN) {
+            throw InvalidMetadata{fmt::format(
+                "{} must be a string, a number or a boolean, not a {}",
+                path,
+                lua_typename(L, type)
+            )};
+        }
+        lua_pushvalue(L, index);
     }
 
     // Pushes source[name]: a raw read, then the `__index` tables of the metatables.
@@ -480,74 +518,79 @@ private:
         lua_remove(L, -2); // [v]
     }
 
-    // Copies source[name] into the table on the top of the stack.
-    void copy_field(const int source, const char* name, const Push push)
+    // Copies source[name], if it is not nil, into the table on the top of the stack.
+    void copy_field(const int source, const char* name, const std::string& parent, const Push push)
     {
         push_field(source, name);
         if (!lua_isnil(L, -1)) {
             count();
             lua_pushstring(L, name);
-            (this->*push)(-2);
+            (this->*push)(-2, parent + "." + name);
             lua_rawset(L, -4);
         }
         lua_pop(L, 1);
     }
 
-    // Copies the list source[name] (its string and number keys) into the table on the top of the
-    // stack, each item with `push`; a value that is not a table is copied as a scalar.
-    void copy_list_field(const int source, const char* name, const Push push)
+    // Copies the table at `index` (its string and number keys), each item with `push`.
+    void push_list(const int index, const std::string& path, const Push push)
     {
-        push_field(source, name);
-        if (lua_type(L, -1) != LUA_TTABLE) {
-            lua_pop(L, 1);
-            copy_field(source, name, &MetadataCopy::push_scalar);
-            return;
-        }
-        count();
-        const int list{lua_gettop(L)};
-        lua_pushstring(L, name);
+        check_type(index, LUA_TTABLE, path, "a table");
+        const int list{lua_absindex(L, index)};
         push_table();
         lua_pushnil(L);
         while (lua_next(L, list) != 0) {
             const int key_type{lua_type(L, -2)};
             if (key_type == LUA_TSTRING || key_type == LUA_TNUMBER) {
                 count();
+                const std::string item_path{
+                    key_type == LUA_TNUMBER ?
+                        fmt::format("{}[{}]", path, lua_tonumber(L, -2)) :
+                        fmt::format("{}.{}", path, lua_tostring(L, -2))
+                };
                 lua_pushvalue(L, -2);
-                (this->*push)(-2);
+                (this->*push)(-2, item_path);
                 lua_rawset(L, -5);
             }
             lua_pop(L, 1);
         }
-        lua_rawset(L, list - 1);
-        lua_pop(L, 1);
+    }
+
+    void push_params(const int index, const std::string& path)
+    {
+        push_list(index, path, &MetadataCopy::push_param);
+    }
+
+    void push_thumbnails(const int index, const std::string& path)
+    {
+        push_list(index, path, &MetadataCopy::push_thumbnail);
+    }
+
+    void push_strings(const int index, const std::string& path)
+    {
+        push_list(index, path, &MetadataCopy::push_string);
     }
 
     // An item of `params`.
-    void push_param(const int index)
+    void push_param(const int index, const std::string& path)
     {
-        if (lua_type(L, index) != LUA_TTABLE) {
-            push_scalar(index);
-            return;
-        }
+        check_type(index, LUA_TTABLE, path, "a table");
         const int source{lua_absindex(L, index)};
         push_table();
-        for (const char* name : {"name", "label", "type", "default", "unit"}) {
-            copy_field(source, name, &MetadataCopy::push_scalar);
+        for (const char* name : {"name", "label", "type", "unit"}) {
+            copy_field(source, name, path, &MetadataCopy::push_string);
         }
-        copy_list_field(source, "allowed_values", &MetadataCopy::push_scalar);
+        copy_field(source, "default", path, &MetadataCopy::push_value);
+        copy_field(source, "allowed_values", path, &MetadataCopy::push_strings);
     }
 
     // An item of `thumbnails`.
-    void push_thumbnail(const int index)
+    void push_thumbnail(const int index, const std::string& path)
     {
-        if (lua_type(L, index) != LUA_TTABLE) {
-            push_scalar(index);
-            return;
-        }
+        check_type(index, LUA_TTABLE, path, "a table");
         const int source{lua_absindex(L, index)};
         push_table();
-        copy_field(source, "w", &MetadataCopy::push_scalar);
-        copy_field(source, "h", &MetadataCopy::push_scalar);
+        copy_field(source, "w", path, &MetadataCopy::push_number);
+        copy_field(source, "h", path, &MetadataCopy::push_number);
     }
 
     Biz::Lua::LuaEngine& m_lua;
@@ -678,6 +721,7 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
         // Destroyed before the engine.
         PostProcessorDiscoveryApi api{m_snapshot->files, script};
         std::string error;
+        std::string invalid;
         try {
             api.register_api(lua);
             const Biz::Lua::LuaEngine::LoadResult loaded{lua.load(source, "@" + script)};
@@ -686,6 +730,8 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
             if (error.empty() && lua.poll() == Biz::Lua::AbortReason::None) {
                 lua.run_native([&lua] { make_metadata_plain(lua); });
             }
+        } catch (const InvalidMetadata& e) {
+            invalid = e.what();
         } catch (const std::exception& e) {
             error = e.what();
         }
@@ -700,6 +746,10 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
                 script,
                 std::string_view{error}.substr(0, error.find('\n'))
             );
+            return {};
+        }
+        if (!invalid.empty()) {
+            m_load_error = fmt::format("{} is not a valid post-processor: {}", script, invalid);
             return {};
         }
         const std::string type{metadata_type(lua)};
@@ -721,7 +771,6 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
             );
             return {};
         }
-        std::string invalid;
         try {
             if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
                 plugins.emplace_back(std::move(result.value()));

@@ -1321,6 +1321,62 @@ TEST_CASE("Discovery loads the modules of the bundle like the run", "[PostProces
     CHECK(written_lines(globals, input) == std::vector<std::string>{"; helped 1.3"});
 }
 
+TEST_CASE("A module that failed or is loading does not run again", "[PostProcessor]")
+{
+    const Input input;
+    // The top level runs at discovery and in the run; each records its summary.
+    const auto summary = [&](const std::string& prelude, const ScriptPlugin::Options& options)
+    {
+        ScriptPlugin::Options with{options};
+        with.prelude    = prelude;
+        with.info_extra = "menu = summary";
+        const ScriptPlugin plugin{
+            "ctx.output:keep_range(1, gcode:count())\nctx.output:write('; ' .. summary)",
+            with
+        };
+        const auto& menu{plugin.registry.plugins().at("org.test.script.main").meta().menu};
+        const std::vector<std::string> written{written_lines(plugin, input)};
+        return std::pair{
+            menu.size() == 1 ? menu.front() : std::string{"no menu"},
+            written.size() == 1 ? written.front() : std::string{"no line"}
+        };
+    };
+
+    SECTION("a failed module raises its error again")
+    {
+        const auto [discovered, run] = summary(
+            "local ok_1, error_1 = pcall(require, 'lib.x')\n"
+            "local ok_2, error_2 = pcall(require, 'lib/x.lua')\n"
+            "local summary = runs .. ' ' .. tostring(ok_1) .. ' ' .. tostring(ok_2) .. ' '\n"
+            "    .. tostring(string.find(error_1, 'broken module', 1, true) ~= nil) .. ' '\n"
+            "    .. tostring(string.find(error_2, 'broken module', 1, true) ~= nil)\n",
+            ScriptPlugin::Options{
+                .files = {{"lib/x.lua", "runs = (runs or 0) + 1\nerror('broken module')\n"}},
+            }
+        );
+        CHECK(discovered == "1 false false true true");
+        CHECK(run == "; 1 false false true true");
+    }
+    SECTION("a circular require raises an error")
+    {
+        const auto [discovered, run] = summary(
+            "local a = require('lib.a')\n"
+            "local summary = runs .. ' ' .. tostring(a.ok) .. ' '\n"
+            "    .. tostring(string.find(a.error, \"circular require of 'lib.a'\", 1, true) ~= nil)\n",
+            ScriptPlugin::Options{
+                .files =
+                    {{"lib/a.lua",
+                      "runs = (runs or 0) + 1\n"
+                      "local ok, error = pcall(require, 'lib.b')\n"
+                      "return {ok = ok, error = error}\n"},
+                     {"lib/b.lua", "return require('lib.a')\n"}},
+            }
+        );
+        CHECK(discovered == "1 false true");
+        CHECK(run == "; 1 false true");
+    }
+}
+
 TEST_CASE("Discovery stops a script at its limits and the scan goes on", "[PostProcessor]")
 {
     using namespace std::chrono_literals;
@@ -1503,6 +1559,14 @@ TEST_CASE("Uninstalling removes the user copy and not a failed bundled one", "[P
         REQUIRE(registry.plugin_bundles().size() == 2);
         CHECK_FALSE(registry.plugin_bundles().front().load_error().empty());
         CHECK(registry.plugins().contains("org.test.dup.main"));
+        // One record, of the user copy that loaded.
+        const std::vector<App::Lua::InstalledBundle> installed{
+            App::Lua::installed_bundles(registry)
+        };
+        REQUIRE(installed.size() == 1);
+        CHECK_FALSE(installed.front().is_protected);
+        CHECK(installed.front().load_error.empty());
+        CHECK(installed.front().removable);
 
         const App::Lua::PluginInstallResult result{registry.uninstall("org.test.dup", "1.0.0")};
         CHECK(result.has_value());
@@ -1628,7 +1692,17 @@ TEST_CASE("Uninstalling removes the user copy behind a healthy bundled one", "[P
         CHECK(fs::path{shadowed.path()} == user);
         CHECK(fs::path{shadowed.shadowed_by()} == bundled);
         CHECK(shadowed.load_error().empty());
-        CHECK(App::Lua::installed_bundles(registry).size() == 2);
+        // One record for both copies: it describes the bundled copy that loaded, and uninstall
+        // removes the user copy.
+        const std::vector<App::Lua::InstalledBundle> installed{
+            App::Lua::installed_bundles(registry)
+        };
+        REQUIRE(installed.size() == 1);
+        CHECK(installed.front().id == "org.test.dup");
+        CHECK(installed.front().version == "1.0.0");
+        CHECK(installed.front().is_protected);
+        CHECK(installed.front().load_error.empty());
+        CHECK(installed.front().removable);
 
         // The plugin comes from the bundled copy.
         REQUIRE(registry.plugins().contains("org.test.dup.main"));
@@ -1654,6 +1728,8 @@ TEST_CASE("Uninstalling removes the user copy behind a healthy bundled one", "[P
         App::Lua::PluginRegistry registry;
         scan(registry);
         REQUIRE(registry.plugin_bundles().size() == 1);
+        REQUIRE(App::Lua::installed_bundles(registry).size() == 1);
+        CHECK_FALSE(App::Lua::installed_bundles(registry).front().removable);
         CHECK_FALSE(registry.uninstall("org.test.dup", "1.0.0").has_value());
         CHECK(fs::exists(bundled));
     }
@@ -1992,7 +2068,7 @@ TEST_CASE("A bundle with post-processors contains only post-processors", "[PostP
     );
     CHECK(
         error("org.test.condition")
-        == "other.lua is not a valid post-processor: The condition must be a string"
+        == "other.lua is not a valid post-processor: info.condition must be a string, not a table"
     );
     const std::string no_post_processor{
         "other.lua declares no post-processor; the modules of a bundle with post-processors are "
@@ -2015,6 +2091,99 @@ TEST_CASE("A bundle with post-processors contains only post-processors", "[PostP
     }
     CHECK(ids == std::set<std::string>{"org.test.valid.inherited", "org.test.valid.limited"});
     CHECK(App::Lua::installed_bundles(registry).size() == 9);
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
+TEST_CASE("The metadata of a post-processor are checked by their types", "[PostProcessor]")
+{
+    const fs::path dir{
+        fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
+    };
+    // A bundle whose post-processor has `info` (or the fields added to a valid one).
+    const auto bundle = [&](const std::string& id, const std::string& info)
+    {
+        write_manifest(dir / id, id);
+        write_file(dir / id / "main.lua", info + "\nfunction process(gcode, ctx) end\n");
+    };
+    const auto with = [](const std::string& fields)
+    { return "info = {id = 'main', type = 'gcode.post_processor', " + fields + "}"; };
+    const std::map<std::string, std::string> cases{
+        {"org.test.info", "info = 'main'"},
+        {"org.test.id", "info = {id = {}, type = 'gcode.post_processor'}"},
+        {"org.test.title", with("title = 42")},
+        {"org.test.menu", with("menu = true")},
+        // A helper that is not called.
+        {"org.test.thumbnails",
+         "local function sizes() return {{w = 32, h = 24}} end\n" + with("thumbnails = sizes")},
+        {"org.test.thumbnail", with("thumbnails = {32}")},
+        {"org.test.width", with("thumbnails = {{w = '32', h = 24}}")},
+        {"org.test.params", with("params = 'p'")},
+        {"org.test.param_type", with("params = {{name = 'p', type = function() end}}")},
+        {"org.test.default", with("params = {{name = 'p', type = 'string', default = {}}}")},
+        {"org.test.allowed",
+         with("params = {{name = 'p', type = 'string', allowed_values = {'a', function() end}}}")},
+        // Inherited from a table: checked the same way.
+        {"org.test.inherited",
+         "info = setmetatable({id = 'main', type = 'gcode.post_processor'},\n"
+         "    {__index = {thumbnails = 'large'}})"},
+    };
+    for (const auto& [id, info] : cases) {
+        bundle(id, info);
+    }
+    // Every field with a value of its type.
+    bundle(
+        "org.test.valid",
+        with(
+            "title = 'T', menu = 'M', condition = [[printer.model == \"MK4S\"]],\n"
+            "thumbnails = {{w = 32, h = 24}}, params = {\n"
+            "    {name = 'p', label = 'P', type = 'string', default = 'a', unit = 'mm',\n"
+            "        allowed_values = {'a', 'b'}},\n"
+            "    {name = 'q', type = 'bool', default = true}}"
+        )
+    );
+
+    App::Lua::PluginRegistry registry;
+    registry.scan(dir.string(), false);
+    const auto error = [&](const std::string& id) { return listed_error(registry, dir / id); };
+    const std::string prefix{"main.lua is not a valid post-processor: "};
+    CHECK(error("org.test.info") == prefix + "info must be a table, not a string");
+    CHECK(error("org.test.id") == prefix + "info.id must be a string, not a table");
+    CHECK(error("org.test.title") == prefix + "info.title must be a string, not a number");
+    CHECK(error("org.test.menu") == prefix + "info.menu must be a string, not a boolean");
+    CHECK(
+        error("org.test.thumbnails") == prefix + "info.thumbnails must be a table, not a function"
+    );
+    CHECK(
+        error("org.test.thumbnail") == prefix + "info.thumbnails[1] must be a table, not a number"
+    );
+    CHECK(
+        error("org.test.width") == prefix + "info.thumbnails[1].w must be a number, not a string"
+    );
+    CHECK(error("org.test.params") == prefix + "info.params must be a table, not a string");
+    CHECK(
+        error("org.test.param_type")
+        == prefix + "info.params[1].type must be a string, not a function"
+    );
+    CHECK(
+        error("org.test.default")
+        == prefix + "info.params[1].default must be a string, a number or a boolean, not a table"
+    );
+    CHECK(
+        error("org.test.allowed")
+        == prefix + "info.params[1].allowed_values[2] must be a string, not a function"
+    );
+    CHECK(error("org.test.inherited") == prefix + "info.thumbnails must be a table, not a string");
+    CHECK(registry.load_errors().size() == cases.size());
+
+    CHECK(error("org.test.valid").empty());
+    REQUIRE(registry.plugins().contains("org.test.valid.main"));
+    const App::Lua::PluginMeta& meta{registry.plugins().at("org.test.valid.main").meta()};
+    CHECK(meta.title == "T");
+    REQUIRE(meta.params.size() == 2);
+    CHECK(meta.thumbnails.size() == 1);
+    CHECK(registry.plugins().size() == 1);
 
     boost::system::error_code ec;
     fs::remove_all(dir, ec);

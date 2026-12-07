@@ -25,14 +25,21 @@ struct InstalledBundle
 {
     std::string id;
     std::string version;
+    // The copy the record describes (see installed_bundles()) is shipped in resources.
     bool is_protected;
-    // Why the bundle failed to load (it has no plugins), empty if it loaded.
+    // Why that copy failed to load (it has no plugins), empty if it loaded.
     std::string load_error;
+    // A copy of this id and version is in the user installation path, so uninstalling removes
+    // it (PluginRegistry::uninstall()); the shipped copy, if any, stays.
+    bool removable{false};
 };
 
 /**
  * The bundles of a registry as the marketplace webview sees them, see
- * PluginSystem::installed_bundles().
+ * PluginSystem::installed_bundles(): one record per bundle id and version, in the order of the
+ * scan. When several copies have the same id and version (a shipped copy and a user copy, one
+ * of them failed or shadowed), the record describes the copy that loaded, or else the user copy,
+ * or else the first one, and is removable if any copy is not shipped.
  */
 std::vector<InstalledBundle> installed_bundles(const PluginRegistry& registry);
 
@@ -56,9 +63,10 @@ public:
 
     /**
      * Every installed bundle with its version, including the ones shipped in
-     * resources. The same id can appear twice (shipped plus user-installed);
-     * consumers are expected to keep the highest version. A bundle that failed to load is
-     * listed with its InstalledBundle::load_error, so that it can be uninstalled.
+     * resources. The same id can appear twice with different versions (shipped plus
+     * user-installed); consumers are expected to keep the highest version. Copies with the same
+     * id and version are one record (see Lua::installed_bundles()). A bundle that failed to load
+     * is listed with its InstalledBundle::load_error, so that it can be uninstalled.
      */
     std::vector<InstalledBundle> installed_bundles() const;
 
