@@ -1914,6 +1914,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp
             test/Slic3r/Biz/FileOpen/ArchiveExtractionTests.cpp
             test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp
+            test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp
             test/Slic3r/Biz/FileOpen/FileLoadJobTests.cpp
             test/Slic3r/Biz/FileOpen/OpenRequestQueueTests.cpp
 

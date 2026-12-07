@@ -126,6 +126,13 @@ std::vector<ImportedFileData> read_files_for_import(
 );
 
 /**
+ * @brief Places the objects of a 3MF without configuration on the bed: the objects keep their
+ * places relative to each other, they are centred on the bed together and each of them lies on
+ * the bed. An object without an instance gets one, centred around its origin.
+ */
+void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center);
+
+/**
  * @brief Inserts the files read by read_files_for_import() into the scene graph as new objects.
  */
 ImportToSceneResult add_imported_files_to_scene(

@@ -1034,6 +1034,7 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
         project.set_metadata(loaded_3mf.metadata);
         project.set_file_path(loaded_3mf.filepath_3mf);
         project.model() = std::move(loaded_3mf.model);
+        // Placed on the bed by place_geometry_on_bed() once the project has a printer.
         return project;
     }
 
@@ -1222,6 +1223,35 @@ void forget_source_paths(ImportedFileData& file_data)
 }
 } // namespace
 
+void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center)
+{
+    for (Domain::ModelObject* object : model.objects) {
+        if (object->instances.empty()) {
+            Algorithms::ModelObject::center_around_origin(*object);
+            object->add_instance();
+        }
+    }
+
+    BoundingBox3d box;
+    for (const Domain::ModelObject* object : model.objects) {
+        const BoundingBox3d& object_box = Algorithms::ModelObject::bounding_box_exact(*object);
+        box                             = Algorithms::BoundingBox::merge(box, object_box);
+    }
+    if (!box.defined) {
+        return;
+    }
+
+    const Vec3d box_center = Algorithms::BoundingBox::center(box);
+    const Vec3d shift{bed_center.x() - box_center.x(), bed_center.y() - box_center.y(), 0.};
+    for (Domain::ModelObject* object : model.objects) {
+        for (Domain::ModelInstance* instance : object->instances) {
+            instance->set_offset(instance->get_offset() + shift);
+        }
+        object->invalidate_bounding_box();
+        Algorithms::ModelObject::ensure_on_bed(*object);
+    }
+}
+
 ImportToSceneResult add_imported_files_to_scene(
     std::vector<ImportedFileData> data,
     Scene::SceneInteractor& scene_interactor,
@@ -1240,6 +1270,13 @@ ImportToSceneResult add_imported_files_to_scene(
         Domain::BoundingBox3d bbox;
         ElementRefs new_instances;
         using namespace Biz::Algorithms;
+        if (file_data.geometry_only_3mf && file_data.model) {
+            // Its objects keep their places relative to each other, each of them lies on the bed.
+            place_geometry_on_bed(file_data.model.value(), bed_center);
+            const ElementRefs placed = scene_interactor.add_new_objects(file_data.model->objects);
+            added_instances.insert(added_instances.end(), placed.begin(), placed.end());
+            continue;
+        }
         if (file_data.mesh) {
             bbox          = file_data.mesh->bounding_box();
             new_instances = scene_interactor.new_object_from_mesh(

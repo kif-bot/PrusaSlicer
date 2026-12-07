@@ -242,7 +242,9 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
         }
         m_physical_printer_interactor.load_physical_printers_from_3mf(project_id);
 
-        if (added_project.config_containers().empty()) {
+        // A 3MF without configuration, its geometry is placed on the bed of the default printer.
+        const bool geometry_only{added_project.config_containers().empty()};
+        if (geometry_only) {
             added_project.config_containers().emplace_back(std::make_unique<ConfigContainer>());
             ConfigContainer* config_container = added_project.config_containers().back().get();
             m_preset_interactor.initialize_config_container_with_default(*config_container);
@@ -261,6 +263,15 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
 
         // Ensure bed selection is valid for the config container.
         const ConfigContainer& config_container{*added_project.config_containers().front()};
+        if (geometry_only) {
+            const Domain::Vec3d bed_offset{
+                config_container.bed_instances().front()->transformation.get_offset()
+            };
+            FileLoadingLogic::place_geometry_on_bed(
+                added_project.model(),
+                config_container.bed().center() + Biz::Algorithms::Point::to_2d(bed_offset)
+            );
+        }
         m_scene_interactor.bed_selection().select_one(
             {config_container.id().id, config_container.bed_instances().front()->id().id},
             Scene::CameraActionOnBedSelection::CenterOnBed
