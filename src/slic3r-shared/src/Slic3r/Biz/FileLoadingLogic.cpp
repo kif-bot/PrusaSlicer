@@ -1338,10 +1338,21 @@ void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center
         }
     }
 
+    // The printable geometry is centred, a reference body which is not built may be far away.
     BoundingBox3d box;
+    BoundingBox3d printable_box;
     for (const Domain::ModelObject* object : model.objects) {
-        const BoundingBox3d& object_box = Algorithms::ModelObject::bounding_box_exact(*object);
-        box                             = Algorithms::BoundingBox::merge(box, object_box);
+        for (const Domain::ModelInstance* instance : object->instances) {
+            const BoundingBox3d instance_box =
+                Algorithms::ModelObject::instance_bounding_box(*object, *instance);
+            box = Algorithms::BoundingBox::merge(box, instance_box);
+            if (instance->printable) {
+                printable_box = Algorithms::BoundingBox::merge(printable_box, instance_box);
+            }
+        }
+    }
+    if (printable_box.defined) {
+        box = printable_box;
     }
     if (!box.defined) {
         return;

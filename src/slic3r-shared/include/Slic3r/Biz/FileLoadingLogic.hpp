@@ -131,8 +131,8 @@ std::vector<ImportedFileData> read_files_for_import(
 
 /**
  * @brief Places the objects of a 3MF without configuration on the bed: the objects keep their
- * places relative to each other, they are centred on the bed together and each of them lies on
- * the bed. An object without an instance gets one, centred around its origin.
+ * places relative to each other, their printable instances are centred on the bed together and
+ * each object lies on the bed. An object without an instance gets one, centred around its origin.
  */
 void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center);
 

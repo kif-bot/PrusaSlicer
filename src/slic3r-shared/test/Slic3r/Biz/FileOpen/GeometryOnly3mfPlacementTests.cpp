@@ -508,3 +508,34 @@ TEST_CASE_METHOD(
     CHECK(min_z[0] == Catch::Approx(0.).margin(1e-6));
     CHECK(min_z[1] == Catch::Approx(10.).margin(1e-6));
 }
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "A body of a 3MF which is not built does not move the printable part off the bed",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    // A reference body far from the printable part, which is not in the build.
+    const fs::path file = write_geometry_only_3mf(
+        temp.path() / "far-reference.3mf",
+        {{Vec3d{-10., -10., 0.}, Vec3d{20., 20., 20.}},
+         {Vec3d{-400., -10., 0.}, Vec3d{20., 20., 20.}}},
+        1
+    );
+    open(file, false);
+
+    const std::vector<Slic3r::Domain::ModelObject*>& objects = selected_project().model().objects;
+    REQUIRE(objects.size() == 2);
+    const auto printable = std::find_if(
+        objects.begin(),
+        objects.end(),
+        [](const Slic3r::Domain::ModelObject* object)
+        { return object->instances.front()->printable; }
+    );
+    REQUIRE(printable != objects.end());
+    const BoundingBox3d box = bounding_box(**printable);
+    const Vec3d centre      = (box.min + box.max) / 2.;
+    CHECK(centre.x() == Catch::Approx(bed_centre().x()).margin(1e-6));
+    CHECK(centre.y() == Catch::Approx(bed_centre().y()).margin(1e-6));
+    CHECK(box.min.z() == Catch::Approx(0.).margin(1e-6));
+}
