@@ -71,7 +71,8 @@ public:
     parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std::string& path);
 
     /**
-     * @brief Parses a `gcode.post_processor`; parse() of that type comes here too.
+     * @brief Parses a `gcode.post_processor` of a bundle that requires its API, from the plain
+     * copy of the metadata made by the discovery of that bundle; parse() drops this type.
      *
      * Unlike the other types, whose parsing is unchanged, every field it requires is checked,
      * with its path in the error: a non-empty `info.id` that does not start or end with a dot,

@@ -195,8 +195,10 @@ Plugin::parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std:
     }
     meta.type = type_result.value();
     if (meta.type == PluginType::GCodePostProcessor) {
-        // Its own parser checks every field it requires; the other types parse as before.
-        return parse_post_processor(lua, bundle_id, path);
+        // Only the bundles that require the API have post-processors, and their entries are
+        // parsed by parse_post_processor() from a plain copy of the metadata. Here, in a bundle
+        // without the API, the entry is dropped unread, as before the post-processors.
+        return tl::unexpected{"The manifest does not require the API gcode.post_processor"};
     }
     meta.title = info.get<std::optional<std::string>>("title");
 
