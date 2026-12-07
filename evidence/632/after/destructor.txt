@@ -1,0 +1,6 @@
+Filters: "Destroying the settings does not save them*"
+Randomness seeded to: (varies)
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit code: 0
