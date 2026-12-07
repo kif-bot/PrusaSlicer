@@ -263,15 +263,36 @@ struct ConfigSubstitution {
 
 using  ConfigSubstitutions = std::vector<ConfigSubstitution>;
 
+// Receives every key / value pair read from a file by ConfigBase::load() and its variants,
+// so that the caller can tell the user about each value that was not used.
+// With an observer, a value that cannot be parsed does not abort the load.
+class ConfigLoadObserver
+{
+public:
+    virtual ~ConfigLoadObserver() = default;
+    // A key / value pair as read from the file, before handle_legacy().
+    virtual void on_read(const std::string& key, const std::string& value) = 0;
+    // The key is not known, or handle_legacy() removed it. The value is not used.
+    virtual void on_ignored(const std::string& key, const std::string& value) = 0;
+    // The value cannot be parsed. The option keeps the value it had.
+    virtual void on_invalid(const std::string& key, const std::string& value) = 0;
+    // The conversion of the loaded config as a whole (handle_legacy_composite()) failed.
+    // The config is left as loaded, without that conversion.
+    virtual void on_composite_failed(const std::string& message) = 0;
+};
+
 // Filled in by ConfigBase::set_deserialize_raw(), which based on "rule" either bails out
 // or performs substitutions when encountering an unknown configuration value.
 struct ConfigSubstitutionContext
 {
-    ConfigSubstitutionContext(ForwardCompatibilitySubstitutionRule rl) : rule(rl) {}
+    ConfigSubstitutionContext(ForwardCompatibilitySubstitutionRule rl, ConfigLoadObserver* obs = nullptr)
+        : rule(rl), observer(obs) {}
     bool empty() const throw() { return substitutions.empty(); }
 
     ForwardCompatibilitySubstitutionRule 	rule;
     ConfigSubstitutions					    substitutions;
+    // Optional, see ConfigLoadObserver.
+    ConfigLoadObserver*                     observer{nullptr};
 };
 
 // A generic value of a configuration option.
@@ -2637,15 +2658,15 @@ public:
     bool                opt_bool(const t_config_option_key &opt_key, unsigned int idx) const    { return this->option<ConfigOptionBools>(opt_key)->get_at(idx) != 0; }
 
     void                setenv_() const;
-    ConfigSubstitutions load(const std::string &file, ForwardCompatibilitySubstitutionRule compatibility_rule);
-    ConfigSubstitutions load_from_ini(const std::string &file, ForwardCompatibilitySubstitutionRule compatibility_rule);
+    ConfigSubstitutions load(const std::string &file, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer = nullptr);
+    ConfigSubstitutions load_from_ini(const std::string &file, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer = nullptr);
     ConfigSubstitutions load_from_ini_string(const std::string &data, ForwardCompatibilitySubstitutionRule compatibility_rule);
     // Loading a "will be one day a legacy format" of configuration stored into 3MF or AMF.
     // Accepts the same data as load_from_ini_string(), only with each configuration line possibly prefixed with a semicolon (G-code comment).
     ConfigSubstitutions load_from_ini_string_commented(std::string &&data, ForwardCompatibilitySubstitutionRule compatibility_rule);
-    ConfigSubstitutions load_from_gcode_file(const std::string &filename, ForwardCompatibilitySubstitutionRule compatibility_rule);
-    ConfigSubstitutions load_from_binary_gcode_file(const std::string& filename, ForwardCompatibilitySubstitutionRule compatibility_rule);
-    ConfigSubstitutions load(const boost::property_tree::ptree &tree, ForwardCompatibilitySubstitutionRule compatibility_rule);
+    ConfigSubstitutions load_from_gcode_file(const std::string &filename, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer = nullptr);
+    ConfigSubstitutions load_from_binary_gcode_file(const std::string& filename, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer = nullptr);
+    ConfigSubstitutions load(const boost::property_tree::ptree &tree, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer = nullptr);
     void                save(const std::string &file) const;
 
 	// Set all the nullable values to nils.
@@ -2654,6 +2675,11 @@ public:
     static size_t load_from_gcode_string_legacy(ConfigBase& config, const char* str, ConfigSubstitutionContext& substitutions);
 
 private:
+    // Sets one key / value pair read from a file. Returns false when the key is not used.
+    // An unknown key is ignored. An invalid value throws, unless the context has an observer.
+    bool load_key(const t_config_option_key& opt_key, const std::string& value, ConfigSubstitutionContext& substitutions);
+    // Calls handle_legacy_composite(). A failure throws, unless the context has an observer.
+    void finish_load(ConfigSubstitutionContext& substitutions);
     // Set a configuration value from a string.
     bool set_deserialize_raw(const t_config_option_key& opt_key_src, const std::string& value, ConfigSubstitutionContext& substitutions, bool append);
 };

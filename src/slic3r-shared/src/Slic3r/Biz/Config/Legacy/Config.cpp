@@ -504,6 +504,52 @@ void ConfigBase::set_deserialize(std::initializer_list<SetDeserializeItem> items
 		this->set_deserialize(item.opt_key, item.opt_value, substitutions_ctxt, item.append);
 }
 
+bool ConfigBase::load_key(const t_config_option_key &opt_key, const std::string &value, ConfigSubstitutionContext& substitutions_ctxt)
+{
+    ConfigLoadObserver* observer = substitutions_ctxt.observer;
+    if (observer == nullptr) {
+        try {
+            this->set_deserialize(opt_key, value, substitutions_ctxt);
+        } catch (UnknownOptionException & /* e */) {
+            // ignore
+            return false;
+        }
+        return true;
+    }
+    observer->on_read(opt_key, value);
+    t_config_option_key legacy_key   = opt_key;
+    std::string         legacy_value = value;
+    this->handle_legacy(legacy_key, legacy_value);
+    if (legacy_key.empty()) {
+        observer->on_ignored(opt_key, value);
+        return false;
+    }
+    try {
+        if (! this->set_deserialize_nothrow(opt_key, value, substitutions_ctxt)) {
+            observer->on_invalid(opt_key, value);
+            return false;
+        }
+    } catch (UnknownOptionException & /* e */) {
+        observer->on_ignored(opt_key, value);
+        return false;
+    } catch (BadOptionValueException & /* e */) {
+        observer->on_invalid(opt_key, value);
+        return false;
+    }
+    return true;
+}
+
+void ConfigBase::finish_load(ConfigSubstitutionContext& substitutions_ctxt)
+{
+    try {
+        this->handle_legacy_composite();
+    } catch (BadOptionValueException &e) {
+        if (substitutions_ctxt.observer == nullptr)
+            throw;
+        substitutions_ctxt.observer->on_composite_failed(e.what());
+    }
+}
+
 bool ConfigBase::set_deserialize_raw(const t_config_option_key &opt_key_src, const std::string &value, ConfigSubstitutionContext& substitutions_ctxt, bool append)
 {
     t_config_option_key    opt_key = opt_key_src;
@@ -644,7 +690,7 @@ void ConfigBase::setenv_() const
     }
 }
 
-ConfigSubstitutions ConfigBase::load(const std::string& filename, ForwardCompatibilitySubstitutionRule compatibility_rule)
+ConfigSubstitutions ConfigBase::load(const std::string& filename, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer)
 {
     enum class EFileType
     {
@@ -670,14 +716,14 @@ ConfigSubstitutions ConfigBase::load(const std::string& filename, ForwardCompati
 
     switch (file_type)
     {
-    case EFileType::Ini:         { return this->load_from_ini(filename, compatibility_rule); }
-    case EFileType::AsciiGCode:  { return this->load_from_gcode_file(filename, compatibility_rule);}
-    case EFileType::BinaryGCode: { return this->load_from_binary_gcode_file(filename, compatibility_rule);}
+    case EFileType::Ini:         { return this->load_from_ini(filename, compatibility_rule, observer); }
+    case EFileType::AsciiGCode:  { return this->load_from_gcode_file(filename, compatibility_rule, observer);}
+    case EFileType::BinaryGCode: { return this->load_from_binary_gcode_file(filename, compatibility_rule, observer);}
     default:                     { throw Slic3r::RuntimeError((boost::format("Invalid file %1%") % filename).str()); }
     }
 }
 
-ConfigSubstitutions ConfigBase::load_from_ini(const std::string &file, ForwardCompatibilitySubstitutionRule compatibility_rule)
+ConfigSubstitutions ConfigBase::load_from_ini(const std::string &file, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer)
 {
     try {
         boost::property_tree::ptree tree;
@@ -686,7 +732,7 @@ ConfigSubstitutions ConfigBase::load_from_ini(const std::string &file, ForwardCo
             throw ConfigurationError("Failed to open the file!");
         }
         boost::property_tree::read_ini(ifs, tree);
-        return this->load(tree, compatibility_rule);
+        return this->load(tree, compatibility_rule, observer);
     } catch (const ConfigurationError &e) {
         throw ConfigurationError((boost::format("Failed loading configuration file \"%1%\": %2%") % file % e.what()).str());
     }
@@ -739,20 +785,14 @@ ConfigSubstitutions ConfigBase::load_from_ini_string_commented(std::string &&dat
     return this->load_from_ini_string(data, compatibility_rule);
 }
 
-ConfigSubstitutions ConfigBase::load(const boost::property_tree::ptree &tree, ForwardCompatibilitySubstitutionRule compatibility_rule)
+ConfigSubstitutions ConfigBase::load(const boost::property_tree::ptree &tree, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer)
 {
-    ConfigSubstitutionContext substitutions_ctxt(compatibility_rule);
-    for (const boost::property_tree::ptree::value_type &v : tree) {
-        try {
-            t_config_option_key opt_key = v.first;
-            this->set_deserialize(opt_key, v.second.get_value<std::string>(), substitutions_ctxt);
-        } catch (UnknownOptionException & /* e */) {
-            // ignore
-        }
-    }
+    ConfigSubstitutionContext substitutions_ctxt(compatibility_rule, observer);
+    for (const boost::property_tree::ptree::value_type &v : tree)
+        this->load_key(v.first, v.second.get_value<std::string>(), substitutions_ctxt);
     // Do legacy conversion on a completely loaded dictionary.
     // Perform composite conversions, for example merging multiple keys into one key.
-    this->handle_legacy_composite();
+    this->finish_load(substitutions_ctxt);
     return std::move(substitutions_ctxt.substitutions);
 }
 
@@ -801,19 +841,14 @@ size_t ConfigBase::load_from_gcode_string_legacy(ConfigBase& config, const char*
             }
         if (key == nullptr)
             break;
-        try {
-            config.set_deserialize(std::string(key, key_end), std::string(value, end), substitutions);
+        if (config.load_key(std::string(key, key_end), std::string(value, end), substitutions))
             ++num_key_value_pairs;
-        }
-        catch (UnknownOptionException & /* e */) {
-            // ignore
-        }
         end = start;
     }
 
     // Do legacy conversion on a completely loaded dictionary.
     // Perform composite conversions, for example merging multiple keys into one key.
-    config.handle_legacy_composite();
+    config.finish_load(substitutions);
 
     return num_key_value_pairs;
 }
@@ -885,7 +920,7 @@ private:
 };
 
 // Load the config keys from the tail of a G-code file.
-ConfigSubstitutions ConfigBase::load_from_gcode_file(const std::string &filename, ForwardCompatibilitySubstitutionRule compatibility_rule)
+ConfigSubstitutions ConfigBase::load_from_gcode_file(const std::string &filename, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer)
 {
     // Read a 64k block from the end of the G-code.
     boost::nowide::ifstream ifs(filename, std::ifstream::binary);
@@ -921,7 +956,7 @@ ConfigSubstitutions ConfigBase::load_from_gcode_file(const std::string &filename
     }
 
     auto                      header_end_pos = ifs.tellg();
-    ConfigSubstitutionContext substitutions_ctxt(compatibility_rule);
+    ConfigSubstitutionContext substitutions_ctxt(compatibility_rule, observer);
     size_t                    key_value_pairs = 0;
 
     if (has_delimiters)
@@ -957,12 +992,8 @@ ConfigSubstitutions ConfigBase::load_from_gcode_file(const std::string &filename
                 value = line.substr(pos + 1);
                 boost::trim(key);
                 boost::trim(value);
-                try {
-                    this->set_deserialize(key, value, substitutions_ctxt);
+                if (this->load_key(key, value, substitutions_ctxt))
                     ++ key_value_pairs;
-                } catch (UnknownOptionException & /* e */) {
-                    // ignore
-                }
             }
         }
         if (! begin_found) 
@@ -987,13 +1018,13 @@ ConfigSubstitutions ConfigBase::load_from_gcode_file(const std::string &filename
 
     // Do legacy conversion on a completely loaded dictionary.
     // Perform composite conversions, for example merging multiple keys into one key.
-    this->handle_legacy_composite();
+    this->finish_load(substitutions_ctxt);
     return std::move(substitutions_ctxt.substitutions);
 }
 
-ConfigSubstitutions ConfigBase::load_from_binary_gcode_file(const std::string& filename, ForwardCompatibilitySubstitutionRule compatibility_rule)
+ConfigSubstitutions ConfigBase::load_from_binary_gcode_file(const std::string& filename, ForwardCompatibilitySubstitutionRule compatibility_rule, ConfigLoadObserver* observer)
 {
-    ConfigSubstitutionContext substitutions_ctxt(compatibility_rule);
+    ConfigSubstitutionContext substitutions_ctxt(compatibility_rule, observer);
 
     FilePtr file{ boost::nowide::fopen(filename.c_str(), "rb") };
     if (file.f == nullptr)
@@ -1025,13 +1056,12 @@ ConfigSubstitutions ConfigBase::load_from_binary_gcode_file(const std::string& f
         throw Slic3r::RuntimeError((boost::format("Error while reading file %1%: %2%") % filename % std::string(translate_result(res))).str());
 
     // extracts data from block
-    for (const auto& [key, value] : slicer_metadata_block.raw_data) {
-        this->set_deserialize(key, value, substitutions_ctxt);
-    }
+    for (const auto& [key, value] : slicer_metadata_block.raw_data)
+        this->load_key(key, value, substitutions_ctxt);
 
     // Do legacy conversion on a completely loaded dictionary.
     // Perform composite conversions, for example merging multiple keys into one key.
-    this->handle_legacy_composite();
+    this->finish_load(substitutions_ctxt);
     return std::move(substitutions_ctxt.substitutions);
 }
 

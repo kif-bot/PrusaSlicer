@@ -5286,6 +5286,11 @@ void PrintConfigDef::handle_legacy(t_config_option_key &opt_key, std::string &va
     }
 }
 
+bool PrintConfigDef::is_removed_legacy_option(const t_config_option_key &opt_key)
+{
+    return PrintConfigDef_ignore.find(opt_key) != PrintConfigDef_ignore.end();
+}
+
 // Called after a config is loaded as a whole.
 // Perform composite conversions, for example merging multiple keys into one key.
 // Don't convert single options here, implement such conversion in PrintConfigDef::handle_legacy() instead.

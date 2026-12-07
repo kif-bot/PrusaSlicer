@@ -1,0 +1,403 @@
+#include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
+
+#include "Legacy/LegacyMigration.hpp"
+#include "Legacy/PrintConfig.hpp"
+#include "Slic3r/Semver.hpp"
+
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/trim.hpp>
+#include <boost/format.hpp>
+#include <boost/nowide/fstream.hpp>
+
+#include <algorithm>
+#include <map>
+#include <memory>
+#include <set>
+#include <unordered_map>
+
+namespace Slic3r::Biz {
+
+namespace {
+
+using Kind = LegacyImportIssue::Kind;
+
+// Records what the legacy parser did with each key / value pair of the file.
+class LoadRecorder : public Slic3rLegacy::ConfigLoadObserver
+{
+public:
+    void on_read(const std::string& key, const std::string& value) override
+    {
+        if (m_values.find(key) == m_values.end())
+            m_keys.push_back(key);
+        // A key written twice: the later value is used, as by the parser.
+        m_values[key] = value;
+        m_ignored.erase(key);
+        m_invalid.erase(key);
+    }
+    void on_ignored(const std::string& key, const std::string&) override { m_ignored.insert(key); }
+    void on_invalid(const std::string& key, const std::string&) override { m_invalid.insert(key); }
+    void on_composite_failed(const std::string&) override { m_composite_failed = true; }
+
+    // The keys in the order of their first occurrence, with their last value.
+    const std::vector<std::string>& keys() const { return m_keys; }
+    const std::string& value(const std::string& key) const { return m_values.at(key); }
+    bool ignored(const std::string& key) const { return m_ignored.count(key) > 0; }
+    bool invalid(const std::string& key) const { return m_invalid.count(key) > 0; }
+    const std::set<std::string>& invalid_keys() const { return m_invalid; }
+    bool composite_failed() const { return m_composite_failed; }
+
+private:
+    std::vector<std::string> m_keys;
+    std::unordered_map<std::string, std::string> m_values;
+    std::set<std::string> m_ignored;
+    std::set<std::string> m_invalid;
+    bool m_composite_failed{false};
+};
+
+// Options of PrusaSlicer 2.9.7 that the legacy parser of PrusaSlicer 3.0 does not know, with
+// their 2.9.7 default values (as saved by PrusaSlicer 2.9.7).
+const std::map<std::string, std::string>& unknown_2_9_7_defaults()
+{
+    static const std::map<std::string, std::string> defaults{
+        {"delay_to_reflood", "0,0"},
+        {"dynamic_delay_before_profile", "disabled,disabled"},
+        {"dynamic_delay_before_timeout", "50,50"},
+        {"dynamic_tilt_down_profile", "disabled,disabled"},
+        {"dynamic_tilt_up_profile", "disabled,disabled"},
+        {"material_ow_branchingsupport_critical_angle", "45"},
+        {"material_ow_branchingsupport_max_bridge_length", "5"},
+        {"material_ow_branchingsupport_max_bridges_on_pillar", "2"},
+        {"material_ow_branchingsupport_max_pillar_link_distance", "10"},
+        {"material_ow_branchingsupport_small_pillar_diameter_percent", "50%"},
+        {"material_ow_faded_layers", "10"},
+        {"material_ow_pad_wall_slope", "90"},
+        {"material_ow_support_critical_angle", "45"},
+        {"material_ow_support_max_bridge_length", "15"},
+        {"material_ow_support_max_bridges_on_pillar", "3"},
+        {"material_ow_support_max_pillar_link_distance", "10"},
+        {"material_ow_support_small_pillar_diameter_percent", "50%"},
+        {"material_uuid", ""},
+        {"printing_temperature", "nil"},
+        {"tilt_down_finish_speed_slx", "layer160,layer160"},
+        {"tilt_down_initial_speed_slx", "layer160,layer160"},
+        {"tilt_up_finish_speed_slx", "layer160,layer160"},
+        {"tilt_up_initial_speed_slx", "layer160,layer160"},
+    };
+    return defaults;
+}
+
+// Keys that the legacy parser of PrusaSlicer 3.0 knows, but PrusaSlicer 2.9.7 did not have. They are
+// not filled with defaults, the migration sets them.
+const std::set<std::string>& keys_new_in_3_0()
+{
+    static const std::set<std::string> keys{
+        "enable_pressure_advance_during_ramming",
+        "filament_change_time",
+        "filament_ramming_initial_delay",
+        "filament_ramming_temperature_delta",
+        "first_layer_solid_infill_speed",
+        "stuck_filament_detection",
+    };
+    return keys;
+}
+
+// Keys describing presets and their selection, not values of the configuration. They are used for
+// the preset metadata or are meaningless for a configuration (compatibility conditions).
+bool is_metadata_key(const std::string& key)
+{
+    static const std::set<std::string> keys{
+        "compatible_printers",
+        "compatible_printers_condition",
+        "compatible_prints",
+        "compatible_prints_condition",
+        "default_filament_profile",
+        "default_print_profile",
+        "default_sla_material_profile",
+        "default_sla_print_profile",
+        "filament_settings_id",
+        "inherits",
+        "material_uuid",
+        "nozzle_diameter",
+        "nozzle_high_flow",
+        "physical_printer_settings_id",
+        "print_settings_id",
+        "printer_model",
+        "printer_settings_id",
+        "sla_material_settings_id",
+        "sla_print_settings_id",
+    };
+    return keys.count(key) > 0;
+}
+
+bool is_secret_key(const std::string& key)
+{
+    return key == "printhost_apikey" || key == "printhost_password" || key == "octoprint_apikey";
+}
+
+bool is_print_host_key(const std::string& key)
+{
+    static const std::set<std::string> keys{
+        "host_type",
+        "print_host",
+        "printhost_apikey",
+        "printhost_authorization_type",
+        "printhost_cafile",
+        "printhost_password",
+        "printhost_port",
+        "printhost_ssl_ignore_revoke",
+        "printhost_user",
+        "preset_name",
+        "preset_names",
+    };
+    return keys.count(key) > 0;
+}
+
+// Why an option is not imported, when there is more to say than "not supported".
+std::string drop_reason(const std::string& key)
+{
+    static const std::string not_supported{"Not supported by PrusaSlicer 3.0."};
+    if (key == "post_process")
+        return "External post-processing scripts are not supported by PrusaSlicer 3.0. "
+               "Use G-code post-processor plugins (Lua) instead.";
+    if (is_print_host_key(key))
+        return "Print host settings are not imported with a configuration. "
+               "Set up a physical printer in PrusaSlicer 3.0.";
+    if (key == "wipe_into_infill" || key == "wipe_into_objects")
+        return "PrusaSlicer 3.0 sets this option per object or part only.";
+    if (key == "colorprint_heights")
+        return "Obsolete: color changes are stored in the project.";
+    if (key == "duplicate_distance")
+        return "The spacing of arranged objects is set in the arrange dialog of PrusaSlicer 3.0.";
+    if (key == "extrusion_axis")
+        return "PrusaSlicer 3.0 always uses the E axis.";
+    if (boost::starts_with(key, "material_ow_"))
+        return "PrusaSlicer 3.0 cannot set " + key.substr(12) + " per material, only per object.";
+    return not_supported;
+}
+
+// Is the value the default of the (legacy) option?
+bool is_legacy_default(const std::string& key, const std::string& value)
+{
+    if (value == "nil")
+        return true;
+    if (const auto it = unknown_2_9_7_defaults().find(key); it != unknown_2_9_7_defaults().end())
+        return it->second == value;
+
+    const Slic3rLegacy::ConfigOptionDef* def = Slic3rLegacy::print_config_def.get(key);
+    if (def == nullptr || !def->default_value)
+        return false;
+    std::unique_ptr<Slic3rLegacy::ConfigOption> parsed{def->default_value->clone()};
+    if (!parsed->deserialize(value, false))
+        return false;
+    std::unique_ptr<Slic3rLegacy::ConfigOption> expected{def->default_value->clone()};
+    if (parsed->is_vector()) {
+        // One value per extruder: each one must be the default.
+        auto* expected_vector = static_cast<Slic3rLegacy::ConfigOptionVectorBase*>(expected.get());
+        const size_t size     = static_cast<Slic3rLegacy::ConfigOptionVectorBase*>(parsed.get())->size();
+        if (size > 0 && !expected_vector->empty())
+            expected_vector->resize(size, def->default_value.get());
+    }
+    return *parsed == *expected;
+}
+
+boost::optional<Semver> read_generator_version(const std::string& filename)
+{
+    boost::nowide::ifstream file(filename);
+    std::string line;
+    if (!std::getline(file, line))
+        return boost::none;
+    for (const char* prefix : {"# generated by PrusaSlicer ", "; generated by PrusaSlicer "}) {
+        if (boost::starts_with(line, prefix)) {
+            std::string version = line.substr(std::string(prefix).size());
+            version = version.substr(0, version.find(' '));
+            return Semver::parse(version);
+        }
+    }
+    return boost::none;
+}
+
+std::string displayed_value(const std::string& key, const std::string& value)
+{
+    if (is_secret_key(key))
+        return value.empty() ? std::string{} : std::string{"(set)"};
+    return value;
+}
+
+std::string format_seconds(double value)
+{
+    return (boost::format("%1%") % value).str();
+}
+
+} // namespace
+
+std::string to_string(LegacyImportIssue::Kind kind)
+{
+    switch (kind) {
+    case Kind::Approximated: return "approximated";
+    case Kind::Dropped: return "not imported";
+    case Kind::Invalid: return "invalid value";
+    }
+    return {};
+}
+
+LegacyConfigImport import_legacy_config_file(const std::string& filename)
+{
+    LoadRecorder recorder;
+    Slic3rLegacy::DynamicPrintConfig cfg;
+    const Slic3rLegacy::ConfigSubstitutions substitutions{
+        cfg.load(filename, Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Enable, &recorder)
+    };
+
+    LegacyImportReport report;
+    auto add_issue = [&report](
+                         Kind kind,
+                         const std::string& key,
+                         const std::string& value,
+                         std::string reason,
+                         std::string new_key   = {},
+                         std::string new_value = {}
+                     ) {
+        report.issues.push_back(LegacyImportIssue{
+            kind, key, displayed_value(key, value), std::move(new_key), std::move(new_value), std::move(reason)
+        });
+    };
+
+    // A value that cannot be read keeps the default.
+    for (const std::string& key : recorder.invalid_keys()) {
+        std::string legacy_key{key};
+        std::string legacy_value{recorder.value(key)};
+        Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
+        cfg.erase(legacy_key);
+    }
+    if (recorder.composite_failed()) {
+        // The thumbnails are the only conversion of the whole config that can fail.
+        if (cfg.has("thumbnails"))
+            add_issue(Kind::Invalid, "thumbnails", cfg.opt_string("thumbnails"), "The value cannot be read, the default is used.");
+        cfg.erase("thumbnails");
+        Slic3rLegacy::PrintConfigDef::handle_legacy_composite(cfg);
+    }
+
+    if (!cfg.has("printer_technology"))
+        throw std::runtime_error("Loading legacy config failed: missing or incorrect printer technology.");
+    const bool is_sla{
+        cfg.opt_enum<Slic3rLegacy::PrinterTechnology>("printer_technology") == Slic3rLegacy::ptSLA
+    };
+
+    // A missing key means the default of PrusaSlicer 2.9.7, as when 2.9.7 read the file.
+    {
+        std::vector<std::string> missing;
+        for (const std::string& key : legacy_config_keys(is_sla ? Domain::PrinterTechnology::SLA : Domain::PrinterTechnology::FFF))
+        {
+            if (cfg.has(key) || keys_new_in_3_0().count(key) > 0)
+                continue;
+            // A missing override (filament_retract_length, ...) is not set, not the default value.
+            const Slic3rLegacy::ConfigOptionDef* def{Slic3rLegacy::print_config_def.get(key)};
+            if (def != nullptr && def->nullable)
+                continue;
+            missing.push_back(key);
+        }
+        const std::unique_ptr<Slic3rLegacy::DynamicPrintConfig> defaults{
+            Slic3rLegacy::DynamicPrintConfig::new_from_defaults_keys(missing)
+        };
+        cfg.apply(*defaults);
+    }
+
+    // External post-processing scripts are not migrated (they never run in PrusaSlicer 3.0).
+    cfg.erase("post_process");
+
+    // Values the migration below replaces, for the report.
+    const bool percent_detour{
+        recorder.keys().end() != std::ranges::find(recorder.keys(), "avoid_crossing_perimeters_max_detour")
+        && recorder.value("avoid_crossing_perimeters_max_detour").find('%') != std::string::npos
+    };
+
+    Slic3rLegacy::handle_legacy_project_loaded(cfg, read_generator_version(filename));
+
+    std::set<std::string> consumed;
+    LegacyConfigImport result{.config = convert_dynamic_print_config_to_new(cfg, &consumed)};
+    result.metadata = extract_legacy_preset_metadata(cfg);
+
+    // Substituted enum values: the parser used the default.
+    std::map<std::string, std::string> substituted;
+    for (const Slic3rLegacy::ConfigSubstitution& substitution : substitutions)
+        if (substitution.opt_def != nullptr)
+            substituted[substitution.opt_def->opt_key] = substitution.new_value ? substitution.new_value->serialize() : std::string{};
+
+    for (const std::string& key : recorder.keys()) {
+        const std::string& value{recorder.value(key)};
+        std::string legacy_key{key};
+        std::string legacy_value{value};
+        Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
+
+        if (recorder.invalid(key)) {
+            add_issue(Kind::Invalid, key, value, "The value cannot be read, the default is used.");
+            continue;
+        }
+        if (const auto it = substituted.find(legacy_key); it != substituted.end()) {
+            add_issue(Kind::Invalid, key, value, "Unknown value, the default " + it->second + " is used.", legacy_key, it->second);
+            continue;
+        }
+        if (key == "avoid_crossing_perimeters_max_detour" && percent_detour) {
+            add_issue(
+                Kind::Approximated, key, value,
+                "PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.", key, "0"
+            );
+            continue;
+        }
+        if (key == "filament_load_time" || key == "filament_unload_time") {
+            if (is_sla || is_legacy_default(key, value)) {
+                report.dropped_default_keys.push_back(key);
+            } else {
+                const std::string change_time{format_seconds(cfg.opt_float("filament_change_time"))};
+                add_issue(
+                    Kind::Approximated, key, value,
+                    Slic3rLegacy::is_XL_printer(cfg)
+                        ? "PrusaSlicer 3.0 has one filament change time per printer; 4.5 s is used for the XL."
+                        : "PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.",
+                    "filament_change_time", change_time
+                );
+            }
+            continue;
+        }
+        if (key == "support_material_auto" && !cfg.has("support_material_auto")) {
+            // Merged into support_material by the migration.
+            continue;
+        }
+        if (is_metadata_key(key)) {
+            continue;
+        }
+        if (unknown_2_9_7_defaults().count(key) > 0) {
+            // An option of PrusaSlicer 2.9.7 the legacy parser does not have.
+            if (is_legacy_default(key, value))
+                report.dropped_default_keys.push_back(key);
+            else
+                add_issue(Kind::Dropped, key, value, drop_reason(key));
+            continue;
+        }
+        if (legacy_key.empty()) {
+            add_issue(
+                Kind::Dropped, key, value,
+                Slic3rLegacy::PrintConfigDef::is_removed_legacy_option(key)
+                    ? "Removed before PrusaSlicer 2.9, which ignored it as well."
+                    : "Unknown option, PrusaSlicer 2.9.7 ignored it as well."
+            );
+            continue;
+        }
+        if (consumed.count(legacy_key) > 0) {
+            continue;
+        }
+        if (is_legacy_default(legacy_key, legacy_value)) {
+            report.dropped_default_keys.push_back(key);
+            continue;
+        }
+        if (recorder.ignored(key)) {
+            add_issue(Kind::Dropped, key, value, "Unknown option, PrusaSlicer 2.9.7 ignored it as well.");
+            continue;
+        }
+        add_issue(Kind::Dropped, key, value, drop_reason(legacy_key));
+    }
+    result.report = std::move(report);
+    return result;
+}
+
+} // namespace Slic3r::Biz

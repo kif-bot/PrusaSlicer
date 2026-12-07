@@ -1,0 +1,62 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "Slic3r/Biz/Config/ConfigLegacy.hpp"
+#include "Slic3r/Domain/ConfigPack.hpp"
+
+namespace Slic3r::Biz {
+
+// One value of a configuration of PrusaSlicer < 3.0.0 that was not imported as it was.
+struct LegacyImportIssue
+{
+    enum class Kind {
+        // Imported with a value that only approximates the original one.
+        Approximated,
+        // Not imported, PrusaSlicer 3.0 has no place for it.
+        Dropped,
+        // The original value cannot be read; the option keeps its default.
+        Invalid,
+    };
+
+    Kind kind;
+    // The key as written in the file.
+    std::string key;
+    // The value as written in the file. "(set)" for a secret, which is never copied here.
+    std::string original_value;
+    // The option of PrusaSlicer 3.0 that got a value, and that value. Empty when dropped.
+    std::string new_key;
+    std::string new_value;
+    // What happened and why, in plain English.
+    std::string reason;
+
+    bool operator==(const LegacyImportIssue&) const = default;
+};
+
+struct LegacyImportReport
+{
+    std::vector<LegacyImportIssue> issues;
+    // Keys that were not imported, but whose value is the default of PrusaSlicer 2.9.7, so no
+    // choice of the user is lost. They are not listed as issues.
+    std::vector<std::string> dropped_default_keys;
+};
+
+struct LegacyConfigImport
+{
+    Domain::ConfigPack config;
+    LegacyPresetMetadata metadata;
+    LegacyImportReport report;
+};
+
+// Imports a configuration written by PrusaSlicer < 3.0.0: an INI file (Export Config) or the
+// configuration block of a G-code / binary G-code file.
+// Every key of the file is either imported as it was, or listed in the report (or, when it has
+// the default value of PrusaSlicer 2.9.7, in report.dropped_default_keys). A value that cannot be
+// read does not stop the import.
+// Throws when the file cannot be read or has no printer technology.
+LegacyConfigImport import_legacy_config_file(const std::string& filename);
+
+std::string to_string(LegacyImportIssue::Kind kind);
+
+} // namespace Slic3r::Biz

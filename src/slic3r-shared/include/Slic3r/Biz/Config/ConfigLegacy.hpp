@@ -1,4 +1,5 @@
 #pragma once
+#include <set>
 #include <string>
 #include <optional>
 #include <vector>
@@ -39,7 +40,13 @@ struct LegacyPresetMetadata
 // May throw!
 Domain::ConfigPack load_config_from_legacy_file(const std::string& filename);
 
-Domain::ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig& cfg);
+// When consumed_keys is given, every legacy key whose value was written into the new config is
+// inserted into it.
+Domain::ConfigPack convert_dynamic_print_config_to_new(
+    Slic3rLegacy::DynamicPrintConfig& cfg, std::set<std::string>* consumed_keys = nullptr
+);
+// The keys of a legacy FFF / SLA configuration that the conversion reads (without the overrides).
+const std::vector<std::string>& legacy_config_keys(Domain::PrinterTechnology technology);
 LegacyPresetMetadata extract_legacy_preset_metadata(Slic3rLegacy::DynamicPrintConfig& cfg);
 void fill_config_box_from_legacy(const Slic3rLegacy::DynamicPrintConfig& cfg, Domain::ConfigBox& box);
 
