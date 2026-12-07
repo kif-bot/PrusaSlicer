@@ -635,14 +635,31 @@ TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and rep
         CHECK(fdm.print.items.opt(key).get<double>() == Catch::Approx(std::stod(read)));
 }
 
+TEST_CASE("Legacy brim width with extra text is reported as the width", "[config][legacy_import]")
+{
+    // Only a width of 0 is turned into brim_type = no_brim by the migration.
+    const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{"brim_type", "no_brim"}, {"brim_width", "3 mm"}})};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "brim_width")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->new_key == "brim_width");
+    CHECK(issue->new_value == "3");
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    CHECK(fdm.print.items.opt("brim_width").get<double>() == Catch::Approx(3.0));
+}
+
 TEST_CASE("Legacy number with extra text is reported for its own key only", "[config][legacy_import]")
 {
     // An older spelling of the same option, written exactly, is not a number with extra text.
     const TempIni ini{fixture_with(
-        "legacy_2_9_7_mk4s_full.ini", {{"first_layer_height", "0.2 mm"}, {"first_layer_height_ratio", "50%"}}
+        "legacy_2_9_7_mk4s_full.ini", {{"first_layer_height", "0.2 mm"}, {"first_layer_height_ratio", "0.5"}}
     )};
     const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
     INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* inexact{find_issue(imported.report, "first_layer_height")};
+    REQUIRE(inexact != nullptr);
+    CHECK(inexact->reason.find("Not a number") != std::string::npos);
     for (const Biz::LegacyImportIssue& issue : imported.report.issues) {
         CAPTURE(issue.key);
         CHECK((issue.key == "first_layer_height" || issue.reason.find("Not a number") == std::string::npos));
