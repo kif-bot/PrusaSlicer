@@ -3,18 +3,35 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
+#include <cstdint>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 
 #ifndef _WIN32
+#include <sys/stat.h>
 #include <unistd.h>
+#endif
+#ifdef __linux__
+#include <sys/xattr.h>
 #endif
 
 namespace fs = boost::filesystem;
 using Slic3r::Biz::Utils::write_file_atomically;
+using Slic3r::Biz::Utils::write_file_atomically_with;
 
 namespace {
+
+void write_file(const fs::path& path, const std::string& content)
+{
+    boost::nowide::ofstream file(path.string(), std::ios::binary);
+    file << content;
+    if (!file) {
+        throw std::runtime_error("write failed");
+    }
+}
 
 class TemporaryDir
 {
@@ -146,5 +163,271 @@ TEST_CASE("A read-only file is not replaced", "[AtomicFile]")
     CHECK((fs::status(file).permissions() & fs::all_all) == fs::owner_read);
     CHECK(entry_count(dir.path()) == 1);
     fs::permissions(file, fs::owner_read | fs::owner_write);
+}
+#endif
+
+TEST_CASE("A file written atomically by a function replaces the old one", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "project.3mf";
+    write_file(file, "old");
+
+    REQUIRE_FALSE(write_file_atomically_with(
+        file,
+        [&](const fs::path& temporary)
+        {
+            CHECK(temporary.parent_path() == dir.path());
+            CHECK(temporary != file);
+            write_file(temporary, "new");
+        }
+    ));
+    CHECK(read_file(file) == "new");
+    CHECK(entry_count(dir.path()) == 1);
+}
+
+TEST_CASE("A function which fails to write keeps the old file", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "project.3mf";
+    write_file(file, "old");
+
+    CHECK_THROWS_AS(
+        write_file_atomically_with(
+            file,
+            [](const fs::path& temporary)
+            {
+                write_file(temporary, "incomplete");
+                throw std::runtime_error("the disk is full");
+            }
+        ),
+        std::runtime_error
+    );
+    CHECK(read_file(file) == "old");
+    // No temporary file is left beside it.
+    CHECK(entry_count(dir.path()) == 1);
+
+    SECTION("the directory does not exist")
+    {
+        const fs::path missing = dir.path() / "missing" / "project.3mf";
+        bool written           = false;
+        CHECK(write_file_atomically_with(missing, [&](const fs::path&) { written = true; }));
+        CHECK_FALSE(written);
+        CHECK_FALSE(fs::exists(missing));
+    }
+}
+
+#ifndef _WIN32
+TEST_CASE("A new file written by a function gets the permissions of a new file", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file      = dir.path() / "project.3mf";
+    const mode_t old_umask   = ::umask(022);
+    const std::error_code ec = write_file_atomically_with(
+        file,
+        [](const fs::path& temporary) { write_file(temporary, "new"); }
+    );
+    ::umask(old_umask);
+
+    REQUIRE_FALSE(ec);
+    CHECK(
+        (fs::status(file).permissions() & fs::all_all)
+        == (fs::owner_read | fs::owner_write | fs::group_read | fs::others_read)
+    );
+
+    SECTION("a umask without write permission gives a read-only file with the content")
+    {
+        const fs::path read_only    = dir.path() / "read-only.3mf";
+        const mode_t previous       = ::umask(0222);
+        const std::error_code error = write_file_atomically_with(
+            read_only,
+            [](const fs::path& temporary) { write_file(temporary, "content"); }
+        );
+        ::umask(previous);
+
+        REQUIRE_FALSE(error);
+        CHECK(read_file(read_only) == "content");
+        CHECK(
+            (fs::status(read_only).permissions() & fs::all_all)
+            == (fs::owner_read | fs::group_read | fs::others_read)
+        );
+    }
+
+    SECTION("a replaced file keeps its permissions")
+    {
+        fs::permissions(file, fs::owner_read | fs::owner_write);
+        REQUIRE_FALSE(write_file_atomically_with(
+            file,
+            [](const fs::path& temporary) { write_file(temporary, "newer"); }
+        ));
+        CHECK(read_file(file) == "newer");
+        CHECK((fs::status(file).permissions() & fs::all_all) == (fs::owner_read | fs::owner_write));
+    }
+}
+#endif
+
+#ifndef _WIN32
+TEST_CASE("A file with the longest possible name is written atomically", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    // 255 bytes, the longest file name most file systems allow. The temporary file beside it gets a
+    // shorter name.
+    const std::string name = GENERATE(
+        std::string(251, 'a') + ".3mf",
+        // Two bytes for each character, the shortened name must not end inside one.
+        []
+        {
+            std::string name;
+            for (int i = 0; i < 125; ++i) {
+                name += "\xc3\xa9";
+            }
+            return name + "x.3mf";
+        }()
+    );
+    const fs::path file = dir.path() / name;
+    write_file(file, "old");
+
+    REQUIRE_FALSE(write_file_atomically_with(
+        file,
+        [&](const fs::path& temporary)
+        {
+            CHECK(temporary.filename().string().size() <= 255);
+            write_file(temporary, "new");
+        }
+    ));
+    CHECK(read_file(file) == "new");
+    CHECK(entry_count(dir.path()) == 1);
+}
+#endif
+
+#ifndef _WIN32
+TEST_CASE("A file with more names is written in place and keeps them", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "project.3mf";
+    const fs::path link = dir.path() / "link.3mf";
+    write_file(file, "a longer old content");
+    fs::create_hard_link(file, link);
+
+    fs::path written;
+    REQUIRE_FALSE(write_file_atomically_with(
+        file,
+        [&](const fs::path& path)
+        {
+            written = path;
+            write_file(path, "new");
+        }
+    ));
+    // A rename would leave the old content under the other name.
+    CHECK(written == file);
+    CHECK(read_file(file) == "new");
+    CHECK(read_file(link) == "new");
+    CHECK(fs::hard_link_count(file) == 2);
+    // No temporary file is left beside it.
+    CHECK(entry_count(dir.path()) == 2);
+
+    SECTION("a file the user may write but not read")
+    {
+        fs::permissions(file, fs::owner_write);
+        const std::error_code error = write_file_atomically_with(
+            file,
+            [](const fs::path& path) { write_file(path, "newer"); }
+        );
+        fs::permissions(file, fs::owner_read | fs::owner_write);
+        CHECK_FALSE(error);
+        CHECK(read_file(link) == "newer");
+    }
+}
+#endif
+
+#ifdef __linux__
+namespace {
+
+// The extended attributes which hold POSIX access control lists, see acl(5).
+constexpr const char* access_acl  = "system.posix_acl_access";
+constexpr const char* default_acl = "system.posix_acl_default";
+
+/**
+ * @brief An access control list in the extended attribute format: the owner, the group and others
+ * may read and write, the user `nobody` may read.
+ */
+std::string acl_with_nobody()
+{
+    std::string acl;
+    const auto add = [&acl](const uint32_t value, const size_t size)
+    {
+        for (size_t i = 0; i < size; ++i) {
+            acl += static_cast<char>((value >> (8 * i)) & 0xFF);
+        }
+    };
+    const auto entry = [&add](const uint16_t tag, const uint16_t permissions, const uint32_t id)
+    {
+        add(tag, 2);
+        add(permissions, 2);
+        add(id, 4);
+    };
+    constexpr uint32_t undefined_id = 0xFFFFFFFF;
+    add(2, 4); // version
+    entry(0x01, 6, undefined_id); // owner
+    entry(0x02, 4, 65534); // user nobody
+    entry(0x04, 6, undefined_id); // group
+    entry(0x10, 6, undefined_id); // mask
+    entry(0x20, 4, undefined_id); // others
+    return acl;
+}
+
+/**
+ * @brief The extended attribute @p name of @p path, empty when there is none.
+ */
+std::string attribute(const fs::path& path, const char* name)
+{
+    char buffer[256];
+    const ssize_t size = ::getxattr(path.c_str(), name, buffer, sizeof(buffer));
+    return size > 0 ? std::string(buffer, static_cast<size_t>(size)) : std::string();
+}
+
+bool set_attribute(const fs::path& path, const char* name, const std::string& value)
+{
+    return ::setxattr(path.c_str(), name, value.data(), value.size(), 0) == 0;
+}
+
+} // namespace
+
+TEST_CASE("A replaced file keeps its access control list", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "project.3mf";
+    write_file(file, "old");
+    const std::string acl = acl_with_nobody();
+
+    SECTION("the entries of the replaced file stay")
+    {
+        if (!set_attribute(file, access_acl, acl)) {
+            SKIP("Access control lists are not available.");
+        }
+        REQUIRE_FALSE(write_file_atomically_with(
+            file,
+            [](const fs::path& temporary) { write_file(temporary, "new"); }
+        ));
+        CHECK(read_file(file) == "new");
+        CHECK(attribute(file, access_acl) == acl);
+    }
+
+    SECTION("a file without entries gets none from its folder")
+    {
+        if (!set_attribute(dir.path(), default_acl, acl)) {
+            SKIP("Access control lists are not available.");
+        }
+        // A new file of the folder gets the entries.
+        const fs::path other = dir.path() / "other.3mf";
+        write_file(other, "other");
+        REQUIRE_FALSE(attribute(other, access_acl).empty());
+
+        REQUIRE_FALSE(write_file_atomically_with(
+            file,
+            [](const fs::path& temporary) { write_file(temporary, "new"); }
+        ));
+        CHECK(read_file(file) == "new");
+        CHECK(attribute(file, access_acl).empty());
+    }
 }
 #endif

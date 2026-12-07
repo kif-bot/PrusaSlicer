@@ -294,6 +294,8 @@ class PrintConfigDef : public ConfigDef
 public:
     PrintConfigDef();
 
+    // Is the key of an option removed before PrusaSlicer 2.9 (which handle_legacy() drops)?
+    static bool is_removed_legacy_option(const t_config_option_key &opt_key);
     static void handle_legacy(t_config_option_key &opt_key, std::string &value);
     static void handle_legacy_composite(DynamicPrintConfig &config);
 

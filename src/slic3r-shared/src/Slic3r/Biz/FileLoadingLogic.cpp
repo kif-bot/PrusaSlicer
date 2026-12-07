@@ -612,45 +612,8 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
     // construct a meaningful SelectedPresetMetadata here by doing something like
     //
     if (bundle.has_value()) {
-        auto result =
-            Preset::IO::load_legacy_preset_metadata(hw_printer, config_pack, bundle->get());
-        if (!result.has_value()) {
-            throw Loaded3MFException(
-                Read3mfIssue(Read3mfIssueType::legacy_loader_failed, result.error())
-            );
-        }
-        Domain::Preset::SelectedPresetMetadata& preset_metadata = result.value();
-        // FIXME: get relevant metadata from DynamicPrintConfig
-        // preset_metadata.printer.name = config_pack;
-        const size_t n_tools = preset_metadata.hw_config.tool_count;
-        if (std::holds_alternative<ConfigPackFDM>(config_pack)) {
-            auto& fdm_config = std::get<ConfigPackFDM>(config_pack);
-            if (fdm_config.tool.size() > n_tools) {
-                fdm_config.tool.resize(n_tools);
-                hw_printer.tools.resize(n_tools);
-                fdm_config.resize_tool_parity_items(n_tools, true);
-            }
-        }
-
-        const std::size_t slot_count{preset_metadata.hw_config.material_slot_count()};
-        // If there is a single material for a multi slot printer,
-        // copy the first material to all the slots.
-        if (preset_metadata.materials.size() == 1 && slot_count > 1) {
-            Domain::ConfigPackFDM* config_pack_fdm{
-                std::get_if<Domain::ConfigPackFDM>(&config_pack)
-            };
-            while (preset_metadata.materials.size() < slot_count) {
-                preset_metadata.materials.push_back(preset_metadata.materials.front());
-                if (config_pack_fdm) {
-                    config_pack_fdm->filament.push_back(config_pack_fdm->filament.front());
-                }
-            }
-        }
-
-        // The project may describe a printer differently from the matched one, e.g. with fewer
-        // extruders: such a project is reported instead of being used.
         loaded_3mf.config_containers_data.back().preset_and_config =
-            Biz::Config::PresetAndConfig::check(std::move(preset_metadata), config_pack);
+            Preset::IO::make_legacy_preset_and_config(hw_printer, config_pack, bundle->get());
         if (!loaded_3mf.config_containers_data.back().preset_and_config) {
             throw Loaded3MFException(Read3mfIssue(
                 Read3mfIssueType::legacy_loader_failed,

@@ -656,18 +656,24 @@ using ExposedConfigValue = std::variant<
 ProjectApi::ProjectApi(
     Biz::ProjectInteractor& project_interactor,
     Biz::Emboss::IFontManager& font_manager,
-        const Domain::FontList& m_fav_fonts
+    FavFontsProvider fav_fonts
 ) :
     m_project_interactor(project_interactor),
     m_font_manager(font_manager),
-    m_text_preset_manager(
-        font_manager,
-        Slic3r::data_dir() + "/text_emboss_presets_scripts.cereal",
-        project_interactor
-    ),
-    m_fav_fonts(m_fav_fonts)
+    m_fav_fonts(std::move(fav_fonts))
+{}
+
+Biz::Emboss::TextPresetManager& ProjectApi::text_preset_manager()
 {
-    m_text_preset_manager.init();
+    if (!m_text_preset_manager.has_value()) {
+        m_text_preset_manager.emplace(
+            m_font_manager,
+            Slic3r::data_dir() + "/text_emboss_presets_scripts.cereal",
+            m_project_interactor
+        );
+        m_text_preset_manager->init();
+    }
+    return *m_text_preset_manager;
 }
 
 void ProjectApi::register_api(Biz::Lua::LuaEngine& lua)
@@ -1037,10 +1043,7 @@ void ProjectApi::register_api(Biz::Lua::LuaEngine& lua)
     //-- Retrieves the default font descriptor.
     //--@return FontDescriptor
     //- function api.get_default_font() end
-    api["get_default_font"] = [this]() -> Domain::FontDescriptor
-    {
-        return m_fav_fonts.front();
-    };
+    api["get_default_font"] = [this]() -> Domain::FontDescriptor { return m_fav_fonts().front(); };
 
     //-- Searches for a font by name.
     //--@param name string The name or partial name of the font.
@@ -1055,7 +1058,7 @@ void ProjectApi::register_api(Biz::Lua::LuaEngine& lua)
                 return font;
             }
         }
-        return m_fav_fonts.front();
+        return m_fav_fonts().front();
     };
 
     //--@class EmbossTextOpts
@@ -1069,12 +1072,11 @@ void ProjectApi::register_api(Biz::Lua::LuaEngine& lua)
     //--@param opts EmbossTextOpts
     //--@return Mesh mesh A constructed geometry
     //- function api.emboss_text(opts) end
-    api["emboss_text"] =
-        [this](const sol::table& def)
-        {
-            auto opts = parse_emboss_text_opts(m_fav_fonts, def);
-            return emboss_text(m_text_preset_manager, opts);
-        };
+    api["emboss_text"] = [this](const sol::table& def)
+    {
+        auto opts = parse_emboss_text_opts(m_fav_fonts(), def);
+        return emboss_text(text_preset_manager(), opts);
+    };
 }
 
 //- return api

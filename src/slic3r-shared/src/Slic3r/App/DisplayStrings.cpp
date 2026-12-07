@@ -395,6 +395,23 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
             detail.height, detail.object_names[0], detail.object_names[1]);
     }
 
+    case WarningCode::SequentialCollision: {
+        const auto& detail =
+            std::get<Biz::Slicing::SequentialCollisionWarningPayload>(warning.payload);
+        // TRN: Placeholders contain names of the colliding objects.
+        return fmt::format(
+            fmt::runtime(_u8L("Extruder will crash into {0} while printing {1}.")),
+            detail.object_names[0],
+            detail.object_names[1]
+        );
+    }
+
+    case WarningCode::SequentialCollisionCheckFailed:
+        return _u8L(
+            "Sequential printing could not be checked for collisions of the extruder with the "
+            "printed objects. Check that every object fits the bed."
+        );
+
     case WarningCode::XYSizeCompensationIgnoredMultiMaterialPainting:
         message = _u8L(
             "An object has enabled XY size compensation which will not be used "

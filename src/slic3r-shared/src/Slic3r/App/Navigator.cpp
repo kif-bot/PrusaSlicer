@@ -151,6 +151,14 @@ void Navigator::set_opened_dialog(Yoga::Dialog* opened_dialog)
     current_render_module()->set_opened_dialog(opened_dialog);
 }
 
+void Navigator::close_dialog(Yoga::Dialog* dialog)
+{
+    if (!has_modules()) {
+        return;
+    }
+    current_render_module()->close_dialog(dialog);
+}
+
 void Navigator::navigate_to_item(const Domain::ConfigItem* config_item)
 {
     ASSERT(config_item);

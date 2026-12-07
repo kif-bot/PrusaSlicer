@@ -12,6 +12,8 @@
 
 namespace Slic3r::App {
 
+using Yoga::operator""_fpx;
+
 PreferencesDialog::PreferencesDialog(
     AppConfigInteractor& app_config_interactor,
     Navigator& navigator
@@ -19,6 +21,10 @@ PreferencesDialog::PreferencesDialog(
     ConfigSettingsDialog(app_config_interactor, navigator, "PreferencesDialog")
 {
     content_item()->set_modal(true);
+    set_resizable(true);
+    set_pinnable(true);
+    content_item()->set_min_width(500_fpx);
+    content_item()->set_min_height(400_fpx);
 
     Tab* tab = append_tab(Biz::_u8L("Preferences"));
     m_config_tabs.emplace_back(

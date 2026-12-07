@@ -2156,7 +2156,30 @@ TEST_CASE("CLI selects the profiles of the printers of a project by name", "[cli
         export_params.action.export_3mf = true;
         export_params.misc.output       = copy_path.string();
         add_profiles(export_params, project.second_name, *printers.first);
+        const ErrorOutput errors;
         REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+        // The printer holding the objects gets no profile: a warning for every option (#585).
+        const std::string warnings = errors.text();
+        INFO(warnings);
+        for (const std::string option :
+             {"--printer-profile", "--print-profile", "--material-profile"})
+        {
+            CHECK(
+                warnings.find("Warning: " + option + " \"" + project.second_name + ":")
+                != std::string::npos
+            );
+        }
+        CHECK(
+            warnings.find(
+                "The value is for the printer "
+                + project.second_name
+                + ", which holds no objects, and the printer "
+                + project.first_name
+                + " holding the objects gets no value of --print-profile."
+            )
+            != std::string::npos
+        );
 
         const Project copy = load_project(copy_path);
         REQUIRE(copy.config_containers().size() == 2);
@@ -2461,6 +2484,39 @@ TEST_CASE("CLI gives the configuration options for the printers they name", "[cl
         CHECK(fff_option(copy.value(), 1, "start_gcode") == text);
     }
 
+    SECTION("A value for a printer holding no objects is used with a warning")
+    {
+        // Objects only on the second printer.
+        const TwoPrinterProject project = write_two_printers_project(temp_dir.path(), false);
+        const std::string text          = project.first_name + ":" + start_gcode;
+
+        std::optional<Project> copy;
+        {
+            const ErrorOutput errors;
+            copy = export_with_options(project.path, output_dir, {make_start_gcode(text)});
+            INFO(errors.text());
+            CHECK(
+                errors.text().find("Warning: --start-gcode \"" + project.first_name + ":")
+                != std::string::npos
+            );
+            CHECK(
+                errors.text().find("start the value with a colon: the text after that colon")
+                != std::string::npos
+            );
+            // Once per value.
+            CHECK(errors.text().find("Warning:") == errors.text().rfind("Warning:"));
+        }
+        REQUIRE(copy.has_value());
+        CHECK(fff_option(copy.value(), 0, "start_gcode") == start_gcode);
+
+        // No warning with a leading colon: the value is for the printer holding the objects.
+        const ErrorOutput errors;
+        copy = export_with_options(project.path, output_dir, {make_start_gcode(":" + text)});
+        REQUIRE(copy.has_value());
+        CHECK(fff_option(copy.value(), 1, "start_gcode") == text);
+        CHECK(errors.text().find("Warning") == std::string::npos);
+    }
+
     SECTION("A value without a printer name is refused when several printers hold objects")
     {
         const TwoPrinterProject project = write_two_printers_project(temp_dir.path());
@@ -2681,7 +2737,7 @@ TEST_CASE("CLI reads no printer name in the values for a model file", "[cli][tim
         save_params.action.configuration_save = true;
         save_params.misc.output               = config_path.string();
         REQUIRE(App::CLI::run(save_params) == EXIT_SUCCESS);
-        export_params.input.config_file = config_path.string();
+        export_params.input.config_files = {config_path.string()};
     }
     SECTION("The printer is given by the profiles")
     {
@@ -2750,7 +2806,7 @@ TEST_CASE("CLI names the printer of a project as loaded before --load", "[cli][t
     const std::string notes = printers.second->printer_profile_name + ": verify belt tension";
     App::InitParams export_params;
     export_params.input.input_files.push_back(project_path.string());
-    export_params.input.config_file = config_path.string();
+    export_params.input.config_files = {config_path.string()};
     export_params.action.export_3mf = true;
     export_params.misc.output       = copy_path.string();
     export_params.config_options    = {

@@ -240,6 +240,11 @@ TEST_CASE("--help tells how to give an option for one printer of a project", "[c
     CHECK(help.find("<printer name>:<value>") != std::string::npos);
     CHECK(help.find("ends at the first colon") != std::string::npos);
     CHECK(help.find("A value starting with a colon names no printer") != std::string::npos);
+    // The leading colon is the safe form for scripts (#585).
+    // The help is wrapped, the phrases are within one line.
+    CHECK(help.find("every value that may contain a colon as \":<value>\"") != std::string::npos);
+    CHECK(help.find("is used with a warning") != std::string::npos);
+    CHECK(help.find("that may contain a colon as \":<profile>\"") != std::string::npos);
     CHECK(help.find("--<flag>=<printer name>:<true|false>") != std::string::npos);
     CHECK(help.find("--output-filename-format is used for every printer") != std::string::npos);
 }
@@ -546,7 +551,7 @@ TEST_CASE("CLI converts a value naming a printer for that printer", "[cli]")
     CHECK(joined->front().get<std::vector<double>>() == std::vector<double>{1000., 1200., 1500.});
 }
 
-TEST_CASE("CLI reads a flag without a printer name as before", "[cli]")
+TEST_CASE("CLI sets and clears a flag without a printer name", "[cli]")
 {
     const std::vector<std::string> printers{"MK4"};
     const auto flag = [&printers](const std::vector<std::string>& args)
@@ -558,18 +563,144 @@ TEST_CASE("CLI reads a flag without a printer name as before", "[cli]")
         return converted->front().get<bool>();
     };
 
-    // The values as the command line read them before, a value is counted, not read as a
-    // boolean: --no-gcode-comments is another name of --gcode-comments, "false" counts -1.
     CHECK(flag({"--gcode-comments"}));
-    CHECK(flag({"--no-gcode-comments"}));
+    CHECK(flag({"--gcode-comments=true"}));
+    CHECK(flag({"--gcode-comments=1"}));
     CHECK(flag({"--gcode-comments", "--gcode-comments"}));
-    CHECK(flag({"--gcode-comments=false"}));
-    CHECK(flag({"--gcode-comments=true", "--gcode-comments=false", "--gcode-comments"}));
+    CHECK_FALSE(flag({"--no-gcode-comments"}));
+    CHECK_FALSE(flag({"--gcode-comments=false"}));
     CHECK_FALSE(flag({"--gcode-comments=0"}));
-    CHECK_FALSE(flag({"--gcode-comments=MK4"}));
+    // A value starting with a colon names no printer.
+    CHECK_FALSE(flag({"--gcode-comments=:false"}));
+    // The last occurrence counts.
+    CHECK(flag({"--no-gcode-comments", "--gcode-comments"}));
+    CHECK_FALSE(flag({"--gcode-comments", "--no-gcode-comments"}));
     CHECK_FALSE(flag({"--gcode-comments=true", "--gcode-comments=false"}));
-    // A value naming no printer is a value without a printer name.
-    CHECK_FALSE(flag({"--gcode-comments=XL:true"}));
+    CHECK(flag({"--gcode-comments=false", "--gcode-comments=1"}));
+}
+
+TEST_CASE("CLI names a flag given an invalid value", "[cli]")
+{
+    for (const std::vector<std::string>& args :
+         {std::vector<std::string>{"--gcode-comments=MK4"},
+          std::vector<std::string>{"--gcode-comments=yes"},
+          std::vector<std::string>{"--gcode-comments=2"},
+          std::vector<std::string>{"--gcode-comments=MK4:maybe"},
+          std::vector<std::string>{"--gcode-comments=MK4:no"},
+          std::vector<std::string>{"--gcode-comments=MK4:"},
+          std::vector<std::string>{"--gcode-comments", "--gcode-comments=off"},
+          std::vector<std::string>{"--gcode-comments="},
+          std::vector<std::string>{"--gcode-comments={}"},
+          std::vector<std::string>{"--no-gcode-comments=false"},
+          std::vector<std::string>{"--no-gcode-comments=true"},
+          std::vector<std::string>{"--no-gcode-comments="},
+          std::vector<std::string>{"--no-gcode-comments={}"},
+          std::vector<std::string>{"--no-gcode-comments=MK4:true"},
+          // A flag that is not the last argument.
+          std::vector<std::string>{"--gcode-comments=", "model.stl"},
+          std::vector<std::string>{"--no-gcode-comments=true", "--layer-height", "0.2"},
+          // "--" ends the arguments of a list option, the flag is read as a flag.
+          std::vector<std::string>{
+              "--machine-max-acceleration-extruding",
+              "1000",
+              "--",
+              "--gcode-comments="
+          },
+          std::vector<std::string>{
+              "--machine-max-acceleration-extruding",
+              "1000",
+              "--",
+              "--no-gcode-comments=1"
+          }})
+    {
+        for (const bool loads_print_data : {true, false}) {
+            INFO(args.back() << (loads_print_data ? " exporting" : " querying"));
+            std::vector<std::string> command_line = args;
+            if (!loads_print_data) {
+                command_line.insert(command_line.begin(), "--query-printer-models");
+            }
+            std::ostringstream errors;
+            std::streambuf* const cerr_buffer = std::cerr.rdbuf(errors.rdbuf());
+            const App::InitParams params =
+                loads_print_data ? read_export_cli(command_line) : read_cli(command_line);
+            std::cerr.rdbuf(cerr_buffer);
+            INFO(errors.str());
+            REQUIRE(params.exit_code.has_value());
+            CHECK(*params.exit_code != EXIT_SUCCESS);
+            CHECK(params.config_options.empty());
+            CHECK(errors.str().find("gcode-comments") != std::string::npos);
+        }
+    }
+}
+
+TEST_CASE("CLI checks the values of flags given as Windows style options", "[cli]")
+{
+    // CLI11 reads "/<option>:<value>" on Windows.
+    const auto read = [](std::vector<std::string> arguments)
+    {
+        arguments.insert(arguments.begin(), {"prusa-slicer", "--export-gcode"});
+        std::vector<char*> argv;
+        for (std::string& argument : arguments) {
+            argv.push_back(argument.data());
+        }
+        CLI::App app;
+        app.allow_windows_style_options();
+        std::ostringstream errors;
+        std::streambuf* const cerr_buffer = std::cerr.rdbuf(errors.rdbuf());
+        App::InitParams params =
+            App::Launcher::read_cli(app, "test", static_cast<int>(argv.size()), argv.data());
+        std::cerr.rdbuf(cerr_buffer);
+        return std::pair{std::move(params), errors.str()};
+    };
+
+    for (const std::string& argument :
+         {"/no-gcode-comments:1", "/no-gcode-comments:", "/gcode-comments:", "/gcode-comments:{}"})
+    {
+        INFO(argument);
+        const auto [params, errors] = read({argument});
+        INFO(errors);
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code != EXIT_SUCCESS);
+        CHECK(errors.find("gcode-comments") != std::string::npos);
+    }
+
+    const auto [params, errors] = read({"/gcode-comments:false"});
+    REQUIRE_FALSE(params.exit_code.has_value());
+    REQUIRE(params.config_options.size() == 1);
+    CHECK(params.config_options.front().arguments == std::vector<std::string>{"false"});
+}
+
+TEST_CASE("CLI reads an argument looking like a flag as the value of an option", "[cli]")
+{
+    for (const std::string& output :
+         {"--no-gcode-comments=true.gcode", "--gcode-comments=", "--gcode-comments={}"})
+    {
+        INFO(output);
+        const App::InitParams params = read_export_cli({"-o", output, "model.stl"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == output);
+        CHECK(params.config_options.empty());
+        CHECK(params.input.input_files == std::vector<std::string>{"model.stl"});
+    }
+}
+
+TEST_CASE("CLI shows the help whatever the values of the flags are", "[cli]")
+{
+    CHECK(read_cli({"--no-gcode-comments=false", "--help"}).exit_code == EXIT_SUCCESS);
+    CHECK(read_cli({"--help", "--gcode-comments="}).exit_code == EXIT_SUCCESS);
+    CHECK(read_cli({"--help", "--gcode-comments=maybe"}).exit_code == EXIT_SUCCESS);
+}
+
+TEST_CASE("--help-fff shows the negation of a flag beside the flag", "[cli]")
+{
+    std::ostringstream help;
+    std::streambuf* const cerr_buffer = std::cerr.rdbuf(help.rdbuf());
+    const App::InitParams params      = read_cli({"--help-fff"});
+    std::cerr.rdbuf(cerr_buffer);
+    CHECK(params.exit_code == EXIT_SUCCESS);
+    CHECK(help.str().find("--gcode-comments, --no-gcode-comments") != std::string::npos);
+    // The negation is not listed on its own.
+    CHECK(help.str().find("  --no-gcode-comments") == std::string::npos);
 }
 
 TEST_CASE("CLI reads a flag naming a printer as a boolean value", "[cli]")
@@ -588,9 +719,9 @@ TEST_CASE("CLI reads a flag naming a printer as a boolean value", "[cli]")
     CHECK(flag({"--gcode-comments=XL:1"}));
     CHECK_FALSE(flag({"--gcode-comments=MK4:false"}));
     CHECK_FALSE(flag({"--gcode-comments=MK4:0"}));
-    CHECK_FALSE(flag({"--gcode-comments=MK4:no"}));
 
-    const auto error = convert_options({"--gcode-comments=MK4:maybe"}, printers);
+    // Read as a value without a printer name, which is not a boolean value.
+    const auto error = convert_options({"--gcode-comments=Mini:true"}, printers);
     REQUIRE_FALSE(error.has_value());
     CHECK(error.error().find("--gcode-comments") != std::string::npos);
 
@@ -752,18 +883,39 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         CHECK(params.input.input_files == Values{"project.3mf"});
     }
 
-    SECTION("The arguments of one occurrence are one list")
+    SECTION("A list option takes one argument, the following arguments are input files")
     {
-        // As before, a list option takes the following arguments, an input file is given first.
         const InitParams params = read_arguments(
-            {"model.stl", "--material-profile", "MK4:Prusament PLA", "Prusament PETG,Generic PLA"}
+            {"--printer-profile",
+             "Original Prusa MK4",
+             "--material-profile",
+             "MK4:Prusament PLA,Prusament PETG",
+             "--tool-print-profile",
+             "T0",
+             "project.3mf",
+             "--material-profile",
+             "Generic PLA",
+             "model.stl"}
         );
         REQUIRE_FALSE(params.exit_code.has_value());
         CHECK(
             params.input.material_profile_presets
-            == Values{"MK4:Prusament PLA,Prusament PETG,Generic PLA"}
+            == Values{"MK4:Prusament PLA,Prusament PETG", "Generic PLA"}
         );
+        CHECK(params.input.tool_profile_presets == Values{"T0"});
+        CHECK(params.input.input_files == Values{"project.3mf", "model.stl"});
+    }
+
+    SECTION("An empty list in brackets takes no further argument")
+    {
+        const InitParams params = read_arguments(
+            {"--material-profile", "[]", "--tool-print-profile=[]", "model.stl", "--export-gcode"}
+        );
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.input.material_profile_presets == Values{""});
+        CHECK(params.input.tool_profile_presets == Values{""});
         CHECK(params.input.input_files == Values{"model.stl"});
+        CHECK(params.action.export_gcode);
     }
 
     SECTION("A printer or print profile is taken literally, also in brackets")
@@ -775,11 +927,13 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
              "[Draft]",
              "--print-profile",
              "MK4:[Draft]",
+             "--print-profile=0.20 Shop,",
+             "--printer-profile=Shop MK4,",
              "project.3mf"}
         );
         REQUIRE_FALSE(params.exit_code.has_value());
-        CHECK(printer_profiles(params) == Values{"[A,B]"});
-        CHECK(print_profiles(params) == Values{"[Draft]", "MK4:[Draft]"});
+        CHECK(printer_profiles(params) == Values{"[A,B]", "Shop MK4,"});
+        CHECK(print_profiles(params) == Values{"[Draft]", "MK4:[Draft]", "0.20 Shop,"});
         CHECK(params.input.input_files == Values{"project.3mf"});
     }
 
@@ -788,13 +942,20 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         const InitParams params = read_arguments(
             {"project.3mf",
              "--material-profile",
-             "[Prusament PLA,Prusament PETG]",
+             "[Prusament PLA, Prusament PETG,]",
+             "--material-profile",
+             "[PLA,[PETG,[]],ASA]",
              "--tool-print-profile",
-             "[Draft]"}
+             "[Draft]",
+             "--tool-print-profile",
+             ","}
         );
         REQUIRE_FALSE(params.exit_code.has_value());
-        CHECK(params.input.material_profile_presets == Values{"Prusament PLA,Prusament PETG"});
-        CHECK(params.input.tool_profile_presets == Values{"Draft"});
+        CHECK(
+            params.input.material_profile_presets
+            == Values{"Prusament PLA,Prusament PETG", "PLA,PETG,ASA"}
+        );
+        CHECK(params.input.tool_profile_presets == Values{"Draft", ","});
     }
 
     SECTION("\"{}\" and \"%%\" are profile names")
@@ -808,9 +969,7 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
              "--tool-print-profile",
              "{}",
              "--material-profile",
-             "PLA",
              "%%",
-             "PETG",
              "--material-profile",
              "MK4:%%"}
         );
@@ -818,15 +977,14 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         CHECK(print_profiles(params) == Values{"{}"});
         CHECK(printer_profiles(params) == Values{"%%"});
         CHECK(params.input.tool_profile_presets == Values{"{}"});
-        CHECK(params.input.material_profile_presets == Values{"PLA,%%,PETG", "MK4:%%"});
+        CHECK(params.input.material_profile_presets == Values{"%%", "MK4:%%"});
         CHECK(params.input.input_files == Values{"project.3mf"});
     }
 
-    SECTION("\"{}\" followed by \"%%\" are two profile names")
+    SECTION("\"{}\" and \"%%\" in a bracketed list")
     {
-        const InitParams params = read_arguments(
-            {"project.3mf", "--material-profile=PLA", "--material-profile={}", "%%"}
-        );
+        const InitParams params =
+            read_arguments({"project.3mf", "--material-profile=PLA", "--material-profile=[{},%%]"});
         REQUIRE_FALSE(params.exit_code.has_value());
         CHECK(params.input.material_profile_presets == Values{"PLA", "{},%%"});
         CHECK(params.input.input_files == Values{"project.3mf"});

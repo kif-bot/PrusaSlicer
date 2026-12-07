@@ -5256,7 +5256,6 @@ void PrintConfigDef::handle_legacy(t_config_option_key &opt_key, std::string &va
         } else if (value == "0") {
             value = "partial";
         } else if (const t_config_enum_values &enum_keys_map = ConfigOptionEnum<EnsureVerticalShellThickness>::get_enum_values(); enum_keys_map.find(value) == enum_keys_map.end()) {
-            assert(value == "0" || value == "1");
             // Values other than 0/1 are replaced with "partial" for handling values from different slicers.
             value = "partial";
         }
@@ -5284,6 +5283,11 @@ void PrintConfigDef::handle_legacy(t_config_option_key &opt_key, std::string &va
         opt_key = {};
         return;
     }
+}
+
+bool PrintConfigDef::is_removed_legacy_option(const t_config_option_key &opt_key)
+{
+    return PrintConfigDef_ignore.find(opt_key) != PrintConfigDef_ignore.end();
 }
 
 // Called after a config is loaded as a whole.

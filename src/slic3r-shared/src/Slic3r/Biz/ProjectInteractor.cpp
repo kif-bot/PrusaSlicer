@@ -160,6 +160,15 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
     const std::function<void(Domain::Project&)>& modifier
 )
 {
+    // Before the new project becomes the active one.
+    return new_project_with_selection(modifier, m_preset_interactor.selection_for_new_project());
+}
+
+Domain::SelectionId ProjectInteractor::new_project_with_selection(
+    const std::function<void(Domain::Project&)>& modifier,
+    const std::optional<Preset::IO::StoredPresetSelection>& selection
+)
+{
     Domain::Project project;
 
     project.config_containers().emplace_back(std::make_unique<Domain::ConfigContainer>());
@@ -168,7 +177,8 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
     {
         InvokeLaterBag bag;
         project_id = add_project(std::move(project), bag);
-        m_preset_interactor.initialize_config_container_with_default(config_container);
+        // Before the listeners know the project, e.g. the first undo snapshot.
+        m_preset_interactor.initialize_config_container_of_new_project(config_container, selection);
 
         Domain::Project& added_project{m_workbench.project(project_id)};
         initialize_bed(project_id, config_container.id().id, added_project.bed_container());
@@ -176,9 +186,9 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
         modifier(added_project);
         m_scene_interactor.prepare_added_project(project_id);
     }
-    invoke_listeners<IProjectsChangedListener>([project_id](auto* l) {
-        l->on_project_loaded(project_id);
-    });
+    invoke_listeners<IProjectsChangedListener>(
+        [project_id](auto* l) { l->on_project_loaded(project_id); }
+    );
 
     return project_id;
 }
@@ -524,7 +534,9 @@ void ProjectInteractor::load_projects(
         if (state->queue.empty()) {
             if (restored_projects) {
                 for (const boost::filesystem::path& restored : state->restored) {
-                    if (!boost::filesystem::remove(restored)) {
+                    // A backup which cannot be removed (a read-only folder) is offered again.
+                    boost::system::error_code error;
+                    if (!boost::filesystem::remove(restored, error)) {
                         SPDLOG_WARN("Could not removed backed project marked for deletion");
                     }
                 }
@@ -664,6 +676,23 @@ std::string create_unique_3mf_filepath(const std::string& file, const SvgFiles s
     return path_in_3mf;
 }
 
+/**
+ * @brief The SVG shapes publish() may change, to restore them when the project is not saved.
+ */
+std::vector<std::pair<Domain::ModelVolume*, Domain::EmbossShape>>
+svg_shapes(const Domain::Model& model)
+{
+    std::vector<std::pair<Domain::ModelVolume*, Domain::EmbossShape>> shapes;
+    for (Domain::ModelObject* mo : model.objects) {
+        for (Domain::ModelVolume* mv : mo->volumes) {
+            if (mv->emboss_shape.has_value() && mv->emboss_shape->svg_file.has_value()) {
+                shapes.emplace_back(mv, *mv->emboss_shape);
+            }
+        }
+    }
+    return shapes;
+}
+
 bool set_by_local_path(SvgFile& svg, const SvgFiles& svgs)
 {
     // Try to find already used svg file
@@ -683,23 +712,31 @@ bool set_by_local_path(SvgFile& svg, const SvgFiles& svgs)
     @param model    - Data(also private) to clean before publishing
     @param messager - Ability to polite ask users
 **/
-void publish(Domain::Model& model, IMessageDialogProvider* messager) {
-
-    // SVG file publishing
-    bool exist_new_svg = false;
+/**
+ * @brief The SVG files of the emboss shapes in @p model.
+ */
+SvgFiles svg_files(Domain::Model& model)
+{
     SvgFiles svgs;
     for (Domain::ModelObject* mo : model.objects) {
         for (Domain::ModelVolume* mv : mo->volumes) {
-            if (!mv->emboss_shape.has_value())
-                continue; // do not contain emboss shape
-            if (!mv->emboss_shape->svg_file.has_value())
-                continue; // do not contain svg file
-            SvgFile* svg = &(*mv->emboss_shape->svg_file);
-            if (svg->path_in_3mf.empty())
-                exist_new_svg = true;
-            svgs.push_back(svg);
+            if (mv->emboss_shape.has_value() && mv->emboss_shape->svg_file.has_value()) {
+                svgs.push_back(&*mv->emboss_shape->svg_file);
+            }
         }
     }
+    return svgs;
+}
+
+void publish(Domain::Model& model, IMessageDialogProvider* messager)
+{
+    // SVG file publishing
+    SvgFiles svgs            = svg_files(model);
+    const bool exist_new_svg = std::any_of(
+        svgs.begin(),
+        svgs.end(),
+        [](const SvgFile* svg) { return svg->path_in_3mf.empty(); }
+    );
 
     if (exist_new_svg && messager != nullptr) {
         std::string message_title = Biz::_u8L("SVG file obfuscate");
@@ -719,6 +756,8 @@ void publish(Domain::Model& model, IMessageDialogProvider* messager) {
             }
         };
         messager->show_yesno_dialog(message_title, message_text, callback);
+        // The answer "No" removes the emboss shapes with their SVG files.
+        svgs = svg_files(model);
     }
 
     for (SvgFile* svgfile : svgs) {
@@ -737,27 +776,46 @@ void publish(Domain::Model& model, IMessageDialogProvider* messager) {
 }
 }
 
-void ProjectInteractor::save_selected_project(
+ProjectSaveResult ProjectInteractor::save_selected_project(
     const boost::filesystem::path& file_path,
     const Store3mfParam& params
 )
 {
-    save_project(selected_project_id(), file_path, params);
+    return save_project(selected_project_id(), file_path, params);
 }
 
-void ProjectInteractor::save_project(
+ProjectSaveResult ProjectInteractor::save_project(
     Domain::SelectionId project_id,
     const boost::filesystem::path& file_path,
     const Store3mfParam& params
 )
 {
     Domain::Project& project = m_workbench.project(project_id);
+    // The file stores the published SVG shapes and the next version. The project keeps them, and the
+    // new file path, only when the file was written: a failed save leaves the project as it was,
+    // unsaved.
+    const auto previous_svg_shapes = svg_shapes(project.model());
+    publish(project.model(), m_dialog_provider);
+    const Domain::ProjectMetadata previous_metadata = project.metadata();
     project.increment_version();
+    try {
+        store_3mf(file_path.string(), project, params);
+    } catch (const std::exception& e) {
+        project.set_metadata(previous_metadata);
+        for (const auto& [volume, shape] : previous_svg_shapes) {
+            volume->emboss_shape = shape;
+        }
+        // TRN The reason follows, for example "No space left on device" with the file path.
+        const std::string error = _u8L("Saving the project failed:") + " " + e.what();
+        SPDLOG_ERROR("{}", error);
+        invoke_listeners<IProjectsChangedListener>(
+            [project_id, &error](auto* l) { l->on_project_save_failed(project_id, error); }
+        );
+        return {false, error};
+    }
+
     project.set_file_path(file_path);
     m_projects_with_files.insert(project_id);
-    publish(project.model(), m_dialog_provider);
-    store_3mf(file_path.string(), project, params);
-
     project.directory_storage().set_project_dir(file_path);
 
     invoke_listeners<IProjectsChangedListener>(
@@ -767,6 +825,7 @@ void ProjectInteractor::save_project(
             l->on_project_saved(project_id);
         }
     );
+    return {true, {}};
 }
 
 void ProjectInteractor::select_project(Domain::SelectionId project_id)
@@ -1112,6 +1171,11 @@ void ProjectInteractor::remove_project(Domain::SelectionId project_id)
     m_projects_with_file_reads.erase(project_id);
     m_projects_with_files.erase(project_id);
 
+    // A new project replaces the last one, with its selection.
+    std::optional<Preset::IO::StoredPresetSelection> last_selection;
+    if (projects.size() == 1) {
+        last_selection = m_preset_interactor.selection_for_new_project();
+    }
     invoke_listeners<IProjectsChangedListener>(
         [project_id](auto* l) { l->on_project_will_be_removed(project_id); }
     );
@@ -1134,7 +1198,7 @@ void ProjectInteractor::remove_project(Domain::SelectionId project_id)
 
     // At least one project need to exist at all times
     if (projects.empty()) {
-        new_project();
+        new_project_with_selection([](Domain::Project&) {}, last_selection);
     } else {
         if (m_selection.project_id == project_id) {
             Domain::SelectionId next_selected_project_id = Domain::INVALID_ID;

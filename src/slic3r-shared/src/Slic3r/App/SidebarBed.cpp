@@ -106,7 +106,7 @@ SidebarBed::SidebarBed(Biz::ProjectInteractor& project_interactor, Navigator& na
     button_advanced_setting->callbacks().action = [this]
     {
         if (m_advanced_dialog->opened()) {
-            m_navigator.set_opened_dialog(nullptr);
+            m_navigator.close_dialog(m_advanced_dialog);
         } else {
             m_navigator.set_opened_dialog(m_advanced_dialog);
         }
@@ -128,7 +128,7 @@ SidebarBed::SidebarBed(Biz::ProjectInteractor& project_interactor, Navigator& na
     m_color_mix_button->callbacks().action = [this]
     {
         if (m_color_mix_dialog->opened()) {
-            m_navigator.set_opened_dialog(nullptr);
+            m_navigator.close_dialog(m_color_mix_dialog);
         } else {
             m_navigator.set_opened_dialog(m_color_mix_dialog);
         }
@@ -148,7 +148,7 @@ SidebarBed::SidebarBed(Biz::ProjectInteractor& project_interactor, Navigator& na
     auto toggle_printer_settings_dialog = [this]()
     {
         if (m_printer_settings_dialog->opened()) {
-            m_navigator.set_opened_dialog(nullptr);
+            m_navigator.close_dialog(m_printer_settings_dialog);
         } else {
             m_navigator.set_opened_dialog(m_printer_settings_dialog);
         }
@@ -171,11 +171,8 @@ SidebarBed::SidebarBed(Biz::ProjectInteractor& project_interactor, Navigator& na
         {
             m_material_selection_dialog->set_material_index(index);
             m_material_selection_dialog->material_settings_dialog().set_current_tab(index);
-            if (!m_material_selection_dialog->material_settings_dialog().opened()) {
-                m_navigator.set_opened_dialog(
-                    &m_material_selection_dialog->material_settings_dialog()
-                );
-            }
+            // Also an open one, it comes to the front
+            m_navigator.set_opened_dialog(&m_material_selection_dialog->material_settings_dialog());
         },
         [toggle_printer_settings_dialog, this](size_t index)
         {
@@ -219,11 +216,16 @@ SidebarBed::SidebarBed(Biz::ProjectInteractor& project_interactor, Navigator& na
             m_material_selection_dialog->material_settings_dialog().set_current_tab(
                 m_list_view->index_of(action_button).value()
             );
-            if (!m_material_selection_dialog->opened()) {
-                m_navigator.set_opened_dialog(m_material_selection_dialog);
-            }
+            // An open tree comes to the front with its open Material settings
+            MaterialSettingsDialog& settings =
+                m_material_selection_dialog->material_settings_dialog();
+            m_navigator.set_opened_dialog(
+                settings.opened() ?
+                    static_cast<Yoga::Dialog*>(&settings) :
+                    m_material_selection_dialog
+            );
         } else {
-            m_navigator.set_opened_dialog(nullptr);
+            m_navigator.close_dialog(m_material_selection_dialog);
         }
     };
 
@@ -323,7 +325,7 @@ void SidebarBed::update_color_mix_visibility()
     m_color_mix_button->set_visible(can_mix_colors);
 
     if (!can_mix_colors && m_color_mix_dialog->opened()) {
-        m_navigator.set_opened_dialog(nullptr);
+        m_navigator.close_dialog(m_color_mix_dialog);
     }
 }
 

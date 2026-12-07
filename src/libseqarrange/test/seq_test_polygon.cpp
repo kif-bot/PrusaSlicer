@@ -17,9 +17,9 @@
 #include <stdlib.h>
 #include <time.h>
 
+#include <iostream>
 #include <vector>
-#include "libslic3r/ExPolygon.hpp"
-#include "libslic3r/Geometry/ConvexHull.hpp"
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 
@@ -61,7 +61,7 @@ TEST_CASE("Polygon test 1", "[Polygon]")
 
     Polygon polygon_1 = {{-1000000, -1000000}, {1000000, -1000000}, {1000000, 1000000}, {-1000000, 1000000} };
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (unsigned int i = 0; i < polygon_1.size(); ++i)
 	{
@@ -82,7 +82,7 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 
     for (unsigned int k = 0; k < PRUSA_PART_POLYGONS.size(); ++k)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("k = %d\n", k);
 	}
@@ -91,7 +91,7 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 	const Polygon &polygon_1 = PRUSA_PART_POLYGONS[k];
 	Polygon hull_1 = convex_hull(polygon_1);
 
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    for (unsigned int i = 0; i < polygon_1.size(); ++i)
 	    {
@@ -116,14 +116,14 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 	    const Point &point_2 = hull_1[1];
 
 	    Point v = (point_2 - point_1); //.normalized();			    
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("v: %d,%d\n", v.x(), v.y());
 		cout << v << endl;
 	    }
 	    #endif
 
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		Point u = v.normalized();			    		
 		printf("u: %d,%d\n", u.x(), u.y());
@@ -133,7 +133,7 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 
 	    Point n(v.y(), -v.x());
 	    
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Ortho:\n");	    
 		cout << n << endl;
@@ -142,7 +142,7 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 
 	    coord_t d = n.x() * point_1.x() + n.y() * point_1.y();
 
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("%d\n", d);
 		cout << d << endl;
@@ -153,7 +153,7 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 	    {
 		coord_t d1 = n.x() * p.x() + n.y() * p.y() - d;
 
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{		
 		    printf("d1: %d\n", d1);
 		}
@@ -170,7 +170,7 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 	    };
 	    
 	    bool ins1 = is_inside(point_1);
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("%s\n", ins1 ? "yes" : "no");
 	    }
@@ -178,21 +178,21 @@ TEST_CASE("Polygon test 2", "[Polygon]")
 	    REQUIRE(ins1);
 	    
 	    bool ins2 = is_inside(point_2);
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("%s\n", ins2 ? "yes" : "no");
 	    }
 	    #endif
 	    REQUIRE(ins2);
 	    
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		bool ins3 = is_inside(point_1 + point_2);		
 		printf("%s\n", ins3 ? "yes" : "no");
 	    }
 	    #endif
 	    
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		bool ins4 = is_inside(point_1 - point_2);		
 		printf("%s\n", ins4 ? "yes" : "no");
@@ -211,13 +211,13 @@ Line lines[] = {{Point(100,100), Point(200,200)}, {Point(200,100), Point(100,200
 TEST_CASE("Polygon test 3", "[Polygon]")
 
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 3 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -229,7 +229,7 @@ TEST_CASE("Polygon test 3", "[Polygon]")
     for (int i = 0; i < line_count; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);	
 	    printf("name: %s\n", name.c_str());
@@ -241,7 +241,7 @@ TEST_CASE("Polygon test 3", "[Polygon]")
     for (int i = 0; i < line_count; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -252,7 +252,7 @@ TEST_CASE("Polygon test 3", "[Polygon]")
     for (int i = 0; i < line_count; ++i)
     {
 	string name = "t_par-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -284,7 +284,7 @@ TEST_CASE("Polygon test 3", "[Polygon]")
 					   T_parameters[3],
 					   lines[3]);    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -300,7 +300,7 @@ TEST_CASE("Polygon test 3", "[Polygon]")
     case z3::sat:
     {
 	sat = true;
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("  SATISFIABLE\n");
 	}
@@ -309,7 +309,7 @@ TEST_CASE("Polygon test 3", "[Polygon]")
     }
     case z3::unsat:	
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -319,7 +319,7 @@ TEST_CASE("Polygon test 3", "[Polygon]")
     }
     case z3::unknown:
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("  UNKNOWN\n");
 	}
@@ -335,18 +335,18 @@ TEST_CASE("Polygon test 3", "[Polygon]")
 
     z3::model z_model(z_solver.get_model());
 	
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing model:\n");
 	cout << z_model << "\n";
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing interpretation:\n");    
 	for (unsigned int i = 0; i < z_model.size(); ++i)
@@ -395,13 +395,13 @@ TEST_CASE("Polygon test 3", "[Polygon]")
 
 TEST_CASE("Polygon test 4", "[Polygon]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 4 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -413,7 +413,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
     for (int i = 0; i < line_count; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);
 	    printf("name: %s\n", name.c_str());
@@ -425,7 +425,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
     for (int i = 0; i < line_count; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -436,7 +436,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
     for (int i = 0; i < line_count; ++i)
     {
 	string name = "t_par-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -468,7 +468,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
 					   T_parameters[3],
 					   lines[3]);    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -485,7 +485,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
     case z3::sat:
     {
 	sat = true;
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("  SATISFIABLE\n");
 	}
@@ -494,7 +494,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
     }
     case z3::unsat:	
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{		
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -504,7 +504,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
     }
     case z3::unknown:
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("  UNKNOWN\n");
 	}
@@ -518,7 +518,7 @@ TEST_CASE("Polygon test 4", "[Polygon]")
     }
     REQUIRE(sat);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	
 	z3::model z_model(z_solver.get_model());
 	printf("Printing model:\n");
@@ -575,13 +575,13 @@ Line poly_lines[] = {{Point(100,100), Point(200,100)}, {Point(200,100), Point(20
 
 TEST_CASE("Polygon test 5", "[Polygon]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 5 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -592,7 +592,7 @@ TEST_CASE("Polygon test 5", "[Polygon]")
     for (int i = 0; i < poly_line_count; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);
 	    printf("name: %s\n", name.c_str());
@@ -604,7 +604,7 @@ TEST_CASE("Polygon test 5", "[Polygon]")
     for (int i = 0; i < poly_line_count; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -642,7 +642,7 @@ TEST_CASE("Polygon test 5", "[Polygon]")
 				   Y_positions[1],
 				   poly_lines[3]);        
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -658,7 +658,7 @@ TEST_CASE("Polygon test 5", "[Polygon]")
     case z3::sat:
     {
 	sat = true;
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("  SATISFIABLE\n");
 	}
@@ -667,7 +667,7 @@ TEST_CASE("Polygon test 5", "[Polygon]")
     }
     case z3::unsat:	
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -677,7 +677,7 @@ TEST_CASE("Polygon test 5", "[Polygon]")
     }
     case z3::unknown:
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  UNKNOWN\n");
 	}
@@ -692,18 +692,18 @@ TEST_CASE("Polygon test 5", "[Polygon]")
     REQUIRE(sat);
 
     z3::model z_model(z_solver.get_model());
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing model:\n");
 	cout << z_model << "\n";
     }
     #endif
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing interpretation:\n");
 	
@@ -757,13 +757,13 @@ namespace {
 //TEST_CASE("Polygon test 6", "[Polygon]")
 void polygon_test_6(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 6 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -774,7 +774,7 @@ void polygon_test_6(void)
     for (int i = 0; i < poly_line_count; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);
 	    printf("name: %s\n", name.c_str());
@@ -786,7 +786,7 @@ void polygon_test_6(void)
     for (int i = 0; i < poly_line_count; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -804,7 +804,7 @@ void polygon_test_6(void)
 				  Y_positions[1],
 				  polygon_1);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -820,7 +820,7 @@ void polygon_test_6(void)
     case z3::sat:
     {
 	sat = true;
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("  SATISFIABLE\n");
 	}
@@ -829,7 +829,7 @@ void polygon_test_6(void)
     }
     case z3::unsat:	
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -839,7 +839,7 @@ void polygon_test_6(void)
     }
     case z3::unknown:
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{		
 	    printf("  UNKNOWN\n");
 	}
@@ -855,18 +855,18 @@ void polygon_test_6(void)
 
     z3::model z_model(z_solver.get_model());
 	
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing model:\n");
 	cout << z_model << "\n";
     }
     #endif
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	    
 	printf("Printing interpretation:\n");
 	
@@ -919,13 +919,13 @@ Polygon polygon_2 = {{0, 0}, {150, 0}, {150, 50}, {75, 120}, {0, 50} };
 
 TEST_CASE("Polygon test 7", "[Polygon]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 7 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -938,7 +938,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     for (int i = 0; i < 2; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);
 	    printf("name: %s\n", name.c_str());
@@ -950,7 +950,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     for (int i = 0; i < 2; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -961,7 +961,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     for (unsigned int i = 0; i < polygon_1.points.size(); ++i)
     {
 	string name = "t1_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -972,7 +972,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     for (unsigned int i = 0; i < polygon_2.points.size(); ++i)
     {
 	string name = "t2_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -994,7 +994,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
 				    Y_positions[1],				    
 				    polygon_2);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -1010,7 +1010,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     case z3::sat:
     {
 	sat = true;
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  SATISFIABLE\n");
 	}
@@ -1019,7 +1019,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     }
     case z3::unsat:	
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -1029,7 +1029,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     }
     case z3::unknown:
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("  UNKNOWN\n");
 	}
@@ -1045,21 +1045,21 @@ TEST_CASE("Polygon test 7", "[Polygon]")
 
     z3::model z_model(z_solver.get_model());
 	
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing model:\n");
 	cout << z_model << "\n";
     }
     #endif
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     finish = clock();
     
     double poly_1_pos_x, poly_1_pos_y, poly_2_pos_x, poly_2_pos_y;
     poly_1_pos_x = poly_1_pos_y = poly_2_pos_x = poly_2_pos_y = 0.0;
     #endif    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing interpretation:\n");
     }
@@ -1067,7 +1067,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     
     for (unsigned int i = 0; i < z_model.size(); ++i)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    double value = z_model.get_const_interp(z_model[i]).as_double();
 	
@@ -1094,7 +1094,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
 	}
 	#endif
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    cout << float(z_model[i]) << "\n";
 	    
@@ -1125,13 +1125,13 @@ TEST_CASE("Polygon test 7", "[Polygon]")
 	
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Positions: %.3f, %.3f, %.3f, %.3f\n", poly_1_pos_x, poly_1_pos_y, poly_2_pos_x, poly_2_pos_y);
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < 2; ++i)
 	{	
@@ -1146,7 +1146,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     
     Biz::Algorithms::SVG::SVG preview_svg("polygon_test_7.svg");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	preview_svg.draw(polygon_1);
 	preview_svg.draw(polygon_2);
@@ -1154,7 +1154,7 @@ TEST_CASE("Polygon test 7", "[Polygon]")
     #endif
     
     preview_svg.Close();
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -1200,13 +1200,13 @@ Polygon polygon_3 = {{40, 0}, {80, 40}, {40, 80}, {0, 40}};
 //TEST_CASE("Polygon test 8", "[Polygon]")
 void polygon_test_8(void)
 {
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 8 ...");
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -1220,7 +1220,7 @@ void polygon_test_8(void)
     for (int i = 0; i < 3; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);
 	    printf("name: %s\n", name.c_str());
@@ -1232,7 +1232,7 @@ void polygon_test_8(void)
     for (int i = 0; i < 3; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1243,7 +1243,7 @@ void polygon_test_8(void)
     for (unsigned int i = 0; i < polygon_1.points.size(); ++i)
     {
 	string name = "t1_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1254,7 +1254,7 @@ void polygon_test_8(void)
     for (unsigned int i = 0; i < polygon_2.points.size(); ++i)
     {
 	string name = "t2_par-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1265,7 +1265,7 @@ void polygon_test_8(void)
     for (unsigned int i = 0; i < polygon_3.points.size(); ++i)
     {
 	string name = "t3_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1330,7 +1330,7 @@ void polygon_test_8(void)
 					 polygon_3);	
 
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -1358,7 +1358,7 @@ void polygon_test_8(void)
 	{
 	case z3::sat:
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("  SATISFIABLE\n");
 	    }
@@ -1369,7 +1369,7 @@ void polygon_test_8(void)
 	}
 	case z3::unsat:	
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("  UNSATISFIABLE\n");
 	    }
@@ -1379,7 +1379,7 @@ void polygon_test_8(void)
 	}
 	case z3::unknown:
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  UNKNOWN\n");
 	    }
@@ -1396,14 +1396,14 @@ void polygon_test_8(void)
 	{
 	    z3::model z_model(z_solver.get_model());
 	    
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Printing model:\n");
 		cout << z_model << "\n";
 	    }
 	    #endif
 
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Printing interpretation:\n");
 	    }
@@ -1412,7 +1412,7 @@ void polygon_test_8(void)
 	    {
 		double value = z_model.get_const_interp(z_model[i]).as_double();
 		
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{		
 		    printf("Variable:%s  ", z_model[i].name().str().c_str());		
 		    cout << z_model.get_const_interp(z_model[i]).as_double() << "\n";
@@ -1451,20 +1451,20 @@ void polygon_test_8(void)
 	    break;
 	}	
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
     REQUIRE(last_solvable_decision_box_size > 0);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {		
 	printf("Solvable decision box: %d\n", last_solvable_decision_box_size);
 	printf("Positions: %.3f, %.3f, %.3f, %.3f, %.3f, %.3f\n", poly_1_pos_x, poly_1_pos_y, poly_2_pos_x, poly_2_pos_y, poly_3_pos_x, poly_3_pos_y);
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < 2; ++i)
 	{	
@@ -1489,7 +1489,7 @@ void polygon_test_8(void)
     
     preview_svg.Close();
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {		
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -1501,13 +1501,13 @@ void polygon_test_8(void)
 
 TEST_CASE("Polygon test 9", "[Polygon]")
 {
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 9 ...");
 
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -1521,7 +1521,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
     for (int i = 0; i < 3; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);	
 	    printf("name: %s\n", name.c_str());
@@ -1533,7 +1533,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
     for (int i = 0; i < 3; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1544,7 +1544,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
     for (unsigned int i = 0; i < polygon_1.points.size(); ++i)
     {
 	string name = "t1_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1555,7 +1555,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
     for (unsigned int i = 0; i < polygon_2.points.size(); ++i)
     {
 	string name = "t2_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1566,7 +1566,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
     for (unsigned int i = 0; i < polygon_3.points.size(); ++i)
     {
 	string name = "t3_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1631,7 +1631,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
 					 polygon_3);	
 
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -1659,7 +1659,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
 	{
 	case z3::sat:
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  SATISFIABLE\n");
 	    }
@@ -1670,7 +1670,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
 	}
 	case z3::unsat:	
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  UNSATISFIABLE\n");
 	    }
@@ -1680,7 +1680,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
 	}
 	case z3::unknown:
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  UNKNOWN\n");
 	    }
@@ -1697,14 +1697,14 @@ TEST_CASE("Polygon test 9", "[Polygon]")
 	{
 	    z3::model z_model(z_solver.get_model());
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Printing model:\n");
 		cout << z_model << "\n";
 	    }
 	    #endif
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Printing interpretation:\n");
 	    }
@@ -1713,7 +1713,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
 	    {
 		double value = z_model.get_const_interp(z_model[i]).as_double();
 				
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("Variable:%s  ", z_model[i].name().str().c_str());		
 		    cout << z_model.get_const_interp(z_model[i]).as_double() << "\n";
@@ -1752,20 +1752,20 @@ TEST_CASE("Polygon test 9", "[Polygon]")
 	    break;
 	}
     }
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
     REQUIRE(last_solvable_bounding_box_size > 0);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Solvable bounding box: %d\n", last_solvable_bounding_box_size);
 	printf("Positions: %.3f, %.3f, %.3f, %.3f, %.3f, %.3f\n", poly_1_pos_x, poly_1_pos_y, poly_2_pos_x, poly_2_pos_y, poly_3_pos_x, poly_3_pos_y);
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < 2; ++i)
 	{	
@@ -1789,7 +1789,7 @@ TEST_CASE("Polygon test 9", "[Polygon]")
     preview_svg.draw(display_polygon_3, "red");    
     
     preview_svg.Close();
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -1804,13 +1804,13 @@ Polygon polygon_4 = {{20, 0}, {40, 0}, {60, 30}, {30, 50}, {0, 30}};
 //TEST_CASE("Polygon test 10", "[Polygon]")
 void polygon_test_10(void)
 {
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 10 ...");
 
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -1825,7 +1825,7 @@ void polygon_test_10(void)
     for (int i = 0; i < 4; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);	    
 	    printf("name: %s\n", name.c_str());
@@ -1837,7 +1837,7 @@ void polygon_test_10(void)
     for (int i = 0; i < 4; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1848,7 +1848,7 @@ void polygon_test_10(void)
     for (unsigned int i = 0; i < polygon_1.points.size(); ++i)
     {
 	string name = "t1_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1859,7 +1859,7 @@ void polygon_test_10(void)
     for (unsigned int i = 0; i < polygon_2.points.size(); ++i)
     {
 	string name = "t2_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1870,7 +1870,7 @@ void polygon_test_10(void)
     for (unsigned int i = 0; i < polygon_3.points.size(); ++i)
     {
 	string name = "t3_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1881,7 +1881,7 @@ void polygon_test_10(void)
     for (unsigned int i = 0; i < polygon_4.points.size(); ++i)
     {
 	string name = "t4_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1903,7 +1903,7 @@ void polygon_test_10(void)
 					  Y_positions,
 					  polygons);    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -1932,7 +1932,7 @@ void polygon_test_10(void)
 	{
 	case z3::sat:
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("  SATISFIABLE\n");
 	    }
@@ -1943,7 +1943,7 @@ void polygon_test_10(void)
 	}
 	case z3::unsat:	
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("  UNSATISFIABLE\n");
 	    }
@@ -1953,7 +1953,7 @@ void polygon_test_10(void)
 	}
 	case z3::unknown:
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("  UNKNOWN\n");
 	    }
@@ -1970,14 +1970,14 @@ void polygon_test_10(void)
 	{
 	    z3::model z_model(z_solver.get_model());
 
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Printing model:\n");
 		cout << z_model << "\n";
 	    }
 	    #endif
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Printing interpretation:\n");
 	    }
@@ -1987,7 +1987,7 @@ void polygon_test_10(void)
 	    {
 		double value = z_model.get_const_interp(z_model[i]).as_double();
 		
-		#ifdef DEBUG		
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Variable:%s  ", z_model[i].name().str().c_str());
 		    cout << z_model.get_const_interp(z_model[i]).as_double() << "\n";
@@ -2034,13 +2034,13 @@ void polygon_test_10(void)
 	    break;
 	}	
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
     REQUIRE(last_solvable_bounding_box_size > 0);    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Solvable bounding box: %d\n", last_solvable_bounding_box_size);
 	printf("Positions: %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f\n", poly_1_pos_x,
@@ -2054,7 +2054,7 @@ void polygon_test_10(void)
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < 2; ++i)
 	{	
@@ -2080,7 +2080,7 @@ void polygon_test_10(void)
     preview_svg.draw(display_polygon_4, "grey");        
     
     preview_svg.Close();
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -2093,13 +2093,13 @@ void polygon_test_10(void)
 TEST_CASE("Polygon test 11", "[Polygon]")
 //void polygon_test_11(void)
 {
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 11 ...");
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -2114,7 +2114,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     for (int i = 0; i < 4; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);	
 	    printf("name: %s\n", name.c_str());
@@ -2126,7 +2126,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     for (int i = 0; i < 4; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -2137,7 +2137,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     for (unsigned int i = 0; i < polygon_1.points.size(); ++i)
     {
 	string name = "t1_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -2148,7 +2148,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     for (unsigned int i = 0; i < polygon_2.points.size(); ++i)
     {
 	string name = "t2_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -2159,7 +2159,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     for (unsigned int i = 0; i < polygon_3.points.size(); ++i)
     {
 	string name = "t3_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -2170,7 +2170,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     for (unsigned int i = 0; i < polygon_4.points.size(); ++i)
     {
 	string name = "t4_par-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -2192,7 +2192,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 					Y_positions,
 					polygons);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -2208,7 +2208,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
    
     for (int bounding_box_size = 200; bounding_box_size > 10; bounding_box_size -= 4)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("BB: %d\n", bounding_box_size);
 	}
@@ -2226,7 +2226,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 	{
 	case z3::sat:
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {	    
 		printf("  SATISFIABLE\n");
 	    }
@@ -2236,7 +2236,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 	}
 	case z3::unsat:	
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("  UNSATISFIABLE\n");
 	    }
@@ -2246,7 +2246,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 	}
 	case z3::unknown:
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  UNKNOWN\n");
 	    }
@@ -2263,14 +2263,14 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 	{
 	    z3::model z_model(z_solver.get_model());
 
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Printing model:\n");
 		cout << z_model << "\n";
 	    }
 	    #endif
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Printing interpretation:\n");
 	    }
@@ -2279,7 +2279,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 	    {
 		double value = z_model.get_const_interp(z_model[i]).as_double();
 		
-	        #ifdef DEBUG
+	        #ifdef SEQ_DEBUG
 		{
 		    printf("Variable:%s  ", z_model[i].name().str().c_str());		
 		    cout << z_model.get_const_interp(z_model[i]).as_double() << "\n";		
@@ -2321,7 +2321,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 		}				
 	    }
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("preRefined positions: %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f\n", poly_1_pos_x,
 	                                                                  poly_1_pos_y,
@@ -2364,7 +2364,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 		    {
 		    case z3::sat:
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("  sat\n");
 			}
@@ -2374,7 +2374,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 		    }
 		    case z3::unsat:	
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{			
 			    printf("  unsat\n");
 			}
@@ -2384,7 +2384,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 		    }
 		    case z3::unknown:
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("  unknown\n");
 			}
@@ -2401,7 +2401,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 		    {
 			z3::model z_model(z_solver.get_model());
 
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Printing model:\n");
 			    cout << z_model << "\n";
@@ -2445,7 +2445,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 				poly_4_pos_y = value;
 			    }
 			}
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions: %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f\n", poly_1_pos_x,
 	                                                                  poly_1_pos_y,
@@ -2475,13 +2475,13 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 	    break;
 	}	
     }
-    #ifdef DEBUG 
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
     REQUIRE(last_solvable_bounding_box_size > 0);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Solvable bounding box: %d\n", last_solvable_bounding_box_size);
 	printf("Positions: %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f\n", poly_1_pos_x,
@@ -2495,7 +2495,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < 2; ++i)
 	{	
@@ -2522,7 +2522,7 @@ TEST_CASE("Polygon test 11", "[Polygon]")
     
     preview_svg.Close();
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -2534,13 +2534,13 @@ TEST_CASE("Polygon test 11", "[Polygon]")
 
 TEST_CASE("Polygon test 12", "[Polygon]")
 {
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 12 ...");
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -2576,14 +2576,14 @@ TEST_CASE("Polygon test 12", "[Polygon]")
 							dec_var_names_map,
 							polygons);
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
     REQUIRE(optimized);    
 
     if (optimized)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("Polygon positions:\n");
 	    for (unsigned int i = 0; i < polygons.size(); ++i)
@@ -2646,13 +2646,13 @@ TEST_CASE("Polygon test 12", "[Polygon]")
     }
     else
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("Polygon optimization FAILED.\n");
 	}
 	#endif
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -2665,13 +2665,13 @@ TEST_CASE("Polygon test 12", "[Polygon]")
 //TEST_CASE("Polygon test 13", "[Polygon]")
 void polygon_test_13(void)
 {
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 13 ...");
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -2719,7 +2719,7 @@ void polygon_test_13(void)
 							dec_var_names_map,
 							polygons);
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
     
@@ -2727,7 +2727,7 @@ void polygon_test_13(void)
 
     if (optimized)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("Polygon positions:\n");
 	    for (unsigned int i = 0; i < polygons.size(); ++i)
@@ -2820,13 +2820,13 @@ void polygon_test_13(void)
     }
     else
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Polygon optimization FAILED.\n");
 	}
 	#endif
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -2838,13 +2838,13 @@ void polygon_test_13(void)
 
 TEST_CASE("Polygon test 14", "[Polygon]")
 {
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 14 ...");
     
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -2925,7 +2925,7 @@ TEST_CASE("Polygon test 14", "[Polygon]")
 	    poly_positions_Y[undecided[i]] = Y_values[undecided[i]];
 	}
 
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("Optimized 1: %d\n", optimized);
 	}
@@ -2987,7 +2987,7 @@ TEST_CASE("Polygon test 14", "[Polygon]")
 						       dec_var_names_map,
 						       polygons);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Optimized 2: %d\n", optimized);
 	}
@@ -2998,13 +2998,13 @@ TEST_CASE("Polygon test 14", "[Polygon]")
 	decided.push_back(6);
 	decided.push_back(7);       
 
-        #ifdef DEBUG	
+        #ifdef SEQ_DEBUG
 	finish = clock();
 	#endif
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided.size(); ++i)
@@ -3097,7 +3097,7 @@ TEST_CASE("Polygon test 14", "[Polygon]")
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon optimization FAILED.\n");
 	    }
@@ -3106,7 +3106,7 @@ TEST_CASE("Polygon test 14", "[Polygon]")
 
 	REQUIRE(optimized);
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -3119,13 +3119,13 @@ TEST_CASE("Polygon test 14", "[Polygon]")
 TEST_CASE("Polygon test 15", "[Polygon]")
 //void polygon_test_15(void)
 {
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 15 ...");
 
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -3189,7 +3189,7 @@ TEST_CASE("Polygon test 15", "[Polygon]")
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -3289,7 +3289,7 @@ TEST_CASE("Polygon test 15", "[Polygon]")
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon optimization FAILED.\n");
 	    }
@@ -3310,11 +3310,11 @@ TEST_CASE("Polygon test 15", "[Polygon]")
     }
     while (!remaining_polygons.empty());
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -3326,13 +3326,13 @@ TEST_CASE("Polygon test 15", "[Polygon]")
 
 TEST_CASE("Polygon test 16", "[Polygon]")
 {
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 16 ...");
 
-    #ifdef DEBUG        
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -3348,17 +3348,17 @@ TEST_CASE("Polygon test 16", "[Polygon]")
 
     double area = calc_PolygonUnreachableZoneArea(polygon_1, polygons);
     REQUIRE(area > 0.0);
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Polygons area: %.3f\n", area);
     }
     #endif
 
-    #ifdef DEBUG    
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }

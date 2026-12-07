@@ -3,8 +3,12 @@
 
 #include "Slic3r/App/Yoga/Rectangle.hpp"
 #include "Slic3r/App/Yoga/LayoutButton.hpp"
+#include "Slic3r/App/Yoga/Menu.hpp"
+#include "Slic3r/App/Yoga/MenuItem.hpp"
+#include "Slic3r/App/Yoga/RectangleButton.hpp"
 #include "Slic3r/App/Yoga/RootItem.hpp"
 #include "Slic3r/App/Yoga/Separator.hpp"
+#include "Slic3r/App/Yoga/Text.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Utils.hpp"
 
@@ -69,19 +73,44 @@ Dialog::Dialog(const std::string& name)
     buttons_rect->set_padding(dialog_padding);
     buttons_rect->set_fill(m_theme->color_imgui(Platform::Color::WindowBgAlternate));
     buttons_rect->set_flex_grow(1);
-    buttons_rect->set_rounding(0);
+    // Rounds the top right corner like the window, the top left one too without tabs
+    buttons_rect->set_rounding(window->rounding());
+    buttons_rect->set_flags(ImDrawFlags_RoundCornersTop);
 
-    m_drag_handle = buttons_rect->emplace_back<AbstractButton>();
+    // The only tab is shown as the title of the dialog instead of a tab bar
+    m_title = buttons_rect->emplace_back<Text>(std::string{});
+    m_title->set_object_name("DialogTitle");
+    m_title->set_font_type(Render::ImguiFontType::SemiBold);
+    m_title->set_wrap_mode(Text::WrapMode::NoWrap);
+    m_title->set_align(Align{AlignH::Left, AlignV::Center});
+    m_title->set_flex_shrink(0);
+    m_title->set_margin({0, 0, 10_fpx, 0});
+    m_title->set_visible(false);
+
+    // Empty part of the header, shows a move cursor and a hover state where it can be dragged
+    m_drag_handle = buttons_rect->emplace_back<RectangleButton>();
+    m_drag_handle->set_object_name("DialogDragHandle");
     m_drag_handle->set_flex_grow(1);
     m_drag_handle->set_self_align(YGAlignStretch);
+    m_drag_handle->set_background_color(Platform::Color::WindowBgAlternate);
+    m_drag_handle->set_cursor(ImGuiMouseCursor_ResizeAll);
     m_drag_handle->set_visible(false);
+
+    m_header_menu = m_drag_handle->emplace_back<Menu>("DialogHeaderMenu", Position::Bottom);
+    m_header_menu->append_item(Biz::_u8L("Reset size and position"))->callbacks().action = [this]
+    { reset_position_and_size(); };
+    m_drag_handle->callbacks().secondary_action = [this]
+    {
+        const ImVec2 mouse = ImGui::GetMousePos();
+        m_header_menu->open(Vec2f{mouse.x, mouse.y});
+    };
 
     m_pin_button = buttons_rect->emplace_back<LayoutButton>(std::string{}, Render::Icon::Pin);
     m_pin_button->set_min_width(20_fpx);
     m_pin_button->set_min_height(20_fpx);
     m_pin_button->set_checkable(true);
     m_pin_button->set_visible(false);
-    m_pin_button->set_tooltip(Biz::_u8L("Pin"));
+    m_pin_button->set_tooltip(Biz::_u8L("Remember position and size"));
     m_pin_button->callbacks().action = [this] { set_pinned_internal(m_pin_button->checked()); };
 
     m_maximize_button =
@@ -183,6 +212,16 @@ LayoutButton* Dialog::pin_button() const
     return m_pin_button;
 }
 
+Menu* Dialog::header_menu() const
+{
+    return m_header_menu;
+}
+
+Text* Dialog::title() const
+{
+    return m_title;
+}
+
 Separator* Dialog::add_separator()
 {
     Separator* separator = m_content->emplace_back<Separator>(Orientation::Horizontal);
@@ -209,6 +248,7 @@ LayoutButton* Dialog::append_tab(const std::string& tab)
 
     m_tab_buttons.push_back(tab_button);
     m_tab_button_group.insert_button(tab_button);
+    update_tab_bar();
 
     return tab_button;
 }
@@ -220,6 +260,26 @@ void Dialog::remove_tab(size_t index)
     m_tab_button_group.remove_button(button);
     m_tab_container->remove(m_tab_container->get_item(index));
     m_tab_buttons.erase(m_tab_buttons.cbegin() + index);
+    if (!m_tab_buttons.empty()) {
+        m_tab_buttons.front()->set_draw_flags(ImDrawFlags_RoundCornersTopLeft);
+        m_tab_buttons.front()->set_rounding(content_item()->rounding());
+    }
+    update_tab_bar();
+}
+
+void Dialog::update_tab_bar()
+{
+    const bool single_tab = m_tab_buttons.size() == 1;
+    m_tab_container->set_visible(m_tab_buttons.size() > 1);
+    m_title->set_visible(single_tab);
+    if (single_tab) {
+        m_title->set_text(m_tab_buttons.front()->label());
+    }
+    // The header rounds the top left corner too, unless a tab bar is there
+    m_buttons_rect->set_flags(
+        m_tab_buttons.size() > 1 ? ImDrawFlags_RoundCornersTopRight : ImDrawFlags_RoundCornersTop
+    );
+    m_buttons_rect->set_flex_grow(m_tab_buttons.size() > 1 && m_tab_flex_grow > 0.f ? 0.f : 1.f);
 }
 
 void Dialog::set_current_tab(size_t current_index)
@@ -250,10 +310,10 @@ void Dialog::set_tab_flex_grow(float flex_grow)
     }
     m_tab_flex_grow = flex_grow;
     m_tab_container->set_flex_grow(flex_grow);
-    m_buttons_rect->set_flex_grow(flex_grow > 0.f ? 0.f : 1.f);
     for (LayoutButton* tab_button : m_tab_buttons) {
         tab_button->set_flex_grow(flex_grow);
     }
+    update_tab_bar();
 }
 
 void Dialog::set_implicit_size(const std::optional<Unit>& width, const std::optional<Unit>& height)
@@ -344,19 +404,65 @@ void Dialog::set_maximized_internal(bool maximized, const DialogGeometry& restor
     if (maximized) {
         m_restore_geometry           = restore_geometry;
         m_restore_geometry.maximized = false;
-        Window* window               = content_item();
-        window->set_left(0);
-        window->set_top(0);
-        window->set_width(100_ww);
-        window->set_height(100_wh);
+        apply_maximized_geometry();
     } else {
+        content_item()->set_min_size_cap(std::nullopt);
         set_window_geometry(m_restore_geometry);
     }
     m_maximized = maximized;
     m_maximize_button->set_checked(maximized);
     m_maximize_button->set_tooltip(maximized ? Biz::_u8L("Restore") : Biz::_u8L("Maximize"));
     user_geometry_changed();
+    if (!maximized) {
+        detach_at({m_restore_geometry.left, m_restore_geometry.top});
+    }
     update_geometry_controls();
+}
+
+std::optional<DialogGeometry> Dialog::maximized_geometry() const
+{
+    const RootItem* root               = dynamic_cast<const RootItem*>(root_item());
+    const std::optional<WorkArea> area = root ? root->work_area() : std::nullopt;
+    if (!area) {
+        return std::nullopt;
+    }
+    EvaluatedUnit margin{dialog_padding};
+    margin.evaluate(root->size_info());
+    return DialogGeometry{
+        area->pos.x() + margin.result,
+        area->pos.y() + margin.result,
+        std::max(0.f, area->size.x() - 2.f * margin.result),
+        std::max(0.f, area->size.y() - 2.f * margin.result),
+        true
+    };
+}
+
+void Dialog::apply_maximized_geometry()
+{
+    Window* window = content_item();
+    if (const std::optional<DialogGeometry> geometry = maximized_geometry()) {
+        // The work area wins over the minimum size, the dialog content scrolls or clips
+        window->set_min_size_cap(Vec2f{geometry->width, geometry->height});
+        if (!Domain::fuzzy_compare(window->left(), geometry->left)
+            || !Domain::fuzzy_compare(window->top(), geometry->top)
+            || !Domain::fuzzy_compare(window->width(), geometry->width)
+            || !Domain::fuzzy_compare(window->height(), geometry->height))
+        {
+            set_window_geometry(*geometry);
+            detach();
+        }
+    } else {
+        window->set_min_size_cap(std::nullopt);
+        if (!Domain::fuzzy_compare(window->left(), 0.f)
+            || !Domain::fuzzy_compare(window->top(), 0.f))
+        {
+            window->set_left(0);
+            window->set_top(0);
+            detach();
+        }
+        window->set_width(100_ww);
+        window->set_height(100_wh);
+    }
 }
 
 bool Dialog::pinned() const
@@ -382,7 +488,9 @@ void Dialog::update_pin_state(bool pinned)
 {
     m_pinned = pinned;
     m_pin_button->set_checked(pinned);
-    m_pin_button->set_tooltip(pinned ? Biz::_u8L("Unpin") : Biz::_u8L("Pin"));
+    m_pin_button->set_tooltip(
+        pinned ? Biz::_u8L("Forget position and size") : Biz::_u8L("Remember position and size")
+    );
 }
 
 IDialogGeometryStore* Dialog::geometry_store() const
@@ -416,6 +524,7 @@ void Dialog::load_geometry()
 
 void Dialog::reset_geometry()
 {
+    content_item()->set_min_size_cap(std::nullopt);
     if (m_resizable && m_implicit_size) {
         apply_implicit_size();
     } else if (m_maximized) {
@@ -430,6 +539,11 @@ void Dialog::reset_geometry()
 
 void Dialog::render(const Vec2f& pos, const Vec2f& size)
 {
+    // The tab label can change after the tab was added (e.g. Effective values for another key)
+    if (m_tab_buttons.size() == 1 && m_title->text() != m_tab_buttons.front()->label()) {
+        m_title->set_text(m_tab_buttons.front()->label());
+    }
+
     IDialogGeometryStore* store = geometry_store();
     if (m_geometry_dirty && store && pinned()) {
         store->set_dialog_geometry(content_item()->base_object_name(), current_geometry());
@@ -451,7 +565,19 @@ void Dialog::render(const Vec2f& pos, const Vec2f& size)
         }
     }
 
+    if (m_maximized && opened()) {
+        // Follow the work area, e.g. when a side panel is collapsed or resized
+        apply_maximized_geometry();
+    }
+
     Popup::render(pos, size);
+}
+
+void Dialog::reset_position_and_size()
+{
+    set_pinned_internal(false);
+    reset_geometry();
+    reattach();
 }
 
 void Dialog::update_geometry_controls()
@@ -460,6 +586,8 @@ void Dialog::update_geometry_controls()
     const bool resizable = m_resizable;
 
     m_drag_handle->set_visible(movable);
+    // A maximized dialog cannot be dragged, only restored by a double click
+    m_drag_handle->set_cursor(m_maximized ? ImGuiMouseCursor_Arrow : ImGuiMouseCursor_ResizeAll);
     m_maximize_button->set_visible(resizable);
     m_pin_button->set_visible(movable && m_pinnable);
 
@@ -482,22 +610,23 @@ DialogGeometry Dialog::current_geometry() const
         geometry.maximized      = true;
         return geometry;
     }
+    // Where the user placed it, not where a temporarily smaller viewport shifted it
+    const Vec2f pos      = placed_position();
     const Window* window = content_item();
-    return {window->left(), window->top(), window->width(), window->height(), false};
+    return {pos.x(), pos.y(), window->width(), window->height(), false};
 }
 
 void Dialog::apply_geometry(const DialogGeometry& geometry)
 {
-    detach();
-    if (!m_resizable) {
-        Window* window = content_item();
-        window->set_left(geometry.left);
-        window->set_top(geometry.top);
-    } else if (geometry.maximized) {
+    if (m_resizable && geometry.maximized) {
+        detach();
         set_maximized_internal(true, geometry);
-    } else {
+        return;
+    }
+    if (m_resizable) {
         set_window_geometry(geometry);
     }
+    detach_at({geometry.left, geometry.top});
 }
 
 void Dialog::set_window_geometry(const DialogGeometry& geometry)

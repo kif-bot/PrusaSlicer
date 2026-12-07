@@ -152,5 +152,11 @@ struct ImGuiFixture : public Slic3r::Biz::Platform::IRenderRequestHandler
     Slic3r::App::Yoga::SizeInfo default_size_info;
     Slic3r::App::Yoga::RootItem root;
 
-    void request_render() override {}
+    void request_render() override
+    {
+        ++render_requests;
+    }
+
+    /// Number of further frames the UI asked for
+    int render_requests = 0;
 };

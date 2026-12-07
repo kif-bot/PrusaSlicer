@@ -444,6 +444,7 @@ OpenFilesDialog::OpenFilesDialog(
     m_navigator(navigator)
 {
     content_item()->set_modal(true);
+    set_movable(true);
     content_item()->set_width(640_fpx);
 
     content()->set_orientation(Orientation::Vertical);

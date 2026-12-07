@@ -91,6 +91,15 @@ private:
      * @brief Tells the user what AppConfig::create_app_config() could not load, if anything.
      */
     void report_settings_load(const AppConfig& app_config);
+    /**
+     * @brief Tells the user which stored printers and presets could not be restored, if any.
+     */
+    void report_preset_state_restore(const Biz::Preset::PresetStateRestoreReport& report);
+    /**
+     * @brief Stores the printer configurations and the selected presets when they changed, and
+     * tells the user once when they cannot be stored, and once when a newer version stored them.
+     */
+    void save_user_preset_state();
 
     /**
      * @brief Loads the presets and brings up everything built on top of them.
@@ -142,6 +151,8 @@ private:
 
     static constexpr int settings_save_interval_ms{1000};
     wxTimer m_settings_save_timer;
+    bool m_preset_state_save_failure_reported{false};
+    bool m_preset_state_newer_version_reported{false};
 };
 
 } // namespace Slic3r::App::Desktop

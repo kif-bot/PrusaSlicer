@@ -29,8 +29,8 @@ PrinterAdvancedSettingsDialog::PrinterAdvancedSettingsDialog(
 {
     set_resizable(true);
     set_pinnable(true);
-    content_item()->set_min_width(700);
-    content_item()->set_min_height(500);
+    content_item()->set_min_width(700_fpx);
+    content_item()->set_min_height(500_fpx);
 
     Tab* tab = append_tab(_u8L("Printer"));
     m_config_tabs.emplace_back(
@@ -181,7 +181,7 @@ void PrinterAdvancedSettingsDialog::update_ui_state(const Domain::ConfigItem* ch
 
 void PrinterAdvancedSettingsDialog::close_action()
 {
-    m_navigator.set_opened_dialog(nullptr);
+    m_navigator.close_dialog(this);
 }
 
 } // namespace Slic3r::App

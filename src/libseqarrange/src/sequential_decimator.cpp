@@ -14,8 +14,7 @@
 #include <iostream>
 #include <fstream>
 
-#include "libslic3r/Polygon.hpp"
-#include "libslic3r/Geometry/ConvexHull.hpp"
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 
 #include "seq_utilities.hpp"

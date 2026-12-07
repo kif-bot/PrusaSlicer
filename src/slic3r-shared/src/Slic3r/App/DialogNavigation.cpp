@@ -24,6 +24,29 @@ bool DialogNavigation::DialogNode::contains(DialogNode* node)
     });
 }
 
+bool DialogNavigation::DialogNode::keeps_open() const
+{
+    if (dialog->opened() && dialog->pinned()) {
+        return true;
+    }
+    return std::any_of(
+        children.begin(),
+        children.end(),
+        [](const DialogNodePtr& child) { return child->keeps_open(); }
+    );
+}
+
+void DialogNavigation::DialogNode::close_unpinned()
+{
+    if (!keeps_open()) {
+        close();
+        return;
+    }
+    for (DialogNodePtr& child : children) {
+        child->close_unpinned();
+    }
+}
+
 void DialogNavigation::DialogNode::close()
 {
     dialog->close();
@@ -76,11 +99,11 @@ void DialogNavigation::open_dialog(Yoga::Dialog* dialog)
     DialogNode* dialog_node = find_dialog_node(dialog);
     ASSERT(dialog_node, "Dialog isn't present in the DialogLogic system");
 
-    // Close all trees that are not part of our node, also look for our tree
+    // Close all trees that are not part of our node and are not pinned, also look for our tree
     DialogNode* root_node = nullptr;
     for (DialogNodePtr& tree : m_dialogs) {
         if (!tree->contains(dialog_node)) {
-            tree->close();
+            tree->close_unpinned();
         } else {
             root_node = tree.get();
         }
@@ -103,12 +126,23 @@ void DialogNavigation::open_dialog(Yoga::Dialog* dialog)
                 to_process.push(child.get());
             }
         } else {
-            process_node->close();
+            process_node->close_unpinned();
         }
     }
 
     // Open dialog till our target node
     open_tree(dialog_node);
+    // Also an already open one: it is in front and Esc acts on it first
+    dialog->content_item()->focus();
+}
+
+void DialogNavigation::close_dialog(Yoga::Dialog* dialog)
+{
+    if (DialogNode* dialog_node = find_dialog_node(dialog)) {
+        dialog_node->close();
+    } else if (dialog) {
+        dialog->close();
+    }
 }
 
 void DialogNavigation::open_tree(DialogNode* finish_node)

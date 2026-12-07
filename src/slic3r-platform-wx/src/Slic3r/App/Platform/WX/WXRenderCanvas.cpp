@@ -327,9 +327,8 @@ static void ImGui_ImplWX_InitMouseCursor()
 
     bd->MouseCursors[ImGuiMouseCursor_Arrow]     = wxCursor(wxCURSOR_ARROW);
     bd->MouseCursors[ImGuiMouseCursor_TextInput] = wxCursor(wxCURSOR_IBEAM);
-    bd->MouseCursors[ImGuiMouseCursor_ResizeAll] = wxCursor(
-        wxCURSOR_SIZENWSE
-    ); // Used for corner resizing, so need NWSE, not SIZING, which is moving
+    // Moving (e.g. the dialog header); corner grips use ResizeNWSE / ResizeNESW
+    bd->MouseCursors[ImGuiMouseCursor_ResizeAll]  = themed_cursor("move", wxCURSOR_SIZING);
     bd->MouseCursors[ImGuiMouseCursor_ResizeNS]   = wxCursor(wxCURSOR_SIZENS);
     bd->MouseCursors[ImGuiMouseCursor_ResizeEW]   = wxCursor(wxCURSOR_SIZEWE);
     bd->MouseCursors[ImGuiMouseCursor_ResizeNESW] = themed_cursor("nesw-resize", wxCURSOR_SIZENESW);

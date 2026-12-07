@@ -170,6 +170,11 @@ TEST_CASE("FDM INI roundtrip", "[config]")
             "support_material",
             "support_material_auto",
 
+            // The 2.x first layer infill speed is the solid infill speed: the migration of 2.x
+            // configurations moves it to first_layer_solid_infill_speed (as for 2.x projects).
+            "first_layer_infill_speed",
+            "first_layer_solid_infill_speed",
+
             // The G-code post-processors are new in PrusaSlicer 3.0.0.
             "print_post_processors",
             "printer_post_processors",
@@ -301,7 +306,9 @@ const std::string model_file{"3D/3dmodel.model"};
 
 const std::map<std::string, std::vector<std::string>> fdm_whitelist{
     {config_file, {
+        // The 2.x first layer infill speed is migrated to the first layer solid infill speed.
         "; first_layer_infill_speed",
+        "; first_layer_solid_infill_speed",
         "; compatible_printers_condition_cummulative",
         "; default_filament_profile",
         "; default_print_profile",

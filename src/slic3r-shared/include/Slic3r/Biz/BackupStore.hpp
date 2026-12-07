@@ -51,6 +51,7 @@ public:
 private:
     void clear_backups();
     void write_backups();
+    void on_backup_job_finished();
     void scan_for_crashes();
 
     static boost::filesystem::path backup_directory();

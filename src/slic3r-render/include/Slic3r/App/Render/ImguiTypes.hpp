@@ -5,6 +5,7 @@ namespace Slic3r::App::Render {
 enum class ImguiFontType
 {
     Regular,
+    SemiBold,
     Bold,
     Italic
 };

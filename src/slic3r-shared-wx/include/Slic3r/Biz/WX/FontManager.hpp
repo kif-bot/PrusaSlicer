@@ -1,8 +1,11 @@
 #pragma once
 #include "Slic3r/Biz/Emboss/IFontManager.hpp"
+#include <functional>
 #include <optional>
 #include <memory>
+#include <string>
 
+#include <wx/arrstr.h>
 #include <wx/string.h>
 #include <boost/filesystem.hpp>
 
@@ -15,11 +18,32 @@ namespace Slic3r::Biz::WX {
 class FontManager : public Emboss::IFontManager
 {
 public:
+    /// Lists the face names of the fonts installed into the OS.
+    using FacenamesEnumerator = std::function<wxArrayString()>;
+    /// Describes the font files and faces installed into the OS. It changes when a style is added to or
+    /// removed from a family whose name stays listed.
+    using FontSetSignature = std::function<std::string()>;
+
     /// <summary>
     /// Constructs a FontManager object using the specified data directory.
     /// </summary>
     /// <param name="data_dir">Directory path for store Cache(installed openable fonts)</param>
-    FontManager(const std::string& data_dir);
+    /// <param name="enumerate_facenames">Source of the installed face names, the OS font enumeration by
+    /// default</param>
+    /// <param name="font_set_signature">Source of the installed font set signature, read from the OS by
+    /// default</param>
+    explicit FontManager(
+        const std::string& data_dir,
+        FacenamesEnumerator enumerate_facenames = enumerate_os_facenames,
+        FontSetSignature font_set_signature     = os_font_set_signature
+    );
+
+    /// Face names of the fonts installed into the OS, read again on each call.
+    static wxArrayString enumerate_os_facenames();
+
+    /// Signature of the font files and faces installed into the OS, read again on each call.
+    /// Empty when the platform does not provide one.
+    static std::string os_font_set_signature();
 
     /// <summary>
     /// Invalidate font list cache and read new one from OS
@@ -71,6 +95,7 @@ private:
 
     boost::filesystem::path m_cache_path;
 
-    std::string m_data_dir;
+    FacenamesEnumerator m_enumerate_facenames;
+    FontSetSignature m_font_set_signature;
 };
 } // namespace Slic3r::Biz::WX

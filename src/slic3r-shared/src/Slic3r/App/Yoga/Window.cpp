@@ -94,8 +94,8 @@ Window::Window(const std::string& window_name) : Item()
     m_resize_grip->set_position_type(YGPositionTypeAbsolute);
     m_resize_grip->set_right(2_fpx);
     m_resize_grip->set_bottom(2_fpx);
-    m_resize_grip->set_width(10_fpx);
-    m_resize_grip->set_height(10_fpx);
+    m_resize_grip->set_width(14_fpx);
+    m_resize_grip->set_height(14_fpx);
     m_resize_grip->set_z(-1);
     m_resize_grip->set_visible(false);
 }
@@ -300,6 +300,10 @@ void Window::render(const Vec2f& pos, const Vec2f& size)
         }
     }
 
+    if (m_requested_focus) {
+        m_requested_focus = false;
+        ImGui::FocusWindow(ImGui::GetCurrentWindow());
+    }
     if (m_requested_bring_to_front) {
         m_requested_bring_to_front = false;
         ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
@@ -321,12 +325,29 @@ void Window::size_limits_changed()
         size_limit(YGNodeStyleGetMaxHeight(node()), FLT_MAX)
     };
     const Vec2f min_size = evaluated_min_size();
+    const ImVec2 min_limit{
+        m_min_size_cap ?
+            std::min(m_max_size_constraint.x, m_min_size_cap->x()) :
+            m_max_size_constraint.x,
+        m_min_size_cap ?
+            std::min(m_max_size_constraint.y, m_min_size_cap->y()) :
+            m_max_size_constraint.y
+    };
     m_min_size_constraint = {
-        std::clamp(std::isnan(min_size.x()) ? 0.f : min_size.x(), 0.f, m_max_size_constraint.x),
-        std::clamp(std::isnan(min_size.y()) ? 0.f : min_size.y(), 0.f, m_max_size_constraint.y)
+        std::clamp(std::isnan(min_size.x()) ? 0.f : min_size.x(), 0.f, min_limit.x),
+        std::clamp(std::isnan(min_size.y()) ? 0.f : min_size.y(), 0.f, min_limit.y)
     };
     YGNodeStyleSetMinWidth(node(), m_min_size_constraint.x);
     YGNodeStyleSetMinHeight(node(), m_min_size_constraint.y);
+}
+
+void Window::set_min_size_cap(const std::optional<Vec2f>& cap)
+{
+    if (m_min_size_cap != cap) {
+        m_min_size_cap = cap;
+        size_limits_changed();
+        set_style_dirty();
+    }
 }
 
 bool Window::is_in_window() const
@@ -356,6 +377,13 @@ void Window::request_position(const Vec2f& position)
 
 void Window::bring_to_front()
 {
+    m_requested_bring_to_front = true;
+    set_style_dirty();
+}
+
+void Window::focus()
+{
+    m_requested_focus          = true;
     m_requested_bring_to_front = true;
     set_style_dirty();
 }

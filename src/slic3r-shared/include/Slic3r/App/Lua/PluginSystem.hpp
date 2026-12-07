@@ -95,6 +95,9 @@ private:
     void clear();
     void scan(const std::string& path, bool is_protected);
     void finalize_run();
+    // Listing the installed fonts can be slow, so they are not listed before the first use.
+    const Domain::FontList& fav_fonts();
+
 private:
     struct PluginData
     {
@@ -106,7 +109,7 @@ private:
     std::vector<PluginPath> m_plugin_paths;
     Biz::ProjectInteractor& m_project_interactor;
     Biz::Emboss::IFontManager& m_font_manager;
-    Domain::FontList m_fav_fonts;
+    std::optional<Domain::FontList> m_fav_fonts;
     std::optional<PluginData> m_current_plugin_data, m_last_plugin_data;
     Yoga::Passthrough<PluginDialog> m_dialog;
     MarketplaceClient m_marketplace_client;

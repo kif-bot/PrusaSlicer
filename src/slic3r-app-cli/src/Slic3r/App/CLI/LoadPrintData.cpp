@@ -9,8 +9,10 @@
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
+#include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/ResultLoad3mf.hpp"
+#include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 #include "Slic3r/Biz/Preset/ProjectPresetView.hpp"
 #include "Slic3r/Biz/ResultExport/BedExport.hpp"
@@ -95,6 +97,92 @@ static std::optional<PresetAndConfig> load_config_file(const std::string& file_p
     }
 
     return std::move(preset_and_config->value());
+}
+
+/**
+ * @brief Imports configurations of PrusaSlicer 2.x as one configuration, on the printer of the
+ * preset bundle matching their printer model. The values that are not imported as they were are
+ * listed on the standard error output.
+ */
+static std::optional<PresetAndConfig>
+load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::string>& file_paths)
+{
+    std::optional<LegacyConfigImport> imported;
+    try {
+        imported.emplace(import_legacy_config_files(file_paths));
+    } catch (const std::exception& exception) {
+        boost::nowide::cerr
+            << "Error while importing the PrusaSlicer 2.x configuration: "
+            << exception.what()
+            << std::endl;
+        return std::nullopt;
+    }
+
+    const std::string report{format_legacy_import_report(imported->report)};
+    if (!report.empty()) {
+        boost::nowide::cerr
+            << "The PrusaSlicer 2.x configuration was imported with these differences:\n"
+            << report
+            << std::flush;
+    }
+
+    tl::expected<PresetAndConfig, std::string> preset_and_config{tl::unexpected{std::string{}}};
+    try {
+        preset_and_config = Biz::Preset::IO::make_legacy_preset_and_config(
+            imported->metadata,
+            imported->config,
+            runtime.preset_bundle()
+        );
+    } catch (const std::exception& exception) {
+        preset_and_config = tl::unexpected{std::string{exception.what()}};
+    }
+    if (!preset_and_config.has_value()) {
+        boost::nowide::cerr
+            << "Cannot use the PrusaSlicer 2.x configuration for the printer model \""
+            << imported->metadata.printer_model
+            << "\": "
+            << preset_and_config.error()
+            << std::endl;
+        return std::nullopt;
+    }
+    return std::move(preset_and_config.value());
+}
+
+/**
+ * @brief Loads the configuration files given with --load: one JSON configuration of
+ * PrusaSlicer 3.0, or one or more configurations of PrusaSlicer 2.x (told apart by the content).
+ */
+static std::optional<PresetAndConfig>
+load_config_files(const CLIRuntime& runtime, const std::vector<std::string>& file_paths)
+{
+    std::size_t legacy_count{0};
+    for (const std::string& file_path : file_paths) {
+        try {
+            if (is_legacy_config_file(file_path)) {
+                ++legacy_count;
+            }
+        } catch (const std::exception& exception) {
+            boost::nowide::cerr
+                << "Error while reading config file \""
+                << file_path
+                << "\": "
+                << exception.what()
+                << std::endl;
+            return std::nullopt;
+        }
+    }
+
+    if (legacy_count == file_paths.size()) {
+        return load_legacy_config_files(runtime, file_paths);
+    }
+    if (file_paths.size() > 1) {
+        boost::nowide::cerr
+            << "A JSON configuration cannot be combined with another --load, only "
+               "configurations of PrusaSlicer 2.x can."
+            << std::endl;
+        return std::nullopt;
+    }
+    return load_config_file(file_paths.front());
 }
 
 /**
@@ -332,7 +420,8 @@ loaded_printer_preset_name(CLIRuntime& runtime, const ConfigContainer& config_co
  * @param printer_preset_names The printer preset names the profile options name the printers of
  * @p project by.
  * @param selected_printer The index of the selected printer of @p project.
- * @return Nothing when the profile options are wrong, the error is printed.
+ * @return Nothing when the profile options are wrong, the error is printed. The warnings about
+ * values naming a printer holding no objects are printed.
  */
 static std::optional<std::vector<PrinterProfilePresets>> assign_profiles(
     const InitParams& init_params,
@@ -341,14 +430,24 @@ static std::optional<std::vector<PrinterProfilePresets>> assign_profiles(
     const std::size_t selected_printer
 )
 {
-    tl::expected<std::vector<PrinterProfilePresets>, std::string> assigned = App::
-        assign_profile_presets(init_params.input, project, printer_preset_names, selected_printer);
+    std::vector<std::string> warnings;
+    tl::expected<std::vector<PrinterProfilePresets>, std::string> assigned =
+        App::assign_profile_presets(
+            init_params.input,
+            project,
+            printer_preset_names,
+            selected_printer,
+            &warnings
+        );
     if (!assigned.has_value()) {
         boost::nowide::cerr
             << "Error while loading config from profiles: "
             << assigned.error()
             << std::endl;
         return std::nullopt;
+    }
+    for (const std::string& warning : warnings) {
+        boost::nowide::cerr << "Warning: " << warning << std::endl;
     }
     return std::move(assigned.value());
 }
@@ -779,6 +878,9 @@ static std::optional<AssignedConfigOptions> assign_project_config_options(
         boost::nowide::cerr << "Error: " << assigned.error() << std::endl;
         return std::nullopt;
     }
+    for (const std::string& warning : assigned->warnings) {
+        boost::nowide::cerr << "Warning: " << warning << std::endl;
+    }
     return std::move(assigned.value());
 }
 
@@ -874,15 +976,18 @@ bool load_print_data(
     ProjectInteractor& project_interactor = runtime.project_interactor();
 
     std::optional<PresetAndConfig> base_preset_config;
-    if (!profiles_requested && init_params.input.config_file.has_value()) {
-        const std::string& config_file_path = init_params.input.config_file.value();
-        if (!boost::filesystem::exists(config_file_path)) {
-            if (!init_params.misc.ignore_nonexistent_config.value_or(false)) {
+    if (!profiles_requested && !init_params.input.config_files.empty()) {
+        std::vector<std::string> config_file_paths;
+        for (const std::string& config_file_path : init_params.input.config_files) {
+            if (boost::filesystem::exists(config_file_path)) {
+                config_file_paths.push_back(config_file_path);
+            } else if (!init_params.misc.ignore_nonexistent_config.value_or(false)) {
                 boost::nowide::cerr << "No such file: " << config_file_path << std::endl;
                 return false;
             }
-        } else {
-            base_preset_config = load_config_file(config_file_path);
+        }
+        if (!config_file_paths.empty()) {
+            base_preset_config = load_config_files(runtime, config_file_paths);
             if (!base_preset_config.has_value()) {
                 return false;
             }

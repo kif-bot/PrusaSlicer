@@ -30,11 +30,19 @@ LayerRangeSettingsDialog::LayerRangeSettingsDialog(IConfigBoxSetter* config_box_
     Dialog({_u8L("Settings")}, "LayerRangeSettingsDialog"),
     m_config_box_setter(config_box_setter)
 {
-    this->content()->set_width(380_fpx);
+    // Same geometry behaviour as the object level OverrideSettingsDialog
+    set_resizable(true);
+    set_pinnable(true);
+    set_implicit_size(380_fpx, 455_fpx);
+    content_item()->set_min_width(350_fpx);
+    content_item()->set_min_height(300_fpx);
+
+    this->content()->set_flex_grow(1);
     this->content()->set_orientation(Orientation::Vertical);
 
     m_stack_layout = this->content()->emplace_back<StackLayout>();
     m_stack_layout->set_orientation(Orientation::Vertical);
+    m_stack_layout->set_flex_grow(1);
 
     this->init_categories_page();
     this->init_settings_page();
@@ -62,7 +70,7 @@ void LayerRangeSettingsDialog::init_categories_page()
     ScrollArea* categories_scroll = m_stack_layout->emplace_back<ScrollArea>();
     categories_scroll->set_orientation(Orientation::Vertical);
     categories_scroll->set_gap(5_fpx);
-    categories_scroll->set_max_height(350_fpx);
+    categories_scroll->set_flex_grow(1);
 
     for (const auto& [category, category_name] : category_names) {
         LayoutButton* button = categories_scroll->emplace_back<LayoutButton>(
@@ -83,6 +91,7 @@ void LayerRangeSettingsDialog::init_settings_page()
     Item* options_page = m_stack_layout->emplace_back<Item>();
     options_page->set_orientation(Orientation::Vertical);
     options_page->set_gap(5_fpx);
+    options_page->set_flex_grow(1);
 
     Item* back_row = options_page->emplace_back<Item>();
     back_row->set_gap(5_fpx);
@@ -103,7 +112,7 @@ void LayerRangeSettingsDialog::init_settings_page()
     m_settings_scroll = options_page->emplace_back<ScrollArea>();
     m_settings_scroll->set_orientation(Orientation::Vertical);
     m_settings_scroll->set_gap(5_fpx);
-    m_settings_scroll->set_max_height(350_fpx);
+    m_settings_scroll->set_flex_grow(1);
 }
 
 void LayerRangeSettingsDialog::set_config_box(const ConfigBox* config_box)

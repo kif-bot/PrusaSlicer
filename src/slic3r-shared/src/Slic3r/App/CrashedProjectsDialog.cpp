@@ -124,6 +124,7 @@ CrashedProjectsDialog::CrashedProjectsDialog(
     set_closable(false);
 
     content_item()->set_modal(true);
+    set_movable(true);
     content_item()->set_width(500_fpx);
 
     content()->set_orientation(Orientation::Vertical);

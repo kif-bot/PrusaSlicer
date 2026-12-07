@@ -4,10 +4,23 @@
 #include "Slic3r/Biz/CerealUtils.hpp"
 #include "Slic3r/App/WX/I18N.hpp" // translation for name of favorit fonts
 #include "Slic3r/Log.hpp"
+#include "Slic3r/Directories.hpp"
 
 #include <wx/fontenum.h>
 #include <boost/functional/hash.hpp>
 #include <boost/nowide/fstream.hpp>
+
+#include <algorithm>
+#include <vector>
+
+#ifdef _WIN32
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <CoreText/CTFontManager.h>
+#include <wx/osx/core/cfstring.h>
+#elif defined(__linux__)
+#include <fontconfig/fontconfig.h>
+#endif
 
 // cache font list by cereal
 #include <cereal/cereal.hpp>
@@ -34,11 +47,16 @@ void load(Archive& archive, wxString& d)
 
 namespace {
 // increase number when change struct FacenamesSerializer
-constexpr std::uint32_t FACENAMES_VERSION = 1;
+// 2: caches of version 1 could keep an empty font list on Windows, they are validated again. The
+// hash also covers the signature of the installed font files.
+constexpr std::uint32_t FACENAMES_VERSION = 2;
 
 struct FacenamesSerializer
 {
-    // hash number for unsorted vector of installed font into system
+    // Set when the archive holds the data of the current version
+    bool is_current_version = false;
+
+    // hash of the sorted face names and of the font set signature
     size_t hash = 0;
 
     // Descriptor of openable fonts
@@ -58,8 +76,9 @@ void serialize(Archive& ar, FacenamesSerializer& t, const std::uint32_t version)
     // is whatever it was when that data was originally serialized
     // When we save, we'll use the version that is defined in the macro
     if (version != FACENAMES_VERSION)
-        return;
+        return; // an older cache is validated again
     ar(t.hash, t.fonts, t.good, t.bad);
+    t.is_current_version = true;
 }
 
 bool store(
@@ -108,9 +127,13 @@ bool load(
         return false;
     }
 
+    if (!data.is_current_version)
+        return false;
+
     if (!std::is_sorted(data.bad.begin(), data.bad.end()))
         return false;
-    if (!std::is_sorted(data.good.begin(), data.good.end()))
+    // good is ordered as fonts (by name) and contains empty names for the extended styles.
+    if (data.good.size() != data.fonts.size())
         return false;
 
     hash     = data.hash;
@@ -134,21 +157,124 @@ static std::size_t hash_value(wxString const& s)
 
 namespace Slic3r::Biz::WX {
 
-FontManager::FontManager(const std::string& data_dir) :
+namespace {
+// Configuration of font encoding
+constexpr wxFontEncoding FONT_ENCODING = wxFontEncoding::wxFONTENCODING_SYSTEM;
+} // namespace
+
+FontManager::FontManager(
+    const std::string& data_dir,
+    FacenamesEnumerator enumerate_facenames,
+    FontSetSignature font_set_signature
+) :
     m_cache_path(boost::filesystem::path(data_dir) / "fonts.cereal"),
-    m_data_dir(data_dir)
+    m_enumerate_facenames(std::move(enumerate_facenames)),
+    m_font_set_signature(std::move(font_set_signature))
 {}
+
+wxArrayString FontManager::enumerate_os_facenames()
+{
+    wxFontEnumerator::InvalidateCache();
+    return wxFontEnumerator::GetFacenames(FONT_ENCODING);
+}
+
+std::string FontManager::os_font_set_signature()
+{
+    // One entry per installed face, sorted because the OS order is not defined
+    std::vector<std::string> faces;
+#ifdef _WIN32
+    // Fonts installed for all users and for the current user
+    for (HKEY root : {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER}) {
+        HKEY key = NULL;
+        if (::RegOpenKeyExW(
+                root,
+                L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts",
+                0,
+                KEY_READ,
+                &key
+            )
+            != ERROR_SUCCESS)
+            continue;
+        for (DWORD index = 0;; ++index) {
+            wchar_t name[16384];
+            DWORD name_size = static_cast<DWORD>(std::size(name));
+            wchar_t data[1024];
+            DWORD data_size = sizeof(data);
+            DWORD type      = 0;
+            LONG status     = ::RegEnumValueW(
+                key,
+                index,
+                name,
+                &name_size,
+                NULL,
+                &type,
+                reinterpret_cast<LPBYTE>(data),
+                &data_size
+            );
+            if (status == ERROR_NO_MORE_ITEMS)
+                break;
+            if (status != ERROR_SUCCESS)
+                continue;
+            std::wstring face(name, name_size);
+            if (type == REG_SZ || type == REG_EXPAND_SZ)
+                face += L"|" + std::wstring(data, data_size / sizeof(wchar_t));
+            faces.push_back(std::string(wxString(face).ToUTF8()));
+        }
+        ::RegCloseKey(key);
+    }
+#elif defined(__APPLE__)
+    if (CFArrayRef names = CTFontManagerCopyAvailablePostScriptNames(); names != NULL) {
+        for (CFIndex i = 0; i < CFArrayGetCount(names); ++i) {
+            CFStringRef name = static_cast<CFStringRef>(CFArrayGetValueAtIndex(names, i));
+            faces.push_back(std::string(wxCFStringRef::AsString(name).ToUTF8()));
+        }
+        CFRelease(names);
+    }
+#elif defined(__linux__)
+    // The current configuration is shared with the toolkit, so it is only read here.
+    FcPattern* pattern = FcPatternCreate();
+    FcObjectSet* object_set =
+        FcObjectSetBuild(FC_FILE, FC_INDEX, FC_STYLE, static_cast<char*>(nullptr));
+    if (FcFontSet* font_set = FcFontList(nullptr, pattern, object_set); font_set != nullptr) {
+        for (int i = 0; i < font_set->nfont; ++i) {
+            FcChar8* file  = nullptr;
+            FcChar8* style = nullptr;
+            int index      = 0;
+            FcPatternGetString(font_set->fonts[i], FC_FILE, 0, &file);
+            FcPatternGetString(font_set->fonts[i], FC_STYLE, 0, &style);
+            FcPatternGetInteger(font_set->fonts[i], FC_INDEX, 0, &index);
+            std::string face =
+                file == nullptr ? std::string() : reinterpret_cast<const char*>(file);
+            face += "|" + std::to_string(index) + "|";
+            if (style != nullptr)
+                face += reinterpret_cast<const char*>(style);
+            faces.push_back(std::move(face));
+        }
+        FcFontSetDestroy(font_set);
+    }
+    FcObjectSetDestroy(object_set);
+    FcPatternDestroy(pattern);
+#endif
+    std::sort(faces.begin(), faces.end());
+    std::string signature;
+    for (const std::string& face : faces) {
+        signature += face;
+        signature += '\n';
+    }
+    return signature;
+}
 
 const Domain::FontList& FontManager::get_fonts()
 {
-    wxFontEnumerator::InvalidateCache();
-
-    // Configuration of font encoding
-    const wxFontEncoding encoding = wxFontEncoding::wxFONTENCODING_SYSTEM;
-    wxArrayString facenames       = wxFontEnumerator::GetFacenames(encoding);
+    const wxFontEncoding encoding = FONT_ENCODING;
+    wxArrayString facenames       = m_enumerate_facenames();
+    // The enumeration order is not defined, the hash must not depend on it.
+    std::sort(facenames.begin(), facenames.end());
 
     // check if it is same as last time
     size_t hash = boost::hash_range(facenames.begin(), facenames.end());
+    // A style installed into a listed family keeps the face names, but changes the signature.
+    boost::hash_combine(hash, m_font_set_signature());
     if (!m_hash.has_value()) {
         // Application first call need load data from permanent cache
         size_t cache_hash;
@@ -164,6 +290,8 @@ const Domain::FontList& FontManager::get_fonts()
 
     // extend fonts
     m_hash  = hash;
+    // A font rejected before can be repaired or replaced by the change of the installed fonts.
+    m_bad.clear();
     m_valid = validate_fonts(facenames, m_openable, m_bad, encoding);
 
     // extend openable list by style(italic, slant) and weight(bold, heavy, ...)
@@ -323,7 +451,7 @@ Domain::FontList FontManager::create_favorit()
         favorits.push_back(
             Domain::FontDescriptor{
                 .name = _u8L("Default font"),
-                .path = m_data_dir + "/fonts/NotoSans-Regular.ttf",
+                .path = Slic3r::resources_dir() + "/fonts/NotoSans-Regular.ttf",
                 .type = Domain::FontDescriptor::Type::file_path
             }
         );

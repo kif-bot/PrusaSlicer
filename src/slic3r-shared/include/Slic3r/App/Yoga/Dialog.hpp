@@ -8,7 +8,9 @@ namespace Slic3r::App::Yoga {
 
 class Text;
 class LayoutButton;
-class AbstractButton;
+class Menu;
+class Rectangle;
+class RectangleButton;
 class Separator;
 
 class Dialog : public Popup
@@ -70,7 +72,8 @@ public:
     void set_pinnable(bool pinnable);
 
     /**
-     * @brief Maximized dialog fills the whole available screen
+     * @brief Maximized dialog fills the work area of the RootItem with a small margin, or the
+     * whole viewport when the tree has no work area
      */
     bool maximized() const;
     /**
@@ -80,11 +83,22 @@ public:
 
     void render(const Vec2f& pos, const Vec2f& size) override;
 
+    /**
+     * @brief Back to the default position and implicit size, not maximized, not pinned
+     * @note Offered in the context menu of the header
+     */
+    void reset_position_and_size();
+
 protected:
     Item* content() const;
     LayoutButton* close_button() const;
     LayoutButton* maximize_button() const;
     LayoutButton* pin_button() const;
+    Menu* header_menu() const;
+    /**
+     * @brief Header title, shown instead of the tab bar when the dialog has exactly one tab
+     */
+    Text* title() const;
     Separator* add_separator();
     LayoutButton* append_tab(const std::string& tab);
     /**
@@ -113,6 +127,9 @@ private:
     void set_window_geometry(const DialogGeometry& geometry);
     void apply_implicit_size();
     void set_maximized_internal(bool maximized, const DialogGeometry& restore_geometry);
+    std::optional<DialogGeometry> maximized_geometry() const;
+    void apply_maximized_geometry();
+    void update_tab_bar();
 
 private:
     bool m_closable  = true;
@@ -138,11 +155,13 @@ private:
     LayoutButton* m_close_button    = nullptr;
     LayoutButton* m_maximize_button = nullptr;
     LayoutButton* m_pin_button      = nullptr;
-    AbstractButton* m_drag_handle   = nullptr;
+    RectangleButton* m_drag_handle  = nullptr;
+    Menu* m_header_menu             = nullptr;
     Item* m_content              = nullptr;
     Item* m_top_row              = nullptr;
     Item* m_tab_container        = nullptr;
-    Item* m_buttons_rect         = nullptr;
+    Rectangle* m_buttons_rect       = nullptr;
+    Text* m_title                   = nullptr;
     size_t m_current_tab_index   = 0;
 
     std::vector<LayoutButton*> m_tab_buttons;

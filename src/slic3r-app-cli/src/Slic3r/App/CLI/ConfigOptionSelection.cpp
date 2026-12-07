@@ -63,6 +63,8 @@ tl::expected<AssignedConfigOptions, std::string> assign_config_options(
 
     AssignedConfigOptions result;
     std::map<std::optional<std::size_t>, PrinterOptions> printers;
+    // The values of every option given for a printer, in the order the options are first given.
+    std::vector<std::pair<std::string, std::vector<GivenPrinterValue>>> given_values;
     for (const ConfigOptionValue& option : options) {
         const std::string text = option.text();
         const auto error       = [&option, &text](const std::string& message)
@@ -133,6 +135,22 @@ tl::expected<AssignedConfigOptions, std::string> assign_config_options(
 
         const std::optional<std::size_t> printer_index =
             named_printer ? read->printer_index : unnamed_printer;
+        auto option_values = std::ranges::find(
+            given_values,
+            option.option,
+            &std::pair<std::string, std::vector<GivenPrinterValue>>::first
+        );
+        if (option_values == given_values.end()) {
+            option_values = given_values.emplace(
+                given_values.end(),
+                option.option,
+                std::vector<GivenPrinterValue>{}
+            );
+        }
+        option_values->second.push_back(
+            {.value = text, .printer_index = printer_index, .named_printer = named_printer}
+        );
+
         PrinterOptions& printer       = printers[printer_index];
         printer.printer.printer_index = printer_index;
         if (printer_index.has_value()) {
@@ -172,6 +190,13 @@ tl::expected<AssignedConfigOptions, std::string> assign_config_options(
 
     for (PrinterOptions& printer : printers | std::views::values) {
         result.printers.push_back(std::move(printer.printer));
+    }
+    for (const auto& [option, values] : given_values) {
+        for (std::string& warning :
+             unoccupied_printer_warnings(option, values, names, occupied_printers))
+        {
+            result.warnings.push_back(std::move(warning));
+        }
     }
     return result;
 }

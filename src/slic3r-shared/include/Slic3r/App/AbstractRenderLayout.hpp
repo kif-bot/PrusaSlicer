@@ -108,6 +108,15 @@ protected:
     ToolBar* find_toolbar(ToolbarID id) const;
 
     void update_cube_view_position();
+    /**
+     * @brief Canvas area free for a maximized dialog: below the top bar, between the side
+     * panels, larger when the panels are hidden or the object list is collapsed
+     */
+    std::optional<Yoga::WorkArea> work_area() const;
+    /**
+     * @return bottom of the visible panels in the left column, in logical pixels
+     */
+    virtual float left_panels_bottom() const;
     void update_left_separator_enable();
 
 private:

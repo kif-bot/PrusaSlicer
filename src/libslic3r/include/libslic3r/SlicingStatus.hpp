@@ -167,7 +167,10 @@ enum class WarningCode
     XYSizeCompensationIgnoredMultiMaterialPainting,
     XYSizeCompensationIgnoredFuzzySkinPainting,
     VirtualExtruderMixesFilamentTypes,
-    PostProcessor
+    PostProcessor,
+    SequentialCollision,
+    // The sequential collision check could not be done, e.g. for an object larger than the bed.
+    SequentialCollisionCheckFailed
 };
 
 struct StabilityWarningPayload {
@@ -204,6 +207,12 @@ struct PostProcessorWarningPayload
     std::string message;
 };
 
+// Sequential printing: the extruder hits the first object while it prints the second one.
+struct SequentialCollisionWarningPayload
+{
+    std::array<std::string, 2> object_names;
+};
+
 using WarningPayload = std::variant<
     std::monostate,
     StabilityWarningPayload,
@@ -211,7 +220,8 @@ using WarningPayload = std::variant<
     CustomGCodeReservedKeywordsWarningPayload,
     InvalidToolchangeWarningPayload,
     GCodeConflictWarningPayload,
-    PostProcessorWarningPayload>;
+    PostProcessorWarningPayload,
+    SequentialCollisionWarningPayload>;
 
 enum class WarningSeverity {
     LOW,

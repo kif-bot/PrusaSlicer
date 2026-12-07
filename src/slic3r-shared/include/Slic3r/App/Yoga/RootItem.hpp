@@ -4,7 +4,9 @@
 #include "Slic3r/App/Yoga/ItemEvents.hpp"
 #include "Slic3r/App/Platform/KeyboardEvent.hpp"
 
+#include <functional>
 #include <list>
+#include <optional>
 #include <vector>
 
 namespace Slic3r::App::Yoga {
@@ -12,9 +14,20 @@ namespace Slic3r::App::Yoga {
 class Popup;
 class IDialogGeometryStore;
 
+/**
+ * @brief Part of the viewport that is free for content, in logical pixels
+ */
+struct WorkArea
+{
+    Vec2f pos;
+    Vec2f size;
+};
+
 class RootItem : public Item
 {
 public:
+    using WorkAreaFunction = std::function<std::optional<WorkArea>()>;
+
     RootItem();
     ~RootItem();
 
@@ -49,6 +62,15 @@ public:
      * @brief Store used by pinnable dialogs in this tree, nullptr disables persistence
      */
     void set_dialog_geometry_store(IDialogGeometryStore* store);
+
+    /**
+     * @brief Work area of the layout (e.g. without the top bar and side panels), where a dialog
+     * maximizes; std::nullopt means the whole viewport
+     */
+    std::optional<WorkArea> work_area() const;
+    void set_work_area_function(WorkAreaFunction work_area_function);
+
+    const SizeInfo& size_info() const;
 
     void push_event(EventPtr event) override;
 
@@ -87,6 +109,7 @@ protected:
     Popups m_popups_to_be_deleted;
 
     IDialogGeometryStore* m_dialog_geometry_store = nullptr;
+    WorkAreaFunction m_work_area_function;
 
 private:
     enum class EscapeResult

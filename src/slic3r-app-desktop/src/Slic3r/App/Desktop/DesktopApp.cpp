@@ -248,36 +248,20 @@ int run(const Slic3r::App::InitParams& init_params, AppServices& app_services)
     return wxEntry(argc, argv);
 }
 
-// Temporary workaround, to select a favorite printer on application start.
-// DELETE this once it is not needed.
-static void select_favorite_preset(
-    Biz::Preset::PresetInteractor& preset_interactor
-)
+/**
+ * @brief The printer preset a new project starts with when there is no last selection: the first
+ * favorite printer preset, when only the favorites are shown. Empty otherwise.
+ */
+static std::string favorite_printer_preset_id()
 {
-    const auto& app_services{AppServices::instance()};
-    const AppConfig& app_config{app_services.app_config()};
+    const AppConfig& app_config{AppServices::instance().app_config()};
     const AppSettingsAdvanced::PrinterFavoritePresets& printer_favorite_presets{
         app_config.app_settings_advanced().printer_favorite_presets
     };
-
-    if (printer_favorite_presets.size() > 0 && app_config.get<bool>("printers_only_favorites")) {
-        const std::string& preset_id{*printer_favorite_presets.begin()};
-
-        auto printer_list{preset_interactor.printer_presets().items()};
-
-        std::string hw_config_id;
-        for (std::size_t i{}; i < printer_list.size(); ++i) {
-            const Slic3r::Biz::Preset::PresetItem& preset{printer_list.at(i)};
-            if (preset.id == preset_id) {
-                hw_config_id = preset.hw_printer_config_id;
-                break;
-            }
-        }
-
-        if (!hw_config_id.empty()) {
-            preset_interactor.select_printer_preset(hw_config_id, preset_id);
-        }
+    if (printer_favorite_presets.empty() || !app_config.get<bool>("printers_only_favorites")) {
+        return {};
     }
+    return *printer_favorite_presets.begin();
 }
 
 bool DesktopApp::OnInit()
@@ -295,7 +279,11 @@ bool DesktopApp::OnInit()
     // a crash, a forced quit or a logout must not take back what the user set.
     m_settings_save_timer.Bind(
         wxEVT_TIMER,
-        [](wxTimerEvent&) { AppServices::instance().app_config().save_if_changed(); }
+        [this](wxTimerEvent&)
+        {
+            AppServices::instance().app_config().save_if_changed();
+            save_user_preset_state();
+        }
     );
     m_settings_save_timer.Start(settings_save_interval_ms);
 
@@ -617,6 +605,7 @@ void DesktopApp::finish_init()
 
     // load new presets
     m_bundle_paths = Biz::Preset::IO::BundlePaths::make_standard_runtime();
+    m_bundle_paths.user_printer_configs = true;
 
     try {
         preset_interactor.load_preset_bundle(m_bundle_paths);
@@ -689,12 +678,17 @@ void DesktopApp::finish_init()
 
     preset_interactor.set_dialog_manager(&app_services.dialog_manager());
 
+    // The first project gets the stored selection, otherwise the favorite printer.
+    preset_interactor.keep_last_selection_for_new_projects(&favorite_printer_preset_id);
+    preset_interactor.read_preset_selection();
     m_project_interactor->new_project();
 
-    select_favorite_preset(preset_interactor);
+    const Biz::Preset::PresetStateRestoreReport preset_state_report =
+        preset_interactor.restore_preset_selection();
 
     handle_previous_crash_recovery(app_services.app_config());
     report_settings_load(app_services.app_config());
+    report_preset_state_restore(preset_state_report);
 
     Platform::WX::WXRenderCanvas& canvas = m_main_frame->get_render_canvas();
 
@@ -799,6 +793,9 @@ DesktopApp::~DesktopApp()
     // Here and not only when the settings are destroyed at exit, so that a failure in the
     // teardown below does not lose them.
     AppServices::instance().app_config().save_if_changed();
+    if (m_project_interactor) {
+        m_project_interactor->preset_interactor().save_user_preset_state();
+    }
 
     m_test_mode.reset();
     m_mouse_3d_backend.reset();
@@ -913,6 +910,168 @@ void DesktopApp::handle_previous_crash_recovery(AppConfig& app_config)
 
         app_config.resolve_crash();
     }
+}
+
+void DesktopApp::report_preset_state_restore(const Biz::Preset::PresetStateRestoreReport& report)
+{
+    using Slot = Biz::Preset::PresetStateRestoreReport::Slot;
+    if (report.empty()) {
+        return;
+    }
+
+    std::vector<std::string> paragraphs;
+    if (!report.printer_configs_error.empty()) {
+        if (!report.printer_configs_copy.empty()) {
+            paragraphs.push_back(
+                fmt::format(
+                    fmt::runtime(
+                        Biz::_u8L(
+                            // TRN {0} is a file name.
+                            "The file of your printer configurations could not be read. It was "
+                            "kept as {0} in the folder of the configurations, and the printers "
+                            "start from the vendor profiles."
+                        )
+                    ),
+                    report.printer_configs_copy
+                )
+            );
+        } else {
+            paragraphs.push_back(
+                Biz::_u8L(
+                    "The file of your printer configurations could not be read. It is kept "
+                    "unchanged, so changes of the printers are not saved in this session."
+                )
+            );
+        }
+    }
+    if (!report.not_loaded_printer_configs.empty()) {
+        std::vector<std::string> names;
+        for (const Biz::Preset::IO::NotLoadedPrinterConfig& config :
+             report.not_loaded_printer_configs)
+        {
+            // TRN A printer configuration without a name, in a list of printers.
+            names.push_back(config.name.empty() ? Biz::_u8L("unnamed") : config.name);
+        }
+        paragraphs.push_back(
+            fmt::format(
+                fmt::runtime(
+                    Biz::_u8L(
+                        // TRN {0} is a list of printer names.
+                        "These printers are not available with the installed profiles and "
+                        "stay stored: {0}."
+                    )
+                ),
+                boost::algorithm::join(names, ", ")
+            )
+        );
+    }
+    if (!report.selection_error.empty()) {
+        paragraphs.push_back(
+            Biz::_u8L(
+                "The last selected printer and presets could not be read, the default printer is "
+                "selected."
+            )
+        );
+    }
+    if (!report.not_restored_presets.empty()) {
+        std::vector<std::string> names;
+        for (const auto& preset : report.not_restored_presets) {
+            std::string label;
+            switch (preset.slot) {
+            case Slot::PrinterConfig:
+                // TRN Label of a printer in a list of what could not be restored.
+                label = Biz::_u8L("Printer");
+                break;
+            case Slot::Printer:
+                // TRN Label of a printer preset in a list of what could not be restored.
+                label = Biz::_u8L("Printer preset");
+                break;
+            case Slot::Print:
+                // TRN Label of a print preset in a list of what could not be restored.
+                label = Biz::_u8L("Print preset");
+                break;
+            case Slot::ToolPrint:
+                label = fmt::format(
+                    // TRN Label of a tool preset in a list of what could not be restored. {0} is
+                    // the number of the tool.
+                    fmt::runtime(Biz::_u8L("Tool {0} preset")),
+                    preset.index + 1
+                );
+                break;
+            case Slot::Material:
+                label = fmt::format(
+                    // TRN Label of a material preset in a list of what could not be restored. {0}
+                    // is the number of the material slot.
+                    fmt::runtime(Biz::_u8L("Material {0}")),
+                    preset.index + 1
+                );
+                break;
+            }
+            names.push_back(label + ": " + preset.name);
+        }
+        paragraphs.push_back(
+            fmt::format(
+                fmt::runtime(
+                    Biz::_u8L(
+                        // TRN {0} is a list of presets, each one with its label.
+                        "These last selected presets are not available any more, the defaults "
+                        "of the printer are selected instead: {0}."
+                    )
+                ),
+                boost::algorithm::join(names, "; ")
+            )
+        );
+    }
+
+    AppServices::instance().pop_notification_center().upsert_notification(
+        PopNotification::PopNotificationData{
+            PopNotification::PopNotificationType::Custom,
+            PopNotification::PopNotificationLevel::Warning,
+            std::chrono::seconds{0},
+            PopNotification::PopNotificationLayoutText{boost::algorithm::join(paragraphs, "\n\n")}
+        },
+        PopNotification::never_equal_matcher
+    );
+}
+
+void DesktopApp::save_user_preset_state()
+{
+    if (!m_project_interactor) {
+        return;
+    }
+    using Biz::Preset::PresetStateSaveResult;
+    const PresetStateSaveResult result =
+        m_project_interactor->preset_interactor().save_user_preset_state();
+    // Tried again every second: told once per run.
+    std::string message;
+    if (result == PresetStateSaveResult::Failed && !m_preset_state_save_failure_reported) {
+        m_preset_state_save_failure_reported = true;
+        message                              = Biz::_u8L(
+            "Your printers and the selected presets could not be saved. PrusaSlicer keeps "
+                                         "trying; the log tells why."
+        );
+    } else if (result == PresetStateSaveResult::NewerVersion
+               && !m_preset_state_newer_version_reported)
+    {
+        m_preset_state_newer_version_reported = true;
+        message                               = Biz::_u8L(
+            "Your printers and the selected presets were saved by a newer version of "
+                                          "PrusaSlicer. This version does not overwrite them, so the changes you make to them "
+                                          "now are not kept after a restart."
+        );
+    }
+    if (message.empty()) {
+        return;
+    }
+    AppServices::instance().pop_notification_center().upsert_notification(
+        PopNotification::PopNotificationData{
+            PopNotification::PopNotificationType::Custom,
+            PopNotification::PopNotificationLevel::Warning,
+            std::chrono::seconds{0},
+            PopNotification::PopNotificationLayoutText{message}
+        },
+        PopNotification::never_equal_matcher
+    );
 }
 
 void DesktopApp::report_settings_load(const AppConfig& app_config)

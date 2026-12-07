@@ -39,8 +39,8 @@ MaterialSettingsDialog::MaterialSettingsDialog(
 {
     set_resizable(true);
     set_pinnable(true);
-    content_item()->set_min_width(700);
-    content_item()->set_min_height(500);
+    content_item()->set_min_width(700_fpx);
+    content_item()->set_min_height(500_fpx);
 
     m_material_cbi_list.add_listener<Biz::IListObserver<Biz::OverridableConfigBoxInteractor>>(this);
 
@@ -154,7 +154,11 @@ void MaterialSettingsDialog::on_preset_selection_changed(
 
 void MaterialSettingsDialog::close_action()
 {
-    m_navigator.set_opened_dialog(m_material_selection_dialog);
+    // Closes also a pinned one, Material selection stays open and Esc acts on it next
+    m_navigator.close_dialog(this);
+    if (m_material_selection_dialog->opened()) {
+        m_material_selection_dialog->content_item()->focus();
+    }
 }
 
 void MaterialSettingsDialog::remove_tab(size_t index)

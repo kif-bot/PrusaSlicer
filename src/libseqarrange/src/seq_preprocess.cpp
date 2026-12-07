@@ -12,8 +12,7 @@
 #include "seq_defs.hpp"
 
 #include "Slic3r/Biz/Algorithms/DouglasPeucker.hpp"
-#include "libslic3r/Geometry.hpp"
-#include "libslic3r/ClipperUtils.hpp"
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 
@@ -662,7 +661,7 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
 			      { polygon_box.min.x(), polygon_box.max.y() } };
     }
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Comparison: %ld, %ld\n", polygon.points.size(), decimated_polygon.points.size());
     }
@@ -750,9 +749,13 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
         Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
 	    }
 	    
-	    if (!check_PolygonSizeFitToPlate(solver_configuration, SEQ_SLICER_SCALE_FACTOR, decimated_polygon))
+	    // The decimated polygon is grown to contain the original one. Objects placed by the caller
+	    // (no extra safety) are checked to fit the plate by their own polygon, so that an object
+	    // that fits is not rejected by this growth. The arrangement keeps the grown polygon.
+	    const Polygon &fit_polygon = extra_safety ? decimated_polygon : object_to_print.pgns_at_height[j].second;
+	    if (!check_PolygonSizeFitToPlate(solver_configuration, SEQ_SLICER_SCALE_FACTOR, fit_polygon))
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Object too large to fit onto plate.\n");
 		}
@@ -982,7 +985,7 @@ bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration
 	    return false;
 	}    
 	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (solver_configuration.plate_bounding_box.max.x() - solver_configuration.plate_bounding_box.min.x()) * scale_factor)
+	if (y_size > (solver_configuration.plate_bounding_box.max.y() - solver_configuration.plate_bounding_box.min.y()) * scale_factor)
 	{
 	    return false;
 	}
@@ -1012,7 +1015,7 @@ bool check_PolygonPositionWithinPlate(const SolverConfiguration &solver_configur
 {
     BoundingBox polygon_box = get_extents(polygon);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("x: %d,%d\n", polygon_box.min.x() + x, polygon_box.max.x() + x);
 	printf("y: %d,%d\n", polygon_box.min.y() + y, polygon_box.max.y() + y);
@@ -1107,7 +1110,7 @@ std::vector<std::vector<Slic3r::Polygon> > simplify_UnreachableZonePolygons(cons
 		{
 		    if (check_PolygonConsumation(unreachable_polygons[i], unreachable_polygons[j]))
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Consumed: %d vs %d\n", i, j);
 			}

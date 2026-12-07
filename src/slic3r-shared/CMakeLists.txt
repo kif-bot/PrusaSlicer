@@ -840,6 +840,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/Biz/ResultExport/ExportNameParser.cpp
         include/Slic3r/Biz/ResultExport/BedExport.hpp
         src/Slic3r/Biz/ResultExport/BedExport.cpp
+        include/Slic3r/Biz/ResultExport/CaseFolding.hpp
+        src/Slic3r/Biz/ResultExport/CaseFolding.cpp
 
         include/Slic3r/App/ConfigModelDump.hpp
         src/Slic3r/App/ConfigModelDump.cpp
@@ -953,6 +955,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.cpp
         include/Slic3r/Biz/Preset/IO/BundleLoader.hpp
         src/Slic3r/Biz/Preset/IO/BundleLoader.cpp
+        include/Slic3r/Biz/Preset/IO/UserPresetState.hpp
+        src/Slic3r/Biz/Preset/IO/UserPresetState.cpp
         include/Slic3r/Biz/Preset/IO/HwConfigConnectJson.hpp
         src/Slic3r/Biz/Preset/IO/HwConfigConnectJson.cpp
         include/Slic3r/Biz/Preset/HwBundleEvaluator.hpp
@@ -1219,6 +1223,10 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/Biz/Config/Legacy/Thumbnails.cpp
         src/Slic3r/Biz/Config/ConfigLegacy.cpp
         src/Slic3r/Biz/Config/Legacy/3mf_legacy.cpp
+        src/Slic3r/Biz/Config/Legacy/LegacyMigration.hpp
+        src/Slic3r/Biz/Config/Legacy/LegacyMigration.cpp
+        include/Slic3r/Biz/Config/LegacyConfigImport.hpp
+        src/Slic3r/Biz/Config/LegacyConfigImport.cpp
         include/Slic3r/Biz/Config/3mf_legacy.hpp
 
         include/Slic3r/Biz/Config/ConfigLoad.hpp
@@ -1540,6 +1548,8 @@ if (NOT MSVC)
     set_source_files_properties(
             "src/Slic3r/Biz/Config/Legacy/3mf_legacy.cpp"
             "src/Slic3r/Biz/Config/Legacy/Config.cpp"
+            "src/Slic3r/Biz/Config/Legacy/LegacyMigration.cpp"
+            "src/Slic3r/Biz/Config/LegacyConfigImport.cpp"
             "src/Slic3r/Biz/Config/Legacy/PrintConfig.cpp"
             "src/Slic3r/Biz/Config/Legacy/Thumbnails.cpp"
             PROPERTIES COMPILE_FLAGS "-Wno-overloaded-virtual"
@@ -1770,6 +1780,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
             test/Slic3r/App/Lua/PluginTypesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorTests.cpp
+            test/Slic3r/App/Lua/PluginSystemFontsTests.cpp
 
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
             test/Slic3r/App/Config/ConfigItemComboBoxTests.cpp
@@ -1815,11 +1826,14 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Yoga/TreeDumpTests.cpp
 
             test/Slic3r/Biz/ProjectInteractorTests.cpp
+            test/Slic3r/Biz/ProjectSaveTests.cpp
+            test/Slic3r/Biz/BackupStoreTests.cpp
             test/Slic3r/Biz/HwConfigMutationTests.cpp
             test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfigTests.cpp
             test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp
             test/Slic3r/Biz/ExportGcodeTests.cpp
             test/Slic3r/Biz/ResultExport/BedExportTests.cpp
+            test/Slic3r/Biz/ResultExport/CaseFoldingTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectTests.cpp
@@ -1863,6 +1877,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Preset/HwBundleEvaluatorTests.cpp
             test/Slic3r/Biz/Preset/ProjectPresetViewTests.cpp
             test/Slic3r/Biz/Preset/PresetInteractorTests.cpp
+            test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp
             test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp
             test/Slic3r/Biz/Preset/JsonUtilsTests.cpp
 
@@ -1875,6 +1890,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
 
             test/Slic3r/Biz/Config/ConfigLegacyTests.cpp
+            test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp
             test/Slic3r/Biz/Config/ConfigLoadTests.cpp
             test/Slic3r/Biz/Config/ConfigRoundtripTests.cpp
 

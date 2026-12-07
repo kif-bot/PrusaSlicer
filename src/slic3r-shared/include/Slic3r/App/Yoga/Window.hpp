@@ -48,6 +48,10 @@ public:
     void set_position_by_yoga(bool position_by_yoga);
     void request_position(const Vec2f& position);
     void bring_to_front();
+    /**
+     * @brief Brings the window to the front and gives it the ImGui focus (e.g. Esc acts on it)
+     */
+    void focus();
 
     Callbacks& callbacks();
 
@@ -59,6 +63,12 @@ public:
     bool is_transparent() const;
     void set_transparent(bool is_transparent);
 
+    /**
+     * @brief Lowers the minimum size to at most cap, e.g. for a dialog maximized into a smaller
+     * area; std::nullopt restores the minimum size
+     */
+    void set_min_size_cap(const std::optional<Vec2f>& cap);
+
 protected:
     void size_limits_changed() override;
 
@@ -67,6 +77,7 @@ private:
     Icon* m_resize_grip = nullptr;
     ImVec2 m_min_size_constraint{0.f, 0.f};
     ImVec2 m_max_size_constraint{FLT_MAX, FLT_MAX};
+    std::optional<Vec2f> m_min_size_cap;
 
     int m_flags = ImGuiWindowFlags_NoDecoration
         | ImGuiWindowFlags_NoMove
@@ -84,6 +95,7 @@ private:
     Vec2f m_last_pos;
     bool m_hovered = false;
     bool m_requested_bring_to_front = false;
+    bool m_requested_focus          = false;
 
     bool m_is_modal{ false };
     bool m_is_transparent{false};

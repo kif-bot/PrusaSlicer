@@ -42,6 +42,9 @@ public:
     void set_rounding(float rounding);
 
     void open();
+    /**
+     * @brief Opens at pos in viewport coordinates (e.g. the mouse position), inside the viewport
+     */
     void open(Vec2f pos);
     void close();
     bool opened() const;

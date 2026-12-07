@@ -1,0 +1,303 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "CLITestUtils.hpp"
+
+#include "Slic3r/App/CLI/CLIApp.hpp"
+#include "Slic3r/App/Init.hpp"
+
+#include <cstdlib>
+#include <map>
+#include <set>
+#include <sstream>
+#include <string>
+
+#include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
+#include <boost/nowide/iostream.hpp>
+
+// --load of configurations written by PrusaSlicer 2.x (Export Config). The fixtures in test/data:
+// legacy_2_9_7_mk4s_full.ini was saved by PrusaSlicer 2.9.7 with the system presets of the
+// Original Prusa MK4S. legacy_2_9_7_mk4s_e2e.ini is the same configuration with non-default values
+// of the common options. legacy_2_9_7_mk4s_e2e.expected is the configuration block of the G-code
+// that PrusaSlicer 2.9.7 exported from legacy_2_9_7_mk4s_e2e.ini for a 20 mm cube.
+
+using namespace Slic3r;
+using namespace Slic3r::App::CLI::Test;
+
+namespace fs = boost::filesystem;
+
+namespace {
+
+fs::path data_path(const std::string& name)
+{
+    return fs::path(CLI_TEST_DATA_DIR) / name;
+}
+
+void write_file(const fs::path& path, const std::string& content)
+{
+    boost::nowide::ofstream file(path.string(), std::ios::binary);
+    file << content;
+}
+
+/**
+ * @brief Collects what is written to the error output while it lives.
+ */
+class ErrorOutput
+{
+public:
+    ErrorOutput() : m_previous(boost::nowide::cerr.rdbuf(m_output.rdbuf())) {}
+
+    ~ErrorOutput()
+    {
+        boost::nowide::cerr.rdbuf(m_previous);
+    }
+
+    ErrorOutput(const ErrorOutput&)            = delete;
+    ErrorOutput& operator=(const ErrorOutput&) = delete;
+
+    std::string text() const
+    {
+        return m_output.str();
+    }
+
+private:
+    std::ostringstream m_output;
+    std::streambuf* m_previous;
+};
+
+/**
+ * @brief The key / value pairs of the configuration block of an ASCII G-code file, or of a file
+ * with one "key = value" pair on a line.
+ */
+std::map<std::string, std::string> read_config_block(const fs::path& path)
+{
+    boost::nowide::ifstream file(path.string());
+    REQUIRE(bool(file));
+    std::map<std::string, std::string> values;
+    bool in_block{false};
+    bool gcode{false};
+    for (std::string line; std::getline(file, line);) {
+        if (line == "; prusaslicer_config = begin") {
+            gcode    = true;
+            in_block = true;
+            continue;
+        }
+        if (line == "; prusaslicer_config = end") {
+            in_block = false;
+            continue;
+        }
+        if (gcode && (!in_block || !line.starts_with("; ")))
+            continue;
+        const std::string entry{gcode ? line.substr(2) : line};
+        const std::size_t separator{entry.find(" = ")};
+        if (separator == std::string::npos)
+            continue;
+        values[entry.substr(0, separator)] = entry.substr(separator + 3);
+    }
+    return values;
+}
+
+App::InitParams make_legacy_params(
+    const std::vector<fs::path>& config_paths,
+    const fs::path& model_path,
+    const fs::path& gcode_path
+)
+{
+    App::InitParams params;
+    for (const fs::path& config_path : config_paths)
+        params.input.config_files.push_back(config_path.string());
+    params.input.input_files.push_back(model_path.string());
+    params.action.export_gcode = true;
+    params.misc.output         = gcode_path.string();
+    return params;
+}
+
+int run_cli(App::InitParams params)
+{
+    return App::CLI::run(params);
+}
+
+// Options whose value in the G-code of PrusaSlicer 3.0 differs from PrusaSlicer 2.9.7 for the same
+// configuration, and why.
+const std::map<std::string, std::string>& expected_differences()
+{
+    static const std::map<std::string, std::string> differences{
+        // Decided for the import (#8): a maximum detour in percent is not supported.
+        {"avoid_crossing_perimeters_max_detour", "a percent value is imported as 0 (no limit)"},
+        // Decided for the import (#8): the load and unload time are one filament change time.
+        {"filament_load_time", "replaced by filament_change_time"},
+        {"filament_unload_time", "replaced by filament_change_time"},
+        // The same meaning, written differently by PrusaSlicer 3.0.
+        {"support_material", "support_material + support_material_auto are one support mode"},
+        {"first_layer_infill_speed", "the 2.x first layer infill speed is the solid infill speed"},
+        {"first_layer_extrusion_width", "a width in percent of the first layer height is written in mm"},
+        {"extruder_colour", "an empty extruder colour is written as the filament colour"},
+        // The names of the presets of PrusaSlicer 2.x are not part of the configuration.
+        {"default_filament_profile", "not imported"},
+        {"default_print_profile", "not imported"},
+    };
+    return differences;
+}
+
+} // namespace
+
+TEST_CASE("CLI slices with a PrusaSlicer 2.x configuration as PrusaSlicer 2.9.7", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+
+    const ErrorOutput errors;
+    const int result =
+        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_e2e.ini")}, cube_stl_path, gcode_path));
+    INFO(errors.text());
+    REQUIRE(result == EXIT_SUCCESS);
+    REQUIRE(fs::is_regular_file(gcode_path));
+
+    // The values that are not imported as they were are listed.
+    CHECK(errors.text().find("imported with these differences") != std::string::npos);
+    CHECK(errors.text().find("approximated: avoid_crossing_perimeters_max_detour = 20%") != std::string::npos);
+    CHECK(errors.text().find("filament_change_time = 10.5") != std::string::npos);
+
+    const std::map<std::string, std::string> expected{read_config_block(data_path("legacy_2_9_7_mk4s_e2e.expected"))};
+    const std::map<std::string, std::string> actual{read_config_block(gcode_path)};
+    REQUIRE(!expected.empty());
+    REQUIRE(!actual.empty());
+
+    // Every option the G-code of both versions has gets the value of PrusaSlicer 2.9.7.
+    std::set<std::string> compared;
+    std::string differences;
+    for (const auto& [key, value] : actual) {
+        const auto expected_value = expected.find(key);
+        if (expected_value == expected.end() || expected_differences().count(key) > 0)
+            continue;
+        if (value != expected_value->second)
+            differences += key + ": " + expected_value->second + " -> " + value + "\n";
+        compared.insert(key);
+    }
+    INFO(differences);
+    CHECK(differences.empty());
+    // The non-default values of legacy_2_9_7_mk4s_e2e.ini are among them.
+    for (const std::string key :
+         {"avoid_crossing_perimeters", "bed_temperature", "bottom_solid_layers", "brim_width",
+          "external_perimeter_speed", "extrusion_multiplier", "fill_density", "fill_pattern",
+          "first_layer_bed_temperature", "first_layer_height", "first_layer_temperature", "infill_speed",
+          "layer_height", "max_fan_speed", "max_layer_height", "min_fan_speed", "min_layer_height",
+          "perimeter_speed", "perimeters", "retract_length", "retract_speed", "seam_position", "skirts",
+          "top_solid_layers", "travel_speed", "wipe", "z_offset"}) {
+        INFO(key);
+        CHECK(compared.count(key) > 0);
+    }
+    CHECK(actual.at("filament_change_time") == "10.5");
+}
+
+TEST_CASE("CLI loads several PrusaSlicer 2.x configurations as one", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path print_path    = temp_dir.path() / "print.ini";
+    write_file(print_path, "binary_gcode = 0\nlayer_height = 0.1\nperimeters = 5\n");
+
+    const ErrorOutput errors;
+    const int result = run_cli(
+        make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), print_path}, cube_stl_path, gcode_path)
+    );
+    INFO(errors.text());
+    REQUIRE(result == EXIT_SUCCESS);
+    // The system presets of PrusaSlicer 2.9.7 are imported as they are.
+    CHECK(errors.text().find("imported with these differences") == std::string::npos);
+
+    const std::map<std::string, std::string> actual{read_config_block(gcode_path)};
+    // The values of the later file replace the earlier ones.
+    CHECK(actual.at("layer_height") == "0.1");
+    CHECK(actual.at("perimeters") == "5");
+    CHECK(actual.at("retract_length") == "0.7");
+}
+
+TEST_CASE("CLI refuses a JSON configuration with another configuration", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path json_path     = temp_dir.path() / "config.json";
+    write_file(json_path, "{}");
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), json_path}, cube_stl_path, gcode_path))
+        == EXIT_FAILURE
+    );
+    CHECK(errors.text().find("A JSON configuration cannot be combined") != std::string::npos);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration of an unknown printer", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path printer_path  = temp_dir.path() / "printer.ini";
+    write_file(printer_path, "printer_model = NO_SUCH_PRINTER\n");
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), printer_path}, cube_stl_path, gcode_path))
+        == EXIT_FAILURE
+    );
+    CHECK(errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"NO_SUCH_PRINTER\"")
+          != std::string::npos);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration with fewer extruders than its printer", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path printer_path  = temp_dir.path() / "printer.ini";
+    // The Prusa XL 2T has two tools, the configuration one nozzle.
+    write_file(printer_path, "printer_model = XL2IS\n");
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), printer_path}, cube_stl_path, gcode_path))
+        == EXIT_FAILURE
+    );
+    CHECK(errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"XL2IS\"")
+          != std::string::npos);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration with more filaments than its printer", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path filament_path = temp_dir.path() / "filament.ini";
+    // The filament names of a multi-material configuration, the MK4S has one filament slot.
+    write_file(filament_path, "filament_settings_id = \"Prusament PLA\";\"Prusament PETG\"\n");
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), filament_path}, cube_stl_path, gcode_path))
+        == EXIT_FAILURE
+    );
+    CHECK(errors.text().find("filament slot") != std::string::npos);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE("CLI reports a PrusaSlicer 2.x configuration that cannot be read", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path config_path   = temp_dir.path() / "config.ini";
+    // No printer technology.
+    write_file(config_path, "layer_height = 0.2\n");
+
+    const ErrorOutput errors;
+    CHECK(run_cli(make_legacy_params({config_path}, cube_stl_path, gcode_path)) == EXIT_FAILURE);
+    CHECK(errors.text().find("Error while importing the PrusaSlicer 2.x configuration") != std::string::npos);
+    CHECK_FALSE(fs::exists(gcode_path));
+}

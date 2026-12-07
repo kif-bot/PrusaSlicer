@@ -130,7 +130,8 @@ struct ActionParams
 struct InputParams
 {
     std::vector<std::string> input_files; // Input files or URLs
-    std::optional<std::string> config_file;
+    // --load, in the order given: one JSON configuration, or PrusaSlicer 2.x configurations.
+    std::vector<std::string> config_files;
 
     // The profile options, one value per occurrence on the command line, as given:
     // "[<printer name>:]<profile>", for materials and tool prints a comma-separated list of
@@ -196,6 +197,8 @@ struct MiscParams
     std::optional<std::string> config_model_json_file;
 
     std::optional<bool> delete_after_load;
+    /** Export nothing and fail when a sequentially printed bed has a collision (CLI). */
+    std::optional<bool> fail_on_sequential_collision;
     std::optional<bool> ignore_nonexistent_config;
     std::optional<bool> single_instance;
     std::optional<bool> webdev;
@@ -259,8 +262,8 @@ struct ConfigOptionValue
     bool starts_with_list{false};
     /**
      * Several values given without a printer name for one printer make one value, as the
-     * command line made them: the items of a list option are joined, a flag is counted. Other
-     * options take one value per printer.
+     * command line made them: the items of a list option are joined, a flag takes the value of
+     * its last occurrence. Other options take one value per printer.
      */
     bool joins_values{false};
     /** The option applies to every printer and takes no printer name. */

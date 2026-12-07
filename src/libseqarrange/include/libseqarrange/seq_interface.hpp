@@ -16,8 +16,9 @@
 /*----------------------------------------------------------------*/
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
-#include "libslic3r/Polygon.hpp"
-#include "libslic3r/Geometry/ConvexHull.hpp"
+#include "Slic3r/Domain/BoundingBox.hpp"
+#include "Slic3r/Domain/Polygon.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 
 /*----------------------------------------------------------------*/
 
@@ -37,16 +38,16 @@ namespace Sequential
 struct PrinterGeometry
 {
     // must be convex; for best performance a rectangle is recommended
-    Slic3r::Polygon plate;
+    Slic3r::Domain::Polygon plate;
 
     // at least height 0 (corresponding to nozzle) must be present in convex_heights
-    std::set<coord_t> convex_heights;
-    std::set<coord_t> box_heights;
+    std::set<Slic3r::Domain::coord_t> convex_heights;
+    std::set<Slic3r::Domain::coord_t> box_heights;
 
     // <height, polygons at given height>, at least one polygon must be present for height 0
-    std::map<coord_t, std::vector<Slic3r::Polygon> > extruder_slices;
+    std::map<Slic3r::Domain::coord_t, std::vector<Slic3r::Domain::Polygon> > extruder_slices;
 
-    bool convert_Geometry2PlateBounds(Slic3r::BoundingBox &plate_bounding_box, Slic3r::Polygon &plate_bounding_polygon) const;
+    bool convert_Geometry2PlateBounds(Slic3r::BoundingBox &plate_bounding_box, Slic3r::Domain::Polygon &plate_bounding_polygon) const;
 };
 
     
@@ -78,7 +79,7 @@ struct SolverConfiguration
     int minimum_bounding_box_size;
     
     Slic3r::BoundingBox plate_bounding_box;
-    Slic3r::Polygon plate_bounding_polygon;
+    Slic3r::Domain::Polygon plate_bounding_polygon;
     
     int max_refines;
     
@@ -97,19 +98,19 @@ struct ObjectToPrint
 {
     int id = 0;
     bool glued_to_next = false; /* the next object must be scheduled right after this object */ 
-    coord_t total_height = 0;
-    std::vector<std::pair<coord_t, Slic3r::Polygon>> pgns_at_height;
+    Slic3r::Domain::coord_t total_height = 0;
+    std::vector<std::pair<Slic3r::Domain::coord_t, Slic3r::Domain::Polygon>> pgns_at_height;
 };
 
 
 struct ScheduledObject {
-    ScheduledObject(int _id, coord_t _x, coord_t _y)
+    ScheduledObject(int _id, Slic3r::Domain::coord_t _x, Slic3r::Domain::coord_t _y)
 	: id(_id)
 	, x(_x)
 	, y(_y) { /* */ }
     
     int id = 0;
-    coord_t x, y;
+    Slic3r::Domain::coord_t x, y;
 };
 
 
@@ -195,13 +196,13 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 				       std::function<void(int)>          progress_callback = [](int progress){});
 
 void setup_ExtruderUnreachableZones(const SolverConfiguration                  &solver_configuration,
-				    std::vector<std::vector<Slic3r::Polygon> > &convex_unreachable_zones,
-				    std::vector<std::vector<Slic3r::Polygon> > &box_unreachable_zones);
+				    std::vector<std::vector<Slic3r::Domain::Polygon> > &convex_unreachable_zones,
+				    std::vector<std::vector<Slic3r::Domain::Polygon> > &box_unreachable_zones);
 
 int schedule_ObjectsForSequentialPrint(const SolverConfiguration                        &solver_configuration,
 				       const std::vector<ObjectToPrint>                 &objects_to_print,
-				       const std::vector<std::vector<Slic3r::Polygon> > &convex_unreachable_zones,
-				       const std::vector<std::vector<Slic3r::Polygon> > &box_unreachable_zones,     
+				       const std::vector<std::vector<Slic3r::Domain::Polygon> > &convex_unreachable_zones,
+				       const std::vector<std::vector<Slic3r::Domain::Polygon> > &box_unreachable_zones,
 				       std::vector<ScheduledPlate>                      &scheduled_plates,
 				       std::function<void(int)>                          progress_callback = [](int progress){});
 

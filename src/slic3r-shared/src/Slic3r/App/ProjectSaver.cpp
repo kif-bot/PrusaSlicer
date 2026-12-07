@@ -25,11 +25,12 @@ bool ProjectSaver::save_project(Domain::SelectionId project_id)
 {
     const boost::filesystem::path path =
         m_project_interactor.project(project_id).loaded_file_path();
-    if (!boost::filesystem::exists(path)) {
+    // A file which cannot be checked (a folder without access) is asked for again.
+    boost::system::error_code error;
+    if (!boost::filesystem::exists(path, error)) {
         return save_project_as(project_id);
     } else {
-        save_project_internal(project_id, path);
-        return true;
+        return save_project_internal(project_id, path);
     }
 }
 
@@ -47,15 +48,8 @@ bool ProjectSaver::save_unsaved_projects()
 {
     for (const auto& [id, project] : m_project_interactor.workbench().projects()) {
         if (m_project_interactor.backup_store().is_project_unsaved(id)) {
-            const boost::filesystem::path path =
-                m_project_interactor.project(id).loaded_file_path();
-            if (!boost::filesystem::exists(path)) {
-                const bool success = save_project_as(id);
-                if (!success) {
-                    return false;
-                }
-            } else {
-                save_project_internal(id, path);
+            if (!save_project(id)) {
+                return false;
             }
         }
     }
@@ -63,7 +57,7 @@ bool ProjectSaver::save_unsaved_projects()
     return true;
 }
 
-void ProjectSaver::save_project_internal(
+bool ProjectSaver::save_project_internal(
     Domain::SelectionId project_id,
     const boost::filesystem::path& path
 )
@@ -71,7 +65,8 @@ void ProjectSaver::save_project_internal(
     Store3mfParam params{
         .thumbnail = m_thumbnail_store.projects.project(project_id).thumbnail_3mf.get()
     };
-    m_project_interactor.save_project(project_id, path, params);
+    // A failure is shown by the listeners of the project interactor.
+    return m_project_interactor.save_project(project_id, path, params).saved;
 }
 
 bool ProjectSaver::save_project_as(Domain::SelectionId project_id)
@@ -85,8 +80,7 @@ bool ProjectSaver::save_project_as(Domain::SelectionId project_id)
         [&](bool success, const std::vector<boost::filesystem::path>& file_paths)
     {
         if (success) {
-            save_project_internal(project_id, file_paths.front());
-            project_saved = true;
+            project_saved = save_project_internal(project_id, file_paths.front());
         }
     };
     auto& dlg_manager = AppServices::instance().dialog_manager();
