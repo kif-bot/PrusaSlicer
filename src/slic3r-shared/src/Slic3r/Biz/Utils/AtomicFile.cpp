@@ -659,6 +659,10 @@ std::error_code write_file_atomically(const boost::filesystem::path& path, std::
         return std::make_error_code(std::errc::is_a_directory);
     }
     if (is_written_through(target)) {
+        // Fails at once, as before, when nobody reads the named pipe, instead of waiting for a reader.
+        if (const std::error_code error = check_writable(target)) {
+            return error;
+        }
         return write_through(target, content);
     }
 
@@ -692,6 +696,10 @@ std::error_code write_file_atomically_with(
         return std::make_error_code(std::errc::is_a_directory);
     }
     if (is_written_through(target)) {
+        // Fails at once, as before, when nobody reads the named pipe, instead of waiting for a reader.
+        if (const std::error_code error = check_writable(target)) {
+            return error;
+        }
         // As before; nothing to flush.
         write(target);
         return {};

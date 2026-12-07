@@ -5,10 +5,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <chrono>
 #include <cstdint>
+#include <future>
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 #ifndef _WIN32
 #include <fcntl.h>
@@ -191,6 +194,53 @@ TEST_CASE("A named pipe is written through and stays a pipe", "[AtomicFile]")
     const ssize_t size = ::read(reader, buffer, sizeof(buffer));
     ::close(reader);
     CHECK(std::string(buffer, size > 0 ? static_cast<size_t>(size) : 0) == "data");
+    CHECK(fs::status(pipe).type() == fs::fifo_file);
+    CHECK(entry_count(dir.path()) == 1);
+}
+
+TEST_CASE("A named pipe nobody reads fails at once and stays a pipe", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path pipe = dir.path() / "cache.json";
+    REQUIRE(::mkfifo(pipe.c_str(), 0600) == 0);
+    bool called           = false;
+    const auto write_pipe = GENERATE(as<std::string>{}, "with the content", "with a function");
+
+    // Written on another thread, so that a write waiting for a reader is told and released.
+    std::promise<std::error_code> result;
+    std::future<std::error_code> done = result.get_future();
+    std::thread writer(
+        [&]
+        {
+            result.set_value(
+                write_pipe == "with the content" ?
+                    write_file_atomically(pipe, "data") :
+                    write_file_atomically_with(
+                        pipe,
+                        [&called](const fs::path& path)
+                        {
+                            called = true;
+                            write_file(path, "data");
+                        }
+                    )
+            );
+        }
+    );
+    const bool returned = done.wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+    if (!returned) {
+        // A reader lets the waiting write go on, so that the test ends.
+        const int reader = ::open(pipe.c_str(), O_RDONLY | O_NONBLOCK);
+        writer.join();
+        if (reader != -1) {
+            ::close(reader);
+        }
+    } else {
+        writer.join();
+    }
+    INFO(write_pipe);
+    REQUIRE(returned);
+    CHECK(done.get() == std::make_error_code(std::errc::no_such_device_or_address));
+    CHECK_FALSE(called);
     CHECK(fs::status(pipe).type() == fs::fifo_file);
     CHECK(entry_count(dir.path()) == 1);
 }
