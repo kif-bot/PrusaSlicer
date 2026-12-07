@@ -523,7 +523,19 @@ TEST_CASE("The temporary file of a write is told apart from other files", "[Atom
     CHECK_FALSE(is_temporary_file_name("office.1234-.partial"));
     CHECK_FALSE(is_temporary_file_name("office.-0.partial"));
     CHECK_FALSE(is_temporary_file_name("office1234-0.partial"));
-}
+    // The start of the file name is at most 32 bytes long.
+    CHECK(is_temporary_file_name("office-recovered-printer-for-the.1234-0.partial"));
+    CHECK_FALSE(is_temporary_file_name("office-recovered-printer-for-the-workshop.1234-0.partial"));
+
+    // The temporary file of a file with a long name.
+    const fs::path long_file = dir.path() / (std::string(60, 'p') + ".json");
+    REQUIRE_FALSE(write_file_atomically_with(
+        long_file,
+        [&written](const fs::path& temporary)
+        {
+            written = temporary;
+            write_file(temporary, "new");
+        }
     ));
     CHECK(written.filename().string().starts_with(std::string(32, 'p') + "."));
     CHECK(is_temporary_file_name(written.filename().string()));

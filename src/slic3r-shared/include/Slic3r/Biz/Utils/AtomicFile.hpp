@@ -92,7 +92,8 @@ std::error_code write_file_atomically_with(
 
 /**
  * @brief Whether @p name is the name of a temporary file which the functions above write beside a
- * file, `<start of the file name>.<process id>-<counter>.partial`. Such a file is left behind only
+ * file, `<start of the file name>.<process id>-<counter>.partial`, the start being at most 32 bytes
+ * long, or empty. Such a file is left behind only
  * when the application or the system stopped during a write, so a reader of all the files of a
  * folder skips it.
  */

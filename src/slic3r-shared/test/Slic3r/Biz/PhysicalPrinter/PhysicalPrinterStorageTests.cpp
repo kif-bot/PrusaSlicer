@@ -277,8 +277,9 @@ TEST_CASE_METHOD(
     const fs::path canonical{file(UUID + ".json")};
     const std::string content{stored_printer(UUID, "previous.local").dump(2)};
     write_file(canonical, content);
-    // The temporary file of a save which stopped part way.
-    const fs::path temporary{file(UUID + ".json.1234-0.partial")};
+    // The temporary file of a save which stopped part way: at most 32 bytes of the file name, the
+    // process id and a counter.
+    const fs::path temporary{file((UUID + ".json").substr(0, 32) + ".1234-0.partial")};
     write_file(temporary, content.substr(0, content.size() / 2));
 
     const PhysicalPrinterStorage storage;

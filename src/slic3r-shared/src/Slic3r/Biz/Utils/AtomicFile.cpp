@@ -866,7 +866,7 @@ bool is_temporary_file_name(const std::string_view name)
         return false;
     }
     rest.remove_suffix(1);
-    return remove_number() && rest.ends_with('.');
+    return remove_number() && rest.ends_with('.') && rest.size() - 1 <= max_temporary_name_start;
 }
 
 } // namespace Slic3r::Biz::Utils
