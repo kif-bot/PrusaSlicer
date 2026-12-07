@@ -255,10 +255,9 @@ public:
      * as the first project gets the stored ones. Without a last selection (the first project, or
      * a printer configuration of a project only), it starts with the printer preset whose id
      * @p favorite_printer_preset_id gives, otherwise with the default printer. Of the printer
-     * configurations which have it: one the user made or changed, the one of the selection
-     * stored last (or read at start) first, then one as its template makes it; each time the
-     * first one in the list of printer configurations. Without this call, every new project starts with the
-     * default printer (the command line application).
+     * configurations which have it: the one used last (see last_used_printer_config_id()),
+     * otherwise the first one in the list of printer configurations. Without this call, every
+     * new project starts with the default printer (the command line application).
      */
     void
     keep_last_selection_for_new_projects(std::function<std::string()> favorite_printer_preset_id);
@@ -1214,6 +1213,12 @@ private:
      * see there which configuration.
      */
     std::optional<std::pair<std::string, std::string>> favorite_printer_preset() const;
+    /**
+     * @brief Id of the printer configuration of the bundle which a project selected last in this
+     * session; before that, the one of the selection read_preset_selection() read. Empty
+     * without either.
+     */
+    const std::string& last_used_printer_config_id() const;
     using NotSelectedPresetFn = std::function<
         void(PresetStateRestoreReport::Slot slot, size_t index, const IO::StoredPresetRef& ref)>;
     /**
@@ -1512,6 +1517,8 @@ private:
     std::string m_selection_read_error;
     /** @brief Set by keep_last_selection_for_new_projects(). */
     std::optional<std::function<std::string()>> m_favorite_printer_preset_id;
+    /** @brief See last_used_printer_config_id(). */
+    std::string m_last_used_printer_config_id;
     bool m_preset_state_restored{false};
     /** @brief Last error of save_user_preset_state() per file, logged once. */
     std::map<std::string, std::string> m_save_errors;
