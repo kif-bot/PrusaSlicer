@@ -30,6 +30,9 @@ struct PostProcessPlanEntry
     // Hash of all files of the bundle, it changes with any of them.
     std::string content_hash;
     std::string title;
+    // The file of the post-processor in the bundle, relative to the bundle directory, '/'
+    // separated (a key of bundle_files).
+    std::string script;
     // All parameters of the plugin, the defaults completed.
     PostProcessorParams params;
     // Thumbnail sizes the plugin requests in addition to those of the config.
