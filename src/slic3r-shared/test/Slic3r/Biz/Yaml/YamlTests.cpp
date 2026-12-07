@@ -2,7 +2,10 @@
 #include <boost/nowide/filesystem.hpp>
 #include <boost/filesystem.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include "Slic3r/Log.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
+#include "Slic3r/TestUtils/TestTempDir.hpp"
 #include "Slic3r/Biz/Yaml/Yaml.hpp"
 #include "Slic3r/Biz/Yaml/YamlSlic3rTypes.hpp"
 
@@ -12,6 +15,8 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <catch2/matchers/catch_matchers_templated.hpp>
 #include <tl/expected.hpp>
+#include <boost/nowide/fstream.hpp>
+#include <iterator>
 
 namespace Tests {
 struct Ver
@@ -430,16 +435,35 @@ TEST_CASE("Floating point values are written exactly", "[yaml]")
     }
 }
 
-#ifdef __linux__
+#ifndef _WIN32
 TEST_CASE("Writing a file fails if the data cannot be written", "[yaml]")
 {
-    // The device accepts opening and buffering the data, the write fails when the file is closed,
-    // as on a full disk.
-    // The file was opened, unlike in the case below.
-    CHECK_THROWS_AS(
-        Slic3r::Biz::Yaml::write_file(0.25, "/dev/full"),
-        Slic3r::Biz::Yaml::WriteError
+    namespace fs = boost::filesystem;
+    const Tests::TestTempDir dir;
+    const fs::path path = dir.path() / "preset.yaml";
+    const std::string previous{"previous: 1\n"};
+    {
+        boost::nowide::ofstream file(path.string(), std::ios::binary);
+        file << previous;
+    }
+    const std::string value(1000, 'x');
+
+    {
+        // The write fails part way, as on a full disk. The file was opened, unlike in the case
+        // below.
+        const Tests::ScopedFileSizeLimit limit(previous.size());
+        CHECK_THROWS_AS(
+            Slic3r::Biz::Yaml::write_file(value, path.string().c_str()),
+            Slic3r::Biz::Yaml::WriteError
+        );
+    }
+    // The previous content is kept, and no temporary file is left.
+    boost::nowide::ifstream file(path.string(), std::ios::binary);
+    CHECK(
+        std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>())
+        == previous
     );
+    CHECK(std::distance(fs::directory_iterator(dir.path()), fs::directory_iterator()) == 1);
 }
 #endif
 
