@@ -25,7 +25,7 @@ constexpr std::chrono::milliseconds retry_interval{10};
 
 /**
  * @brief Sleeps until the next attempt, but not past @p deadline.
- * @return false when the deadline has passed: no attempt is left.
+ * @return false when the deadline has passed, also during the sleep: no attempt is left.
  */
 bool wait_for_next_attempt(const std::chrono::steady_clock::time_point deadline)
 {
@@ -36,7 +36,15 @@ bool wait_for_next_attempt(const std::chrono::steady_clock::time_point deadline)
     std::this_thread::sleep_for(
         std::min<std::chrono::steady_clock::duration>(retry_interval, deadline - now)
     );
-    return true;
+    return std::chrono::steady_clock::now() < deadline;
+}
+
+/** @brief Sets @p failed_step, when given, to @p step. */
+void report_step(FileLock::Step* const failed_step, const FileLock::Step step)
+{
+    if (failed_step != nullptr) {
+        *failed_step = step;
+    }
 }
 
 /** @brief The error the test hook reports for the next attempt, 0 to attempt. */
@@ -60,8 +68,11 @@ LockAttempt& lock_attempt()
 
 #ifdef _WIN32
 
-tl::expected<FileLock, std::error_code>
-FileLock::acquire(const boost::filesystem::path& path, const std::chrono::milliseconds budget)
+tl::expected<FileLock, std::error_code> FileLock::acquire(
+    const boost::filesystem::path& path,
+    const std::chrono::milliseconds budget,
+    Step* const failed_step
+)
 {
     const auto deadline = std::chrono::steady_clock::now() + budget;
     // Shared for everything, so that the lock file never stands in the way of another holder.
@@ -75,6 +86,7 @@ FileLock::acquire(const boost::filesystem::path& path, const std::chrono::millis
         nullptr
     );
     if (handle == INVALID_HANDLE_VALUE) {
+        report_step(failed_step, Step::Open);
         return tl::unexpected(
             std::error_code(static_cast<int>(::GetLastError()), std::system_category())
         );
@@ -96,6 +108,7 @@ FileLock::acquire(const boost::filesystem::path& path, const std::chrono::millis
             }
             error = ::GetLastError();
         }
+        report_step(failed_step, Step::Lock);
         if (error != ERROR_LOCK_VIOLATION) {
             ::CloseHandle(handle);
             return tl::unexpected(std::error_code(static_cast<int>(error), std::system_category()));
@@ -132,14 +145,18 @@ void FileLock::release() noexcept
 
 #else
 
-tl::expected<FileLock, std::error_code>
-FileLock::acquire(const boost::filesystem::path& path, const std::chrono::milliseconds budget)
+tl::expected<FileLock, std::error_code> FileLock::acquire(
+    const boost::filesystem::path& path,
+    const std::chrono::milliseconds budget,
+    Step* const failed_step
+)
 {
     const auto deadline = std::chrono::steady_clock::now() + budget;
     // For reading and writing: on NFS, Linux emulates flock() with a byte-range lock, which needs
     // a file open for writing. Not inherited by a program the process starts.
     const int descriptor = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
     if (descriptor == -1) {
+        report_step(failed_step, Step::Open);
         return tl::unexpected(std::error_code(errno, std::generic_category()));
     }
     for (;;) {
@@ -150,6 +167,7 @@ FileLock::acquire(const boost::filesystem::path& path, const std::chrono::millis
             }
             error = errno;
         }
+        report_step(failed_step, Step::Lock);
         // Held by another holder. A network share (SMB) reports EACCES for that, too.
         const bool held_elsewhere = error == EWOULDBLOCK || error == EAGAIN || error == EACCES;
         if (error != EINTR && !held_elsewhere) {
@@ -169,10 +187,7 @@ FileLock::acquire(const boost::filesystem::path& path, const std::chrono::millis
 bool FileLock::is_unsupported(const std::error_code& error)
 {
     return error.category() == std::generic_category()
-        && (error.value() == ENOLCK
-            || error.value() == ENOTSUP
-            || error.value() == EOPNOTSUPP
-            || error.value() == ENOSYS);
+        && (error.value() == ENOTSUP || error.value() == EOPNOTSUPP || error.value() == ENOSYS);
 }
 
 FileLock::Handle FileLock::invalid_handle() noexcept
@@ -191,6 +206,20 @@ void FileLock::release() noexcept
 }
 
 #endif
+
+std::string FileLock::describe_failure(
+    const boost::filesystem::path& path,
+    const std::error_code& error,
+    const Step failed_step
+)
+{
+    if (error == std::errc::timed_out) {
+        return "another instance holds the lock " + path.string();
+    }
+    return std::string{failed_step == Step::Open ? "unable to open the lock file " :
+                                                   "unable to lock the lock file "}
+        + path.string() + ": " + error.message();
+}
 
 FileLock::FileLock(const Handle handle) noexcept : m_handle{handle} {}
 

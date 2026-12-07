@@ -23,8 +23,13 @@ constexpr int other = 5;
 #else
 /** @brief Another holder has the lock, as a network share (SMB) reports it. */
 constexpr int held_elsewhere = EACCES;
-constexpr int unsupported    = ENOLCK;
+constexpr int unsupported    = EOPNOTSUPP;
 constexpr int other          = EIO;
+/**
+ * @brief No free lock record, or the NFS lock service out of reach: a passing failure, which also
+ * comes while another writer holds the lock.
+ */
+constexpr int no_lock_resources = ENOLCK;
 #endif
 } // namespace LockError
 

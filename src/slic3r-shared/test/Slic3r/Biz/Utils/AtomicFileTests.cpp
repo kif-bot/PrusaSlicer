@@ -184,6 +184,29 @@ TEST_CASE("A link to the file stays a link", "[AtomicFile]")
     }
 }
 
+#ifndef _WIN32
+TEST_CASE("A file which cannot be checked for a link is not taken as a file", "[AtomicFile]")
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may search any folder.");
+    }
+    TemporaryDir dir;
+    // A folder which may not be searched: whether the file in it is a link cannot be told.
+    const fs::path closed = dir.path() / "closed";
+    fs::create_directories(closed);
+    fs::permissions(closed, fs::owner_read | fs::owner_write);
+    fs::path target;
+    const std::error_code error =
+        Slic3r::Biz::Utils::resolve_link(closed / "settings.json", target);
+    fs::permissions(closed, fs::owner_all);
+    CHECK(error);
+
+    // A file which does not exist yet is no error: it is the file to create.
+    CHECK_FALSE(Slic3r::Biz::Utils::resolve_link(dir.path() / "new.json", target));
+    CHECK(target == dir.path() / "new.json");
+}
+#endif
+
 TEST_CASE("A private file stays private when it is replaced", "[AtomicFile]")
 {
     TemporaryDir dir;

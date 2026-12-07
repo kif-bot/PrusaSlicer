@@ -4,6 +4,7 @@
 #include <tl/expected.hpp>
 
 #include <chrono>
+#include <string>
 #include <system_error>
 
 namespace Slic3r::Biz::Utils {
@@ -53,6 +54,15 @@ constexpr std::chrono::milliseconds lock_budget(const SaveAttempt attempt)
 class FileLock
 {
 public:
+    /** @brief The step of acquire() which failed. */
+    enum class Step
+    {
+        /// Opening (or creating) the lock file.
+        Open,
+        /// Locking the open file, including a timeout.
+        Lock,
+    };
+
     /**
      * @brief Locks the file @p path, creating it when it does not exist. While another holder has
      * the lock, it tries again until @p budget has passed, so that a holder which hangs does not
@@ -62,19 +72,37 @@ public:
      * An attempt which another holder makes fail is retried: POSIX EWOULDBLOCK and EAGAIN, and
      * EACCES, which a network share (SMB) reports for a lock held elsewhere; Windows
      * ERROR_LOCK_VIOLATION.
+     * The first attempt is made at once, also with a zero budget; no attempt starts after the
+     * budget has passed.
+     * @param failed_step When given, set to the step which failed on a failure, for the log.
      * @return The lock; std::errc::timed_out when another holder kept the lock for the whole
      * @p budget; otherwise the error which opening or locking the file reported, see
      * is_unsupported().
      */
-    [[nodiscard]] static tl::expected<FileLock, std::error_code>
-    acquire(const boost::filesystem::path& path, std::chrono::milliseconds budget);
+    [[nodiscard]] static tl::expected<FileLock, std::error_code> acquire(
+        const boost::filesystem::path& path,
+        std::chrono::milliseconds budget,
+        Step* failed_step = nullptr
+    );
 
     /**
      * @brief Whether @p error of acquire() says that the file system does not support locks at
-     * all, so that no writer of the files there can lock them: POSIX ENOLCK, ENOTSUP, EOPNOTSUPP
-     * and ENOSYS; Windows ERROR_NOT_SUPPORTED and ERROR_INVALID_FUNCTION.
+     * all, so that no writer of the files there can lock them: POSIX ENOTSUP, EOPNOTSUPP and
+     * ENOSYS; Windows ERROR_NOT_SUPPORTED and ERROR_INVALID_FUNCTION. Not POSIX ENOLCK: it also
+     * reports a passing lack of resources (no free lock record, an NFS lock service out of
+     * reach) while another writer may hold the lock.
      */
     [[nodiscard]] static bool is_unsupported(const std::error_code& error);
+
+    /**
+     * @brief Tells for the log why acquire() of the lock file @p path failed with @p error in
+     * @p failed_step, naming the file, so that the user can correct its access, for example.
+     */
+    [[nodiscard]] static std::string describe_failure(
+        const boost::filesystem::path& path,
+        const std::error_code& error,
+        Step failed_step
+    );
 
     FileLock(FileLock&& other) noexcept;
     FileLock& operator=(FileLock&& other) noexcept;

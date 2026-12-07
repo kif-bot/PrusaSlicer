@@ -729,6 +729,14 @@ std::error_code resolve_link(const boost::filesystem::path& path, boost::filesys
     for (int depth = 0; depth < 40; ++depth) {
         boost::system::error_code error;
         if (!fs::is_symlink(target, error)) {
+            // A file which does not exist yet is the target. A file which cannot be checked (a
+            // folder on the way which may not be searched) may still be a link: not guessed.
+            if (error
+                && error != boost::system::errc::no_such_file_or_directory
+                && error != boost::system::errc::not_a_directory)
+            {
+                return std::error_code(error.value(), std::generic_category());
+            }
             return {};
         }
         const fs::path link = fs::read_symlink(target, error);

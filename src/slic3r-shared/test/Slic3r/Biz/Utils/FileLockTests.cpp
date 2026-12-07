@@ -220,9 +220,65 @@ TEST_CASE("A file lock reports a file system without locks", "[FileLock]")
         CHECK(attempts == 1);
     }
 
+#ifndef _WIN32
+    SECTION("No free lock record: reported at once, and not as missing lock support")
+    {
+        const Tests::LockAttemptScope hook{[&]()
+                                           {
+                                               ++attempts;
+                                               return Tests::LockError::no_lock_resources;
+                                           }};
+        const tl::expected<FileLock, std::error_code> lock =
+            FileLock::acquire(path, std::chrono::seconds{60});
+        REQUIRE_FALSE(lock.has_value());
+        CHECK_FALSE(FileLock::is_unsupported(lock.error()));
+        CHECK(attempts == 1);
+    }
+#endif
+
     CHECK_FALSE(FileLock::is_unsupported(std::make_error_code(std::errc::timed_out)));
     // Without the hook, the file system of the test has locks.
     CHECK(try_lock(path).has_value());
+}
+
+TEST_CASE("A file lock makes no attempt after its budget", "[FileLock]")
+{
+    TemporaryDir dir;
+    const fs::path path = dir.path() / "state.json.lock";
+    int attempts        = 0;
+    // The first attempt finds the lock held; a later one would get it.
+    const Tests::LockAttemptScope hook{[&]() { return attempts++ == 0 ? held_elsewhere_error : 0; }
+    };
+    // The sleep before the next attempt uses up the whole budget.
+    const tl::expected<FileLock, std::error_code> lock =
+        FileLock::acquire(path, std::chrono::milliseconds{2});
+    REQUIRE_FALSE(lock.has_value());
+    CHECK(lock.error() == std::errc::timed_out);
+    CHECK(attempts == 1);
+}
+
+TEST_CASE("A file lock tells the lock file and the step which failed", "[FileLock]")
+{
+    TemporaryDir dir;
+    FileLock::Step step    = FileLock::Step::Lock;
+    const fs::path missing = dir.path() / "missing" / "state.json.lock";
+    const tl::expected<FileLock, std::error_code> not_opened =
+        FileLock::acquire(missing, std::chrono::seconds{0}, &step);
+    REQUIRE_FALSE(not_opened.has_value());
+    CHECK(step == FileLock::Step::Open);
+    const std::string open_failure = FileLock::describe_failure(missing, not_opened.error(), step);
+    CHECK(open_failure.find("open") != std::string::npos);
+    CHECK(open_failure.find(missing.string()) != std::string::npos);
+
+    const fs::path path = dir.path() / "state.json.lock";
+    const tl::expected<FileLock, std::error_code> held = try_lock(path);
+    REQUIRE(held.has_value());
+    const tl::expected<FileLock, std::error_code> busy =
+        FileLock::acquire(path, std::chrono::seconds{0}, &step);
+    REQUIRE_FALSE(busy.has_value());
+    CHECK(step == FileLock::Step::Lock);
+    CHECK(FileLock::describe_failure(path, busy.error(), step).find(path.string())
+          != std::string::npos);
 }
 
 #ifndef _WIN32
@@ -252,7 +308,11 @@ TEST_CASE("A file lock held by a process which ends is free", "[FileLock]")
     int locked[2];
     REQUIRE(::pipe(locked) == 0);
     const pid_t child = ::fork();
-    REQUIRE(child != -1);
+    if (child == -1) {
+        ::close(locked[0]);
+        ::close(locked[1]);
+        FAIL("The child process could not be started.");
+    }
     if (child == 0) {
         const int descriptor = ::open(native.c_str(), O_RDWR | O_CREAT, 0666);
         if (descriptor == -1 || ::flock(descriptor, LOCK_EX) != 0) {
@@ -278,7 +338,11 @@ TEST_CASE("A file lock held by a process which ends is free", "[FileLock]")
         {
             if (!reaped) {
                 ::kill(pid, SIGKILL);
-                reaped = ::waitpid(pid, &status, 0) == pid;
+                pid_t result = -1;
+                do {
+                    result = ::waitpid(pid, &status, 0);
+                } while (result == -1 && errno == EINTR);
+                reaped = result == pid;
             }
         }
 

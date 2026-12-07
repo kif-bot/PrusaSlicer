@@ -12,6 +12,12 @@ namespace Slic3r::Biz::Utils {
  * @brief Sets @p target to the file which the link @p path points to, following a chain of links,
  * as the functions below do before they replace a file. Unlike canonical(), it also resolves a link
  * to a file which does not exist yet. @p path itself when it is no link.
+ *
+ * A caller which locks the resulting file and then writes it with the functions below resolves
+ * the path twice: it assumes that the path does not change into another link meanwhile, which
+ * only a change of the folder outside the application (moving a profile, say) would do.
+ * @return An error when a link cannot be read, or when a file on the way cannot be checked (a
+ * folder which may not be searched, say); none for a file which does not exist.
  */
 std::error_code resolve_link(const boost::filesystem::path& path, boost::filesystem::path& target);
 
