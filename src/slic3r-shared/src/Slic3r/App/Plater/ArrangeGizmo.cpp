@@ -86,11 +86,11 @@ ArrangeGizmo::ArrangeGizmo(
     m_dialog(
         std::make_unique<ArrangeDialog>(
             [this](ArrangeDialog::ArrangeMode mode) {
-                if (mode == ArrangeDialog::ArrangeMode::PrinterGroup) {
-                    arrange_selected_config_container();
-                } else {
-                    arrange_selected_beds();
-                }
+                arrange(
+                    mode == ArrangeDialog::ArrangeMode::PrinterGroup ?
+                        ArrangeCommand::All :
+                        ArrangeCommand::SelectedBeds
+                );
             },
             []() { PlatformServices::instance().job_manager().cancel_job("arrange"); },
             default_settings()
@@ -146,6 +146,7 @@ void ArrangeGizmo::update_dialog() {
         get_auxiliary_travel_anchor(project, bed_selection)
     };
     m_dialog->set_bed_segments(bed_segments);
+    m_dialog->set_sequential(is_sequential());
     if (m_project_interactor.scene_interactor().wipe_tower_geometry(
             bed_selection.last_selected_bed().instance_id))
     {
@@ -174,7 +175,16 @@ void ArrangeGizmo::on_job_manager_status_changed(const Biz::Platform::JobManager
 void ArrangeGizmo::on_activated()
 {
     m_active = true;
+    update_dialog();
 };
+
+bool ArrangeGizmo::is_sequential() const
+{
+    return m_arrange_interactor.is_sequential(
+        m_project_interactor.selected_project_id(),
+        m_project_interactor.selected_config_container_id()
+    );
+}
 
 void ArrangeGizmo::on_deactivated()
 {
@@ -187,7 +197,7 @@ void ArrangeGizmo::register_commands(Platform::CommandRegistry& registry) {
             std::make_unique<Platform::FuncCommand>(
                 "arrange-gizmo-arrange",
                 [this]() {
-                    arrange_selected_config_container();
+                    arrange(ArrangeCommand::All);
                 },
                 Platform::FuncCommandExtraOpts{
                     .keyboard_shortcuts =
@@ -201,7 +211,7 @@ void ArrangeGizmo::register_commands(Platform::CommandRegistry& registry) {
             std::make_unique<Platform::FuncCommand>(
                 "arrange-gizmo-arrange-selection",
                 [this]() {
-                    arrange_selection_in_selected_config_container();
+                    arrange(ArrangeCommand::Selection);
                 },
                 Platform::FuncCommandExtraOpts{
                     .keyboard_shortcuts =
@@ -218,7 +228,7 @@ void ArrangeGizmo::register_commands(Platform::CommandRegistry& registry) {
             std::make_unique<Platform::FuncCommand>(
                 "arrange-gizmo-arrange-local",
                 [this]() {
-                    arrange_selected_beds();
+                    arrange(ArrangeCommand::SelectedBeds);
                 },
                 Platform::FuncCommandExtraOpts{
                     .keyboard_shortcuts =
@@ -232,7 +242,7 @@ void ArrangeGizmo::register_commands(Platform::CommandRegistry& registry) {
             std::make_unique<Platform::FuncCommand>(
                 "arrange-gizmo-arrange-local-selection",
                 [this]() {
-                    arrange_selection_on_selected_beds();
+                    arrange(ArrangeCommand::SelectionOnSelectedBeds);
                 },
                 Platform::FuncCommandExtraOpts{
                     .keyboard_shortcuts =
@@ -281,6 +291,39 @@ static void append_printable_instances(Domain::ConstModelInstanceList& destinati
     }
 }
 
+ArrangeScope arrange_scope(const ArrangeCommand command, const bool sequential)
+{
+    switch (command) {
+    case ArrangeCommand::All:
+        return ArrangeScope::PrinterBeds;
+    case ArrangeCommand::Selection:
+        return sequential ? ArrangeScope::PrinterBeds : ArrangeScope::SelectionOnPrinterBeds;
+    case ArrangeCommand::SelectedBeds:
+        return ArrangeScope::SelectedBeds;
+    case ArrangeCommand::SelectionOnSelectedBeds:
+        return sequential ? ArrangeScope::PrinterBeds : ArrangeScope::SelectionOnSelectedBeds;
+    }
+    return ArrangeScope::PrinterBeds;
+}
+
+void ArrangeGizmo::arrange(const ArrangeCommand command)
+{
+    switch (arrange_scope(command, is_sequential())) {
+    case ArrangeScope::PrinterBeds:
+        arrange_selected_config_container();
+        break;
+    case ArrangeScope::SelectionOnPrinterBeds:
+        arrange_selection_in_selected_config_container();
+        break;
+    case ArrangeScope::SelectedBeds:
+        arrange_selected_beds();
+        break;
+    case ArrangeScope::SelectionOnSelectedBeds:
+        arrange_selection_on_selected_beds();
+        break;
+    }
+}
+
 void ArrangeGizmo::arrange_selected_config_container()
 {
     const ConfigContainer& config_container{m_project_interactor.selected_config_container()};
@@ -299,14 +342,19 @@ void ArrangeGizmo::arrange_selected_config_container()
             m_project_interactor.selected_project_id())};
     append_printable_instances(instances, unplaced_instances);
 
-    m_arrange_interactor.arrange(
+    m_arrange_interactor.arrange_beds(
         m_project_interactor.selected_project_id(),
         beds,
         config_container.id().id,
         instances,
         m_dialog->get_settings(),
-        [this]()
-        { m_project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::Arrange); });
+        [this](const bool applied)
+        {
+            if (applied) {
+                m_project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::Arrange);
+            }
+        }
+    );
 }
 
 void ArrangeGizmo::arrange_selection_in_selected_config_container()
@@ -369,8 +417,17 @@ void ArrangeGizmo::arrange_selected_beds()
     const Domain::BedRefs beds{
     m_project_interactor.scene_interactor().bed_selection().selected_beds()};
 
+    // The sequential arrange covers the beds of the selected printer only.
+    const bool sequential{is_sequential()};
+    const Domain::SelectionId config_container_id{
+        m_project_interactor.selected_config_container_id()
+    };
+
     std::vector<Biz::BedToArrange> beds_to_arrange;
     for (const Domain::BedRef& bed_ref : beds) {
+        if (sequential && bed_ref.config_container_id != config_container_id) {
+            continue;
+        }
         Biz::BedToArrange bed_to_arrange;
         bed_to_arrange.ref = bed_ref;
 
@@ -387,14 +444,19 @@ void ArrangeGizmo::arrange_selected_beds()
         beds_to_arrange.push_back(bed_to_arrange);
     }
 
-    m_arrange_interactor.arrange(
+    m_arrange_interactor.arrange_beds(
         m_project_interactor.selected_project_id(),
         beds_to_arrange,
         std::nullopt,
         {},
         m_dialog->get_settings(),
-        [this]()
-        { m_project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::Arrange); });
+        [this](const bool applied)
+        {
+            if (applied) {
+                m_project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::Arrange);
+            }
+        }
+    );
 }
 
 void ArrangeGizmo::arrange_selection_on_selected_beds()

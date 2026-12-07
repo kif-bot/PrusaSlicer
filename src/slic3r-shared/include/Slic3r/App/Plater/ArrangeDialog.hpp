@@ -45,6 +45,12 @@ public:
 
     void set_auxiliary_travel_anchor(const std::optional<Domain::Vec2d>& auxiliary_travel_anchor);
 
+    /**
+     * @brief The arrange is for sequential printing (complete_objects): the solver uses the convex
+     * hulls and places the objects itself, so the geometry and the alignment are hidden.
+     */
+    void set_sequential(bool sequential);
+
     void update_status(const ArrangeTaskStatus status);
 
     Biz::Arrange::Settings get_settings() const;
@@ -60,6 +66,7 @@ private:
     PivotPicker* m_pivot_picker{nullptr};
     Yoga::Item* m_bed_segments_section{nullptr};
     Yoga::Separator* m_bed_segments_separator{nullptr};
+    bool m_sequential{false};
     Yoga::LayoutButton* m_arrange_button{nullptr};
     std::optional<Domain::BedSegments> m_bed_segments;
     std::optional<Domain::Vec2d> m_auxiliary_travel_anchor;

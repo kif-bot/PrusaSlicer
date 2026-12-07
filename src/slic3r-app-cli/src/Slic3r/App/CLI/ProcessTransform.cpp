@@ -2,13 +2,16 @@
 
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 #include "Slic3r/App/CLI/CLIUtils.hpp"
+#include "Slic3r/App/DisplayStrings.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/Model.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
+#include "Slic3r/Biz/ArrangeInteractor.hpp"
 #include "Slic3r/Biz/Arrange/Settings.hpp"
+#include "Slic3r/Biz/IArrangeEventsListener.hpp"
 #include "Slic3r/Biz/Utils/CutUtils.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -27,6 +30,8 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+
+#include <boost/nowide/iostream.hpp>
 
 using namespace Slic3r;
 using namespace Slic3r::Biz;
@@ -291,42 +296,263 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
     }
 }
 
-void arrange_and_wait(CLIRuntime& runtime, const SelectionId project_id, const bool allow_rotations)
+bool has_explicit_placement(const TransformParams& transform)
+{
+    return transform.center.has_value()
+        || transform.align_xy.has_value()
+        || transform.duplicate_grid.has_value();
+}
+
+bool arranges_sequentially(CLIRuntime& runtime, const SelectionId project_id)
 {
     ProjectInteractor& project_interactor{runtime.project_interactor()};
-    const ConfigContainer& config_container{project_interactor.selected_config_container()};
-    const ConfigPack config_pack{config_container.build_print_config()};
+    ArrangeInteractor& arrange_interactor{project_interactor.arrange_interactor()};
+    const Project& project{project_interactor.project(project_id)};
+    return std::ranges::any_of(
+        project.config_containers(),
+        [&](const auto& config_container)
+        { return arrange_interactor.is_sequential(project_id, config_container->id().id); }
+    );
+}
 
-    const double scaled_offset{
-        static_cast<double>(Algorithms::Scaling::scaled(min_object_distance(config_pack))) / 2.};
+// What arrange_or_check() does.
+enum class ArrangeAction
+{
+    Arrange,
+    // Only run the sequential arrange to see whether it succeeds; nothing changes. The results
+    // are kept in the checked arranges.
+    CheckSequential
+};
 
-    Domain::ConstModelInstanceList instances{};
-    std::vector<Biz::BedToArrange> beds;
-    for (const auto& bed_instance : config_container.bed_instances()) {
-        instances.insert(instances.end(),
-                         bed_instance->model_instances.begin(),
-                         bed_instance->model_instances.end());
-        beds.push_back({Domain::BedRef{config_container.id().id, bed_instance->id().id},
-                        bed_instance->index()});
+// With ArrangeAction::Arrange and @p checked, the sequential printers apply their result in
+// @p checked instead of solving again.
+static bool arrange_or_check(
+    CLIRuntime& runtime,
+    const SelectionId project_id,
+    const bool allow_rotations,
+    const SequentialArrangeFailure on_failure,
+    const bool allow_sequential,
+    const ArrangeAction action,
+    CheckedSequentialArranges* checked
+)
+{
+    ProjectInteractor& project_interactor{runtime.project_interactor()};
+    ArrangeInteractor& arrange_interactor{project_interactor.arrange_interactor()};
+    const Project& project{project_interactor.project(project_id)};
+
+    // With complete_objects, the arrange is sequential and may fail.
+    struct SequentialArrangeReporter : IArrangeEventsListener
+    {
+        explicit SequentialArrangeReporter(const SequentialArrangeFailure on_failure) :
+            on_failure{on_failure}
+        {}
+
+        void on_sequential_arrange_failed(SelectionId, const SequentialArrangeError error) override
+        {
+            if (on_failure == SequentialArrangeFailure::Error) {
+                boost::nowide::cerr << "Error: " << to_display_string(error) << std::endl;
+            }
+            failed = true;
+        }
+
+        void on_sequential_arrange_kept_other_printers(SelectionId) override
+        {
+            if (on_failure == SequentialArrangeFailure::Error) {
+                boost::nowide::cerr
+                    << "Warning: "
+                    << sequential_arrange_kept_other_printers_text()
+                    << std::endl;
+            }
+        }
+
+        SequentialArrangeFailure on_failure;
+        bool failed{false};
+    } reporter{on_failure};
+
+    arrange_interactor.add_listener<IArrangeEventsListener>(&reporter);
+
+    // Every printer arranges the instances on its beds. The instances on no bed go to the
+    // selected printer, which is arranged first. Without the sequential arrange, only the
+    // selected printer is arranged, as before the sequential arrange existed.
+    std::vector<std::size_t> config_container_ids{
+        project_interactor.selected_config_container_id()
+    };
+    if (allow_sequential) {
+        for (const auto& config_container : project.config_containers()) {
+            if (config_container->id().id != config_container_ids.front()) {
+                config_container_ids.push_back(config_container->id().id);
+            }
+        }
     }
 
-    const Domain::ModelInstanceList& unplaced_instances{
-        project_interactor.scene_interactor().unplaced_model_instances(
-            project_interactor.selected_project_id())};
-    instances.insert(instances.end(), unplaced_instances.begin(), unplaced_instances.end());
+    for (const std::size_t config_container_id : config_container_ids) {
+        const ConfigContainer& config_container{
+            *project.find_config_container(config_container_id)
+        };
+        const ConfigPack config_pack{config_container.build_print_config()};
+        const bool sequential{
+            allow_sequential && arrange_interactor.is_sequential(project_id, config_container_id)
+        };
+        // The ordinary arrange cannot fail.
+        if (action == ArrangeAction::CheckSequential && !sequential) {
+            continue;
+        }
+        // The sequential arrange models the extruder, the clearance of the ordinary arrange does
+        // not apply to it.
+        const double scaled_offset{
+            sequential ?
+                0. :
+                static_cast<double>(Algorithms::Scaling::scaled(min_object_distance(config_pack)))
+                    / 2.
+        };
 
-    bool arrange_finished{false};
-    ArrangeInteractor& arrange_interactor{project_interactor.arrange_interactor()};
-    arrange_interactor.arrange(
-        project_interactor.selected_project_id(),
-        beds,
-        config_container.id().id,
-        instances,
-        Arrange::Settings{.scaled_offset = scaled_offset, .allow_rotations = allow_rotations},
-        [&arrange_finished]() { arrange_finished = true; }
+        Domain::ConstModelInstanceList instances{};
+        std::vector<Biz::BedToArrange> beds;
+        for (const auto& bed_instance : config_container.bed_instances()) {
+            instances.insert(
+                instances.end(),
+                bed_instance->model_instances.begin(),
+                bed_instance->model_instances.end()
+            );
+            beds.push_back(
+                {Domain::BedRef{config_container_id, bed_instance->id().id}, bed_instance->index()}
+            );
+        }
+        // Only the selected printer takes the instances on no bed, as before the arrange covered
+        // every printer.
+        if (config_container_id == config_container_ids.front()) {
+            const Domain::ModelInstanceList& unplaced_instances{
+                project_interactor.scene_interactor().unplaced_model_instances(project_id)
+            };
+            instances.insert(instances.end(), unplaced_instances.begin(), unplaced_instances.end());
+        }
+
+        bool arrange_finished{false};
+        const Arrange::Settings
+            settings{.scaled_offset = scaled_offset, .allow_rotations = allow_rotations};
+        if (action == ArrangeAction::CheckSequential) {
+            // Each printer is checked against the current model order, which nothing changes.
+            arrange_interactor.check_sequential_arrange(
+                project_id,
+                beds,
+                config_container_id,
+                instances,
+                settings,
+                [&arrange_finished,
+                 checked](const std::optional<Biz::CheckedSequentialArrange>& result)
+                {
+                    if (result && checked != nullptr) {
+                        checked->push_back(*result);
+                    }
+                    arrange_finished = true;
+                }
+            );
+        } else if (sequential && checked != nullptr) {
+            // The result of the check, without solving again.
+            const auto found{std::ranges::find(
+                *checked,
+                config_container_id,
+                &Biz::CheckedSequentialArrange::config_container_id
+            )};
+            if (found == checked->end()) {
+                // Not checked: nothing may be arranged that was not checked.
+                SPDLOG_ERROR(
+                    "No checked sequential arrange for the config container {}.",
+                    config_container_id
+                );
+                reporter.failed = true;
+                break;
+            }
+            arrange_interactor.apply_checked_sequential_arrange(*found);
+            arrange_finished = true;
+        } else if (sequential) {
+            arrange_interactor.arrange_beds(
+                project_id,
+                beds,
+                config_container_id,
+                instances,
+                settings,
+                [&arrange_finished](bool) { arrange_finished = true; }
+            );
+        } else {
+            // The ordinary arrange, also for a printer with complete_objects when the sequential
+            // arrange is not allowed.
+            arrange_interactor.arrange(
+                project_id,
+                beds,
+                config_container_id,
+                instances,
+                settings,
+                [&arrange_finished]() { arrange_finished = true; }
+            );
+        }
+        runtime.wait_until([&arrange_finished]() { return arrange_finished; });
+        if (reporter.failed) {
+            break;
+        }
+    }
+
+    arrange_interactor.remove_listener<IArrangeEventsListener>(&reporter);
+    return !reporter.failed;
+}
+
+bool arrange_and_wait(
+    CLIRuntime& runtime,
+    const SelectionId project_id,
+    const bool allow_rotations,
+    const SequentialArrangeFailure on_failure,
+    const bool allow_sequential
+)
+{
+    return arrange_or_check(
+        runtime,
+        project_id,
+        allow_rotations,
+        on_failure,
+        allow_sequential,
+        ArrangeAction::Arrange,
+        nullptr
     );
+}
 
-    runtime.wait_until([&arrange_finished]() { return arrange_finished; });
+std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
+    CLIRuntime& runtime,
+    const SelectionId project_id,
+    const bool allow_rotations
+)
+{
+    CheckedSequentialArranges checked;
+    if (!arrange_or_check(
+            runtime,
+            project_id,
+            allow_rotations,
+            SequentialArrangeFailure::Error,
+            true,
+            ArrangeAction::CheckSequential,
+            &checked
+        ))
+    {
+        return std::nullopt;
+    }
+    return checked;
+}
+
+bool apply_checked_arrange_and_wait(
+    CLIRuntime& runtime,
+    const SelectionId project_id,
+    const bool allow_rotations,
+    CheckedSequentialArranges checked
+)
+{
+    return arrange_or_check(
+        runtime,
+        project_id,
+        allow_rotations,
+        SequentialArrangeFailure::Error,
+        true,
+        ArrangeAction::Arrange,
+        &checked
+    );
 }
 
 /**
@@ -337,6 +563,8 @@ static void apply_merge(
     CLIRuntime& runtime,
     const bool rearrange_after_merge,
     const bool allow_rotations,
+    const SequentialArrangeFailure on_failure,
+    const bool allow_sequential,
     std::vector<SelectionId>& project_ids
 )
 {
@@ -360,7 +588,7 @@ static void apply_merge(
     // Rearrange instances unless --dont-arrange is supplied.
     if (rearrange_after_merge) {
         project_interactor.select_project(merged_project_id);
-        arrange_and_wait(runtime, merged_project_id, allow_rotations);
+        arrange_and_wait(runtime, merged_project_id, allow_rotations, on_failure, allow_sequential);
     }
 
     project_ids.resize(1);
@@ -368,11 +596,15 @@ static void apply_merge(
 
 /**
  * @brief Sets the instance count of every object to @p duplicate_count and rearranges.
+ * @param allow_sequential Arrange for sequential printing with complete_objects, otherwise with
+ * the ordinary arrange.
  */
 static void apply_duplicate(
     CLIRuntime& runtime,
     const uint32_t duplicate_count,
     const bool allow_rotations,
+    const SequentialArrangeFailure on_failure,
+    const bool allow_sequential,
     const std::vector<SelectionId>& project_ids
 )
 {
@@ -387,7 +619,7 @@ static void apply_duplicate(
         scene_interactor.set_object_selection(all_instances_selection);
         scene_interactor.set_selected_objects_instance_count(static_cast<int>(duplicate_count));
 
-        arrange_and_wait(runtime, project_id, allow_rotations);
+        arrange_and_wait(runtime, project_id, allow_rotations, on_failure, allow_sequential);
     }
 }
 
@@ -750,13 +982,29 @@ bool process_transform(
 {
     const TransformParams& transform = init_params.transform;
     const bool allow_rotations       = transform.arrange_rotations.value_or(false);
+    // The arrange of --merge and --duplicate comes before the other transforms (--scale,
+    // --rotate, ...), so a failed sequential arrange there does not fail the run: the final
+    // arrange of process_actions(), after all transforms and before anything is written, decides.
+    // With --dont-arrange (given, or implied by a loaded 3MF), or with an explicit placement, it is
+    // the ordinary arrange of the selected printer, as before: an explicit placement keeps the
+    // layout of the transforms for the model exports, and the final arrange only checks.
+    const SequentialArrangeFailure on_failure{SequentialArrangeFailure::Silent};
+    const bool arrange          = !transform.dont_arrange.value_or(false);
+    const bool allow_sequential = arrange && !has_explicit_placement(transform);
 
     if (transform.merge.has_value() && transform.merge.value() && !project_ids.empty()) {
-        apply_merge(runtime, !transform.dont_arrange.value_or(false), allow_rotations, project_ids);
+        apply_merge(runtime, arrange, allow_rotations, on_failure, allow_sequential, project_ids);
     }
 
     if (transform.duplicate.has_value()) {
-        apply_duplicate(runtime, transform.duplicate.value(), allow_rotations, project_ids);
+        apply_duplicate(
+            runtime,
+            transform.duplicate.value(),
+            allow_rotations,
+            on_failure,
+            allow_sequential,
+            project_ids
+        );
     }
 
     if (transform.duplicate_grid.has_value()) {

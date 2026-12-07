@@ -24,6 +24,45 @@ class ArrangeInteractor;
 
 namespace Slic3r::App::Plater {
 
+/**
+ * @brief The arrange commands of the arrange gizmo: its dialog and its shortcuts.
+ */
+enum class ArrangeCommand
+{
+    // "Arrange" of the dialog, A.
+    All,
+    // Arrange the selection, Shift+A.
+    Selection,
+    // "Arrange selected beds" of the dialog, D.
+    SelectedBeds,
+    // Arrange the selection on the selected beds, Shift+D.
+    SelectionOnSelectedBeds
+};
+
+/**
+ * @brief What an arrange command arranges.
+ */
+enum class ArrangeScope
+{
+    // All beds of the selected printer.
+    PrinterBeds,
+    // The selected instances, on the beds of the selected printer.
+    SelectionOnPrinterBeds,
+    // The selected beds.
+    SelectedBeds,
+    // The selected instances, on the selected beds.
+    SelectionOnSelectedBeds
+};
+
+/**
+ * @brief What @p command arranges.
+ *
+ * The arrange for sequential printing (@p sequential, complete_objects) ignores the selection of
+ * objects, as in 2.9.7: both commands of the selection arrange all beds of the selected printer.
+ * The arrange of the selected beds keeps its beds.
+ */
+ArrangeScope arrange_scope(ArrangeCommand command, bool sequential);
+
 class ArrangeGizmo final :
     public Scene::IToolGizmo,
     public Biz::ISelectedBedInstancesChangedListener,
@@ -60,6 +99,8 @@ public:
                                         const Domain::SlicingId) override;
 
     void update_dialog();
+    // Whether the selected printer arranges for sequential printing (complete_objects).
+    bool is_sequential() const;
 
     void on_job_manager_status_changed(const Biz::Platform::JobManager::JobManagerStatus& status) override;
 
@@ -85,6 +126,7 @@ private:
     bool m_active{false};
 
     Biz::Arrange::Settings default_settings() const;
+    void arrange(ArrangeCommand command);
     void arrange_selected_config_container();
     void arrange_selection_in_selected_config_container();
     void arrange_selected_beds();

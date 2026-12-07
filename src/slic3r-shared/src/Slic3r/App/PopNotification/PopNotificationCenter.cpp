@@ -1647,6 +1647,61 @@ void PopNotificationCenter::on_fatal_arrange_error(
     );
 }
 
+void PopNotificationCenter::
+    on_sequential_arrange_failed(Domain::SelectionId project_id, Biz::SequentialArrangeError error)
+{
+    // TRN Header of the notification shown when the arrange for sequential print changed nothing.
+    const std::string header{_u8L("Arrange failed")};
+
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::ArrangeEvent,
+            PopNotificationLevel::Error,
+            0s,
+            PopNotificationLayoutHeaderText{header, to_display_string(error)},
+            ArrangeEventType::SequentialArrangeFailed,
+            project_id,
+        },
+        [](const PopNotificationPayload& a, const PopNotificationPayload& b)
+        {
+            const auto a_event_type{std::get_if<ArrangeEventType>(&a)};
+            const auto b_event_type{std::get_if<ArrangeEventType>(&b)};
+            if (a_event_type == nullptr || b_event_type == nullptr) {
+                return false;
+            }
+            return *a_event_type == *b_event_type;
+        }
+    );
+}
+
+void
+PopNotificationCenter::on_sequential_arrange_kept_other_printers(Domain::SelectionId project_id)
+{
+    // TRN Header of the notification shown when the arrange for sequential print left the
+    // instances on the beds of other printers where they were.
+    const std::string header{_u8L("Arrange")};
+
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::ArrangeEvent,
+            PopNotificationLevel::Warning,
+            0s,
+            PopNotificationLayoutHeaderText{header, sequential_arrange_kept_other_printers_text()},
+            ArrangeEventType::SequentialArrangeKeptOtherPrinters,
+            project_id,
+        },
+        [](const PopNotificationPayload& a, const PopNotificationPayload& b)
+        {
+            const auto a_event_type{std::get_if<ArrangeEventType>(&a)};
+            const auto b_event_type{std::get_if<ArrangeEventType>(&b)};
+            if (a_event_type == nullptr || b_event_type == nullptr) {
+                return false;
+            }
+            return *a_event_type == *b_event_type;
+        }
+    );
+}
+
 void PopNotificationCenter::on_connect_handler_error(const std::string& msg)
 {
     const std::string header{fmt::format(

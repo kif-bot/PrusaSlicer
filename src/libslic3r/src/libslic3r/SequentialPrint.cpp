@@ -13,6 +13,7 @@
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Directories.hpp"
+#include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/ConfigViews.hpp"
@@ -144,32 +145,38 @@ read_extruder_slices(const std::string& printer_model, const std::string& printe
     return {};
 }
 
-} // namespace
-
-Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& config)
+Sequential::PrinterGeometry printer_geometry(
+    const std::vector<Vec2d>& bed_shape,
+    const std::string& printer_model,
+    const std::string& printer_notes,
+    const double clearance_radius,
+    const double clearance_height
+)
 {
-    BuildVolume build_volume(config.get<std::vector<Vec2d>>("bed_shape"), 10.);
+    BuildVolume build_volume(bed_shape, 10.);
     Polygon bed_polygon;
     if (build_volume.type() == BuildVolume::Type::Circle) {
-        // Generate an inscribed octagon.
-        const double r = Algorithms::BoundingBox::sizes(build_volume.bounding_volume2d()).x() / 2.;
+        // Generate an inscribed octagon, around the center of the bed: the bed of a printer
+        // whose origin is not in the center is a translated circle.
+        const BoundingBoxf bed_box = build_volume.bounding_volume2d();
+        const Vec2d center         = 0.5 * (bed_box.min + bed_box.max);
+        const double r             = Algorithms::BoundingBox::sizes(bed_box).x() / 2.;
         for (double a = 2 * M_PI; a > 0.1; a -= M_PI / 4.) {
-            bed_polygon.points.emplace_back(scaled(Vec2d(r * std::sin(a), r * std::cos(a))));
+            bed_polygon.points.emplace_back(
+                scaled(Vec2d(center + Vec2d(r * std::sin(a), r * std::cos(a))))
+            );
         }
     } else {
         // Rectangle or custom shape: use the bounding box.
         bed_polygon = Algorithms::BoundingBox::to_polygon(build_volume.bounding_box());
     }
 
-    std::vector<ExtruderSlice> slices = read_extruder_slices(
-        config.get<std::string>("printer_model"),
-        config.get<std::string>("printer_notes")
-    );
+    std::vector<ExtruderSlice> slices = read_extruder_slices(printer_model, printer_notes);
     if (slices.empty()) {
         // Generic model: the nozzle, a box of the clearance radius above it, and a gantry
         // spanning the whole bed in X at the clearance height.
-        const coord_t r = scaled(std::max(0.1, config.get<double>("extruder_clearance_radius")));
-        const coord_t h = scaled(std::max(0.1, config.get<double>("extruder_clearance_height")));
+        const coord_t r = scaled(std::max(0.1, clearance_radius));
+        const coord_t h = scaled(std::max(0.1, clearance_height));
         const coord_t bed_x =
             scaled(Algorithms::BoundingBox::sizes(build_volume.bounding_volume2d()).x());
         slices.push_back(
@@ -209,45 +216,92 @@ Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& c
     return out;
 }
 
+} // namespace
+
+Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& config)
+{
+    return printer_geometry(
+        config.get<std::vector<Vec2d>>("bed_shape"),
+        config.get<std::string>("printer_model"),
+        config.get<std::string>("printer_notes"),
+        config.get<double>("extruder_clearance_radius"),
+        config.get<double>("extruder_clearance_height")
+    );
+}
+
+Sequential::PrinterGeometry sequential_printer_geometry(const Domain::ConfigPackFDM& config)
+{
+    const auto& items = config.printer.items;
+    return printer_geometry(
+        items.opt("bed_shape").get<std::vector<Vec2d>>(),
+        items.opt("printer_model").get<std::string>(),
+        items.opt("printer_notes").get<std::string>(),
+        items.opt("extruder_clearance_radius").get<double>(),
+        items.opt("extruder_clearance_height").get<double>()
+    );
+}
+
 std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
     const Domain::Model& model,
     const Sequential::PrinterGeometry& printer_geometry
 )
 {
-    std::vector<Sequential::ObjectToPrint> objects;
+    std::vector<const Domain::ModelInstance*> instances;
     for (const Domain::ModelObject* model_object : model.objects) {
-        const Domain::TriangleMesh& raw_mesh = model_object->raw_mesh();
-        const std::size_t first_of_object    = objects.size();
-        for (const Domain::ModelInstance* instance : model_object->instances) {
-            if (!instance->printable) {
-                continue;
-            }
-            const coord_t height = scaled(
-                Algorithms::BoundingBox::sizes(
-                    Algorithms::ModelObject::instance_bounding_box(*model_object, *instance, true)
-                )
-                    .z()
-            );
-            Sequential::ObjectToPrint& object = objects.emplace_back(
-                Sequential::ObjectToPrint{int(instance->id().id), true, height, {}}
-            );
-            // The solver looks the hulls up by the heights of the extruder slices, so the keys
-            // must be kept exactly (scaling an unscaled height back may not give the same value).
-            for (const auto& [slice_height, polygons] : printer_geometry.extruder_slices) {
-                // The hull is computed in the instance coordinates without the offset, the bed is
-                // at -offset.z() there.
-                const Polygon hull = Algorithms::TriangleMesh::its_convex_hull_2d_above(
-                    raw_mesh.its,
-                    instance->get_matrix_no_offset().cast<float>(),
-                    float(unscaled(slice_height) - instance->get_offset().z())
-                );
-                object.pgns_at_height.emplace_back(slice_height, hull);
-            }
+        instances.insert(
+            instances.end(),
+            model_object->instances.begin(),
+            model_object->instances.end()
+        );
+    }
+    return sequential_objects_to_print(instances, printer_geometry);
+}
+
+std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
+    const std::vector<const Domain::ModelInstance*>& instances,
+    const Sequential::PrinterGeometry& printer_geometry
+)
+{
+    std::vector<Sequential::ObjectToPrint> objects;
+    const Domain::ModelObject* previous_object = nullptr;
+    Domain::TriangleMesh raw_mesh;
+    for (const Domain::ModelInstance* instance : instances) {
+        if (!instance->printable) {
+            continue;
         }
-        // The last instance of an object is not glued to the next object.
-        if (objects.size() > first_of_object) {
-            objects.back().glued_to_next = false;
+        const Domain::ModelObject* model_object = instance->get_object();
+        if (model_object != previous_object) {
+            // The last instance of an object is not glued to the next object.
+            if (!objects.empty()) {
+                objects.back().glued_to_next = false;
+            }
+            raw_mesh        = model_object->raw_mesh();
+            previous_object = model_object;
         }
+        const coord_t height = scaled(
+            Algorithms::BoundingBox::sizes(
+                Algorithms::ModelObject::instance_bounding_box(*model_object, *instance, true)
+            )
+                .z()
+        );
+        Sequential::ObjectToPrint& object = objects.emplace_back(
+            Sequential::ObjectToPrint{int(instance->id().id), true, height, {}}
+        );
+        // The solver looks the hulls up by the heights of the extruder slices, so the keys
+        // must be kept exactly (scaling an unscaled height back may not give the same value).
+        for (const auto& [slice_height, polygons] : printer_geometry.extruder_slices) {
+            // The hull is computed in the instance coordinates without the offset, the bed is
+            // at -offset.z() there.
+            const Polygon hull = Algorithms::TriangleMesh::its_convex_hull_2d_above(
+                raw_mesh.its,
+                instance->get_matrix_no_offset().cast<float>(),
+                float(unscaled(slice_height) - instance->get_offset().z())
+            );
+            object.pgns_at_height.emplace_back(slice_height, hull);
+        }
+    }
+    if (!objects.empty()) {
+        objects.back().glued_to_next = false;
     }
     return objects;
 }
@@ -255,7 +309,14 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
 std::optional<std::pair<std::string, std::string>>
 check_sequential_conflict(const Domain::Model& model, const PrintConfigView& config)
 {
-    const Sequential::PrinterGeometry printer_geometry = sequential_printer_geometry(config);
+    return check_sequential_conflict(model, sequential_printer_geometry(config));
+}
+
+std::optional<std::pair<std::string, std::string>> check_sequential_conflict(
+    const Domain::Model& model,
+    const Sequential::PrinterGeometry& printer_geometry
+)
+{
     const std::vector<Sequential::ObjectToPrint> objects =
         sequential_objects_to_print(model, printer_geometry);
     if (objects.size() < 2) {

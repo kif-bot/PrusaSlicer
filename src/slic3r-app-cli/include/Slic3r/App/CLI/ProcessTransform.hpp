@@ -3,10 +3,16 @@
 #include "Slic3r/Domain/Point.hpp"
 #include "Slic3r/Domain/SelectionId.hpp"
 
+#include <optional>
 #include <vector>
+
+namespace Slic3r::Biz {
+struct CheckedSequentialArrange;
+} // namespace Slic3r::Biz
 
 namespace Slic3r::App {
 class InitParams;
+struct TransformParams;
 } // namespace Slic3r::App
 
 namespace Slic3r::App::CLI {
@@ -32,13 +38,79 @@ void
 center_selected_project_beds_around_point(CLIRuntime& runtime, const Domain::Vec2d& center_point);
 
 /**
+ * @brief What arrange_and_wait() does when the arrange for sequential printing fails.
+ */
+enum class SequentialArrangeFailure
+{
+    // Print the error. The run fails (exit_code_sequential_arrange_failed).
+    Error,
+    // Print nothing: the final arrange decides.
+    Silent
+};
+
+/**
  * @brief Arranges all instances of the given project on its beds through the
  * ArrangeInteractor and waits for the asynchronous arrangement to finish.
  *
- * Instances that do not fit on the existing beds are arranged onto new beds.
+ * Every printer arranges the instances on its beds, the selected printer also the instances on no
+ * bed. Instances that do not fit on the existing beds are arranged onto new beds. With
+ * complete_objects, the arrange is sequential: when it fails, it is reported as @p on_failure says
+ * and the remaining printers are not arranged.
  * @param allow_rotations Let the arrange rotate the instances (--arrange-rotations).
+ * @param allow_sequential Arrange for sequential printing with complete_objects, every printer on
+ * its beds. Otherwise only the selected printer gets the ordinary arrange, as before.
+ * @return Whether no sequential arrange failed.
  */
-void arrange_and_wait(CLIRuntime& runtime, Domain::SelectionId project_id, bool allow_rotations);
+bool arrange_and_wait(
+    CLIRuntime& runtime,
+    Domain::SelectionId project_id,
+    bool allow_rotations,
+    SequentialArrangeFailure on_failure = SequentialArrangeFailure::Error,
+    bool allow_sequential               = true
+);
+
+/**
+ * @brief The results of check_sequential_arrange_and_wait(), one for each printer with
+ * complete_objects.
+ */
+using CheckedSequentialArranges = std::vector<Biz::CheckedSequentialArrange>;
+
+/**
+ * @brief Runs the sequential arrange of arrange_and_wait() for the printers with complete_objects,
+ * without changing anything, and waits for it. A failure is printed as an error.
+ * @return The checked results, to be applied by apply_checked_arrange_and_wait(), or std::nullopt
+ * when arrange_and_wait() would fail.
+ */
+std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
+    CLIRuntime& runtime,
+    Domain::SelectionId project_id,
+    bool allow_rotations
+);
+
+/**
+ * @brief arrange_and_wait() with the results of check_sequential_arrange_and_wait(): the printers
+ * with complete_objects apply their checked result without solving again, the other printers get
+ * the ordinary arrange. Call it on the scene that was checked.
+ * @return Whether no checked result was refused.
+ */
+bool apply_checked_arrange_and_wait(
+    CLIRuntime& runtime,
+    Domain::SelectionId project_id,
+    bool allow_rotations,
+    CheckedSequentialArranges checked
+);
+
+/**
+ * @brief Whether the transforms place the model explicitly (--center, --align-xy,
+ * --duplicate-grid). The model exports then keep that placement: the sequential arrange only
+ * checks before them, and the slicing applies the checked result after them.
+ */
+bool has_explicit_placement(const TransformParams& transform);
+
+/**
+ * @brief Whether a printer of the project arranges for sequential printing (complete_objects).
+ */
+bool arranges_sequentially(CLIRuntime& runtime, Domain::SelectionId project_id);
 
 bool process_transform(
     CLIRuntime& runtime,
