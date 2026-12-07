@@ -254,8 +254,10 @@ public:
      * the last project when it is closed, as they are saved (without unsaved changes), each one
      * as the first project gets the stored ones. Without a last selection (the first project, or
      * a printer configuration of a project only), it starts with the printer preset whose id
-     * @p favorite_printer_preset_id gives, in the first printer configuration which has it,
-     * otherwise with the default printer. Without this call, every new project starts with the
+     * @p favorite_printer_preset_id gives, otherwise with the default printer. Of the printer
+     * configurations which have it: one the user made or changed, the one of the selection
+     * stored last (or read at start) first, then one as its template makes it; each time the
+     * first one in the list of printer configurations. Without this call, every new project starts with the
      * default printer (the command line application).
      */
     void
@@ -1208,7 +1210,8 @@ private:
     );
     /**
      * @brief The printer configuration id and the printer preset id of the favorite printer of
-     * keep_last_selection_for_new_projects(), when a printer configuration of the bundle has it.
+     * keep_last_selection_for_new_projects(), when a printer configuration of the bundle has it;
+     * see there which configuration.
      */
     std::optional<std::pair<std::string, std::string>> favorite_printer_preset() const;
     using NotSelectedPresetFn = std::function<

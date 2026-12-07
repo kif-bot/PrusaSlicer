@@ -345,6 +345,39 @@ bool has_printable_system_preset(const Domain::Preset::Bundle& bundle, const std
         );
 }
 
+/**
+ * @brief Whether @p config is a configuration as the application makes it for its template: the
+ * hardware the user can set is the same as that of a new one. Not one without a template, nor one
+ * whose template the vendor no longer has.
+ */
+bool is_unchanged_template_config(
+    const Domain::Preset::Bundle& bundle,
+    const Domain::Preset::HwPrinterConfig& config
+)
+{
+    const auto vendor = bundle.vendor_bundles.find(config.vendor_id);
+    if (!config.template_id || vendor == bundle.vendor_bundles.end()) {
+        return false;
+    }
+    const Domain::Preset::VendorData& vendor_data = vendor->second.vendor_data;
+    const auto templ                              = std::ranges::find(
+        vendor_data.printer_configs,
+        *config.template_id,
+        &Domain::Preset::HwPrinterConfigTemplate::id
+    );
+    if (templ == vendor_data.printer_configs.end()) {
+        return false;
+    }
+    const Domain::Preset::HwPrinterConfig made =
+        HwConfigEvaluator{}.create_printer_config(*templ, vendor_data);
+    return config.printer_id == made.printer_id
+        && config.tool_count == made.tool_count
+        && config.tools == made.tools
+        && config.feeders == made.feeders
+        && config.sheet == made.sheet
+        && config.features == made.features;
+}
+
 /** @brief The content of the file @p path, empty when it cannot be read. Never throws. */
 std::string file_content(const boost::filesystem::path& path)
 {
@@ -903,12 +936,25 @@ std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_pr
     if (favorite_id.empty()) {
         return std::nullopt;
     }
-    // Favorites do not name the printer configuration: the first one in the list of printer
-    // configurations which has this printer preset.
+    // Favorites do not name the printer configuration. Of those which have this printer preset:
+    // one the user made or changed (not as its template makes it), the one of the selection
+    // stored last (or read at start) first; then the first one in the list of printer
+    // configurations.
     const Domain::Preset::Bundle& bundle         = m_workbench.preset_bundle();
     const Domain::Preset::HwPrinterConfig* first = nullptr;
+    const std::optional<IO::StoredPresetSelection>& last_used =
+        m_stored_selection ? m_stored_selection : m_selection_at_start;
+    // Lower first.
+    const auto rank = [&bundle, &last_used](const Domain::Preset::HwPrinterConfig& config)
+    {
+        if (is_unchanged_template_config(bundle, config)) {
+            return 2;
+        }
+        return last_used && last_used->printer_config.id == config.id ? 0 : 1;
+    };
     const auto name = [this](const Domain::Preset::HwPrinterConfig& config) -> const std::string&
     { return m_use_hw_config_short_name ? config.short_name : config.name; };
+    int first_rank = 0;
     for (const auto& [hw_config_id, presets] : bundle.evaluated_presets) {
         const auto config = bundle.printer_configs.find(hw_config_id);
         if (config == bundle.printer_configs.end()
@@ -920,11 +966,13 @@ std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_pr
         {
             continue;
         }
+        const int config_rank = rank(config->second);
         if (first == nullptr
-            || std::tie(name(config->second), config->second.id)
-                < std::tie(name(*first), first->id))
+            || std::tie(config_rank, name(config->second), config->second.id)
+                < std::tie(first_rank, name(*first), first->id))
         {
-            first = &config->second;
+            first      = &config->second;
+            first_rank = config_rank;
         }
     }
     if (first == nullptr) {
