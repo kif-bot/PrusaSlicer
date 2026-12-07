@@ -76,6 +76,11 @@ public:
 
     // setter for font
     void set_font(const Domain::FontDescriptor& font_descriptor);
+    /**
+     * @brief Sets the font only when it opens, otherwise keeps the active font and its cache.
+     * @return True when the font is set and open.
+     */
+    bool set_font_if_opens(const Domain::FontDescriptor& font_descriptor);
 
     // getters for private data
     const Preset* get_stored_preset() const;
@@ -115,6 +120,12 @@ public:
      * @brief Forget the glyph shapes of the current font, e.g. after a change of the char gap.
      */
     void clear_glyph_cache();
+
+    /**
+     * @brief Opens the font of the active preset when it is not open yet.
+     * @return True when the font is open, so a text can be embossed with it.
+     */
+    bool open_font() { return get_font_file_with_cache().has_value(); }
 
     bool has_collections() const
     {
@@ -188,6 +199,10 @@ private:
 
         // index into m_presets
         std::optional<size_t> preset_index;
+
+        // Font properties of the glyphs in font_file.cache. Glyphs are cached by letter, so a text
+        // with other glyph properties (e.g. another face or skew) needs another cache.
+        std::optional<Domain::FontProp> glyph_prop;
     };
 
     Biz::ProjectScoped<PresetCache> m_proj_preset_cache;

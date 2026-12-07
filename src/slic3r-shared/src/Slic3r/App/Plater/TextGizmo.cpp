@@ -54,6 +54,10 @@ struct ProjectContext
 
     Domain::ObjectID last_loaded_volume_id; // initial invalid
 
+    // Font to revert to for a text without a stored preset: the font the text had when it was
+    // selected. A mesh update of the text and a return to the project keep it.
+    std::optional<Domain::FontDescriptor> revert_font;
+
     // flag wheather surface point lay under the text
     // when no surface point and change 'from surface', relative move without recalculation is made
     bool exist_surface_point;
@@ -150,7 +154,31 @@ TextGizmo::TextGizmo(
     m_dialog->callbacks().font_selection_changed =
         [this](const Domain::FontDescriptor& font_descriptor)
     {
+        const Domain::FontDescriptor previous =
+            m_preset_manager.get_preset().emboss_style.descriptor;
+        const bool same_font = previous.type == font_descriptor.type
+            && previous.path == font_descriptor.path;
+        // An open font selected again stays open, even when its file is gone.
+        if (same_font && m_preset_manager.open_font()) {
+            m_dialog->set_font(previous, false, true);
+            return;
+        }
+        if (m_preset_manager.set_font_if_opens(font_descriptor)) {
+            m_dialog->set_font(font_descriptor, false, true);
+            update_volume();
+            return;
+        }
+        if (!same_font && m_preset_manager.open_font()) {
+            // Keep the open previous font, so the text can still be edited.
+            m_dialog->set_font(previous, false, true);
+            ProjectContext& proj_ctx = m_proj_ctxs->selected();
+            proj_ctx.warning_tooltip = _u8L("The selected font cannot be opened.");
+            m_dialog->set_warning(proj_ctx.warning_tooltip);
+            return;
+        }
+        // No font opens: the dialog shows the selected font as not available.
         m_preset_manager.set_font(font_descriptor);
+        m_dialog->set_font(font_descriptor, false, false);
         update_volume();
     };
     // NOTE: style is only subcategory of font
@@ -443,9 +471,10 @@ bool TextGizmo::on_drag_start(const Scene::GizmoEventContext& ctx)
 namespace {
 void activate_preset(
     TextDialog& dialog,
-    const Biz::Emboss::TextPresetManager& preset_manager,
-    const ProjectContext& proj_ctx,
-    const Domain::ModelVolume& volume
+    Biz::Emboss::TextPresetManager& preset_manager,
+    ProjectContext& proj_ctx,
+    const Domain::ModelVolume& volume,
+    bool is_new_text = false
 );
 } // namespace
 
@@ -486,7 +515,7 @@ bool TextGizmo::on_dragging(const Scene::GizmoEventContext& ctx)
             )
                 .volume;
         ASSERT(volume_ptr != nullptr);
-        activate_preset(dialog(), m_preset_manager, proj_ctx, *volume_ptr);
+        activate_preset(dialog(), m_preset_manager, m_proj_ctxs->selected(), *volume_ptr);
     }
     return true;
 }
@@ -531,9 +560,15 @@ void TextGizmo::on_activated()
     // NOTE: Version 2.9.2 do it on dialog open, now it is on gizmo activation
     const Domain::FontList& fonts = m_font_manager.get_fonts();
     m_dialog->set_fonts(fonts);
-    if (m_preset_manager.exist_stored_style())
+    const bool exist_stored = m_preset_manager.exist_stored_style();
+    if (exist_stored)
         m_dialog->set_font(m_preset_manager.get_stored_preset()->emboss_style.descriptor, true);
-    m_dialog->set_font(m_preset_manager.get_preset().emboss_style.descriptor, false);
+    // Without a stored preset, the font of the text is the one to revert to.
+    m_dialog->set_font(
+        m_preset_manager.get_preset().emboss_style.descriptor,
+        !exist_stored,
+        m_preset_manager.open_font()
+    );
 
     // Register for scene changes
     Biz::Scene::SceneInteractor& scene_interactor = m_project_interactor.scene_interactor();
@@ -641,9 +676,10 @@ void set_dialog_surface_distance(
 
 void activate_preset(
     TextDialog& dialog,
-    const Biz::Emboss::TextPresetManager& preset_manager,
-    const ProjectContext& proj_ctx,
-    const Domain::ModelVolume& volume
+    Biz::Emboss::TextPresetManager& preset_manager,
+    ProjectContext& proj_ctx,
+    const Domain::ModelVolume& volume,
+    bool is_new_text
 )
 {
     // disable callback till new values are set
@@ -670,9 +706,16 @@ void activate_preset(
     // TODO: solve conversion from font name
     const Domain::EmbossStyle& es  = preset.emboss_style;
     const Domain::EmbossStyle& es_ = preset_.emboss_style;
-    if (exist_stored)
+    if (exist_stored) {
         dialog.set_font(es_.descriptor, true);
-    dialog.set_font(es.descriptor, false);
+        dialog.set_font(es.descriptor, false, preset_manager.open_font());
+    } else {
+        // Without a stored preset, e.g. for a text of an other profile, the font the text had when
+        // it was selected is the one to revert to.
+        if (is_new_text || !proj_ctx.revert_font.has_value())
+            proj_ctx.revert_font = es.descriptor;
+        dialog.set_font(es.descriptor, *proj_ctx.revert_font, preset_manager.open_font());
+    }
 
     const Domain::FontProp& prop  = es.prop;
     const Domain::FontProp& prop_ = es_.prop;
@@ -781,7 +824,7 @@ void TextGizmo::on_volume_mesh_changed(
     const Domain::ElementRefs& volumes
 )
 {
-    update_from_selected_elements(project_id, volumes);
+    update_from_selected_elements(project_id, volumes, false);
 }
 
 void TextGizmo::on_scene_selection_changed(
@@ -789,12 +832,13 @@ void TextGizmo::on_scene_selection_changed(
     const Biz::Scene::ObjectSelection& selection
 )
 {
-    update_from_selected_elements(project_id, selection.elements);
+    update_from_selected_elements(project_id, selection.elements, true);
 }
 
 void TextGizmo::update_from_selected_elements(
     Domain::SelectionId project_id,
-    const Domain::ElementRefs& selected_elements
+    const Domain::ElementRefs& selected_elements,
+    bool is_new_text
 )
 {
     const Domain::Project& project     = m_project_interactor.project(project_id);
@@ -902,7 +946,7 @@ void TextGizmo::update_from_selected_elements(
             m_scene_presenter
         );
     }
-    activate_preset(dialog(), m_preset_manager, proj_ctx, volume);
+    activate_preset(dialog(), m_preset_manager, proj_ctx, volume, is_new_text);
 }
 
 void TextGizmo::set_next_volume_type(Domain::ModelVolumeType volume_type)
@@ -921,7 +965,13 @@ void TextGizmo::on_project_activated(size_t new_project_id)
     const Domain::ModelVolume* volume_ptr =
         Biz::Emboss::get_selected_text_volume(project, scene_interactor.object_selection().elements).volume;
     ASSERT(volume_ptr != nullptr);
-    activate_preset(dialog(), m_preset_manager, m_proj_ctxs->project(new_project_id), *volume_ptr);
+    activate_preset(
+        dialog(),
+        m_preset_manager,
+        m_proj_ctxs->project(new_project_id),
+        *volume_ptr,
+        false
+    );
 }
 
 namespace {

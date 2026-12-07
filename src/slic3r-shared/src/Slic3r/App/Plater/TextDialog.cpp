@@ -64,10 +64,12 @@ TextDialog::TextDialog() : GizmoWindow()
     m_font->set_wheel_enabled(false);
     m_font->callbacks().selection_changed = [this](int index)
     {
-        if (index < 0 || static_cast<size_t>(index) >= m_fonts.size())
+        const Domain::FontDescriptor* selected = font_of_item(index);
+        if (selected == nullptr)
             return; // should not happend
-        const Domain::FontDescriptor& font = m_fonts[index];
-        set_font(font, false);
+        // set_font() can change the items, keep a copy.
+        const Domain::FontDescriptor font = *selected;
+        set_font(font, false, font_is_unlisted(font));
         if (m_callbacks.font_selection_changed)
             m_callbacks.font_selection_changed(font);
     };
@@ -80,9 +82,13 @@ TextDialog::TextDialog() : GizmoWindow()
     );
     m_style->callbacks().selection_changed = [this](int index)
     {
-        size_t font_index = m_font->current_index() + index;
-        if (m_callbacks.font_selection_changed && font_index < m_fonts.size())
-            m_callbacks.font_selection_changed(m_fonts[font_index]);
+        // Only a style of the selected font, e.g. Revert can pass a stale index.
+        if (index < 0 || static_cast<size_t>(index) >= m_style->items().size())
+            return;
+        // The styles of a font follow it in the font combo box.
+        const Domain::FontDescriptor* font = font_of_item(m_font->current_index() + index);
+        if (m_callbacks.font_selection_changed && font != nullptr)
+            m_callbacks.font_selection_changed(*font);
     };
 
     add_row_with_spin_double(
@@ -496,12 +502,46 @@ void TextDialog::set_presets(const std::vector<std::string>& presets, int select
 void TextDialog::set_fonts(const Domain::FontList& fonts)
 {
     m_fonts = fonts;
+    m_unlisted_font.reset();
+    set_font_items();
+}
+
+void TextDialog::set_font_items()
+{
     std::vector<std::string> names;
-    names.reserve(fonts.size());
-    for (const Domain::FontDescriptor& font : fonts) {
+    names.reserve(m_fonts.size() + 1);
+    if (m_unlisted_font.has_value())
+        names.push_back(m_unlisted_font->name);
+    for (const Domain::FontDescriptor& font : m_fonts) {
         names.push_back(font.name);
     }
     m_font->set_items(names);
+}
+
+int TextDialog::font_item_index(size_t font_index) const
+{
+    return static_cast<int>(font_index) + (m_unlisted_font.has_value() ? 1 : 0);
+}
+
+const Domain::FontDescriptor* TextDialog::font_of_item(int item_index) const
+{
+    if (item_index < 0)
+        return nullptr;
+    if (m_unlisted_font.has_value()) {
+        if (item_index == 0)
+            return &*m_unlisted_font;
+        --item_index;
+    }
+    if (static_cast<size_t>(item_index) >= m_fonts.size())
+        return nullptr;
+    return &m_fonts[item_index];
+}
+
+bool TextDialog::font_is_unlisted(const Domain::FontDescriptor& font) const
+{
+    return m_unlisted_font.has_value()
+        && m_unlisted_font->path == font.path
+        && m_unlisted_font->type == font.type;
 }
 
 namespace {
@@ -526,31 +566,18 @@ bool starts_with(const std::string& sentence, const std::string& word)
 }
 } // namespace
 
-void TextDialog::set_font(const Domain::FontDescriptor& font, bool set_as_default)
+std::optional<TextDialog::FontFamily> TextDialog::font_family(const Domain::FontDescriptor& font
+) const
 {
-    if (m_fonts.empty())
-        return; // First call function TextDialog::set_fonts()
-
-    auto unknown_font = [&]()
-    {
-        m_font->set_current_index(0);
-        set_enable_all_except_font(false);
-        m_style->set_items({_u8L("Not available")});
-        m_style->set_current_index(0);
-    };
-
-    if (font.type != m_fonts.front().type)
-        // not current type
-        return unknown_font();
-
+    if (m_fonts.empty() || font.type != m_fonts.front().type)
+        return std::nullopt; // not current type
     auto font_it = std::find_if(
         m_fonts.begin(),
         m_fonts.end(),
         [&font](const Domain::FontDescriptor& f) { return f.path == font.path; }
     );
     if (font_it == m_fonts.end())
-        // not in known font but from same Operating system
-        return unknown_font();
+        return std::nullopt; // not in known font but from same Operating system
 
     std::string name    = get_first_word(font_it->name);
     auto start_style_it = font_it;
@@ -563,27 +590,95 @@ void TextDialog::set_font(const Domain::FontDescriptor& font, bool set_as_defaul
     while (end_style_it != m_fonts.end() && starts_with(end_style_it->name, name)) {
         ++end_style_it;
     }
+    return FontFamily{
+        .name  = name,
+        .begin = static_cast<size_t>(start_style_it - m_fonts.begin()),
+        .font  = static_cast<size_t>(font_it - m_fonts.begin()),
+        .end   = static_cast<size_t>(end_style_it - m_fonts.begin())
+    };
+}
 
-    m_font->set_current_index(start_style_it - m_fonts.begin());
+void TextDialog::set_font(const Domain::FontDescriptor& font, bool set_as_default, bool is_loaded)
+{
     if (set_as_default)
-        m_font->set_default(start_style_it - m_fonts.begin());
+        m_default_font = font;
+
+    const std::optional<FontFamily> family = font_family(font);
+    if (!family.has_value()) {
+        if (is_loaded) {
+            // The font is open, e.g. a font file: show its name and keep the settings editable.
+            if (!font_is_unlisted(font)) {
+                m_unlisted_font = font;
+                set_font_items();
+            }
+            m_font->set_current_index(0);
+            m_style->set_items({_u8L("Regular")});
+            m_style->set_current_index(0);
+            set_enable_all_except_font(true);
+        } else {
+            m_font->set_current_index(0);
+            set_enable_all_except_font(false);
+            m_style->set_items({_u8L("Not available")});
+            m_style->set_current_index(0);
+        }
+        update_font_defaults(std::nullopt);
+        return;
+    }
+
+    m_font->set_current_index(font_item_index(family->begin));
 
     std::vector<std::string> style_names;
-    style_names.reserve(end_style_it - start_style_it);
-    for (auto style_it = start_style_it; style_it != end_style_it; ++style_it) {
-        if (style_it->name.size() <= name.size()) {
+    style_names.reserve(family->end - family->begin);
+    for (size_t i = family->begin; i != family->end; ++i) {
+        const std::string& style_name = m_fonts[i].name;
+        if (style_name.size() <= family->name.size()) {
             style_names.push_back(_u8L("Regular"));
         } else {
-            style_names.push_back(style_it->name.substr(name.size() + 1));
+            style_names.push_back(style_name.substr(family->name.size() + 1));
         }
     }
 
     m_style->set_items(style_names);
-    m_style->set_current_index(font_it - start_style_it);
-    if (set_as_default)
-        m_style->set_default(font_it - start_style_it);
+    m_style->set_current_index(static_cast<int>(family->font - family->begin));
+    update_font_defaults(family);
     // known font
     set_enable_all_except_font(true);
+}
+
+void TextDialog::set_font(
+    const Domain::FontDescriptor& font,
+    const Domain::FontDescriptor& default_font,
+    bool is_loaded
+)
+{
+    m_default_font = default_font;
+    if (!font_family(default_font).has_value()
+        && !font_is_unlisted(default_font)
+        && font_family(font).has_value())
+    {
+        m_unlisted_font = default_font;
+        set_font_items();
+    }
+    set_font(font, false, is_loaded);
+}
+
+void TextDialog::update_font_defaults(const std::optional<FontFamily>& family)
+{
+    // Without a font to revert to, there is nothing to revert.
+    int font_default  = m_font->current_index();
+    int style_default = m_style->current_index();
+    if (m_default_font.has_value()) {
+        if (font_is_unlisted(*m_default_font)) {
+            font_default = 0;
+        } else if (const std::optional<FontFamily> default_family = font_family(*m_default_font)) {
+            font_default = font_item_index(default_family->begin);
+            // A style of an other font is reverted with the font.
+            if (family.has_value() && family->begin == default_family->begin)
+                style_default = static_cast<int>(default_family->font - default_family->begin);
+        }
+    }
+    m_font->set_default(font_default);
+    m_style->set_default(style_default);
 }
 
 namespace {
@@ -706,12 +801,33 @@ void TextDialog::set_rotation_lock(bool lock)
     m_lock_offset_btn->set_checked(lock);
 }
 
+namespace {
+bool contains(const Item& item, const Item* searched)
+{
+    for (const Item* child : item.items())
+        if (child != nullptr && (child == searched || contains(*child, searched)))
+            return true;
+    return false;
+}
+
+// Enables the descendants of the item, except the kept one, which stays selectable: an item is
+// disabled with its parent.
+void set_enabled_except(Item& item, const Item* kept, bool enable)
+{
+    for (Item* child : item.items()) {
+        if (child == nullptr || child == kept)
+            continue;
+        if (contains(*child, kept))
+            set_enabled_except(*child, kept, enable);
+        else
+            child->set_enabled(enable);
+    }
+}
+} // namespace
+
 void TextDialog::set_enable_all_except_font(bool enable)
 {
-    for (auto row : content()->items()) {
-        if (row != m_font_row)
-            row->set_enabled(enable);
-    }
+    set_enabled_except(*content(), m_font_row, enable);
 }
 
 void TextDialog::set_enable_use_surface(bool enable)

@@ -49,6 +49,9 @@ using fontinfo_opt = std::optional<stbtt_fontinfo>;
 
 namespace {
 bool is_valid(const Domain::FontFile& font, unsigned int index);
+// The face of a font collection. A font without that face, e.g. after a change of the font of a
+// text, uses its first face, and the text keeps the face for its collection.
+unsigned int get_font_index(const Domain::FontFile& font, const Domain::FontProp& prop);
 fontinfo_opt load_font_info(const unsigned char* data, unsigned int index = 0);
 std::optional<Glyph> get_glyph(const stbtt_fontinfo& font_info, int unicode_letter, float flatness);
 
@@ -63,6 +66,12 @@ const Glyph* get_glyph(
 
 // scale and convert float to int coordinate
 Domain::Point to_point(const Slic3r::Biz::Emboss::stbtt__point& point);
+
+unsigned int get_font_index(const Domain::FontFile& font, const Domain::FontProp& prop)
+{
+    const unsigned int index = prop.collection_number.value_or(0);
+    return index < font.infos.size() ? index : 0;
+}
 
 bool is_valid(const Domain::FontFile& font, unsigned int index)
 {
@@ -183,7 +192,7 @@ const Glyph* get_glyph(
     if (glyph_item != cache.end())
         return &glyph_item->second;
 
-    unsigned int font_index = font_prop.collection_number.value_or(0);
+    unsigned int font_index = get_font_index(font, font_prop);
     if (!is_valid(font, font_index))
         return nullptr;
 
@@ -535,7 +544,7 @@ std::unique_ptr<Domain::FontFile> create_font_file(const char* file_path)
 {
     FILE* file = boost::nowide::fopen(file_path, "rb");
     if (file == nullptr) {
-        assert(false);
+        // e.g. a font file of a project which was moved or deleted
         SPDLOG_ERROR("Couldn't open {} for reading.", file_path);
         return nullptr;
     }
@@ -655,7 +664,7 @@ std::optional<Glyph> letter2glyph(
 
 const Domain::FontFile::Info& get_font_info(const Domain::FontFile& font, const Domain::FontProp& prop)
 {
-    unsigned int font_index = prop.collection_number.value_or(0);
+    unsigned int font_index = get_font_index(font, prop);
     assert(is_valid(font, font_index));
     return font.infos[font_index];
 }
@@ -914,7 +923,7 @@ Domain::ExPolygonsWithIds text2vshapes(
         return {};
 
     const Domain::FontFile& font = *font_with_cache.font_file;
-    unsigned int font_index      = font_prop.collection_number.value_or(0);
+    unsigned int font_index      = get_font_index(font, font_prop);
     if (!is_valid(font, font_index))
         return {};
 

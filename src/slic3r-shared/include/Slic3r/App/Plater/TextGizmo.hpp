@@ -105,9 +105,11 @@ private:
     bool add_text_to_scene(Domain::ModelVolumeType volume_type = Domain::ModelVolumeType::MODEL_PART);
     // Call every time when param of emboss change
     bool update_volume(std::optional<Domain::ModelVolumeType> volume_type = {});
+    // is_new_text: the selection changed to a text, otherwise the mesh of the loaded text changed.
     void update_from_selected_elements(
         Domain::SelectionId project_id,
-        const Domain::ElementRefs& selected_elements
+        const Domain::ElementRefs& selected_elements,
+        bool is_new_text
     );
     void close();
     void rotate(double absolut_angle_in_rad); // callback on_rotation_change
