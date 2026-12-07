@@ -1,8 +1,10 @@
 # #544: A new project does not keep the selected printer and presets
 
-Base ("before"): fork master `0c6aaad790`. Fix ("after"): the change of the PR on the same base.
-The PR head (`9430dbfb64`, branch `epic/5-544-new-project-selection`) is the same change rebased onto master `b22a53c438`, which adds
-only a dialog change (#548); the unit tests and the full test suite below ran on the PR head.
+Base ("before"): fork master `0c6aaad790`. Fix ("after"): the first round of the PR on the same
+base. The PR head after review round 1 is `9eedfa4c97` (branch `epic/5-544-new-project-selection`,
+on master `b22a53c438`, which adds only a dialog change, #548). The undo check, the unit tests
+and the full test suite below ran on that head; the screenshots of the three new-project paths
+are of the first round, whose visible result round 1 does not change.
 
 ## Desktop app
 
@@ -33,21 +35,42 @@ Full size: "+" [before](before/2-plus.png), [after](after/2-plus.png); New proje
 The nozzle the wizard combo box picks for tool 5 varies between runs (0.5 here); what counts is
 that the new project has the same one.
 
+## Undo in a new project (review round 1)
+
+`reproducer/run-undo.sh` (`steps-undo.json`), on the PR head: the same XL 5T setup, then "+",
+File > Import (Ctrl+I) of an STL into the new tab, then Undo (Ctrl+Z).
+
+| step | printer | print preset | material 5 | objects |
+|---|---|---|---|---|
+| [after "+"](undo/u1-plus.png) | Prusa XL 5T | 0.25mm | Prusament PLA Blend | none |
+| [after the import](undo/u2-imported.png) | Prusa XL 5T | (object selected) | | temp_tower-base.stl |
+| [after undo](undo/u3-undone.png) | Prusa XL 5T | 0.25mm | Prusament PLA Blend | none |
+
+With the first round's code, the first undo in a new tab gave the CORE One back: the undo store
+took its first snapshot before the selection was applied. The unit test with the desktop undo
+store shows it (`after/round1-before-tests.txt`).
+
 ## Unit tests
 
 `src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp`, tag
-`[NewProjectSelection]` (7 test cases), runs the application's preset and project part on a data
+`[NewProjectSelection]` (9 test cases), runs the application's preset and project part on a data
 folder with the profiles shipped with the application. It covers "+" and New project (both call
 `new_project()`), closing the last project, models imported into a new project, unsaved changes
-(not carried over), the next start after a new project, the start rule without a last selection
-and the command line rule (unchanged).
+(not carried over), the next start after a new project (selection A on disk, B in the project,
+B after the restart), the start rule without a last selection (also a favorite XL, #584), the
+command line rule (unchanged), undo with the desktop undo store, and a listener which selects
+another project while the new one is loaded.
 
-- before (`before/unit-tests.txt`): the base commit plus the tests and the new method of
-  `PresetInteractor` as a no-op. 5 of 7 test cases fail (25 of 123 assertions). The two that
+- before (`before/unit-tests.txt`, the first 7 test cases): the base commit plus the tests and
+  the new method of `PresetInteractor` as a no-op. 5 of 7 test cases fail (25 of 123 assertions). The two that
   pass describe what does not change: the start rule without a last selection and the command
   line application.
-- after (`after/unit-tests.txt`): all 29 test cases of `[PresetStatePersistence]` pass
-  (479 assertions).
+- the first round's code with the round-1 tests (`after/round1-before-tests.txt`): the undo,
+  listener and favorite test cases fail (3 of 9).
+- review round 1 (`after/round1-mutations.txt`): each fix reverted on its own; each one makes at
+  least one test case fail.
+- after (`after/unit-tests.txt`): all 31 test cases of `[PresetStatePersistence]` pass
+  (541 assertions).
 - Full test suite on a clean build of the PR head: 18 of 18 suites pass (`after/ctest-summary.txt`).
 
 ## Run it
@@ -55,5 +78,6 @@ and the command line rule (unchanged).
 Copy `reproducer/` to `evidence-544/` in a checkout with a build in `build/`, then:
 
     sh evidence-544/run-544.sh build evidence-544/out
+    sh evidence-544/run-undo.sh build evidence-544/undo
 
 It needs Xvfb, openbox, xdotool and dbus-run-session.

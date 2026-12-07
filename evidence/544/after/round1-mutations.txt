@@ -1,0 +1,36 @@
+Each fix of review round 1 reverted on its own, then the [NewProjectSelection] test cases:
+
+- M1: the new project is filled with the default printer, and with the selection only after
+  its listeners ran (as in the first round). It stops at an assertion in the first test case,
+  because the container is then filled again while it is selected, which the code never does.
+  So it shows nothing specific; round1-before-tests.txt shows the first round's code instead.
+- M2: the favorite is looked for only in the CORE One configurations (#584).
+- M3: the save does not write the selection (the restart test).
+- M4: the stored print, tool and material presets are ignored (the defaults are used).
+- M5: no printer preset is found for the stored selection.
+- M6: closing the last project does not pass its selection to the new one.
+
+== M1-select-after-listeners: test cases:  1 |  0 passed | 1 failed
+   FAIL: A new project starts with the printer and the presets of the active project
+== M2-favorite-default-config-only: test cases:   9 |   8 passed | 1 failed
+   FAIL: Without a last selection, a new project starts with the favorite printer
+== M3-skip-selection-write: test cases:   9 |   8 passed | 1 failed
+   FAIL: After a new project, the next start keeps the printer and the presets
+== M4-stored-presets-ignored: test cases:   9 |   2 passed |  7 failed
+   FAIL: A new project gets the presets as they are saved, not their unsaved changes
+   FAIL: A new project gets the presets of the project it was made from, whatever its
+   FAIL: A new project starts with the printer and the presets of the active project
+   FAIL: After a new project, the next start keeps the printer and the presets
+   FAIL: Closing the last project makes a new one with the printer and the presets it
+   FAIL: Models imported into a new project get the printer and the presets of the
+   FAIL: Undo in a new project keeps the printer and the presets it started with
+== M5-no-stored-printer: test cases:   9 |   2 passed |  7 failed
+   FAIL: A new project gets the presets as they are saved, not their unsaved changes
+   FAIL: A new project gets the presets of the project it was made from, whatever its
+   FAIL: A new project starts with the printer and the presets of the active project
+   FAIL: After a new project, the next start keeps the printer and the presets
+   FAIL: Closing the last project makes a new one with the printer and the presets it
+   FAIL: Models imported into a new project get the printer and the presets of the
+   FAIL: Undo in a new project keeps the printer and the presets it started with
+== M6-close-without-selection: test cases:   9 |   8 passed | 1 failed
+   FAIL: Closing the last project makes a new one with the printer and the presets it

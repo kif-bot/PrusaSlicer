@@ -1,0 +1,126 @@
+The code of the first round (9430dbfb64) with the tests of review round 1, [NewProjectSelection]:
+
+Filters: [NewProjectSelection]
+Randomness seeded to: 3468451012
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Without a last selection, a new project starts with the favorite printer
+preset, otherwise with the default printer
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1539
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1567: FAILED:
+  CHECK( selected.printer_id == xl_printer_id )
+with expansion:
+  "2clJ4GxITzaQ1Vu4gqG2eQ"
+  ==
+  "tMm/XedsThCqLydJ9dji3w"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1568: FAILED:
+  CHECK( run.printer_configs().at(selected.hw_config_id).template_id.value_or("").starts_with("xl") )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Undo in a new project keeps the printer and the presets it started with
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1623
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1369: FAILED:
+  CHECK( actual.hw_config_id == expected.hw_config_id )
+with expansion:
+  "71806ddf-37f9-477f-bd46-a41cffa61a68"
+  ==
+  "dece8347-43c7-494e-8e5e-f2decc8cbc65"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1370: FAILED:
+  CHECK( actual.printer_id == expected.printer_id )
+with expansion:
+  "2clJ4GxITzaQ1Vu4gqG2eQ"
+  ==
+  "tMm/XedsThCqLydJ9dji3w"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1371: FAILED:
+  CHECK( actual.print_id == expected.print_id )
+with expansion:
+  "VV9Gi9wpQrS5etKWhPj8ag"
+  ==
+  "8qhYL+N9QjCR7j9rw40IXg"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1372: FAILED:
+  CHECK( actual.tool_ids == expected.tool_ids )
+with expansion:
+  { "N+crXA1SSmC9VuVxwSiJxQ" }
+  ==
+  { "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+
+  9Q", "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+9Q" }
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1373: FAILED:
+  CHECK( actual.material_ids == expected.material_ids )
+with expansion:
+  { "9ql4eJIDTX+KVNeIbbae2g" }
+  ==
+  { "dtMHBekKSkiGn3HGesnyqA", "cWiquKjmTPijZkIsQ977oQ",
+  "cWiquKjmTPijZkIsQ977oQ", "cWiquKjmTPijZkIsQ977oQ", "dtMHBekKSkiGn3HGesnyqA"
+  }
+
+-------------------------------------------------------------------------------
+A new project gets the presets of the project it was made from, whatever its
+listeners select
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1647
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1369: FAILED:
+  CHECK( actual.hw_config_id == expected.hw_config_id )
+with expansion:
+  "213fb7ff-5812-42db-ab05-73c41ef562c2"
+  ==
+  "ebbc2abc-d08c-4e76-876c-209d77b940e9"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1370: FAILED:
+  CHECK( actual.printer_id == expected.printer_id )
+with expansion:
+  "2clJ4GxITzaQ1Vu4gqG2eQ"
+  ==
+  "tMm/XedsThCqLydJ9dji3w"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1371: FAILED:
+  CHECK( actual.print_id == expected.print_id )
+with expansion:
+  "VV9Gi9wpQrS5etKWhPj8ag"
+  ==
+  "8qhYL+N9QjCR7j9rw40IXg"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1372: FAILED:
+  CHECK( actual.tool_ids == expected.tool_ids )
+with expansion:
+  { "N+crXA1SSmC9VuVxwSiJxQ" }
+  ==
+  { "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+
+  9Q", "no7BnErAQUy4+EWBCAd+9Q", "no7BnErAQUy4+EWBCAd+9Q" }
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1373: FAILED:
+  CHECK( actual.material_ids == expected.material_ids )
+with expansion:
+  { "9ql4eJIDTX+KVNeIbbae2g" }
+  ==
+  { "dtMHBekKSkiGn3HGesnyqA", "cWiquKjmTPijZkIsQ977oQ",
+  "cWiquKjmTPijZkIsQ977oQ", "cWiquKjmTPijZkIsQ977oQ", "dtMHBekKSkiGn3HGesnyqA"
+  }
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1676: FAILED:
+  CHECK( brim_width(run) == saved_brim + 3.0 )
+with expansion:
+  5.0 == 8.0
+
+===============================================================================
+test cases:   9 |   6 passed |  3 failed
+assertions: 185 | 172 passed | 13 failed
+

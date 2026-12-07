@@ -155,6 +155,10 @@ try:
         elif 'type' in s:
             req('POST', '/text', {'text': s['type']})
             time.sleep(s.get('wait', 1))
+        elif 'file_answer' in s:
+            # The answer to the next file dialog: this file.
+            req('POST', '/dialogs/answers', {'answers': [
+                {'kind': 'file', 'paths': [os.path.abspath(s['file_answer'])]}]})
         elif 'answer' in s:
             # The answer to the next message dialog, e.g. Discard for "There are unsaved changes".
             req('POST', '/dialogs/answers', {'answers': [{'kind': 'message', 'button': s['answer']}]})
