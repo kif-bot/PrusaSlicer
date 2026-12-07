@@ -29,6 +29,14 @@ and 1216 assertions passed.
 
 ## S4: arrange for sequential printing
 
+Merged as #597 (head e456993180, on master cf68f5fb14). Review round 6 changed
+only how the CLI applies the arrange it has checked (slicing now applies the
+checked result instead of solving again); the CLI transcripts below were made
+on round 5 and their output is the same on the merged head, where the full
+ctest passes 20 of 20 and the new test "Applying a checked sequential arrange
+does not solve again" passes. `cli-before-after.png` shows `before/s4-cli.txt`
+and `after/s4-cli.txt` side by side.
+
 Branch `epic/7-s4-seq-arrange` head a2a2c132af (review round 5), on master
 f4235160ee (S1, S2 and S3 merged). Release builds with tests. Master changed
 build files since round 4, so the head was built in a fresh build directory on
