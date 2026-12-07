@@ -117,15 +117,27 @@ if(SLIC3R_BUILD_TESTS)
     set(PLATFORM_TEST_RESOURCES_DIR ${CMAKE_SOURCE_DIR}/resources)
     file(TO_NATIVE_PATH "${PLATFORM_TEST_RESOURCES_DIR}" PLATFORM_TEST_RESOURCES_DIR)
     target_compile_definitions(slic3r-platform-tests PRIVATE PLATFORM_TEST_RESOURCES_DIR=R"\(${PLATFORM_TEST_RESOURCES_DIR}\)")
+    set(PLATFORM_TEST_EMPTY_RESOURCES_DIR ${CMAKE_CURRENT_BINARY_DIR}/empty-resources)
+    file(MAKE_DIRECTORY ${PLATFORM_TEST_EMPTY_RESOURCES_DIR})
+    file(TO_NATIVE_PATH "${PLATFORM_TEST_EMPTY_RESOURCES_DIR}" PLATFORM_TEST_EMPTY_RESOURCES_DIR)
+    target_compile_definitions(slic3r-platform-tests PRIVATE PLATFORM_TEST_EMPTY_RESOURCES_DIR=R"\(${PLATFORM_TEST_EMPTY_RESOURCES_DIR}\)")
 
     add_test(NAME slic3r-platform-tests
         COMMAND slic3r-platform-tests ${CATCH_ALL_ARGS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    add_test(NAME slic3r-platform-tests-no-shaders
+        COMMAND slic3r-platform-tests "[OffscreenGLContextNoShaders]" ${CATCH_ALL_ARGS}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    # Catch2 exits with 4 when the test is skipped, i.e. there is no OpenGL driver.
+    set_tests_properties(slic3r-platform-tests-no-shaders PROPERTIES SKIP_RETURN_CODE 4)
 
-    if (SLIC3R_PLATFORM_EGL_INCLUDE_DIR)
-        # The offscreen context without an OpenGL driver: libglvnd finds no EGL driver in an empty
-        # vendor directory.
+    # The offscreen context without an OpenGL driver: libglvnd finds no EGL driver in an empty
+    # vendor directory. Only where the EGL library is libglvnd, which has the vendor directories;
+    # another EGL library ignores the variables.
+    if (SLIC3R_PLATFORM_EGL_INCLUDE_DIR
+        AND (EXISTS /usr/share/glvnd/egl_vendor.d OR EXISTS /etc/glvnd/egl_vendor.d))
         set(SLIC3R_PLATFORM_NO_EGL_VENDORS_DIR ${CMAKE_CURRENT_BINARY_DIR}/no-egl-vendors)
         file(MAKE_DIRECTORY ${SLIC3R_PLATFORM_NO_EGL_VENDORS_DIR})
         add_test(NAME slic3r-platform-tests-no-gl-driver

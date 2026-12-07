@@ -6,6 +6,8 @@
 #include "Slic3r/App/Render/Init.hpp"
 #include "Slic3r/Log.hpp"
 
+#include <sstream>
+
 namespace Slic3r::App::Platform {
 
 namespace {
@@ -66,8 +68,22 @@ std::unique_ptr<OffscreenGLContext> OffscreenGLContext::create(std::string& erro
         return nullptr;
     }
 
+    // The desktop render canvas goes on when a shader fails, and the scene then draws without it.
+    // Here no context is better: its users, e.g. the command line application, go on without
+    // rendering.
+    const auto [shaders_valid, failed_shaders] = Render::initialize_render();
+    if (!shaders_valid) {
+        error = "These OpenGL shaders failed to load or compile:";
+        // One name per line.
+        std::istringstream names(failed_shaders);
+        for (std::string name; std::getline(names, name);) {
+            error += " " + name;
+        }
+        Render::shutdown_render();
+        native->release_current();
+        return nullptr;
+    }
     SPDLOG_INFO("Offscreen OpenGL context created with {}", native->backend_name());
-    Render::initialize_render();
     return std::unique_ptr<OffscreenGLContext>(new OffscreenGLContext(std::move(native)));
 }
 

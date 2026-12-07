@@ -40,9 +40,10 @@ public:
 };
 
 /**
- * @brief Creates a core profile context of the version OFFSCREEN_GL_MAJOR_VERSION and
+ * @brief Creates a context of the version OFFSCREEN_GL_MAJOR_VERSION and
  * OFFSCREEN_GL_MINOR_VERSION (or a later compatible one), which is current on the calling thread
- * on success.
+ * on success. The core profile is requested; the native APIs ignore it below OpenGL 3.2, where the
+ * driver may give a context with the compatibility extension, as for the desktop render canvas.
  *
  * @param[out] error Why no context was created, when the result is nullptr.
  */

@@ -13,6 +13,7 @@
 
 #include <GL/gl.h>
 
+#include <cstdint>
 #include <utility>
 
 namespace Slic3r::App::Platform {
@@ -27,6 +28,19 @@ constexpr int WGL_CONTEXT_CORE_PROFILE_BIT_ARB = 0x00000001;
 using PFNWGLCREATECONTEXTATTRIBSARB            = HGLRC(WINAPI*)(HDC, HGLRC, const int*);
 
 constexpr const wchar_t* WINDOW_CLASS_NAME = L"Slic3rOffscreenGLContext";
+
+/**
+ * @return The entry point of the current context, or nullptr when it has none. Some drivers return
+ * 1, 2, 3 or -1 instead of nullptr for an entry point they do not have.
+ */
+void* gl_proc_address(const char* name)
+{
+    const auto address = reinterpret_cast<std::intptr_t>(wglGetProcAddress(name));
+    if (address == 0 || address == 1 || address == 2 || address == 3 || address == -1) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*>(address);
+}
 
 std::string last_error_text(const char* what)
 {
@@ -187,7 +201,7 @@ std::unique_ptr<NativeGLContext> create_native_gl_context(std::string& error)
         return nullptr;
     }
     const auto create_context_attribs = reinterpret_cast<PFNWGLCREATECONTEXTATTRIBSARB>(
-        reinterpret_cast<void*>(wglGetProcAddress("wglCreateContextAttribsARB"))
+        gl_proc_address("wglCreateContextAttribsARB")
     );
     HGLRC context = nullptr;
     if (create_context_attribs != nullptr) {

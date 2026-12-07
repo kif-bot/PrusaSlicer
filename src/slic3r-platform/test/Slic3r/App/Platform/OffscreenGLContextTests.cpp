@@ -66,7 +66,13 @@ TEST_CASE("An offscreen context renders into a framebuffer", "[OffscreenGLContex
     const bool has_required_version       = render_context.gl_version().maj() > 3
         || (render_context.gl_version().maj() == 3 && render_context.gl_version().min() >= 1);
     CHECK(has_required_version);
-    CHECK(render_context.is_core_profile());
+    // Below OpenGL 3.2, the profile is not requested: a 3.1 context may have the compatibility
+    // extension, which the render layer supports as on the desktop.
+    if (render_context.gl_version().maj() > 3
+        || (render_context.gl_version().maj() == 3 && render_context.gl_version().min() >= 2))
+    {
+        CHECK(render_context.is_core_profile());
+    }
     // The shaders of the scene compile in the context.
     for (const char* shader : {"flat", "gouraud_light", "phong_shadows", "mm_gouraud_pulled"}) {
         INFO("Shader " << shader);
@@ -125,4 +131,24 @@ TEST_CASE(
     CHECK(context == nullptr);
     INFO("Error: " << error);
     CHECK(!error.empty());
+}
+
+// Run in its own process by CTest, as the render layer is bound to the first context.
+TEST_CASE(
+    "Without the shaders in the resources, no offscreen context is created",
+    "[.][OffscreenGLContextNoShaders]"
+)
+{
+    Slic3r::set_resources_dir(PLATFORM_TEST_EMPTY_RESOURCES_DIR);
+    std::string error;
+    const std::unique_ptr<OffscreenGLContext> context = OffscreenGLContext::create(error);
+    INFO("Error: " << error);
+    if (context == nullptr
+        && error.find("shaders") == std::string::npos
+        && !offscreen_gl_required())
+    {
+        SKIP("No offscreen OpenGL context: " << error);
+    }
+    CHECK(context == nullptr);
+    CHECK(error.find("shaders failed to load or compile: imgui") != std::string::npos);
 }
