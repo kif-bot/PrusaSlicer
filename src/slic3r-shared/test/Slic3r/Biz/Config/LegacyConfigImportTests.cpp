@@ -902,6 +902,9 @@ TEST_CASE("Legacy configurations of different printer technologies are not loade
     ));
     const TempIni print{"layer_height = 0.1\n"};
     CHECK_NOTHROW(Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), print.path()}));
+    // The technology as parsed: an unknown spelling is FFF, as in PrusaSlicer 2.9.7.
+    const TempIni lowercase{"printer_technology = fff\nlayer_height = 0.1\n"};
+    CHECK_NOTHROW(Biz::import_legacy_config_files({lowercase.path(), fixture_path("legacy_2_9_7_mk4s_full.ini")}));
 }
 
 TEST_CASE("Legacy configurations of PrusaSlicer 2.x and 3.0 are not loaded together", "[config][legacy_import]")

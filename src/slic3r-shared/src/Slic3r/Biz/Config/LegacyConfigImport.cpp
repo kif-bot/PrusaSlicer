@@ -433,7 +433,8 @@ LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& fi
         // A file without a printer technology (a print or filament INI) is combined with any.
         const std::vector<std::string> file_reads(recorder.reads().begin() + first_read, recorder.reads().end());
         if (std::ranges::find(file_reads, "printer_technology") != file_reads.end()) {
-            const std::string& file_technology{recorder.value("printer_technology")};
+            // The technology as parsed: an unknown spelling is the default (FFF), as in 2.9.7.
+            const std::string file_technology{cfg.opt_serialize("printer_technology")};
             if (technology_file.empty()) {
                 technology_file = filename;
                 technology      = file_technology;

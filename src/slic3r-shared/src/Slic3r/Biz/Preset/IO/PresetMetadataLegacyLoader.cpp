@@ -186,6 +186,16 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
     ret.print = create_preset_metadata(legacy_preset.print_settings_id);
     ret.tools = create_preset_metadatas(legacy_preset.print_settings_id, hw_config.tools.size());
     ret.materials = create_preset_metadatas(legacy_preset.material_settings_id);
+    // More materials than the printer has slots for (e.g. the filament names of a multi-material
+    // configuration with a single-material printer).
+    if (hw_config.technology == Domain::PrinterTechnology::FFF
+        && ret.materials.size() > hw_config.material_slot_count()) {
+        return tl::unexpected{
+            "The configuration has " + std::to_string(ret.materials.size())
+            + " filament(s), the printer model has " + std::to_string(hw_config.material_slot_count())
+            + " filament slot(s)."
+        };
+    }
 
     // Now we need to synthesize conditions for all presets
     // We can't use compatibility conditions as the variable names and values changed between
