@@ -1,0 +1,47 @@
+Filters: [AppServices]
+Randomness seeded to: 555446979
+Assertion failed at AppServices.cpp:135: Slic3r::App::AppConfig& Slic3r::App::AppServices::app_config() const:
+    ASSERT(m_app_config != nullptr);
+    Where:
+        m_app_config => std::unique_ptr<Slic3r::App::AppConfig>: nullptr
+
+Stack trace:
+# 1 Slic3r::App::AppServices::app_config() const [clone .cold]
+      at slic3r-shared-tests:?
+# 2 CATCH2_INTERNAL_TEST_0() [clone .lto_priv.2]
+      at slic3r-shared-tests:?
+# 3 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 4 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 5 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 6 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+# 7 Catch::Session::run()
+      at slic3r-shared-tests:?
+# 8 main
+      at slic3r-shared-tests:?
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Saving the settings before the exit saves what changed and keeps the settings
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppServicesTests.cpp:14
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppServicesTests.cpp:14: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+
+Aborted (core dumped)
+exit code: 134

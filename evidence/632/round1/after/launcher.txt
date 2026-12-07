@@ -1,0 +1,6 @@
+Filters: "Launcher saves the settings before it exits"
+Randomness seeded to: 3574323170
+===============================================================================
+All tests passed (5 assertions in 1 test case)
+
+exit code: 0
