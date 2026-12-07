@@ -97,6 +97,7 @@ TEST_CASE("Hollowing an object with unreferenced vertices", "[SLAPrint][Hollowin
 {
     SLAPipeline pipeline{cube_with_unreferenced_vertices()};
     pipeline.config.sla_print_settings.items.opt("hollowing_enable").set<bool>(true);
+    pipeline.config.sla_print_settings.items.opt("hollowing_min_thickness").set<double>(3.);
 
     // Crashed in the preview of the hollowed object before the unreferenced vertices were
     // dropped from the CGAL meshes.
