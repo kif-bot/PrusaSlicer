@@ -2180,6 +2180,24 @@ private:
         entry.reason  = std::move(reason);
     }
 
+    // Whether a user preset has the name of a system preset of the vendor profiles of its kind; skips
+    // it then. PrusaSlicer 2.9 loads the system presets first and ignores a user preset file of the name
+    // of a loaded preset (PresetCollection::load_presets()).
+    bool has_system_name(std::size_t index)
+    {
+        const LegacyPresetSource& source{m_sources[index]};
+        if (!m_system.presets.contains({source.kind, source.name}))
+            return false;
+        skip(
+            m_plan.entries[index],
+            source.kind == LegacyPresetKind::Printer
+                ? std::string{"A system printer of PrusaSlicer 2.x has the same name; PrusaSlicer 2.x uses the system printer."}
+                : "A system " + to_string(source.kind) + " preset of PrusaSlicer 2.x has the same name; PrusaSlicer 2.x uses "
+                  "the system preset."
+        );
+        return true;
+    }
+
     // Reads a source; skips it and returns false when it cannot be imported as a preset of 2.x.
     bool read(std::size_t index, boost::property_tree::ptree& tree)
     {
@@ -2214,6 +2232,11 @@ private:
             TargetPrinter& target{m_targets.back()};
             boost::property_tree::ptree tree;
             start_entry(index);
+            // PrusaSlicer 2.x does not load it: it is no printer there (no values, not a target).
+            if (has_system_name(index)) {
+                target.why_not = m_plan.entries[index].reason;
+                continue;
+            }
             if (!read(index, tree)) {
                 target.why_not = m_plan.entries[index].reason;
                 continue;
@@ -2448,6 +2471,8 @@ private:
         case LegacyPresetKind::PhysicalPrinter: skip(entry, "Physical printers are not imported yet."); return;
         default: break;
         }
+        if (has_system_name(index))
+            return;
         boost::property_tree::ptree tree;
         if (!read(index, tree))
             return;
@@ -2623,8 +2648,8 @@ private:
         }
         if (applied.creatable.empty()) {
             if (!applied.not_creatable.empty())
-                reason = "Its parent preset \"" + inherits + "\" has no counterpart in PrusaSlicer 3.0, and in PrusaSlicer "
-                    "2.x it applies only to printers that PrusaSlicer 3.0 cannot create yet: "
+                reason = "Its parent preset \"" + inherits + "\" has no counterpart in PrusaSlicer 3.0, and of the printers "
+                    "of this import it applies only to printers that PrusaSlicer 3.0 cannot create yet: "
                     + quoted_names(applied.not_creatable) + ".";
             else if (!m_targets.empty())
                 reason = "Its parent preset \"" + inherits + "\" has no counterpart in PrusaSlicer 3.0, and it applies "
