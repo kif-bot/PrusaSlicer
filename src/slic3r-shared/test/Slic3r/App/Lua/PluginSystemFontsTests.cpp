@@ -13,8 +13,13 @@
 #include "Slic3r/TestUtils/TestData.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 #include "Slic3r/App/Yoga/ImGuiFixture.hpp"
+#include "Slic3r/App/Yoga/LayoutButton.hpp"
+#include "Slic3r/App/Yoga/YogaComponentFixture.hpp"
 
 #include <memory>
+#include <optional>
+#include <string>
+#include <utility>
 
 using namespace Slic3r;
 
@@ -112,4 +117,104 @@ TEST_CASE_METHOD(
     plugin_system.init_dialog();
 
     CHECK(font_manager.font_listings == 0);
+}
+
+namespace {
+App::Lua::PluginMeta font_plugin(std::optional<App::Lua::PluginParamValue> default_font)
+{
+    return App::Lua::PluginMeta{
+        .id     = "font-plugin",
+        .params = {App::Lua::PluginParamDef{
+            .name          = "font",
+            .label         = "Font",
+            .type          = "font",
+            .default_value = std::move(default_font)
+        }}
+    };
+}
+
+Domain::FontDescriptor file_font(const std::string& name)
+{
+    return Domain::FontDescriptor{
+        .name = name,
+        .path = name + ".ttf",
+        .type = Domain::FontDescriptor::Type::file_path
+    };
+}
+
+// The Run button of the plugin dialog.
+App::Yoga::LayoutButton* find_run_button(const App::Yoga::Item& item)
+{
+    if (auto* button = dynamic_cast<const App::Yoga::LayoutButton*>(&item);
+        button != nullptr && button->label() == "Run")
+        return const_cast<App::Yoga::LayoutButton*>(button);
+    // Children which are not items are null.
+    for (const App::Yoga::Item* child : item.items())
+        if (App::Yoga::LayoutButton* button = child ? find_run_button(*child) : nullptr)
+            return button;
+    return nullptr;
+}
+
+// The dialog is driven through its items, without rendering it.
+struct PluginDialogFixture : YogaComponentFixture
+{
+    App::Yoga::LayoutButton& run_button(const App::Lua::PluginDialog& dialog)
+    {
+        App::Yoga::LayoutButton* button = find_run_button(*dialog.content_item());
+        REQUIRE(button != nullptr);
+        return *button;
+    }
+};
+} // namespace
+
+TEST_CASE_METHOD(
+    PluginDialogFixture,
+    "Plugin dialog selects an installed font when the font it names is uninstalled",
+    "[plugin][fonts]"
+)
+{
+    const Domain::FontDescriptor installed = file_font("Installed font");
+    const Domain::FontDescriptor other     = file_font("Other font");
+    std::optional<App::Lua::PluginParamValueMap> run_values;
+    auto* dialog = window->emplace_back<App::Lua::PluginDialog>(
+        [&run_values](const App::Lua::PluginMeta&, const App::Lua::PluginParamValueMap& values)
+        { run_values = values; },
+        [&]() { return std::make_pair(Domain::FontList{other, installed}, installed.path); }
+    );
+
+    App::Lua::PluginParamValueMap last_values;
+    SECTION("default of the plugin")
+    {
+        REQUIRE_NOTHROW(dialog->show_plugin(font_plugin(std::string("Uninstalled font")), {}));
+    }
+    SECTION("value of the last run")
+    {
+        last_values["font"] = file_font("Uninstalled font");
+        REQUIRE_NOTHROW(dialog->show_plugin(font_plugin(std::nullopt), last_values));
+    }
+
+    App::Yoga::LayoutButton& run = run_button(*dialog);
+    REQUIRE(run.enabled());
+    run.callbacks().action();
+    REQUIRE(run_values.has_value());
+    // The default font of the application is selected.
+    CHECK(std::get<Domain::FontDescriptor>(run_values->at("font")) == installed);
+}
+
+TEST_CASE_METHOD(
+    PluginDialogFixture,
+    "Plugin dialog with a font parameter and no installed font",
+    "[plugin][fonts]"
+)
+{
+    bool ran     = false;
+    auto* dialog = window->emplace_back<App::Lua::PluginDialog>(
+        [&ran](const App::Lua::PluginMeta&, const App::Lua::PluginParamValueMap&) { ran = true; },
+        []() { return std::make_pair(Domain::FontList{}, std::string("Default font.ttf")); }
+    );
+    REQUIRE_NOTHROW(dialog->show_plugin(font_plugin(std::string("Default font")), {}));
+
+    // Nothing can be selected, so the plugin can not run.
+    CHECK_FALSE(run_button(*dialog).enabled());
+    CHECK_FALSE(ran);
 }

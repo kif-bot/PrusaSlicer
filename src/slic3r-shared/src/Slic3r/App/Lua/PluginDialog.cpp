@@ -168,8 +168,9 @@ public:
         m_labels(std::move(labels))
     {
         std::optional<PluginParamValue> val = init_value.has_value() ? init_value.value() : param_def.default_value;
-        if (val.has_value()) {
-            if (auto it = std::ranges::find(m_values, std::get<ValueT>(val.value())); it != m_values.end()) {
+        // A value of another type, e.g. the name of a font, selects nothing.
+        if (const ValueT* init = val.has_value() ? std::get_if<ValueT>(&val.value()) : nullptr) {
+            if (auto it = std::ranges::find(m_values, *init); it != m_values.end()) {
                 m_init_index = std::distance(m_values.begin(), it);
             }
         }
@@ -254,22 +255,7 @@ PluginDialog::show_plugin(const PluginMeta& plugin_meta, const PluginParamValueM
         } else if (param.type == "combobox") {
             emplace_combobox_param(param, param.allowed_values, init_value);
         } else if (param.type == "font") {
-            std::string font_name;
-            if (!init_value.has_value()) {
-                font_name = m_default_font_name;
-            } else if (auto* val = std::get_if<std::string>(&init_value.value())) {
-                font_name = *val;
-            }
-            if (!font_name.empty()) {
-                auto it = std::ranges::find_if(
-                    m_fonts,
-                    [&font_name](const auto& f) { return f.name == font_name || f.path == font_name; }
-                );
-                if (it != m_fonts.end()) {
-                    init_value = *it;
-                }
-            }
-            emplace_combobox_param(param, m_fonts, init_value);
+            emplace_combobox_param(param, m_fonts, resolve_font(init_value));
         } else {
             PANIC("Unsupported param type");
         }
@@ -285,6 +271,8 @@ PluginDialog::show_plugin(const PluginMeta& plugin_meta, const PluginParamValueM
 
     LayoutButton* ok_btn = buttons_row->emplace_back<LayoutButton>(Biz::_u8L("Run"));
     ok_btn->set_content_padding(button_padding);
+    // A font parameter needs a font to select.
+    ok_btn->set_enabled(!has_font_param || !m_fonts.empty());
     ok_btn->callbacks().action = [this]()
     {
         if (m_process_function) {
@@ -310,6 +298,41 @@ PluginDialog::show_plugin(const PluginMeta& plugin_meta, const PluginParamValueM
     content()->set_min_width(400_fpx);
 
     open();
+}
+
+std::optional<PluginParamValue>
+PluginDialog::resolve_font(const std::optional<PluginParamValue>& init_value) const
+{
+    if (init_value.has_value()
+        && std::holds_alternative<Domain::FontDescriptor>(*init_value)
+        && std::ranges::find(m_fonts, std::get<Domain::FontDescriptor>(*init_value))
+            != m_fonts.end())
+        return init_value;
+
+    auto find_font = [this](const std::string& font_name)
+    {
+        return std::ranges::find_if(
+            m_fonts,
+            [&font_name](const Domain::FontDescriptor& f)
+            { return f.name == font_name || f.path == font_name; }
+        );
+    };
+    // The font list is read again for each dialog, a font selected before can be uninstalled since.
+    if (init_value.has_value()) {
+        std::string font_name;
+        if (auto* name = std::get_if<std::string>(&*init_value))
+            font_name = *name;
+        else if (auto* font = std::get_if<Domain::FontDescriptor>(&*init_value))
+            font_name = font->name;
+        if (auto it = find_font(font_name); !font_name.empty() && it != m_fonts.end())
+            return *it;
+    }
+    if (auto it = find_font(m_default_font_name);
+        !m_default_font_name.empty() && it != m_fonts.end())
+        return *it;
+    if (!m_fonts.empty())
+        return m_fonts.front();
+    return std::nullopt;
 }
 
 void PluginDialog::emplace_string_param(
