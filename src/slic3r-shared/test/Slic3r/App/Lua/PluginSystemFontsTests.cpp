@@ -5,6 +5,7 @@
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp"
+#include "Slic3r/Biz/Emboss/Emboss.hpp"
 #include "Slic3r/Biz/Emboss/IFontManager.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
@@ -38,9 +39,9 @@ public:
         return m_fonts;
     }
 
-    std::unique_ptr<const Domain::FontFile> open(const Domain::FontDescriptor&) override
+    std::unique_ptr<const Domain::FontFile> open(const Domain::FontDescriptor& descriptor) override
     {
-        return nullptr;
+        return Biz::Emboss::create_font_file(descriptor.path.c_str());
     }
 
     Descriptor get_current_descriptor(const Domain::FontDescriptor& descriptor) override
@@ -64,7 +65,7 @@ public:
 private:
     Domain::FontList m_fonts{Domain::FontDescriptor{
         .name = "Default font",
-        .path = "NotoSans-Regular.ttf",
+        .path = std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSans-Regular.ttf",
         .type = Domain::FontDescriptor::Type::file_path
     }};
 };
@@ -187,6 +188,8 @@ TEST_CASE_METHOD(
     );
 
     App::Lua::PluginParamValueMap last_values;
+    // The default font of the application, unless the plugin names an installed one.
+    Domain::FontDescriptor expected = installed;
     SECTION("default of the plugin")
     {
         REQUIRE_NOTHROW(dialog->show_plugin(font_plugin(std::string("Uninstalled font")), {}));
@@ -196,13 +199,18 @@ TEST_CASE_METHOD(
         last_values["font"] = file_font("Uninstalled font");
         REQUIRE_NOTHROW(dialog->show_plugin(font_plugin(std::nullopt), last_values));
     }
+    SECTION("value of the last run, installed default of the plugin")
+    {
+        last_values["font"] = file_font("Uninstalled font");
+        REQUIRE_NOTHROW(dialog->show_plugin(font_plugin(std::string("Other font")), last_values));
+        expected = other;
+    }
 
     App::Yoga::LayoutButton& run = run_button(*dialog);
     REQUIRE(run.enabled());
     run.callbacks().action();
     REQUIRE(run_values.has_value());
-    // The default font of the application is selected.
-    CHECK(std::get<Domain::FontDescriptor>(run_values->at("font")) == installed);
+    CHECK(std::get<Domain::FontDescriptor>(run_values->at("font")) == expected);
 }
 
 TEST_CASE_METHOD(
@@ -253,7 +261,8 @@ function execute(opts) end
         bundle_dir / "font.lua",
         R"(info = {id = "font", type = "project.plugin", title = "Font", menu = "Test/Font"}
 function execute(opts)
-    assert(api.get_default_font().name == "Default font")
+    assert(api.get_default_font() ~= nil)
+    api.project:add_object({mesh = api.make_torus(10, 2)})
 end
 )"
     );
@@ -282,6 +291,11 @@ end
     run("com.test.fonts.plain");
     CHECK(font_manager.font_listings == 0);
 
+    const auto object_count = [this]()
+    { return project_interactor->selected_project().model().objects.size(); };
+    REQUIRE(object_count() == 0);
     run("com.test.fonts.font");
     CHECK(font_manager.font_listings > 0);
+    // The script ran to its end: the embossed text is in the project.
+    CHECK(object_count() == 1);
 }

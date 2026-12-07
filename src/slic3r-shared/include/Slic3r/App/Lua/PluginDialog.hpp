@@ -54,10 +54,13 @@ private:
         const std::optional<PluginParamValue>& default_value
     );
 
-    /// Font of the current font list to select for a font parameter: the given font or font name,
-    /// the default font, or the first font. None when the font list is empty.
-    std::optional<PluginParamValue>
-    resolve_font(const std::optional<PluginParamValue>& init_value) const;
+    /// Font of the current font list to select for a font parameter: the font selected before, the
+    /// font named by the plugin, the default font of the application, or the first font. None when the
+    /// font list is empty.
+    std::optional<PluginParamValue> resolve_font(
+        const std::optional<PluginParamValue>& init_value,
+        const std::optional<PluginParamValue>& plugin_default
+    ) const;
 
     Yoga::Item& emplace_row(const char* label=nullptr);
     void style_control(Yoga::Item& ctrl);
