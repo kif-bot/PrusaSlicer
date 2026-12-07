@@ -10,6 +10,7 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -20,13 +21,67 @@ namespace Slic3r::App {
 class InitParams;
 } // namespace Slic3r::App
 
+namespace Slic3r::App::Platform {
+class OffscreenGLContext;
+} // namespace Slic3r::App::Platform
+
 namespace Slic3r::App::CLI {
 
+/**
+ * @brief Provides the offscreen OpenGL context the thumbnails are rendered in, or nullptr and the
+ * reason when there is none.
+ */
+using OffscreenContextProvider = std::function<Platform::OffscreenGLContext*(std::string& error)>;
+
+/**
+ * @return The offscreen OpenGL context of the process, created on the first call. The render layer
+ * is bound to one context per process, which is shared by the runs of the command line application
+ * in the process.
+ */
+Platform::OffscreenGLContext* process_offscreen_context(std::string& error);
+
+/**
+ * @brief Replaces the provider of the offscreen context used by the next CLIRuntime, e.g. by tests
+ * that run without a context. An empty provider restores process_offscreen_context().
+ */
+void set_offscreen_context_provider(OffscreenContextProvider provider);
+
+/**
+ * @brief Generates the G-code thumbnails of the command line application.
+ *
+ * With an offscreen OpenGL context, the thumbnails are rendered by the thumbnail generator of the
+ * desktop app from the scene of its plater, so that they are the same. Without one, a warning is
+ * printed and the preview stored in the input 3MF is used for a project with a single bed; the
+ * G-code of other projects has no thumbnails.
+ */
 class CLIThumbnailImageGenerator final : public Biz::Slicing::IThumbnailImageGenerator
 {
 public:
-    CLIThumbnailImageGenerator() = default;
+    CLIThumbnailImageGenerator();
     explicit CLIThumbnailImageGenerator(const std::vector<std::string>& input_files);
+    ~CLIThumbnailImageGenerator() override;
+
+    CLIThumbnailImageGenerator(const CLIThumbnailImageGenerator&)            = delete;
+    CLIThumbnailImageGenerator& operator=(const CLIThumbnailImageGenerator&) = delete;
+    CLIThumbnailImageGenerator(CLIThumbnailImageGenerator&&)                 = delete;
+    CLIThumbnailImageGenerator& operator=(CLIThumbnailImageGenerator&&)      = delete;
+
+    /**
+     * @brief Creates the scene and the renderer of the desktop app for the projects of the
+     * interactor. Call it before the projects are loaded, on the main thread. Without a context,
+     * the thumbnails fall back to the stored preview.
+     */
+    void start_renderer(
+        const Domain::Workbench& workbench,
+        Biz::ProjectInteractor& project_interactor,
+        const OffscreenContextProvider& context_provider
+    );
+
+    /**
+     * @brief Destroys the scene and the renderer, on the main thread, after the project interactor,
+     * which does not outlive the listeners it notifies.
+     */
+    void stop_renderer();
 
     std::future<Biz::Slicing::ThumbnailImageResults> enqueue_thumbnail_requests(
         const Biz::Slicing::ThumbnailImageRequests& thumbnail_requests
@@ -35,7 +90,17 @@ public:
     void handle_enqueued_requests() override;
 
 private:
+    class Renderer;
+
+    Biz::Slicing::ThumbnailImageResults
+    stored_preview_results(const Biz::Slicing::ThumbnailImageRequests& thumbnail_requests) const;
+
     std::string m_input_3mf_filename;
+    const Domain::Workbench* m_workbench{nullptr};
+    std::unique_ptr<Renderer> m_renderer;
+    // Why there is no renderer, when the thumbnails had to be rendered.
+    std::optional<std::string> m_renderer_error;
+    bool m_renderer_warning_printed{false};
 };
 
 /**

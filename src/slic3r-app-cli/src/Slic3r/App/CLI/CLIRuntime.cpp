@@ -1,23 +1,35 @@
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 
 #include "Slic3r/App/Init.hpp"
+#include "Slic3r/App/Plater/PlaterScenePresenter.hpp"
+#include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
+#include "Slic3r/App/Platform/AnimationManager.hpp"
+#include "Slic3r/App/Platform/OffscreenGLContext.hpp"
+#include "Slic3r/App/Render/Context.hpp"
+#include "Slic3r/App/Render/TextureManager.hpp"
+#include "Slic3r/App/ResourceResolver.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
+#include "Slic3r/Biz/Platform/IRenderRequestHandler.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/SecretStoreDummy.hpp"
+#include "Slic3r/Directories.hpp"
 #include "Slic3r/Domain/Image.hpp"
+#include "Slic3r/Domain/Project.hpp"
 #include "Slic3r/Log.hpp"
 
 #include <chrono>
 #include <thread>
 
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/nowide/iostream.hpp>
 
 using namespace Slic3r;
 using namespace Slic3r::Biz;
 
+using Slic3r::App::Plater::PlaterScenePresenter;
 using Slic3r::App::Platform::StdMainThreadDispatcher;
 using Slic3r::Biz::ProjectInteractor;
 using Slic3r::Biz::SecretStoreDummy;
@@ -36,6 +48,110 @@ using Slic3r::Domain::Size;
 
 namespace Slic3r::App::CLI {
 
+namespace {
+
+OffscreenContextProvider& offscreen_context_provider()
+{
+    static OffscreenContextProvider provider;
+    return provider;
+}
+
+} // namespace
+
+Platform::OffscreenGLContext* process_offscreen_context(std::string& error)
+{
+    static std::string creation_error;
+    static const std::unique_ptr<Platform::OffscreenGLContext> context = []()
+    {
+        auto created = Platform::OffscreenGLContext::create(creation_error);
+        if (created) {
+            // As the desktop app at start: the scene loads the bed textures by it. The resolver of
+            // the bed models is not set, as it also changes where the CLI places the beds.
+            Render::TextureManager::set_resource_resolver(
+                std::make_unique<ResourceResolver>(resources_dir(), data_dir())
+            );
+        }
+        return created;
+    }();
+    error = creation_error;
+    return context.get();
+}
+
+void set_offscreen_context_provider(OffscreenContextProvider provider)
+{
+    offscreen_context_provider() = std::move(provider);
+}
+
+/**
+ * @brief The scene of the plater of the desktop app and its thumbnail generator, rendering in the
+ * offscreen context. It handles the thumbnail requests when they are queued, as the render loop of
+ * the desktop app does.
+ */
+class CLIThumbnailImageGenerator::Renderer final : public Biz::Platform::IRenderRequestHandler
+{
+public:
+    Renderer(
+        Platform::OffscreenGLContext& context,
+        const Domain::Workbench& workbench,
+        Biz::ProjectInteractor& project_interactor
+    ) :
+        m_context(context)
+    {
+        make_context_current();
+        Render::Device& device = Render::Context::instance().device();
+
+        m_scene_presenter = std::make_unique<
+            PlaterScenePresenter>(workbench, project_interactor, device, m_animation_manager);
+        m_thumbnail_image_generator.init(workbench, device, *m_scene_presenter);
+        PlatformServices::instance().set_render_request_handler(this);
+    }
+
+    ~Renderer() override
+    {
+        PlatformServices& platform_services = PlatformServices::instance();
+        if (&platform_services.render_request_handler() == this) {
+            platform_services.set_render_request_handler(nullptr);
+        }
+        // The scene releases its resources in the context.
+        make_context_current();
+        m_scene_presenter.reset();
+    }
+
+    Renderer(const Renderer&)            = delete;
+    Renderer& operator=(const Renderer&) = delete;
+    Renderer(Renderer&&)                 = delete;
+    Renderer& operator=(Renderer&&)      = delete;
+
+    std::future<ThumbnailImageResults>
+    enqueue_thumbnail_requests(const ThumbnailImageRequests& thumbnail_requests)
+    {
+        return m_thumbnail_image_generator.enqueue_thumbnail_requests(thumbnail_requests);
+    }
+
+    void request_render() override
+    {
+        make_context_current();
+        // The desktop app renders the plater, which applies these changes, before the thumbnails.
+        m_scene_presenter->update_volume_materials_if_dirty();
+        m_thumbnail_image_generator.handle_enqueued_requests();
+    }
+
+private:
+    void make_context_current()
+    {
+        if (!m_context.make_current()) {
+            SPDLOG_ERROR("The offscreen OpenGL context could not be made current");
+        }
+    }
+
+    Platform::OffscreenGLContext& m_context;
+    Platform::AnimationManager m_animation_manager;
+    std::unique_ptr<Plater::PlaterScenePresenter> m_scene_presenter;
+    Plater::ThumbnailImageGenerator m_thumbnail_image_generator;
+};
+
+CLIThumbnailImageGenerator::CLIThumbnailImageGenerator() = default;
+
 CLIThumbnailImageGenerator::CLIThumbnailImageGenerator(const std::vector<std::string>& input_files)
 {
     if (input_files.size() == 1 && boost::iends_with(input_files[0], ".3mf")) {
@@ -43,15 +159,95 @@ CLIThumbnailImageGenerator::CLIThumbnailImageGenerator(const std::vector<std::st
     }
 }
 
+CLIThumbnailImageGenerator::~CLIThumbnailImageGenerator() = default;
+
+void CLIThumbnailImageGenerator::start_renderer(
+    const Domain::Workbench& workbench,
+    Biz::ProjectInteractor& project_interactor,
+    const OffscreenContextProvider& context_provider
+)
+{
+    m_workbench = &workbench;
+
+    std::string error;
+    Platform::OffscreenGLContext* context = context_provider(error);
+    if (context == nullptr) {
+        m_renderer_error = error.empty() ? "unknown error" : error;
+        return;
+    }
+    try {
+        m_renderer = std::make_unique<Renderer>(*context, workbench, project_interactor);
+    } catch (const std::exception& e) {
+        m_renderer.reset();
+        m_renderer_error = e.what();
+    }
+}
+
+void CLIThumbnailImageGenerator::stop_renderer()
+{
+    m_renderer.reset();
+}
+
 std::future<ThumbnailImageResults> CLIThumbnailImageGenerator::enqueue_thumbnail_requests(
     const ThumbnailImageRequests& thumbnail_requests
 )
 {
+    if (m_renderer) {
+        return m_renderer->enqueue_thumbnail_requests(thumbnail_requests);
+    }
+
     std::promise<ThumbnailImageResults> promise;
     std::future<ThumbnailImageResults> result{promise.get_future()};
+    // The project is read on the main thread, which owns it.
+    if (!PlatformServices::instance().main_thread_dispatcher().dispatch_on_main_thread(
+            [this, thumbnail_requests, promise = std::move(promise)]() mutable
+            {
+                if (m_renderer_error.has_value() && !m_renderer_warning_printed) {
+                    m_renderer_warning_printed = true;
+                    boost::nowide::cerr
+                        << "Warning: The G-code thumbnails cannot be rendered without an OpenGL "
+                           "context: "
+                        << m_renderer_error.value()
+                        << std::endl;
+                }
+                promise.set_value(stored_preview_results(thumbnail_requests));
+            }
+        ))
+    {
+        std::promise<ThumbnailImageResults> empty;
+        empty.set_value({});
+        return empty.get_future();
+    }
+    return result;
+}
+
+ThumbnailImageResults CLIThumbnailImageGenerator::stored_preview_results(
+    const ThumbnailImageRequests& thumbnail_requests
+) const
+{
     if (m_input_3mf_filename.empty()) {
-        promise.set_value(ThumbnailImageResults{});
-        return result;
+        return {};
+    }
+
+    // The stored preview shows the whole project, it is the thumbnail of a bed only when there is
+    // a single bed.
+    if (m_workbench != nullptr) {
+        for (const ThumbnailImageRequest& thumbnail_request : thumbnail_requests) {
+            const Domain::Project* project =
+                m_workbench->find_project_by_id(thumbnail_request.params.project_id);
+            if (project == nullptr) {
+                return {};
+            }
+            size_t bed_count = 0;
+            for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
+                 project->config_containers())
+            {
+                bed_count += config_container->bed_instances().size();
+            }
+            if (bed_count != 1) {
+                return {};
+            }
+        }
     }
 
     // Create a list of all sizes that we need to generate.
@@ -74,8 +270,7 @@ std::future<ThumbnailImageResults> CLIThumbnailImageGenerator::enqueue_thumbnail
             [](const Image& image) { return image.width() == 0 || image.height() == 0; }
         ))
     {
-        promise.set_value(ThumbnailImageResults{});
-        return result;
+        return {};
     }
 
     ThumbnailImageResults thumbnail_results;
@@ -104,9 +299,7 @@ std::future<ThumbnailImageResults> CLIThumbnailImageGenerator::enqueue_thumbnail
     }
 
     ASSERT(source_image_index == source_images.size());
-    promise.set_value(std::move(thumbnail_results));
-
-    return result;
+    return thumbnail_results;
 }
 
 void CLIThumbnailImageGenerator::handle_enqueued_requests() {}
@@ -180,6 +373,17 @@ CLIRuntime::CLIRuntime(const InitParams& init_params) :
     );
     // The geometry of a 3MF is placed by --ensure-on-bed, --center and the arrange.
     m_project_interactor->set_places_geometry_on_bed(false);
+
+    // Only a run that slices renders thumbnails. The scene observes the projects from their load.
+    const ActionParams& action = init_params.action;
+    if (action.slice || action.export_gcode || action.export_sla) {
+        const OffscreenContextProvider& provider = offscreen_context_provider();
+        m_thumbnail_image_generator.start_renderer(
+            m_workbench,
+            m_project_interactor.value(),
+            provider ? provider : OffscreenContextProvider{process_offscreen_context}
+        );
+    }
 }
 
 CLIRuntime::~CLIRuntime()
@@ -194,6 +398,7 @@ CLIRuntime::~CLIRuntime()
         SPDLOG_ERROR("A pending task failed at exit");
     }
     m_project_interactor.reset();
+    m_thumbnail_image_generator.stop_renderer();
 }
 
 const ProjectInteractor& CLIRuntime::project_interactor() const
