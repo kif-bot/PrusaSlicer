@@ -73,3 +73,7 @@ Heads `be2a5a2a47` (round 3) and `a1e309e499` (round 4). All 45 `[config]` cases
 | An exact older spelling (`first_layer_height_ratio`) got the extra-text report of the inexact value | Legacy number with extra text is reported for its own key only | not reported |
 
 The whole `ctest` (18 test executables) passes on `be2a5a2a47`.
+
+## Review round 5 fix
+
+Head `a0fbffcc15`: `brim_type = no_brim` with `brim_width = 3 mm` is reported as the width 3 (test "Legacy brim width with extra text is reported as the width"); only a width of 0 is reported as `brim_type`. All 46 `[config]` cases pass on the head; the whole `ctest` (18 test executables) passed with the source of the head before its last test-only change.
