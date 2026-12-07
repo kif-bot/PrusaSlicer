@@ -45,6 +45,9 @@ struct AssignedConfigOptions
     std::vector<PrinterConfigOptions> printers;
     /** The job-wide options (--output-filename-format), given for every printer. */
     std::vector<AssignedConfigOption> job_wide;
+    /** The warnings about values naming a printer holding no objects, see
+     * unoccupied_printer_warnings(). */
+    std::vector<std::string> warnings;
 };
 
 /**
@@ -59,7 +62,9 @@ struct AssignedConfigOptions
  * error when the objects are on the beds of several printers. A value starting with a colon is
  * the value after the colon, without a printer name. An option may be given once per printer;
  * several values without a printer name of a list option or a flag make one value, as the command
- * line made them. A job-wide option takes no printer name.
+ * line made them. A job-wide option takes no printer name. A value naming a printer that holds no
+ * objects while the only printer holding objects gets no value of the option is assigned with a
+ * warning (see unoccupied_printer_warnings()).
  * @param printer_preset_names The printer preset names the printers of the project are named by,
  * empty when the input has no printers: the values are then for the selected printer.
  * @param printers_holding_objects The indices of the printers holding objects.

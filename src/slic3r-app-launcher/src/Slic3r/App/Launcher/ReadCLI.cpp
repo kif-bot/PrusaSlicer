@@ -42,8 +42,12 @@ const char* const printer_name_note =
     "printer when no printer holds objects; it is an error when objects are on\n"
     "the beds of several printers. A value starting with a colon names no\n"
     "printer, the value is the text after the colon, e.g. --start-gcode\n"
-    "\":M117 MK4: ready\". A flag takes the printer as\n"
-    "--<flag>=<printer name>:<true|false>.\n"
+    "\":M117 MK4: ready\". Whether the text before the first colon names a\n"
+    "printer depends on the printers of the project, so scripts should give\n"
+    "every value that may contain a colon as \":<value>\" or with the printer\n"
+    "name; a value naming a printer holding no objects, while the only printer\n"
+    "holding objects gets no value of the option, is used with a warning. A\n"
+    "flag takes the printer as --<flag>=<printer name>:<true|false>.\n"
     "--output-filename-format is used for every printer and takes no printer name.\n";
 
 class CustomFormatter : public CLI::Formatter
@@ -281,7 +285,9 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         "<printer name>:<profile> and repeat the option for every printer. The printer name is "
         "given as for --bed and ends at the first colon, a printer preset name containing a colon "
         "is given by the name used in the output file names. A value starting with a colon names "
-        "no printer, the profile follows the colon.";
+        "no printer, the profile follows the colon; scripts should give a profile name that may "
+        "contain a colon as \":<profile>\", since whether the text before it names a printer "
+        "depends on the project.";
 
     // A list profile option takes one argument, as --bed.
     const std::string list_argument_help =

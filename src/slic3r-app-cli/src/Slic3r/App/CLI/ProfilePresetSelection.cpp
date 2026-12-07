@@ -330,6 +330,47 @@ read_printer_prefix(const std::vector<std::string>& preset_names, const std::str
     };
 }
 
+std::vector<std::string> unoccupied_printer_warnings(
+    const std::string_view option,
+    const std::vector<GivenPrinterValue>& values,
+    const std::vector<std::string>& names,
+    const std::vector<std::size_t>& printers_holding_objects
+)
+{
+    std::vector<std::string> result;
+    if (printers_holding_objects.size() != 1) {
+        return result;
+    }
+    const std::size_t occupied_printer = printers_holding_objects.front();
+    if (std::ranges::any_of(
+            values,
+            [occupied_printer](const GivenPrinterValue& given)
+            { return given.printer_index == occupied_printer; }
+        ))
+    {
+        return result;
+    }
+    for (const GivenPrinterValue& given : values) {
+        if (!given.named_printer || !given.printer_index.has_value()) {
+            continue;
+        }
+        result.push_back(
+            std::string{option}
+            + " \""
+            + given.value
+            + "\": The value is for the printer "
+            + names.at(given.printer_index.value())
+            + ", which holds no objects, and the printer "
+            + names.at(occupied_printer)
+            + " holding the objects gets no value of "
+            + std::string{option}
+            + ". If the text before the first colon is not meant as a printer name, start the "
+              "value with a colon: the text after that colon is the value as it is."
+        );
+    }
+    return result;
+}
+
 std::vector<std::string> split_profile_list(const std::string& value)
 {
     if (value.find(',') == std::string::npos) {
@@ -366,7 +407,8 @@ tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_pre
     const InputParams& input,
     const Domain::Project* const project,
     const std::vector<std::string>& printer_preset_names,
-    const std::size_t selected_printer
+    const std::size_t selected_printer,
+    std::vector<std::string>* const warnings
 )
 {
     std::vector<std::string> preset_names;
@@ -454,6 +496,20 @@ tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_pre
         );
     };
 
+    // Adds the warnings about the values of @p option naming a printer holding no objects.
+    const auto add_warnings =
+        [&](const std::string_view option, const std::vector<GivenPrinterValue>& given_values)
+    {
+        if (warnings == nullptr) {
+            return;
+        }
+        for (std::string& warning :
+             unoccupied_printer_warnings(option, given_values, names, occupied_printers))
+        {
+            warnings->push_back(std::move(warning));
+        }
+    };
+
     // Assigns the values of an option taking one profile.
     const auto assign_single =
         [&](const std::string_view option,
@@ -461,6 +517,7 @@ tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_pre
             bool AssignedValues::* given,
             std::string ProfilePresetSelectionRequest::* profile) -> tl::expected<void, std::string>
     {
+        std::vector<GivenPrinterValue> given_values;
         for (const std::string& value : option_values) {
             auto found = find_printer_values(option, value);
             if (!found.has_value()) {
@@ -470,9 +527,15 @@ tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_pre
             if (values.*given) {
                 return given_more_than_once(option, values);
             }
+            given_values.push_back(
+                {.value         = value,
+                 .printer_index = values.presets.printer_index,
+                 .named_printer = found->second.printer_index.has_value()}
+            );
             values.*given                   = true;
             values.presets.request.*profile = std::move(found->second.profile);
         }
+        add_warnings(option, given_values);
         return {};
     };
 
@@ -484,6 +547,7 @@ tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_pre
             std::vector<std::string> ProfilePresetSelectionRequest::* profiles)
         -> tl::expected<void, std::string>
     {
+        std::vector<GivenPrinterValue> given_values;
         for (const std::string& value : option_values) {
             auto found = find_printer_values(option, value);
             if (!found.has_value()) {
@@ -496,11 +560,21 @@ tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_pre
             {
                 return given_more_than_once(option, values);
             }
+            std::vector<std::string> split = split_profile_list(found->second.profile);
+            // Only a value giving profiles gives the printer a value of the option.
+            if (!split.empty()) {
+                given_values.push_back(
+                    {.value         = value,
+                     .printer_index = values.presets.printer_index,
+                     .named_printer = names_printer}
+                );
+            }
             values.*value_named_printer = names_printer;
-            for (std::string& profile : split_profile_list(found->second.profile)) {
+            for (std::string& profile : split) {
                 (values.presets.request.*profiles).push_back(std::move(profile));
             }
         }
+        add_warnings(option, given_values);
         return {};
     };
 

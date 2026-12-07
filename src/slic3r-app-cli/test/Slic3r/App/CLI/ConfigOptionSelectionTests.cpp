@@ -242,6 +242,67 @@ TEST_CASE(
     }
 }
 
+TEST_CASE("A configuration value naming a printer holding no objects is warned about", "[cli]")
+{
+    const std::vector<std::string> printers{"MK4", "MK4"};
+
+    SECTION("The value is assigned, with a warning")
+    {
+        const AssignedConfigOptions result =
+            assign({make_option("--notes", {"MK4_2: prototype run"})}, printers, {0});
+        REQUIRE(result.printers.size() == 1);
+        CHECK(result.printers[0].printer_index == 1);
+        CHECK(result.printers[0].options.at(0).arguments == Arguments{" prototype run"});
+        REQUIRE(result.warnings.size() == 1);
+        CHECK(result.warnings[0].starts_with("--notes \"MK4_2: prototype run\": "));
+        CHECK(result.warnings[0].find("start the value with a colon") != std::string::npos);
+    }
+
+    SECTION("One warning per value naming a printer holding no objects")
+    {
+        const std::vector<std::string> three_printers{"MK4", "MK4", "MK4"};
+        const std::vector<ConfigOptionValue> options{
+            make_option("--notes", {"MK4_2:second"}),
+            make_option("--notes", {"MK4_3:third"}),
+            make_option("--start-gcode", {"MK4_3:G28"})
+        };
+        const AssignedConfigOptions result = assign(options, three_printers, {0});
+        REQUIRE(result.warnings.size() == 3);
+        CHECK(result.warnings[0].starts_with("--notes \"MK4_2:second\": "));
+        CHECK(result.warnings[1].starts_with("--notes \"MK4_3:third\": "));
+        CHECK(result.warnings[2].starts_with("--start-gcode \"MK4_3:G28\": "));
+
+        // A value of the option for the printer holding objects: none for that option.
+        std::vector<ConfigOptionValue> with_occupied = options;
+        with_occupied.push_back(make_option("--notes", {"MK4:first"}));
+        const AssignedConfigOptions occupied = assign(with_occupied, three_printers, {0});
+        REQUIRE(occupied.warnings.size() == 1);
+        CHECK(occupied.warnings[0].starts_with("--start-gcode \"MK4_3:G28\": "));
+    }
+
+    SECTION("Per option: none when the printer holding objects gets a value of the option")
+    {
+        const AssignedConfigOptions result = assign(
+            {make_option("--notes", {"MK4_2:second"}),
+             make_option("--notes", {"MK4:first"}),
+             make_option("--start-gcode", {"MK4_2:G28"}),
+             make_option("--layer-height", {"0.2"})},
+            printers,
+            {0}
+        );
+        REQUIRE(result.warnings.size() == 1);
+        CHECK(result.warnings[0].starts_with("--start-gcode \"MK4_2:G28\": "));
+    }
+
+    SECTION("None with a leading colon, or for a printer holding objects")
+    {
+        CHECK(assign({make_option("--notes", {":MK4_2: prototype run"})}, printers, {0})
+                  .warnings.empty());
+        CHECK(assign({make_option("--notes", {"MK4_2:second"})}, printers, {1}).warnings.empty());
+        CHECK(assign({make_option("--notes", {"MK4_2:second"})}, printers, {}).warnings.empty());
+    }
+}
+
 TEST_CASE("A configuration option may be given once per printer", "[cli]")
 {
     const std::vector<std::string> printers{"MK4", "XL"};

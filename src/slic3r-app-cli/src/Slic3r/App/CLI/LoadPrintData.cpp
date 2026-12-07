@@ -332,7 +332,8 @@ loaded_printer_preset_name(CLIRuntime& runtime, const ConfigContainer& config_co
  * @param printer_preset_names The printer preset names the profile options name the printers of
  * @p project by.
  * @param selected_printer The index of the selected printer of @p project.
- * @return Nothing when the profile options are wrong, the error is printed.
+ * @return Nothing when the profile options are wrong, the error is printed. The warnings about
+ * values naming a printer holding no objects are printed.
  */
 static std::optional<std::vector<PrinterProfilePresets>> assign_profiles(
     const InitParams& init_params,
@@ -341,14 +342,24 @@ static std::optional<std::vector<PrinterProfilePresets>> assign_profiles(
     const std::size_t selected_printer
 )
 {
-    tl::expected<std::vector<PrinterProfilePresets>, std::string> assigned = App::
-        assign_profile_presets(init_params.input, project, printer_preset_names, selected_printer);
+    std::vector<std::string> warnings;
+    tl::expected<std::vector<PrinterProfilePresets>, std::string> assigned =
+        App::assign_profile_presets(
+            init_params.input,
+            project,
+            printer_preset_names,
+            selected_printer,
+            &warnings
+        );
     if (!assigned.has_value()) {
         boost::nowide::cerr
             << "Error while loading config from profiles: "
             << assigned.error()
             << std::endl;
         return std::nullopt;
+    }
+    for (const std::string& warning : warnings) {
+        boost::nowide::cerr << "Warning: " << warning << std::endl;
     }
     return std::move(assigned.value());
 }
@@ -778,6 +789,9 @@ static std::optional<AssignedConfigOptions> assign_project_config_options(
     if (!assigned.has_value()) {
         boost::nowide::cerr << "Error: " << assigned.error() << std::endl;
         return std::nullopt;
+    }
+    for (const std::string& warning : assigned->warnings) {
+        boost::nowide::cerr << "Warning: " << warning << std::endl;
     }
     return std::move(assigned.value());
 }
