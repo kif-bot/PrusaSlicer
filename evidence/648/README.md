@@ -1,0 +1,22 @@
+# #648: objects of a 3MF without configuration end up out of the bed
+
+## Reproducer
+1. Unit test `A 3MF without configuration around the origin is centred although a part lies on the bed`
+   in `src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp`: a housing
+   around the bed corner (the CAD origin) with a small part that lies on the bed is opened.
+   - `before/placement-tests.txt`: master `3d56913680` with only the test added, 3 checks fail
+     (an instance is out of the bed, the assembly is not centred).
+   - `after/placement-tests.txt`: with the fix, all 9 placement test cases pass.
+2. The desktop application opens the 3MF attached to upstream `prusa3d/PrusaSlicer#15698`
+   (`Enclosure Supported.3mf`, a fresh profile, Prusa CORE One & One+ 0.4 HF; the dialogs answered
+   with "No" to the multi-part question and "OK").
+   - `before/open.png`: master `3d56913680`, "Enclosure" and two "Support" objects are under
+     "Out of bed".
+   - `after/open.png`: the fix, all five objects are on Bed 1.
+
+## Root cause
+`place_geometry_on_bed()` kept the XY layout of the file as soon as one printable instance lay on
+the bed. Two small parts of this assembly, which is modelled around its origin, lie on the bed by
+chance, so the rest stayed in front of and beside the bed. The fix keeps the layout only when the
+printable geometry also starts in the bed (a plate laid out for a wider printer); any other file is
+centred, as 2.9.7 did.

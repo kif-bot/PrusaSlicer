@@ -1,0 +1,32 @@
+Filters: [GeometryOnly3mf]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A 3MF without configuration around the origin is centred although a part lies
+on the bed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:597
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:622: FAILED:
+  CHECK( selected_project().unplaced_model_instances().empty() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:629: FAILED:
+  CHECK( centre.x() == Catch::Approx(bed_centre().x()).margin(1e-6) )
+with expansion:
+  1.0 == Approx( 100.0 )
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:630: FAILED:
+  CHECK( centre.y() == Catch::Approx(bed_centre().y()).margin(1e-6) )
+with expansion:
+  6.0 == Approx( 100.0 )
+
+===============================================================================
+test cases:   9 |   8 passed | 1 failed
+assertions: 183 | 180 passed | 3 failed
+

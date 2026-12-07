@@ -1,0 +1,4 @@
+Filters: [GeometryOnly3mf]
+===============================================================================
+All tests passed (183 assertions in 9 test cases)
+
