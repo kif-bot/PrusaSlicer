@@ -1,6 +1,6 @@
 $ slic3r-shared-tests "[PostProcessHook]"
 Filters: [PostProcessHook]
-Randomness seeded to: 1459118569
+Randomness seeded to: 4066019856
 ===============================================================================
 All tests passed (59 assertions in 4 test cases)
 

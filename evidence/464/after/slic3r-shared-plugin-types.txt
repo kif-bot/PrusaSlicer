@@ -4,11 +4,13 @@ Matching test cases:
       [lua][plugin]
   Existing plugin types parse without the checks of post-processors
       [lua][plugin]
-2 matching test cases
+  A post-processor of a bundle without its API is dropped unread
+      [lua][plugin]
+3 matching test cases
 
 $ slic3r-shared-tests "[plugin][lua]" -s
 Filters: [plugin] [lua]
-Randomness seeded to: 1924020100
+Randomness seeded to: 339468870
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-shared-tests is a Catch2 v3.8.0 host application.
@@ -73,108 +75,129 @@ Existing plugin types parse without the checks of post-processors
 src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:127
 ...............................................................................
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:179: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:172: PASSED:
   CHECK( registry.load_errors().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:182: PASSED:
-  CHECK( plugins.size() == 5 )
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:175: PASSED:
+  CHECK( plugins.size() == 4 )
 with expansion:
-  5 == 5
+  4 == 4
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:183: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:176: PASSED:
   REQUIRE( plugins.count("com.test.legacy.generated.") == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:184: PASSED:
-  REQUIRE( plugins.count("com.test.legacy.42") == 1 )
-with expansion:
-  1 == 1
-
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:185: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:177: PASSED:
   REQUIRE( plugins.count("com.test.legacy.unnamed") == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:186: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:178: PASSED:
   REQUIRE( plugins.count("com.test.legacy.callable") == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:187: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:179: PASSED:
   REQUIRE( plugins.count("com.test.legacy.mode") == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:188: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:180: PASSED:
   CHECK( plugins.at("com.test.legacy.generated.").meta().menu == std::vector<std::string>{"Test", "Dotted"} )
 with expansion:
   { "Test", "Dotted" }
   ==
   { "Test", "Dotted" }
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:193: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:185: PASSED:
   REQUIRE( params.size() == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:194: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:186: PASSED:
   CHECK( params.front().name.empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:195: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:187: PASSED:
   CHECK( params.front().label == "Count" )
 with expansion:
   "Count" == "Count"
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:196: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:188: PASSED:
   CHECK( params.front().type == "int" )
 with expansion:
   "int" == "int"
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:198: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:190: PASSED:
   CHECK( mode.type == PluginType::PrintMode )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:200: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:192: PASSED:
   CHECK( mode.thumbnails.empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:209: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:201: PASSED:
   CHECK( run("com.test.legacy.generated.") == "dotted" )
 with expansion:
   "dotted" == "dotted"
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:210: PASSED:
-  CHECK( run("com.test.legacy.42") == "numeric" )
-with expansion:
-  "numeric" == "numeric"
-
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:211: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:202: PASSED:
   CHECK( run("com.test.legacy.unnamed", {{"", 3}}) == "unnamed 3" )
 with expansion:
   "unnamed 3" == "unnamed 3"
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:212: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:203: PASSED:
   CHECK( run("com.test.legacy.callable") == "callable" )
 with expansion:
   "callable" == "callable"
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:216: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:207: PASSED:
   REQUIRE( result.is<sol::table>() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:217: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:208: PASSED:
   CHECK( result.as<sol::table>().get<double>("layer_height") == 0.1 )
 with expansion:
   0.10000000000000001 == 0.10000000000000001
 
+-------------------------------------------------------------------------------
+A post-processor of a bundle without its API is dropped unread
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:217
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:267: PASSED:
+  CHECK( registry.load_errors().empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:268: PASSED:
+  REQUIRE( registry.plugins().size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:269: PASSED:
+  CHECK( registry.plugins().contains("com.test.noapi.project") )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:270: PASSED:
+  REQUIRE( registry.plugin_bundles().size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:271: PASSED:
+  CHECK( registry.plugin_bundles().front().load_error().empty() )
+with expansion:
+  true
+
 ===============================================================================
-All tests passed (29 assertions in 2 test cases)
+All tests passed (32 assertions in 3 test cases)
 

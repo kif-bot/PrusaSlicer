@@ -2,7 +2,7 @@
 
 No GUI is involved. The evidence is test output and a comparison of the G-code corpus.
 
-The head is `6ae2f3ec67`, on base `10fe2e8e5f`; the branch includes master `dc7f7dacea` (merge `bc7972705e`). Its commits:
+The head is `7f1cc7748e`, a merge of master `9537b611d9` into `f16c260446`, on base `10fe2e8e5f`; the branch also includes master `dc7f7dacea` (merge `bc7972705e`). Its commits:
 
 - `f4d9e5388c` libpgcode: Add a modal state scanner of the G-code
 - `0c4dc851bb` Lua: Run a script with a chunk name
@@ -66,6 +66,11 @@ Round 9 of the review added:
 
 - `6ae2f3ec67` Lua: Check the required fields of post-processors only
 
+Round 10 of the review added:
+
+- `f16c260446` Lua: Drop a post-processor of a bundle without its API unread
+- `7f1cc7748e` Merge master into epic/464-lua-runner (master `9537b611d9`, no conflicts)
+
 ## Before (base `10fe2e8e5f`)
 
 `before/compile-errors.txt` comes from copying the new and changed test files of this PR onto the base, together with the `test/data/post-processors` plugins and the test list entries, then building only the four test objects. None of them compile, because the API under test does not exist on the base:
@@ -73,7 +78,7 @@ Round 9 of the review added:
 - `ModalState.hpp` is missing for `ModalStateTests.cpp`.
 - `GCodePostProcessorRunner.hpp` is missing for `GCodePostProcessorTests.cpp`, `PostProcessTests.cpp` and `test_line_context.cpp`.
 
-## After (head `6ae2f3ec67`)
+## After (head `7f1cc7748e`)
 
 - `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 53 test cases and 1720 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
   - real plugins from `test/data/post-processors`, loaded through the plugin registry and the production resolver;
@@ -137,6 +142,8 @@ Round 9 of the review added:
     - the fields the parser requires are checked with their path: a missing, empty or dotted `info.id`, a missing or non-function `process`, a missing or empty parameter `name` or `type` (also of the second parameter) each fail their bundle; each thumbnail width and height must be an integer from 1 to 999 (the range of the `thumbnails` config) before it is converted, so 32.5, 0, -32, 1000, 2147483648, `math.huge` and a missing height fail their bundle; sizes 1x999 and 300.0x300 load.
   - since round 9 of the review:
     - the same checks only apply to post-processors (`Plugin::parse_post_processor()`): a number as the id, a callable table as `process`, a labeled parameter with an empty name and 1024x768 thumbnails also fail a post-processor bundle, while the same entries of a project plugin or a print mode load and run as on the base (`after/slic3r-shared-plugin-types.txt`).
+  - since round 10 of the review:
+    - a post-processor in a bundle whose manifest does not require the API is dropped unread by `Plugin::parse()`, so a table as a parameter default, a number as `allowed_values`, a table as `menu` or a raising `__index` of `info` no longer abort the scan (`after/slic3r-shared-plugin-types.txt`); with the `Plugin.cpp` of round 9 that test aborts (SIGABRT).
 
   End-to-end tests through the slicing interactor with the production resolver and runner:
   - a plugin pause appears in `custom_gcode_per_print_z`;
@@ -149,11 +156,10 @@ Round 9 of the review added:
   - with two open projects, a plugin removed while project B is selected leaves project A's plate invalid, and project A cannot export its old result.
 - `after/fff-lua-identity-corpus.txt`: `fff_print_tests` with a Lua post-processor that keeps every line, run on the 12 corpus jobs. The G-code is byte-identical to the export without a plan, the line contexts are kept, and there is no post-processor warning.
 - `after/fff-lua-layer-statistics.txt`: `fff_print_tests` with a Lua post-processor that reports `ctx.stats.layer_count`, `#ctx.stats.layer_z` and `#ctx.stats.layer_times` on the 12 corpus jobs; the three agree on every job.
-- `after/corpus-lua-identity-sha256.txt`: per corpus job, the SHA-256 of the normalized G-code without a plan and with the Lua identity plan. All 12 are identical. Since master `dc7f7dacea` is merged into the branch, every export has one more line, with and without the plan, so the hashes differ from rounds 1 to 6; at the head they are the same as in rounds 7 and 8.
+- `after/corpus-lua-identity-sha256.txt`: per corpus job, the SHA-256 of the normalized G-code without a plan and with the Lua identity plan. All 12 are identical. Since master `dc7f7dacea` is merged into the branch, every export has one more line, with and without the plan, so the hashes differ from rounds 1 to 6; at the head they are the same as in rounds 7 to 9.
 - `after/libpgcode-ModalState.txt`: `libpgcode-tests "[ModalState]"`, 6 test cases and 398 assertions. They cover the words of a line, agreement with the parameters of `GCodeReader` (values and presence, bare axes of G28 and G92 included) and their text ranges, the modal state (including G90 keeping E relative after M83), the move kinds, and random access through the checkpoint index.
 - `after/slic3r-shared-PostProcessHook.txt`: the existing `[PostProcessHook]` tests of the slicing interactor. They now use the inherited entry of an installed test plugin.
 - `after/slic3r-biz-lua.txt`: `slic3r-biz-lua-tests`, 52 test cases and 754 assertions. They include the guarded host functions under the memory limit, errors raised from them, and text-only chunks.
 - `after/slic3r-biz-crypto.txt`: `slic3r-biz-crypto-tests`, 6 test cases and 45 assertions. They include a file streamed whole at sizes around the buffer size, an empty file among them, an unreadable file, and a zero buffer size rejected before the file is opened.
-- `after/slic3r-shared-plugin-types.txt`: `slic3r-shared-tests "[plugin][lua]"`, 2 test cases and 29 assertions, with every assertion (`-s`): the existing plugin types load and run with the default engine, and the entries that the checks of post-processors would refuse (an id that ends with a dot, a number as the id, a labeled parameter with an empty name, a callable table as `execute`, a print mode with 1024x768 thumbnails) load and run as on the base. With the `Plugin.cpp` of round 8 none of the five loads.
-- `after/ctest-head-merged.txt`: fresh build (new configuration) of the head `6ae2f3ec67` and full ctest, 20 of 20 passed (master adds suites); `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 57 cases and 1779 assertions.
-- `after/ctest-merge-master.txt`: fresh build (new configuration) of the merge of the head `6ae2f3ec67` with master `f4235160ee` (merge commit `1bc4f95591`, no conflicts) and full ctest, 20 of 20 passed; `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 57 cases and 1779 assertions, `[plugin][lua]` 2 cases and 29 assertions.
+- `after/slic3r-shared-plugin-types.txt`: `slic3r-shared-tests "[plugin][lua]"`, 3 test cases and 32 assertions, with every assertion (`-s`): the existing plugin types load and run with the default engine; the entries that the checks of post-processors would refuse (an id that ends with a dot, a labeled parameter with an empty name, a callable table as `execute`, a print mode with 1024x768 thumbnails) load and run as on the base, and with the `Plugin.cpp` of round 8 none of them loads; a post-processor in a bundle without its API is dropped unread, also with a table default, a number as `allowed_values`, a table menu or a raising `__index`, and the project plugin of that bundle loads. A number as the id is not tested: the legacy parser aborts on it in a Debug build, on the base as well (#644).
+- `after/ctest-head-merged.txt`: build of the head `7f1cc7748e`, which merges master `9537b611d9`, in a new configuration, and full ctest, 20 of 20 passed; `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 57 cases and 1779 assertions. The head is the merge with the current master, so there is no separate merge run this round.
