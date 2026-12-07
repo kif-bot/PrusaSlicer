@@ -8,6 +8,7 @@
 #include "Slic3r/Biz/Emboss/IFontManager.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
+#include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
@@ -15,6 +16,9 @@
 #include "Slic3r/App/Yoga/ImGuiFixture.hpp"
 #include "Slic3r/App/Yoga/LayoutButton.hpp"
 #include "Slic3r/App/Yoga/YogaComponentFixture.hpp"
+
+#include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 
 #include <memory>
 #include <optional>
@@ -217,4 +221,67 @@ TEST_CASE_METHOD(
     // Nothing can be selected, so the plugin can not run.
     CHECK_FALSE(run_button(*dialog).enabled());
     CHECK_FALSE(ran);
+}
+
+TEST_CASE_METHOD(
+    PluginSystemFixture,
+    "Plugin system lists the installed fonts only for a plugin that uses them",
+    "[plugin][fonts]"
+)
+{
+    const Tests::TestTempDir plugins_dir;
+    const boost::filesystem::path bundle_dir = plugins_dir.path() / "com.test.fonts";
+    boost::filesystem::create_directories(bundle_dir);
+    const auto write_file = [](const boost::filesystem::path& path, const std::string& content)
+    {
+        boost::nowide::ofstream file(path.string());
+        file << content;
+    };
+    write_file(
+        bundle_dir / "manifest.json",
+        R"({"id":"com.test.fonts","version":"1.0.0","author":"tester","name":"Fonts",)"
+        R"("license":"MIT","min_slicer_version":"3.0.0-alpha0","plugin_api_version":"1.0.0",)"
+        R"("required_apis":{"project.plugin":"1.0.0"}})"
+    );
+    write_file(
+        bundle_dir / "plain.lua",
+        R"(info = {id = "plain", type = "project.plugin", title = "Plain", menu = "Test/Plain"}
+function execute(opts) end
+)"
+    );
+    write_file(
+        bundle_dir / "font.lua",
+        R"(info = {id = "font", type = "project.plugin", title = "Font", menu = "Test/Font"}
+function execute(opts)
+    assert(api.get_default_font().name == "Default font")
+end
+)"
+    );
+
+    CountingFontManager font_manager;
+    App::Lua::PluginSystem
+        plugin_system({{plugins_dir.path().string(), true}}, *project_interactor, font_manager);
+    plugin_system.rescan();
+    // The application inserts the dialog into its items.
+    App::Yoga::Passthrough<App::Lua::PluginDialog>& dialog_owner = plugin_system.init_dialog();
+    App::Lua::PluginDialog* dialog                               = dialog_owner.get();
+    root.insert(dialog_owner.release(), root.items().size());
+    // A plugin run changes the selected project.
+    project_interactor->preset_interactor().load_preset_bundle(
+        Biz::Preset::IO::BundlePaths::make_test_runtime(Tests::get_datadir())
+    );
+    project_interactor->new_project();
+    const auto run                 = [dialog, &plugin_system](const std::string& id)
+    {
+        plugin_system.execute_plugin(id);
+        App::Yoga::LayoutButton* run_button = find_run_button(*dialog->content_item());
+        REQUIRE(run_button != nullptr);
+        run_button->callbacks().action();
+    };
+
+    run("com.test.fonts.plain");
+    CHECK(font_manager.font_listings == 0);
+
+    run("com.test.fonts.font");
+    CHECK(font_manager.font_listings > 0);
 }

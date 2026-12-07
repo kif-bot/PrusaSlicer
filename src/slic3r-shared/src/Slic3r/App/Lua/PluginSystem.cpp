@@ -287,7 +287,11 @@ void PluginSystem::finalize_run()
 {
     ASSERT(m_current_plugin_data.has_value());
 
-    ProjectApi project_api(m_project_interactor, m_font_manager, fav_fonts());
+    ProjectApi project_api(
+        m_project_interactor,
+        m_font_manager,
+        [this]() -> const Domain::FontList& { return fav_fonts(); }
+    );
     Biz::Lua::LuaEngine lua;
     lua.open_registry([&project_api](auto& lua) { project_api.register_api(lua); });
     PackageRegistry package_registry;
