@@ -1,0 +1,180 @@
+$ slic3r-shared-tests "[plugin][lua]" --list-tests
+Matching test cases:
+  Existing plugin types load and run with the default engine
+      [lua][plugin]
+  Existing plugin types parse without the checks of post-processors
+      [lua][plugin]
+2 matching test cases
+
+$ slic3r-shared-tests "[plugin][lua]" -s
+Filters: [plugin] [lua]
+Randomness seeded to: 1924020100
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Existing plugin types load and run with the default engine
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:53
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:99: PASSED:
+  REQUIRE( plugins.count("com.test.types.project") == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:100: PASSED:
+  REQUIRE( plugins.count("com.test.types.mode") == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:103: PASSED:
+  CHECK( project.meta().type == PluginType::ProjectPlugin )
+with expansion:
+  0 == 0
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:104: PASSED:
+  CHECK( project.meta().menu == std::vector<std::string>{"Test", "Project"} )
+with expansion:
+  { "Test", "Project" }
+  ==
+  { "Test", "Project" }
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:105: PASSED:
+  CHECK( mode.meta().type == PluginType::PrintMode )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:111: PASSED:
+  REQUIRE( result.is<std::string>() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:112: PASSED:
+  CHECK( result.as<std::string>() == "x,xx,xxx" )
+with expansion:
+  "x,xx,xxx" == "x,xx,xxx"
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:117: PASSED:
+  REQUIRE( result.is<sol::table>() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:118: PASSED:
+  CHECK( result.as<sol::table>().get<double>("layer_height") == 0.1 )
+with expansion:
+  0.10000000000000001 == 0.10000000000000001
+
+-------------------------------------------------------------------------------
+Existing plugin types parse without the checks of post-processors
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:127
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:179: PASSED:
+  CHECK( registry.load_errors().empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:182: PASSED:
+  CHECK( plugins.size() == 5 )
+with expansion:
+  5 == 5
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:183: PASSED:
+  REQUIRE( plugins.count("com.test.legacy.generated.") == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:184: PASSED:
+  REQUIRE( plugins.count("com.test.legacy.42") == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:185: PASSED:
+  REQUIRE( plugins.count("com.test.legacy.unnamed") == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:186: PASSED:
+  REQUIRE( plugins.count("com.test.legacy.callable") == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:187: PASSED:
+  REQUIRE( plugins.count("com.test.legacy.mode") == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:188: PASSED:
+  CHECK( plugins.at("com.test.legacy.generated.").meta().menu == std::vector<std::string>{"Test", "Dotted"} )
+with expansion:
+  { "Test", "Dotted" }
+  ==
+  { "Test", "Dotted" }
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:193: PASSED:
+  REQUIRE( params.size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:194: PASSED:
+  CHECK( params.front().name.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:195: PASSED:
+  CHECK( params.front().label == "Count" )
+with expansion:
+  "Count" == "Count"
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:196: PASSED:
+  CHECK( params.front().type == "int" )
+with expansion:
+  "int" == "int"
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:198: PASSED:
+  CHECK( mode.type == PluginType::PrintMode )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:200: PASSED:
+  CHECK( mode.thumbnails.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:209: PASSED:
+  CHECK( run("com.test.legacy.generated.") == "dotted" )
+with expansion:
+  "dotted" == "dotted"
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:210: PASSED:
+  CHECK( run("com.test.legacy.42") == "numeric" )
+with expansion:
+  "numeric" == "numeric"
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:211: PASSED:
+  CHECK( run("com.test.legacy.unnamed", {{"", 3}}) == "unnamed 3" )
+with expansion:
+  "unnamed 3" == "unnamed 3"
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:212: PASSED:
+  CHECK( run("com.test.legacy.callable") == "callable" )
+with expansion:
+  "callable" == "callable"
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:216: PASSED:
+  REQUIRE( result.is<sol::table>() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/PluginTypesTests.cpp:217: PASSED:
+  CHECK( result.as<sol::table>().get<double>("layer_height") == 0.1 )
+with expansion:
+  0.10000000000000001 == 0.10000000000000001
+
+===============================================================================
+All tests passed (29 assertions in 2 test cases)
+

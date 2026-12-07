@@ -16,7 +16,7 @@ Matching test cases:
 
 $ libpgcode-tests "[ModalState]"
 Filters: [ModalState]
-Randomness seeded to: 796945984
+Randomness seeded to: 1810000928
 ===============================================================================
 All tests passed (398 assertions in 6 test cases)
 

@@ -1,31 +1,32 @@
-$ cmake --build build-prusaslicer3-u26 && ctest -j8 --timeout 3000 (build of the merge of the head 7ccd3bb8cf with master 0e9514e731, merge commit 2882aaf2b2; last lines), then fff_print_tests "[LineContext]" and slic3r-shared-tests "[PostProcessor],[PostProcessHook]"
+$ cmake --build build-prusaslicer3-u26 && ctest -j8 --timeout 3000 (fresh build, new configuration, of the merge of the head 6ae2f3ec67 with master f4235160ee, merge commit 1bc4f95591; last lines), then fff_print_tests "[LineContext]", slic3r-shared-tests "[PostProcessor],[PostProcessHook]" and slic3r-shared-tests "[plugin][lua]"
+CFG=0
 BUILD=0
 CTEST=0
-      Start  2: slic3r-domain-tests
- 7/20 Test  #2: slic3r-domain-tests ................   Passed    0.02 sec
-      Start  5: slic3r-biz-crypto-tests
- 8/20 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.04 sec
+      Start 14: slic3r-shared-tests
+ 7/20 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.05 sec
+      Start 15: slic3r-app-desktop-tests
+ 8/20 Test #13: slic3r-platform-tests ..............   Passed    0.09 sec
+      Start 16: slic3r-shared-wx-tests
+ 9/20 Test #15: slic3r-app-desktop-tests ...........   Passed    0.11 sec
       Start 17: thumbnails_tests
- 9/20 Test #17: thumbnails_tests ...................   Passed    0.00 sec
-      Start  1: slic3r-base-tests
-10/20 Test  #1: slic3r-base-tests ..................   Passed    0.00 sec
-      Start  6: slic3r-biz-parser-tests
-11/20 Test  #6: slic3r-biz-parser-tests ............   Passed    0.00 sec
-      Start  7: libpgcode-tests
-12/20 Test  #7: libpgcode-tests ....................   Passed    0.00 sec
-      Start  4: slic3r-biz-cgal-algorithms-tests
-13/20 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.00 sec
-14/20 Test #10: slic3r-biz-lua-tests ...............   Passed    8.71 sec
-15/20 Test #12: slic3r-app-launcher-tests ..........   Passed   12.74 sec
-16/20 Test #20: sla_print_tests ....................   Passed   12.87 sec
-17/20 Test  #8: libseqarrange_tests ................   Passed   22.52 sec
-18/20 Test #19: fff_print_tests ....................   Passed   96.08 sec
-19/20 Test #14: slic3r-shared-tests ................   Passed  235.14 sec
-20/20 Test #11: slic3r-app-cli-tests ...............   Passed  276.39 sec
+10/20 Test #17: thumbnails_tests ...................   Passed    0.00 sec
+      Start 18: libslic3r_tests
+11/20 Test #16: slic3r-shared-wx-tests .............   Passed    0.37 sec
+      Start 19: fff_print_tests
+12/20 Test #18: libslic3r_tests ....................   Passed    2.43 sec
+      Start 20: sla_print_tests
+13/20 Test  #3: slic3r-biz-algorithms-tests ........   Passed    4.08 sec
+14/20 Test #10: slic3r-biz-lua-tests ...............   Passed   10.80 sec
+15/20 Test #12: slic3r-app-launcher-tests ..........   Passed   16.65 sec
+16/20 Test #20: sla_print_tests ....................   Passed   15.40 sec
+17/20 Test  #8: libseqarrange_tests ................   Passed   28.47 sec
+18/20 Test #19: fff_print_tests ....................   Passed  155.09 sec
+19/20 Test #14: slic3r-shared-tests ................   Passed  410.96 sec
+20/20 Test #11: slic3r-app-cli-tests ...............   Passed  505.77 sec
 
 100% tests passed, 0 tests failed out of 20
 
-Total Test time (real) = 276.40 sec
+Total Test time (real) = 505.78 sec
 
 $ fff_print_tests "[LineContext]"
 ===============================================================================
@@ -33,5 +34,9 @@ All tests passed (39666 assertions in 8 test cases)
 
 $ slic3r-shared-tests "[PostProcessor],[PostProcessHook]"
 ===============================================================================
-All tests passed (1770 assertions in 57 test cases)
+All tests passed (1779 assertions in 57 test cases)
+
+$ slic3r-shared-tests "[plugin][lua]"
+===============================================================================
+All tests passed (29 assertions in 2 test cases)
 
