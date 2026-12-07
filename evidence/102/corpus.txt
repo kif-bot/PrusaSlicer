@@ -8,7 +8,7 @@
   sla_material skipped 478
   sla_print imported 3
   sla_print renamed 3
-# Plan time: 3.150 s for all sections (Release build, 12 cores).
+# Plan time: 5.356 s for all sections (Release build, 12 cores).
 
 # Skipped, by kind and parent:
 print | 0.05mm ULTRADETAIL | PrusaSlicer 3.0 has a preset named "0.05mm ULTRADETAIL", but offers it on none of its printer models: it has no parent to inherit.

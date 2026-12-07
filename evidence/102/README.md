@@ -1,6 +1,6 @@
 # #102 (engine): import of 2.x user presets that inherit a system preset (E08 slice S3a)
 
-Head: `322d4f02f490dc952a3c814c107400fe0512a93a` (PR #604, after review round 1), on master `b7a9c25f56`.
+Head: `e1aecd1aea65154150000cf6a79445e40e62768b` (PR #604, after review round 5), branched from master `b7a9c25f56`; the merge with master `afbbc9faa5` was built and tested too.
 
 Before: PrusaSlicer 3.0 has no import of 2.x presets: no function reads a 2.x data directory or config
 bundle (the new API does not exist on master, so the tests of the PR do not compile there).
@@ -25,5 +25,6 @@ After:
 - `inputs/`: `make_corpus.py` (writes the corpus bundle from the 2.9.7 profiles) and `CorpusTest.inc`
   (two hidden Catch2 cases appended to `LegacyPresetImporterTests.cpp` for these runs, not part of the PR).
 
-Tests on the head: `[legacy_preset_import]` 19 cases (315 assertions), and the whole `ctest` (19 test
-executables) pass.
+Tests on the head: `[legacy_preset_import]` 28 cases (463 assertions), `[config]`, `[legacy_import]`,
+`[preset]` and the CLI `[legacy_config]` cases pass. The whole `ctest` of the merge of the head with master
+`afbbc9faa5` (20 test executables) passes.
