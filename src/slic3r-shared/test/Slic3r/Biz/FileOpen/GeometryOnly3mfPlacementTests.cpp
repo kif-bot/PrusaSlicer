@@ -772,3 +772,71 @@ TEST_CASE(
     CHECK(min_corner(*model.objects[1]).x() == Catch::Approx(centred ? 180.5 : 130.).margin(1e-6));
     CHECK(min_corner(*model.objects[1]).y() == Catch::Approx(centred ? 90. : 30.).margin(1e-6));
 }
+
+TEST_CASE(
+    "A 3MF without configuration keeps a rotated object below a round bed on it",
+    "[GeometryOnly3mf]"
+)
+{
+    const Slic3r::Domain::Bed bed = make_round_bed();
+    const Slic3r::Domain::BedInstance bed_instance{bed};
+    // A square prism rotated by 45 degrees below the bed: its footprint is the diamond (25, 0),
+    // (60, 35), (95, 0), (60, -35), inside the round bed, its bounding box is not. A cube far
+    // beside the bed.
+    Slic3r::Domain::Model model;
+    const double side = 35. * std::numbers::sqrt2;
+    Slic3r::Domain::ModelObject* prism = model.add_object();
+    Slic3r::Biz::Algorithms::ModelObject::add_volume(
+        prism,
+        Slic3r::Biz::Algorithms::TriangleMesh::make_cube(side, side, 10.)
+    );
+    Slic3r::Biz::Algorithms::ModelObject::center_around_origin(*prism);
+    Slic3r::Domain::ModelInstance* rotated = prism->add_instance();
+    rotated->set_rotation(Vec3d{0., 0., std::numbers::pi / 4.});
+    rotated->set_offset(Vec3d{60., 0., -10.});
+    add_cube(model, Vec3d{390., -5., 0.}, Vec3d{10., 10., 10.});
+
+    Slic3r::Biz::FileLoadingLogic::place_geometry_on_bed(model, bed.center(), &bed, &bed_instance);
+
+    // The file keeps its layout, the prism is put on the bed where it was.
+    const Vec3d min = min_corner(*model.objects[0]);
+    CHECK(min.x() == Catch::Approx(25.).margin(1e-3));
+    CHECK(min.y() == Catch::Approx(-35.).margin(1e-3));
+    CHECK(min.z() == Catch::Approx(0.).margin(1e-6));
+}
+
+TEST_CASE(
+    "A 3MF without configuration is not centred when its wider base would then leave a round bed",
+    "[GeometryOnly3mf]"
+)
+{
+    const Slic3r::Domain::Bed bed = make_round_bed();
+    const Slic3r::Domain::BedInstance bed_instance{bed};
+    // A tapered solid below the bed: its base X = 80...90, Y = -25...25 at Z = -20, its top
+    // X = 84...86, Y = -1...1 at Z = 0. Put on the bed, its base is on the bed. A small box
+    // beside the bed makes the file reach beside it. Centred (moved by 7 mm in X), the top
+    // still fits but the base, once the solid is put on the bed, crosses the edge.
+    Slic3r::Domain::Model model;
+    Slic3r::Domain::ModelObject* solid = model.add_object();
+    std::vector<Slic3r::Domain::Vec3f> vertices{
+        {80.f, -25.f, -20.f}, {90.f, -25.f, -20.f}, {90.f, 25.f, -20.f}, {80.f, 25.f, -20.f},
+        {84.f, -1.f, 0.f},   {86.f, -1.f, 0.f},   {86.f, 1.f, 0.f},    {84.f, 1.f, 0.f},
+    };
+    std::vector<Slic3r::Domain::Index3> faces{
+        {0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7}, {0, 1, 5}, {0, 5, 4},
+        {1, 2, 6}, {1, 6, 5}, {2, 3, 7}, {2, 7, 6}, {3, 0, 4}, {3, 4, 7},
+    };
+    Slic3r::Biz::Algorithms::ModelObject::add_volume(
+        solid,
+        Slic3r::Biz::Algorithms::TriangleMesh::construct(std::move(vertices), std::move(faces))
+    );
+    solid->add_instance();
+    add_cube(model, Vec3d{-104., -1., 0.}, Vec3d{5., 2., 5.});
+
+    Slic3r::Biz::FileLoadingLogic::place_geometry_on_bed(model, bed.center(), &bed, &bed_instance);
+
+    // The file keeps its layout, the solid is put on the bed where it was.
+    CHECK(min_corner(*model.objects[0]).x() == Catch::Approx(80.).margin(1e-3));
+    CHECK(min_corner(*model.objects[0]).z() == Catch::Approx(0.).margin(1e-6));
+    CHECK(min_corner(*model.objects[1]).x() == Catch::Approx(-104.).margin(1e-6));
+}
