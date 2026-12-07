@@ -1,0 +1,274 @@
+#include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
+
+#include "GCodePostProcessorApi.hpp"
+#include "Slic3r/Biz/Lua/LuaEngine.hpp"
+#include "Slic3r/Biz/libpgcode/Utils.hpp"
+#include "Slic3r/Log.hpp"
+#include "libslic3r/CanceledException.hpp"
+
+#include <fmt/format.h>
+
+#include <algorithm>
+#include <regex>
+#include <utility>
+
+namespace Slic3r::App::Lua {
+
+namespace {
+
+using Biz::Lua::AbortReason;
+using Biz::Lua::LuaEngine;
+
+/**
+ * @brief The message and the location ("file.lua:12") of a Lua error with a traceback.
+ *
+ * The location is the position in the message if it has one, else the innermost Lua frame of the
+ * traceback (an error raised by the host API has no position).
+ */
+std::pair<std::string, std::string> split_lua_error(const std::string& error)
+{
+    static const std::regex positioned{R"(^([^\s:]+\.lua):(\d+): ([\s\S]*)$)"};
+    static const std::regex frame{R"(^\s*([^\s:]+\.lua):(\d+):)"};
+
+    const size_t traceback_start{error.find("\nstack traceback:")};
+    std::string message{error.substr(0, traceback_start)};
+    std::string location;
+    if (std::smatch match; std::regex_match(message, match, positioned)) {
+        location = match[1].str() + ":" + match[2].str();
+        message  = match[3].str();
+    } else if (traceback_start != std::string::npos) {
+        size_t begin{error.find('\n', traceback_start + 1)};
+        while (begin != std::string::npos) {
+            ++begin;
+            const size_t end{error.find('\n', begin)};
+            const std::string line{
+                error.substr(begin, end == std::string::npos ? end : end - begin)
+            };
+            if (std::smatch match; std::regex_search(line, match, frame)) {
+                location = match[1].str() + ":" + match[2].str();
+                break;
+            }
+            begin = end;
+        }
+    }
+    return {std::move(message), std::move(location)};
+}
+
+std::string limit_message(const std::string& what)
+{
+    return fmt::format("{} The limit can be raised in the preferences (0 means unlimited).", what);
+}
+
+} // namespace
+
+// ---- Limits -----------------------------------------------------------------------------------
+
+std::chrono::seconds GCodePostProcessorLimits::process_timeout_or_default() const
+{
+    return process_timeout.value_or(DEFAULT_PROCESS_TIMEOUT);
+}
+
+std::size_t GCodePostProcessorLimits::memory_limit_for(const std::size_t input_size) const
+{
+    if (memory_limit) {
+        return *memory_limit;
+    }
+    return std::max<std::size_t>(1024 * MIB, 4 * input_size);
+}
+
+std::size_t GCodePostProcessorLimits::output_limit_for(const std::size_t input_size) const
+{
+    if (output_limit) {
+        return *output_limit;
+    }
+    return 8 * input_size + 64 * MIB;
+}
+
+GCodePostProcessorLimits limits_from_preferences(
+    const int process_timeout_s,
+    const int memory_limit_mib,
+    const int output_limit_mib
+)
+{
+    GCodePostProcessorLimits limits;
+    if (process_timeout_s >= 0) {
+        limits.process_timeout = std::chrono::seconds{process_timeout_s};
+    }
+    if (memory_limit_mib >= 0) {
+        limits.memory_limit = std::size_t(memory_limit_mib) * GCodePostProcessorLimits::MIB;
+    }
+    if (output_limit_mib >= 0) {
+        limits.output_limit = std::size_t(output_limit_mib) * GCodePostProcessorLimits::MIB;
+    }
+    return limits;
+}
+
+// ---- Runner -----------------------------------------------------------------------------------
+
+GCodePostProcessorRunner::GCodePostProcessorRunner(GCodePostProcessorLimits limits) :
+    m_limits(std::move(limits))
+{}
+
+void GCodePostProcessorRunner::set_limits(GCodePostProcessorLimits limits)
+{
+    const std::lock_guard lock{m_mutex};
+    m_limits = std::move(limits);
+}
+
+GCodePostProcessorLimits GCodePostProcessorRunner::limits() const
+{
+    const std::lock_guard lock{m_mutex};
+    return m_limits;
+}
+
+GCode::PostProcessOutput GCodePostProcessorRunner::run(
+    const Domain::PostProcessPlan& plan,
+    const GCode::PostProcessInput& input,
+    const std::function<bool()>& is_canceled,
+    const std::function<void(float, const std::string&)>& progress
+) const
+{
+    const GCodePostProcessorLimits limits{this->limits()};
+    GCode::PostProcessOutput output;
+    // The input of the current post-processor: the body, then the output of the previous one.
+    Biz::libpgcode::LineView current;
+    const Biz::libpgcode::LineView* body{&input.body};
+    const size_t count{plan.entries.size()};
+
+    for (size_t i = 0; i < count; ++i) {
+        const Domain::PostProcessPlanEntry& entry{plan.entries[i]};
+        const auto fail = [&](std::string message, std::string location = {})
+        {
+            throw GCode::post_processor_error(
+                std::move(message),
+                entry.plugin_id,
+                entry.source,
+                std::move(location)
+            );
+        };
+        if (is_canceled && is_canceled()) {
+            throw Biz::Slicing::CanceledException{};
+        }
+        if (progress) {
+            progress(float(i) / float(count), entry.title);
+        }
+        if (!entry.bundle_files) {
+            fail("The files of the post-processor are not available.");
+        }
+        const auto script{entry.bundle_files->find(entry.script)};
+        if (script == entry.bundle_files->end()) {
+            fail(fmt::format("The plugin bundle has no file {}.", entry.script));
+        }
+
+        const auto start{std::chrono::steady_clock::now()};
+        const size_t input_size{body->size_in_bytes()};
+        const std::chrono::seconds timeout{limits.process_timeout_or_default()};
+        const size_t memory_limit{limits.memory_limit_for(input_size)};
+        const size_t output_limit{limits.output_limit_for(input_size)};
+        LuaEngine::PipelineOptions options{
+            .memory_limit     = memory_limit,
+            .output_limit     = output_limit,
+            .deadline         = timeout.count() > 0 ? std::optional{start + timeout} : std::nullopt,
+            .cancel_requested = is_canceled,
+            .random_seed      = post_processor_seed(entry.plugin_id, entry.params),
+            .log              = [&entry](const std::string_view message)
+            { SPDLOG_INFO("Post-processor {}: {}", entry.plugin_id, message); },
+        };
+
+        // The engine outlives the run, which holds Lua references.
+        LuaEngine engine{std::move(options)};
+        PostProcessorRun run{PostProcessorRunSetup{
+            .plan         = plan,
+            .entry_index  = i,
+            .body         = *body,
+            .input        = input,
+            .output_limit = output_limit,
+            .progress     = [&progress, &entry, i, count](const float fraction)
+            {
+                if (progress) {
+                    progress(
+                        (float(i) + std::clamp(fraction, 0.f, 1.f)) / float(count),
+                        entry.title
+                    );
+                }
+            },
+        }};
+
+        std::optional<std::string> error;
+        try {
+            run.register_api(engine);
+            const sol::protected_function_result loaded{
+                engine.run_script(script->second, "@" + entry.script)
+            };
+            if (!loaded.valid()) {
+                const sol::error lua_error = loaded;
+                error                      = lua_error.what();
+            } else {
+                error = run.call_process(engine);
+            }
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+
+        switch (engine.abort_reason()) {
+        case AbortReason::Cancelled:
+            throw Biz::Slicing::CanceledException{};
+        case AbortReason::Timeout:
+            fail(limit_message(
+                fmt::
+                    format("The post-processor ran longer than the limit of {} s.", timeout.count())
+            ));
+            break;
+        case AbortReason::MemoryLimit:
+            fail(limit_message(
+                fmt::format(
+                    "The post-processor used more memory than the limit of {} MiB.",
+                    (memory_limit + GCodePostProcessorLimits::MIB - 1)
+                        / GCodePostProcessorLimits::MIB
+                )
+            ));
+            break;
+        case AbortReason::None:
+            break;
+        }
+        if (const std::optional<PostProcessorRun::Failure>& failure{run.failure()}) {
+            fail(failure->message, failure->location);
+        }
+        if (error) {
+            auto [message, location] = split_lua_error(*error);
+            fail(std::move(message), std::move(location));
+        }
+
+        Biz::libpgcode::LineView produced{run.take_output()};
+        if (produced.empty()) {
+            fail("The post-processor produced no G-code.");
+        }
+        std::ranges::move(run.header_prepend(), std::back_inserter(output.header_prepend));
+        std::ranges::move(run.header_append(), std::back_inserter(output.header_append));
+        const std::vector<std::string> warnings{run.warnings()};
+        for (const std::string& warning : warnings) {
+            output.warnings.push_back(
+                GCode::post_processor_warning(warning, entry.plugin_id, entry.source)
+            );
+        }
+        output.run_info.push_back(
+            GCode::PostProcessorRunInfo{
+                .plugin_id = entry.plugin_id,
+                .title     = entry.title,
+                .duration  = std::chrono::duration_cast<
+                     std::chrono::milliseconds>(std::chrono::steady_clock::now() - start),
+                .warnings      = warnings.size(),
+                .layer_changes = Biz::libpgcode::count_layer_changes(produced),
+            }
+        );
+        current = std::move(produced);
+        body    = &current;
+    }
+    if (progress) {
+        progress(1.f, {});
+    }
+    output.body = body == &input.body ? input.body : std::move(current);
+    return output;
+}
+
+} // namespace Slic3r::App::Lua

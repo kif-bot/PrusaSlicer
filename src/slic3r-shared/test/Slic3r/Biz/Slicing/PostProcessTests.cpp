@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "Slic3r/App/DisplayStrings.hpp"
+#include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
+#include "Slic3r/App/Lua/PluginRegistry.hpp"
+#include "Slic3r/App/Lua/PostProcessPlanResolver.hpp"
 #include "Slic3r/Biz/FDMResultCache.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
@@ -12,6 +15,7 @@
 #include "libslic3r/GCode/PostProcessHook.hpp"
 
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/fstream.hpp>
 
@@ -120,8 +124,29 @@ struct PostProcessFixture
     {
         if (with_resolver)
             resolver = std::make_shared<FakeResolver>();
-        slicing = std::make_unique<
-            Biz::Slicing::SlicingInteractor>(dispatcher, thumbnail_image_generator, hook, resolver);
+        init(hook, resolver);
+    }
+
+    // With the given hook and resolver.
+    PostProcessFixture(
+        std::shared_ptr<const GCode::IPostProcessHook> other_hook,
+        std::shared_ptr<const Biz::Slicing::IPostProcessPlanResolver> other_resolver
+    )
+    {
+        init(std::move(other_hook), std::move(other_resolver));
+    }
+
+    void init(
+        std::shared_ptr<const GCode::IPostProcessHook> slicing_hook,
+        std::shared_ptr<const Biz::Slicing::IPostProcessPlanResolver> slicing_resolver
+    )
+    {
+        slicing = std::make_unique<Biz::Slicing::SlicingInteractor>(
+            dispatcher,
+            thumbnail_image_generator,
+            std::move(slicing_hook),
+            std::move(slicing_resolver)
+        );
         slicing->on_selected_project_changed(0);
         slicing->add_listener<Biz::Slicing::IStatusListener>(&status_listener);
         slicing->set_listener<Biz::Slicing::IFDMResultListener>(&cache);
@@ -134,7 +159,6 @@ struct PostProcessFixture
 
     SlicingId slice(Test::ModelOnBed& bed, const StatusCode until = StatusCode::Finished)
     {
-        using namespace std::chrono_literals;
         status_listener.status_events.clear();
         slicing->update_process(
             bed.model,
@@ -143,6 +167,12 @@ struct PostProcessFixture
             bed.config,
             bed.bed_instance
         );
+        return slice_all(until);
+    }
+
+    SlicingId slice_all(const StatusCode until = StatusCode::Finished)
+    {
+        using namespace std::chrono_literals;
         slicing->slice_all();
         REQUIRE(wait_for_status(
             dispatcher,
@@ -254,8 +284,9 @@ TEST_CASE(
 
 namespace {
 
+// A post-processor of the test bundles (test/data/post-processors).
 const std::string valid_inherited_entry{
-    R"({"plugin":"org.test.good","version":"1.0.0","enabled":true,"params":{}})"
+    R"({"plugin":"org.test.postprocessors.identity","version":"1.0.0","enabled":true,"params":{}})"
 };
 const std::string invalid_inherited_entry{
     R"({"plugin":"org.test.bad","version":"1.2.","enabled":true,"params":{}})"
@@ -377,4 +408,268 @@ TEST_CASE(
             "(entry 1 of printer_post_processors)"
         )
     );
+}
+
+namespace {
+
+namespace fs = boost::filesystem;
+
+// The post-processors of the test bundles, resolved and run by the production classes.
+struct LuaPlugins
+{
+    LuaPlugins()
+    {
+        registry.scan((fs::path{TEST_DATA_DIR} / "post-processors").string(), false);
+        resolver->update(registry);
+    }
+
+    App::Lua::PluginRegistry registry;
+    std::shared_ptr<App::Lua::PostProcessPlanResolver> resolver{
+        std::make_shared<App::Lua::PostProcessPlanResolver>()
+    };
+    std::shared_ptr<App::Lua::GCodePostProcessorRunner> runner{
+        std::make_shared<App::Lua::GCodePostProcessorRunner>()
+    };
+};
+
+std::string lua_entry(const std::string& plugin, const Domain::PostProcessorParams& params = {})
+{
+    Domain::PostProcessorEntry entry;
+    entry.plugin  = "org.test.postprocessors." + plugin;
+    entry.version = "1.0.0";
+    entry.params  = params;
+    return entry.serialize();
+}
+
+size_t count_lines_starting(const Biz::libpgcode::LineView& gcode, const std::string& prefix)
+{
+    size_t count{0};
+    for (size_t i = 0; i < gcode.size(); ++i)
+        if (gcode[i].starts_with(prefix))
+            ++count;
+    return count;
+}
+
+} // namespace
+
+TEST_CASE(
+    "The Lua post-processors of the config run in the slicing",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    LuaPlugins plugins;
+    PostProcessFixture fixture{plugins.runner, plugins.resolver};
+    auto bed = get_cubes_model(1, 5);
+    fdm(bed)
+        .print.items.opt("print_post_processors")
+        .set(std::vector<std::string>{lua_entry("edit", {{"marker", std::string{"LUA"}}})});
+    fdm(bed)
+        .printer.items.opt("printer_post_processors")
+        .set(std::vector<std::string>{lua_entry("pause", {{"layer", 3}})});
+
+    const SlicingId id{fixture.slice(bed)};
+    CHECK(fixture.status_listener.errors.empty());
+    const auto result = fixture.cache.get_result(id);
+    REQUIRE(result);
+    const Biz::libpgcode::LineView& gcode{*result->get().const_gcode()};
+    const auto payload = fixture.cache.get_payload(id);
+    REQUIRE(payload);
+    REQUIRE(payload->get().before);
+    const Biz::libpgcode::LineView& before{*payload->get().before->const_gcode()};
+
+    // A marker after each layer change, the header lines of the post-processor.
+    const size_t layers{count_lines_starting(before, ";LAYER_CHANGE")};
+    CHECK(layers > 3);
+    CHECK(count_lines_starting(gcode, "; LUA ") == layers);
+    CHECK(gcode[0] == "; prepended by org.test.postprocessors.edit\n");
+    CHECK(count_lines_starting(gcode, "; appended by org.test.postprocessors.edit") == 1);
+
+    // The pause of the post-processor is analysed like a pause of the slicer.
+    const auto& custom_gcodes{result->get().custom_gcode_per_print_z};
+    REQUIRE(custom_gcodes.size() == 1);
+    CHECK(custom_gcodes[0].type == Domain::CustomGCode::Type::PausePrint);
+    CHECK(custom_gcodes[0].print_z > 0.);
+    CHECK(count_lines_starting(gcode, "M117 Insert magnets") == 1);
+    CHECK(count_lines_starting(before, ";PAUSE_PRINT") == 0);
+}
+
+TEST_CASE(
+    "A failing Lua post-processor fails the plate at its entry",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    LuaPlugins plugins;
+    PostProcessFixture fixture{plugins.runner, plugins.resolver};
+    auto bed = get_cubes_model(1, 5);
+    fdm(bed)
+        .printer.items.opt("printer_post_processors")
+        .set(std::vector<std::string>{lua_entry("identity"), lua_entry("failing")});
+
+    const SlicingId id{fixture.slice(bed, StatusCode::InvalidData)};
+    CHECK_FALSE(fixture.cache.get_result(id));
+    REQUIRE(fixture.status_listener.errors.size() == 1);
+    const Biz::Slicing::Error& error{fixture.status_listener.errors.front()};
+    CHECK(error.code == Biz::Slicing::ErrorCode::PostProcessor);
+    CHECK(error.item_keys == std::vector<std::string>{"printer_post_processors"});
+    const auto* payload = std::get_if<Biz::Slicing::PostProcessorErrorPayload>(&error.payload);
+    REQUIRE(payload != nullptr);
+    CHECK(payload->plugin_id == "org.test.postprocessors.failing");
+    CHECK(payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Printer, 1});
+    CHECK(payload->location == "failing.lua:13");
+    CHECK(payload->message == "The input is not supported.");
+    const std::string message{App::to_display_string(error, Domain::Project{})};
+    CHECK(boost::algorithm::contains(message, "failing.lua:13"));
+    CHECK(boost::algorithm::contains(message, "entry 2 of printer_post_processors"));
+}
+
+TEST_CASE(
+    "Inherited and invalid preset entries are resolved for the plate",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    using namespace Domain::Preset;
+
+    const Biz::Preset::IO::PresetLoader loader{load_profiles_with_entries()};
+    VendorInfo vendor_info;
+    Biz::Preset::PresetEvaluator evaluator(loader.presets(), vendor_info);
+    const HwPrinterConfig hw_config{
+        .technology = Domain::PrinterTechnology::FFF,
+        .model      = {.model = "COREONE", .base_model = "COREONE"},
+        .tool_count = 1,
+        .features   = {},
+        .tools =
+            {{.features = {
+                  std::make_pair("nozzle_diameter", FeatureValue{0.4}),
+                  std::make_pair("nozzle_high_flow", FeatureValue{false}),
+              }}}
+    };
+    const auto printer_presets = evaluator.evaluate(hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+    REQUIRE_FALSE(printer_presets.front().prints.empty());
+    const auto& values{
+        std::get<Domain::PrintSettings>(printer_presets.front().prints.front().preset.values)
+    };
+    const auto inherited{
+        values.find("print_post_processors").item->value().get<std::vector<std::string>>()
+    };
+    REQUIRE(inherited.size() == 2);
+
+    LuaPlugins plugins;
+    PostProcessFixture fixture{plugins.runner, plugins.resolver};
+    auto bed                      = get_cubes_model(1, 5);
+    bed.preset_metadata.hw_config = hw_config;
+
+    SECTION("the invalid entry fails the plate at its index")
+    {
+        fdm(bed).print.items.opt("print_post_processors").set(inherited);
+        const SlicingId id{fixture.slice(bed, StatusCode::InvalidData)};
+        CHECK_FALSE(fixture.cache.get_result(id));
+        REQUIRE(fixture.status_listener.errors.size() == 1);
+        const Biz::Slicing::Error& error{fixture.status_listener.errors.front()};
+        const auto* payload = std::get_if<Biz::Slicing::PostProcessorErrorPayload>(&error.payload);
+        REQUIRE(payload != nullptr);
+        CHECK(payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1});
+        CHECK(boost::algorithm::contains(payload->message, "Invalid entry"));
+        CHECK(
+            boost::algorithm::contains(
+                App::to_display_string(error, Domain::Project{}),
+                "entry 2 of print_post_processors"
+            )
+        );
+    }
+    SECTION("without the invalid entry the inherited one runs")
+    {
+        fdm(bed)
+            .print.items.opt("print_post_processors")
+            .set(std::vector<std::string>{inherited.front()});
+        const SlicingId id{fixture.slice(bed)};
+        CHECK(fixture.status_listener.errors.empty());
+        const auto payload = fixture.cache.get_payload(id);
+        REQUIRE(payload);
+        REQUIRE(payload->get().before);
+        REQUIRE(payload->get().post_processors.size() == 1);
+        CHECK(payload->get().post_processors[0].plugin_id == "org.test.postprocessors.identity");
+    }
+}
+
+TEST_CASE(
+    "A plate is resolved again when the post-processors change",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    // A copy of the test bundles which the test changes.
+    const fs::path dir{fs::temp_directory_path() / fs::unique_path("post-processors-%%%%-%%%%")};
+    fs::create_directories(dir);
+    const fs::path source{fs::path{TEST_DATA_DIR} / "post-processors"};
+    for (const fs::directory_entry& entry : fs::recursive_directory_iterator{source}) {
+        const fs::path target{dir / entry.path().lexically_relative(source)};
+        if (fs::is_directory(entry.path()))
+            fs::create_directories(target);
+        else
+            fs::copy_file(entry.path(), target);
+    }
+    const fs::path removed{dir / "org.test.postprocessors" / "random.lua"};
+    const fs::path kept{dir / "random.lua.kept"};
+    fs::rename(removed, kept);
+
+    App::Lua::PluginRegistry registry;
+    const auto resolver = std::make_shared<App::Lua::PostProcessPlanResolver>();
+    const auto rescan   = [&]
+    {
+        registry.clear();
+        registry.scan(dir.string(), false);
+        resolver->update(registry);
+    };
+    rescan();
+
+    const auto hook = std::make_shared<FakeHook>();
+    PostProcessFixture fixture{hook, resolver};
+    auto bed = get_cubes_model(1, 5);
+    fdm(bed)
+        .print.items.opt("print_post_processors")
+        .set(std::vector<std::string>{lua_entry("random")});
+    const SlicingId id{fixture.slice(bed, StatusCode::InvalidData)};
+    CHECK(hook->runs == 0);
+    REQUIRE(fixture.status_listener.errors.size() == 1);
+
+    const auto refresh = [&]
+    {
+        fixture.status_listener.status_events.clear();
+        fixture.slicing->refresh_post_process_plan(
+            bed.model,
+            bed.project_metadata,
+            bed.preset_metadata,
+            bed.config,
+            bed.bed_instance
+        );
+    };
+
+    // Installing the post-processor slices the plate again.
+    fs::rename(kept, removed);
+    rescan();
+    refresh();
+    CHECK(fixture.slice_all() == id);
+    CHECK(hook->runs == 1);
+    CHECK(fixture.status_listener.errors.empty());
+    REQUIRE(fixture.cache.get_result(id));
+
+    // An unchanged plan keeps the result.
+    rescan();
+    refresh();
+    CHECK(fixture.cache.get_result(id));
+    CHECK(hook->runs == 1);
+
+    // Changing the bundle changes the plan: the plate is post-processed again.
+    {
+        boost::nowide::ofstream
+            file{(dir / "org.test.postprocessors" / "lib" / "util.lua").string(), std::ios::app};
+        file << "-- changed\n";
+    }
+    rescan();
+    refresh();
+    CHECK(fixture.slice_all() == id);
+    CHECK(hook->runs == 2);
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
 }

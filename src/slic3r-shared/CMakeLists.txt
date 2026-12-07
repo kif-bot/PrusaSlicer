@@ -1418,6 +1418,16 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Lua/PluginSystem.cpp
         include/Slic3r/App/Lua/PrintModePlugins.hpp
         src/Slic3r/App/Lua/PrintModePlugins.cpp
+        include/Slic3r/App/Lua/PostProcessPlugins.hpp
+        src/Slic3r/App/Lua/PostProcessPlugins.cpp
+        include/Slic3r/App/Lua/PostProcessPlanResolver.hpp
+        src/Slic3r/App/Lua/PostProcessPlanResolver.cpp
+        include/Slic3r/App/Lua/GCodePostProcessorRunner.hpp
+        src/Slic3r/App/Lua/GCodePostProcessorRunner.cpp
+        src/Slic3r/App/Lua/GCodePostProcessorApi.hpp
+        src/Slic3r/App/Lua/GCodePostProcessorApi.cpp
+        include/Slic3r/App/Lua/ConfigValueToLua.hpp
+        src/Slic3r/App/Lua/ConfigValueToLua.cpp
         include/Slic3r/App/Lua/PluginDialog.hpp
         src/Slic3r/App/Lua/PluginDialog.cpp
         include/Slic3r/App/Lua/IPluginRescanListener.hpp
@@ -1759,6 +1769,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
             test/Slic3r/App/Lua/PluginTypesTests.cpp
+            test/Slic3r/App/Lua/GCodePostProcessorTests.cpp
 
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
             test/Slic3r/App/Config/ConfigItemComboBoxTests.cpp

@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
 #include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
@@ -207,6 +208,26 @@ Domain::PostProcessPlan identity_plan()
     entry.bundle_id = "org.test";
     Domain::PostProcessPlan plan;
     plan.entries.push_back(std::move(entry));
+    return plan;
+}
+
+// The plan of a Lua post-processor which keeps every line, with its bundle in memory.
+Domain::PostProcessPlan lua_identity_plan()
+{
+    Domain::PostProcessPlan plan{identity_plan()};
+    Domain::PostProcessPlanEntry& entry{plan.entries.front()};
+    entry.title        = "Identity";
+    entry.script       = "identity.lua";
+    entry.bundle_files = std::make_shared<
+        const Domain::PostProcessBundleFiles>(Domain::PostProcessBundleFiles{
+        {"identity.lua",
+         "info = {id = 'identity', type = 'gcode.post_processor'}\n"
+         "function process(gcode, ctx)\n"
+         "    for line in gcode:lines() do\n"
+         "        ctx.output:keep(line)\n"
+         "    end\n"
+         "end\n"}
+    });
     return plan;
 }
 
@@ -1026,6 +1047,35 @@ TEST_CASE(
             without_time(annotated(*processed.gcode)) == without_time(annotated(*reference.gcode))
         );
         CHECK(check_contexts(*processed.gcode).empty());
+    }
+}
+
+TEST_CASE(
+    "An identity Lua post-processor keeps the G-code and its line contexts",
+    "[LineContext][PostProcessor]"
+)
+{
+    const auto runner = std::make_shared<App::Lua::GCodePostProcessorRunner>();
+    for (const Job& job : corpus()) {
+        INFO(job.name);
+        const Exported reference = export_gcode(job);
+        const Exported processed = export_gcode(job, runner, lua_identity_plan());
+        REQUIRE(reference.gcode);
+        REQUIRE(processed.gcode);
+        REQUIRE(processed.before);
+        const std::string text{normalized(*processed.gcode)};
+        dump(job.name + " Lua identity", text);
+        CHECK(text == normalized(*reference.gcode));
+        CHECK(normalized(*processed.before) == normalized(*reference.gcode));
+        CHECK(annotated(*processed.gcode) == annotated(*processed.before));
+        CHECK(check_contexts(*processed.gcode).empty());
+        CHECK(
+            std::ranges::none_of(
+                processed.warnings,
+                [](const Biz::Slicing::Warning& warning)
+                { return warning.code == Biz::Slicing::WarningCode::PostProcessor; }
+            )
+        );
     }
 }
 

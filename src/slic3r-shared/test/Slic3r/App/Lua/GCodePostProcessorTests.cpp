@@ -1,0 +1,977 @@
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
+#include "Slic3r/App/Lua/PluginBundle.hpp"
+#include "Slic3r/App/Lua/PluginRegistry.hpp"
+#include "Slic3r/App/Lua/PostProcessPlanResolver.hpp"
+#include "Slic3r/Biz/libpgcode/LineContext.hpp"
+#include "Slic3r/Biz/libpgcode/Utils.hpp"
+#include "Slic3r/Domain/FullConfigFDM.hpp"
+#include "Slic3r/Domain/Image.hpp"
+#include "Slic3r/Domain/PostProcessorEntry.hpp"
+#include "libslic3r/CanceledException.hpp"
+#include "libslic3r/GCode/PostProcessHook.hpp"
+
+#include <boost/filesystem/directory.hpp>
+#include <boost/filesystem/operations.hpp>
+#include <boost/nowide/fstream.hpp>
+
+#include <atomic>
+#include <chrono>
+#include <map>
+#include <string>
+#include <vector>
+
+using namespace Slic3r;
+using App::Lua::GCodePostProcessorLimits;
+using App::Lua::GCodePostProcessorRunner;
+using App::Lua::PostProcessPlanResolver;
+using Biz::libpgcode::LineContext;
+using Biz::libpgcode::LineContextTable;
+using Biz::libpgcode::LineSource;
+using Biz::libpgcode::LineView;
+using Biz::libpgcode::MoveKind;
+using Catch::Matchers::ContainsSubstring;
+using Domain::GCodeExtrusionRole;
+
+namespace fs = boost::filesystem;
+
+namespace {
+
+const std::string BUNDLE{"org.test.postprocessors"};
+
+fs::path test_bundles()
+{
+    return fs::path{TEST_DATA_DIR} / "post-processors";
+}
+
+void write_file(const fs::path& path, const std::string& content)
+{
+    fs::create_directories(path.parent_path());
+    boost::nowide::ofstream file{path.string(), std::ios::binary};
+    REQUIRE(bool(file));
+    file << content;
+}
+
+/**
+ * @brief A copy of the test bundles in a temporary directory (the tests may change it), scanned
+ * by a plugin registry, and a resolver of its post-processors.
+ */
+struct Plugins
+{
+    Plugins()
+    {
+        dir = fs::temp_directory_path() / fs::unique_path("post-processors-%%%%-%%%%-%%%%");
+        for (const fs::directory_entry& entry : fs::recursive_directory_iterator{test_bundles()}) {
+            const fs::path target{dir / entry.path().lexically_relative(test_bundles())};
+            if (fs::is_directory(entry.path())) {
+                fs::create_directories(target);
+            } else {
+                fs::create_directories(target.parent_path());
+                fs::copy_file(entry.path(), target);
+            }
+        }
+        scan();
+    }
+
+    ~Plugins()
+    {
+        boost::system::error_code ec;
+        fs::remove_all(dir, ec);
+    }
+
+    void scan()
+    {
+        registry.clear();
+        registry.scan(dir.string(), false);
+        resolver.update(registry);
+    }
+
+    fs::path dir;
+    App::Lua::PluginRegistry registry;
+    PostProcessPlanResolver resolver;
+};
+
+std::string entry(
+    const std::string& plugin,
+    const Domain::PostProcessorParams& params = {},
+    const std::string& version                = "1.0.0"
+)
+{
+    Domain::PostProcessorEntry entry;
+    entry.plugin  = plugin.find('.') == std::string::npos ? BUNDLE + "." + plugin : plugin;
+    entry.version = version;
+    entry.params  = params;
+    return entry.serialize();
+}
+
+Domain::PostProcessPlan resolve(const Plugins& plugins, const std::vector<std::string>& print_list)
+{
+    Domain::Preset::HwPrinterConfig hw_config;
+    hw_config.model = {.model = "COREONE", .base_model = "COREONE"};
+    return plugins.resolver.resolve(print_list, {}, hw_config);
+}
+
+const LineContext& start_context()
+{
+    static const LineContext context{.source = LineSource::StartGCode};
+    return context;
+}
+
+// The body of a plate: start G-code, two layers of one object, end G-code.
+LineView make_body()
+{
+    const LineContext layer0{
+        .layer           = 0,
+        .z               = 0.2f,
+        .role            = GCodeExtrusionRole::ExternalPerimeter,
+        .kind            = MoveKind::Extrude,
+        .object          = 0,
+        .tool            = 0,
+        .perimeter_depth = 0,
+    };
+    LineContext layer1{layer0};
+    layer1.layer           = 1;
+    layer1.z               = 0.4f;
+    layer1.role            = GCodeExtrusionRole::Perimeter;
+    layer1.perimeter_depth = 1;
+    LineContext end{layer1};
+    end.role            = GCodeExtrusionRole::None;
+    end.object          = -1;
+    end.perimeter_depth = -1;
+    end.source          = LineSource::EndGCode;
+
+    const std::vector<std::pair<std::string, LineContext>> lines{
+        {"G90", start_context()},
+        {"M83", start_context()},
+        {"G1 Z0.2 F720 ; start", start_context()},
+        {";LAYER_CHANGE", layer0},
+        {";Z:0.2", layer0},
+        {";TYPE:External perimeter", layer0},
+        {"G1 X10 Y10 F1800", layer0},
+        {"G1 X20 Y10 E1.5", layer0},
+        {";LAYER_CHANGE", layer1},
+        {";Z:0.4", layer1},
+        {"G1 Z0.4", layer1},
+        {"G1 X10 Y20 E0.5 F1200", layer1},
+        {"M107", end},
+    };
+    std::string text;
+    auto table = std::make_shared<LineContextTable>();
+    std::vector<uint32_t> ids;
+    for (const auto& [line, context] : lines) {
+        text += line + "\n";
+        ids.push_back(table->intern(context));
+    }
+    LineView body{std::move(text)};
+    body.set_contexts(std::move(table), std::move(ids));
+    body.set_objects({Biz::libpgcode::ObjectInfo{
+        .id       = 3,
+        .name     = "cube",
+        .instance = 0,
+        .bbox     = Domain::BoundingBox3d{{0., 0., 0.}, {20., 20., 0.4}},
+    }});
+    return body;
+}
+
+// The default config of a plate.
+Domain::ConfigView finalized_defaults()
+{
+    Domain::ConfigView config{
+        std::make_shared<const Domain::FullConfigFDM>(Domain::FullConfigFDM::defaults()),
+        {}
+    };
+    config.finalize();
+    return config;
+}
+
+/**
+ * @brief The input of a post-processing chain built around make_body().
+ */
+struct Input
+{
+    LineView body{make_body()};
+    Domain::ConfigView config{finalized_defaults()};
+    Domain::PrintStatistics stats{Domain::BasicPrintStatistics{
+        .normal_mode_time = {.time = 120.f},
+    }};
+    std::vector<GCode::PostProcessThumbnail> thumbnails;
+    Biz::Parser::PlaceholderParser parser;
+
+    GCode::PostProcessInput input() const
+    {
+        return GCode::PostProcessInput{
+            .body               = body,
+            .config             = config,
+            .stats              = stats,
+            .layer_times        = {50.f, 70.f},
+            .thumbnails         = thumbnails,
+            .slicing_id         = {.bed_instance_id = 2},
+            .plate_name         = "Plate 3",
+            .slicing_time       = 1700000000,
+            .placeholder_parser = &parser,
+        };
+    }
+};
+
+struct RunResult
+{
+    GCode::PostProcessOutput output;
+    std::vector<float> progress;
+};
+
+RunResult
+run(const Domain::PostProcessPlan& plan,
+    const Input& input,
+    const GCodePostProcessorLimits& limits   = {},
+    const std::function<bool()>& is_canceled = {})
+{
+    REQUIRE(plan.errors.empty());
+    REQUIRE_FALSE(plan.entries.empty());
+    const GCodePostProcessorRunner runner{limits};
+    RunResult result;
+    try {
+        result.output = runner.run(
+            plan,
+            input.input(),
+            is_canceled,
+            [&result](const float fraction, const std::string&)
+            { result.progress.push_back(fraction); }
+        );
+    } catch (const Biz::Slicing::Exception& e) {
+        const auto* payload{
+            std::get_if<Biz::Slicing::PostProcessorErrorPayload>(&e.error().payload)
+        };
+        FAIL(
+            "The post-processing failed: "
+            << (payload ? payload->location + " " + payload->message : std::string{"?"})
+        );
+    }
+    return result;
+}
+
+// The error of a run which fails.
+Biz::Slicing::PostProcessorErrorPayload run_error(
+    const Domain::PostProcessPlan& plan,
+    const Input& input,
+    const GCodePostProcessorLimits& limits = {}
+)
+{
+    const GCodePostProcessorRunner runner{limits};
+    try {
+        runner.run(plan, input.input(), {}, {});
+    } catch (const Biz::Slicing::Exception& e) {
+        REQUIRE(e.error().code == Biz::Slicing::ErrorCode::PostProcessor);
+        const auto* payload{
+            std::get_if<Biz::Slicing::PostProcessorErrorPayload>(&e.error().payload)
+        };
+        REQUIRE(payload != nullptr);
+        return *payload;
+    }
+    FAIL("The post-processing did not fail");
+    return {};
+}
+
+/**
+ * @brief A bundle with one post-processor whose process() has the given body, in a temporary
+ * directory.
+ */
+struct ScriptPlugin
+{
+    explicit ScriptPlugin(const std::string& process_body, const std::string& info_extra = {})
+    {
+        dir = fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%");
+        write_file(
+            dir / "org.test.script" / "manifest.json",
+            R"({"id": "org.test.script", "name": "Script", "license": "AGPL-3.0-only",
+                "min_slicer_version": "3.0.0-alpha1", "version": "1.0.0", "author": "test",
+                "description": "A test script",
+                "required_apis": {"gcode.post_processor": "1.0.0"}})"
+        );
+        write_file(
+            dir / "org.test.script" / "main.lua",
+            "info = {id = 'main', type = 'gcode.post_processor', title = 'Script'"
+                + (info_extra.empty() ? std::string{} : ", " + info_extra)
+                + "}\n\nfunction process(gcode, ctx)\n"
+                + process_body
+                + "\nend\n"
+        );
+        registry.scan(dir.string(), false);
+        resolver.update(registry);
+        Domain::PostProcessorEntry entry;
+        entry.plugin  = "org.test.script.main";
+        entry.version = "1.0.0";
+        Domain::Preset::HwPrinterConfig hw_config;
+        plan = resolver.resolve({entry.serialize()}, {}, hw_config);
+        REQUIRE(plan.errors.empty());
+        REQUIRE(plan.entries.size() == 1);
+    }
+
+    ~ScriptPlugin()
+    {
+        boost::system::error_code ec;
+        fs::remove_all(dir, ec);
+    }
+
+    fs::path dir;
+    App::Lua::PluginRegistry registry;
+    PostProcessPlanResolver resolver;
+    Domain::PostProcessPlan plan;
+};
+
+// The lines the script wrote after keeping the body.
+std::vector<std::string> written_lines(const ScriptPlugin& plugin, const Input& input = {})
+{
+    const RunResult result{run(plugin.plan, input)};
+    std::vector<std::string> lines;
+    for (size_t i = input.body.size(); i < result.output.body.size(); ++i) {
+        std::string line{result.output.body[i]};
+        line.pop_back();
+        lines.push_back(std::move(line));
+    }
+    return lines;
+}
+
+// A script which keeps the body and writes the result of a Lua expression as a comment.
+std::string written(const std::string& expression, const Input& input = {})
+{
+    const ScriptPlugin plugin{
+        "ctx.output:keep_range(1, gcode:count())\nctx.output:write('; ' .. tostring("
+        + expression
+        + "))"
+    };
+    const std::vector<std::string> lines{written_lines(plugin, input)};
+    REQUIRE(lines.size() == 1);
+    return lines.front().substr(2);
+}
+
+} // namespace
+
+// ---- The plugins and the plan -----------------------------------------------------------------
+
+TEST_CASE("The post-processors of the test bundles are loaded", "[PostProcessor]")
+{
+    Plugins plugins;
+    const auto& loaded{plugins.registry.plugins()};
+    CHECK(loaded.contains(BUNDLE + ".identity"));
+    CHECK(loaded.contains(BUNDLE + ".edit"));
+    // The bundle requires a later API.
+    CHECK_FALSE(loaded.contains("org.test.future.identity"));
+
+    const Domain::PostProcessPlan plan{
+        resolve(plugins, {entry("identity"), entry("edit", {{"factor", 2}})})
+    };
+    CHECK(plan.errors.empty());
+    CHECK(plan.warnings.empty());
+    REQUIRE(plan.entries.size() == 2);
+    const Domain::PostProcessPlanEntry& edit{plan.entries[1]};
+    CHECK(edit.plugin_id == BUNDLE + ".edit");
+    CHECK(edit.bundle_id == BUNDLE);
+    CHECK(edit.bundle_version == "1.2.0");
+    CHECK(edit.title == "Edit");
+    CHECK(edit.script == "edit.lua");
+    CHECK(edit.source == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1});
+    // The defaults complete the parameters, an int is accepted for a float.
+    CHECK(
+        edit.params == Domain::PostProcessorParams{{"factor", 2.}, {"marker", std::string{"MARK"}}}
+    );
+    REQUIRE(edit.bundle_files);
+    CHECK(edit.bundle_files->contains("lib/util.lua"));
+    CHECK(edit.content_hash.size() == 64);
+    CHECK(edit.content_hash == plan.entries[0].content_hash);
+    CHECK(edit.content_hash == App::Lua::bundle_content_hash(*edit.bundle_files));
+}
+
+TEST_CASE("The plan reports the entries which cannot run", "[PostProcessor]")
+{
+    Plugins plugins;
+
+    SECTION("a post-processor which is not installed")
+    {
+        const Domain::PostProcessPlan plan{
+            resolve(plugins, {entry("identity"), entry("org.test.missing.plugin")})
+        };
+        REQUIRE(plan.errors.size() == 1);
+        CHECK(plan.errors[0].plugin_id == "org.test.missing.plugin");
+        CHECK(
+            plan.errors[0].source
+            == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1}
+        );
+        CHECK_THAT(plan.errors[0].message, ContainsSubstring("is not installed"));
+    }
+    SECTION("a post-processor of a bundle requiring a later API is not installed")
+    {
+        const Domain::PostProcessPlan plan{resolve(plugins, {entry("org.test.future.identity")})};
+        REQUIRE(plan.errors.size() == 1);
+        CHECK_THAT(plan.errors[0].message, ContainsSubstring("is not installed"));
+    }
+    SECTION("an invalid entry is an error at its position")
+    {
+        const Domain::PostProcessPlan plan{
+            resolve(plugins, {entry("identity"), R"({"plugin":"x","version":"1.2."})"})
+        };
+        REQUIRE(plan.errors.size() == 1);
+        CHECK(
+            plan.errors[0].source
+            == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1}
+        );
+        CHECK_THAT(plan.errors[0].message, ContainsSubstring("Invalid entry"));
+    }
+    SECTION("the condition of the post-processor must match the printer")
+    {
+        Domain::Preset::HwPrinterConfig other;
+        other.model = {.model = "MK4S", .base_model = "MK4"};
+        const Domain::PostProcessPlan plan{
+            plugins.resolver.resolve({entry("printer_condition")}, {}, other)
+        };
+        REQUIRE(plan.errors.size() == 1);
+        CHECK_THAT(
+            plan.errors[0].message,
+            ContainsSubstring("is not compatible with this printer")
+        );
+        CHECK(resolve(plugins, {entry("printer_condition")}).errors.empty());
+    }
+    SECTION("another major version is a warning")
+    {
+        const Domain::PostProcessPlan plan{resolve(plugins, {entry("identity", {}, "2.0.0")})};
+        CHECK(plan.errors.empty());
+        REQUIRE(plan.warnings.size() == 1);
+        CHECK_THAT(
+            plan.warnings[0].message,
+            ContainsSubstring("configured for version 2.0.0, installed version 1.2.0")
+        );
+        CHECK(plan.entries.size() == 1);
+    }
+    SECTION("unknown parameters and parameters of a wrong type are warnings")
+    {
+        const Domain::PostProcessPlan plan{
+            resolve(plugins, {entry("edit", {{"factor", std::string{"fast"}}, {"unknown", 1}})})
+        };
+        CHECK(plan.errors.empty());
+        CHECK(plan.warnings.size() == 2);
+        REQUIRE(plan.entries.size() == 1);
+        CHECK(std::get<double>(plan.entries[0].params.at("factor")) == 1.);
+        CHECK_FALSE(plan.entries[0].params.contains("unknown"));
+    }
+    SECTION("the errors are ordered by the entries, print first")
+    {
+        Domain::Preset::HwPrinterConfig hw_config;
+        const Domain::PostProcessPlan plan{plugins.resolver.resolve(
+            {entry("org.test.missing.a"), "not json"},
+            {"not json either", entry("org.test.missing.b")},
+            hw_config
+        )};
+        REQUIRE(plan.errors.size() == 4);
+        const std::vector<Domain::PostProcessorEntryRef> expected{
+            {Domain::PostProcessorList::Print, 0},
+            {Domain::PostProcessorList::Print, 1},
+            {Domain::PostProcessorList::Printer, 0},
+            {Domain::PostProcessorList::Printer, 1},
+        };
+        for (size_t i = 0; i < expected.size(); ++i)
+            CHECK(plan.errors[i].source == expected[i]);
+    }
+}
+
+// ---- Running ----------------------------------------------------------------------------------
+
+TEST_CASE("An identity post-processor keeps the body and its contexts", "[PostProcessor]")
+{
+    Plugins plugins;
+    const Input input;
+    const RunResult result{run(resolve(plugins, {entry("identity")}), input)};
+    const LineView& body{result.output.body};
+    CHECK(body.str() == input.body.str());
+    REQUIRE(body.has_contexts());
+    for (size_t i = 0; i < body.size(); ++i)
+        CHECK(body.context(i) == input.body.context(i));
+    CHECK(body.objects() == input.body.objects());
+    REQUIRE(result.output.run_info.size() == 1);
+    CHECK(result.output.run_info[0].plugin_id == BUNDLE + ".identity");
+    CHECK(result.output.run_info[0].layer_changes == 2);
+    CHECK(result.output.warnings.empty());
+    REQUIRE_FALSE(result.progress.empty());
+    CHECK(result.progress.back() == 1.f);
+}
+
+TEST_CASE("A post-processor edits lines and writes new ones", "[PostProcessor]")
+{
+    Plugins plugins;
+    const Input input;
+    const RunResult result{run(
+        resolve(plugins, {entry("edit", {{"factor", 0.5}, {"marker", std::string{"M"}}})}),
+        input
+    )};
+    const LineView& body{result.output.body};
+    const std::vector<std::string> expected{
+        "G90",
+        "M83",
+        "G1 Z0.2 F360 ; start",
+        ";LAYER_CHANGE",
+        "; M 0",
+        ";Z:0.2",
+        ";TYPE:External perimeter",
+        "G1 X10 Y10 F900",
+        "G1 X20 Y10 E1.5",
+        ";LAYER_CHANGE",
+        "; M 1",
+        ";Z:0.4",
+        "G1 Z0.4",
+        "G1 X10 Y20 E0.5 F600",
+        "M107",
+    };
+    REQUIRE(body.size() == expected.size());
+    for (size_t i = 0; i < expected.size(); ++i)
+        CHECK(body[i] == expected[i] + "\n");
+
+    REQUIRE(body.has_contexts());
+    // A kept line keeps its context.
+    CHECK(body.context(3) == input.body.context(3));
+    CHECK(body.context(8) == input.body.context(7));
+    // A written line inherits the context of the last kept line, from this post-processor.
+    const LineContext& marker{body.context(4)};
+    CHECK(marker.layer == 0);
+    CHECK(marker.role == GCodeExtrusionRole::ExternalPerimeter);
+    CHECK(marker.source == LineSource::PostProcessor);
+    CHECK(marker.source_plugin == 1);
+    CHECK(marker.kind == MoveKind::Other);
+    // A replaced line gets the context of the last kept line too.
+    CHECK(body.context(2).layer == -1);
+    CHECK(body.context(2).source == LineSource::PostProcessor);
+    // The move kinds of the written lines are derived from their text.
+    CHECK(body.context(7).kind == MoveKind::Travel);
+    CHECK(body.context(13).kind == MoveKind::Extrude);
+    CHECK(body.context(13).layer == 1);
+
+    CHECK(
+        result.output.header_prepend
+        == std::vector<std::string>{"; prepended by " + BUNDLE + ".edit"}
+    );
+    CHECK(
+        result.output.header_append == std::vector<std::string>{"; appended by " + BUNDLE + ".edit"}
+    );
+}
+
+TEST_CASE("The post-processors of a plan run as a chain", "[PostProcessor]")
+{
+    Plugins plugins;
+    const Input input;
+    const RunResult result{run(
+        resolve(
+            plugins,
+            {entry("edit", {{"factor", 2}}),
+             entry("modules"),
+             entry("edit", {{"marker", std::string{"B"}}})}
+        ),
+        input
+    )};
+    const LineView& body{result.output.body};
+    // The second edit sees the output of the first one and of the module.
+    CHECK(body.str().find("G1 Z0.2 F1440 ; start\n") != std::string::npos);
+    CHECK(body[body.size() - 1] == "; written by lib/util.lua\n");
+    CHECK(body.context(body.size() - 1).source_plugin == 2);
+    CHECK(body.str().find(";LAYER_CHANGE\n; B 0\n; MARK 0\n") != std::string::npos);
+    CHECK(result.output.header_prepend.size() == 2);
+    REQUIRE(result.output.run_info.size() == 3);
+    CHECK(result.output.run_info[1].plugin_id == BUNDLE + ".modules");
+}
+
+TEST_CASE("The code of a plan does not change when its bundle changes on disk", "[PostProcessor]")
+{
+    Plugins plugins;
+    const Domain::PostProcessPlan plan{resolve(plugins, {entry("modules")})};
+    write_file(
+        plugins.dir / BUNDLE / "lib" / "util.lua",
+        "return {comment = function() return '; changed' end}\n"
+    );
+    write_file(plugins.dir / BUNDLE / "modules.lua", "error('changed')\n");
+
+    const Input input;
+    const RunResult result{run(plan, input)};
+    CHECK(result.output.body[result.output.body.size() - 1] == "; written by lib/util.lua\n");
+
+    // A new scan sees the change, with another content hash.
+    plugins.scan();
+    const Domain::PostProcessPlan changed{resolve(plugins, {entry("identity")})};
+    REQUIRE(changed.entries.size() == 1);
+    CHECK(changed.entries[0].content_hash != plan.entries[0].content_hash);
+    CHECK_FALSE(resolve(plugins, {entry("modules")}).errors.empty());
+}
+
+TEST_CASE("A failing post-processor fails the chain with its location", "[PostProcessor]")
+{
+    Plugins plugins;
+    const Input input;
+
+    SECTION("ctx.fail()")
+    {
+        const auto error{run_error(resolve(plugins, {entry("identity"), entry("failing")}), input)};
+        CHECK(error.plugin_id == BUNDLE + ".failing");
+        CHECK(error.entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1});
+        CHECK(error.message == "The input is not supported.");
+        CHECK(error.location == "failing.lua:13");
+    }
+    SECTION("ctx.fail() inside pcall")
+    {
+        const auto error{
+            run_error(resolve(plugins, {entry("failing", {{"how", std::string{"pcall"}}})}), input)
+        };
+        CHECK(error.message == "Failed inside pcall.");
+    }
+    SECTION("a Lua error")
+    {
+        const auto error{
+            run_error(resolve(plugins, {entry("failing", {{"how", std::string{"error"}}})}), input)
+        };
+        CHECK(error.location == "failing.lua:20");
+        CHECK_THAT(error.message, ContainsSubstring("attempt to index"));
+        CHECK_THAT(error.message, !ContainsSubstring("stack traceback"));
+    }
+}
+
+TEST_CASE("Errors of the API name the line of the plugin", "[PostProcessor]")
+{
+    const Input input;
+    SECTION("an argument of a wrong type")
+    {
+        const ScriptPlugin plugin{"ctx.output:keep_range(1, gcode:count())\ngcode:line('x')"};
+        const auto error{run_error(plugin.plan, input)};
+        CHECK(error.location == "main.lua:5");
+        CHECK_THAT(error.message, ContainsSubstring("must be a number"));
+    }
+    SECTION("a line out of range")
+    {
+        const ScriptPlugin plugin{"gcode:line(100)"};
+        const auto error{run_error(plugin.plan, input)};
+        CHECK(error.location == "main.lua:4");
+        CHECK_THAT(error.message, ContainsSubstring("out of range"));
+    }
+    SECTION("no output")
+    {
+        const ScriptPlugin plugin{""};
+        CHECK_THAT(run_error(plugin.plan, input).message, ContainsSubstring("produced no G-code"));
+    }
+    SECTION("a read-only table")
+    {
+        const ScriptPlugin plugin{"gcode:line(1).ctx.layer = 3"};
+        CHECK_THAT(run_error(plugin.plan, input).message, ContainsSubstring("read-only"));
+    }
+    SECTION("an unknown context field")
+    {
+        const ScriptPlugin plugin{"ctx.output:write('M117', {colour = 1})"};
+        CHECK_THAT(run_error(plugin.plan, input).message, ContainsSubstring("cannot be set"));
+    }
+    SECTION("an unknown config key")
+    {
+        const ScriptPlugin plugin{"ctx.config:get('no_such_key')"};
+        CHECK_THAT(run_error(plugin.plan, input).message, ContainsSubstring("Unknown config key"));
+    }
+    SECTION("a module outside the bundle")
+    {
+        const ScriptPlugin plugin{"require('../escape')"};
+        CHECK_THAT(run_error(plugin.plan, input).message, ContainsSubstring("not found"));
+    }
+}
+
+TEST_CASE("The limits of a post-processor", "[PostProcessor]")
+{
+    const Input input;
+    SECTION("the time limit, also inside pcall")
+    {
+        const ScriptPlugin plugin{"pcall(function() while true do end end)"};
+        GCodePostProcessorLimits limits;
+        limits.process_timeout = std::chrono::seconds{1};
+        const auto error{run_error(plugin.plan, input, limits)};
+        CHECK_THAT(error.message, ContainsSubstring("longer than the limit of 1 s"));
+        CHECK_THAT(error.message, ContainsSubstring("0 means unlimited"));
+    }
+    SECTION("the memory limit")
+    {
+        const ScriptPlugin plugin{"local t = {}\nfor i = 1, 1e8 do t[i] = i end"};
+        GCodePostProcessorLimits limits;
+        limits.memory_limit = 8 * GCodePostProcessorLimits::MIB;
+        const auto error{run_error(plugin.plan, input, limits)};
+        CHECK_THAT(error.message, ContainsSubstring("more memory than the limit of 8 MiB"));
+    }
+    SECTION("the output limit")
+    {
+        const ScriptPlugin plugin{
+            "local line = string.rep('x', 1000)\nfor i = 1, 3000 do pcall(ctx.output.write, ctx.output, line) end"
+        };
+        GCodePostProcessorLimits limits;
+        limits.output_limit = 1 * GCodePostProcessorLimits::MIB;
+        const auto error{run_error(plugin.plan, input, limits)};
+        CHECK_THAT(error.message, ContainsSubstring("output exceeded the limit of 1 MiB"));
+    }
+    SECTION("canceling")
+    {
+        const ScriptPlugin plugin{"while true do end"};
+        std::atomic<int> calls{0};
+        const GCodePostProcessorRunner runner;
+        CHECK_THROWS_AS(
+            runner.run(plugin.plan, input.input(), [&calls] { return ++calls > 3; }, {}),
+            Biz::Slicing::CanceledException
+        );
+    }
+    SECTION("the limits of the preferences")
+    {
+        const GCodePostProcessorLimits defaults{App::Lua::limits_from_preferences(-1, -1, -1)};
+        CHECK(defaults == GCodePostProcessorLimits{});
+        CHECK(defaults.process_timeout_or_default() == std::chrono::seconds{600});
+        CHECK(defaults.memory_limit_for(10) == 1024 * GCodePostProcessorLimits::MIB);
+        CHECK(
+            defaults.memory_limit_for(1024 * GCodePostProcessorLimits::MIB)
+            == 4096 * GCodePostProcessorLimits::MIB
+        );
+        CHECK(
+            defaults.output_limit_for(GCodePostProcessorLimits::MIB)
+            == 72 * GCodePostProcessorLimits::MIB
+        );
+        const GCodePostProcessorLimits set{App::Lua::limits_from_preferences(0, 100, 0)};
+        CHECK(set.process_timeout_or_default() == std::chrono::seconds{0});
+        CHECK(set.memory_limit_for(10) == 100 * GCodePostProcessorLimits::MIB);
+        CHECK(set.output_limit_for(10) == 0);
+    }
+}
+
+TEST_CASE("A post-processor is deterministic", "[PostProcessor]")
+{
+    Plugins plugins;
+    const Input input;
+    const auto random_line = [&](const int salt)
+    {
+        const RunResult result{run(resolve(plugins, {entry("random", {{"salt", salt}})}), input)};
+        return std::string{result.output.body[result.output.body.size() - 1]};
+    };
+    const std::string first{random_line(0)};
+    CHECK(random_line(0) == first);
+    CHECK(random_line(1) != first);
+}
+
+TEST_CASE("Warnings of a post-processor", "[PostProcessor]")
+{
+    const Input input;
+    const ScriptPlugin plugin{
+        "ctx.output:keep_range(1, gcode:count())\n"
+        "for i = 1, 30 do ctx.log.warn('warning ' .. i) end\n"
+        "ctx.log.warn('warning 1')\nctx.log.error('an error')"
+    };
+    const RunResult result{run(plugin.plan, input)};
+    const auto& warnings{result.output.warnings};
+    REQUIRE(warnings.size() == 21);
+    const auto message = [](const Biz::Slicing::Warning& warning)
+    { return std::get<Biz::Slicing::PostProcessorWarningPayload>(warning.payload).message; };
+    CHECK(message(warnings[0]) == "warning 1");
+    CHECK(message(warnings[19]) == "warning 20");
+    CHECK(message(warnings[20]) == "11 more warning(s) not shown.");
+    CHECK(warnings[0].code == Biz::Slicing::WarningCode::PostProcessor);
+    CHECK(
+        std::get<Biz::Slicing::PostProcessorWarningPayload>(warnings[0].payload).plugin_id
+        == "org.test.script.main"
+    );
+    CHECK(result.output.run_info[0].warnings == 21);
+}
+
+// ---- The API ----------------------------------------------------------------------------------
+
+TEST_CASE("The lines of the input", "[PostProcessor]")
+{
+    CHECK(written("gcode:count()") == "13");
+    CHECK(written("gcode:line(3).raw") == "G1 Z0.2 F720 ; start");
+    CHECK(written("gcode:line(3).index") == "3");
+    CHECK(written("gcode:line(3).cmd") == "G1");
+    CHECK(written("gcode:line(3).comment") == " start");
+    CHECK(written("gcode:line(4).cmd") == "nil");
+    CHECK(written("gcode:line(1).comment") == "nil");
+    CHECK(written("gcode:line(3).Z") == "0.2");
+    CHECK(written("gcode:line(3).F") == "720.0");
+    CHECK(written("gcode:line(3).X") == "nil");
+    CHECK(written("gcode:line(3):get('f')") == "720.0");
+    CHECK(written("gcode:line(3):has('Z')") == "true");
+    CHECK(written("gcode:line(3):has('X')") == "false");
+    CHECK(written("tostring(gcode:line(2))") == "M83");
+    CHECK(written("gcode:line(3):with{F = 1000.25, X = 1, Z = false}") == "G1 F1000.25 X1 ; start");
+    CHECK(written("gcode:line(8):with{E = 0.123456, comment = 'c'}") == "G1 X20 Y10 E0.12346 ;c");
+    CHECK(written("gcode:line(8):with{comment = false}") == "G1 X20 Y10 E1.5");
+    CHECK(written("gcode:line(5):with{X = 1}") == "X1 ;Z:0.2");
+
+    // Iterating over a range.
+    CHECK(
+        written(
+            "(function() local s = '' for l in gcode:lines(11, 13) do s = s .. l.index end return s end)()"
+        )
+        == "111213"
+    );
+    CHECK(
+        written("(function() local n = 0 for l in gcode:lines() do n = n + 1 end return n end)()")
+        == "13"
+    );
+}
+
+TEST_CASE("The contexts and states of the lines", "[PostProcessor]")
+{
+    CHECK(written("gcode:line(7).ctx.layer") == "0");
+    CHECK(written("string.format('%.2f', gcode:line(7).ctx.z)") == "0.20");
+    CHECK(written("gcode:line(7).ctx.role") == "External perimeter");
+    CHECK(written("gcode:line(7).ctx.kind") == "extrude");
+    CHECK(written("gcode:line(7).ctx.source") == "generated");
+    CHECK(written("gcode:line(7).ctx.object.name") == "cube");
+    CHECK(written("gcode:line(7).ctx.object.id") == "3");
+    CHECK(written("gcode:line(7).ctx.object.bbox.max.x") == "20.0");
+    CHECK(written("gcode:line(7).ctx.tool") == "0");
+    CHECK(written("gcode:line(7).ctx.perimeter_depth") == "0");
+    CHECK(written("gcode:line(7).ctx.island") == "nil");
+    CHECK(written("gcode:line(7).ctx.loop") == "nil");
+    CHECK(written("gcode:line(1).ctx.layer") == "nil");
+    CHECK(written("gcode:line(1).ctx.source") == "start_gcode");
+    CHECK(written("gcode:line(1).ctx.object") == "nil");
+    CHECK(written("gcode:line(1).ctx.role") == "nil");
+    // One table per context.
+    CHECK(written("gcode:line(7).ctx == gcode:line(8).ctx") == "true");
+    CHECK(written("gcode:line(7).ctx.object == ctx.objects[1]") == "true");
+    CHECK(
+        written(
+            "(function() local n = 0 for k in pairs(gcode:line(7).ctx) do n = n + 1 end return n end)()"
+        )
+        == "8"
+    );
+
+    // The modal state before a line.
+    CHECK(written("gcode:line(1).state.absolute_e") == "true");
+    CHECK(written("gcode:line(3).state.absolute_e") == "false");
+    CHECK(written("gcode:line(4).state.z") == "0.2");
+    CHECK(written("gcode:line(4).state.f") == "720.0");
+    CHECK(written("gcode:line(12).state.e") == "1.5");
+    CHECK(written("gcode:line(12).state.x") == "20.0");
+    CHECK(written("gcode:line(1).state.tool") == "nil");
+}
+
+TEST_CASE("The layers of the input", "[PostProcessor]")
+{
+    CHECK(
+        written(
+            "(function() local s = '' for r in gcode:layers() do s = s .. string.format('%d:%d-%d;', r.index, r.first, r.last) end return s end)()"
+        )
+        == "0:4-8;1:9-13;"
+    );
+    CHECK(written("#gcode:layer(1)") == "1");
+    CHECK(written("gcode:layer(1)[1].first") == "9");
+    CHECK(written("#gcode:layer(5)") == "0");
+    CHECK(written("gcode:layer(0)[1].object") == "nil");
+}
+
+TEST_CASE("The output with context overrides", "[PostProcessor]")
+{
+    const Input input;
+    const ScriptPlugin plugin{
+        "ctx.output:keep(gcode:line(7))\n"
+        "ctx.output:write('G1 X1 Y1 E1\\nG1 X2 Y2', {role = 'Perimeter', layer = 5, object = false, tool = 1})\n"
+        "ctx.output:write(gcode:line(2))\n"
+        "ctx.output:write(gcode.parse_line('M117 hi ; c'), {object = 1, island = 4, loop = 'hole', perimeter_ordinal = 2})\n"
+        "ctx.output:write('M117 x', {object = {id = 3, instance = 0}})\n"
+        "assert(ctx.output:count() == 6)"
+    };
+    const RunResult result{run(plugin.plan, input)};
+    const LineView& body{result.output.body};
+    REQUIRE(body.size() == 6);
+    CHECK(body.str() == "G1 X10 Y10 F1800\nG1 X1 Y1 E1\nG1 X2 Y2\nM83\nM117 hi ; c\nM117 x\n");
+    CHECK(body.context(0) == input.body.context(6));
+    const LineContext& first{body.context(1)};
+    CHECK(first.role == GCodeExtrusionRole::Perimeter);
+    CHECK(first.layer == 5);
+    CHECK(first.object == -1);
+    CHECK(first.tool == 1);
+    CHECK(first.kind == MoveKind::Extrude);
+    CHECK(first.z == input.body.context(6).z);
+    CHECK(body.context(2).kind == MoveKind::Travel);
+    CHECK(body.context(3).role == GCodeExtrusionRole::ExternalPerimeter);
+    const LineContext& parsed{body.context(4)};
+    CHECK(parsed.object == 0);
+    CHECK(parsed.island == 4);
+    CHECK(parsed.loop == Biz::libpgcode::LoopKind::Hole);
+    CHECK(parsed.perimeter_ordinal == 2);
+    CHECK(body.context(5).object == 0);
+}
+
+TEST_CASE("The context of a post-processor", "[PostProcessor]")
+{
+    Input input;
+    CHECK(written("ctx.plate.index") == "2");
+    CHECK(written("ctx.plate.name") == "Plate 3");
+    CHECK(written("ctx.plugin.id") == "org.test.script.main");
+    CHECK(written("ctx.plugin.version") == "1.0.0");
+    CHECK(written("ctx.plugin.title") == "Script");
+    CHECK_FALSE(written("ctx.slicer.version").empty());
+    CHECK(written("#ctx.objects") == "1");
+    CHECK(written("ctx.objects[1].name") == "cube");
+    CHECK(written("ctx.stats.time_normal") == "120.0");
+    CHECK(written("ctx.stats.time_stealth") == "nil");
+    CHECK(written("ctx.stats.layer_times[2]") == "70.0");
+    CHECK(written("ctx.stats.layer_count") == "2");
+    CHECK(written("#ctx.stats.layer_z") == "2");
+    CHECK(written("type(ctx.config:get('travel_speed'))") == "number");
+    CHECK(written("ctx.config:get('nozzle_diameter', 0)") == "0.4");
+    CHECK(written("type(ctx.config:get('nozzle_diameter'))") == "table");
+    CHECK(written("ctx.params.x") == "nil");
+    CHECK(written("#ctx.thumbnails()") == "0");
+    CHECK(written("json.encode({a = 1})") == "{\"a\":1}");
+    CHECK(written("gcode.format_number(1.23456, 2)") == "1.23");
+    CHECK(written("gcode.format_number(-0.0001, 3)") == "0");
+    CHECK(written("gcode.format_number(10, 3)") == "10");
+}
+
+TEST_CASE("ctx.render() uses the placeholder parser of the plate", "[PostProcessor]")
+{
+    Input input;
+    input.parser.set("layer_num", 7);
+    CHECK(written("ctx.render('L{layer_num} {a + 1} [b]', {a = 2, b = 'x'})", input) == "L7 3 x");
+    // The timestamp is frozen to the slicing time.
+    CHECK(
+        written("ctx.render('{timestamp}')", input) == written("ctx.render('{timestamp}')", input)
+    );
+    CHECK(written("ctx.render('{year}')", input) == "2023");
+    // The random generator is seeded by the plan.
+    CHECK(
+        written("ctx.render('{random(0, 1000000)}')", input)
+        == written("ctx.render('{random(0, 1000000)}')", input)
+    );
+}
+
+TEST_CASE("The thumbnails of the plate", "[PostProcessor]")
+{
+    Plugins plugins;
+    const Domain::PostProcessPlan plan{resolve(plugins, {entry("thumbnails")})};
+    REQUIRE(plan.entries.size() == 1);
+    CHECK(plan.entries[0].thumbnail_sizes == Domain::Sizes{Domain::Size{32, 24}});
+
+    Input input;
+    input.thumbnails.push_back({Domain::Image{Domain::PixelFormat::RGBA8, 32, 24}, false});
+    input.thumbnails.push_back({Domain::Image{Domain::PixelFormat::RGBA8, 160, 120}, true});
+    const RunResult result{run(plan, input)};
+    const std::string text{result.output.body.str()};
+    CHECK(text.ends_with("; thumbnail 32x24 false\n; thumbnail 160x120 true\n"));
+}
+
+TEST_CASE("gcode.pause_block() and gcode.color_change_block()", "[PostProcessor]")
+{
+    Input input;
+    const ScriptPlugin pause{
+        "ctx.output:keep_range(1, gcode:count())\n"
+        "ctx.output:write(gcode.pause_block('Insert magnets'))"
+    };
+    const std::vector<std::string> pause_lines{written_lines(pause, input)};
+    REQUIRE(pause_lines.size() >= 3);
+    CHECK(pause_lines[0] == ";PAUSE_PRINT");
+    CHECK_THAT(pause_lines[1], ContainsSubstring("Insert magnets"));
+    CHECK(pause_lines[2] == "M117 Insert magnets");
+
+    const ScriptPlugin plugin{
+        "ctx.output:keep_range(1, gcode:count())\n"
+        "ctx.output:write(gcode.color_change_block('Next', 1, '#FF0000'))"
+    };
+    const std::vector<std::string> lines{written_lines(plugin, input)};
+    REQUIRE(lines.size() >= 2);
+    CHECK(lines[0] == ";COLOR_CHANGE,T1,#FF0000");
+    CHECK(lines[1] == "M117 Next");
+}
