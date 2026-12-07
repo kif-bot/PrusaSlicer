@@ -1,4 +1,4 @@
-Randomness seeded to: 2595718067
+Randomness seeded to: 3977830456
 --bed: Expected N or <printer name>:N with a 1-based bed number N, got '0'
 Run with --help for more information.
 --support-material: Invalid value 'off', accepted values are: none, enforcers_only, everywhere
@@ -1159,5 +1159,5 @@ Run with --help for more information.
 --bed: Expected N or <printer name>:N with a 1-based bed number N, got '0x10'
 Run with --help for more information.
 ===============================================================================
-All tests passed (568 assertions in 31 test cases)
+All tests passed (583 assertions in 32 test cases)
 
