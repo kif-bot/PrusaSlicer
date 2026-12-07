@@ -242,25 +242,30 @@ public:
     /**
      * @brief From now on, a new project starts with the presets selected last, as the desktop
      * application wants it: those of the selected config container of the active project, or of
-     * the last project when it was closed, as they are saved (without unsaved changes), each one
+     * the last project when it is closed, as they are saved (without unsaved changes), each one
      * as restore_preset_selection() selects it. Without a last selection (the first project, or
      * a printer configuration of a project only), it starts with the printer preset whose id
-     * @p favorite_printer_preset_id gives, when it is in the list of printer presets of the
-     * default printer configuration, otherwise with the default printer. Without this call, every
-     * new project starts with the default printer (the command line application).
+     * @p favorite_printer_preset_id gives, in the first printer configuration which has it,
+     * otherwise with the default printer. Without this call, every new project starts with the
+     * default printer (the command line application).
      */
     void
     keep_last_selection_for_new_projects(std::function<std::string()> favorite_printer_preset_id);
     /**
-     * @brief Called by ProjectInteractor before the active project is replaced by a new one or
-     * closed: remembers its selection for keep_last_selection_for_new_projects().
+     * @brief The selection a new project gets, see keep_last_selection_for_new_projects(): that of
+     * the selected config container of the active project. ProjectInteractor takes it before it
+     * adds a new project, or before it closes the last one. None without a last selection.
      */
-    void remember_selection_for_new_project();
+    std::optional<IO::StoredPresetSelection> selection_for_new_project() const;
     /**
-     * @brief Called by ProjectInteractor when a new project is made and selected: selects its
-     * presets as keep_last_selection_for_new_projects() says.
+     * @brief Initializes the config container @p cc of a new project before it is selected:
+     * with @p selection (see selection_for_new_project()), otherwise with the favorite printer
+     * (see keep_last_selection_for_new_projects()), otherwise with the default printer.
      */
-    void select_presets_of_new_project();
+    void initialize_config_container_of_new_project(
+        Domain::ConfigContainer& cc,
+        const std::optional<IO::StoredPresetSelection>& selection
+    );
 
     /**
      * @brief After restore_preset_selection(), stores in IO::BundlePaths::user_config_path the
@@ -1181,6 +1186,27 @@ private:
      */
     void
     select_printer_with_defaults(const std::string& hw_config_id, const std::string& printer_id);
+    /**
+     * @brief The printer preset of @p stored when it can be selected, otherwise another printable
+     * system printer preset of its printer configuration. Empty when there is none, or when the
+     * printer configuration is not in the bundle.
+     */
+    std::string printer_id_to_select(const IO::StoredPresetSelection& stored) const;
+    /**
+     * @brief Fills @p cc as a new project with @p stored: the printer preset of
+     * printer_id_to_select(), then each print, tool and material preset of @p stored which is
+     * available, otherwise the default of that slot.
+     * @return false, and @p cc unchanged, when printer_id_to_select() finds no printer preset.
+     */
+    bool fill_config_container_with_stored_selection(
+        Domain::ConfigContainer& cc,
+        const IO::StoredPresetSelection& stored
+    );
+    /**
+     * @brief The printer configuration id and the printer preset id of the favorite printer of
+     * keep_last_selection_for_new_projects(), when a printer configuration of the bundle has it.
+     */
+    std::optional<std::pair<std::string, std::string>> favorite_printer_preset() const;
     using NotSelectedPresetFn = std::function<
         void(PresetStateRestoreReport::Slot slot, size_t index, const IO::StoredPresetRef& ref)>;
     /**
@@ -1476,8 +1502,6 @@ private:
     std::optional<IO::StoredPresetSelection> m_stored_selection;
     /** @brief Set by keep_last_selection_for_new_projects(). */
     std::optional<std::function<std::string()>> m_favorite_printer_preset_id;
-    /** @brief The selection a new project gets, see remember_selection_for_new_project(). */
-    std::optional<IO::StoredPresetSelection> m_selection_for_new_project;
     bool m_preset_state_restored{false};
     /** @brief Last error of save_user_preset_state() per file, logged once. */
     std::map<std::string, std::string> m_save_errors;
