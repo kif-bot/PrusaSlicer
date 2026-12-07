@@ -370,11 +370,13 @@ void PresetUpdaterRepositoryDatabase::save_app_manifest_json(PresetUpdaterProces
         }
     }
 
-    // Replaced atomically, so that a failed write keeps the stored sources and their selection.
-    const fs::path path       = get_stored_manifest_path();
-    const std::string content = json.dump();
+    // Replaced atomically, so that a failed write keeps the stored sources and their selection,
+    // except for a file written in place (see write_file_atomically_with(), #566).
+    const fs::path path = get_stored_manifest_path();
     std::string failure;
     try {
+        // Serialized here, so that a failure (a file name which is no UTF-8) is reported too.
+        const std::string content   = json.dump();
         const std::error_code error = Utils::write_file_atomically_with(
             path,
             [&content](const fs::path& file_path)

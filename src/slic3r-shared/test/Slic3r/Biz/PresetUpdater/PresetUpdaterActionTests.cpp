@@ -96,19 +96,36 @@ TEST_CASE("PresetUpdater keeps the stored sources when they cannot be written", 
     const std::string previous   = read_file(manifest_path);
     REQUIRE(previous.find("\"selected\":true") != std::string::npos);
 
-    PresetUpdater::SharedPresetUpdaterRepositoryInfoVector desired;
-    desired.push_back(PresetUpdater::SharedPresetUpdaterRepositoryInfo{info.descriptor, false});
-    listener.reset();
-    bool finished = false;
+    // Deselecting the source makes the stored sources one byte longer ("false" for "true").
+    std::string deselected = previous;
+    deselected.replace(deselected.find("\"selected\":true"), 15, "\"selected\":false");
+    const auto apply = [&](const bool selected)
     {
-        // Writing the stored sources fails part way, as on a full disk.
-        const Tests::ScopedFileSizeLimit limit(previous.size() / 2);
+        PresetUpdater::SharedPresetUpdaterRepositoryInfoVector desired;
+        desired.push_back(
+            PresetUpdater::SharedPresetUpdaterRepositoryInfo{info.descriptor, selected}
+        );
+        listener.reset();
         fx.interactor().apply_repository_selection(desired);
-        finished = fx.wait(listener);
+        return fx.wait(listener);
+    };
+    {
+        // Writing more than the stored sources have now fails part way, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(previous.size());
+        // Rewriting them as they are fits: the job gets to writing the selection.
+        REQUIRE(apply(true));
+        REQUIRE_FALSE(listener.got_error());
+        REQUIRE(read_file(manifest_path) == previous);
+
+        REQUIRE(apply(false));
     }
-    REQUIRE(finished);
     CHECK(listener.got_error());
     CHECK(read_file(manifest_path) == previous);
+
+    // Without the limit the selection is written, one byte longer.
+    REQUIRE(apply(false));
+    CHECK_FALSE(listener.got_error());
+    CHECK(read_file(manifest_path) == deselected);
 }
 #endif
 
