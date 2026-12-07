@@ -6,6 +6,7 @@ add_library(libpgcode
     include/Slic3r/Biz/libpgcode/LineContext.hpp
     include/Slic3r/Biz/libpgcode/LineContextCollector.hpp
     include/Slic3r/Biz/libpgcode/LineView.hpp
+    include/Slic3r/Biz/libpgcode/ModalState.hpp
     include/Slic3r/Biz/libpgcode/PostProcessorConfig.hpp
     include/Slic3r/Biz/libpgcode/Processor.hpp
     include/Slic3r/Biz/libpgcode/ProcessorConfig.hpp
@@ -19,6 +20,7 @@ add_library(libpgcode
     src/Slic3r/Biz/libpgcode/LineContext.cpp
     src/Slic3r/Biz/libpgcode/LineContextCollector.cpp
     src/Slic3r/Biz/libpgcode/LineView.cpp
+    src/Slic3r/Biz/libpgcode/ModalState.cpp
     src/Slic3r/Biz/libpgcode/OptionsZCorrector.hpp
     src/Slic3r/Biz/libpgcode/OptionsZCorrector.cpp
     src/Slic3r/Biz/libpgcode/PostProcessorConfig.cpp
@@ -50,13 +52,14 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(libpgcode PUBLIC boost_headeronly)
 endif ()
 target_link_libraries(libpgcode PUBLIC slic3r-domain slic3r-gcode-reader slic3r-base)
-target_link_libraries(libpgcode PRIVATE localesutils)
+target_link_libraries(libpgcode PRIVATE localesutils fastfloat)
 
 if(SLIC3R_BUILD_TESTS)
     add_executable(libpgcode-tests
         test/Slic3r/Biz/libpgcode/ContextMarkerTests.cpp
         test/Slic3r/Biz/libpgcode/LineContextCollectorTests.cpp
         test/Slic3r/Biz/libpgcode/LineViewContextTests.cpp
+        test/Slic3r/Biz/libpgcode/ModalStateTests.cpp
         test/Slic3r/Biz/libpgcode/SectionsTests.cpp
     )
     target_include_directories(libpgcode-tests PRIVATE test)
