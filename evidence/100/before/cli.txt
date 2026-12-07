@@ -1,0 +1,33 @@
+# Boxes 1 mm apart: the nozzle hits the left box while the right one is printed.
+$ prusa-slicer <MK3 profiles> --complete-objects --merge --dont-arrange --export-gcode -o out/print.gcode left.stl right.stl
+Slicing result exported to out/print.gcode
+exit code: 0
+files in out/: print.gcode 
+
+$ prusa-slicer <MK3 profiles> --complete-objects --merge --dont-arrange --export-gcode -o out/print.gcode --fail-on-sequential-collision left.stl right.stl
+The following argument was not expected: --fail-on-sequential-collision
+Run with --help for more information.
+exit code: 109
+files in out/: 
+
+# A tall box printed first: the X axis hits it while the low box is printed.
+$ prusa-slicer <MK3 profiles> --complete-objects --merge --dont-arrange --export-gcode -o out/print.gcode tall.stl low.stl
+Slicing result exported to out/print.gcode
+exit code: 0
+files in out/: print.gcode 
+
+# The same boxes, the low one first.
+$ prusa-slicer <MK3 profiles> --complete-objects --merge --dont-arrange --export-gcode -o out/print.gcode low.stl tall.stl
+Slicing result exported to out/print.gcode
+exit code: 0
+files in out/: print.gcode 
+
+# Boxes far apart.
+$ prusa-slicer <MK3 profiles> --complete-objects --merge --dont-arrange --export-gcode -o out/print.gcode --fail-on-sequential-collision far1.stl far2.stl
+The following argument was not expected: --fail-on-sequential-collision
+Run with --help for more information.
+exit code: 109
+files in out/: 
+
+$ prusa-slicer --help | grep -A3 -- --fail-on-sequential-collision
+
