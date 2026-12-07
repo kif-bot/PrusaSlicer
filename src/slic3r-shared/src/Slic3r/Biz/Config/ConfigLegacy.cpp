@@ -918,6 +918,8 @@ std::string serialize_as_legacy_config(
 {
     std::vector<std::pair<const Domain::ConfigBox*, int>> boxes;
     LegacyKeysAndOverrides legacy_data;
+    // The number of extruders (filaments) of the legacy config: its per-extruder values.
+    int legacy_slot_count{1};
 
     if (std::holds_alternative<ConfigPackFDM>(cfgvar)) {
         legacy_data = legacy_fdm_data();
@@ -928,6 +930,7 @@ std::string serialize_as_legacy_config(
         ASSERT(cfg.tool.size() == cfg.filament.size() || cfg.tool.size() == 1);
         const size_t slot_count = cfg.filament.size();
         const size_t tool_count = cfg.tool.size();
+        legacy_slot_count       = std::max(1, static_cast<int>(slot_count));
         for (int i = 0; i < slot_count; ++i) {
             const int tool_idx = i % tool_count;
             boxes.emplace_back(&cfg.tool[tool_idx], i);
@@ -965,8 +968,14 @@ std::string serialize_as_legacy_config(
                     for (std::size_t i{}; i < hw_config.material_slot_count(); ++i) {
                         convert_new_to_old(*item, opt, *cfg_old->def()->get(key), i);
                     }
-                } else {
-                    convert_new_to_old(*item, opt, *cfg_old->def()->get(key), filament_id);
+                } else if (!convert_new_to_old(*item, opt, *cfg_old->def()->get(key), filament_id)
+                           && filament_id == -1 && opt->is_vector()) {
+                    // A value of the printer or the print that the legacy config has once per
+                    // extruder: each extruder gets it, the tool and filament boxes then
+                    // replace it with their overrides.
+                    for (int i{0}; i < legacy_slot_count; ++i) {
+                        convert_new_to_old(*item, opt, *cfg_old->def()->get(key), i);
+                    }
                 }
             }
 

@@ -23,7 +23,9 @@
 // Import of configurations written by PrusaSlicer 2.9.7 (Export Config). The fixtures
 // legacy_2_9_7_*.ini were saved by PrusaSlicer 2.9.7 built from the public release tag:
 // fff_defaults / sla_defaults with all options at their defaults, mk4s_full / sl1s_full with the
-// system presets of the Original Prusa MK4S / SL1S.
+// system presets of the Original Prusa MK4S / SL1S. mk4s_e2e is mk4s_full with non-default values
+// of common options. legacy_2_9_7_mk4s.gcode / .bgcode were exported by PrusaSlicer 2.9.7 from
+// mk4s_e2e for a 5 mm cube, with a 16x16 thumbnail, as ASCII and binary G-code.
 
 namespace Slic3r::Test {
 
@@ -445,6 +447,40 @@ TEST_CASE("Legacy import accounts for every key", "[config][legacy_import]")
     CHECK(imported.report.imported_keys.size() > keys.size() / 2);
 }
 
+TEST_CASE("Legacy G-code configuration block is imported", "[config][legacy_import]")
+{
+    const std::string fixture{GENERATE(std::string{"legacy_2_9_7_mk4s.gcode"}, std::string{"legacy_2_9_7_mk4s.bgcode"})};
+    CAPTURE(fixture);
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(fixture_path(fixture))};
+    INFO(describe(imported.report));
+
+    // The values of mk4s_e2e that PrusaSlicer 3.0 imports differently, as decided for #8.
+    std::set<std::string> reported;
+    for (const Biz::LegacyImportIssue& issue : imported.report.issues) {
+        CHECK(issue.kind == Biz::LegacyImportIssue::Kind::Approximated);
+        reported.insert(issue.key);
+    }
+    CHECK(reported == std::set<std::string>{"avoid_crossing_perimeters_max_detour", "filament_load_time", "filament_unload_time"});
+
+    // The keys of the ASCII G-code (the binary one has the same configuration, compressed).
+    const std::vector<std::string> keys{keys_of(read_lines("legacy_2_9_7_mk4s.gcode"))};
+    REQUIRE(keys.size() > 100);
+    check_accounting(imported.report, keys);
+    CHECK(imported.report.imported_keys.size() > keys.size() / 2);
+
+    CHECK(imported.metadata.printer_model == "MK4S");
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    CHECK(fdm.print.items.opt("layer_height").get<double>() == Catch::Approx(0.15));
+    CHECK(fdm.print.items.opt("perimeters").get<int>() == 4);
+    CHECK(fdm.print.items.opt("retract_length").get<double>() == Catch::Approx(0.77));
+    CHECK(fdm.print.items.opt("seam_position").get<Domain::EnumWrapper>().get_string() == "rear");
+    CHECK(fdm.print.items.opt("first_layer_solid_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(37.0));
+    CHECK(fdm.print.items.opt("avoid_crossing_perimeters_max_detour").get<double>() == 0.0);
+    CHECK(fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(10.5));
+    REQUIRE(fdm.tool.size() == 1);
+    CHECK(fdm.tool.front().overrides.empty());
+}
+
 TEST_CASE("Legacy import survives any broken value", "[config][legacy_import]")
 {
     // Every value of the configuration replaced by something unreadable: the import completes.
@@ -594,6 +630,55 @@ TEST_CASE("Configuration block of PrusaSlicer 3.0 G-code is not migrated from 2.
     CHECK(loaded_fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(12.0));
     CHECK(loaded_fdm.print.items.opt("first_layer_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(20.0));
     CHECK(loaded_fdm.print.items.opt("first_layer_solid_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(30.0));
+}
+
+TEST_CASE("Legacy single extruder configuration survives the configuration block of G-code", "[config][legacy_import]")
+{
+    // PrusaSlicer 3.0 writes its configuration in the 2.x format into the G-code. The values that
+    // PrusaSlicer 2.x has once per extruder are print values of a single extruder printer.
+    const std::string fixture{GENERATE(std::string{"legacy_2_9_7_mk4s_full.ini"}, std::string{"legacy_2_9_7_mk4s_e2e.ini"})};
+    CAPTURE(fixture);
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(fixture_path(fixture))};
+    const std::string block{Biz::serialize_as_legacy_config(imported.config, Test::create_dummy_hw_config(1, 0.4))};
+
+    std::map<std::string, std::string> written;
+    std::istringstream lines{block};
+    for (std::string line; std::getline(lines, line);)
+        if (const std::size_t separator{line.find(" = ")}; separator != std::string::npos)
+            written[line.substr(0, separator)] = line.substr(separator + 3);
+
+    // Imported with an equal meaning in PrusaSlicer 3.0, so written differently.
+    static const std::set<std::string> converted{
+        // A brim width of 0 is brim_type = no_brim.
+        "brim_type", "brim_width",
+        // The pair support_material, support_material_auto is one support mode.
+        "support_material",
+        // The 2.x first layer infill speed is the solid infill speed.
+        "first_layer_infill_speed",
+        // An extrusion width in percent of the layer height is in mm.
+        "first_layer_extrusion_width",
+        // The names of the presets are not part of the configuration.
+        "default_filament_profile", "default_print_profile",
+    };
+    std::map<std::string, std::string> issue_keys;
+    for (const Biz::LegacyImportIssue& issue : imported.report.issues)
+        issue_keys[issue.key] = issue.new_key;
+    std::vector<std::string> differences;
+    for (const std::string& line : read_lines(fixture)) {
+        const std::size_t separator{line.find(" = ")};
+        if (line.starts_with("#") || separator == std::string::npos)
+            continue;
+        const std::string key{line.substr(0, separator)};
+        const auto value = written.find(key);
+        // Not imported as it was (reported), or not in the configuration of PrusaSlicer 3.0.
+        if (issue_keys.count(key) > 0 || value == written.end() || converted.count(key) > 0)
+            continue;
+        if (value->second != line.substr(separator + 3))
+            differences.push_back(key + ": " + line.substr(separator + 3) + " -> " + value->second);
+    }
+    INFO(join_lines(differences));
+    CHECK(written.at("retract_length") == (fixture == "legacy_2_9_7_mk4s_e2e.ini" ? "0.77" : "0.7"));
+    CHECK(differences.empty());
 }
 
 TEST_CASE("Legacy import report sample", "[.legacy_import_report]")
