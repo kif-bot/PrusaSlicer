@@ -1,0 +1,8 @@
+Base 093a4bd184, src/CMakeLists.txt:
+23:#add_subdirectory(libseqarrange)
+
+Base 093a4bd184, src/libseqarrange/CMakeLists.txt:
+9:target_link_libraries(libseqarrange PUBLIC libslic3r PRIVATE z3::libz3)
+
+The solver is not configured, so there is no libseqarrange target and no
+libseqarrange_tests in ctest (18 test executables).
