@@ -250,18 +250,24 @@ int run(const Slic3r::App::InitParams& init_params, AppServices& app_services)
 
 /**
  * @brief The printer preset a new project starts with when there is no last selection: the first
- * favorite printer preset, when only the favorites are shown. Empty otherwise.
+ * favorite printer preset, with the printer configuration it was made a favorite in, when only
+ * the favorites are shown. None otherwise.
  */
-static std::string favorite_printer_preset_id()
+static Biz::Preset::FavoritePrinter favorite_printer()
 {
     const AppConfig& app_config{AppServices::instance().app_config()};
+    const AppSettingsAdvanced& app_settings_advanced{app_config.app_settings_advanced()};
     const AppSettingsAdvanced::PrinterFavoritePresets& printer_favorite_presets{
-        app_config.app_settings_advanced().printer_favorite_presets
+        app_settings_advanced.printer_favorite_presets
     };
     if (printer_favorite_presets.empty() || !app_config.get<bool>("printers_only_favorites")) {
         return {};
     }
-    return *printer_favorite_presets.begin();
+    const std::string& id = *printer_favorite_presets.begin();
+    return {
+        .printer_preset_id = id,
+        .hw_config_id      = app_settings_advanced.printer_favorite_config_id(id)
+    };
 }
 
 bool DesktopApp::OnInit()
@@ -679,7 +685,7 @@ void DesktopApp::finish_init()
     preset_interactor.set_dialog_manager(&app_services.dialog_manager());
 
     // The first project gets the stored selection, otherwise the favorite printer.
-    preset_interactor.keep_last_selection_for_new_projects(&favorite_printer_preset_id);
+    preset_interactor.keep_last_selection_for_new_projects(&favorite_printer);
     preset_interactor.read_preset_selection();
     m_project_interactor->new_project();
 
@@ -1107,6 +1113,8 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
              Biz::_u8L("favorite presets, recent projects and dialog positions")},
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.printer_favorite_presets", Biz::_u8L("favorite printers")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.printer_favorite_config_ids", Biz::_u8L("favorite printers")},
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.material_favorite_presets", Biz::_u8L("favorite materials")},
             // TRN Settings which could not be read at startup, in a list of setting names.

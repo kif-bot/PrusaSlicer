@@ -102,12 +102,29 @@ void AppSettingsAdvanced::toggle_printer_favorite_preset(
     const std::string& hw_config_id
 )
 {
-    // const std::pair<std::string, std::string> preset_id{id, hw_config_id};
     if (printer_favorite_presets.contains(id)) {
         printer_favorite_presets.erase(id);
+        printer_favorite_config_ids.erase(id);
     } else {
         printer_favorite_presets.insert(id);
+        if (hw_config_id.empty()) {
+            printer_favorite_config_ids.erase(id);
+        } else {
+            printer_favorite_config_ids[id] = hw_config_id;
+        }
     }
+}
+
+void AppSettingsAdvanced::clear_printer_favorite_presets()
+{
+    printer_favorite_presets.clear();
+    printer_favorite_config_ids.clear();
+}
+
+std::string AppSettingsAdvanced::printer_favorite_config_id(const std::string& id) const
+{
+    const auto it = printer_favorite_config_ids.find(id);
+    return it == printer_favorite_config_ids.end() ? std::string{} : it->second;
 }
 
 void AppSettingsAdvanced::toggle_material_favorite_preset(const std::string& id)
@@ -186,6 +203,7 @@ void to_json(
 {
     json_value = {
         {"printer_favorite_presets", app_settings_advanced.printer_favorite_presets},
+        {"printer_favorite_config_ids", app_settings_advanced.printer_favorite_config_ids},
         {"material_favorite_presets", app_settings_advanced.material_favorite_presets},
         {"recent_projects", app_settings_advanced.recent_projects},
         {"pinned_dialogs", pinned_dialogs_to_json(app_settings_advanced.pinned_dialogs)}
@@ -205,6 +223,14 @@ std::vector<std::string> load_app_settings_advanced(
         ))
     {
         unreadable.emplace_back("printer_favorite_presets");
+    }
+    if (!load_member(
+            json_value,
+            "printer_favorite_config_ids",
+            app_settings_advanced.printer_favorite_config_ids
+        ))
+    {
+        unreadable.emplace_back("printer_favorite_config_ids");
     }
     if (!load_member(
             json_value,

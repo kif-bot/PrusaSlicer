@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
@@ -112,6 +113,15 @@ struct NewHwConfigPresets
     Domain::Preset::HwPrinterConfig hw_config;
     /// The only entry is for hw_config.id; in the shape read by the preset project views.
     Domain::Preset::EvaluatedPrinterPresets evaluated_presets;
+};
+
+/** @brief A favorite printer, see PresetInteractor::keep_last_selection_for_new_projects(). */
+struct FavoritePrinter
+{
+    /** @brief Id of the printer preset, none when empty. */
+    std::string printer_preset_id;
+    /** @brief Id of the printer configuration it was made a favorite in, empty when not known. */
+    std::string hw_config_id;
 };
 
 /**
@@ -253,13 +263,15 @@ public:
      * application wants it: those of the selected config container of the active project, or of
      * the last project when it is closed, as they are saved (without unsaved changes), each one
      * as the first project gets the stored ones. Without a last selection (the first project, or
-     * a printer configuration of a project only), it starts with the printer preset whose id
-     * @p favorite_printer_preset_id gives, in the first printer configuration which has it,
-     * otherwise with the default printer. Without this call, every new project starts with the
-     * default printer (the command line application).
+     * a printer configuration of a project only), it starts with the favorite printer which
+     * @p favorite_printer gives, otherwise with the default printer. Of the printer
+     * configurations which have its printer preset: the one it was made a favorite in, otherwise
+     * the one used last in this session (see remember_printer_config_use()), otherwise the one of
+     * the selection read at the start, otherwise the first one in the list of printer
+     * configurations. Without this call, every new project starts with the default printer (the
+     * command line application).
      */
-    void
-    keep_last_selection_for_new_projects(std::function<std::string()> favorite_printer_preset_id);
+    void keep_last_selection_for_new_projects(std::function<FavoritePrinter()> favorite_printer);
     /**
      * @brief The selection a new project gets, see keep_last_selection_for_new_projects(): that of
      * the selected config container of the active project. ProjectInteractor takes it before it
@@ -1208,9 +1220,18 @@ private:
     );
     /**
      * @brief The printer configuration id and the printer preset id of the favorite printer of
-     * keep_last_selection_for_new_projects(), when a printer configuration of the bundle has it.
+     * keep_last_selection_for_new_projects(), when a printer configuration of the bundle has it;
+     * see there which configuration.
      */
     std::optional<std::pair<std::string, std::string>> favorite_printer_preset() const;
+    /**
+     * @brief Keeps the printer configuration of the active config container as the one used
+     * last, when it is one of the bundle: a printer configuration of a project only is not there
+     * for another project. Called where its printer becomes the selected one: when a printer is
+     * selected, and when the printer presets are filled, as the active project or config
+     * container changes (also by undo).
+     */
+    void remember_printer_config_use();
     using NotSelectedPresetFn = std::function<
         void(PresetStateRestoreReport::Slot slot, size_t index, const IO::StoredPresetRef& ref)>;
     /**
@@ -1508,7 +1529,15 @@ private:
     /** @brief The error of read_preset_selection(), empty without one. */
     std::string m_selection_read_error;
     /** @brief Set by keep_last_selection_for_new_projects(). */
-    std::optional<std::function<std::string()>> m_favorite_printer_preset_id;
+    std::optional<std::function<FavoritePrinter()>> m_favorite_printer;
+    /**
+     * @brief Printer configurations of the bundle used in this session (see
+     * remember_printer_config_use()), each with the number of its last use: a higher one was used
+     * later.
+     */
+    std::map<std::string, std::uint64_t> m_printer_config_uses;
+    /** @brief The number of the last use in m_printer_config_uses. */
+    std::uint64_t m_last_printer_config_use{0};
     bool m_preset_state_restored{false};
     /** @brief Last error of save_user_preset_state() per file, logged once. */
     std::map<std::string, std::string> m_save_errors;

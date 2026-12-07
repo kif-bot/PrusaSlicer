@@ -13,6 +13,8 @@
 #include <ranges>
 #include <set>
 #include <string>
+#include <tuple>
+#include <vector>
 
 #ifndef _WIN32
 #include <unistd.h>
@@ -31,6 +33,7 @@
 #include "Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp"
 #include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
+#include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Biz/IProjectsChangedListener.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
@@ -41,6 +44,7 @@ namespace {
 
 namespace fs = boost::filesystem;
 using nlohmann::ordered_json;
+using Slic3r::Biz::Preset::FavoritePrinter;
 using Slic3r::Biz::Preset::PresetInteractor;
 using Slic3r::Biz::Preset::PresetItem;
 using Slic3r::Biz::Preset::PresetItemObservableList;
@@ -142,8 +146,8 @@ struct Run
      */
     explicit Run(
         const IO::BundlePaths& paths,
-        std::optional<std::function<std::string()>> favorite_printer = std::nullopt,
-        bool undo_store                                              = false
+        std::optional<std::function<FavoritePrinter()>> favorite_printer = std::nullopt,
+        bool undo_store                                                  = false
     )
     {
         if (undo_store) {
@@ -1375,7 +1379,7 @@ TEST_CASE(
 namespace {
 
 /** @brief The desktop application without a favorite printer. */
-const std::function<std::string()> no_favorite_printer = [] { return std::string{}; };
+const std::function<FavoritePrinter()> no_favorite_printer = [] { return FavoritePrinter{}; };
 
 /**
  * @brief Selects a printer which is not the default one, and a print preset, tool print presets
@@ -1598,14 +1602,14 @@ TEST_CASE(
         REQUIRE(xl_printer_id != default_ids.printer_id);
     }
     {
-        Run run{folder.paths, [&default_ids] { return default_ids.printer_id; }};
+        Run run{folder.paths, [&default_ids] { return FavoritePrinter{default_ids.printer_id}; }};
         // Without a stored file, the printer configurations get new ids in each run.
         CHECK(is_core_one(run));
         CHECK(run.presets().selected_preset_ids().printer_id == default_ids.printer_id);
     }
     {
         // A favorite of another printer configuration than the default one.
-        Run run{folder.paths, [&xl_printer_id] { return xl_printer_id; }};
+        Run run{folder.paths, [&xl_printer_id] { return FavoritePrinter{xl_printer_id}; }};
         const SelectedPresetIds selected = run.presets().selected_preset_ids();
         CHECK(selected.printer_id == xl_printer_id);
         CHECK(
@@ -1616,7 +1620,7 @@ TEST_CASE(
         );
     }
     for (const std::string& favorite : {std::string{}, std::string{"no-such"}}) {
-        Run run{folder.paths, [&favorite] { return favorite; }};
+        Run run{folder.paths, [&favorite] { return FavoritePrinter{favorite}; }};
         // Without a stored file, the printer configurations get new ids in each run.
         CHECK(is_core_one(run));
         CHECK(run.presets().selected_preset_ids().printer_id == default_ids.printer_id);
@@ -1746,4 +1750,388 @@ TEST_CASE("Undo after the start keeps the restored printer and presets", "[Prese
     undo.select_snapshot(Slic3r::Biz::UndoSnapshotSelection::Prev{});
     CHECK(run.project_interactor.selected_project_is_empty());
     check_selection(run.presets().selected_preset_ids(), stored);
+}
+
+namespace {
+
+/**
+ * @brief Ids of the printer configurations in which the printer preset @p printer_id can be
+ * selected, the candidates for a favorite printer preset.
+ */
+std::vector<std::string> configs_with_printer_preset(const Run& run, const std::string& printer_id)
+{
+    std::vector<std::string> ids;
+    for (const auto& [id, presets] : run.workbench.preset_bundle().evaluated_presets) {
+        if (run.printer_configs().contains(id)
+            && std::ranges::any_of(
+                presets,
+                [&printer_id](const auto& epp)
+                { return epp.preset.id == printer_id && !epp.prints.empty(); }
+            ))
+        {
+            ids.push_back(id);
+        }
+    }
+    return ids;
+}
+
+/** @brief The first one of @p ids in the list of printer configurations (by name, then id). */
+std::string first_config_by_name(const Run& run, const std::vector<std::string>& ids)
+{
+    REQUIRE(!ids.empty());
+    return *std::ranges::min_element(
+        ids,
+        [&run](const std::string& lhs, const std::string& rhs)
+        {
+            const auto& l = run.printer_configs().at(lhs);
+            const auto& r = run.printer_configs().at(rhs);
+            return std::tie(l.name, l.id) < std::tie(r.name, r.id);
+        }
+    );
+}
+
+/** @brief Selects the printer configuration of the template @p template_id, as it is made. */
+std::string select_config_of_template(Run& run, const std::string& template_id)
+{
+    const std::string id = run.config_id_of_template(template_id);
+    REQUIRE(!id.empty());
+    run.presets().select_printer_config(id);
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == id);
+    return id;
+}
+
+/**
+ * @brief Saves the active project into the file @p file, as File > Save project as does, then
+ * gives the first tool of its printer configuration another nozzle: the file has a printer
+ * configuration of its own then.
+ */
+void save_project_with_own_config(Run& run, const fs::path& file)
+{
+    fs::create_directories(file.parent_path());
+    Slic3r::store_3mf(
+        file.string(),
+        run.workbench.project(run.project_interactor.selected_project_id())
+    );
+    REQUIRE(run.presets().select_printer_tool_item(0, "0.6"));
+}
+
+/** @brief Opens the project file @p file as another project, which becomes the active one. */
+void open_project(Run& run, const fs::path& file)
+{
+    namespace FileOpen = Slic3r::Biz::FileOpen;
+    std::optional<FileOpen::FileLoadResult> result;
+    run.project_interactor.file_opening_interactor()
+        .open({file}, {}, [&result](FileOpen::FileLoadResult loaded) { result = loaded; });
+    REQUIRE(
+        ::Tests::dispatch_until(run.main_thread_dispatcher, [&] { return result.has_value(); })
+    );
+    REQUIRE(*result == FileOpen::FileLoadResult::Loaded);
+    REQUIRE(
+        run.workbench.project(run.project_interactor.selected_project_id()).loaded_file_path()
+        == file
+    );
+    // A printer configuration of that project only: a new project has no last selection.
+    REQUIRE_FALSE(run.printer_configs().contains(run.presets().selected_preset_ids().hw_config_id));
+}
+
+} // namespace
+
+TEST_CASE(
+    "A favorite printer starts in the printer configuration it was made a favorite in, before the "
+    "one used last and the first one by name",
+    "[PresetStatePersistence][FavoritePrinterConfig]"
+)
+{
+    DataFolder folder;
+    const fs::path project_file = folder.root / "project.3mf";
+    FavoritePrinter favorite;
+    std::string xl5_id;
+    {
+        // As the welcome wizard: an XL 5T as its template makes it, a favorite in it.
+        Run run{folder.paths};
+        xl5_id                     = select_config_of_template(run, "xl-5t");
+        favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+        favorite.hw_config_id      = xl5_id;
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    REQUIRE(fs::remove(folder.selection_file()));
+
+    // A start without a stored selection.
+    Run run{folder.paths, [&favorite] { return favorite; }};
+    const std::vector<std::string> candidates =
+        configs_with_printer_preset(run, favorite.printer_preset_id);
+    REQUIRE(candidates.size() > 1);
+    REQUIRE(first_config_by_name(run, candidates) != xl5_id);
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+    CHECK(run.presets().selected_preset_ids().printer_id == favorite.printer_preset_id);
+
+    // A new project without a last selection, after another XL was used.
+    select_config_of_template(run, "xl-2t");
+    save_project_with_own_config(run, project_file);
+    open_project(run, project_file);
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+}
+
+TEST_CASE(
+    "Without the printer configuration of the favorite, a new project gets the favorite printer "
+    "in the one used last, also before it is stored",
+    "[PresetStatePersistence][FavoritePrinterConfig][NewProjectSelection]"
+)
+{
+    // A favorite of a version which did not store it, and one whose configuration is gone.
+    for (const std::string& favorite_config : {std::string{}, std::string{"no-such-config"}}) {
+        DataFolder folder;
+        const fs::path project_file = folder.root / "project.3mf";
+        FavoritePrinter favorite{.hw_config_id = favorite_config};
+        Run run{folder.paths, [&favorite] { return favorite; }};
+        const auto first_project = run.project_interactor.selected_project_id();
+        save_project_with_own_config(run, project_file);
+
+        // XLs as their templates make them, nothing stored.
+        const std::string xl5_id   = select_config_of_template(run, "xl-5t");
+        favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+        const std::vector<std::string> candidates =
+            configs_with_printer_preset(run, favorite.printer_preset_id);
+        const std::string first = first_config_by_name(run, candidates);
+        REQUIRE(first != xl5_id);
+
+        open_project(run, project_file);
+        const auto opened = run.project_interactor.selected_project_id();
+        // Its own printer configuration selected again: one which no other project can select.
+        run.presets().select_printer_config(run.presets().selected_preset_ids().hw_config_id);
+        run.project_interactor.new_project();
+        CHECK(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+
+        // Another XL selected in the first project: from then on that one.
+        std::string other_id;
+        for (const std::string& id : candidates) {
+            if (id != xl5_id) {
+                other_id = id;
+            }
+        }
+        REQUIRE(!other_id.empty());
+        run.project_interactor.select_project(first_project);
+        run.presets().select_printer_config(other_id);
+        run.project_interactor.select_project(opened);
+        run.project_interactor.new_project();
+        CHECK(run.presets().selected_preset_ids().hw_config_id == other_id);
+    }
+}
+
+TEST_CASE(
+    "Without the printer configuration of the favorite, the one used last is the last one with "
+    "the favorite printer preset, not the last printer",
+    "[PresetStatePersistence][FavoritePrinterConfig][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    const fs::path project_file = folder.root / "project.3mf";
+    FavoritePrinter favorite;
+    Run run{folder.paths, [&favorite] { return favorite; }};
+    save_project_with_own_config(run, project_file);
+
+    // An XL 2T, then an XL 5T: the one used later, although an XL 2T comes first by name.
+    const std::string xl2_id   = select_config_of_template(run, "xl-2t");
+    const std::string xl5_id   = select_config_of_template(run, "xl-5t");
+    favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+    const std::vector<std::string> candidates =
+        configs_with_printer_preset(run, favorite.printer_preset_id);
+    REQUIRE(first_config_by_name(run, {xl2_id, xl5_id}) == xl2_id);
+
+    // Another project on another printer (the default one, a CORE One), without the favorite
+    // printer preset.
+    run.project_interactor.new_project();
+    REQUIRE(std::ranges::find(candidates, run.default_config_id) == candidates.end());
+    run.presets().select_printer_config(run.default_config_id);
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == run.default_config_id);
+
+    open_project(run, project_file);
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+}
+
+TEST_CASE(
+    "Without the printer configuration of the favorite, a printer used later without the "
+    "favorite printer preset does not hide the one of the selection read at the start",
+    "[PresetStatePersistence][FavoritePrinterConfig][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    const fs::path project_file = folder.root / "project.3mf";
+    FavoritePrinter favorite;
+    std::string xl5_id;
+    std::string default_config_id;
+    {
+        Run run{folder.paths};
+        default_config_id = run.default_config_id;
+        save_project_with_own_config(run, project_file);
+        xl5_id                     = select_config_of_template(run, "xl-5t");
+        favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+
+    Run run{folder.paths, [&favorite] { return favorite; }};
+    REQUIRE(run.report.printer_config_restored);
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+    const std::vector<std::string> candidates =
+        configs_with_printer_preset(run, favorite.printer_preset_id);
+    REQUIRE(first_config_by_name(run, candidates) != xl5_id);
+    REQUIRE(std::ranges::find(candidates, default_config_id) == candidates.end());
+    run.presets().select_printer_config(default_config_id);
+
+    open_project(run, project_file);
+    const auto opened = run.project_interactor.selected_project_id();
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+
+    // An XL used in this session comes before the one of the selection read at the start.
+    const std::string xl2_id = select_config_of_template(run, "xl-2t");
+    run.project_interactor.select_project(opened);
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl2_id);
+}
+
+TEST_CASE(
+    "Without the printer configuration of the favorite, the one used last is also that of a "
+    "project or config container selected again",
+    "[PresetStatePersistence][FavoritePrinterConfig][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    const fs::path project_file = folder.root / "project.3mf";
+    FavoritePrinter favorite;
+    Run run{folder.paths, [&favorite] { return favorite; }};
+    save_project_with_own_config(run, project_file);
+
+    // A tab on an XL 2T and one on an XL 5T, both as their templates make them.
+    const auto xl2_project     = run.project_interactor.selected_project_id();
+    const std::string xl2_id   = select_config_of_template(run, "xl-2t");
+    favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+    run.project_interactor.new_project();
+    REQUIRE(select_config_of_template(run, "xl-5t") != xl2_id);
+    const std::vector<std::string> candidates =
+        configs_with_printer_preset(run, favorite.printer_preset_id);
+    REQUIRE(std::ranges::find(candidates, xl2_id) != candidates.end());
+
+    // The XL 2T tab selected again, then a project with a printer configuration of its own.
+    run.project_interactor.select_project(xl2_project);
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl2_id);
+    open_project(run, project_file);
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl2_id);
+}
+
+TEST_CASE(
+    "Without the printer configuration of the favorite, the one used last is also the printer "
+    "which the welcome wizard selects",
+    "[PresetStatePersistence][FavoritePrinterConfig][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    const fs::path project_file = folder.root / "project.3mf";
+    FavoritePrinter favorite;
+    Run run{folder.paths, [&favorite] { return favorite; }};
+    save_project_with_own_config(run, project_file);
+
+    const std::string xl2_id   = select_config_of_template(run, "xl-2t");
+    favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+    const std::string xl5_id   = run.config_id_of_template("xl-5t");
+    REQUIRE(!xl5_id.empty());
+    REQUIRE(xl5_id != xl2_id);
+
+    // As the welcome wizard, after it has made the printer configuration.
+    run.presets().select_printer_preset(xl5_id, favorite.printer_preset_id);
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+
+    open_project(run, project_file);
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+}
+
+TEST_CASE(
+    "Without the printer configuration of the favorite, the one used last is also that of a "
+    "printer which undo selects again",
+    "[PresetStatePersistence][FavoritePrinterConfig][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    const fs::path project_file = folder.root / "project.3mf";
+    FavoritePrinter favorite;
+    Run run{folder.paths, [&favorite] { return favorite; }, true};
+    save_project_with_own_config(run, project_file);
+    Slic3r::Biz::IUndoProvider& undo = run.project_interactor.undo_provider();
+
+    // As the printer list of the sidebar: each printer selected with a snapshot.
+    const std::string xl2_id = select_config_of_template(run, "xl-2t");
+    undo.take_snapshot(Slic3r::Biz::UndoSnapshotType::SelectPrinterPreset);
+    favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+    const std::string xl5_id   = select_config_of_template(run, "xl-5t");
+    undo.take_snapshot(Slic3r::Biz::UndoSnapshotType::SelectPrinterPreset);
+    REQUIRE(xl2_id != xl5_id);
+
+    REQUIRE(undo.is_undo_possible());
+    undo.select_snapshot(Slic3r::Biz::UndoSnapshotSelection::Prev{});
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl2_id);
+
+    open_project(run, project_file);
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl2_id);
+}
+
+TEST_CASE(
+    "Until a printer configuration is selected, the one used last is that of the selection read "
+    "at the start",
+    "[PresetStatePersistence][FavoritePrinterConfig][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    const fs::path project_file = folder.root / "project.3mf";
+    FavoritePrinter favorite;
+    std::string xl5_id;
+    {
+        Run run{folder.paths};
+        // The configuration of the file is changed and stored: the file has one of its own.
+        save_project_with_own_config(run, project_file);
+        xl5_id                     = select_config_of_template(run, "xl-5t");
+        favorite.printer_preset_id = run.presets().selected_preset_ids().printer_id;
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+
+    Run run{folder.paths, [&favorite] { return favorite; }};
+    REQUIRE(run.report.printer_config_restored);
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+    REQUIRE(
+        first_config_by_name(run, configs_with_printer_preset(run, favorite.printer_preset_id))
+        != xl5_id
+    );
+    open_project(run, project_file);
+    run.project_interactor.new_project();
+    CHECK(run.presets().selected_preset_ids().hw_config_id == xl5_id);
+}
+
+TEST_CASE(
+    "Without the printer configuration of the favorite and one used last, the favorite printer "
+    "is in the first printer configuration by name",
+    "[PresetStatePersistence][FavoritePrinterConfig]"
+)
+{
+    DataFolder folder;
+    std::string printer_id;
+    std::string xl5_id;
+    {
+        Run run{folder.paths};
+        xl5_id     = select_config_of_template(run, "xl-5t");
+        printer_id = run.presets().selected_preset_ids().printer_id;
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    REQUIRE(fs::remove(folder.selection_file()));
+
+    for (const std::string& favorite_config : {std::string{}, std::string{"no-such-config"}}) {
+        Run run{folder.paths, [&] { return FavoritePrinter{printer_id, favorite_config}; }};
+        const std::string first =
+            first_config_by_name(run, configs_with_printer_preset(run, printer_id));
+        REQUIRE(first != xl5_id);
+        CHECK(run.presets().selected_preset_ids().hw_config_id == first);
+    }
 }
