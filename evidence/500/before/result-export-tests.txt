@@ -1,5 +1,5 @@
 Filters: [ResultExport]
-Randomness seeded to: 3594568076
+Randomness seeded to: 3772970496
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-shared-tests is a Catch2 v3.8.0 host application.
@@ -26,7 +26,33 @@ with expansion:
   ==
   { "ΠΡΙΝΤΕΡ", "πρίντερ", "Πριντερ_3" }
 
+-------------------------------------------------------------------------------
+Printers are found by their names
+  A printer renamed by the case folding is found by its earlier name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:185
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:190: FAILED:
+  CHECK( printer_names(project) == std::vector<std::string>{"Étage", "étage_2_2", "étage_2"} )
+with expansion:
+  { "Étage", "étage", "étage_2" }
+  ==
+  { "Étage", "étage_2_2", "étage_2" }
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:192: FAILED:
+  CHECK( found_index(find_printer(project, "étage_2_2")) == 1 )
+with expansion:
+  99 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:200: FAILED:
+  CHECK( printer_names(sigma) == std::vector<std::string>{"Σ", "σ_2", "σ_3"} )
+with expansion:
+  { "Σ", "σ", "σ_3" }
+  ==
+  { "Σ", "σ_2", "σ_3" }
+
 ===============================================================================
-test cases:  12 |  11 passed | 1 failed
-assertions: 113 | 111 passed | 2 failed
+test cases:  12 |  10 passed | 2 failed
+assertions: 131 | 126 passed | 5 failed
 
