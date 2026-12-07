@@ -203,14 +203,34 @@ void set_option_value(ConfigItem& item, const std::string& option_name, const T&
 }
 
 /**
- * @brief Adds a profile option keeping one value per occurrence, the arguments as given.
+ * @brief Appends the items of a list in brackets as CLI11 expands it: recursively, split at the
+ * commas outside quotes and inner brackets, without empty items. Other values are one item.
+ */
+void append_list_items(const std::string& value, std::vector<std::string>& items)
+{
+    if (value.size() >= 2 && value.front() == '[' && value.back() == ']') {
+        for (const std::string& item :
+             CLI::detail::split_up(value.substr(1, value.size() - 2), ','))
+        {
+            if (!item.empty()) {
+                append_list_items(item, items);
+            }
+        }
+    } else {
+        items.push_back(value);
+    }
+}
+
+/**
+ * @brief Adds a profile option keeping one value per occurrence, the argument as given.
  *
- * CLI11's conversion to a vector would read a sole "{}" as an empty list and "%%" as the end of
- * an occurrence, both are valid preset names.
- * @param list The option takes a list of profiles: the arguments of one occurrence (a bracketed
- * list split by CLI11 as before) are joined by commas, the CLI splits them after reading the
- * printer name the value may start with. Otherwise the option takes one literal argument per
- * occurrence (no bracket expansion), the following arguments are input files.
+ * The option takes one argument per occurrence, the following arguments are input files. CLI11
+ * takes the argument as it is: its conversion to a vector would read a sole "{}" as an empty list
+ * and "%%" as the end of an occurrence, both are valid preset names, and its expansion of a list
+ * in brackets would take the next argument for an empty list "[]".
+ * @param list The option takes a list of profiles, separated by commas: the CLI splits the list
+ * after reading the printer name the value may start with. A list in brackets, "[A, [B, C]]", is
+ * read as "A,B,C" here, as CLI11 expanded it before. Otherwise the argument is kept as given.
  */
 CLI::Option* add_profile_option(
     CLI::App& app,
@@ -220,33 +240,34 @@ CLI::Option* add_profile_option(
     const std::string& description
 )
 {
-    // The option itself, whose results are the arguments of the current occurrence as given:
-    // the callback gets them reduced, with "%%" appended to a sole "{}".
     const auto added_option = std::make_shared<const CLI::Option*>(nullptr);
     CLI::Option* option =
         app.add_option(
                name,
-               [&values, added_option](const CLI::results_t&)
+               [&values, added_option, list](const CLI::results_t&)
                {
+                   // The one argument of the occurrence, also a trailing comma of a name.
                    const CLI::results_t& arguments = (*added_option)->results();
-                   std::string value;
-                   for (std::size_t index = 0; index < arguments.size(); ++index) {
-                       value += (index == 0 ? "" : ",") + arguments[index];
+                   std::string value = arguments.empty() ? std::string{} : arguments.front();
+                   if (list && value.size() >= 2 && value.front() == '[' && value.back() == ']') {
+                       std::vector<std::string> items;
+                       append_list_items(value, items);
+                       value.clear();
+                       for (std::size_t index = 0; index < items.size(); ++index) {
+                           value += (index == 0 ? "" : ",") + items[index];
+                       }
                    }
                    values.push_back(std::move(value));
                    return true;
                },
                description
         )
-            // The callback gets the arguments of every occurrence on its own.
+            // The callback gets the argument of every occurrence on its own.
             ->trigger_on_parse()
             ->multi_option_policy(CLI::MultiOptionPolicy::TakeAll);
     *added_option = option;
-    if (list) {
-        option->expected(1, CLI::detail::expected_max_vector_size)->allow_extra_args();
-    } else {
-        option->expected(1)->allow_extra_args(false);
-    }
+    // One argument, taken as it is: no bracket expansion without a vector of arguments.
+    option->expected(1)->allow_extra_args(false);
     return option;
 }
 
@@ -262,6 +283,11 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         "is given by the name used in the output file names. A value starting with a colon names "
         "no printer, the profile follows the colon.";
 
+    // A list profile option takes one argument, as --bed.
+    const std::string list_argument_help =
+        " The option takes one argument, several profiles are separated by commas; the following "
+        "arguments are input files.";
+
     app.add_option(
            "--load",
            params.input.config_file,
@@ -276,6 +302,7 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         true,
         "Name(s) of the material preset(s) used for slicing (comma-separated). Could be "
         "filaments or sla_material preset name(s) depending on printer technology."
+            + list_argument_help
             + printer_prefix_help
     )
         ->option_text("[PRINTER:]ABCD[,...]");
@@ -286,6 +313,7 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         params.input.tool_profile_presets,
         true,
         "Name(s) of the tool print preset(s) used for slicing (comma-separated)."
+            + list_argument_help
             + printer_prefix_help
     )
         ->option_text("[PRINTER:]ABCD[,...]");
