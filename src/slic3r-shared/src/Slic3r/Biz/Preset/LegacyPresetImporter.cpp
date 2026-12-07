@@ -539,12 +539,12 @@ std::set<std::string> explicit_options_of(
     for (const LegacyImportIssue& issue : report.issues) {
         if (issue.kind != LegacyImportIssue::Kind::Approximated && issue.kind != LegacyImportIssue::Kind::Check)
             continue;
-        // An approximated value imported into another option (first_layer_infill_speed = 40mm is
-        // first_layer_solid_infill_speed): only that option is set.
-        if (!issue.new_key.empty() && issue.new_key != legacy_key_name(issue.key, source.get<std::string>(issue.key, std::string{})))
+        // The key as an imported key (a moved key, first_layer_infill_speed = 40mm, sets only its
+        // destination; brim_width = 0mm sets the width and the type), and the option the
+        // approximated value is imported into.
+        add_key(issue.key);
+        if (!issue.new_key.empty())
             result.insert(issue.new_key);
-        else
-            add_key(issue.key);
     }
     return result;
 }

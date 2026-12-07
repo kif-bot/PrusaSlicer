@@ -1133,11 +1133,14 @@ TEST_CASE("A legacy value equal to the base as 2.x expresses it is imported", "[
     const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
         {source_of(LegacyPresetKind::Print, "My Brim", "inherits = " + speed_parent + "\nbrim_width = 5\n"),
          source_of(LegacyPresetKind::Print, "My Brim Type", "inherits = " + speed_parent + "\nbrim_type = outer_only\n"),
-         source_of(LegacyPresetKind::Print, "My Width", "inherits = " + speed_parent + "\nperimeter_extrusion_width = 0.5\n")},
+         source_of(LegacyPresetKind::Print, "My Width", "inherits = " + speed_parent + "\nperimeter_extrusion_width = 0.5\n"),
+         // Approximated (a unit after the number): the width is set as well as the type.
+         source_of(LegacyPresetKind::Print, "My Brim Zero", "inherits = " + speed_parent + "\nbrim_width = 0mm\n")},
         vendor_bundle(folders)
     )};
     INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
-    REQUIRE(plan.presets.size() == 3);
+    REQUIRE(plan.presets.size() == 4);
+    CHECK(planned_preset(plan, "My Brim Zero").preset.variants.front().values.contains("brim_width"));
     CHECK(planned_preset(plan, "My Brim").preset.variants.front().values.contains("brim_type"));
     CHECK(planned_preset(plan, "My Brim").preset.variants.front().values.contains("brim_width"));
     // A type alone does not turn the brim on (2.9: width 0): no enabled type is stored.
@@ -1145,7 +1148,7 @@ TEST_CASE("A legacy value equal to the base as 2.x expresses it is imported", "[
     CHECK_FALSE(type_only.values.contains("brim_type"));
     CHECK_FALSE(type_only.values.contains("brim_width"));
     CHECK(planned_preset(plan, "My Width").preset.variants.front().values.contains("perimeter_extrusion_width"));
-    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 3);
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 4);
 
     const auto printers = evaluate(vendor_bundle(folders), "PrusaResearch", "mk4s", "0.4");
     const auto& parent = print_of(printers, speed_parent);
@@ -1155,6 +1158,10 @@ TEST_CASE("A legacy value equal to the base as 2.x expresses it is imported", "[
     CHECK(brim.items.opt("brim_type").get<BrimType>() == BrimType::OuterOnly);
     CHECK(brim.items.opt("brim_width").get<double>() == Catch::Approx(5.));
     CHECK(print_of(printers, "My Brim Type").items.opt("brim_type").get<BrimType>() == BrimType::NoBrim);
+    // 2.9 width 0 is no brim with the default width, not the parent's dormant 10 mm.
+    const auto& zero = print_of(printers, "My Brim Zero");
+    CHECK(zero.items.opt("brim_type").get<BrimType>() == BrimType::NoBrim);
+    CHECK(zero.items.opt("brim_width").get<double>() == Catch::Approx(5.));
     // The absolute width the preset sets, not the parent's percentage (0.75 mm on a 0.6 nozzle).
     const auto width = print_of(printers, "My Width").items.opt("perimeter_extrusion_width").get<Slic3r::Domain::FloatOrPercentage>();
     CHECK_FALSE(width.is_percentage());
