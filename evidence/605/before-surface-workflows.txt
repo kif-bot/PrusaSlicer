@@ -1,0 +1,7 @@
+=== Text modifier above a ring is updated while its projection is toggled
+rc=0 secs=2
+All tests passed (72 assertions in 1 test case)
+=== Text on a cylinder is updated while its height and depth are edited
+rc=0 secs=1
+All tests passed (128 assertions in 1 test case)
+ALLDONE

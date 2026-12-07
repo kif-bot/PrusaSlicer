@@ -1,5 +1,5 @@
 Filters: [JobManager]
-Randomness seeded to: 706501345
+Randomness seeded to: 1430920098
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-platform-tests is a Catch2 v3.8.0 host application.
@@ -8,15 +8,15 @@ Run with -? for options
 -------------------------------------------------------------------------------
 JobManager job has a stack of at least 4 MB
 -------------------------------------------------------------------------------
-src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp:289
+src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp:323
 ...............................................................................
 
-src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp:300: FAILED:
-  CHECK( job_stack >= 4096 * 1024 )
+src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp:330: FAILED:
+  CHECK( job_stack(*this) >= minimum_job_stack )
 with expansion:
   524288 (0x80000) >= 4194304 (0x400000)
 
 ===============================================================================
-test cases: 10 |  9 passed | 1 failed
-assertions: 71 | 70 passed | 1 failed
+test cases: 11 | 10 passed | 1 failed
+assertions: 79 | 78 passed | 1 failed
 
