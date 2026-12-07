@@ -26,6 +26,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 using namespace Slic3r;
@@ -2142,7 +2143,7 @@ TEST_CASE("A bundle with post-processors contains only post-processors", "[PostP
     );
     CHECK(
         error("org.test.missing")
-        == "other.lua is not a valid post-processor: Missing process() function"
+        == "other.lua is not a valid post-processor: process must be a function, not a nil"
     );
     CHECK(
         error("org.test.condition")
@@ -2262,6 +2263,109 @@ TEST_CASE("The metadata of a post-processor are checked by their types", "[PostP
     REQUIRE(meta.params.size() == 2);
     CHECK(meta.thumbnails.size() == 1);
     CHECK(registry.plugins().size() == 1);
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
+TEST_CASE("The fields a post-processor requires are checked", "[PostProcessor]")
+{
+    const fs::path dir{
+        fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
+    };
+    const std::string process{"\nfunction process(gcode, ctx) end\n"};
+    const auto bundle = [&](const std::string& id, const std::string& script)
+    {
+        write_manifest(dir / id, id);
+        write_file(dir / id / "main.lua", script);
+    };
+    const auto with = [&](const std::string& fields)
+    { return "info = {id = 'main', type = 'gcode.post_processor', " + fields + "}" + process; };
+    const auto param = [&](const std::string& fields)
+    { return with("params = {{" + fields + "}}"); };
+    const auto thumbnail = [&](const std::string& size)
+    { return with("thumbnails = {{" + size + "}}"); };
+    // The bundle id, its script and the reason it fails.
+    const std::vector<std::tuple<std::string, std::string, std::string>> cases{
+        {"org.test.no_id",
+         "info = {type = 'gcode.post_processor'}" + process,
+         "info.id is missing"},
+        {"org.test.empty_id",
+         "info = {id = '', type = 'gcode.post_processor'}" + process,
+         "info.id is empty"},
+        {"org.test.dot_id",
+         "info = {id = 'main.', type = 'gcode.post_processor'}" + process,
+         "info.id 'main.' must not start or end with a dot"},
+        {"org.test.leading_dot",
+         "info = {id = '.main', type = 'gcode.post_processor'}" + process,
+         "info.id '.main' must not start or end with a dot"},
+        {"org.test.no_process",
+         "info = {id = 'main', type = 'gcode.post_processor'}\n",
+         "process must be a function, not a nil"},
+        {"org.test.process_table",
+         "info = {id = 'main', type = 'gcode.post_processor'}\nprocess = {}\n",
+         "process must be a function, not a table"},
+        {"org.test.no_name", param("type = 'string'"), "info.params[1].name is missing"},
+        {"org.test.empty_name",
+         param("name = '', type = 'string'"),
+         "info.params[1].name is empty"},
+        {"org.test.no_type", param("name = 'p'"), "info.params[1].type is missing"},
+        {"org.test.empty_type", param("name = 'p', type = ''"), "info.params[1].type is empty"},
+        {"org.test.second_param",
+         with("params = {{name = 'p', type = 'string'}, {name = 'q'}}"),
+         "info.params[2].type is missing"},
+        {"org.test.fraction",
+         thumbnail("w = 32.5, h = 24"),
+         "info.thumbnails[1].w must be an integer from 1 to 999, not 32.5"},
+        {"org.test.zero",
+         thumbnail("w = 32, h = 0"),
+         "info.thumbnails[1].h must be an integer from 1 to 999, not 0"},
+        {"org.test.negative",
+         thumbnail("w = -32, h = 24"),
+         "info.thumbnails[1].w must be an integer from 1 to 999, not -32"},
+        {"org.test.above",
+         thumbnail("w = 1000, h = 24"),
+         "info.thumbnails[1].w must be an integer from 1 to 999, not 1000"},
+        {"org.test.huge",
+         thumbnail("w = 32, h = 2147483648"),
+         "info.thumbnails[1].h must be an integer from 1 to 999, not 2147483648"},
+        {"org.test.infinite",
+         thumbnail("w = math.huge, h = 24"),
+         "info.thumbnails[1].w must be an integer from 1 to 999, not inf"},
+        {"org.test.no_height", thumbnail("w = 32"), "info.thumbnails[1].h is missing"},
+    };
+    for (const auto& [id, script, reason] : cases) {
+        bundle(id, script);
+    }
+    // The smallest and the largest sizes, and an integer written as a float.
+    bundle(
+        "org.test.valid",
+        with(
+            "params = {{name = 'p', type = 'string'}},\n"
+            "thumbnails = {{w = 1, h = 999}, {w = 300.0, h = 300}}"
+        )
+    );
+
+    App::Lua::PluginRegistry registry;
+    registry.scan(dir.string(), false);
+    for (const auto& [id, script, reason] : cases) {
+        INFO(id);
+        CHECK(
+            listed_error(registry, dir / id) == "main.lua is not a valid post-processor: " + reason
+        );
+    }
+    CHECK(registry.load_errors().size() == cases.size());
+
+    CHECK(listed_error(registry, dir / "org.test.valid").empty());
+    REQUIRE(registry.plugins().contains("org.test.valid.main"));
+    const App::Lua::PluginMeta& meta{registry.plugins().at("org.test.valid.main").meta()};
+    REQUIRE(meta.params.size() == 1);
+    CHECK(meta.params.front().label == "p");
+    REQUIRE(meta.thumbnails.size() == 2);
+    CHECK(meta.thumbnails[0] == Domain::Size{1, 999});
+    CHECK(meta.thumbnails[1] == Domain::Size{300, 300});
+    CHECK(registry.plugins().size() == 1);
+    CHECK(App::Lua::installed_bundles(registry).size() == cases.size() + 1);
 
     boost::system::error_code ec;
     fs::remove_all(dir, ec);
