@@ -25,7 +25,7 @@ A 2.x project was built with a text part that uses the surface and has only a mo
 ## Issues
 
 - #118 (stays open, `needs-print-test`): the glyph cache race and "use surface" without a surface are fixed, and the tests show both. The reported project toggles "Use surface" and "Per glyph" on a text modifier above a printable ring. That update still runs the surface cut, which is not tested here, and the crash was also confirmed on a 3.0 alpha. So the issue stays open for a retest.
-- #119 (stays open, `needs-print-test`): the abort for a text whose only other volumes are modifiers is reproduced by the unit test and fixed. The reported workflow edits a text modifier above a printable die and crashed inside CGAL corefinement (GMP). That path is not reproduced, and this change does not address it.
+- #119 (stays open, `needs-print-test`): the abort for a text without a surface beside it (a modifier and a model part without triangles) is reproduced by the unit test and fixed. The reported workflow edits a text modifier above a printable die and crashed inside CGAL corefinement (GMP). That path is not reproduced, and this change does not address it.
 - #120 (stays open, `needs-print-test`): the report edits the height and depth of a text on a cylinder, which has a printable surface. Neither fix is shown to cover that path.
 - #121 (stays open, `needs-print-test`): a GMP crash on macOS after a text modifier was moved. The reported stack is truncated, so the caller is unconfirmed. The surface cut is plausible, because the drag can start a surface update.
 - #122 (stays open, `needs-print-test`): a GMP crash inside CGAL corefinement during the surface cut on macOS. Neither fix covers that path, and it cannot be reproduced on Linux.
