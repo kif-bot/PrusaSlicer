@@ -129,7 +129,7 @@ struct Run
     Slic3r::Test::MockThumbnailImageGenerator thumbnail_image_generator;
     Slic3r::Biz::ProjectInteractor
         project_interactor{workbench, main_thread_dispatcher, thumbnail_image_generator};
-    /** @brief The printer configuration of a new project, before the selection is restored. */
+    /** @brief The printer configuration of a new project without a selection: the default one. */
     std::string default_config_id;
     PresetStateRestoreReport report;
 
@@ -156,9 +156,15 @@ struct Run
         if (favorite_printer) {
             presets().keep_last_selection_for_new_projects(std::move(*favorite_printer));
         }
+        // As the desktop application: the first project gets the stored selection.
+        presets().read_preset_selection();
         project_interactor.new_project();
-        default_config_id = presets().selected_preset_ids().hw_config_id;
-        report            = presets().restore_preset_selection();
+        {
+            Slic3r::Domain::ConfigContainer config_container;
+            presets().initialize_config_container_with_default(config_container);
+            default_config_id = config_container.selected_preset().hw_config.id;
+        }
+        report = presets().restore_preset_selection();
     }
 
     ~Run()
@@ -645,6 +651,29 @@ TEST_CASE(
     REQUIRE(restarted.report.not_restored_presets.size() == 1);
     CHECK(restarted.report.not_restored_presets[0].slot == Slot::PrinterConfig);
     CHECK(restarted.report.not_restored_presets[0].name == "Gone printer");
+}
+
+TEST_CASE(
+    "A stored printer preset which no longer exists is replaced by another one of its printer "
+    "configuration",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    const SelectedPresetIds selected = store_selection(
+        folder,
+        [](ordered_json& json)
+        { json["printer"] = {{"id", "missing-printer-preset"}, {"name", "Gone printer preset"}}; }
+    );
+
+    Run restarted{folder.paths};
+    CHECK(restarted.report.printer_config_restored);
+    const SelectedPresetIds restored = restarted.presets().selected_preset_ids();
+    CHECK(restored.hw_config_id == selected.hw_config_id);
+    CHECK(!restored.printer_id.empty());
+    REQUIRE(!restarted.report.not_restored_presets.empty());
+    CHECK(restarted.report.not_restored_presets[0].slot == Slot::Printer);
+    CHECK(restarted.report.not_restored_presets[0].name == "Gone printer preset");
 }
 
 TEST_CASE(
@@ -1695,4 +1724,26 @@ TEST_CASE(
     REQUIRE(run.project_interactor.selected_project_id() == first_project);
     check_selection(run.presets().selected_preset_ids(), last);
     CHECK(brim_width(run) == saved_brim + 3.0);
+}
+
+TEST_CASE("Undo after the start keeps the restored printer and presets", "[PresetStatePersistence]")
+{
+    DataFolder folder;
+    const SelectedPresetIds stored = store_selection(folder, [](ordered_json&) {});
+    const fs::path model           = write_model(folder);
+    Run run{folder.paths, no_favorite_printer, true};
+    REQUIRE(run.report.printer_config_restored);
+    REQUIRE(run.report.not_restored_presets.empty());
+    check_selection(run.presets().selected_preset_ids(), stored);
+
+    import_model(run, model, false);
+    REQUIRE(!run.project_interactor.selected_project_is_empty());
+    // The import takes its snapshot when the objects are arranged.
+    Slic3r::Biz::IUndoProvider& undo = run.project_interactor.undo_provider();
+    REQUIRE(
+        ::Tests::dispatch_until(run.main_thread_dispatcher, [&] { return undo.is_undo_possible(); })
+    );
+    undo.select_snapshot(Slic3r::Biz::UndoSnapshotSelection::Prev{});
+    CHECK(run.project_interactor.selected_project_is_empty());
+    check_selection(run.presets().selected_preset_ids(), stored);
 }

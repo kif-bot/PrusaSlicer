@@ -678,8 +678,9 @@ void DesktopApp::finish_init()
 
     preset_interactor.set_dialog_manager(&app_services.dialog_manager());
 
-    // The first project starts with the favorite printer, then gets the stored selection.
+    // The first project gets the stored selection, otherwise the favorite printer.
     preset_interactor.keep_last_selection_for_new_projects(&favorite_printer_preset_id);
+    preset_interactor.read_preset_selection();
     m_project_interactor->new_project();
 
     const Biz::Preset::PresetStateRestoreReport preset_state_report =

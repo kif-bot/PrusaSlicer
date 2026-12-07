@@ -751,27 +751,6 @@ void PresetInteractor::remember_stored_printer_configs(const std::set<std::strin
     }
 }
 
-void PresetInteractor::
-    select_printer_with_defaults(const std::string& hw_config_id, const std::string& printer_id)
-{
-    ListenerInvokeLaterBag bag;
-    Domain::Project& project = m_workbench.project(m_selected_project_id);
-    Domain::ConfigContainer* cc =
-        project.find_config_container(selected_config_container_context().config_container_id);
-    ASSERT(cc != nullptr);
-    // As a new project: the print, tool and material presets are the defaults of the printer.
-    fill_config_container_with_selected_preset(*cc, hw_config_id, printer_id, false, bag);
-
-    const bool found_and_selected = m_printer_configs.set_selected(
-        [&hw_config_id](const auto& hwc) { return hwc.hw_printer_config_id == hw_config_id; }
-    );
-    ASSERT(found_and_selected);
-    fill_printer_presets(false, bag);
-    // Keeps the presets selected above, as they are in the lists.
-    select_printer_preset_internal(hw_config_id, printer_id, false, bag);
-    bag.add([this] { invoke_slicing_input_changed(); });
-}
-
 std::string PresetInteractor::printer_id_to_select(const IO::StoredPresetSelection& stored) const
 {
     if (!m_workbench.preset_bundle().printer_configs.contains(stored.printer_config.id)) {
@@ -796,82 +775,44 @@ std::string PresetInteractor::printer_id_to_select(const IO::StoredPresetSelecti
     return printer_id;
 }
 
-bool PresetInteractor::select_stored_selection(
+bool PresetInteractor::report_stored_selection(
     const IO::StoredPresetSelection& stored,
     const NotSelectedPresetFn& not_selected
-)
+) const
 {
     using Slot = PresetStateRestoreReport::Slot;
 
-    const std::string printer_id = printer_id_to_select(stored);
-    if (printer_id.empty()) {
+    // The selection of a new project made with @p stored, see
+    // fill_config_container_with_stored_selection().
+    const Domain::Preset::SelectedPreset& selected = selected_printer_preset();
+    if (printer_id_to_select(stored).empty() || selected.hw_config.id != stored.printer_config.id) {
         not_selected(Slot::PrinterConfig, 0, stored.printer_config);
         return false;
     }
-    if (printer_id != stored.printer.id) {
+    if (selected.printer.id != stored.printer.id) {
         not_selected(Slot::Printer, 0, stored.printer);
     }
-    select_printer_with_defaults(stored.printer_config.id, printer_id);
-
-    if (!contains_preset(m_print_presets, stored.print.id)) {
+    if (selected.print.id != stored.print.id) {
         not_selected(Slot::Print, 0, stored.print);
-    } else if (selected_printer_preset().print.id != stored.print.id) {
-        select_print_preset(stored.print.id);
     }
-
-    // The print preset may have changed the tool and material presets: each one is the
-    // stored one or the default of the print preset.
-    for (size_t i = 0; i < m_tool_print_presets.size(); ++i) {
-        const PresetItemObservableList& presets = m_tool_print_presets.at(i);
-        std::string id;
-        if (i < stored.tool_prints.size() && contains_preset(presets, stored.tool_prints[i].id)) {
-            id = stored.tool_prints[i].id;
-        } else {
-            if (i < stored.tool_prints.size()) {
-                not_selected(Slot::ToolPrint, i, stored.tool_prints[i]);
-            }
-            id = default_preset_id(
-                presets,
-                get_string(selected_printer_preset().print, "default_tool_print")
-            );
-        }
-        if (!id.empty() && selected_printer_preset().tools.at(i).id != id) {
-            select_tool_print_preset(i, id);
+    // Including the stored slots the printer does not have.
+    for (size_t i = 0; i < stored.tool_prints.size(); ++i) {
+        if (i >= selected.tools.size() || selected.tools[i].id != stored.tool_prints[i].id) {
+            not_selected(Slot::ToolPrint, i, stored.tool_prints[i]);
         }
     }
-    // Stored slots the printer does not have.
-    for (size_t i = m_tool_print_presets.size(); i < stored.tool_prints.size(); ++i) {
-        not_selected(Slot::ToolPrint, i, stored.tool_prints[i]);
-    }
-    for (size_t i = 0; i < m_material_presets.size(); ++i) {
-        const PresetItemObservableList& presets = m_material_presets.at(i);
-        std::string id;
-        if (i < stored.materials.size() && contains_preset(presets, stored.materials[i].id)) {
-            id = stored.materials[i].id;
-        } else {
-            if (i < stored.materials.size()) {
-                not_selected(Slot::Material, i, stored.materials[i]);
-            }
-            id = default_preset_id(
-                presets,
-                get_string(selected_printer_preset().print, "default_material")
-            );
+    for (size_t i = 0; i < stored.materials.size(); ++i) {
+        if (i >= selected.materials.size() || selected.materials[i].id != stored.materials[i].id) {
+            not_selected(Slot::Material, i, stored.materials[i]);
         }
-        if (!id.empty() && selected_printer_preset().materials.at(i).id != id) {
-            select_material_preset(i, id);
-        }
-    }
-    for (size_t i = m_material_presets.size(); i < stored.materials.size(); ++i) {
-        not_selected(Slot::Material, i, stored.materials[i]);
     }
     return true;
 }
 
-PresetStateRestoreReport PresetInteractor::restore_preset_selection()
+void PresetInteractor::read_preset_selection()
 {
-    using Slot = PresetStateRestoreReport::Slot;
-
-    PresetStateRestoreReport report = m_printer_configs_load_report;
+    m_selection_at_start.reset();
+    m_selection_read_error.clear();
     const boost::filesystem::path path =
         boost::filesystem::path{m_bundle_paths.user_config_path} / IO::PRESET_SELECTION_FILE_NAME;
     const tl::expected<std::optional<IO::StoredPresetSelection>, std::string> loaded =
@@ -882,7 +823,7 @@ PresetStateRestoreReport PresetInteractor::restore_preset_selection()
             path.string(),
             loaded.error()
         );
-        report.selection_error = loaded.error();
+        m_selection_read_error = loaded.error();
         // A newer version may store it so that this version cannot read it: not damaged.
         if (IO::check_preset_selection_file(path) == IO::StoredFileError::Damaged) {
             keep_copy_before_overwrite(
@@ -890,9 +831,20 @@ PresetStateRestoreReport PresetInteractor::restore_preset_selection()
                 IO::PRESET_SELECTION_FILE_NAME
             );
         }
-    } else if (loaded->has_value()) {
-        report.printer_config_restored = select_stored_selection(
-            **loaded,
+    } else {
+        m_selection_at_start = *loaded;
+    }
+}
+
+PresetStateRestoreReport PresetInteractor::restore_preset_selection()
+{
+    using Slot = PresetStateRestoreReport::Slot;
+
+    PresetStateRestoreReport report = m_printer_configs_load_report;
+    report.selection_error          = m_selection_read_error;
+    if (m_selection_at_start) {
+        report.printer_config_restored = report_stored_selection(
+            *m_selection_at_start,
             [&report](Slot slot, size_t index, const IO::StoredPresetRef& ref)
             {
                 report.not_restored_presets.push_back(
@@ -922,6 +874,10 @@ void PresetInteractor::keep_last_selection_for_new_projects(
 
 std::optional<IO::StoredPresetSelection> PresetInteractor::selection_for_new_project() const
 {
+    // The first project, before the selection is restored: see read_preset_selection().
+    if (!m_preset_state_restored && m_workbench.projects().empty()) {
+        return m_selection_at_start;
+    }
     if (!m_favorite_printer_preset_id) {
         return std::nullopt;
     }
@@ -2828,7 +2784,8 @@ bool PresetInteractor::fill_config_container_with_stored_selection(
     }
 
     // Each print, tool and material preset is the stored one when it is available, otherwise the
-    // default, as restore_preset_selection() selects them. A new project has no presets of its own.
+    // default of that slot, as the start restores them. A new project has no presets of
+    // its own.
     const auto stored_or_default =
         [](auto&& range, const std::string& id, const std::string& default_name)
     {
