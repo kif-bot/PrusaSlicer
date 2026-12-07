@@ -21,9 +21,10 @@ The scripts are in `scripts/`. The thumbnails were extracted from the G-code wit
   - `after/gui-vs-cli-small-box/` (30x20x15 mm box): QOI 16x16 identical; PNG 313x173 max 4/255 on 0.02% of pixels; PNG 440x240 max 1/255 on 0.01% of pixels.
   - `after/gui-vs-cli-large-box/` (201.5x171.5x10.5 mm box, so the bed model frame is in view): QOI 16x16 identical; PNG 313x173 max 1/255; PNG 440x240 identical.
   - `after/gui-vs-cli-large-box-without-bed-model-fix/`: the same comparison before the scene loaded the bed model with the texture resolver. About 6.5% of the pixels differ by more than 32/255, because the CLI did not render the bed model frame. That is why S2 renders it.
-- **Test runs**, `ctest` of each head in a fresh build directory:
-  - With the context required (`SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`): `after/s1-ctest-summary.txt` and `after/s2-ctest-summary.txt`, 21/21 each.
-  - With no EGL driver: `after/s1-ctest-noegl-summary.txt` and `after/s2-ctest-noegl-summary.txt`, 21/21 each; the tests that need a context are skipped.
+- **Test runs**, `ctest` of the reviewed heads on master `3d56913680` (S1 `0e94bf0877`, S2 `7533e3010c`; fresh build directories, then incremental for the review fixes):
+  - With the context required (`SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`): `after/s1-ctest-summary.txt` and `after/s2-ctest-summary.txt`, 22/22 each.
+  - With no EGL driver: `after/s1-ctest-noegl-summary.txt` and `after/s2-ctest-noegl-summary.txt`, all pass; the no-shaders entry and the tests that need a context are skipped.
+- **Review fixes after the image runs.** The images and CLI runs above were made with S2 head `ba9566d62a`. The later review fixes do not change the rendering of these projects: they require OpenGL 3.3 (llvmpipe gives 4.6), fail the context on a failed shader, fall back to the default plate for a bed texture that cannot be loaded, release the settings listener and keep the ambient occlusion targets at least one pixel. Their CLI tests are in the S2 test summary.
 
 ## Platforms
 - **Linux:** EGL surfaceless (the runs above). The EGL pbuffer fallback was checked under Xvfb with surfaceless disabled in a scratch build. It fails cleanly without a display.
