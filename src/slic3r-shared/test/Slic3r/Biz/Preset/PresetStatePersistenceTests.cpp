@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <functional>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <ranges>
 #include <set>
@@ -18,11 +19,15 @@
 #endif
 
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
+#include "Slic3r/TestUtils/DispatchUtils.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
+#include "Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp"
+#include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
+#include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 #include "Slic3r/Biz/Preset/IO/UserPresetState.hpp"
@@ -98,10 +103,21 @@ struct Run
     std::string default_config_id;
     PresetStateRestoreReport report;
 
-    explicit Run(const IO::BundlePaths& paths)
+    /**
+     * @param favorite_printer With it, new projects start as in the desktop application: with
+     * the selection of the active project, or with this favorite printer preset (none when
+     * empty). Without it, as in the command line application: with the default printer.
+     */
+    explicit Run(
+        const IO::BundlePaths& paths,
+        std::optional<std::function<std::string()>> favorite_printer = std::nullopt
+    )
     {
         presets().set_use_hw_config_short_name(false);
         presets().load_preset_bundle(paths);
+        if (favorite_printer) {
+            presets().keep_last_selection_for_new_projects(std::move(*favorite_printer));
+        }
         project_interactor.new_project();
         default_config_id = presets().selected_preset_ids().hw_config_id;
         report            = presets().restore_preset_selection();
@@ -1287,4 +1303,228 @@ TEST_CASE(
         )
         == 1
     );
+}
+
+namespace {
+
+/** @brief The desktop application without a favorite printer. */
+const std::function<std::string()> no_favorite_printer = [] { return std::string{}; };
+
+/**
+ * @brief Selects a printer which is not the default one, and a print preset, tool print presets
+ * (where a tool has another one) and material presets which are not the defaults of that printer.
+ */
+SelectedPresetIds select_last_presets(Run& run)
+{
+    select_non_default_presets(run);
+    PresetInteractor& presets        = run.presets();
+    const SelectedPresetIds selected = presets.selected_preset_ids();
+    REQUIRE(presets.tool_presets().size() == 5);
+    for (size_t i = 0; i < presets.tool_presets().size(); ++i) {
+        const std::string tool_id =
+            other_item_id(presets.tool_presets().at(i), selected.tool_ids.at(i));
+        if (!tool_id.empty()) {
+            presets.select_tool_print_preset(i, tool_id);
+        }
+    }
+    const std::string material_id =
+        other_item_id(presets.material_presets().at(4), selected.material_ids.at(4));
+    REQUIRE(!material_id.empty());
+    presets.select_material_preset(4, material_id);
+
+    const SelectedPresetIds last = presets.selected_preset_ids();
+    REQUIRE(last.material_ids.at(4) == material_id);
+    return last;
+}
+
+void check_selection(const SelectedPresetIds& actual, const SelectedPresetIds& expected)
+{
+    CHECK(actual.hw_config_id == expected.hw_config_id);
+    CHECK(actual.printer_id == expected.printer_id);
+    CHECK(actual.print_id == expected.print_id);
+    CHECK(actual.tool_ids == expected.tool_ids);
+    CHECK(actual.material_ids == expected.material_ids);
+}
+
+double brim_width(Run& run)
+{
+    const auto* item =
+        run.presets().selected_printer_preset().print.config_box().items.find("brim_width");
+    REQUIRE(item != nullptr);
+    return item->value().get<double>();
+}
+
+bool is_core_one(Run& run)
+{
+    return run.printer_configs()
+        .at(run.presets().selected_preset_ids().hw_config_id)
+        .name.starts_with("Prusa CORE One");
+}
+
+} // namespace
+
+TEST_CASE(
+    "A new project starts with the printer and the presets of the active project",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    Run run{folder.paths, no_favorite_printer};
+    const SelectedPresetIds last = select_last_presets(run);
+    const auto first_project     = run.project_interactor.selected_project_id();
+
+    // The "+" next to the project tabs and the New project command.
+    const auto new_project = run.project_interactor.new_project();
+    REQUIRE(new_project != first_project);
+    REQUIRE(run.project_interactor.selected_project_id() == new_project);
+    check_selection(run.presets().selected_preset_ids(), last);
+
+    // The projects do not share their selection.
+    const std::string print_id =
+        other_item_id(run.presets().print_presets(), run.presets().selected_preset_ids().print_id);
+    run.presets().select_print_preset(print_id);
+    run.project_interactor.select_project(first_project);
+    check_selection(run.presets().selected_preset_ids(), last);
+}
+
+TEST_CASE(
+    "Closing the last project makes a new one with the printer and the presets it had",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    Run run{folder.paths, no_favorite_printer};
+    const SelectedPresetIds last = select_last_presets(run);
+    const auto closed            = run.project_interactor.selected_project_id();
+
+    run.project_interactor.remove_project(closed);
+    REQUIRE(run.workbench.projects().size() == 1);
+    REQUIRE(run.project_interactor.selected_project_id() != closed);
+    check_selection(run.presets().selected_preset_ids(), last);
+}
+
+TEST_CASE(
+    "Models imported into a new project get the printer and the presets of the active project",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    namespace FileOpen = Slic3r::Biz::FileOpen;
+    DataFolder folder;
+    const fs::path model = folder.root / "model.stl";
+    fs::create_directories(folder.root);
+    FileOpen::Tests::write_file(model, FileOpen::Tests::make_stl_bytes());
+
+    Run run{folder.paths, no_favorite_printer};
+    // Loading models records them for undo, as in the application.
+    run.project_interactor.set_undo_provider(std::make_unique<Slic3r::Biz::NoopUndoProvider>());
+    const SelectedPresetIds last = select_last_presets(run);
+    std::optional<FileOpen::FileLoadResult> result;
+    const auto import = [&run, &model, &result](bool to_new_project)
+    {
+        result.reset();
+        FileOpen::OpenFilesOptions options;
+        options.new_project = to_new_project;
+        run.project_interactor.file_opening_interactor().open(
+            {model},
+            options,
+            [&result](FileOpen::FileLoadResult loaded) { result = loaded; }
+        );
+        REQUIRE(
+            ::Tests::dispatch_until(run.main_thread_dispatcher, [&] { return result.has_value(); })
+        );
+        REQUIRE(*result == FileOpen::FileLoadResult::Loaded);
+    };
+    // Into the empty project, then into a new one.
+    import(true);
+    const auto first_project = run.project_interactor.selected_project_id();
+    REQUIRE(!run.project_interactor.selected_project_is_empty());
+    import(true);
+
+    REQUIRE(run.project_interactor.selected_project_id() != first_project);
+    check_selection(run.presets().selected_preset_ids(), last);
+}
+
+TEST_CASE(
+    "A new project gets the presets as they are saved, not their unsaved changes",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    Run run{folder.paths, no_favorite_printer};
+    const SelectedPresetIds last = select_last_presets(run);
+    const double saved_brim      = brim_width(run);
+    run.presets().set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Print,
+        0,
+        "brim_width",
+        [saved_brim](auto& item) { item.set(saved_brim + 3.0); }
+    );
+    REQUIRE(brim_width(run) == saved_brim + 3.0);
+
+    run.project_interactor.new_project();
+    check_selection(run.presets().selected_preset_ids(), last);
+    CHECK(brim_width(run) == saved_brim);
+}
+
+TEST_CASE(
+    "Without a last selection, a new project starts with the favorite printer preset of the "
+    "default printer configuration, otherwise with the default printer",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    SelectedPresetIds default_ids;
+    std::string xl_printer_id;
+    {
+        // Stores nothing.
+        Run run{folder.paths};
+        REQUIRE(is_core_one(run));
+        default_ids = run.presets().selected_preset_ids();
+        run.presets().select_printer_config(run.config_id_of_template("xl-5t"));
+        xl_printer_id = run.presets().selected_preset_ids().printer_id;
+        REQUIRE(xl_printer_id != default_ids.printer_id);
+    }
+    {
+        Run run{folder.paths, [&default_ids] { return default_ids.printer_id; }};
+        // Without a stored file, the printer configurations get new ids in each run.
+        CHECK(is_core_one(run));
+        CHECK(run.presets().selected_preset_ids().printer_id == default_ids.printer_id);
+    }
+    for (const std::string& favorite : {xl_printer_id, std::string{}, std::string{"no-such"}}) {
+        // As at the start before: the favorite is looked for among the printer presets of the
+        // printer configuration a new project has.
+        Run run{folder.paths, [&favorite] { return favorite; }};
+        // Without a stored file, the printer configurations get new ids in each run.
+        CHECK(is_core_one(run));
+        CHECK(run.presets().selected_preset_ids().printer_id == default_ids.printer_id);
+    }
+}
+
+TEST_CASE(
+    "After a new project, the next start keeps the printer and the presets",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    const SelectedPresetIds selected = store_selection(folder, [](ordered_json&) {});
+    {
+        Run run{folder.paths, no_favorite_printer};
+        REQUIRE(run.report.printer_config_restored);
+        run.project_interactor.new_project();
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    Run restarted{folder.paths};
+    check_selection(restarted.presets().selected_preset_ids(), selected);
+}
+
+TEST_CASE(
+    "Without the rule of the desktop application, a new project starts with the default printer",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    Run run{folder.paths};
+    select_last_presets(run);
+    run.project_interactor.new_project();
+    CHECK(is_default_printer(run));
 }

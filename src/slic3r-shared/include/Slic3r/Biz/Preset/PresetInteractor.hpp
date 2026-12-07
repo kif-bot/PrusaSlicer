@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <map>
 #include <optional>
 #include <set>
@@ -237,6 +238,29 @@ public:
      * could not restore.
      */
     PresetStateRestoreReport restore_preset_selection();
+
+    /**
+     * @brief From now on, a new project starts with the presets selected last, as the desktop
+     * application wants it: those of the selected config container of the active project, or of
+     * the last project when it was closed, as they are saved (without unsaved changes), each one
+     * as restore_preset_selection() selects it. Without a last selection (the first project, or
+     * a printer configuration of a project only), it starts with the printer preset whose id
+     * @p favorite_printer_preset_id gives, when it is in the list of printer presets of the
+     * default printer configuration, otherwise with the default printer. Without this call, every
+     * new project starts with the default printer (the command line application).
+     */
+    void
+    keep_last_selection_for_new_projects(std::function<std::string()> favorite_printer_preset_id);
+    /**
+     * @brief Called by ProjectInteractor before the active project is replaced by a new one or
+     * closed: remembers its selection for keep_last_selection_for_new_projects().
+     */
+    void remember_selection_for_new_project();
+    /**
+     * @brief Called by ProjectInteractor when a new project is made and selected: selects its
+     * presets as keep_last_selection_for_new_projects() says.
+     */
+    void select_presets_of_new_project();
 
     /**
      * @brief After restore_preset_selection(), stores in IO::BundlePaths::user_config_path the
@@ -1157,6 +1181,20 @@ private:
      */
     void
     select_printer_with_defaults(const std::string& hw_config_id, const std::string& printer_id);
+    using NotSelectedPresetFn = std::function<
+        void(PresetStateRestoreReport::Slot slot, size_t index, const IO::StoredPresetRef& ref)>;
+    /**
+     * @brief Selects @p stored in the selected config container: its printer configuration and
+     * printer preset (or another printable system printer preset of the configuration) with
+     * their defaults, as a new project would have them, then each print, tool and material preset
+     * which is available. @p not_selected gets each one which is not selected, and each tool or
+     * material slot which the printer does not have.
+     * @return Whether the printer configuration was selected.
+     */
+    bool select_stored_selection(
+        const IO::StoredPresetSelection& stored,
+        const NotSelectedPresetFn& not_selected
+    );
     /**
      * @brief Remembers the printer configurations @p ids as stored with their current values, so
      * that save_user_preset_state() writes them only when they change.
@@ -1436,6 +1474,10 @@ private:
     std::map<std::string, DamagedFileCopy> m_damaged_file_copies;
     /** @brief The selection as restored or last stored. */
     std::optional<IO::StoredPresetSelection> m_stored_selection;
+    /** @brief Set by keep_last_selection_for_new_projects(). */
+    std::optional<std::function<std::string()>> m_favorite_printer_preset_id;
+    /** @brief The selection a new project gets, see remember_selection_for_new_project(). */
+    std::optional<IO::StoredPresetSelection> m_selection_for_new_project;
     bool m_preset_state_restored{false};
     /** @brief Last error of save_user_preset_state() per file, logged once. */
     std::map<std::string, std::string> m_save_errors;

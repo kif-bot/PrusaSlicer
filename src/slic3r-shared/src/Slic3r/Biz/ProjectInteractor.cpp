@@ -164,6 +164,8 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
 
     project.config_containers().emplace_back(std::make_unique<Domain::ConfigContainer>());
     auto& config_container = *project.config_containers().front();
+    // Before the new project becomes the active one.
+    m_preset_interactor.remember_selection_for_new_project();
     Domain::SelectionId project_id;
     {
         InvokeLaterBag bag;
@@ -179,6 +181,7 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
     invoke_listeners<IProjectsChangedListener>([project_id](auto* l) {
         l->on_project_loaded(project_id);
     });
+    m_preset_interactor.select_presets_of_new_project();
 
     return project_id;
 }
@@ -1135,6 +1138,10 @@ void ProjectInteractor::remove_project(Domain::SelectionId project_id)
     m_projects_with_file_reads.erase(project_id);
     m_projects_with_files.erase(project_id);
 
+    // A new project replaces the last one.
+    if (projects.size() == 1) {
+        m_preset_interactor.remember_selection_for_new_project();
+    }
     invoke_listeners<IProjectsChangedListener>(
         [project_id](auto* l) { l->on_project_will_be_removed(project_id); }
     );
