@@ -411,7 +411,7 @@ void PrintModeDialog::prune_expanded_ids()
 
 void PrintModeDialog::close_action()
 {
-    m_navigator.set_opened_dialog(nullptr);
+    m_navigator.close_dialog(this);
 }
 
 void PrintModeDialog::render(const Yoga::Vec2f& pos, const Yoga::Vec2f& size)

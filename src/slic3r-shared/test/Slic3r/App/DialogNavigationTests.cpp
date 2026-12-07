@@ -5,6 +5,8 @@
 #include <Slic3r/App/Yoga/Dialog.hpp>
 #include <Slic3r/App/Yoga/RootItem.hpp>
 
+#include <set>
+
 #include "Yoga/ImGuiFixture.hpp"
 
 using namespace Slic3r;
@@ -167,4 +169,134 @@ TEST_CASE_METHOD(DialogFixture, "DialogNavigation: inserted child dialog knows i
     REQUIRE(dialog_A2->parent_dialog() == dialog_A1);
     REQUIRE(dialog_A2B->parent_dialog() == dialog_A2);
     REQUIRE(dialog_B3->parent_dialog() == dialog_B2);
+}
+
+namespace {
+
+struct PinStore : public IDialogGeometryStore
+{
+    std::optional<DialogGeometry> dialog_geometry(const std::string& name) const override
+    {
+        return pinned.contains(name) ?
+            std::optional{DialogGeometry{10.f, 10.f, 0.f, 0.f, false}} :
+            std::nullopt;
+    }
+
+    void set_dialog_geometry(const std::string& name, const DialogGeometry&) override
+    {
+        pinned.insert(name);
+    }
+
+    void remove_dialog_geometry(const std::string& name) override
+    {
+        pinned.erase(name);
+    }
+
+    std::set<std::string> pinned;
+};
+
+/**
+ * @brief Dialog tree of DialogFixture, the named dialogs can be pinned
+ */
+struct PinnedDialogFixture : public DialogFixture
+{
+    PinnedDialogFixture()
+    {
+        root_item.set_dialog_geometry_store(&store);
+        init_dialogs();
+    }
+
+    ~PinnedDialogFixture()
+    {
+        root_item.set_dialog_geometry_store(nullptr);
+    }
+
+    /**
+     * @brief The dialog opens pinned (with remembered geometry)
+     */
+    void pin(Dialog* dialog, const std::string& name)
+    {
+        dialog->content_item()->set_object_name(name);
+        dialog->set_movable(true);
+        dialog->set_pinnable(true);
+        store.pinned.insert(name);
+    }
+
+    PinStore store;
+};
+
+} // namespace
+
+TEST_CASE_METHOD(PinnedDialogFixture, "DialogNavigation: a pinned dialog tree stays open")
+{
+    pin(dialog_B2, "PinnedB2");
+    dialog_navigation.open_dialog(dialog_B2);
+    REQUIRE(dialog_B2->pinned());
+
+    dialog_navigation.open_dialog(dialog_A2A);
+    REQUIRE(dialog_A1->opened());
+    REQUIRE(dialog_A2->opened());
+    REQUIRE(dialog_A2A->opened());
+    // Kept with its parent, its closed child stays closed
+    REQUIRE(dialog_B1->opened());
+    REQUIRE(dialog_B2->opened());
+    REQUIRE(!dialog_B3->opened());
+
+    // An unpinned tree still closes
+    dialog_navigation.open_dialog(dialog_A2B);
+    REQUIRE(!dialog_A2A->opened());
+    REQUIRE(dialog_A2B->opened());
+    REQUIRE(dialog_B2->opened());
+
+    // Closing all closes the pinned dialogs too
+    dialog_navigation.open_dialog(nullptr);
+    REQUIRE(!dialog_A1->opened());
+    REQUIRE(!dialog_B1->opened());
+    REQUIRE(!dialog_B2->opened());
+}
+
+TEST_CASE_METHOD(PinnedDialogFixture, "DialogNavigation: a pinned side dialog stays open")
+{
+    pin(dialog_A2A, "PinnedA2A");
+    dialog_navigation.open_dialog(dialog_A2A);
+    dialog_navigation.open_dialog(dialog_A2B);
+    REQUIRE(dialog_A2A->opened());
+    REQUIRE(dialog_A2B->opened());
+
+    // An unpinned dialog does not stay
+    dialog_navigation.open_dialog(dialog_B1);
+    REQUIRE(dialog_A2A->opened());
+    REQUIRE(dialog_A2->opened());
+    REQUIRE(!dialog_A2B->opened());
+    REQUIRE(dialog_B1->opened());
+}
+
+TEST_CASE_METHOD(PinnedDialogFixture, "DialogNavigation: closing a dialog keeps the others open")
+{
+    pin(dialog_B1, "PinnedB1");
+    dialog_navigation.open_dialog(dialog_B1);
+    dialog_navigation.open_dialog(dialog_A2A);
+
+    dialog_navigation.close_dialog(dialog_A2);
+    REQUIRE(dialog_A1->opened());
+    REQUIRE(!dialog_A2->opened());
+    REQUIRE(!dialog_A2A->opened());
+    REQUIRE(dialog_B1->opened());
+
+    dialog_navigation.close_dialog(dialog_B1);
+    REQUIRE(!dialog_B1->opened());
+    REQUIRE(dialog_A1->opened());
+}
+
+TEST_CASE_METHOD(PinnedDialogFixture, "DialogNavigation: unpinning lets the dialog close again")
+{
+    pin(dialog_B1, "PinnedB1");
+    dialog_navigation.open_dialog(dialog_B1);
+    dialog_navigation.open_dialog(dialog_A1);
+    REQUIRE(dialog_B1->opened());
+
+    dialog_B1->reset_position_and_size();
+    REQUIRE(!dialog_B1->pinned());
+    dialog_navigation.open_dialog(dialog_A2);
+    REQUIRE(!dialog_B1->opened());
 }

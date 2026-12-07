@@ -181,7 +181,7 @@ void PrinterAdvancedSettingsDialog::update_ui_state(const Domain::ConfigItem* ch
 
 void PrinterAdvancedSettingsDialog::close_action()
 {
-    m_navigator.set_opened_dialog(nullptr);
+    m_navigator.close_dialog(this);
 }
 
 } // namespace Slic3r::App

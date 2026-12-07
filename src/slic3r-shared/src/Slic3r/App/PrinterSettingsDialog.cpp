@@ -355,7 +355,7 @@ void PrinterSettingsDialog::update_settings_data(
 
 void PrinterSettingsDialog::close_action()
 {
-    m_navigator.set_opened_dialog(nullptr);
+    m_navigator.close_dialog(this);
 }
 
 } // namespace Slic3r::App

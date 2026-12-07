@@ -48,6 +48,10 @@ public:
     void set_position_by_yoga(bool position_by_yoga);
     void request_position(const Vec2f& position);
     void bring_to_front();
+    /**
+     * @brief Brings the window to the front and gives it the ImGui focus (e.g. Esc acts on it)
+     */
+    void focus();
 
     Callbacks& callbacks();
 
@@ -91,6 +95,7 @@ private:
     Vec2f m_last_pos;
     bool m_hovered = false;
     bool m_requested_bring_to_front = false;
+    bool m_requested_focus          = false;
 
     bool m_is_modal{ false };
     bool m_is_transparent{false};

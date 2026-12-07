@@ -32,7 +32,7 @@ PrinterAddDialog::PrinterAddDialog(
             {
                 return false;
             }
-            m_navigator.set_opened_dialog(nullptr);
+            m_navigator.close_dialog(this);
             return true;
         }
     );

@@ -251,7 +251,7 @@ PrintSettingsDialog::PrintSettingsDialog(
 
 void PrintSettingsDialog::close_action()
 {
-    m_navigator.set_opened_dialog(nullptr);
+    m_navigator.close_dialog(this);
 }
 
 void PrintSettingsDialog::select_page_entry(size_t index, bool category)

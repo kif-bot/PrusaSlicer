@@ -98,7 +98,14 @@ public:
 
     void on_selected_project_changed(size_t index) override;
 
+    /**
+     * @brief Opens the dialog and closes the other unpinned dialogs, nullptr closes all dialogs
+     */
     void set_opened_dialog(Yoga::Dialog* opened_dialog);
+    /**
+     * @brief Closes the dialog (and its children) only, e.g. by its close button
+     */
+    void close_dialog(Yoga::Dialog* dialog);
 
     void navigate_to_item(const Domain::ConfigItem* config_item);
 

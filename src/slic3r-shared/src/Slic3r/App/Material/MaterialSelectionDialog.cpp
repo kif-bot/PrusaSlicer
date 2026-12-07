@@ -221,7 +221,7 @@ void MaterialSelectionDialog::on_reset()
 
 void MaterialSelectionDialog::close_action()
 {
-    m_navigator.set_opened_dialog(nullptr);
+    m_navigator.close_dialog(this);
 }
 
 void MaterialSelectionDialog::on_about_to_show()
@@ -391,7 +391,7 @@ void MaterialSelectionDialog::create_page_presets()
 
     m_selection_row_list_view =
         scroll_area->emplace_back<SelectionRowListView>(SelectionRowListViewFactory{
-            [this]() { m_navigator.set_opened_dialog(nullptr); },
+            [this]() { m_navigator.close_dialog(this); },
             [this](size_t index)
             {
                 const Biz::Preset::PresetItem& preset_item =
@@ -412,9 +412,8 @@ void MaterialSelectionDialog::create_page_presets()
             },
             [this]()
             {
-                if (!m_material_settings_dialog->opened()) {
-                    m_navigator.set_opened_dialog(m_material_settings_dialog);
-                }
+                // Also an open one, it comes to the front
+                m_navigator.set_opened_dialog(m_material_settings_dialog);
             },
             m_material_index,
             m_project_interactor.preset_interactor()

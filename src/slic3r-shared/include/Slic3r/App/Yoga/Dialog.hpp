@@ -95,6 +95,10 @@ protected:
     LayoutButton* maximize_button() const;
     LayoutButton* pin_button() const;
     Menu* header_menu() const;
+    /**
+     * @brief Header title, shown instead of the tab bar when the dialog has exactly one tab
+     */
+    Text* title() const;
     Separator* add_separator();
     LayoutButton* append_tab(const std::string& tab);
     /**
@@ -125,6 +129,7 @@ private:
     void set_maximized_internal(bool maximized, const DialogGeometry& restore_geometry);
     std::optional<DialogGeometry> maximized_geometry() const;
     void apply_maximized_geometry();
+    void update_tab_bar();
 
 private:
     bool m_closable  = true;
@@ -156,6 +161,7 @@ private:
     Item* m_top_row              = nullptr;
     Item* m_tab_container        = nullptr;
     Rectangle* m_buttons_rect       = nullptr;
+    Text* m_title                   = nullptr;
     size_t m_current_tab_index   = 0;
 
     std::vector<LayoutButton*> m_tab_buttons;

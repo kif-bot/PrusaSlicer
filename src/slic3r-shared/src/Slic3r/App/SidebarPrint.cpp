@@ -119,9 +119,11 @@ SidebarPrint::SidebarPrint(Biz::ProjectInteractor& project_interactor, Navigator
     m_settings_set_btn->set_background_color(Platform::Color::ButtonTransparent);
     m_settings_set_btn->callbacks().action = [this]()
     {
-        m_navigator.set_opened_dialog(
-            m_settings_set_btn->checked() ? m_print_settings_dialog : nullptr
-        );
+        if (m_settings_set_btn->checked()) {
+            m_navigator.set_opened_dialog(m_print_settings_dialog);
+        } else {
+            m_navigator.close_dialog(m_print_settings_dialog);
+        }
     };
 
     m_tool_head_list_view = m_content_area->emplace_back<ToolHeadListView>(
@@ -176,7 +178,13 @@ void SidebarPrint::create_print_extras()
         button->set_flex_grow(1);
         button->set_self_align(YGAlignCenter);
         button->callbacks().action = [this, dialog]
-        { m_navigator.set_opened_dialog(dialog->opened() ? nullptr : dialog); };
+        {
+            if (dialog->opened()) {
+                m_navigator.close_dialog(dialog);
+            } else {
+                m_navigator.set_opened_dialog(dialog);
+            }
+        };
 
         dialog->attach_to_item(this, Position::Left, 20_fpx);
         dialog->callbacks().opened = [button] { button->set_checked(true); };
@@ -222,7 +230,7 @@ void SidebarPrint::update_extruder_assignment_visibility()
     const bool visible =
         m_project_interactor.preset_interactor().selected_printer_preset().materials.size() > 1;
     if (!visible && m_tool_to_feature_dialog->opened()) {
-        m_navigator.set_opened_dialog(nullptr);
+        m_navigator.close_dialog(m_tool_to_feature_dialog);
     }
     m_extruder_assignment_btn->parent_item()->set_visible(visible);
 }

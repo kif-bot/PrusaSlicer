@@ -300,6 +300,10 @@ void Window::render(const Vec2f& pos, const Vec2f& size)
         }
     }
 
+    if (m_requested_focus) {
+        m_requested_focus = false;
+        ImGui::FocusWindow(ImGui::GetCurrentWindow());
+    }
     if (m_requested_bring_to_front) {
         m_requested_bring_to_front = false;
         ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
@@ -373,6 +377,13 @@ void Window::request_position(const Vec2f& position)
 
 void Window::bring_to_front()
 {
+    m_requested_bring_to_front = true;
+    set_style_dirty();
+}
+
+void Window::focus()
+{
+    m_requested_focus          = true;
     m_requested_bring_to_front = true;
     set_style_dirty();
 }
