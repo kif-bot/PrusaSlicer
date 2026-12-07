@@ -375,31 +375,53 @@ void move_duplicit_positions(SupportIslandPoints &supports, const Points &prev_p
     };
     std::sort(sorted.begin(), sorted.end(), cmp_index);
 
-    auto get_duplicit_index = [](const std::vector<size_t> &sorted, const Points& aligned) {
-        const Point *prev_p = &aligned[sorted.front()];
-        for (size_t i = 1; i < sorted.size(); ++i){
-            if (const Point &p = aligned[sorted[i]]; *prev_p == p) {
-                return sorted[i];
-            } else {
-                prev_p = &p;
-            }
-        }
-        return sorted.size();
+    // Position in sorted of the second point of the first pair of duplicit points
+    auto get_duplicit_position =
+        [&aligned](const std::vector<size_t>& sorted) -> std::optional<size_t>
+    {
+        for (size_t i = 1; i < sorted.size(); ++i)
+            if (aligned[sorted[i - 1]] == aligned[sorted[i]])
+                return i;
+        return std::nullopt;
     };
 
-    do {
-        size_t duplicit_index = get_duplicit_index(sorted, aligned);
-        if (duplicit_index >= sorted.size())
-            return; // without duplicit points
-
-        // divide last move to half
-        Point new_pos = prev_position[duplicit_index] / 2 + aligned[duplicit_index] / 2;
-        [[maybe_unused]] coord_t move_distance = supports[duplicit_index]->move(new_pos);
-        assert(move_distance > 0); // It must move
-        aligned[duplicit_index] = supports[duplicit_index]->point; // update aligned position
-        // IMPROVE: Resort duplicit index use std::rotate 
+    // The count of moves of one point is limited, because a point aligned along the Voronoi graph
+    // does not have to get closer to its previous position with each move.
+    const size_t max_count_of_moves = 32;
+    std::vector<size_t> count_of_moves(supports.size(), 0);
+    // Returns false when the point did not move or moved too many times.
+    auto move_to_half_of_last_move = [&](size_t index)
+    {
+        Point new_pos = prev_position[index] / 2 + aligned[index] / 2;
+        if (supports[index]->move(new_pos) == 0)
+            return false;
+        aligned[index] = supports[index]->point; // update aligned position
+        // IMPROVE: Resort duplicit index use std::rotate
         std::sort(sorted.begin(), sorted.end(), cmp_index);
-    } while (true); // end when no duplicit index 
+        return ++count_of_moves[index] <= max_count_of_moves;
+    };
+
+    std::vector<bool> is_removed(supports.size(), false);
+    while (std::optional<size_t> duplicit_position = get_duplicit_position(sorted)) {
+        const size_t second = sorted[*duplicit_position];
+        const size_t first  = sorted[*duplicit_position - 1];
+        if (move_to_half_of_last_move(second) || move_to_half_of_last_move(first))
+            continue;
+
+        // Neither point can be moved apart, e.g. both were sampled at the same position, so the
+        // previous position is the duplicit position too. The remaining point supports the same
+        // place. Keep the point which can not move (it may be a permanent support point).
+        const size_t remove_index = supports[second]->can_move() ? second : first;
+        is_removed[remove_index]  = true;
+        sorted.erase(std::find(sorted.begin(), sorted.end(), remove_index));
+    }
+
+    SupportIslandPoints kept;
+    kept.reserve(supports.size());
+    for (size_t i = 0; i < supports.size(); ++i)
+        if (!is_removed[i])
+            kept.push_back(std::move(supports[i]));
+    supports = std::move(kept);
 }
 
 /// <summary>

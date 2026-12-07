@@ -671,3 +671,32 @@ TEST_CASE("SPE-2714 3DBenchy - Sample island with config", "[SupportIsland]") {
     SupportIslandPoints points = test_island_sampling(island, cfg);
     CHECK(points.size() > 22); // Before fix it not finished
 }
+
+TEST_CASE("Sample frame with thin walls", "[SupportIsland]")
+{
+    // A rectangular frame 87.4 x 9.8 mm with 2.5 mm thin walls and 8.5 mm thick ends.
+    // The thin walls are sampled with several support points at the same position at the end of
+    // the hole. The aligning could not move them apart and never finished.
+    auto rectangle = [](double half_x, double half_y)
+    {
+        return Polygon{Points{
+            Point{scale_(-half_x), scale_(-half_y)},
+            Point{scale_(half_x), scale_(-half_y)},
+            Point{scale_(half_x), scale_(half_y)},
+            Point{scale_(-half_x), scale_(half_y)}
+        }};
+    };
+    ExPolygon island;
+    island.contour = rectangle(43.7, 4.9);
+    island.holes.push_back(rectangle(35.2, 2.4));
+    island.holes.front().reverse();
+
+    SampleConfig cfg = SampleConfigFactory::apply_density(SampleConfigFactory::create(.6f), 1.f);
+    SupportIslandPoints points = test_island_sampling(island, cfg);
+
+    Points positions;
+    for (const SupportIslandPointPtr& point : points)
+        positions.push_back(point->point);
+    std::sort(positions.begin(), positions.end());
+    CHECK(std::adjacent_find(positions.begin(), positions.end()) == positions.end());
+}
