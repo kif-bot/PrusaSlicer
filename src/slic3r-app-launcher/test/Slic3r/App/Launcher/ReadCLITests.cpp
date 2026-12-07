@@ -901,6 +901,18 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         CHECK(params.input.input_files == Values{"project.3mf", "model.stl"});
     }
 
+    SECTION("An empty list in brackets takes no further argument")
+    {
+        const InitParams params = read_arguments(
+            {"--material-profile", "[]", "--tool-print-profile=[]", "model.stl", "--export-gcode"}
+        );
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.input.material_profile_presets == Values{""});
+        CHECK(params.input.tool_profile_presets == Values{""});
+        CHECK(params.input.input_files == Values{"model.stl"});
+        CHECK(params.action.export_gcode);
+    }
+
     SECTION("A printer or print profile is taken literally, also in brackets")
     {
         const InitParams params = read_arguments(
@@ -923,7 +935,7 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         const InitParams params = read_arguments(
             {"project.3mf",
              "--material-profile",
-             "[Prusament PLA,Prusament PETG]",
+             "[Prusament PLA, Prusament PETG,]",
              "--tool-print-profile",
              "[Draft]"}
         );
