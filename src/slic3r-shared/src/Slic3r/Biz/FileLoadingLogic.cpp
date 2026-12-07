@@ -1375,9 +1375,15 @@ void place_geometry_on_bed(
     if (!box.defined) {
         return;
     }
+    // A plate laid out for a wider bed starts on the bed and may only reach beyond its far
+    // edges. An assembly around its origin, e.g. a CAD export, reaches in front of or beside the
+    // bed although a part of it may lie on the bed: it is centred.
+    const bool layout_for_bed = printable_on_bed
+        && printable_box.min.x() >= bed_area->min.x() - on_bed_tolerance
+        && printable_box.min.y() >= bed_area->min.y() - on_bed_tolerance;
 
     const Vec3d box_center = Algorithms::BoundingBox::center(box);
-    const Vec3d shift      = printable_on_bed ?
+    const Vec3d shift      = layout_for_bed ?
              Vec3d::Zero() :
              Vec3d{bed_center.x() - box_center.x(), bed_center.y() - box_center.y(), 0.};
     for (Domain::ModelObject* object : model.objects) {

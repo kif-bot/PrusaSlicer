@@ -593,3 +593,39 @@ TEST_CASE_METHOD(
     // Opened, it keeps its height; imported, it is put on the bed as before.
     CHECK(box.min.z() == Catch::Approx(as_geometry ? 0. : -10.).margin(1e-6));
 }
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "A 3MF without configuration around the origin is centred although a part lies on the bed",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    // A CAD assembly around its origin, which is the corner of the bed: a housing reaches in front
+    // of and beside the bed, a small part of it happens to lie on the bed.
+    const Slic3r::Domain::ConfigContainer& cc = *selected_project().config_containers().front();
+    const Slic3r::Domain::BoundingBox2d bed   = cc.bed().contour_aabb();
+    const Vec3d origin{bed.min.x(), bed.min.y(), 0.};
+    const fs::path file = write_geometry_only_3mf(
+        temp.path() / "assembly.3mf",
+        {{origin + Vec3d{-18., -31., -54.}, Vec3d{38., 74., 97.}},
+         {origin + Vec3d{18., 31., -51.}, Vec3d{2., 8., 8.}}}
+    );
+    AnsweringDialogProvider dialogs{false};
+    project_interactor->set_dialog_provider(&dialogs);
+    open(file, false);
+    project_interactor->set_dialog_provider(nullptr);
+
+    const std::vector<Slic3r::Domain::ModelObject*>& objects = selected_project().model().objects;
+    REQUIRE(objects.size() == 2);
+    // Every object is on the bed, as in 2.9 which centred such a file on the bed. (The housing,
+    // partly below the bed, stays sinking.)
+    CHECK(selected_project().unplaced_model_instances().empty());
+    // The assembly keeps its XY layout and is centred on the bed.
+    const BoundingBox3d housing = bounding_box(*objects[0]);
+    const BoundingBox3d part    = bounding_box(*objects[1]);
+    CHECK(part.min.x() - housing.min.x() == Catch::Approx(36.).margin(1e-6));
+    CHECK(part.min.y() - housing.min.y() == Catch::Approx(62.).margin(1e-6));
+    const Vec3d centre = (housing.min + housing.max) / 2.;
+    CHECK(centre.x() == Catch::Approx(bed_centre().x()).margin(1e-6));
+    CHECK(centre.y() == Catch::Approx(bed_centre().y()).margin(1e-6));
+}
