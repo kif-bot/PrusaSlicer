@@ -259,8 +259,8 @@ struct ConfigOptionValue
     bool starts_with_list{false};
     /**
      * Several values given without a printer name for one printer make one value, as the
-     * command line made them: the items of a list option are joined, a flag is counted. Other
-     * options take one value per printer.
+     * command line made them: the items of a list option are joined, a flag takes the value of
+     * its last occurrence. Other options take one value per printer.
      */
     bool joins_values{false};
     /** The option applies to every printer and takes no printer name. */
