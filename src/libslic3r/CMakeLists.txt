@@ -310,6 +310,8 @@ set(SLIC3R_SOURCES
     src/libslic3r/PrintObject.cpp
     src/libslic3r/PrintObjectSlice.cpp
     src/libslic3r/PrintRegion.cpp
+    src/libslic3r/SequentialPrint.cpp
+    src/libslic3r/SequentialPrint.hpp
     src/libslic3r/ShortEdgeCollapse.cpp
     src/libslic3r/ShortEdgeCollapse.hpp
     src/libslic3r/ShortestPath.cpp
@@ -480,7 +482,7 @@ target_link_libraries(libslic3r PUBLIC
     LibBGCode::bgcode_convert
     agg
     ankerl
-    #libseqarrange
+    libseqarrange
     slic3r-jthread
     slic3r-domain
     slic3r-gcode-reader

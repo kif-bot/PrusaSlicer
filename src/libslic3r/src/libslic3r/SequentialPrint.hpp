@@ -1,0 +1,56 @@
+#ifndef libslic3r_SequentialPrint_hpp_
+#define libslic3r_SequentialPrint_hpp_
+
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "libseqarrange/seq_interface.hpp"
+
+namespace Slic3r::Domain {
+class Model;
+} // namespace Slic3r::Domain
+
+namespace Slic3r {
+
+class PrintConfigView;
+
+/**
+ * @brief The extruder and gantry of the printer as seen by the sequential printing solver.
+ *
+ * The geometry comes from `data/printer_gantries/geometries.json` in the resources. An entry is
+ * matched by the `printer_model` of the configuration first, then by its regular expression on
+ * `printer_notes` (profiles derived from 2.x). Without a match, the extruder is modelled by
+ * `extruder_clearance_radius` and `extruder_clearance_height`.
+ */
+Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& config);
+
+/**
+ * @brief The printable instances of @p model as objects for the sequential printing solver,
+ * in the order in which they are printed (object order, then instance order).
+ *
+ * The id of each object is the id of its ModelInstance. Instances of one ModelObject are glued
+ * together, so the solver keeps them in one block.
+ */
+std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
+    const Domain::Model& model,
+    const Sequential::PrinterGeometry& printer_geometry
+);
+
+/**
+ * @brief Checks whether the extruder hits an already printed object when the printable instances
+ * of @p model are printed one after another, in the order of the model, at their current position.
+ *
+ * @p model is the model of one bed with offsets relative to that bed, as `Print::model()`.
+ * @return The names of the objects in conflict: the first one is hit while the second one is
+ * printed. Nothing when the instances can be printed sequentially.
+ * @throws std::exception When the check cannot be done, e.g. for an object larger than the bed
+ * (`Sequential::ObjectTooLargeException`).
+ */
+std::optional<std::pair<std::string, std::string>>
+check_sequential_conflict(const Domain::Model& model, const PrintConfigView& config);
+
+} // namespace Slic3r
+
+#endif // libslic3r_SequentialPrint_hpp_

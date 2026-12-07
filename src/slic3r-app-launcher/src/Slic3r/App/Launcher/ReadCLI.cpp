@@ -587,6 +587,15 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
     );
 
     app.add_flag(
+        "--fail-on-sequential-collision",
+        params.misc.fail_on_sequential_collision,
+        "With sequential printing (complete_objects), export nothing and exit with code 3 when "
+        "the extruder would hit an already printed object, or when this cannot be checked. By "
+        "default, it is only reported as a warning. Cannot be combined with --save, --export-stl, "
+        "--export-obj, --export-3mf or --export-config-schema."
+    );
+
+    app.add_flag(
         "--ignore-nonexistent-config",
         params.misc.ignore_nonexistent_config,
         "Do not fail if a file supplied to --load does not exist."

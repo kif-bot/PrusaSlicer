@@ -1,0 +1,305 @@
+#include "SequentialPrint.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <sstream>
+
+#include <boost/algorithm/string/replace.hpp>
+#include <boost/nowide/fstream.hpp>
+#include <boost/property_tree/json_parser.hpp>
+#include <boost/regex.hpp>
+
+#include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Directories.hpp"
+#include "Slic3r/Domain/Model.hpp"
+#include "libslic3r/BuildVolume.hpp"
+#include "libslic3r/ConfigViews.hpp"
+#include "libslic3r/Utils.hpp"
+
+namespace Slic3r {
+
+using namespace Slic3r::Biz;
+
+namespace {
+
+enum class ShapeType
+{
+    Box,
+    Convex
+};
+
+struct ExtruderSlice
+{
+    coord_t height;
+    ShapeType shape_type;
+    std::vector<Polygon> polygons;
+};
+
+// "x1,y1; x2,y2; ..." in millimetres.
+Polygon parse_polygon(std::string text)
+{
+    boost::replace_all(text, ";", " ");
+    boost::replace_all(text, ",", " ");
+    std::stringstream stream(text);
+    Polygon polygon;
+    while (stream) {
+        double x = 0.;
+        double y = 0.;
+        stream >> x >> y;
+        if (stream) {
+            polygon.points.emplace_back(scaled(Vec2d(x, y)));
+        }
+    }
+    return polygon;
+}
+
+bool
+printer_model_matches(const boost::property_tree::ptree& printer, const std::string& printer_model)
+{
+    if (const auto models = printer.get_child_optional("printer_models")) {
+        for (const auto& model : *models) {
+            if (model.second.data() == printer_model) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool
+printer_notes_match(const boost::property_tree::ptree& printer, const std::string& printer_notes)
+{
+    const auto regex = printer.get_optional<std::string>("printer_notes_regex");
+    return regex.has_value() && boost::regex_match(printer_notes, boost::regex(*regex));
+}
+
+// The entry of the gantry data for the printer: the printer model decides, the printer notes
+// only when no entry lists the model.
+const boost::property_tree::ptree* find_printer_entry(
+    const boost::property_tree::ptree& printers,
+    const std::string& printer_model,
+    const std::string& printer_notes
+)
+{
+    if (!printer_model.empty()) {
+        for (const auto& printer : printers) {
+            if (printer_model_matches(printer.second, printer_model)) {
+                return &printer.second;
+            }
+        }
+    }
+    if (!printer_notes.empty()) {
+        for (const auto& printer : printers) {
+            if (printer_notes_match(printer.second, printer_notes)) {
+                return &printer.second;
+            }
+        }
+    }
+    return nullptr;
+}
+
+// The slices of the first entry of the gantry data matching the printer, nothing without a match
+// or when the data cannot be read.
+std::vector<ExtruderSlice>
+read_extruder_slices(const std::string& printer_model, const std::string& printer_notes)
+{
+    if (printer_model.empty() && printer_notes.empty()) {
+        return {};
+    }
+    try {
+        const std::string path = resources_dir() + "/data/printer_gantries/geometries.json";
+        boost::nowide::ifstream in(path);
+        if (!in) {
+            SPDLOG_ERROR("The printer gantry geometries were not found: {}", path);
+            return {};
+        }
+        boost::property_tree::ptree tree;
+        boost::property_tree::read_json(in, tree);
+        const boost::property_tree::ptree* printer =
+            find_printer_entry(tree.get_child("printers"), printer_model, printer_notes);
+        if (printer != nullptr) {
+            std::vector<ExtruderSlice> slices;
+            for (const auto& slice_node : printer->get_child("slices")) {
+                ExtruderSlice slice;
+                slice.height     = scaled(slice_node.second.get<double>("height"));
+                slice.shape_type = slice_node.second.get<std::string>("type") == "box" ?
+                    ShapeType::Box :
+                    ShapeType::Convex;
+                for (const auto& polygon_node : slice_node.second.get_child("polygons")) {
+                    Polygon polygon = parse_polygon(polygon_node.second.data());
+                    if (!polygon.points.empty()) {
+                        slice.polygons.emplace_back(std::move(polygon));
+                    }
+                }
+                slices.emplace_back(std::move(slice));
+            }
+            return slices;
+        }
+    } catch (const std::exception& error) {
+        // Malformed data or a malformed regular expression: use the generic model.
+        SPDLOG_ERROR("Cannot read the printer gantry geometries: {}", error.what());
+    }
+    return {};
+}
+
+} // namespace
+
+Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& config)
+{
+    BuildVolume build_volume(config.get<std::vector<Vec2d>>("bed_shape"), 10.);
+    Polygon bed_polygon;
+    if (build_volume.type() == BuildVolume::Type::Circle) {
+        // Generate an inscribed octagon.
+        const double r = Algorithms::BoundingBox::sizes(build_volume.bounding_volume2d()).x() / 2.;
+        for (double a = 2 * M_PI; a > 0.1; a -= M_PI / 4.) {
+            bed_polygon.points.emplace_back(scaled(Vec2d(r * std::sin(a), r * std::cos(a))));
+        }
+    } else {
+        // Rectangle or custom shape: use the bounding box.
+        bed_polygon = Algorithms::BoundingBox::to_polygon(build_volume.bounding_box());
+    }
+
+    std::vector<ExtruderSlice> slices = read_extruder_slices(
+        config.get<std::string>("printer_model"),
+        config.get<std::string>("printer_notes")
+    );
+    if (slices.empty()) {
+        // Generic model: the nozzle, a box of the clearance radius above it, and a gantry
+        // spanning the whole bed in X at the clearance height.
+        const coord_t r = scaled(std::max(0.1, config.get<double>("extruder_clearance_radius")));
+        const coord_t h = scaled(std::max(0.1, config.get<double>("extruder_clearance_height")));
+        const coord_t bed_x =
+            scaled(Algorithms::BoundingBox::sizes(build_volume.bounding_volume2d()).x());
+        slices.push_back(
+            ExtruderSlice{
+                0,
+                ShapeType::Convex,
+                {Polygon{
+                    {-5000000, -5000000},
+                    {5000000, -5000000},
+                    {5000000, 5000000},
+                    {-5000000, 5000000}
+                }}
+            }
+        );
+        slices.push_back(
+            ExtruderSlice{1000000, ShapeType::Box, {Polygon{{-r, -r}, {r, -r}, {r, r}, {-r, r}}}}
+        );
+        slices.push_back(
+            ExtruderSlice{
+                h,
+                ShapeType::Box,
+                {Polygon{{-bed_x, -r}, {bed_x, -r}, {bed_x, r}, {-bed_x, r}}}
+            }
+        );
+    }
+
+    Sequential::PrinterGeometry out;
+    out.plate = bed_polygon;
+    for (const ExtruderSlice& slice : slices) {
+        (slice.shape_type == ShapeType::Convex ? out.convex_heights : out.box_heights)
+            .emplace(slice.height);
+        // Several slices at one height are all kept (2.9.7 kept only the first one, e.g. it dropped
+        // the second part of the CORE One extruder at 23 mm).
+        std::vector<Polygon>& polygons = out.extruder_slices[slice.height];
+        polygons.insert(polygons.end(), slice.polygons.begin(), slice.polygons.end());
+    }
+    return out;
+}
+
+std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
+    const Domain::Model& model,
+    const Sequential::PrinterGeometry& printer_geometry
+)
+{
+    std::vector<Sequential::ObjectToPrint> objects;
+    for (const Domain::ModelObject* model_object : model.objects) {
+        const Domain::TriangleMesh& raw_mesh = model_object->raw_mesh();
+        const std::size_t first_of_object    = objects.size();
+        for (const Domain::ModelInstance* instance : model_object->instances) {
+            if (!instance->printable) {
+                continue;
+            }
+            const coord_t height = scaled(
+                Algorithms::BoundingBox::sizes(
+                    Algorithms::ModelObject::instance_bounding_box(*model_object, *instance, true)
+                )
+                    .z()
+            );
+            Sequential::ObjectToPrint& object = objects.emplace_back(
+                Sequential::ObjectToPrint{int(instance->id().id), true, height, {}}
+            );
+            // The solver looks the hulls up by the heights of the extruder slices, so the keys
+            // must be kept exactly (scaling an unscaled height back may not give the same value).
+            for (const auto& [slice_height, polygons] : printer_geometry.extruder_slices) {
+                // The hull is computed in the instance coordinates without the offset, the bed is
+                // at -offset.z() there.
+                const Polygon hull = Algorithms::TriangleMesh::its_convex_hull_2d_above(
+                    raw_mesh.its,
+                    instance->get_matrix_no_offset().cast<float>(),
+                    float(unscaled(slice_height) - instance->get_offset().z())
+                );
+                object.pgns_at_height.emplace_back(slice_height, hull);
+            }
+        }
+        // The last instance of an object is not glued to the next object.
+        if (objects.size() > first_of_object) {
+            objects.back().glued_to_next = false;
+        }
+    }
+    return objects;
+}
+
+std::optional<std::pair<std::string, std::string>>
+check_sequential_conflict(const Domain::Model& model, const PrintConfigView& config)
+{
+    const Sequential::PrinterGeometry printer_geometry = sequential_printer_geometry(config);
+    const std::vector<Sequential::ObjectToPrint> objects =
+        sequential_objects_to_print(model, printer_geometry);
+    if (objects.size() < 2) {
+        return std::nullopt;
+    }
+
+    // The schedule is the print order, the positions are the current ones.
+    Sequential::ScheduledPlate plate;
+    for (const Domain::ModelObject* model_object : model.objects) {
+        for (const Domain::ModelInstance* instance : model_object->instances) {
+            if (instance->printable) {
+                plate.scheduled_objects.emplace_back(
+                    int(instance->id().id),
+                    scaled(instance->get_offset().x()),
+                    scaled(instance->get_offset().y())
+                );
+            }
+        }
+    }
+
+    const Sequential::SolverConfiguration solver_configuration(printer_geometry);
+    const std::optional<std::pair<int, int>> conflict =
+        Sequential::check_ScheduledObjectsForSequentialConflict(
+            solver_configuration,
+            printer_geometry,
+            objects,
+            std::vector<Sequential::ScheduledPlate>(1, plate)
+        );
+    if (!conflict.has_value()) {
+        return std::nullopt;
+    }
+
+    std::pair<std::string, std::string> names;
+    for (const Domain::ModelObject* model_object : model.objects) {
+        for (const Domain::ModelInstance* instance : model_object->instances) {
+            if (int(instance->id().id) == conflict->first) {
+                names.first = model_object->name;
+            }
+            if (int(instance->id().id) == conflict->second) {
+                names.second = model_object->name;
+            }
+        }
+    }
+    return names;
+}
+
+} // namespace Slic3r

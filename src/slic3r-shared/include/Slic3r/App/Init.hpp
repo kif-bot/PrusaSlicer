@@ -196,6 +196,8 @@ struct MiscParams
     std::optional<std::string> config_model_json_file;
 
     std::optional<bool> delete_after_load;
+    /** Export nothing and fail when a sequentially printed bed has a collision (CLI). */
+    std::optional<bool> fail_on_sequential_collision;
     std::optional<bool> ignore_nonexistent_config;
     std::optional<bool> single_instance;
     std::optional<bool> webdev;

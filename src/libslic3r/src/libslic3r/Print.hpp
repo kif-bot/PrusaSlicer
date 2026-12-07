@@ -784,8 +784,6 @@ public:
     // Allow PrintObject to access m_mutex and m_cancel_callback.
     friend class PrintObject;
 
-    std::optional<std::pair<std::string, std::string>> m_sequential_collision_detected; // names of objects (hit first when printing second)
-
 private:
     std::vector<unsigned> m_extruder_candidates;
     Domain::Vec3d m_shrinkage_compensation{Domain::Vec3d::Ones()};
