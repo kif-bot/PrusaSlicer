@@ -1,0 +1,5 @@
+Filters: [E10]
+Randomness seeded to: 4186713577
+===============================================================================
+All tests passed (2 assertions in 2 test cases)
+

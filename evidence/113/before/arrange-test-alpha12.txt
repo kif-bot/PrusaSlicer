@@ -1,0 +1,41 @@
+Filters: [E10]
+Randomness seeded to: 1657489277
+Assertion failed at ArrangeItem.cpp:34: Slic3r::Biz::Arrange::DecomposedShape::DecomposedShape(Slic3r::Biz::Arrange::ConvexShape):
+    ASSERT(is_convex(sh));
+
+Stack trace:
+# 1 Slic3r::Biz::Arrange::ArrangeItem::ArrangeItem(Slic3r::Biz::Arrange::InputShape const&, Slic3r::Biz::Arrange::Settings const&) [clone .cold]
+      at slic3r-biz-arrange-tests:?
+# 2 CATCH2_INTERNAL_TEST_0() [clone .lto_priv.2]
+      at slic3r-biz-arrange-tests:?
+# 3 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-biz-arrange-tests:?
+# 4 Catch::RunContext::runCurrentTest()
+      at slic3r-biz-arrange-tests:?
+# 5 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-biz-arrange-tests:?
+# 6 Catch::Session::runInternal()
+      at slic3r-biz-arrange-tests:?
+# 7 Catch::Session::run()
+      at slic3r-biz-arrange-tests:?
+# 8 main
+      at slic3r-biz-arrange-tests:?
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-arrange-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+An arrange item of an empty outline does not abort
+-------------------------------------------------------------------------------
+src/slic3r-biz-arrange/test/Slic3r/Biz/Arrange/E10EmptyItemTests.cpp:11
+...............................................................................
+
+src/slic3r-biz-arrange/test/Slic3r/Biz/Arrange/E10EmptyItemTests.cpp:11: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+TEST_RC=0

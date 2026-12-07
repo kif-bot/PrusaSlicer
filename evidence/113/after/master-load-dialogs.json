@@ -1,0 +1,29 @@
+[
+ {
+  "answer": "No",
+  "buttons": [
+   "Yes",
+   "No"
+  ],
+  "class": "Slic3r::App::WX::MessageDialog",
+  "error": "No answer was prepared",
+  "expected": false,
+  "kind": "message",
+  "message": "This file contains several objects positioned at multiple heights.\nInstead of considering them as multiple objects, should \nthe file be loaded as a single object having multiple parts?\n",
+  "name": null,
+  "title": "Multi-part object detected"
+ },
+ {
+  "answer": "OK",
+  "buttons": [
+   "OK"
+  ],
+  "class": "Slic3r::App::WX::InfoDialog",
+  "error": "No answer was prepared",
+  "expected": false,
+  "kind": "message",
+  "message": "Loading 3MF file\nThe 3MF file does not contain PrusaSlicer configuration. Only geometry was loaded.",
+  "name": null,
+  "title": "PrusaSlicer information"
+ }
+]

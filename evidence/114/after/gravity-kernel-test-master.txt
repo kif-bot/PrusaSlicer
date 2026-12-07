@@ -1,0 +1,5 @@
+Filters: [GravityKernel]
+Randomness seeded to: 1305380559
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+
