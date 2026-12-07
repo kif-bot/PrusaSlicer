@@ -240,6 +240,11 @@ TEST_CASE("--help tells how to give an option for one printer of a project", "[c
     CHECK(help.find("<printer name>:<value>") != std::string::npos);
     CHECK(help.find("ends at the first colon") != std::string::npos);
     CHECK(help.find("A value starting with a colon names no printer") != std::string::npos);
+    // The leading colon is the safe form for scripts (#585).
+    // The help is wrapped, the phrases are within one line.
+    CHECK(help.find("every value that may contain a colon as \":<value>\"") != std::string::npos);
+    CHECK(help.find("is used with a warning") != std::string::npos);
+    CHECK(help.find("that may contain a colon as \":<profile>\"") != std::string::npos);
     CHECK(help.find("--<flag>=<printer name>:<true|false>") != std::string::npos);
     CHECK(help.find("--output-filename-format is used for every printer") != std::string::npos);
 }

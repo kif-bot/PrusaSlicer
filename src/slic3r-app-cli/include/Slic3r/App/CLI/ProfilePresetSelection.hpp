@@ -73,6 +73,43 @@ tl::expected<PrinterProfileValue, std::string>
 read_printer_prefix(const std::vector<std::string>& preset_names, std::string_view value);
 
 /**
+ * @brief A value of a profile or configuration option with the printer it is given for, see
+ * unoccupied_printer_warnings().
+ */
+struct GivenPrinterValue
+{
+    /** The value as given, with the printer name. */
+    std::string value;
+    /** Index of the printer the value is for, nothing when the input has no printers. */
+    std::optional<std::size_t> printer_index;
+    /** The value named the printer. */
+    bool named_printer{false};
+};
+
+/**
+ * @brief Returns the warnings about the values of @p option naming a printer that holds no
+ * objects while the only printer holding objects gets no value of the option.
+ *
+ * Whether the text before the first colon of a value names a printer depends on the printers of
+ * the project: a value meant for the printer holding objects, e.g. --notes "MK4_2: prototype run",
+ * names the printer MK4_2 of a project that has one. The warning recommends the leading colon,
+ * which keeps the text as it is; it does not repeat the value as a command, which the shell or
+ * the option (a flag takes its value after "=") could read differently. Nothing when not exactly
+ * one printer holds objects.
+ * @param values The values of @p option giving a value, in the order given: a list giving no
+ * profiles (",,") gives its printer no value.
+ * @param names The names of the printers in output file names, see
+ * Biz::ResultExport::printer_names().
+ * @param printers_holding_objects The indices of the printers holding objects.
+ */
+std::vector<std::string> unoccupied_printer_warnings(
+    std::string_view option,
+    const std::vector<GivenPrinterValue>& values,
+    const std::vector<std::string>& names,
+    const std::vector<std::size_t>& printers_holding_objects
+);
+
+/**
  * @brief Splits a list of profiles at commas, as the command line parser did: a value without a
  * comma is one profile, otherwise empty items are dropped.
  */
@@ -110,13 +147,16 @@ struct PrinterProfilePresets
  * @param printer_preset_names The printer preset names the printers of @p project are named by,
  * see Biz::ResultExport::printer_preset_names().
  * @param selected_printer The index of the selected printer of @p project.
+ * @param warnings When given, gets the warnings about values naming a printer holding no objects,
+ * see unoccupied_printer_warnings().
  * @return The presets of every printer given some, or the error.
  */
 tl::expected<std::vector<PrinterProfilePresets>, std::string> assign_profile_presets(
     const InputParams& input,
     const Domain::Project* project,
     const std::vector<std::string>& printer_preset_names,
-    std::size_t selected_printer
+    std::size_t selected_printer,
+    std::vector<std::string>* warnings = nullptr
 );
 
 } // namespace Slic3r::App

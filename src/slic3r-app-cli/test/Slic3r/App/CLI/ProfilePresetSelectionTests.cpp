@@ -149,6 +149,51 @@ TEST_CASE("A profile list is split at commas as the command line did", "[cli]")
     CHECK(Slic3r::App::split_profile_list("PLA, PETG") == Values{"PLA", " PETG"});
 }
 
+TEST_CASE("A value naming a printer holding no objects is warned about", "[cli]")
+{
+    using Slic3r::App::GivenPrinterValue;
+    using Slic3r::App::unoccupied_printer_warnings;
+    const std::vector<std::string> names{"MK4", "MK4_2"};
+    const GivenPrinterValue
+        named_empty{.value = "MK4_2: prototype run", .printer_index = 1, .named_printer = true};
+
+    SECTION("When the only printer holding objects gets no value")
+    {
+        const std::vector<std::string> warnings =
+            unoccupied_printer_warnings("--notes", {named_empty}, names, {0});
+        REQUIRE(warnings.size() == 1);
+        CHECK(
+            warnings.front()
+            == "--notes \"MK4_2: prototype run\": The value is for the printer MK4_2, which holds "
+               "no objects, and the printer MK4 holding the objects gets no value of --notes. If "
+               "the text before the first colon is not meant as a printer name, start the value "
+               "with a colon: the text after that colon is the value as it is."
+        );
+    }
+
+    SECTION("Not when the printer holding objects gets a value, named or not")
+    {
+        const GivenPrinterValue
+            named_occupied{.value = "MK4:first", .printer_index = 0, .named_printer = true};
+        const GivenPrinterValue
+            unnamed{.value = "first", .printer_index = 0, .named_printer = false};
+        CHECK(unoccupied_printer_warnings("--notes", {named_empty, named_occupied}, names, {0})
+                  .empty());
+        CHECK(unoccupied_printer_warnings("--notes", {unnamed, named_empty}, names, {0}).empty());
+    }
+
+    SECTION("Not when the value names no printer, or not exactly one printer holds objects")
+    {
+        const GivenPrinterValue
+            colon{.value = ":MK4_2: prototype run", .printer_index = 0, .named_printer = false};
+        CHECK(unoccupied_printer_warnings("--notes", {colon}, names, {0}).empty());
+        CHECK(unoccupied_printer_warnings("--notes", {named_empty}, names, {}).empty());
+        CHECK(unoccupied_printer_warnings("--notes", {named_empty}, {"MK4", "MK4_2", "XL"}, {0, 2})
+                  .empty());
+        CHECK(unoccupied_printer_warnings("--notes", {named_empty}, names, {1}).empty());
+    }
+}
+
 TEST_CASE("Profile values are assigned to the printers", "[cli]")
 {
     using Values = std::vector<std::string>;
