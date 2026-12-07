@@ -10,12 +10,54 @@
 #include <fmt/ostream.h>
 #include <tracy/Tracy.hpp>
 
+#include <mutex>
+
 namespace Slic3r::Biz::Slicing {
 
 using Domain::Preset::SelectedPresetMetadata;
 using Domain::ProjectMetadata;
 using Domain::SlicingId;
 using Domain::ConfigPack;
+
+/**
+ * @brief The post-processing hook of the processes: forwards to the hook set last, so that the
+ * processes created before set_post_processing() use it too.
+ */
+class PostProcessHookSlot : public GCode::IPostProcessHook
+{
+public:
+    void set(std::shared_ptr<const GCode::IPostProcessHook> hook)
+    {
+        const std::lock_guard lock{m_mutex};
+        m_hook = std::move(hook);
+    }
+
+    GCode::PostProcessOutput
+    run(const Domain::PostProcessPlan& plan,
+        const GCode::PostProcessInput& input,
+        const std::function<bool()>& is_canceled,
+        const std::function<void(float, const std::string&)>& progress) const override
+    {
+        std::shared_ptr<const GCode::IPostProcessHook> hook;
+        {
+            const std::lock_guard lock{m_mutex};
+            hook = m_hook;
+        }
+        if (hook == nullptr) {
+            throw Exception{Error{
+                .code    = ErrorCode::PostProcessor,
+                .payload = PostProcessorErrorPayload{
+                    .message = "G-code post-processing is not available."
+                },
+            }};
+        }
+        return hook->run(plan, input, is_canceled, progress);
+    }
+
+private:
+    mutable std::mutex m_mutex;
+    std::shared_ptr<const GCode::IPostProcessHook> m_hook;
+};
 
 SlicingInteractor::SlicingInteractor(
     Platform::IMainThreadDispatcher& dispatcher,
@@ -25,10 +67,20 @@ SlicingInteractor::SlicingInteractor(
 ) :
     m_dispatcher(dispatcher),
     m_thumbnail_image_generator(thumbnail_image_generator),
-    m_post_process_hook(std::move(post_process_hook)),
+    m_post_process_hook(std::make_shared<PostProcessHookSlot>()),
     m_post_process_plan_resolver(std::move(post_process_plan_resolver))
 {
+    m_post_process_hook->set(std::move(post_process_hook));
     Slic3r::I18N_libslic3r::set_translate_callback(Biz::_u8);
+}
+
+void SlicingInteractor::set_post_processing(
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook,
+    std::shared_ptr<const IPostProcessPlanResolver> post_process_plan_resolver
+)
+{
+    m_post_process_hook->set(std::move(post_process_hook));
+    m_post_process_plan_resolver = std::move(post_process_plan_resolver);
 }
 
 SlicingInteractor::~SlicingInteractor()
@@ -91,9 +143,51 @@ void SlicingInteractor::update_process(
     const Domain::BedInstance& bed
 )
 {
+    update_process(
+        model,
+        project_metadata,
+        preset_metadata,
+        config,
+        bed,
+        resolve_post_process_plan(config, preset_metadata.hw_config)
+    );
+}
+
+void SlicingInteractor::refresh_post_process_plan(
+    Domain::Model& model,
+    const ProjectMetadata& project_metadata,
+    const SelectedPresetMetadata& preset_metadata,
+    const ConfigPack& config,
+    const Domain::BedInstance& bed
+)
+{
+    const SlicingId id{get_process_id(bed.id().id)};
+    if (!m_processes.contains(id)) {
+        return;
+    }
+    Domain::PostProcessPlan plan{resolve_post_process_plan(config, preset_metadata.hw_config)};
+    if (const auto it{m_post_process_plans.find(id)};
+        it != m_post_process_plans.end() && it->second == plan)
+    {
+        return;
+    }
+    SPDLOG_TRACE("{}: the post-processing plan changed", fmt::streamed(id));
+    update_process(model, project_metadata, preset_metadata, config, bed, std::move(plan));
+}
+
+void SlicingInteractor::update_process(
+    Domain::Model& model,
+    const ProjectMetadata& project_metadata,
+    const SelectedPresetMetadata& preset_metadata,
+    const ConfigPack& config,
+    const Domain::BedInstance& bed,
+    Domain::PostProcessPlan post_process_plan
+)
+{
     ZoneScoped;
     const Domain::SelectionId bed_instance_id{bed.id().id};
     const SlicingId id{get_process_id(bed_instance_id)};
+    m_post_process_plans.insert_or_assign(id, post_process_plan);
     if (m_processes.contains(id)) {
         SPDLOG_TRACE("{}: update process", fmt::streamed(id));
 
@@ -106,22 +200,14 @@ void SlicingInteractor::update_process(
                 preset_metadata,
                 config,
                 bed,
-                resolve_post_process_plan(config, preset_metadata.hw_config)
+                std::move(post_process_plan)
             }
         );
         process_update_requests();
         return;
     }
 
-    create_process(
-        model,
-        project_metadata,
-        preset_metadata,
-        config,
-        bed,
-        id,
-        resolve_post_process_plan(config, preset_metadata.hw_config)
-    );
+    create_process(model, project_metadata, preset_metadata, config, bed, id, post_process_plan);
 }
 
 void SlicingInteractor::remove_bed(const Domain::SelectionId bed_instance_id)
@@ -134,6 +220,7 @@ void SlicingInteractor::remove_bed(const Domain::SelectionId bed_instance_id)
 
     stop_slicing_bed(id);
     m_processes.erase(id);
+    m_post_process_plans.erase(id);
     {
         const LoggingScopeLock lock{m_status_mutex, "slicing statuses"};
         m_statuses.erase(id);

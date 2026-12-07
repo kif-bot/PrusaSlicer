@@ -400,6 +400,11 @@ public:
         return m_slicing_interactor;
     }
 
+    /**
+     * @brief Resolves the G-code post-processors of the plates of the selected project again, e.g.
+     * after the plugins were scanned, and re-pushes the plates whose plan changed.
+     */
+    void on_post_process_plans_changed();
 
     PrintModeInteractor& print_mode_interactor()
     {

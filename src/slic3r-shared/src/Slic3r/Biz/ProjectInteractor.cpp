@@ -840,6 +840,32 @@ void ProjectInteractor::on_slicing_input_changed(const Domain::BedRef& bed_insta
     );
 }
 
+void ProjectInteractor::on_post_process_plans_changed()
+{
+    // The plugins are scanned at startup too, possibly before a project is selected.
+    if (m_selection.project_id == Domain::INVALID_ID) {
+        return;
+    }
+    Domain::Project& project = selected_project();
+    for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
+         project.config_containers())
+    {
+        const Domain::ConfigPack config{config_container->build_print_config()};
+        const auto& selected_preset = config_container->selected_preset();
+        for (const std::unique_ptr<Domain::BedInstance>& bed_instance :
+             config_container->bed_instances())
+        {
+            m_slicing_interactor.refresh_post_process_plan(
+                project.model(),
+                project.metadata(),
+                selected_preset.metadata(),
+                config,
+                *bed_instance
+            );
+        }
+    }
+}
+
 void ProjectInteractor::on_slicing_input_removed(const Domain::BedRef& bed_instance)
 {
     m_slicing_interactor.remove_bed(bed_instance.instance_id);
