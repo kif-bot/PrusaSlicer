@@ -87,6 +87,15 @@ TEST_CASE("Printer names in output file names are safe and unique", "[ResultExpo
         );
         // Names made the same by replaced characters or letter case are the same name.
         CHECK(printer_names(make_project({"A/B", "A:B", "a_b"})) == Names{"A_B", "A_B_2", "a_b_3"});
+        // Also the letter case of other scripts, as on case-insensitive file systems.
+        CHECK(
+            printer_names(make_project({"Étage", "étage", "ÉTAGE", "Etage"}))
+            == Names{"Étage", "étage_2", "ÉTAGE_3", "Etage"}
+        );
+        CHECK(
+            printer_names(make_project({"ΠΡΙΝΤΕΡ", "πρίντερ", "Πριντερ"}))
+            == Names{"ΠΡΙΝΤΕΡ", "πρίντερ", "Πριντερ_3"}
+        );
     }
 
     SECTION("A position does not make a name of another printer")
@@ -161,6 +170,8 @@ TEST_CASE("Printers are found by their names", "[ResultExport]")
             {"Lab, XL", "Lab_ XL", "Lab_ XL,2"},
             {"A/B", "A_B_1", "A_B", "a_b", "A_B_1_1"},
             {"", "printer", "printer_1", "  "},
+            {"Étage", "étage", "étage_2", "ÉTAGE", "étage_2_2"},
+            {"Σ ", "σ ", "σ", "ς"},
         };
         for (const std::vector<std::string>& preset_names : projects) {
             const std::vector<std::string> names = printer_names(preset_names);
@@ -169,6 +180,26 @@ TEST_CASE("Printers are found by their names", "[ResultExport]")
                 CHECK(found_index(find_printer(preset_names, names[index])) == index);
             }
         }
+    }
+
+    SECTION("A printer renamed by the case folding is found by its earlier name")
+    {
+        // The names were "Étage", "étage" and "étage_2"; "étage" is the same file name as "Étage"
+        // on a case-insensitive file system, its printer is renamed to a name not taken earlier.
+        const Slic3r::Domain::Project project = make_project({"Étage", "étage", "étage_2"});
+        CHECK(printer_names(project) == std::vector<std::string>{"Étage", "étage_2_2", "étage_2"});
+        CHECK(found_index(find_printer(project, "étage_2")) == 2);
+        CHECK(found_index(find_printer(project, "étage_2_2")) == 1);
+        CHECK(found_index(find_printer(project, "étage")) == 1);
+        CHECK(found_index(find_printer(project, "Étage")) == 0);
+        CHECK(names_printer(project, "étage"));
+
+        // The earlier name "σ" takes precedence over the printer preset name of the third printer,
+        // as before.
+        const Slic3r::Domain::Project sigma = make_project({"Σ ", "σ ", "σ"});
+        CHECK(printer_names(sigma) == std::vector<std::string>{"Σ", "σ_2", "σ_3"});
+        CHECK(found_index(find_printer(sigma, "σ")) == 1);
+        CHECK(found_index(find_printer(sigma, "σ_3")) == 2);
     }
 
     SECTION("By the printer preset names the project had")
