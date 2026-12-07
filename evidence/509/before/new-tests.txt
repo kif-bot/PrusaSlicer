@@ -1,0 +1,21 @@
+Filters: "A rename which fails keeps the target","A renamed file replaces the target","Writing a file fails if the data cannot be written","PresetUpdater keeps the stored sources when they cannot be written","Text styles which cannot be stored keep the stored file","PresetBundle caching reports a failure to write the cache file"
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:110: failed: listener.got_error() for: false
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:111: failed: read_file(manifest_path) == previous for: "[{"description":"Test purpose only.","id":"test_repo","index_url":"http://localhost:8000/test_repo/vendor_indices.zip","name":"Te"
+==
+"[{"description":"Test purpose only.","id":"test_repo","index_url":"http://localhost:8000/test_repo/vendor_indices.zip","name":"Test Repo","selected":true,"url":"http://localhost:8000/test_repo/","uuid":"d349e27d-c8c8-49f6-8d10-62190e25ccbb","visibility":""}]"
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/PresetLoaderTests.cpp:193: failed: read_cache() == previous_cache for: "17160120267088846643.."
+==
+"17160120267088846643........................"
+src/slic3r-shared/test/Slic3r/Biz/Yaml/YamlTests.cpp:462: failed: std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()) == previous for: "xxxxxxxxxxxx"
+==
+"previous: 1
+"
+src/slic3r-shared/test/Slic3r/Biz/Emboss/TextToolTests.cpp:403: failed: read_styles() == previous for: "?...?.......	.......Noto SansH.......re"
+==
+"?...?.......	.......Noto SansH.......resources/fonts/NotoSans-Regular.ttf?..... A.?...?...?????......????.??........"
+src/slic3r-shared/test/Slic3r/Biz/Utils/CopyFileTests.cpp:61: failed: read_file(target) == "old" for: "" == "old"
+test cases:  6 |  1 passed | 5 failed
+assertions: 32 | 26 passed | 6 failed
+
+
+

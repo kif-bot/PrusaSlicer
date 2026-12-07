@@ -1,0 +1,5 @@
+Filters: "A rename which fails keeps the target","A renamed file replaces the target","Writing a file fails if the data cannot be written","PresetUpdater keeps the stored sources when they cannot be written","Text styles which cannot be stored keep the stored file","PresetBundle caching reports a failure to write the cache file"
+All tests passed (32 assertions in 6 test cases)
+
+
+
