@@ -75,6 +75,7 @@ slic3r_add_tracy(slic3r-platform)
 
 if(SLIC3R_BUILD_TESTS)
     set(SLIC3R_PLATFORM_TEST_FILES
+        test/Slic3r/App/Platform/StdMainThreadDispatcherTests.cpp
         test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
         test/Slic3r/Biz/Platform/ListenerListTests.cpp
     )
