@@ -244,3 +244,103 @@ TEST_CASE_METHOD(JobManagerFixture, "Exception handling can be configured (swall
     REQUIRE(wait_for_status(JobStatus::Failed, 3s));
     CHECK(exception_recieved);
 }
+
+#if (defined(__linux__) && defined(__GLIBC__)) || defined(__APPLE__)
+#include <pthread.h>
+
+#include <atomic>
+#include <memory>
+
+namespace {
+// Stack size of the calling thread.
+std::size_t current_stack_size()
+{
+#ifdef __APPLE__
+    return pthread_get_stacksize_np(pthread_self());
+#else
+    pthread_attr_t attributes;
+    std::size_t bytes{0};
+    if (pthread_getattr_np(pthread_self(), &attributes) == 0) {
+        pthread_attr_getstacksize(&attributes, &bytes);
+        pthread_attr_destroy(&attributes);
+    }
+    return bytes;
+#endif
+}
+
+#ifdef __GLIBC__
+// Sets the default stack size of new threads for its lifetime and keeps the other defaults.
+class DefaultStackSize
+{
+public:
+    DefaultStackSize(const DefaultStackSize&)            = delete;
+    DefaultStackSize& operator=(const DefaultStackSize&) = delete;
+
+    explicit DefaultStackSize(std::size_t bytes)
+    {
+        REQUIRE(pthread_getattr_default_np(&m_previous) == 0);
+        pthread_attr_t attributes;
+        if (pthread_getattr_default_np(&attributes) != 0) {
+            pthread_attr_destroy(&m_previous);
+            FAIL("pthread_getattr_default_np failed");
+        }
+        const bool set = pthread_attr_setstacksize(&attributes, bytes) == 0
+            && pthread_setattr_default_np(&attributes) == 0;
+        pthread_attr_destroy(&attributes);
+        if (!set) {
+            pthread_attr_destroy(&m_previous);
+            FAIL("The default stack size was not set");
+        }
+    }
+
+    ~DefaultStackSize()
+    {
+        CHECK(pthread_setattr_default_np(&m_previous) == 0);
+        pthread_attr_destroy(&m_previous);
+    }
+
+private:
+    pthread_attr_t m_previous;
+};
+#endif
+
+// Stack size of a job, measured in its thread.
+std::size_t job_stack(JobManagerFixture& fixture)
+{
+    // The result outlives the test if the job finishes after a timeout.
+    const auto result = std::make_shared<std::atomic<std::size_t>>(0);
+    fixture.job_manager.create_job("test_job", [](StopToken) { return current_stack_size(); })
+        .on_result([result](std::size_t bytes) { result->store(bytes); })
+        .start();
+    REQUIRE(fixture.wait_for_status(JobStatus::Finished, 3s));
+    return result->load();
+}
+
+// 2.x gave its worker threads the same stack.
+constexpr std::size_t minimum_job_stack = (sizeof(void*) == 4) ? (2048 * 1024) : (4096 * 1024);
+} // namespace
+
+TEST_CASE_METHOD(JobManagerFixture, "JobManager job has a stack of at least 4 MB", "[JobManager]")
+{
+    // A secondary thread on macOS gets 512 kB, which is too little for e.g. CGAL corefinement.
+#ifdef __GLIBC__
+    const DefaultStackSize macos_default{512 * 1024};
+#endif
+
+    CHECK(job_stack(*this) >= minimum_job_stack);
+}
+
+#ifdef __GLIBC__
+TEST_CASE_METHOD(
+    JobManagerFixture,
+    "JobManager job keeps a larger default stack of the platform",
+    "[JobManager]"
+)
+{
+    constexpr std::size_t larger_default = 16 * 1024 * 1024;
+    const DefaultStackSize stack{larger_default};
+
+    CHECK(job_stack(*this) >= larger_default);
+}
+#endif
+#endif
