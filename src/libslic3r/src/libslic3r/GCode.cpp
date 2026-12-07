@@ -35,6 +35,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <chrono>
+#include <map>
 #include <math.h>
 #include <optional>
 #include <span>
@@ -1011,15 +1012,33 @@ static inline std::vector<const PrintInstance*> sort_object_instances_by_max_z(c
 // Produce a vector of PrintObjects in the order of their respective ModelObjects in print.model().
 std::vector<const PrintInstance*> sort_object_instances_by_model_order(const Print& print)
 {
+    // Index of each ModelObject in print.model(). Several PrintObjects may share one ModelObject
+    // (instances that differ in rotation), so the key is the ModelObject, not the PrintObject.
+    std::map<const Domain::ModelObject*, std::size_t> model_object_index;
+    for (std::size_t index{}; index < print.model().objects.size(); ++index) {
+        model_object_index.emplace(print.model().objects[index], index);
+    }
+
     std::vector<const PrintInstance*> instances;
     for (const PrintObject *print_object : print.objects()) {
+        assert(model_object_index.count(print_object->model_object()) == 1);
         for (const PrintInstance &print_instance : print_object->instances()) {
             instances.emplace_back(&print_instance);
         }
     }
-    std::sort(instances.begin(), instances.end(), [](const PrintInstance* a, const PrintInstance* b) {
-        return a->model_instance_index < b->model_instance_index;
-    });
+    // Model object order first, then the order of the instances within their model object.
+    const auto key = [&model_object_index](const PrintInstance* instance)
+    {
+        return std::make_pair(
+            model_object_index.at(instance->print_object->model_object()),
+            instance->model_instance_index
+        );
+    };
+    std::stable_sort(
+        instances.begin(),
+        instances.end(),
+        [&key](const PrintInstance* a, const PrintInstance* b) { return key(a) < key(b); }
+    );
 
     return instances;
 }
