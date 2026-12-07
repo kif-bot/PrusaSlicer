@@ -19,7 +19,10 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <nlohmann/json.hpp>
 
+#include <boost/nowide/fstream.hpp>
+
 #include <functional>
+#include <iterator>
 #include <optional>
 #include <sstream>
 #include <utility>
@@ -36,6 +39,23 @@ using Slic3r::Domain::ModelVolume;
 using Slic3r::Domain::Project;
 using Slic3r::Domain::Vec3d;
 using Slic3r::Domain::TriangleSelector::TriangleStateType;
+
+namespace {
+
+std::string read_file(const fs::path& path)
+{
+    boost::nowide::ifstream file(path.string(), std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+size_t entry_count(const fs::path& dir)
+{
+    return static_cast<size_t>(
+        std::distance(fs::directory_iterator(dir), fs::directory_iterator())
+    );
+}
+
+} // namespace
 
 static inline std::string test_3mf_path(const char* path)
 {
@@ -743,5 +763,50 @@ TEST_CASE("3MF store reports a failure to write the model into the archive", "[3
     // the disk gets full while the model is written.
     const Tests::ScopedFileSizeLimit file_size_limit(2048);
     CHECK_THROWS_AS(store_3mf(file_path.string(), project, param), fs::filesystem_error);
+}
+#endif
+
+TEST_CASE("A 3MF store which cannot store an object keeps the previous file", "[3mf]")
+{
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "project.3mf";
+    Project previous;
+    previous.model() = Test::generate_cubes(1, 1);
+    store_3mf(file_path.string(), previous);
+    const std::string previous_content = read_file(file_path);
+
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    // An embossed text which is not valid UTF-8 cannot be stored into the project file. No path
+    // conversion touches it, so the store fails on every platform.
+    project.model().objects.front()->volumes.front()->text_configuration =
+        Slic3r::Domain::TextConfiguration{{}, "text-\xff"};
+    CHECK_THROWS(store_3mf(file_path.string(), project));
+
+    CHECK(read_file(file_path) == previous_content);
+    // No temporary file is left beside it.
+    CHECK(entry_count(temp_dir.path()) == 1);
+}
+
+#ifndef _WIN32
+TEST_CASE("A 3MF store on a full disk keeps the previous file", "[3mf]")
+{
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "project.3mf";
+    Project previous;
+    previous.model() = Test::generate_cubes(1, 1);
+    store_3mf(file_path.string(), previous);
+    const std::string previous_content = read_file(file_path);
+
+    // Large enough not to fit below the size limit.
+    Project project;
+    project.model() = Test::generate_cubes(1000, 40);
+    {
+        const Tests::ScopedFileSizeLimit file_size_limit(2048);
+        CHECK_THROWS_AS(store_3mf(file_path.string(), project), fs::filesystem_error);
+    }
+
+    CHECK(read_file(file_path) == previous_content);
+    CHECK(entry_count(temp_dir.path()) == 1);
 }
 #endif

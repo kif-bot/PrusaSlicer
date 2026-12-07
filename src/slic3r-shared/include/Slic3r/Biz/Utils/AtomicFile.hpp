@@ -2,6 +2,7 @@
 
 #include <boost/filesystem/path.hpp>
 
+#include <functional>
 #include <string_view>
 #include <system_error>
 
@@ -32,5 +33,36 @@ namespace Slic3r::Biz::Utils {
  */
 std::error_code
 write_file_atomically(const boost::filesystem::path& path, std::string_view content);
+
+/**
+ * @brief As write_file_atomically() above, for content which @p write writes into the file at the
+ * path it gets (an empty temporary file beside @p path), for example a zip archive.
+ *
+ * Unlike above, the result has the access rights a file written in place would have:
+ * - a new file gets those of any new file of its folder (POSIX: the umask, an inherited access
+ *   control list);
+ * - a replaced file keeps its permission bits and its access control list (Linux: POSIX, macOS:
+ *   extended), or none. The temporary file gets them before the content is written. Other
+ *   extended attributes, and alternate data streams on Windows, are not kept.
+ *
+ * Only when a rename cannot keep who may access the file, or its other names, @p write writes
+ * the file itself in place, as a writer without this function would, and a failure may leave a
+ * partly written file. POSIX: the file belongs to another user, or to a group the process cannot
+ * give a file to, or has hard links. Windows: the file is encrypted, has hard links, or its owner
+ * or access control list is not the one a new file of its folder gets (another owner, entries of
+ * its own), or they cannot be read; a volume without access control lists (FAT32) is always
+ * written atomically.
+ *
+ * @param write Writes the content into the file at the path it gets, an empty temporary file, or
+ * in the case above @p path itself (to be truncated). Reports a failure by throwing: the exception
+ * passes on to the caller and the temporary file is removed. @p path is then left unchanged,
+ * except when it was written in place.
+ * @return An empty error code on success. On failure the temporary file is removed and @p path is
+ * left unchanged.
+ */
+std::error_code write_file_atomically_with(
+    const boost::filesystem::path& path,
+    const std::function<void(const boost::filesystem::path& temporary)>& write
+);
 
 } // namespace Slic3r::Biz::Utils

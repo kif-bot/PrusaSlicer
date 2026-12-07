@@ -8,6 +8,7 @@
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/SecretStoreDummy.hpp"
 #include "Slic3r/Domain/Image.hpp"
+#include "Slic3r/Log.hpp"
 
 #include <chrono>
 #include <thread>
@@ -181,7 +182,15 @@ CLIRuntime::CLIRuntime(const InitParams& init_params) :
 
 CLIRuntime::~CLIRuntime()
 {
-    dispatcher().close();
+    // Closing runs the callbacks still queued, such as the results of jobs. A callback which throws
+    // must not leave the destructor, which would end the process.
+    try {
+        dispatcher().close();
+    } catch (const std::exception& e) {
+        SPDLOG_ERROR("A pending task failed at exit: {}", e.what());
+    } catch (...) {
+        SPDLOG_ERROR("A pending task failed at exit");
+    }
     m_project_interactor.reset();
 }
 

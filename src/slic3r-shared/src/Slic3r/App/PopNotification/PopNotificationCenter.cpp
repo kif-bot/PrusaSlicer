@@ -1336,6 +1336,24 @@ void PopNotificationCenter::on_project_load_failed(const std::string& error)
     );
 }
 
+void PopNotificationCenter::on_project_save_failed(
+    const Domain::SelectionId project_id,
+    const std::string& error
+)
+{
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::SaveError,
+            PopNotificationLevel::Error,
+            0s,
+            PopNotificationLayoutText{error},
+            {},
+            project_id
+        },
+        never_equal_matcher
+    );
+}
+
 void PopNotificationCenter::on_project_will_be_removed(const Domain::SelectionId project_id)
 {
     m_notification_list.erase_notification_by_predicate(
