@@ -12,8 +12,7 @@
 #include "seq_defs.hpp"
 
 #include "Slic3r/Biz/Algorithms/DouglasPeucker.hpp"
-#include "libslic3r/Geometry.hpp"
-#include "libslic3r/ClipperUtils.hpp"
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 
@@ -662,7 +661,7 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
 			      { polygon_box.min.x(), polygon_box.max.y() } };
     }
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Comparison: %ld, %ld\n", polygon.points.size(), decimated_polygon.points.size());
     }
@@ -752,7 +751,7 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 	    
 	    if (!check_PolygonSizeFitToPlate(solver_configuration, SEQ_SLICER_SCALE_FACTOR, decimated_polygon))
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Object too large to fit onto plate.\n");
 		}
@@ -1012,7 +1011,7 @@ bool check_PolygonPositionWithinPlate(const SolverConfiguration &solver_configur
 {
     BoundingBox polygon_box = get_extents(polygon);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("x: %d,%d\n", polygon_box.min.x() + x, polygon_box.max.x() + x);
 	printf("y: %d,%d\n", polygon_box.min.y() + y, polygon_box.max.y() + y);
@@ -1107,7 +1106,7 @@ std::vector<std::vector<Slic3r::Polygon> > simplify_UnreachableZonePolygons(cons
 		{
 		    if (check_PolygonConsumation(unreachable_polygons[i], unreachable_polygons[j]))
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Consumed: %d vs %d\n", i, j);
 			}

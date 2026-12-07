@@ -18,9 +18,7 @@
 #include <fstream>
 #include <vector>
 
-#include "libslic3r/Polygon.hpp"
-#include "libslic3r/ExPolygon.hpp"
-#include "libslic3r/Geometry/ConvexHull.hpp"
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 
 #include <z3++.h>
@@ -504,13 +502,13 @@ void save_import_data(const std::string           &filename,
 TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
 //void interface_test_1(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing interface 1 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -518,7 +516,7 @@ TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
     solver_configuration.decimation_precision = SEQ_DECIMATION_PRECISION_HIGH;
     solver_configuration.plate_bounding_box = BoundingBox({0,0}, {SEQ_PRUSA_MK3S_X_SIZE / SEQ_SLICER_SCALE_FACTOR, SEQ_PRUSA_MK3S_Y_SIZE / SEQ_SLICER_SCALE_FACTOR});
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading objects ...\n");
     }
@@ -527,14 +525,14 @@ TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
     std::vector<ObjectToPrint> objects_to_print = load_exported_data_from_text(arrange_data_export_text);
     REQUIRE(objects_to_print.size() > 0);
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading objects ... finished\n");
     }
     #endif
 
     std::vector<ScheduledPlate> scheduled_plates;
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Scheduling objects for sequential print ...\n");
     }
@@ -547,13 +545,13 @@ TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
     REQUIRE(result == 0);
     if (result == 0)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Object scheduling for sequential print SUCCESSFUL !\n");
 	}
 	#endif
 
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("Number of plates: %ld\n", scheduled_plates.size());
 	}
@@ -562,7 +560,7 @@ TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
 
 	for (unsigned int plate = 0; plate < scheduled_plates.size(); ++plate)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  Number of objects on plate: %ld\n", scheduled_plates[plate].scheduled_objects.size());
 	    }
@@ -571,7 +569,7 @@ TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
 
 	    for (const auto& scheduled_object: scheduled_plates[plate].scheduled_objects)
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    cout << "    ID: " << scheduled_object.id << "  X: " << scheduled_object.x << "  Y: " << scheduled_object.y << endl;
 		}
@@ -585,18 +583,18 @@ TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
     }
     else
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("Something went WRONG during sequential scheduling (code: %d)\n", result);
 	}
 	#endif
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -608,13 +606,13 @@ TEST_CASE("Interface test 1", "[Sequential Arrangement Interface]")
 TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
 //void interface_test_2(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing interface 2 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -622,7 +620,7 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
     solver_configuration.decimation_precision = SEQ_DECIMATION_PRECISION_HIGH;
     solver_configuration.plate_bounding_box = BoundingBox({0,0}, {SEQ_PRUSA_MK3S_X_SIZE / SEQ_SLICER_SCALE_FACTOR, SEQ_PRUSA_MK3S_Y_SIZE / SEQ_SLICER_SCALE_FACTOR});    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading objects ...\n");
     }
@@ -632,7 +630,7 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
     std::vector<std::vector<Slic3r::Polygon> > convex_unreachable_zones;
     std::vector<std::vector<Slic3r::Polygon> > box_unreachable_zones;    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Preparing extruder unreachable zones ...\n");
     }
@@ -640,7 +638,7 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
     setup_ExtruderUnreachableZones(solver_configuration, convex_unreachable_zones, box_unreachable_zones);
 
     std::vector<ScheduledPlate> scheduled_plates;
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Scheduling objects for sequential print ...\n");
     }
@@ -655,7 +653,7 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
     REQUIRE(result == 0);    
     if (result == 0)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Object scheduling for sequential print SUCCESSFUL !\n");
 	    printf("Number of plates: %ld\n", scheduled_plates.size());
@@ -665,7 +663,7 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
 
 	for (unsigned int plate = 0; plate < scheduled_plates.size(); ++plate)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  Number of objects on plate: %ld\n", scheduled_plates[plate].scheduled_objects.size());
 	    }
@@ -674,7 +672,7 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
 
 	    for (const auto& scheduled_object: scheduled_plates[plate].scheduled_objects)
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    cout << "    ID: " << scheduled_object.id << "  X: " << scheduled_object.x << "  Y: " << scheduled_object.y << endl;
 		}
@@ -688,18 +686,18 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
     }
     else
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Something went WRONG during sequential scheduling (code: %d)\n", result);
 	}
 	#endif
     }          
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -711,13 +709,13 @@ TEST_CASE("Interface test 2", "[Sequential Arrangement Interface]")
 TEST_CASE("Interface test 3", "[Sequential Arrangement Interface]")
 //void interface_test_3(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing interface 3 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
     
@@ -745,7 +743,7 @@ TEST_CASE("Interface test 3", "[Sequential Arrangement Interface]")
 
     if (result != 0)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("Printer geometry load error.\n");
 	}
@@ -756,7 +754,7 @@ TEST_CASE("Interface test 3", "[Sequential Arrangement Interface]")
     
     REQUIRE(printer_geometry.plate.points.size() == 4);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (const auto& convex_height: printer_geometry.convex_heights)
 	{
@@ -765,7 +763,7 @@ TEST_CASE("Interface test 3", "[Sequential Arrangement Interface]")
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (const auto& box_height: printer_geometry.box_heights)
 	{
@@ -774,14 +772,14 @@ TEST_CASE("Interface test 3", "[Sequential Arrangement Interface]")
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("extruder slices:\n");
     }
     #endif
     REQUIRE(printer_geometry.extruder_slices.size() > 0);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	for (std::map<coord_t, std::vector<Polygon> >::const_iterator extruder_slice = printer_geometry.extruder_slices.begin(); extruder_slice != printer_geometry.extruder_slices.end(); ++extruder_slice)
 	{
@@ -799,7 +797,7 @@ TEST_CASE("Interface test 3", "[Sequential Arrangement Interface]")
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     
     {
@@ -813,13 +811,13 @@ TEST_CASE("Interface test 3", "[Sequential Arrangement Interface]")
 TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 //void interface_test_4(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing interface 4 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -828,13 +826,13 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
     solver_configuration.object_group_size = 4;
     solver_configuration.plate_bounding_box = BoundingBox({0,0}, {SEQ_PRUSA_MK3S_X_SIZE / SEQ_SLICER_SCALE_FACTOR, SEQ_PRUSA_MK3S_Y_SIZE / SEQ_SLICER_SCALE_FACTOR});    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading objects ...\n");
     }
     #endif
     std::vector<ObjectToPrint> objects_to_print = load_exported_data_from_text(arrange_data_export_text);
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Loading objects ... finished\n");
     }
@@ -842,7 +840,7 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 
     PrinterGeometry printer_geometry;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Loading printer geometry ...\n");
     }
@@ -852,7 +850,7 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
     REQUIRE(result == 0);    
     if (result != 0)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("Cannot load printer geometry (code: %d).\n", result);
 	}
@@ -860,14 +858,14 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 	return;
     }
     solver_configuration.setup(printer_geometry);
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading printer geometry ... finished\n");
     }
     #endif
     
     std::vector<ScheduledPlate> scheduled_plates;
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Scheduling objects for sequential print ...\n");
     }
@@ -877,13 +875,13 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 							  printer_geometry,
 							  objects_to_print);    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Object scheduling for sequential print SUCCESSFUL !\n");
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Number of plates: %ld\n", scheduled_plates.size());
     }
@@ -892,7 +890,7 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 
     for (unsigned int plate = 0; plate < scheduled_plates.size(); ++plate)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("  Number of objects on plate: %ld\n", scheduled_plates[plate].scheduled_objects.size());
 	}
@@ -901,7 +899,7 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 	
 	for (const auto& scheduled_object: scheduled_plates[plate].scheduled_objects)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {	    
 		cout << "    ID: " << scheduled_object.id << "  X: " << scheduled_object.x << "  Y: " << scheduled_object.y << endl;
 	    }
@@ -916,11 +914,11 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 	}
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -932,13 +930,13 @@ TEST_CASE("Interface test 4", "[Sequential Arrangement Interface]")
 TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 //void interface_test_5(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing interface 5 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -947,13 +945,13 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
     solver_configuration.object_group_size = 4;
     solver_configuration.plate_bounding_box = BoundingBox({0,0}, {SEQ_PRUSA_MK3S_X_SIZE / SEQ_SLICER_SCALE_FACTOR, SEQ_PRUSA_MK3S_Y_SIZE / SEQ_SLICER_SCALE_FACTOR});
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Loading objects ...\n");
     }
     #endif
     std::vector<ObjectToPrint> objects_to_print = load_exported_data_from_text(arrange_data_export_text);
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Loading objects ... finished\n");
     }
@@ -961,7 +959,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 
     PrinterGeometry printer_geometry;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Loading printer geometry ...\n");
     }
@@ -971,7 +969,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
     REQUIRE(result == 0);    
     if (result != 0)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("Cannot load printer geometry (code: %d).\n", result);
 	}
@@ -979,7 +977,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 	return;
     }
     solver_configuration.setup(printer_geometry);
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Loading printer geometry ... finished\n");
     }
@@ -987,7 +985,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
     
     std::vector<ScheduledPlate> scheduled_plates;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Scheduling objects for sequential print ...\n");
     }
@@ -996,19 +994,19 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 							  printer_geometry,
 							  objects_to_print,
 							  [](int progress) {
-                                                                             #ifdef DEBUG
+                                                                             #ifdef SEQ_DEBUG
 							                     { printf("Progress: %d\n", progress); }
                                                                              #endif
 									     REQUIRE(progress >= 0);
 									     REQUIRE(progress <= 100); });
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Object scheduling for sequential print SUCCESSFUL !\n");
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Number of plates: %ld\n", scheduled_plates.size());
     }
@@ -1017,7 +1015,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 
     for (unsigned int plate = 0; plate < scheduled_plates.size(); ++plate)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("Number of objects on plate: %ld\n", scheduled_plates[plate].scheduled_objects.size());
 	}
@@ -1026,7 +1024,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 	
 	for (const auto& scheduled_object: scheduled_plates[plate].scheduled_objects)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {	    
 		cout << "    ID: " << scheduled_object.id << "  X: " << scheduled_object.x << "  Y: " << scheduled_object.y << endl;
 	    }
@@ -1041,7 +1039,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 	}
     }
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();    
     {    
 	printf("Solving time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
@@ -1050,7 +1048,7 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
     #endif
 
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Checking sequential printability ...\n");
     }
@@ -1061,20 +1059,20 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 								     objects_to_print,
 								     scheduled_plates);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("  Scheduled/arranged objects are sequentially printable: %s\n", (printable ? "YES" : "NO"));
     }
     #endif
     REQUIRE(printable);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Checking sequential printability ... finished\n");
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();    
     {
 	printf("Checking time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
@@ -1088,13 +1086,13 @@ TEST_CASE("Interface test 5", "[Sequential Arrangement Interface]")
 TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 //void interface_test_6(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing interface 6 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -1103,7 +1101,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
     solver_configuration.object_group_size = 4;
     solver_configuration.plate_bounding_box = BoundingBox({0,0}, {SEQ_PRUSA_MK3S_X_SIZE / SEQ_SLICER_SCALE_FACTOR, SEQ_PRUSA_MK3S_Y_SIZE / SEQ_SLICER_SCALE_FACTOR});
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading objects ...\n");
     }
@@ -1111,7 +1109,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
     std::vector<ObjectToPrint> objects_to_print = load_exported_data_from_text(arrange_data_export_text);
     REQUIRE(objects_to_print.size() > 0);
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading objects ... finished\n");
     }
@@ -1124,7 +1122,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 
     PrinterGeometry printer_geometry;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Loading printer geometry ...\n");
     }
@@ -1134,7 +1132,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
     REQUIRE(result == 0);    
     if (result != 0)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Cannot load printer geometry (code: %d).\n", result);
 	}
@@ -1142,14 +1140,14 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 	return;
     }
     solver_configuration.setup(printer_geometry);
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Loading printer geometry ... finished\n");
     }
     #endif
     
     std::vector<ScheduledPlate> scheduled_plates;
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Scheduling objects for sequential print ...\n");
     }
@@ -1159,19 +1157,19 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 							  printer_geometry,
 							  objects_to_print,
 							  [](int progress) {
-                                                                             #ifdef DEBUG
+                                                                             #ifdef SEQ_DEBUG
 							                     { printf("Progress: %d\n", progress); }
                                                                              #endif
 							                     REQUIRE(progress >= 0);
 									     REQUIRE(progress <= 100); });
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Object scheduling for sequential print SUCCESSFUL !\n");
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Number of plates: %ld\n", scheduled_plates.size());
     }
@@ -1180,7 +1178,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 
     for (unsigned int plate = 0; plate < scheduled_plates.size(); ++plate)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("  Number of objects on plate: %ld\n", scheduled_plates[plate].scheduled_objects.size());
 	}
@@ -1190,7 +1188,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 	
 	for (const auto& scheduled_object: scheduled_plates[plate].scheduled_objects)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {	    
 		cout << "    ID: " << scheduled_object.id << "  X: " << scheduled_object.x << "  Y: " << scheduled_object.y << endl;
 	    }
@@ -1204,7 +1202,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 	}
     }
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();    
     {    
 	printf("Solving time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
@@ -1212,7 +1210,7 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
     start = clock();    
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Checking sequential printability ...\n");
     }
@@ -1223,21 +1221,21 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 								     objects_to_print,
 								     scheduled_plates);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("  Scheduled/arranged objects are sequentially printable: %s\n", (printable ? "YES" : "NO"));
     }
     #endif
     REQUIRE(printable);    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Checking sequential printability ... finished\n");
     }
     finish = clock();    
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Checking time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }

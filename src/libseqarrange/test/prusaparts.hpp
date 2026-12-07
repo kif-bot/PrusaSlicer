@@ -2,7 +2,7 @@
 #define PRUSAPARTS_H
 
 #include <vector>
-#include "libslic3r/ExPolygon.hpp"
+#include "seq_slic3r_types.hpp"
 
 using TestData = std::vector<Slic3r::Polygon>;
 using TestDataEx = std::vector<Slic3r::ExPolygons>;

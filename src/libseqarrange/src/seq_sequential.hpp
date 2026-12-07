@@ -23,9 +23,7 @@
 
 #include <unordered_map>
 
-#include "libslic3r/Geometry.hpp"
-#include "libslic3r/ExPolygon.hpp"
-#include "libslic3r/Geometry/ConvexHull.hpp"
+#include "seq_slic3r_types.hpp"
 
 #include <z3++.h>
 

@@ -9,9 +9,11 @@
  */
 /*================================================================*/
 
+#include <iostream>
+
 #include "Slic3r/Biz/Algorithms/Line.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
-#include <libslic3r/Geometry/ConvexHull.hpp>
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 
 #include "seq_defs.hpp"
@@ -152,7 +154,7 @@ void assume_BedBoundingPolygon(z3::context           &Context,
 {
     BoundingBox box = get_extents(polygon);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Polygon box: [%d,%d] [%d,%d]\n", box.min.x(), box.min.y(), box.max.x(), box.max.y());
 
@@ -341,7 +343,7 @@ void introduce_SequentialTemporalOrderingAgainstFixed(z3::solver                
 	}	
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Origo\n");
 	for (unsigned int i = 0; i < fixed.size(); ++i)
@@ -382,7 +384,7 @@ void introduce_ConsequentialTemporalOrderingAgainstFixed(z3::solver             
 	}	
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Origo\n");
 	for (unsigned int i = 0; i < fixed.size(); ++i)
@@ -443,7 +445,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
 						      const std::vector<bool>            &lepox_to_next,
 						      bool                                trans_bed_lepox)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	if (trans_bed_lepox)
 	{
@@ -480,7 +482,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
     {
 	if (is_undecided(0, undecided))
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Bed --> Bed: undecided 0 first\n");
 	    }
@@ -493,7 +495,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
 	}
 	else if (is_fixed(0, fixed))
 	{
-	    #ifdef DEBUG	    
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Bed --> Bed: fixed 0 still first\n");
 	    }
@@ -520,7 +522,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
 	    /* Undecided --> Undecided */
 	    if (is_undecided(next_i, undecided))
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Undecided --> Undecided: %d --> %d standard\n", undecided[i], next_i);
 		}
@@ -531,7 +533,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
 	    /* Undecided --> missing */
 	    else
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("Undecided --> Undecided: %d missing\n", undecided[i]);
 		}
@@ -561,7 +563,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
 	    /* Fixed --> Undecided */
 	    if (is_undecided(next_i, undecided))
 	    {
-	        #ifdef DEBUG
+	        #ifdef SEQ_DEBUG
 		{
 		    printf("Fixed --> Undecided: %d --> %d standard\n", fixed[i], next_i);
 		}
@@ -576,7 +578,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
 	    /* Fixed --> Fixed */
 	    else if (is_fixed(next_i, fixed))
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{ 
 		    printf("All out of the link: %d --> %d\n", fixed[i], next_i);
 		}
@@ -594,7 +596,7 @@ void introduce_ConsequentialTemporalLepoxAgainstFixed(z3::solver                
 	}
     }
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Origo\n");
 	for (unsigned int i = 0; i < fixed.size(); ++i)
@@ -618,7 +620,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
 						   bool                                trans_bed_lepox,
 						   z3::expr_vector                    &lepox_assumptions)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	if (trans_bed_lepox)
 	{
@@ -655,7 +657,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
     {
 	if (is_undecided(0, undecided))
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Bed --> Bed: undecided 0 first\n");
 	    }
@@ -667,7 +669,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
 	}
 	else if (is_fixed(0, fixed))
 	{
-	    #ifdef DEBUG	    
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Bed --> Bed: fixed 0 still first\n");
 	    }
@@ -693,7 +695,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
 	    /* Undecided --> Undecided */
 	    if (is_undecided(next_i, undecided))
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Undecided --> Undecided: %d --> %d standard\n", undecided[i], next_i);
 		}
@@ -703,7 +705,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
 	    /* Undecided --> missing */
 	    else
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("Undecided --> Undecided: %d missing\n", undecided[i]);
 		}
@@ -731,7 +733,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
 	    /* Fixed --> Undecided */
 	    if (is_undecided(next_i, undecided))
 	    {
-	        #ifdef DEBUG
+	        #ifdef SEQ_DEBUG
 		{
 		    printf("Fixed --> Undecided: %d --> %d standard\n", fixed[i], next_i);
 		}
@@ -742,7 +744,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
 	    /* Fixed --> Fixed */
 	    else if (is_fixed(next_i, fixed))
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{ 
 		    printf("All out of the link: %d --> %d\n", fixed[i], next_i);
 		}
@@ -756,7 +758,7 @@ void assume_ConsequentialTemporalLepoxAgainstFixed(z3::solver                   
 	}
     }
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Origo\n");
 	for (unsigned int i = 0; i < fixed.size(); ++i)
@@ -871,7 +873,7 @@ void introduce_LineNonIntersection_implicit(z3::solver         &Solver,
 	int v2x = line2.b.x() - line2.a.x();
 	int v2y = line2.b.y() - line2.a.y();
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("adding constraint iota: [%d, %d, %d, %d] [%d, %d, %d, %d]\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		   line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y());
@@ -912,7 +914,7 @@ void introduce_SequentialLineNonIntersection_implicit(z3::solver         &Solver
 	int v2x = line2.b.x() - line2.a.x();
 	int v2y = line2.b.y() - line2.a.y();
 
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("adding constraint seq: [%d, %d, %d, %d] [%d, %d, %d, %d]\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		   line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y());
@@ -955,7 +957,7 @@ void introduce_ConsequentialLineNonIntersection_implicit(z3::solver         &Sol
 	int v2x = line2.b.x() - line2.a.x();
 	int v2y = line2.b.y() - line2.a.y();
 
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("adding constraint seq: [%d, %d, %d, %d] [%d, %d, %d, %d]\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		   line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y());
@@ -1229,7 +1231,7 @@ void introduce_LineNonIntersectionAgainstFixedLine_implicit(z3::solver         &
 	int v2x = line2.b.x() - line2.a.x();
 	int v2y = line2.b.y() - line2.a.y();
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("adding constraint alpha [%d, %d, %d, %d] [%d, %d, %d, %d]\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		   line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y());
@@ -1364,7 +1366,7 @@ void introduce_SequentialLineNonIntersectionAgainstFixedLine_implicit(z3::solver
 	int v2x = line2.b.x() - line2.a.x();
 	int v2y = line2.b.y() - line2.a.y();
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("adding constraint beta: [%d, %d, %d, %d] [%d, %d, %d, %d] (%.3f,%.3f,%.3f)\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		   line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y(), dec_value_X2.as_double(), dec_value_Y2.as_double(), dec_value_T2.as_double());
@@ -1407,7 +1409,7 @@ void introduce_SequentialFixedLineNonIntersectionAgainstLine_implicit(z3::solver
 	int v2x = line2.b.x() - line2.a.x();
 	int v2y = line2.b.y() - line2.a.y();
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("adding constraint gamma: [%d, %d, %d, %d] [%d, %d, %d, %d]\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		   line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y());
@@ -1452,7 +1454,7 @@ void introduce_ConsequentialLineNonIntersectionAgainstFixedLine_implicit(z3::sol
 	    int v2x = line2.b.x() - line2.a.x();
 	    int v2y = line2.b.y() - line2.a.y();
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("adding constraint beta: [%d, %d, %d, %d] [%d, %d, %d, %d] (%.3f,%.3f,%.3f)\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		       line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y(), dec_value_X2.as_double(), dec_value_Y2.as_double(), dec_value_T2.as_double());
@@ -1499,7 +1501,7 @@ void introduce_ConsequentialFixedLineNonIntersectionAgainstLine_implicit(z3::sol
 	    int v2x = line2.b.x() - line2.a.x();
 	    int v2y = line2.b.y() - line2.a.y();
 	    
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("adding constraint gamma: [%d, %d, %d, %d] [%d, %d, %d, %d]\n", line1.a.x(), line1.a.y(), line1.b.x(), line1.b.y(),
 		       line2.a.x(), line2.a.y(), line2.b.x(), line2.b.y());
@@ -2451,7 +2453,7 @@ void introduce_SequentialPolygonOutsidePolygon(z3::solver                       
 {
 //    Solver.add(dec_var_T1 < dec_var_T2);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("polygon1:\n");
 	for (unsigned int p1 = 0; p1 < polygon1.points.size(); ++p1)
@@ -2808,7 +2810,7 @@ void introduce_ConsequentialPolygonOutsidePolygon(z3::solver                    
 						  const Slic3r::Polygon              &polygon2,
 						  const std::vector<Slic3r::Polygon> &unreachable_polygons2)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("polygon1:\n");
 	for (unsigned int p1 = 0; p1 < polygon1.points.size(); ++p1)
@@ -3641,7 +3643,7 @@ void introduce_SequentialPolygonWeakNonoverlapping(z3::solver                   
 	{
 	    for (unsigned int j = i + 1; j < undecided.size(); ++j)
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("PoP: %d,%d\n", undecided[i], undecided[j]);
 		}
@@ -3666,7 +3668,7 @@ void introduce_SequentialPolygonWeakNonoverlapping(z3::solver                   
     {
 	for (unsigned int j = 0; j < fixed.size(); ++j)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("PoFP: %d,%d\n", undecided[i], fixed[j]);
 	    }
@@ -3747,7 +3749,7 @@ void introduce_ConsequentialPolygonWeakNonoverlapping(const SolverConfiguration 
 	{
 	    for (unsigned int j = i + 1; j < undecided.size(); ++j)
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("PoP: %d,%d\n", undecided[i], undecided[j]);
 		}
@@ -3774,7 +3776,7 @@ void introduce_ConsequentialPolygonWeakNonoverlapping(const SolverConfiguration 
 	{
 	    for (unsigned int j = 0; j < fixed.size(); ++j)
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("PoFP: %d,%d\n", undecided[i], fixed[j]);
 		}
@@ -3800,7 +3802,7 @@ void introduce_ConsequentialPolygonWeakNonoverlapping(const SolverConfiguration 
 	{
 	    for (unsigned int j = fixed.size() - (unsigned int)solver_configuration.fixed_object_grouping_limit; j < fixed.size(); ++j)
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("PoFP: %d,%d\n", undecided[i], fixed[j]);
 		}
@@ -3871,7 +3873,7 @@ void introduce_ConsequentialPolygonWeakNonoverlapping(const SolverConfiguration 
 	
 	for (unsigned int i = 0; i < undecided.size(); ++i)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("PoGROUP: %d\n", undecided[i]);
 	    }
@@ -3969,7 +3971,7 @@ bool lines_intersect_(coord_t ax, coord_t ay, coord_t ux, coord_t uy, coord_t bx
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("t:%.6f\n", t);		    
 			printf("tt:%.6f\n", tt);
@@ -3990,7 +3992,7 @@ bool lines_intersect_(coord_t ax, coord_t ay, coord_t ux, coord_t uy, coord_t bx
 		    }
 		    else
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{			    
 			    printf("t:%.6f\n", t);
 			    printf("tt2:%.6f\n", tt);
@@ -4040,7 +4042,7 @@ bool lines_intersect(double ax, double ay, double ux, double uy, double bx, doub
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("t:%.6f\n", t);		    
 			printf("tt:%.6f\n", tt);
@@ -4061,7 +4063,7 @@ bool lines_intersect(double ax, double ay, double ux, double uy, double bx, doub
 		    }
 		    else
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{			    
 			    printf("t:%.6f\n", t);
 			    printf("tt2:%.6f\n", tt);
@@ -4117,7 +4119,7 @@ bool lines_intersect_open(double ax, double ay, double ux, double uy, double bx,
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("t:%.6f\n", t);		    
 			printf("tt:%.6f\n", tt);
@@ -4138,7 +4140,7 @@ bool lines_intersect_open(double ax, double ay, double ux, double uy, double bx,
 		    }
 		    else
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{			    
 			    printf("t:%.6f\n", t);
 			    printf("tt2:%.6f\n", tt);
@@ -4185,7 +4187,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 		    const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 
 		    Vec2d intersection(0,0);
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			/*
 			printf("testing: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
@@ -4210,7 +4212,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 					next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    /*
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),
@@ -4271,7 +4273,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 		    const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 
 		    Vec2d intersection(0, 0);
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("testing: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 			       dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -4294,7 +4296,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 					next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),				
 			       dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -4352,7 +4354,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 		    const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 
 		    Vec2d intersection(0, 0);
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("testing mi: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 			       dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -4375,7 +4377,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 					next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),				
 			       dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -4437,7 +4439,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 			const Point &point2 = unreachable_polygons[j].points[p2];
 			const Point &next_point2 = unreachable_polygons[j].points[(p2 + 1) % unreachable_polygons[j].points.size()];
 			
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 	  		    printf("testing ni %d %d (%d,%d): [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", i, j, p1, p2,
 			           dec_values_X[i] + point1.x(), dec_values_Y[i] + point1.y(),
@@ -4453,7 +4455,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 					    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 			{
-			    #ifdef DEBUG
+			    #ifdef SEQ_DEBUG
 			    {
 			    /*
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),
@@ -4499,7 +4501,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 			    const Point &point2 = polygons[j].points[p2];
 			    const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 			
-                            #ifdef DEBUG
+                            #ifdef SEQ_DEBUG
 			    {
 			/*
 	  		    printf("testing: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
@@ -4517,7 +4519,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 			    /*
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),
@@ -4551,7 +4553,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("Time collision: %.3f, %.3f\n", dec_values_T[i], dec_values_T[j]);
 		    }
@@ -4624,7 +4626,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 
 		    for (unsigned int poly2 = 0; poly2 < unreachable_polygons[j].size(); ++poly2)
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{			    
 			    printf("temporal: %.3f %.3f [ij: %d,%d]\n", dec_values_T[i].as_double(), dec_values_T[j].as_double(), i, j);
 			    printf("proto X1: %ld, %ld, %ld\n", unreachable_polygons.size(), unreachable_polygons[j].size(), unreachable_polygons[j][poly2].points.size());
@@ -4636,7 +4638,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 			    const Point &point2 = unreachable_polygons[j][poly2].points[p2];
 			    const Point &next_point2 = unreachable_polygons[j][poly2].points[(p2 + 1) % unreachable_polygons[j][poly2].points.size()];
 			
-                            #ifdef DEBUG
+                            #ifdef SEQ_DEBUG
 			    {
 				printf("testing alpha %d %d (%d,%d): [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", i, j, p1, p2,
 				       dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -4652,7 +4654,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    printf("temps: [ij: %d,%d] [%.3f, %.3f]\n", i, j,
 					   dec_values_T[i].as_double(),
@@ -4701,7 +4703,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 		    {
 			for (unsigned int p1 = 0; p1 < unreachable_polygons[i][poly1].points.size(); ++p1)
 			{
-			    #ifdef DEBUG
+			    #ifdef SEQ_DEBUG
 			    {
 				printf("proto2: %ld, %ld, %ld\n", unreachable_polygons.size(), unreachable_polygons[i].size(), unreachable_polygons[i][poly1].points.size());
 				//getchar();
@@ -4716,7 +4718,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 				const Point &point2 = polygons[j].points[p2];
 				const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 			
-                                #ifdef DEBUG
+                                #ifdef SEQ_DEBUG
 				{
 				    printf("testing beta: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -4732,7 +4734,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 				{
-			            #ifdef DEBUG
+			            #ifdef SEQ_DEBUG
 				    {
 					printf("temps: [ij: %d,%d] [%.3f, %.3f]\n", i, j,
 					       dec_values_T[i].as_double(),
@@ -4790,7 +4792,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("Time collision: %.3f, %.3f\n", dec_values_T[i].as_double(), dec_values_T[j].as_double());
 		    }
@@ -4834,7 +4836,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 			const Point &point2 = unreachable_polygons[j].points[p2];
 			const Point &next_point2 = unreachable_polygons[j].points[(p2 + 1) % unreachable_polygons[j].points.size()];
 			
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 	  		    printf("testing ni %d %d (%d,%d): [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", i, j, p1, p2,
 			           dec_values_X[i] + point1.x(), dec_values_Y[i] + point1.y(),
@@ -4850,7 +4852,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 					    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 			{
-			    #ifdef DEBUG
+			    #ifdef SEQ_DEBUG
 			    {
 				/*
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),
@@ -4896,7 +4898,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 			    const Point &point2 = polygons[j].points[p2];
 			    const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 			
-                            #ifdef DEBUG
+                            #ifdef SEQ_DEBUG
 			    {
 	  		    printf("testing: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 			           dec_values_X[i] + point1.x(), dec_values_Y[i] + point1.y(),
@@ -4912,7 +4914,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    /*
 				    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),
@@ -4945,7 +4947,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("Time collision: %.3f, %.3f\n", dec_values_T[i], dec_values_T[j]);
 		    }
@@ -5018,7 +5020,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 
 		    for (unsigned int poly2 = 0; poly2 < unreachable_polygons[j].size(); ++poly2)
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{			    
 			    printf("temporal: %.3f %.3f [ij: %d,%d]\n", dec_values_T[i].as_double(), dec_values_T[j].as_double(), i, j);
 			    printf("proto X1: %ld, %ld, %ld\n", unreachable_polygons.size(), unreachable_polygons[j].size(), unreachable_polygons[j][poly2].points.size());
@@ -5031,7 +5033,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 			    const Point &point2 = unreachable_polygons[j][poly2].points[p2];
 			    const Point &next_point2 = unreachable_polygons[j][poly2].points[(p2 + 1) % unreachable_polygons[j][poly2].points.size()];
 			
-                            #ifdef DEBUG
+                            #ifdef SEQ_DEBUG
 			    {
 				printf("testing alpha %d %d (%d,%d): [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", i, j, p1, p2,
 				       dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -5047,7 +5049,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    printf("temps: [ij: %d,%d] [%.3f, %.3f]\n", i, j,
 					   dec_values_T[i].as_double(),
@@ -5096,7 +5098,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 		    {
 			for (unsigned int p1 = 0; p1 < unreachable_polygons[i][poly1].points.size(); ++p1)
 			{
-			    #ifdef DEBUG
+			    #ifdef SEQ_DEBUG
 			    {
 				printf("proto2: %ld, %ld, %ld\n", unreachable_polygons.size(), unreachable_polygons[i].size(), unreachable_polygons[i][poly1].points.size());
 				//getchar();
@@ -5111,7 +5113,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 				const Point &point2 = polygons[j].points[p2];
 				const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 			
-                                #ifdef DEBUG
+                                #ifdef SEQ_DEBUG
 				{
 				    printf("testing beta: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -5127,7 +5129,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 				{
-			            #ifdef DEBUG
+			            #ifdef SEQ_DEBUG
 				    {
 					printf("temps: [ij: %d,%d] [%.3f, %.3f]\n", i, j,
 					       dec_values_T[i].as_double(),
@@ -5185,7 +5187,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("Time collision: %.3f, %.3f\n", dec_values_T[i].as_double(), dec_values_T[j].as_double());
 		    }
@@ -5274,7 +5276,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 		    const Point &next_point2 = polygons[undecided[j]].points[(p2 + 1) % polygons[undecided[j]].points.size()];
 
 		    Vec2d intersection (0, 0);
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			/*
 			printf("testing: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
@@ -5299,7 +5301,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 					next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    /*
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),				
@@ -5345,7 +5347,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 		    const Point &next_point2 = polygons[fixed[j]].points[(p2 + 1) % polygons[fixed[j]].points.size()];
 
 		    Vec2d intersection(0, 0);
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			/*
 			printf("testing: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
@@ -5371,7 +5373,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 					next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    /*
 			    printf("intersect: %d (%.3f,%.3f) - [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", hidden_var_cnt, intersection.x(), intersection.y(),				
@@ -5418,7 +5420,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 {
     bool refined = false;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	
 	printf("Refining ***************************\n");
     }
@@ -5428,7 +5430,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
     {
 	for (unsigned int j = i + 1; j < undecided.size(); ++j)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {		    
 		printf("------------------------> Polygons: %d,%d\n", undecided[i], undecided[j]);
 	    }
@@ -5444,7 +5446,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 		    const Point &next_point2 = polygons[undecided[j]].points[(p2 + 1) % polygons[undecided[j]].points.size()];
 
 		    Vec2d intersection (0, 0);
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("%d,%d - %ld,%ld,%ld,%ld  %ld,%ld,%ld,%ld\n", undecided[i], undecided[j],
 			       dec_values_X[undecided[i]].numerator,
@@ -5483,7 +5485,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 					next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 				   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -5516,7 +5518,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
     {
 	for (unsigned int j = 0; j < fixed.size(); ++j)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {	
 		printf("Fixo ------------------------> Polygons: %d,%d\n", undecided[i], fixed[j]);
 	    }
@@ -5532,7 +5534,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 		    const Point &next_point2 = polygons[fixed[j]].points[(p2 + 1) % polygons[fixed[j]].points.size()];
 
 		    Vec2d intersection(0, 0);
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("testing delta: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 			       (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -5556,7 +5558,7 @@ bool refine_PolygonWeakNonoverlapping(z3::solver                         &Solver
 					next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 			
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 				   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -5651,7 +5653,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 {
     bool refined = false;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	
 	printf("Refining *************************** alpha\n");
 
@@ -5673,7 +5675,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 	{
 	    if (dec_values_T[undecided[i]] > dec_values_T[undecided[j]])
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("------------------------> Polygons: %d,%d\n", undecided[i], undecided[j]);
 		}
@@ -5691,7 +5693,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 			    const Point &next_point2 = unreachable_polygons[undecided[j]][poly2].points[(p2 + 1) % unreachable_polygons[undecided[j]][poly2].points.size()];
 
 			    Vec2d intersection (0, 0);
-		            #ifdef DEBUG
+		            #ifdef SEQ_DEBUG
 			    {
 				printf("%d,%d - %ld,%ld,%ld,%ld  %ld,%ld,%ld,%ld\n", undecided[i], undecided[j],
 				       dec_values_X[undecided[i]].numerator,
@@ -5730,7 +5732,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -5776,7 +5778,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 	    {
 		if (dec_values_T[undecided[i]] < dec_values_T[undecided[j]])
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {	
 			printf("------------------------> Polygons: %d,%d\n", undecided[i], undecided[j]);
 		    }
@@ -5794,7 +5796,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 				const Point &next_point2 = polygons[undecided[j]].points[(p2 + 1) % polygons[undecided[j]].points.size()];
 
 				Vec2d intersection (0, 0);
-		                #ifdef DEBUG
+		                #ifdef SEQ_DEBUG
 				{
 				    printf("%d,%d - %ld,%ld,%ld,%ld  %ld,%ld,%ld,%ld\n", undecided[i], undecided[j],
 					   dec_values_X[undecided[i]].numerator,
@@ -5833,7 +5835,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				    
 				{
-			            #ifdef DEBUG
+			            #ifdef SEQ_DEBUG
 				    {
 					printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					       (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -5855,7 +5857,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 							  Line(point2, next_point2));
 			    */
 
-				    #ifdef DEBUG
+				    #ifdef SEQ_DEBUG
 				    {	
 					printf("Hidden var: %d\n", hidden_var_cnt);
 				    }
@@ -5894,7 +5896,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 	{
 	    if (dec_values_T[undecided[i]] > dec_values_T[fixed[j]])
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("Fixo iota ------------------------> Polygons: %d,%d\n", undecided[i], fixed[j]);
 		    printf("Times iota: %.3f, %.3f\n", dec_values_T[undecided[i]].as_double(), dec_values_T[fixed[j]].as_double());
@@ -5914,7 +5916,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 			    const Point &next_point2 = unreachable_polygons[fixed[j]][poly2].points[(p2 + 1) % unreachable_polygons[fixed[j]][poly2].points.size()];
 			    
 			    Vec2d intersection(0, 0);
-	 	            #ifdef DEBUG
+		            #ifdef SEQ_DEBUG
 			    {
 				/*
 				printf("testing kappa: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
@@ -5940,7 +5942,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -5967,7 +5969,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						      z3::expr(Context.real_const(("hidden-var-" + to_string(hidden_var_cnt++)).c_str())),
 						      Line(point2, next_point2));
 			*/
-				#ifdef DEBUG
+				#ifdef SEQ_DEBUG
 				{	
 				    printf("Hidden var iota: %d\n", hidden_var_cnt);
 				}
@@ -5999,7 +6001,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 	    {
 		if (dec_values_T[undecided[i]] < dec_values_T[fixed[j]])
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {	
 			printf("Times: %.3f, %.3f\n", dec_values_T[undecided[i]].as_double(), dec_values_T[fixed[j]].as_double());		    
 			printf("Fixo kappa ------------------------> Polygons: %d,%d\n", undecided[i], fixed[j]);
@@ -6019,7 +6021,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 				const Point &next_point2 = polygons[fixed[j]].points[(p2 + 1) % polygons[fixed[j]].points.size()];
 
 				Vec2d intersection(0, 0);
-  	 	                #ifdef DEBUG
+		                #ifdef SEQ_DEBUG
 				{
 				    printf("testing lambda: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -6049,7 +6051,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				    
 				{
-			            #ifdef DEBUG
+			            #ifdef SEQ_DEBUG
 				    {
 					printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					       (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -6070,7 +6072,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 						      z3::expr(Context.real_const(("hidden-var-" + to_string(hidden_var_cnt++)).c_str())),
 						      Line(point2, next_point2));
 			*/
-				    #ifdef DEBUG
+				    #ifdef SEQ_DEBUG
 				    {	
 					printf("Hidden var kappa: %d\n", hidden_var_cnt);
 				    }
@@ -6097,7 +6099,7 @@ bool refine_SequentialPolygonWeakNonoverlapping(z3::solver                      
 		}
 		else
 		{
-                    #ifdef DEBUG
+                    #ifdef SEQ_DEBUG
 		    {	
 			printf("Times: %.3f, %.3f (%d,%d)\n", dec_values_T[undecided[i]].as_double(), dec_values_T[fixed[j]].as_double(), undecided[i], fixed[j]);
 			cout.flush();
@@ -6164,7 +6166,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 {
     bool refined = false;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	
 	printf("Refining *************************** alpha\n");
 
@@ -6186,7 +6188,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 	{	    
 	    if (dec_values_T[undecided[i]].is_Positive() && dec_values_T[undecided[j]].is_Positive() && dec_values_T[undecided[i]] > dec_values_T[undecided[j]])
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("------------------------> Polygons: %d,%d\n", undecided[i], undecided[j]);
 		}
@@ -6204,7 +6206,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 			    const Point &next_point2 = unreachable_polygons[undecided[j]][poly2].points[(p2 + 1) % unreachable_polygons[undecided[j]][poly2].points.size()];
 
 			    Vec2d intersection (0, 0);
-		            #ifdef DEBUG
+		            #ifdef SEQ_DEBUG
 			    {
 				printf("%d,%d - %ld,%ld,%ld,%ld  %ld,%ld,%ld,%ld\n", undecided[i], undecided[j],
 				       dec_values_X[undecided[i]].numerator,
@@ -6243,7 +6245,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -6289,7 +6291,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 	    {
 		if (dec_values_T[undecided[i]].is_Positive() && dec_values_T[undecided[j]].is_Positive() && dec_values_T[undecided[i]] < dec_values_T[undecided[j]])
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {	
 			printf("------------------------> Polygons: %d,%d\n", undecided[i], undecided[j]);
 		    }
@@ -6307,7 +6309,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 				const Point &next_point2 = polygons[undecided[j]].points[(p2 + 1) % polygons[undecided[j]].points.size()];
 
 				Vec2d intersection (0, 0);
-		                #ifdef DEBUG
+		                #ifdef SEQ_DEBUG
 				{
 				    printf("%d,%d - %ld,%ld,%ld,%ld  %ld,%ld,%ld,%ld\n", undecided[i], undecided[j],
 					   dec_values_X[undecided[i]].numerator,
@@ -6346,7 +6348,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				    
 				{
-			            #ifdef DEBUG
+			            #ifdef SEQ_DEBUG
 				    {
 					printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					       (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -6368,7 +6370,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 							  Line(point2, next_point2));
 			    */
 
-				    #ifdef DEBUG
+				    #ifdef SEQ_DEBUG
 				    {	
 					printf("Hidden var: %d\n", hidden_var_cnt);
 				    }
@@ -6395,7 +6397,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("The pair is not effective: %d,%d\n", undecided[i], undecided[j]);
 		    }
@@ -6412,7 +6414,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 	{	    
 	    if (dec_values_T[undecided[i]].is_Positive() && dec_values_T[fixed[j]].is_Positive() && dec_values_T[undecided[i]] > dec_values_T[fixed[j]])
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("Fixo iota ------------------------> Polygons: %d,%d\n", undecided[i], fixed[j]);
 		    printf("Times iota: %.3f, %.3f\n", dec_values_T[undecided[i]].as_double(), dec_values_T[fixed[j]].as_double());
@@ -6431,7 +6433,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 			    const Point &next_point2 = unreachable_polygons[fixed[j]][poly2].points[(p2 + 1) % unreachable_polygons[fixed[j]][poly2].points.size()];
 			    
 			    Vec2d intersection(0, 0);
-	 	            #ifdef DEBUG
+		            #ifdef SEQ_DEBUG
 			    {
 				/*
 				printf("testing kappa: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
@@ -6457,7 +6459,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -6484,7 +6486,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						      z3::expr(Context.real_const(("hidden-var-" + to_string(hidden_var_cnt++)).c_str())),
 						      Line(point2, next_point2));
 			*/
-				#ifdef DEBUG
+				#ifdef SEQ_DEBUG
 				{	
 				    printf("Hidden var iota: %d\n", hidden_var_cnt);
 				}
@@ -6516,7 +6518,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 	    {	
 		if (dec_values_T[undecided[i]].is_Positive() && dec_values_T[fixed[j]].is_Positive() && dec_values_T[undecided[i]] < dec_values_T[fixed[j]])
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {	
 			printf("Times: %.3f, %.3f\n", dec_values_T[undecided[i]].as_double(), dec_values_T[fixed[j]].as_double());		    
 			printf("Fixo kappa ------------------------> Polygons: %d,%d\n", undecided[i], fixed[j]);
@@ -6536,7 +6538,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 				const Point &next_point2 = polygons[fixed[j]].points[(p2 + 1) % polygons[fixed[j]].points.size()];
 
 				Vec2d intersection(0, 0);
-  	 	                #ifdef DEBUG
+		                #ifdef SEQ_DEBUG
 				{
 				    printf("testing lambda: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					   (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -6566,7 +6568,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						    next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				    
 				{
-			            #ifdef DEBUG
+			            #ifdef SEQ_DEBUG
 				    {
 					printf("Intersecting: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					       (dec_values_X[undecided[i]] + point1.x()).as_double(), (dec_values_Y[undecided[i]] + point1.y()).as_double(),
@@ -6587,7 +6589,7 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 						      z3::expr(Context.real_const(("hidden-var-" + to_string(hidden_var_cnt++)).c_str())),
 						      Line(point2, next_point2));
 			*/
-				    #ifdef DEBUG
+				    #ifdef SEQ_DEBUG
 				    {	
 					printf("Hidden var kappa: %d\n", hidden_var_cnt);
 				    }
@@ -6614,14 +6616,14 @@ bool refine_ConsequentialPolygonWeakNonoverlapping(z3::solver                   
 		}
 		else
 		{
-                    #ifdef DEBUG
+                    #ifdef SEQ_DEBUG
 		    {	
 			printf("Times: %.3f, %.3f (%d,%d)\n", dec_values_T[undecided[i]].as_double(), dec_values_T[fixed[j]].as_double(), undecided[i], fixed[j]);
 			cout.flush();
 		    }
 		    #endif
 		    
-                    #ifdef DEBUG
+                    #ifdef SEQ_DEBUG
 		    {
 			printf("The pair is not effective: %d,%d\n", undecided[i], fixed[j]);
 		    }
@@ -6796,7 +6798,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 		    {
 			const Point &point1 = polygons[i].points[p1];
 		    
-		        #ifdef DEBUG
+		        #ifdef SEQ_DEBUG
 			{
 			    printf(">----------------\n");
 			}
@@ -6808,7 +6810,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 			    {
 				bool always_inside_halfplane = true;
 
-		                #ifdef DEBUG
+		                #ifdef SEQ_DEBUG
 				{
 				    printf("....\n");
 				}
@@ -6829,7 +6831,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 					             - (normal.y() * dec_values_Y[j].as_double())
 					             - (normal.y() * line.a.y());
 
-				    #ifdef DEBUG
+				    #ifdef SEQ_DEBUG
 				    {
 					printf("Tested point: %d, %d\n", point1.x(), point1.y());
 					printf("Point: %d, %d\n", point2.x(), point2.y());
@@ -6859,7 +6861,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 		    {
 			const Point &point2 = polygons[j].points[p2];
 
-		        #ifdef DEBUG
+		        #ifdef SEQ_DEBUG
 			{
 			    printf("<----------------\n");
 			}
@@ -6871,7 +6873,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 			    {
 				bool always_inside_halfplane = true;
 
-		                #ifdef DEBUG
+		                #ifdef SEQ_DEBUG
 				{
 				    printf("....\n");
 				}
@@ -6892,7 +6894,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 					            - (normal.y() * dec_values_Y[i].as_double())
 				                    - (normal.y() * line.a.y());
 
-				    #ifdef DEBUG
+				    #ifdef SEQ_DEBUG
 				    {
 					printf("Tested point: %.3f, %.3f\n", dec_values_X[j].as_double() + point2.x(), dec_values_Y[j].as_double() + point2.y());				    
 					printf("Point: %.3f, %.3f\n", point1.x() + dec_values_X[i].as_double(), point1.y() + dec_values_Y[i].as_double());
@@ -6918,7 +6920,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 		}
 		else
 		{
-                    #ifdef DEBUG
+                    #ifdef SEQ_DEBUG
 		    {
 			printf("Time collision: %.3f, %.3f\n", dec_values_T[i].as_double(), dec_values_T[j].as_double());
 		    }
@@ -6928,7 +6930,7 @@ std::optional<std::pair<int, int> > check_PointsOutsidePolygons(const std::vecto
 	    }
 	}
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Points DONE !!!\n");
     }
@@ -6959,7 +6961,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 
 			for (unsigned int poly2 = 0; poly2 < unreachable_polygons[j].size(); ++poly2)
 			{
-			    #ifdef DEBUG
+			    #ifdef SEQ_DEBUG
 			    {			    
 				printf("temporal: %.3f %.3f [ij: %d,%d]\n", dec_values_T[i].as_double(), dec_values_T[j].as_double(), i, j);
 				printf("proto X1: %ld, %ld, %ld\n", unreachable_polygons.size(), unreachable_polygons[j].size(), unreachable_polygons[j][poly2].points.size());
@@ -6971,7 +6973,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 				const Point &point2 = unreachable_polygons[j][poly2].points[p2];
 				const Point &next_point2 = unreachable_polygons[j][poly2].points[(p2 + 1) % unreachable_polygons[j][poly2].points.size()];
 			
-                                #ifdef DEBUG
+                                #ifdef SEQ_DEBUG
 				{
 				    printf("testing alpha %d %d (%d,%d): [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n", i, j, p1, p2,
 					   dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -6987,7 +6989,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 							 next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				
 				{
-			            #ifdef DEBUG
+			            #ifdef SEQ_DEBUG
 				    {
 					printf("temps: [ij: %d,%d] [%.3f, %.3f]\n", i, j,
 					       dec_values_T[i].as_double(),
@@ -7022,7 +7024,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 			{
 			    for (unsigned int p1 = 0; p1 < unreachable_polygons[i][poly1].points.size(); ++p1)
 			    {
-			        #ifdef DEBUG
+			        #ifdef SEQ_DEBUG
 				{
 				    printf("proto2: %ld, %ld, %ld\n", unreachable_polygons.size(), unreachable_polygons[i].size(), unreachable_polygons[i][poly1].points.size());
 				}
@@ -7036,7 +7038,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 				    const Point &point2 = polygons[j].points[p2];
 				    const Point &next_point2 = polygons[j].points[(p2 + 1) % polygons[j].points.size()];
 			
-                                    #ifdef DEBUG
+                                    #ifdef SEQ_DEBUG
 				    {
 					printf("testing beta: [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f] [%.3f,%.3f]\n",
 					       dec_values_X[i].as_double() + point1.x(), dec_values_Y[i].as_double() + point1.y(),
@@ -7051,7 +7053,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 							     dec_values_X[j].as_double() + point2.x(), dec_values_Y[j].as_double() + point2.y(),
 							     next_point2.x() - point2.x(), next_point2.y() - point2.y()))
 				    {
-			                #ifdef DEBUG
+			                #ifdef SEQ_DEBUG
 					{
 					    printf("temps: [ij: %d,%d] [%.3f, %.3f]\n", i, j,
 						   dec_values_T[i].as_double(),
@@ -7080,7 +7082,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 		    }
 		    else
 		    {
-		        #ifdef DEBUG
+		        #ifdef SEQ_DEBUG
 			{
 			    printf("Time collision: %.3f, %.3f\n", dec_values_T[i].as_double(), dec_values_T[j].as_double());
 			}
@@ -7092,7 +7094,7 @@ std::optional<std::pair<int, int> > check_PolygonLineIntersections(const std::ve
 	}
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Lines DONE !!!\n");
     }
@@ -7158,7 +7160,7 @@ void extract_DecisionValuesFromModel(const z3::model     &Model,
     {
 	z3::expr value = Model.get_const_interp(Model[i]);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("extracted: %.3f (%s)\n", value.as_double(), Model[i].name().str().c_str());
 	}
@@ -7174,7 +7176,7 @@ void extract_DecisionValuesFromModel(const z3::model     &Model,
 		value_indices_X[var_item->second] = i;
 		unordered_values_X.push_back(z3::expr(Context.real_val(value.numerator().as_int64(), value.denominator().as_int64())));
 		
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("saved: %.3f\n", unordered_values_X.back().as_double());
 		}
@@ -7190,7 +7192,7 @@ void extract_DecisionValuesFromModel(const z3::model     &Model,
 		value_indices_Y[var_item->second] = i;
 		unordered_values_Y.push_back(z3::expr(Context.real_val(value.numerator().as_int64(), value.denominator().as_int64())));
 
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("saved: %.3f\n", unordered_values_Y.back().as_double());
 		}
@@ -7228,7 +7230,7 @@ void extract_DecisionValuesFromModel(const z3::model       &Model,
     {
 	z3::expr value = Model.get_const_interp(Model[i]);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("extracted: %.3f (%s)\n", value.as_double(), Model[i].name().str().c_str());
 	}
@@ -7241,7 +7243,7 @@ void extract_DecisionValuesFromModel(const z3::model       &Model,
 	    string_map::const_iterator var_item = dec_var_names_map.find(Model[i].name().str());
 	    if (var_item != dec_var_names_map.end())
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("saving X: %d <-- %.3f, %ld, %ld\n", var_item->second, value.as_double(), value.numerator().as_int64(), value.denominator().as_int64());
 		}
@@ -7257,7 +7259,7 @@ void extract_DecisionValuesFromModel(const z3::model       &Model,
 	    string_map::const_iterator var_item = dec_var_names_map.find(Model[i].name().str());	
 	    if (var_item != dec_var_names_map.end())
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("saving Y: %d <-- %.3f, %ld, %ld\n", var_item->second, value.as_double(), value.numerator().as_int64(), value.denominator().as_int64());
 		}
@@ -7286,7 +7288,7 @@ void extract_DecisionValuesFromModel(const z3::model       &Model,
     for (unsigned int i = 0; i < Model.size(); ++i)
     {
 	z3::expr value = Model.get_const_interp(Model[i]);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{	
 	    printf("extracted: %.3f (%s)\n", value.as_double(), Model[i].name().str().c_str());
 	}
@@ -7299,7 +7301,7 @@ void extract_DecisionValuesFromModel(const z3::model       &Model,
 	    string_map::const_iterator var_item = dec_var_names_map.find(Model[i].name().str());
 	    if (var_item != dec_var_names_map.end())
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("saving X: %d <-- %.3f, %ld, %ld\n", var_item->second, value.as_double(), value.numerator().as_int64(), value.denominator().as_int64());
 		}
@@ -7315,7 +7317,7 @@ void extract_DecisionValuesFromModel(const z3::model       &Model,
 	    string_map::const_iterator var_item = dec_var_names_map.find(Model[i].name().str());	
 	    if (var_item != dec_var_names_map.end())
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("saving Y: %d <-- %.3f, %ld, %ld\n", var_item->second, value.as_double(), value.numerator().as_int64(), value.denominator().as_int64());
 		}
@@ -7331,7 +7333,7 @@ void extract_DecisionValuesFromModel(const z3::model       &Model,
 	    string_map::const_iterator var_item = dec_var_names_map.find(Model[i].name().str());	
 	    if (var_item != dec_var_names_map.end())
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{	
 		    printf("saving T: %d <-- %.3f, %ld, %ld\n", var_item->second, value.as_double(), value.numerator().as_int64(), value.denominator().as_int64());
 		}
@@ -7671,7 +7673,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
     for (int bounding_box_size = maximum_bounding_box_size; bounding_box_size > solver_configuration.minimum_bounding_box_size;
 	 bounding_box_size -= solver_configuration.bounding_box_size_optimization_step)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BB: %d\n", bounding_box_size);
 	}
@@ -7763,7 +7765,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
 							dec_values_X,
 							dec_values_Y);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < polygons.size(); ++i)
@@ -7821,7 +7823,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
     for (int bounding_box_size = maximum_bounding_box_size; bounding_box_size > solver_configuration.minimum_bounding_box_size;
 	 bounding_box_size -= solver_configuration.bounding_box_size_optimization_step)
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("BB: %d\n", bounding_box_size);
 	}
@@ -7915,7 +7917,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
 							dec_values_X,
 							dec_values_Y);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < polygons.size(); ++i)
@@ -7974,7 +7976,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
     for (int bounding_box_size = maximum_bounding_box_size; bounding_box_size > solver_configuration.minimum_bounding_box_size;
 	 bounding_box_size -= solver_configuration.bounding_box_size_optimization_step)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BB: %d\n", bounding_box_size);
 	}
@@ -8066,7 +8068,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
 							dec_values_X,
 							dec_values_Y);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < polygons.size(); ++i)
@@ -8128,7 +8130,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
     for (int bounding_box_size = maximum_bounding_box_size; bounding_box_size > solver_configuration.minimum_bounding_box_size;
 	 bounding_box_size -= solver_configuration.bounding_box_size_optimization_step)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BB: %d\n", bounding_box_size);
 	}
@@ -8225,7 +8227,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
 							dec_values_X,
 							dec_values_Y);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -8288,7 +8290,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
     for (int bounding_box_size = maximum_bounding_box_size; bounding_box_size > solver_configuration.minimum_bounding_box_size;
 	 bounding_box_size -= solver_configuration.bounding_box_size_optimization_step)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BBX: %d\n", bounding_box_size);
 	}
@@ -8384,7 +8386,7 @@ bool optimize_WeakPolygonNonoverlapping(z3::solver                         &Solv
 							local_dec_values_X,
 							local_dec_values_Y);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -8500,7 +8502,7 @@ bool optimize_SequentialWeakPolygonNonoverlapping(z3::solver                    
     for (int bounding_box_size = maximum_bounding_box_size; bounding_box_size > solver_configuration.minimum_bounding_box_size;
 	 bounding_box_size -= solver_configuration.bounding_box_size_optimization_step)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BBX: %d\n", bounding_box_size);
 	}
@@ -8540,7 +8542,7 @@ bool optimize_SequentialWeakPolygonNonoverlapping(z3::solver                    
 	
 	if (sat)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First SAT\n");
 	    }
@@ -8606,7 +8608,7 @@ bool optimize_SequentialWeakPolygonNonoverlapping(z3::solver                    
 							local_dec_values_Y,
 							local_dec_values_T);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -8651,7 +8653,7 @@ bool optimize_SequentialWeakPolygonNonoverlapping(z3::solver                    
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First UNSAT\n");
 	    }
@@ -8700,7 +8702,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingCentered(z3::solver            
     
     while (box_min_x < box_max_x && box_min_y < box_max_y)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BBX: %d, %d, %d, %d\n", box_min_x, box_max_x, box_min_y, box_max_y);
 	}
@@ -8747,7 +8749,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingCentered(z3::solver            
 	
 	if (sat)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First SAT\n");
 	    }
@@ -8813,7 +8815,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingCentered(z3::solver            
 							local_dec_values_Y,
 							local_dec_values_T);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -8858,7 +8860,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingCentered(z3::solver            
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First UNSAT\n");
 	    }
@@ -8903,7 +8905,7 @@ bool checkArea_SequentialWeakPolygonNonoverlapping(coord_t                      
     double check_area = (box_max_x - box_min_x) * (box_max_y - box_min_y);
     double polygon_area = calc_PolygonArea(fixed, undecided, polygons);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Fast checkging for box: %d, %d, %d, %d\n", box_min_x, box_min_y, box_max_x, box_max_y);    
 	printf("Check area: %.3f\n", check_area);
@@ -8928,7 +8930,7 @@ bool checkArea_SequentialWeakPolygonNonoverlapping(const Slic3r::Polygon        
 {
     double polygon_area = calc_PolygonArea(fixed, undecided, polygons);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Check area: %.3f\n", bounding_polygon.area());
 	printf("Polygon area: %.3f\n", polygon_area);
@@ -8999,7 +9001,7 @@ bool checkExtens_SequentialWeakPolygonNonoverlapping(coord_t                    
 	    }	    	    
 	}
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Box:%d,%d,%d,%d\n", box_min_x, box_max_x, box_min_y, box_max_y);
 	    printf("Fix:%.3f,%.3f,%.3f,%.3f\n", min_X, max_X, min_Y, max_Y);
@@ -9050,7 +9052,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 
     while (ABS(half_x_max - half_x_min) > 1 && ABS(half_y_max - half_y_min) > 1)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Halves: %d, %d, %d, %d\n", half_x_min, half_x_max, half_y_min, half_y_max);
 	}
@@ -9065,7 +9067,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 	coord_t box_min_y = (half_y_max + half_y_min) / 2;
 	coord_t box_max_y = solver_configuration.plate_bounding_box.max.y() - box_min_y;
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BBX: %d, %d, %d, %d\n", box_min_x, box_max_x, box_min_y, box_max_y);
 	}
@@ -9124,7 +9126,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 
 	if (sat)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First SAT\n");
 	    }
@@ -9203,7 +9205,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 							local_dec_values_Y,
 							local_dec_values_T);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -9244,7 +9246,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 	}
 	else
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("First UNSAT\n");
 	    }
@@ -9265,7 +9267,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 		    
 	if (size_solvable)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Solvable\n");
 	    }
@@ -9275,7 +9277,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Unsolvable\n");
 	    }
@@ -9283,7 +9285,7 @@ bool optimize_SequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver      
 	    half_x_max = half_x_med;
 	    half_y_max = half_y_med;	    
 	}
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Halves augmented: X:[%d,%d] Y:[%d,%d]\n", half_x_min, half_x_max, half_y_min, half_y_max);
 	}
@@ -9325,7 +9327,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 {
     z3::set_param("timeout", solver_configuration.optimization_timeout.c_str());
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Progress range: %d -- %d\n", progress_range.progress_min, progress_range.progress_max);
     }
@@ -9348,7 +9350,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
             
     while (ABS(half_x_max - half_x_min) > 1 && ABS(half_y_max - half_y_min) > 1)
     {	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
       	{
 	    printf("Halves: %d, %d, %d, %d\n", half_x_min, half_x_max, half_y_min, half_y_max);
 	}
@@ -9374,7 +9376,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	coord_t box_max_y = solver_configuration.plate_bounding_box.max.y() - box_min_y;
 	*/
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BBX: %d, %d, %d, %d\n", box_min_x, box_max_x, box_min_y, box_max_y);
 	}
@@ -9440,7 +9442,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 
 	if (sat)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First SAT\n");
 	    }
@@ -9527,7 +9529,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 							local_dec_values_Y,
 							local_dec_values_T);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -9568,7 +9570,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	}
 	else
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("First UNSAT\n");
 	    }
@@ -9582,7 +9584,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 		    
 	if (size_solvable)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Solvable\n");
 	    }
@@ -9592,7 +9594,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Unsolvable\n");
 	    }	    
@@ -9600,7 +9602,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	    half_x_max = half_x_med;
 	    half_y_max = half_y_med;	    
 	}
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Halves augmented: X:[%d,%d] Y:[%d,%d]\n", half_x_min, half_x_max, half_y_min, half_y_max);
 	}
@@ -9643,7 +9645,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 {
     z3::set_param("timeout", solver_configuration.optimization_timeout.c_str());
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Progress range: %d -- %d\n", progress_range.progress_min, progress_range.progress_max);
     }
@@ -9668,7 +9670,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	   || ABS(_outer_half_box.max.y() - _inner_half_box.max.y()) > 1)
     {
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
       	{
 	    printf("Diffs: %d,%d,%d,%d\n", ABS(_outer_half_box.min.x() - _inner_half_box.min.x()),
 		   ABS(_outer_half_box.max.x() - _inner_half_box.max.x()),
@@ -9688,7 +9690,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	coord_t box_min_y = (_outer_half_box.min.y() + _inner_half_box.min.y()) / 2;
 	coord_t box_max_y = (_outer_half_box.max.y() + _inner_half_box.max.y()) / 2;	
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BBX: %d, %d, %d, %d\n", box_min_x, box_max_x, box_min_y, box_max_y);
 	}
@@ -9754,7 +9756,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 
 	if (sat)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First SAT\n");
 	    }
@@ -9841,7 +9843,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 							local_dec_values_Y,
 							local_dec_values_T);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -9880,7 +9882,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	}
 	else
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("First UNSAT\n");
 	    }
@@ -9893,7 +9895,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	        		    
 	if (size_solvable)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Solvable\n");
 	    }
@@ -9902,7 +9904,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Unsolvable\n");
 	    }	    
@@ -9910,7 +9912,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	    _inner_half_box = med_half_box;	    
 	}
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Augmented inner half box: %d, %d, %d, %d\n", _inner_half_box.min.x(), _inner_half_box.min.y(), _inner_half_box.max.x(), _inner_half_box.max.y());
 	    printf("Augmented outer half box: %d, %d, %d, %d\n", _outer_half_box.min.x(), _outer_half_box.min.y(), _outer_half_box.max.x(), _outer_half_box.max.y());		    
@@ -9950,7 +9952,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	   
     z3::set_param("timeout", solver_configuration.optimization_timeout.c_str());
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {    
 	printf("Progress range: %d -- %d\n", progress_range.progress_min, progress_range.progress_max);
     }
@@ -10004,7 +10006,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	return false;
     }())
     {	    
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
       	{
 	    printf("Diffs: ");
 	    for (unsigned int i = 0; i < _outer_half_polygon.points.size(); ++i)
@@ -10041,7 +10043,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 										      (_outer_half_polygon[i].y() + _inner_half_polygon[i].y()) / 2));
 	}
 	    
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BBX: ");
 	    for (unsigned int i = 0; i < bounding_polygon.points.size(); ++i)
@@ -10107,7 +10109,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 
 	if (sat)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("First SAT\n");
 	    }
@@ -10191,7 +10193,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 							local_dec_values_Y,
 							local_dec_values_T);
 
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions:\n");
 			    for (unsigned int i = 0; i < undecided.size(); ++i)
@@ -10230,7 +10232,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	}
 	else
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("First UNSAT\n");
 	    }
@@ -10241,7 +10243,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 
 	if (size_solvable)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Solvable\n");
 	    }
@@ -10250,7 +10252,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Unsolvable\n");
 	    }	    
@@ -10258,7 +10260,7 @@ bool optimize_ConsequentialWeakPolygonNonoverlappingBinaryCentered(z3::solver   
 	    _inner_half_polygon = bounding_polygon;
 	}
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Augmented half polygon: ");
 	    for (unsigned int i = 0; i < _inner_half_polygon.points.size(); ++i)
@@ -10293,7 +10295,7 @@ void augment_TemporalSpread(const SolverConfiguration &solver_configuration,
 {
     std::map<double, int, std::less<double>> sorted_polygons;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Origo\n");
 	for (unsigned int i = 0; i < dec_values_T.size(); ++i)
@@ -10316,7 +10318,7 @@ void augment_TemporalSpread(const SolverConfiguration &solver_configuration,
 	time += 2 * solver_configuration.temporal_spread * solver_configuration.object_group_size;
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Augment\n");
 	for (unsigned int i = 0; i < dec_values_T.size(); ++i)
@@ -10365,7 +10367,7 @@ bool optimize_SubglobalPolygonNonoverlapping(const SolverConfiguration          
 
 	    for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("Decided: %d %.3f, %.3f\n", decided_polygons[i], dec_values_X[decided_polygons[i]].as_double(), dec_values_Y[decided_polygons[i]].as_double());
 		}
@@ -10383,7 +10385,7 @@ bool optimize_SubglobalPolygonNonoverlapping(const SolverConfiguration          
 		undecided.push_back(curr_polygon + i + remaining_polygon);
 	    }
 	    
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Undecided\n");
 		for (unsigned int j = 0; j < undecided.size(); ++j)
@@ -10418,7 +10420,7 @@ bool optimize_SubglobalPolygonNonoverlapping(const SolverConfiguration          
 					    undecided,				    
 					    dec_var_names_map);
 
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("%ld,%ld\n", local_values_X.size(), local_values_Y.size());
 
@@ -10465,7 +10467,7 @@ bool optimize_SubglobalPolygonNonoverlapping(const SolverConfiguration          
 	    }
 	    else
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("Remaining polygon: %d\n", curr_polygon + remaining_polygon);
 		}
@@ -10571,7 +10573,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlapping(const SolverConfiguration
 
 	    for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Decided: %d %.3f, %.3f, %.3f\n",
 			   decided_polygons[i],
@@ -10595,7 +10597,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlapping(const SolverConfiguration
 		undecided.push_back(curr_polygon + i + remaining_polygon);
 	    }
 	    
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Undecided\n");
 		for (unsigned int j = 0; j < undecided.size(); ++j)
@@ -10646,7 +10648,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlapping(const SolverConfiguration
 							     solver_configuration.temporal_spread,
 							     polygons);
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("%ld,%ld\n", local_values_X.size(), local_values_Y.size());
 		
@@ -10700,7 +10702,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlapping(const SolverConfiguration
 	    }
 	    else
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Remaining polygon: %d\n", curr_polygon + remaining_polygon);
 		}
@@ -10806,7 +10808,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingCentered(const SolverConfi
 
 	    for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Decided: %d %.3f, %.3f, %.3f\n",
 			   decided_polygons[i],
@@ -10837,7 +10839,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingCentered(const SolverConfi
 		undecided.push_back(curr_polygon + i + remaining_polygon);
 	    }
 	    
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Undecided\n");
 		for (unsigned int j = 0; j < undecided.size(); ++j)
@@ -10888,7 +10890,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingCentered(const SolverConfi
 							     solver_configuration.temporal_spread,
 							     polygons);
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("%ld,%ld\n", local_values_X.size(), local_values_Y.size());
 
@@ -10942,7 +10944,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingCentered(const SolverConfi
 	    }
 	    else
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Remaining polygon: %d\n", curr_polygon + remaining_polygon);
 		}
@@ -11056,7 +11058,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingBinaryCentered(const Solve
 
 	    for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Decided: %d %.3f, %.3f, %.3f\n",
 			   decided_polygons[i],
@@ -11080,7 +11082,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingBinaryCentered(const Solve
 		undecided.push_back(curr_polygon + i);
 	    }
 	    
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Undecided\n");
 		for (unsigned int j = 0; j < undecided.size(); ++j)
@@ -11130,7 +11132,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingBinaryCentered(const Solve
 							     solver_configuration.temporal_spread,
 							     polygons);
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("%ld,%ld\n", local_values_X.size(), local_values_Y.size());
 
@@ -11188,7 +11190,7 @@ bool optimize_SubglobalSequentialPolygonNonoverlappingBinaryCentered(const Solve
 	    }
 	    else
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Remaining polygon: %d\n", curr_polygon + object_group_size - 1);
 		}
@@ -11316,7 +11318,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
 	
 	for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Decided: %d %.3f, %.3f, %.3f\n",
 		       decided_polygons[i],
@@ -11384,7 +11386,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
 							  trans_bed_lepox,
 							  presence_assumptions);
 	    
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Undecided\n");
 		for (unsigned int j = 0; j < undecided.size(); ++j)
@@ -11410,7 +11412,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
 	    }
 	    #endif
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("%ld,%ld\n", local_values_X.size(), local_values_Y.size());
 
@@ -11481,7 +11483,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
 	    }
 	    else
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Remaining polygon: %d\n", curr_polygon + object_group_size - 1);
 		}
@@ -11613,7 +11615,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
 	
 	for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Decided: %d %.3f, %.3f, %.3f\n",
 		       decided_polygons[i],
@@ -11710,7 +11712,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
 	    }
 	    #endif
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("%ld,%ld\n", local_values_X.size(), local_values_Y.size());
 
@@ -11807,7 +11809,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
 	    }
 	    else
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Remaining polygon: %d\n", curr_polygon + object_group_size - 1);
 		}
@@ -11861,7 +11863,7 @@ bool optimize_SubglobalConsequentialPolygonNonoverlappingBinaryCentered(const So
     {
 	remaining_polygons.push_back(curr_polygon);			
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (unsigned int i = 0; i < remaining_polygons.size(); ++i)
 	{
