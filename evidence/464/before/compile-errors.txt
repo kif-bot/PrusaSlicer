@@ -1,0 +1,8 @@
+FAILED: [code=1] src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp.o 
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:4:10: fatal error: Slic3r/App/Lua/GCodePostProcessorRunner.hpp: No such file or directory
+FAILED: [code=1] tests/fff_print/CMakeFiles/fff_print_tests.dir/test_line_context.cpp.o 
+tests/fff_print/test_line_context.cpp:3:10: fatal error: Slic3r/App/Lua/GCodePostProcessorRunner.hpp: No such file or directory
+FAILED: [code=1] src/libpgcode/CMakeFiles/libpgcode-tests.dir/test/Slic3r/Biz/libpgcode/ModalStateTests.cpp.o 
+src/libpgcode/test/Slic3r/Biz/libpgcode/ModalStateTests.cpp:4:10: fatal error: Slic3r/Biz/libpgcode/ModalState.hpp: No such file or directory
+FAILED: [code=1] src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/Biz/Slicing/PostProcessTests.cpp.o 
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:4:10: fatal error: Slic3r/App/Lua/GCodePostProcessorRunner.hpp: No such file or directory

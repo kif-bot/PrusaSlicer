@@ -1,0 +1,7 @@
+$ fff_print_tests "An identity Lua post-processor keeps the G-code and its line contexts" --durations yes
+Filters: "An identity Lua post-processor keeps the G-code and its line contexts"
+Randomness seeded to: 3030003396
+2.741 s: An identity Lua post-processor keeps the G-code and its line contexts
+===============================================================================
+All tests passed (120 assertions in 1 test case)
+

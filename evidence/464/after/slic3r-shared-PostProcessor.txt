@@ -1,0 +1,1236 @@
+$ slic3r-shared-tests "[PostProcessor]" --list-tests
+Matching test cases:
+  The Lua post-processors of the config run in the slicing
+      [PostProcessor][slicing][timeout]
+  A failing Lua post-processor fails the plate at its entry
+      [PostProcessor][slicing][timeout]
+  Inherited and invalid preset entries are resolved for the plate
+      [PostProcessor][slicing][timeout]
+  A plate is resolved again when the post-processors change
+      [PostProcessor][slicing][timeout]
+  The post-processors of the test bundles are loaded
+      [PostProcessor]
+  The plan reports the entries which cannot run
+      [PostProcessor]
+  An identity post-processor keeps the body and its contexts
+      [PostProcessor]
+  A post-processor edits lines and writes new ones
+      [PostProcessor]
+  The post-processors of a plan run as a chain
+      [PostProcessor]
+  The code of a plan does not change when its bundle changes on disk
+      [PostProcessor]
+  A failing post-processor fails the chain with its location
+      [PostProcessor]
+  Errors of the API name the line of the plugin
+      [PostProcessor]
+  The limits of a post-processor
+      [PostProcessor]
+  A post-processor is deterministic
+      [PostProcessor]
+  Warnings of a post-processor
+      [PostProcessor]
+  The lines of the input
+      [PostProcessor]
+  The contexts and states of the lines
+      [PostProcessor]
+  The layers of the input
+      [PostProcessor]
+  The output with context overrides
+      [PostProcessor]
+  The context of a post-processor
+      [PostProcessor]
+  ctx.render() uses the placeholder parser of the plate
+      [PostProcessor]
+  The thumbnails of the plate
+      [PostProcessor]
+  gcode.pause_block() and gcode.color_change_block()
+      [PostProcessor]
+23 matching test cases
+
+
+$ slic3r-shared-tests "[PostProcessor]" -s -r compact
+Filters: [PostProcessor]
+RNG seed: 119226972
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:177: passed: wait_for_status( dispatcher, status_listener, 60s, [until](const StatusEvents& events) { return !events.empty() && events.back().status_code == until; } ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:471: passed: fixture.status_listener.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:473: passed: result for: {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:476: passed: payload for: {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:477: passed: payload->get().before for: {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:482: passed: layers > 3 for: 67 > 3
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:483: passed: count_lines_starting(gcode, "; LUA ") == layers for: 67 == 67
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:484: passed: gcode[0] == "; prepended by org.test.postprocessors.edit\n" for: "; prepended by org.test.postprocessors.edit
+"
+==
+"; prepended by org.test.postprocessors.edit
+"
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:485: passed: count_lines_starting(gcode, "; appended by org.test.postprocessors.edit") == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:489: passed: custom_gcodes.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:490: passed: custom_gcodes[0].type == Domain::CustomGCode::Type::PausePrint for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:491: passed: custom_gcodes[0].print_z > 0. for: 1.10000002384185791 > 0.0
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:492: passed: count_lines_starting(gcode, "M117 Insert magnets") == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:493: passed: count_lines_starting(before, ";PAUSE_PRINT") == 0 for: 0 == 0
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:177: passed: wait_for_status( dispatcher, status_listener, 60s, [until](const StatusEvents& events) { return !events.empty() && events.back().status_code == until; } ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:509: passed: !(fixture.cache.get_result(id)) for: !{?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:510: passed: fixture.status_listener.errors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:512: passed: error.code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:513: passed: error.item_keys == std::vector<std::string>{"printer_post_processors"} for: { "printer_post_processors" }
+==
+{ "printer_post_processors" }
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:515: passed: payload != nullptr for: 0x000071b884000db0 != nullptr
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:516: passed: payload->plugin_id == "org.test.postprocessors.failing" for: "org.test.postprocessors.failing"
+==
+"org.test.postprocessors.failing"
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:517: passed: payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Printer, 1} for: {?} == {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:518: passed: payload->location == "failing.lua:13" for: "failing.lua:13" == "failing.lua:13"
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:519: passed: payload->message == "The input is not supported." for: "The input is not supported."
+==
+"The input is not supported."
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:521: passed: boost::algorithm::contains(message, "failing.lua:13") for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:522: passed: boost::algorithm::contains(message, "entry 2 of printer_post_processors") for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:325: passed: replaced == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:547: passed: !(printer_presets.empty()) for: !false
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:548: passed: !(printer_presets.front().prints.empty()) for: !false
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:555: passed: inherited.size() == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:177: passed: wait_for_status( dispatcher, status_listener, 60s, [until](const StatusEvents& events) { return !events.empty() && events.back().status_code == until; } ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:566: passed: !(fixture.cache.get_result(id)) for: !{?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:567: passed: fixture.status_listener.errors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:570: passed: payload != nullptr for: 0x000071b8380a2bf0 != nullptr
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:571: passed: payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1} for: {?} == {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:572: passed: boost::algorithm::contains(payload->message, "Invalid entry") for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:573: passed: boost::algorithm::contains( App::to_display_string(error, Domain::Project{}), "entry 2 of print_post_processors" ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:308: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:325: passed: replaced == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:547: passed: !(printer_presets.empty()) for: !false
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:548: passed: !(printer_presets.front().prints.empty()) for: !false
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:555: passed: inherited.size() == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:177: passed: wait_for_status( dispatcher, status_listener, 60s, [until](const StatusEvents& events) { return !events.empty() && events.back().status_code == until; } ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:586: passed: fixture.status_listener.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:588: passed: payload for: {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:589: passed: payload->get().before for: {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:590: passed: payload->get().post_processors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:591: passed: payload->get().post_processors[0].plugin_id == "org.test.postprocessors.identity" for: "org.test.postprocessors.identity"
+==
+"org.test.postprocessors.identity"
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:177: passed: wait_for_status( dispatcher, status_listener, 60s, [until](const StatusEvents& events) { return !events.empty() && events.back().status_code == until; } ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:632: passed: hook->runs == 0 for: 0 == 0
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:633: passed: fixture.status_listener.errors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:177: passed: wait_for_status( dispatcher, status_listener, 60s, [until](const StatusEvents& events) { return !events.empty() && events.back().status_code == until; } ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:651: passed: fixture.slice_all() == id for: {project_id: 0, bed_id: 65}
+==
+{project_id: 0, bed_id: 65}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:652: passed: hook->runs == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:653: passed: fixture.status_listener.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:654: passed: fixture.cache.get_result(id) for: {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:659: passed: fixture.cache.get_result(id) for: {?}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:660: passed: hook->runs == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:177: passed: wait_for_status( dispatcher, status_listener, 60s, [until](const StatusEvents& events) { return !events.empty() && events.back().status_code == until; } ) for: true
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:670: passed: fixture.slice_all() == id for: {project_id: 0, bed_id: 65}
+==
+{project_id: 0, bed_id: 65}
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:671: passed: hook->runs == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:357: passed: loaded.contains(BUNDLE + ".identity") for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:358: passed: loaded.contains(BUNDLE + ".edit") for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:360: passed: !(loaded.contains("org.test.future.identity")) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:365: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:366: passed: plan.warnings.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:367: passed: plan.entries.size() == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:369: passed: edit.plugin_id == BUNDLE + ".edit" for: "org.test.postprocessors.edit"
+==
+"org.test.postprocessors.edit"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:370: passed: edit.bundle_id == BUNDLE for: "org.test.postprocessors"
+==
+"org.test.postprocessors"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:371: passed: edit.bundle_version == "1.2.0" for: "1.2.0" == "1.2.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:372: passed: edit.title == "Edit" for: "Edit" == "Edit"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:373: passed: edit.script == "edit.lua" for: "edit.lua" == "edit.lua"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:374: passed: edit.source == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1} for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:376: passed: edit.params == Domain::PostProcessorParams{{"factor", 2.}, {"marker", std::string{"MARK"}}} for: { {?}, {?} } == { {?}, {?} }
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:379: passed: edit.bundle_files for: 0x5d39c876aa90
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:380: passed: edit.bundle_files->contains("lib/util.lua") for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:381: passed: edit.content_hash.size() == 64 for: 64 == 64
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:382: passed: edit.content_hash == plan.entries[0].content_hash for: "33ebee8543bb931ac39c3561c1d2b9f280d52db72d910082960a4d76c8f41461"
+==
+"33ebee8543bb931ac39c3561c1d2b9f280d52db72d910082960a4d76c8f41461"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:383: passed: edit.content_hash == App::Lua::bundle_content_hash(*edit.bundle_files) for: "33ebee8543bb931ac39c3561c1d2b9f280d52db72d910082960a4d76c8f41461"
+==
+"33ebee8543bb931ac39c3561c1d2b9f280d52db72d910082960a4d76c8f41461"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:395: passed: plan.errors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:396: passed: plan.errors[0].plugin_id == "org.test.missing.plugin" for: "org.test.missing.plugin"
+==
+"org.test.missing.plugin"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:397: passed: plan.errors[0].source == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1} for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:401: passed: plan.errors[0].message, ContainsSubstring("is not installed") for: "Post-processor org.test.missing.plugin is not installed." contains: "is not installed"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:406: passed: plan.errors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:407: passed: plan.errors[0].message, ContainsSubstring("is not installed") for: "Post-processor org.test.future.identity is not installed." contains: "is not installed"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:414: passed: plan.errors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:415: passed: plan.errors[0].source == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1} for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:419: passed: plan.errors[0].message, ContainsSubstring("Invalid entry") for: "Invalid entry: "plugin" is not a post-processor id of the form <bundle id>.<plugin id>: "x"" contains: "Invalid entry"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:428: passed: plan.errors.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:429: passed: plan.errors[0].message, ContainsSubstring("is not compatible with this printer") for: "Post-processor org.test.postprocessors.printer_condition is not compatible with this printer." contains: "is not compatible with this printer"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:433: passed: resolve(plugins, {entry("printer_condition")}).errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:438: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:439: passed: plan.warnings.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:440: passed: plan.warnings[0].message, ContainsSubstring("configured for version 2.0.0, installed version 1.2.0") for: "Post-processor org.test.postprocessors.identity was configured for version 2.0.0, installed version 1.2.0." contains: "configured for version 2.0.0, installed version 1.2.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:444: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:451: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:452: passed: plan.warnings.size() == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:453: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:454: passed: std::get<double>(plan.entries[0].params.at("factor")) == 1. for: 1.0 == 1.0
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:455: passed: !(plan.entries[0].params.contains("unknown")) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:465: passed: plan.errors.size() == 4 for: 4 == 4
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:473: passed: plan.errors[i].source == expected[i] for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:473: passed: plan.errors[i].source == expected[i] for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:473: passed: plan.errors[i].source == expected[i] for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:473: passed: plan.errors[i].source == expected[i] for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:485: passed: body.str() == input.body.str() for: "G90
+M83
+G1 Z0.2 F720 ; start
+;LAYER_CHANGE
+;Z:0.2
+;TYPE:External perimeter
+G1 X10 Y10 F1800
+G1 X20 Y10 E1.5
+;LAYER_CHANGE
+;Z:0.4
+G1 Z0.4
+G1 X10 Y20 E0.5 F1200
+M107
+"
+==
+"G90
+M83
+G1 Z0.2 F720 ; start
+;LAYER_CHANGE
+;Z:0.2
+;TYPE:External perimeter
+G1 X10 Y10 F1800
+G1 X20 Y10 E1.5
+;LAYER_CHANGE
+;Z:0.4
+G1 Z0.4
+G1 X10 Y20 E0.5 F1200
+M107
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:486: passed: body.has_contexts() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:488: passed: body.context(i) == input.body.context(i) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:489: passed: body.objects() == input.body.objects() for: { {?} } == { {?} }
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:490: passed: result.output.run_info.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:491: passed: result.output.run_info[0].plugin_id == BUNDLE + ".identity" for: "org.test.postprocessors.identity"
+==
+"org.test.postprocessors.identity"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:492: passed: result.output.run_info[0].layer_changes == 2 for: {?} == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:493: passed: result.output.warnings.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:494: passed: !(result.progress.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:495: passed: result.progress.back() == 1.f for: 1.0f == 1.0f
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:524: passed: body.size() == expected.size() for: 15 == 15
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "G90
+"
+==
+"G90
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "M83
+"
+==
+"M83
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "G1 Z0.2 F360 ; start
+"
+==
+"G1 Z0.2 F360 ; start
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: ";LAYER_CHANGE
+"
+==
+";LAYER_CHANGE
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "; M 0
+"
+==
+"; M 0
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: ";Z:0.2
+"
+==
+";Z:0.2
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: ";TYPE:External perimeter
+"
+==
+";TYPE:External perimeter
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "G1 X10 Y10 F900
+"
+==
+"G1 X10 Y10 F900
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "G1 X20 Y10 E1.5
+"
+==
+"G1 X20 Y10 E1.5
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: ";LAYER_CHANGE
+"
+==
+";LAYER_CHANGE
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "; M 1
+"
+==
+"; M 1
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: ";Z:0.4
+"
+==
+";Z:0.4
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "G1 Z0.4
+"
+==
+"G1 Z0.4
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "G1 X10 Y20 E0.5 F600
+"
+==
+"G1 X10 Y20 E0.5 F600
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:526: passed: body[i] == expected[i] + "\n" for: "M107
+"
+==
+"M107
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:528: passed: body.has_contexts() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:530: passed: body.context(3) == input.body.context(3) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:531: passed: body.context(8) == input.body.context(7) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:534: passed: marker.layer == 0 for: 0 == 0
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:535: passed: marker.role == GCodeExtrusionRole::ExternalPerimeter for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:536: passed: marker.source == LineSource::PostProcessor for: 16 == 16
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:537: passed: marker.source_plugin == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:538: passed: marker.kind == MoveKind::Other for: 0 == 0
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:540: passed: body.context(2).layer == -1 for: -1 == -1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:541: passed: body.context(2).source == LineSource::PostProcessor for: 16 == 16
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:543: passed: body.context(7).kind == MoveKind::Travel for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:544: passed: body.context(13).kind == MoveKind::Extrude for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:545: passed: body.context(13).layer == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:547: passed: result.output.header_prepend == std::vector<std::string>{"; prepended by " + BUNDLE + ".edit"} for: { "; prepended by org.test.postprocessors.edit" }
+==
+{ "; prepended by org.test.postprocessors.edit" }
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:551: passed: result.output.header_append == std::vector<std::string>{"; appended by " + BUNDLE + ".edit"} for: { "; appended by org.test.postprocessors.edit" }
+==
+{ "; appended by org.test.postprocessors.edit" }
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:571: passed: body.str().find("G1 Z0.2 F1440 ; start\n") != std::string::npos for: 8
+!=
+18446744073709551615 (0xffffffffffffffff)
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:572: passed: body[body.size() - 1] == "; written by lib/util.lua\n" for: "; written by lib/util.lua
+"
+==
+"; written by lib/util.lua
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:573: passed: body.context(body.size() - 1).source_plugin == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:574: passed: body.str().find(";LAYER_CHANGE\n; B 0\n; MARK 0\n") != std::string::npos for: 30
+!=
+18446744073709551615 (0xffffffffffffffff)
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:575: passed: result.output.header_prepend.size() == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:576: passed: result.output.run_info.size() == 3 for: 3 == 3
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:577: passed: result.output.run_info[1].plugin_id == BUNDLE + ".modules" for: "org.test.postprocessors.modules"
+==
+"org.test.postprocessors.modules"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:592: passed: result.output.body[result.output.body.size() - 1] == "; written by lib/util.lua\n" for: "; written by lib/util.lua
+"
+==
+"; written by lib/util.lua
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:597: passed: changed.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:598: passed: changed.entries[0].content_hash != plan.entries[0].content_hash for: "1c9c4b08d2bc6353e3ca09fc6c67c868c445dcb5247e2799432b242986323401"
+!=
+"33ebee8543bb931ac39c3561c1d2b9f280d52db72d910082960a4d76c8f41461"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:599: passed: !(resolve(plugins, {entry("modules")}).errors.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:610: passed: error.plugin_id == BUNDLE + ".failing" for: "org.test.postprocessors.failing"
+==
+"org.test.postprocessors.failing"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:611: passed: error.entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1} for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:612: passed: error.message == "The input is not supported." for: "The input is not supported."
+==
+"The input is not supported."
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:613: passed: error.location == "failing.lua:13" for: "failing.lua:13" == "failing.lua:13"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:620: passed: error.message == "Failed inside pcall." for: "Failed inside pcall."
+==
+"Failed inside pcall."
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:627: passed: error.location == "failing.lua:20" for: "failing.lua:20" == "failing.lua:20"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:628: passed: error.message, ContainsSubstring("attempt to index") for: "attempt to index a nil value (local 'value')" contains: "attempt to index"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:629: passed: error.message, !ContainsSubstring("stack traceback") for: "attempt to index a nil value (local 'value')" not contains: "stack traceback"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:640: passed: error.location == "main.lua:5" for: "main.lua:5" == "main.lua:5"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:641: passed: error.message, ContainsSubstring("must be a number") for: "Line must be a number" contains: "must be a number"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:647: passed: error.location == "main.lua:4" for: "main.lua:4" == "main.lua:4"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:648: passed: error.message, ContainsSubstring("out of range") for: "Line 100 is out of range, the input has 13 lines" contains: "out of range"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:653: passed: run_error(plugin.plan, input).message, ContainsSubstring("produced no G-code") for: "The post-processor produced no G-code." contains: "produced no G-code"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:658: passed: run_error(plugin.plan, input).message, ContainsSubstring("read-only") for: "The table is read-only" contains: "read-only"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:663: passed: run_error(plugin.plan, input).message, ContainsSubstring("cannot be set") for: "The context field 'colour' cannot be set" contains: "cannot be set"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:668: passed: run_error(plugin.plan, input).message, ContainsSubstring("Unknown config key") for: "Unknown config key 'no_such_key'" contains: "Unknown config key"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:673: passed: run_error(plugin.plan, input).message, ContainsSubstring("not found") for: "Module '../escape' not found" contains: "not found"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:686: passed: error.message, ContainsSubstring("longer than the limit of 1 s") for: "The post-processor ran longer than the limit of 1 s. The limit can be raised in the preferences (0 means unlimited)." contains: "longer than the limit of 1 s"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:687: passed: error.message, ContainsSubstring("0 means unlimited") for: "The post-processor ran longer than the limit of 1 s. The limit can be raised in the preferences (0 means unlimited)." contains: "0 means unlimited"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:695: passed: error.message, ContainsSubstring("more memory than the limit of 8 MiB") for: "The post-processor used more memory than the limit of 8 MiB. The limit can be raised in the preferences (0 means unlimited)." contains: "more memory than the limit of 8 MiB"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:265: passed: e.error().code == Biz::Slicing::ErrorCode::PostProcessor for: 51 == 51
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:269: passed: payload != nullptr for: 0x00005d39c8aecd90 != nullptr
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:705: passed: error.message, ContainsSubstring("output exceeded the limit of 1 MiB") for: "The output exceeded the limit of 1 MiB. The limit can be raised in the preferences (0 means unlimited)." contains: "output exceeded the limit of 1 MiB"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:712: passed: runner.run(plugin.plan, input.input(), [&calls] { return ++calls > 3; }, {}), Biz::Slicing::CanceledException
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:720: passed: defaults == GCodePostProcessorLimits{} for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:721: passed: defaults.process_timeout_or_default() == std::chrono::seconds{600} for: 600 s == 600 s
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:722: passed: defaults.memory_limit_for(10) == 1024 * GCodePostProcessorLimits::MIB for: 1073741824 (0x40000000)
+==
+1073741824 (0x40000000)
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:723: passed: defaults.memory_limit_for(1024 * GCodePostProcessorLimits::MIB) == 4096 * GCodePostProcessorLimits::MIB for: 4294967296 (0x100000000)
+==
+4294967296 (0x100000000)
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:727: passed: defaults.output_limit_for(GCodePostProcessorLimits::MIB) == 72 * GCodePostProcessorLimits::MIB for: 75497472 (0x4800000)
+==
+75497472 (0x4800000)
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:732: passed: set.process_timeout_or_default() == std::chrono::seconds{0} for: 0 s == 0 s
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:733: passed: set.memory_limit_for(10) == 100 * GCodePostProcessorLimits::MIB for: 104857600 (0x6400000)
+==
+104857600 (0x6400000)
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:734: passed: set.output_limit_for(10) == 0 for: 0 == 0
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:748: passed: random_line(0) == first for: "; random 59005 404133 713637
+"
+==
+"; random 59005 404133 713637
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:749: passed: random_line(1) != first for: "; random 343247 943485 409850
+"
+!=
+"; random 59005 404133 713637
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:762: passed: warnings.size() == 21 for: 21 == 21
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:765: passed: message(warnings[0]) == "warning 1" for: "warning 1" == "warning 1"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:766: passed: message(warnings[19]) == "warning 20" for: "warning 20" == "warning 20"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:767: passed: message(warnings[20]) == "11 more warning(s) not shown." for: "11 more warning(s) not shown."
+==
+"11 more warning(s) not shown."
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:768: passed: warnings[0].code == Biz::Slicing::WarningCode::PostProcessor for: 17 == 17
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:769: passed: std::get<Biz::Slicing::PostProcessorWarningPayload>(warnings[0].payload).plugin_id == "org.test.script.main" for: "org.test.script.main"
+==
+"org.test.script.main"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:773: passed: result.output.run_info[0].warnings == 21 for: 21 == 21
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:780: passed: written("gcode:count()") == "13" for: "13" == "13"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:781: passed: written("gcode:line(3).raw") == "G1 Z0.2 F720 ; start" for: "G1 Z0.2 F720 ; start"
+==
+"G1 Z0.2 F720 ; start"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:782: passed: written("gcode:line(3).index") == "3" for: "3" == "3"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:783: passed: written("gcode:line(3).cmd") == "G1" for: "G1" == "G1"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:784: passed: written("gcode:line(3).comment") == " start" for: " start" == " start"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:785: passed: written("gcode:line(4).cmd") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:786: passed: written("gcode:line(1).comment") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:787: passed: written("gcode:line(3).Z") == "0.2" for: "0.2" == "0.2"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:788: passed: written("gcode:line(3).F") == "720.0" for: "720.0" == "720.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:789: passed: written("gcode:line(3).X") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:790: passed: written("gcode:line(3):get('f')") == "720.0" for: "720.0" == "720.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:791: passed: written("gcode:line(3):has('Z')") == "true" for: "true" == "true"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:792: passed: written("gcode:line(3):has('X')") == "false" for: "false" == "false"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:793: passed: written("tostring(gcode:line(2))") == "M83" for: "M83" == "M83"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:794: passed: written("gcode:line(3):with{F = 1000.25, X = 1, Z = false}") == "G1 F1000.25 X1 ; start" for: "G1 F1000.25 X1 ; start"
+==
+"G1 F1000.25 X1 ; start"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:795: passed: written("gcode:line(8):with{E = 0.123456, comment = 'c'}") == "G1 X20 Y10 E0.12346 ;c" for: "G1 X20 Y10 E0.12346 ;c"
+==
+"G1 X20 Y10 E0.12346 ;c"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:796: passed: written("gcode:line(8):with{comment = false}") == "G1 X20 Y10 E1.5" for: "G1 X20 Y10 E1.5" == "G1 X20 Y10 E1.5"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:797: passed: written("gcode:line(5):with{X = 1}") == "X1 ;Z:0.2" for: "X1 ;Z:0.2" == "X1 ;Z:0.2"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:800: passed: written( "(function() local s = '' for l in gcode:lines(11, 13) do s = s .. l.index end return s end)()" ) == "111213" for: "111213" == "111213"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:806: passed: written("(function() local n = 0 for l in gcode:lines() do n = n + 1 end return n end)()") == "13" for: "13" == "13"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:814: passed: written("gcode:line(7).ctx.layer") == "0" for: "0" == "0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:815: passed: written("string.format('%.2f', gcode:line(7).ctx.z)") == "0.20" for: "0.20" == "0.20"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:816: passed: written("gcode:line(7).ctx.role") == "External perimeter" for: "External perimeter"
+==
+"External perimeter"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:817: passed: written("gcode:line(7).ctx.kind") == "extrude" for: "extrude" == "extrude"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:818: passed: written("gcode:line(7).ctx.source") == "generated" for: "generated" == "generated"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:819: passed: written("gcode:line(7).ctx.object.name") == "cube" for: "cube" == "cube"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:820: passed: written("gcode:line(7).ctx.object.id") == "3" for: "3" == "3"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:821: passed: written("gcode:line(7).ctx.object.bbox.max.x") == "20.0" for: "20.0" == "20.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:822: passed: written("gcode:line(7).ctx.tool") == "0" for: "0" == "0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:823: passed: written("gcode:line(7).ctx.perimeter_depth") == "0" for: "0" == "0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:824: passed: written("gcode:line(7).ctx.island") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:825: passed: written("gcode:line(7).ctx.loop") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:826: passed: written("gcode:line(1).ctx.layer") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:827: passed: written("gcode:line(1).ctx.source") == "start_gcode" for: "start_gcode" == "start_gcode"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:828: passed: written("gcode:line(1).ctx.object") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:829: passed: written("gcode:line(1).ctx.role") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:831: passed: written("gcode:line(7).ctx == gcode:line(8).ctx") == "true" for: "true" == "true"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:832: passed: written("gcode:line(7).ctx.object == ctx.objects[1]") == "true" for: "true" == "true"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:833: passed: written( "(function() local n = 0 for k in pairs(gcode:line(7).ctx) do n = n + 1 end return n end)()" ) == "8" for: "8" == "8"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:841: passed: written("gcode:line(1).state.absolute_e") == "true" for: "true" == "true"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:842: passed: written("gcode:line(3).state.absolute_e") == "false" for: "false" == "false"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:843: passed: written("gcode:line(4).state.z") == "0.2" for: "0.2" == "0.2"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:844: passed: written("gcode:line(4).state.f") == "720.0" for: "720.0" == "720.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:845: passed: written("gcode:line(12).state.e") == "1.5" for: "1.5" == "1.5"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:846: passed: written("gcode:line(12).state.x") == "20.0" for: "20.0" == "20.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:847: passed: written("gcode:line(1).state.tool") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:852: passed: written( "(function() local s = '' for r in gcode:layers() do s = s .. string.format('%d:%d-%d;', r.index, r.first, r.last) end return s end)()" ) == "0:4-8;1:9-13;" for: "0:4-8;1:9-13;" == "0:4-8;1:9-13;"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:858: passed: written("#gcode:layer(1)") == "1" for: "1" == "1"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:859: passed: written("gcode:layer(1)[1].first") == "9" for: "9" == "9"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:860: passed: written("#gcode:layer(5)") == "0" for: "0" == "0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:861: passed: written("gcode:layer(0)[1].object") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:877: passed: body.size() == 6 for: 6 == 6
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:878: passed: body.str() == "G1 X10 Y10 F1800\nG1 X1 Y1 E1\nG1 X2 Y2\nM83\nM117 hi ; c\nM117 x\n" for: "G1 X10 Y10 F1800
+G1 X1 Y1 E1
+G1 X2 Y2
+M83
+M117 hi ; c
+M117 x
+"
+==
+"G1 X10 Y10 F1800
+G1 X1 Y1 E1
+G1 X2 Y2
+M83
+M117 hi ; c
+M117 x
+"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:879: passed: body.context(0) == input.body.context(6) for: {?} == {?}
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:881: passed: first.role == GCodeExtrusionRole::Perimeter for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:882: passed: first.layer == 5 for: 5 == 5
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:883: passed: first.object == -1 for: -1 == -1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:884: passed: first.tool == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:885: passed: first.kind == MoveKind::Extrude for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:886: passed: first.z == input.body.context(6).z for: 0.200000003f == 0.200000003f
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:887: passed: body.context(2).kind == MoveKind::Travel for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:888: passed: body.context(3).role == GCodeExtrusionRole::ExternalPerimeter for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:890: passed: parsed.object == 0 for: 0 == 0
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:891: passed: parsed.island == 4 for: 4 == 4
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:892: passed: parsed.loop == Biz::libpgcode::LoopKind::Hole for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:893: passed: parsed.perimeter_ordinal == 2 for: 2 == 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:894: passed: body.context(5).object == 0 for: 0 == 0
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:900: passed: written("ctx.plate.index") == "2" for: "2" == "2"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:901: passed: written("ctx.plate.name") == "Plate 3" for: "Plate 3" == "Plate 3"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:902: passed: written("ctx.plugin.id") == "org.test.script.main" for: "org.test.script.main"
+==
+"org.test.script.main"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:903: passed: written("ctx.plugin.version") == "1.0.0" for: "1.0.0" == "1.0.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:904: passed: written("ctx.plugin.title") == "Script" for: "Script" == "Script"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:905: passed: !(written("ctx.slicer.version").empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:906: passed: written("#ctx.objects") == "1" for: "1" == "1"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:907: passed: written("ctx.objects[1].name") == "cube" for: "cube" == "cube"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:908: passed: written("ctx.stats.time_normal") == "120.0" for: "120.0" == "120.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:909: passed: written("ctx.stats.time_stealth") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:910: passed: written("ctx.stats.layer_times[2]") == "70.0" for: "70.0" == "70.0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:911: passed: written("ctx.stats.layer_count") == "2" for: "2" == "2"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:912: passed: written("#ctx.stats.layer_z") == "2" for: "2" == "2"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:913: passed: written("type(ctx.config:get('travel_speed'))") == "number" for: "number" == "number"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:914: passed: written("ctx.config:get('nozzle_diameter', 0)") == "0.4" for: "0.4" == "0.4"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:915: passed: written("type(ctx.config:get('nozzle_diameter'))") == "table" for: "table" == "table"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:916: passed: written("ctx.params.x") == "nil" for: "nil" == "nil"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:917: passed: written("#ctx.thumbnails()") == "0" for: "0" == "0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:918: passed: written("json.encode({a = 1})") == "{\"a\":1}" for: "{"a":1}" == "{"a":1}"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:919: passed: written("gcode.format_number(1.23456, 2)") == "1.23" for: "1.23" == "1.23"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:920: passed: written("gcode.format_number(-0.0001, 3)") == "0" for: "0" == "0"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:921: passed: written("gcode.format_number(10, 3)") == "10" for: "10" == "10"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:928: passed: written("ctx.render('L{layer_num} {a + 1} [b]', {a = 2, b = 'x'})", input) == "L7 3 x" for: "L7 3 x" == "L7 3 x"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:930: passed: written("ctx.render('{timestamp}')", input) == written("ctx.render('{timestamp}')", input) for: "20231114-221320" == "20231114-221320"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:933: passed: written("ctx.render('{year}')", input) == "2023" for: "2023" == "2023"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:345: passed: lines.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:935: passed: written("ctx.render('{random(0, 1000000)}')", input) == written("ctx.render('{random(0, 1000000)}')", input) for: "965716" == "965716"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:945: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:946: passed: plan.entries[0].thumbnail_sizes == Domain::Sizes{Domain::Size{32, 24}} for: { {?} } == { {?} }
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:953: passed: text.ends_with("; thumbnail 32x24 false\n; thumbnail 160x120 true\n") for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:964: passed: pause_lines.size() >= 3 for: 4 >= 3
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:965: passed: pause_lines[0] == ";PAUSE_PRINT" for: ";PAUSE_PRINT" == ";PAUSE_PRINT"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:966: passed: pause_lines[1], ContainsSubstring("Insert magnets") for: ";PAUSE_PRINT_MESSAGE:Insert magnets" contains: "Insert magnets"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:967: passed: pause_lines[2] == "M117 Insert magnets" for: "M117 Insert magnets"
+==
+"M117 Insert magnets"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:53: passed: bool(file) for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:307: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:308: passed: plan.entries.size() == 1 for: 1 == 1
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:230: passed: plan.errors.empty() for: true
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:231: passed: !(plan.entries.empty()) for: !false
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:974: passed: lines.size() >= 2 for: 3 >= 2
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:975: passed: lines[0] == ";COLOR_CHANGE,T1,#FF0000" for: ";COLOR_CHANGE,T1,#FF0000"
+==
+";COLOR_CHANGE,T1,#FF0000"
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:976: passed: lines[1] == "M117 Next" for: "M117 Next" == "M117 Next"
+All tests passed (989 assertions in 23 test cases)
+
+
