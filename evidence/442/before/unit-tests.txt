@@ -1,0 +1,30 @@
+$ sla_print_tests "SL1SVG layer cuts out holes and has a black background"   (base afbbc9faa5252ccfe3dad093641f729c72973958 + the test of the PR)
+Filters: "SL1SVG layer cuts out holes and has a black background"
+Randomness seeded to: 320422038
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sla_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SL1SVG layer cuts out holes and has a black background
+-------------------------------------------------------------------------------
+tests/sla_print/sla_print_tests.cpp:230
+...............................................................................
+
+tests/sla_print/sla_print_tests.cpp:256: FAILED:
+  CHECK( svg.find("background-color: black") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+tests/sla_print/sla_print_tests.cpp:286: FAILED:
+  CHECK_FALSE( is_filled(x, y) )
+with expansion:
+  !true
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 6 passed | 2 failed
+

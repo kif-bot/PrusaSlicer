@@ -1,0 +1,9 @@
+$ slic3r-app-launcher cube_with_hole.obj --export-sla --printer-profile "SL1S SPEED" --print-profile "0.05 Normal @SL1S" --material-profile "Prusament Resin Model Prusa Orange @SL1S 0.05" --sla-archive-format SL1SVG   (base afbbc9faa5252ccfe3dad093641f729c72973958)
+(tests/data/cube_with_hole.obj: a 20 mm cube with a 10 mm square hole; layer 150 of the archive)
+
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.0//EN" "http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd">
+<svg height="128mm" width="81mm" viewBox="0 0 81000 128000" style="fill: white; stroke: none; fill-rule: nonzero" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<path d="M 50500 54000 l  0 20000 -20000 0 0 -20000 z" />
+<path d="M 35500 69000 l  10000 0 0 -10000 -10000 0 z" />
+</svg>
