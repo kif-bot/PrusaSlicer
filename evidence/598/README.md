@@ -2,7 +2,7 @@
 
 Builds: Linux, Release, application under Xvfb driven by the test server of the application (`--test`).
 - Before: the text tool code of master (commit 853175a7ba, based on master 08e14b500e, which changes job threads, SLA code, legacy preset data and tests, but not the text tool or the font manager).
-- After: commit b1b9dc4f68 (branch `epic/12-file-font`, based on master 0e9514e731), or an earlier version of the fix where noted. b1b9dc4f68 differs from 82b4c06887 only in the font Revert target of a text without a stored preset, in the face of a font collection after a font change, and in tests.
+- After: commit 649386c65f (branch `epic/12-file-font`, based on master 0e9514e731), or an earlier version of the fix where noted. 649386c65f differs from 82b4c06887 only in the font Revert target of a text without a stored preset, in the face of a font collection after a font change, and in tests. The GUI runs of the Revert target were made on b1b9dc4f68, which has the same text tool and dialog code.
 
 The scripts are in `scripts/`. Run them from the root of the source tree with `BUILD=<build directory>` and an output directory as the argument. `gui.sh` starts the application with a fresh profile, `make_project.py` writes the project.
 
@@ -63,9 +63,15 @@ Before Revert, the script opens a new project tab (`unique-preset-new-project.pn
 
 Master does not show this button either, because it disables the Font row for this text. The unit test "Text dialog reverts a text without a stored preset to its own font" checks the Revert target in the dialog. The text tool sets it when a text is selected and keeps it for the project, so neither the update of the mesh nor a return to the project changes it. "Text dialog keeps the font to revert to of a text without a stored preset" checks that a font file to revert to is listed again after the fonts are listed again.
 
-## Face of a font collection (review round 6)
+## Face of a font collection (review rounds 6 and 7)
 
-A 2.x text can use a face other than the first of a font collection (`collection="1"`). A selected font now resets a face which it does not have. `TextToolTests` "A font with one face replaces a face of a font collection" opens the second face of the shipped NotoSansCJK collection, checks that a font which does not open keeps the face, and that a single-face font gets its own face, and that the text is embossed in both cases. No GUI run.
+A 2.x text can use a face other than the first of a font collection (`collection="1"`). The text keeps its face when another font is selected; a font without that face is embossed with its first face (`get_font_index()` in `Emboss.cpp`), so Revert to the collection embosses the original face again.
+
+`TextToolTests` "A text keeps the face of its font collection after a change of the font" uses the second face of the shipped NotoSansCJK collection and two letters whose shapes differ between the first and the second face (U+8FD4, U+9AA8). It checks that a font which does not open keeps the face, that a font with one face embosses with its face, and that after selecting the collection again the face is 1 and the shapes are those of the second face. No GUI run.
+
+| | b1b9dc4f68 code (round 6: the face was cleared on a font change) | 649386c65f |
+|---|---|---|
+| The test | fails: the face is empty after the switch back, and the shapes are those of the first face | passes |
 
 ## A project font file which is already missing (#618, #619)
 
@@ -73,6 +79,6 @@ A 2.x text can use a face other than the first of a font collection (`collection
 
 ## Unit tests
 
-`slic3r-shared-tests "[Emboss]"` passes on b1b9dc4f68 with 316 assertions in 13 test cases (the surface workflow tests of #613 are included), including the new `TextDialogTests.cpp` and "A font which does not open keeps the open font of the text". The full ctest passes 20/20.
+`slic3r-shared-tests "[Emboss]"` passes on 649386c65f with 319 assertions in 13 test cases (the surface workflow tests of #613 are included), including the new `TextDialogTests.cpp` and "A font which does not open keeps the open font of the text". The full ctest passes 20/20.
 
 PNG metadata chunks were removed from the screenshots.
