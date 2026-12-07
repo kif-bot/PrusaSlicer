@@ -16,7 +16,7 @@ kind of placement; it is not stored here because its licence is unknown).
 2. Imported (Import, Ctrl+I): before and after, the part lies on the bed (`before/import.png`,
    `after/import.png`).
 3. Unit test `slic3r-shared-tests [GeometryOnly3mf]`, "A 3MF without configuration far from the origin
-   lands on the bed", run on the PR base with only the tests added, and on the PR head: before, the opened
+   lands on the bed", run on master `afbbc9faa5` with only the tests added, and on the PR head: before, the opened
    part is at z 262..297 and not on any bed (`before/unit-tests.txt`); after, all pass
    (`after/unit-tests.txt`).
 
