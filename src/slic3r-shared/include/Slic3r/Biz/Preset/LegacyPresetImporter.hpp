@@ -204,8 +204,9 @@ struct LegacyPresetImportResult
 // A print, filament, SLA print or SLA material preset applies in PrusaSlicer 2.x to the printers of
 // the import (the imported printers, then the installed system printers of `system_presets`) its
 // compatibility admits, as PrusaSlicer 2.9 decides it: its compatible_printers list, otherwise its
-// compatible_printers_condition (its own, or that of the 2.x parent in the vendor profiles). One that
-// applies only to printers PrusaSlicer 3.0 cannot create is not imported.
+// compatible_printers_condition (its own, or that of the 2.x parent in the vendor profiles). One whose
+// compatible_printers list names only printers of the import PrusaSlicer 3.0 cannot create is not
+// imported; a condition is no such evidence (a config bundle has no system printers).
 //
 // It is imported when it inherits a system preset (`inherits`) that PrusaSlicer 3.0 has under the same
 // name: an evaluated preset of that name on a printer configuration (those of `bundle`, then each

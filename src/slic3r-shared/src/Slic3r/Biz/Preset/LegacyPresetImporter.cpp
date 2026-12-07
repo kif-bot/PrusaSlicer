@@ -872,10 +872,16 @@ const std::vector<std::string>& legacy_preset_keys(LegacyPresetKind kind)
     }
 }
 
-// The keys of a preset that describe the preset, not its values.
+// The keys of a preset that describe the preset, not its values: its parent, its compatibility and the
+// presets selected with it (default_acceleration and the like are values).
 bool is_preset_description_key(const std::string& key)
 {
-    return key == "inherits" || key.starts_with("compatible_") || key.starts_with("default_");
+    static const std::set<std::string> description_keys{
+        "inherits", "print_settings_id", "filament_settings_id", "sla_print_settings_id",
+        "sla_material_settings_id", "printer_settings_id", "default_print_profile",
+        "default_filament_profile", "default_sla_print_profile", "default_sla_material_profile"
+    };
+    return key.starts_with("compatible_") || description_keys.contains(key);
 }
 
 // The 2.9.7 defaults of the values of a preset of the kind.
@@ -1737,32 +1743,50 @@ RootPresetNode tool_user_preset(
 
 // The values a 2.x printer has per extruder where its printer configuration has fewer tools (a single
 // extruder multi material printer: an extruder per filament, one tool in PrusaSlicer 3.0). The
-// conversion keeps one value per tool, that of the last extruder: where the values of the extruders
-// differ, the key is approximated, not imported as it was.
+// conversion reads a value for each extruder of the printer (one per nozzle diameter; the first value
+// for an extruder the list has no value for) and keeps that of the last extruder: where the values of
+// the extruders differ, the key is approximated with the value used, not imported as it was.
 void report_values_per_extruder(
     LegacyImportReport& report, const boost::property_tree::ptree& source, std::size_t tool_count
 )
 {
+    // The extruders of the printer, as the conversion counts them (get_extruder_num()).
+    std::size_t extruder_count{1};
+    {
+        Slic3rLegacy::DynamicPrintConfig config;
+        Slic3rLegacy::ConfigSubstitutionContext substitutions{Slic3rLegacy::ForwardCompatibilitySubstitutionRule::EnableSilent};
+        try {
+            config.set_deserialize(
+                "nozzle_diameter", boost::trim_copy(source.get<std::string>("nozzle_diameter", std::string{})), substitutions
+            );
+            if (const auto* nozzles = dynamic_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(config.option("nozzle_diameter")))
+                extruder_count = std::max<std::size_t>(nozzles->size(), 1);
+        } catch (const std::exception&) {
+        }
+    }
     std::vector<std::string> imported;
     for (const std::string& key : report.imported_keys) {
         const std::string value{boost::trim_copy(source.get<std::string>(key, std::string{}))};
         const std::string name{legacy_key_name(key, value)};
+        // The value of each extruder, as the conversion reads them.
         std::vector<std::string> values;
-        if (!name.empty() && has_option(Domain::ToolPrintSettings{}, name)) {
+        if (extruder_count > std::max<std::size_t>(tool_count, 1) && !name.empty()
+            && has_option(Domain::ToolPrintSettings{}, name)) {
             Slic3rLegacy::DynamicPrintConfig config;
             Slic3rLegacy::ConfigSubstitutionContext substitutions{
                 Slic3rLegacy::ForwardCompatibilitySubstitutionRule::EnableSilent
             };
             try {
                 config.set_deserialize(key, value, substitutions);
-                if (const auto* vector = dynamic_cast<const Slic3rLegacy::ConfigOptionVectorBase*>(config.option(key)))
+                if (auto* vector = dynamic_cast<Slic3rLegacy::ConfigOptionVectorBase*>(config.option(key));
+                    vector != nullptr && !vector->empty()) {
+                    vector->resize(extruder_count);
                     values = vector->vserialize();
+                }
             } catch (const std::exception&) {
             }
         }
-        if (values.size() <= std::max<std::size_t>(tool_count, 1)
-            || std::ranges::all_of(values, [&values](const std::string& v) { return v == values.front(); }))
-        {
+        if (values.empty() || std::ranges::all_of(values, [&values](const std::string& v) { return v == values.front(); })) {
             imported.push_back(key);
             continue;
         }
@@ -1775,7 +1799,7 @@ void report_values_per_extruder(
             fmt::format(
                 "PrusaSlicer 2.x has a value for each of its {} extruders, PrusaSlicer 3.0 one for each tool of the "
                 "printer ({}): the value of the last extruder is used.",
-                values.size(),
+                extruder_count,
                 tool_count
             )
         });
@@ -2456,7 +2480,10 @@ private:
         const std::map<std::string, std::string> own{values_of(tree)};
         const LegacySystemPresets::Preset* legacy_parent{m_system.find(source.kind, inherits)};
         Applied applied{applied_to(source.kind, own, legacy_parent)};
-        if (!applied.targets.empty() && applied.creatable.empty()) {
+        // Skipped only when it depends on printers PrusaSlicer 3.0 cannot create alone: its list of
+        // printers names only such printers. A condition admits printers that are not in the import
+        // (a config bundle has no system printers), so it is not enough.
+        if (applied.listed_only_not_creatable) {
             skip(
                 entry,
                 "In PrusaSlicer 2.x it applies only to printers that PrusaSlicer 3.0 cannot create yet: "
@@ -2543,6 +2570,9 @@ private:
         std::vector<std::string> not_creatable;
         // The errors of its compatibility condition.
         std::vector<std::string> condition_errors;
+        // Its compatible_printers list names printers of the import only, none of which PrusaSlicer 3.0
+        // can create.
+        bool listed_only_not_creatable{false};
     };
 
     // The printers of the import of the technology of the kind that a 2.x preset applies to, as
@@ -2572,6 +2602,10 @@ private:
             else
                 result.not_creatable.push_back(m_targets[i].name);
         }
+        const std::vector<std::string> listed{split_names(value_of(compatibility, "compatible_printers"))};
+        result.listed_only_not_creatable = !listed.empty() && std::ranges::all_of(listed, [&](const std::string& name) {
+            return std::ranges::find(result.not_creatable, name) != result.not_creatable.end();
+        });
         return result;
     }
 
@@ -2598,7 +2632,7 @@ private:
                 + "\" has no counterpart in PrusaSlicer 3.0, and the vendor profiles of PrusaSlicer 2.x do not have it.";
             return std::nullopt;
         }
-        if (applied.targets.empty()) {
+        if (applied.creatable.empty()) {
             if (!m_targets.empty())
                 reason = "Its parent preset \"" + inherits + "\" has no counterpart in PrusaSlicer 3.0, and it applies "
                     "to none of the printers of the import" + std::string{with_vendor_profiles ? " or the installed ones." : "."};
