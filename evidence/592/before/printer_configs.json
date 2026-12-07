@@ -1,0 +1,2399 @@
+{
+    "version": 1,
+    "printer_configs": [
+        {
+            "config_id": "047aadf0-d469-4ab3-baec-63cf84194110",
+            "printer_id": "COREONEOAK",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa Signature Oak 0.4 HF",
+            "config_short_name": "Prusa Signature Oak 0.4 HF",
+            "technology": "fff",
+            "model": "COREONEOAK",
+            "base_model": "COREONE",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "c1oak",
+            "legacy_printer_model": "COREONEOAK",
+            "bed_model": "coreone_bed.stl",
+            "bed_texture": "coreoneoak.svg",
+            "thumbnail": "COREONEOAK_thumbnail.svg"
+        },
+        {
+            "config_id": "0ba127ad-e366-4979-91b7-c2892fcc6e07",
+            "printer_id": "xl",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa XL 2T 0.4, 0.4",
+            "config_short_name": "Prusa XL 2T 0.4, 0.4",
+            "technology": "fff",
+            "model": "XL",
+            "base_model": "XL",
+            "tool_count": 2,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": true,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": 0.5,
+                "auxiliary_travel_anchor_y": 1.0,
+                "bed_segments_x": 4.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 4.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "1": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "xl-2t",
+            "legacy_printer_model": "XL2IS",
+            "bed_model": "xl_bed.stl",
+            "bed_texture": "xl.svg",
+            "thumbnail": "XL2_thumbnail.svg"
+        },
+        {
+            "config_id": "16c6cdf4-f348-4f3b-b3a1-1b0793f3f041",
+            "printer_id": "sl1",
+            "vendor_id": "PrusaResearchSLA",
+            "repo_id": "prusa-research-sla",
+            "repo_version": "1.0.1",
+            "config_name": "SL1",
+            "config_short_name": "SL1",
+            "technology": "sla",
+            "model": "SL1",
+            "base_model": "SL1",
+            "tool_count": 1,
+            "features": {},
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "sla_default",
+                    "name": "SLA default",
+                    "features": {}
+                }
+            },
+            "sheet": {
+                "id": "",
+                "name": "",
+                "type": "",
+                "features": {}
+            },
+            "template_id": "sl1",
+            "legacy_printer_model": "SL1",
+            "bed_model": "sl1_bed.stl",
+            "bed_texture": "sl1.svg",
+            "thumbnail": "SL1_thumbnail.svg"
+        },
+        {
+            "config_id": "2081902c-8742-4fda-827d-d1b5fe3052cb",
+            "printer_id": "xl+",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa XL+ 0.4 HF",
+            "config_short_name": "Prusa XL+ 0.4 HF",
+            "technology": "fff",
+            "model": "XLP",
+            "base_model": "XL",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": true,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 4.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 4.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "xl+1t",
+            "legacy_printer_model": "XLP1T",
+            "bed_model": "xl_bed.stl",
+            "bed_texture": "xlp.svg",
+            "thumbnail": "XLP1T_thumbnail.svg"
+        },
+        {
+            "config_id": "23082e8e-d5fc-471b-8ffd-20c80f36d48e",
+            "printer_id": "MK3.9",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3.9 0.4",
+            "config_short_name": "Prusa MK3.9 0.4",
+            "technology": "fff",
+            "model": "MK3.9",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3.9",
+            "legacy_printer_model": "MK3.9",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk39.svg",
+            "thumbnail": "MK4_thumbnail.svg"
+        },
+        {
+            "config_id": "2a4fbc43-c486-47cd-b340-c5eb44967387",
+            "printer_id": "MK2.5S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK2.5S 0.4",
+            "config_short_name": "Prusa MK2.5S 0.4",
+            "technology": "fff",
+            "model": "MK2.5S",
+            "base_model": "MK2.5",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": true,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk2.5s",
+            "legacy_printer_model": "MK2.5S",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK2.5S_thumbnail.svg"
+        },
+        {
+            "config_id": "2ce3b919-c945-4c12-b1b8-53ac56fdb24b",
+            "printer_id": "COREONE",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa CORE One & One+ MMU3 0.4",
+            "config_short_name": "Prusa CORE One & One+ MMU3 0.4",
+            "technology": "fff",
+            "model": "COREONE",
+            "base_model": "COREONE",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "c1mmu3",
+            "legacy_printer_model": "COREONEMMU3",
+            "bed_model": "coreone_bed.stl",
+            "bed_texture": "coreone.svg",
+            "thumbnail": "COREONE_thumbnail.svg"
+        },
+        {
+            "config_id": "39eb23de-581e-4506-9719-bc000f5f27fb",
+            "printer_id": "xl",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.5",
+            "config_short_name": "Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.5",
+            "technology": "fff",
+            "model": "XL",
+            "base_model": "XL",
+            "tool_count": 5,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": true,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": 0.5,
+                "auxiliary_travel_anchor_y": 1.0,
+                "bed_segments_x": 4.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 4.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "1": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "2": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "3": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "4": {
+                    "type": "print_head",
+                    "id": "0.5",
+                    "name": "0.5",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.5
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "xl-5t",
+            "legacy_printer_model": "XL5IS",
+            "bed_model": "xl_bed.stl",
+            "bed_texture": "xl.svg",
+            "thumbnail": "XL5_thumbnail.svg"
+        },
+        {
+            "config_id": "3a5a960e-2076-4147-9993-dd4fb836ebb7",
+            "printer_id": "MK4S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK4S MMU3 0.4",
+            "config_short_name": "Prusa MK4S MMU3 0.4",
+            "technology": "fff",
+            "model": "MK4S",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk4smmu3",
+            "legacy_printer_model": "MK4SMMU3",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk4s.svg",
+            "thumbnail": "MK4S_thumbnail.svg"
+        },
+        {
+            "config_id": "3f675358-ecb9-4a72-bc80-6f25f01b26b9",
+            "printer_id": "MK3",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3 0.4",
+            "config_short_name": "Prusa MK3 0.4",
+            "technology": "fff",
+            "model": "MK3",
+            "base_model": "MK3",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3",
+            "legacy_printer_model": "MK3",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK3_thumbnail.svg"
+        },
+        {
+            "config_id": "42aaabe2-fab5-422a-930b-73e7a2fa9fc0",
+            "printer_id": "xl+",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
+            "config_short_name": "Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
+            "technology": "fff",
+            "model": "XLP",
+            "base_model": "XL",
+            "tool_count": 5,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": true,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": 0.5,
+                "auxiliary_travel_anchor_y": 1.0,
+                "bed_segments_x": 4.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 4.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "1": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "2": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "3": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "4": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "xl+5t",
+            "legacy_printer_model": "XLP5T",
+            "bed_model": "xl_bed.stl",
+            "bed_texture": "xlp.svg",
+            "thumbnail": "XLP5T_thumbnail.svg"
+        },
+        {
+            "config_id": "4be99b90-cc43-4980-bedb-cc7fd7d60643",
+            "printer_id": "MK2.5S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK2.5S MMU2S 0.4",
+            "config_short_name": "Prusa MK2.5S MMU2S 0.4",
+            "technology": "fff",
+            "model": "MK2.5S",
+            "base_model": "MK2.5",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": true,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu2s",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU2S",
+                        "base_model": "MMU2",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk2.5smmu2s",
+            "legacy_printer_model": "MK2.5SMMU2S",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK2.5S_thumbnail.svg"
+        },
+        {
+            "config_id": "4dbd836a-ff9b-46e6-bf0b-b445a1d8bd09",
+            "printer_id": "MK2.5",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK2.5 0.4",
+            "config_short_name": "Prusa MK2.5 0.4",
+            "technology": "fff",
+            "model": "MK2.5",
+            "base_model": "MK2.5",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk2.5",
+            "legacy_printer_model": "MK2.5",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK2.5_thumbnail.svg"
+        },
+        {
+            "config_id": "5057d0e0-0b77-4841-ab21-fa738d6fe84f",
+            "printer_id": "MK3.5",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3.5 & MK3.5S 0.4",
+            "config_short_name": "Prusa MK3.5 & MK3.5S 0.4",
+            "technology": "fff",
+            "model": "MK3.5",
+            "base_model": "MK3.5",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": true,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3.5",
+            "legacy_printer_model": "MK3.5",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk35.svg",
+            "thumbnail": "MK3.5S_thumbnail.svg"
+        },
+        {
+            "config_id": "562417fa-8da3-450b-ba15-0daf1625fc77",
+            "printer_id": "COREONEL",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa CORE One L & L+ MMU3 0.4",
+            "config_short_name": "Prusa CORE One L & L+ MMU3 0.4",
+            "technology": "fff",
+            "model": "COREONEL",
+            "base_model": "COREONE",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "c1lmmu3",
+            "legacy_printer_model": "COREONELMMU3",
+            "bed_model": "coreonel_bed.stl",
+            "bed_texture": "coreonel.svg",
+            "thumbnail": "COREONEL_thumbnail.svg"
+        },
+        {
+            "config_id": "61aab8fe-678c-4fcd-ba41-3b97cefcac70",
+            "printer_id": "COREONE_INDX",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
+            "config_short_name": "Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
+            "technology": "fff",
+            "model": "COREONE_INDX",
+            "base_model": "COREONE_INDX",
+            "tool_count": 8,
+            "features": {
+                "supports_non_high_flow_nozzle": false,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": false,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": false,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": false
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "1": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "2": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "3": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "4": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "5": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "6": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "7": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "c1indx-8t",
+            "legacy_printer_model": "COREONE_INDX8T",
+            "bed_model": "coreoneindx_bed.stl",
+            "bed_texture": "coreoneindx.svg",
+            "thumbnail": "COREONEINDX_thumbnail.svg"
+        },
+        {
+            "config_id": "7081c26d-fb6e-4ff6-90be-4a464b5d8710",
+            "printer_id": "MK3.9S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3.9S 0.4 HF",
+            "config_short_name": "Prusa MK3.9S 0.4 HF",
+            "technology": "fff",
+            "model": "MK3.9S",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3.9s",
+            "legacy_printer_model": "MK3.9S",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk39s.svg",
+            "thumbnail": "MK4S_thumbnail.svg"
+        },
+        {
+            "config_id": "7a404724-80db-40a1-bda1-8d73ee93ce3b",
+            "printer_id": "xl",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa XL 0.4",
+            "config_short_name": "Prusa XL 0.4",
+            "technology": "fff",
+            "model": "XL",
+            "base_model": "XL",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": true,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 4.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 4.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "xl-1t",
+            "legacy_printer_model": "XLIS",
+            "bed_model": "xl_bed.stl",
+            "bed_texture": "xl.svg",
+            "thumbnail": "XL_thumbnail.svg"
+        },
+        {
+            "config_id": "7c89d2ce-efda-437c-b814-571173b7af4f",
+            "printer_id": "MK3.9S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3.9S MMU3 0.4",
+            "config_short_name": "Prusa MK3.9S MMU3 0.4",
+            "technology": "fff",
+            "model": "MK3.9S",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3.9smmu3",
+            "legacy_printer_model": "MK3.9SMMU3",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk39s.svg",
+            "thumbnail": "MK4S_thumbnail.svg"
+        },
+        {
+            "config_id": "7d83bf48-2c28-4e4e-8d5d-15c048457547",
+            "printer_id": "MK2S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK2S 0.4",
+            "config_short_name": "Prusa MK2S 0.4",
+            "technology": "fff",
+            "model": "MK2S",
+            "base_model": "MK2",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": false
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk2s",
+            "legacy_printer_model": "MK2S",
+            "bed_model": "mk2_bed.stl",
+            "bed_texture": "mk2.svg",
+            "thumbnail": "MK2S_thumbnail.svg"
+        },
+        {
+            "config_id": "7f5112ba-f694-4b34-9f5b-38fc3914e92f",
+            "printer_id": "MINI",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MINI & MINI+ 0.4",
+            "config_short_name": "Prusa MINI & MINI+ 0.4",
+            "technology": "fff",
+            "model": "MINI",
+            "base_model": "MINI",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": false,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mini",
+            "legacy_printer_model": "MINI",
+            "bed_model": "mini_bed.stl",
+            "bed_texture": "mini.svg",
+            "thumbnail": "MINI_thumbnail.svg"
+        },
+        {
+            "config_id": "8a2b8d0b-7fa4-430b-b94f-9d43772c17be",
+            "printer_id": "sl1s",
+            "vendor_id": "PrusaResearchSLA",
+            "repo_id": "prusa-research-sla",
+            "repo_version": "1.0.1",
+            "config_name": "SL1S SPEED",
+            "config_short_name": "SL1S SPEED",
+            "technology": "sla",
+            "model": "SL1S",
+            "base_model": "SL1",
+            "tool_count": 1,
+            "features": {},
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "sla_default",
+                    "name": "SLA default",
+                    "features": {}
+                }
+            },
+            "sheet": {
+                "id": "",
+                "name": "",
+                "type": "",
+                "features": {}
+            },
+            "template_id": "sl1s",
+            "legacy_printer_model": "SL1S",
+            "bed_model": "sl1s_bed.stl",
+            "bed_texture": "sl1s.svg",
+            "thumbnail": "SL1S_thumbnail.svg"
+        },
+        {
+            "config_id": "8ed29301-7809-4b17-8a99-586ca25a8ed5",
+            "printer_id": "MK3.9",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3.9 MMU3 0.4",
+            "config_short_name": "Prusa MK3.9 MMU3 0.4",
+            "technology": "fff",
+            "model": "MK3.9",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3.9mmu3",
+            "legacy_printer_model": "MK3.9MMU3",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk39.svg",
+            "thumbnail": "MK4_thumbnail.svg"
+        },
+        {
+            "config_id": "9024b5b1-63b5-485c-ba25-fab602ed1646",
+            "printer_id": "MK4S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK4S 0.4 HF",
+            "config_short_name": "Prusa MK4S 0.4 HF",
+            "technology": "fff",
+            "model": "MK4S",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk4s",
+            "legacy_printer_model": "MK4S",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk4s.svg",
+            "thumbnail": "MK4S_thumbnail.svg"
+        },
+        {
+            "config_id": "a0dddd61-5b37-455f-a3de-89bb38349515",
+            "printer_id": "MK3.5",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3.5 & MK3.5S MMU3 0.4",
+            "config_short_name": "Prusa MK3.5 & MK3.5S MMU3 0.4",
+            "technology": "fff",
+            "model": "MK3.5",
+            "base_model": "MK3.5",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": true,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3.5mmu3",
+            "legacy_printer_model": "MK3.5MMU3",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk35.svg",
+            "thumbnail": "MK3.5S_thumbnail.svg"
+        },
+        {
+            "config_id": "a82e923a-10b7-4705-afcb-3ab15a3fd007",
+            "printer_id": "COREONE",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa CORE One & One+ 0.4 HF",
+            "config_short_name": "Prusa CORE One & One+ 0.4 HF",
+            "technology": "fff",
+            "model": "COREONE",
+            "base_model": "COREONE",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "c1",
+            "legacy_printer_model": "COREONE",
+            "bed_model": "coreone_bed.stl",
+            "bed_texture": "coreone.svg",
+            "thumbnail": "COREONE_thumbnail.svg"
+        },
+        {
+            "config_id": "af5c9914-4707-479e-82b3-39554f1d7c23",
+            "printer_id": "MK4",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK4 0.4",
+            "config_short_name": "Prusa MK4 0.4",
+            "technology": "fff",
+            "model": "MK4",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk4",
+            "legacy_printer_model": "MK4",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk4.svg",
+            "thumbnail": "MK4_thumbnail.svg"
+        },
+        {
+            "config_id": "b1e636f3-4ccd-426d-935f-191c9ab22e80",
+            "printer_id": "xl+",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa XL+ 2T 0.4 HF, 0.4 HF",
+            "config_short_name": "Prusa XL+ 2T 0.4 HF, 0.4 HF",
+            "technology": "fff",
+            "model": "XLP",
+            "base_model": "XL",
+            "tool_count": 2,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": true,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": 0.5,
+                "auxiliary_travel_anchor_y": 1.0,
+                "bed_segments_x": 4.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 4.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "1": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "xl+2t",
+            "legacy_printer_model": "XLP2T",
+            "bed_model": "xl_bed.stl",
+            "bed_texture": "xlp.svg",
+            "thumbnail": "XLP2T_thumbnail.svg"
+        },
+        {
+            "config_id": "b2b37a16-462c-41df-b33f-2caa229f64c0",
+            "printer_id": "MK3S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3S & MK3S+ MMU2S 0.4",
+            "config_short_name": "Prusa MK3S & MK3S+ MMU2S 0.4",
+            "technology": "fff",
+            "model": "MK3S",
+            "base_model": "MK3",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": true,
+                "supports_mmu2s": true,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu2s",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU2S",
+                        "base_model": "MMU2",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3smmu2s",
+            "legacy_printer_model": "MK3SMMU2S",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK3_thumbnail.svg"
+        },
+        {
+            "config_id": "b8c4eb8d-da66-41e2-8739-f0d4537ebf53",
+            "printer_id": "COREONEL",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa CORE One L & L+ 0.4 HF",
+            "config_short_name": "Prusa CORE One L & L+ 0.4 HF",
+            "technology": "fff",
+            "model": "COREONEL",
+            "base_model": "COREONE",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "c1l",
+            "legacy_printer_model": "COREONEL",
+            "bed_model": "coreonel_bed.stl",
+            "bed_texture": "coreonel.svg",
+            "thumbnail": "COREONEL_thumbnail.svg"
+        },
+        {
+            "config_id": "ba098947-aa40-466f-a65f-8b5004392ade",
+            "printer_id": "MK3S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3S & MK3S+ 0.4",
+            "config_short_name": "Prusa MK3S & MK3S+ 0.4",
+            "technology": "fff",
+            "model": "MK3S",
+            "base_model": "MK3",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": true,
+                "supports_mmu2s": true,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3s",
+            "legacy_printer_model": "MK3S",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK3_thumbnail.svg"
+        },
+        {
+            "config_id": "ce011234-4043-4230-a2b5-74d583a22762",
+            "printer_id": "MK3S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK3S & MK3S+ MMU3 0.4",
+            "config_short_name": "Prusa MK3S & MK3S+ MMU3 0.4",
+            "technology": "fff",
+            "model": "MK3S",
+            "base_model": "MK3",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": true,
+                "supports_mmu2s": true,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3smmu3",
+            "legacy_printer_model": "MK3SMMU3",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK3_thumbnail.svg"
+        },
+        {
+            "config_id": "d652543a-a88b-4efe-a7bc-ec4f1f5bfde5",
+            "printer_id": "MK4",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa MK4 MMU3 0.4",
+            "config_short_name": "Prusa MK4 MMU3 0.4",
+            "technology": "fff",
+            "model": "MK4",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    },
+                    "feeder": {
+                        "id": "mmu3",
+                        "slot_count": 5,
+                        "type": "mmu",
+                        "model": "MMU3",
+                        "base_model": "MMU3",
+                        "features": {
+                            "single_mode": false
+                        }
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk4mmu3",
+            "legacy_printer_model": "MK4ISMMU3",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk4.svg",
+            "thumbnail": "MK4_thumbnail.svg"
+        },
+        {
+            "config_id": "fe8c88dc-d301-4d69-90c7-3e1a6184c6f7",
+            "printer_id": "COREONE_INDX",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
+            "config_short_name": "Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF",
+            "technology": "fff",
+            "model": "COREONE_INDX",
+            "base_model": "COREONE_INDX",
+            "tool_count": 4,
+            "features": {
+                "supports_non_high_flow_nozzle": false,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": false,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": false,
+                "input_shaper": true,
+                "multi_extruder": true,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": false,
+                "supports_025_nozzle": false,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": false
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "1": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "2": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                },
+                "3": {
+                    "type": "print_head",
+                    "id": "0.4HF",
+                    "name": "0.4 HF",
+                    "features": {
+                        "nozzle_high_flow": true,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "c1indx-4t",
+            "legacy_printer_model": "COREONE_INDX4T",
+            "bed_model": "coreoneindx_bed.stl",
+            "bed_texture": "coreoneindx.svg",
+            "thumbnail": "COREONEINDX_thumbnail.svg"
+        }
+    ]
+}

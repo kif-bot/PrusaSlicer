@@ -1,0 +1,14 @@
+[
+ {
+  "sleep": 4
+ },
+ {
+  "shot": "s1-start"
+ },
+ {
+  "tree": "s1-start"
+ },
+ {
+  "exit": true
+ }
+]

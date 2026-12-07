@@ -1,0 +1,55 @@
+master `1232c88ca7` with the new tests of PresetStatePersistenceTests.cpp, [FavoritePrinterConfig]:
+
+Filters: [FavoritePrinterConfig]
+Randomness seeded to: 2090901512
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+At a start without a stored selection, the favorite printer is the printer
+configuration the user changed, not one as its template makes it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1842
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1865: FAILED:
+  CHECK( run.presets().selected_preset_ids().hw_config_id == xl5_id )
+with expansion:
+  "ec661bde-01eb-4410-a8f7-c492afdc037f"
+  ==
+  "5b9a85d8-550a-4a4a-bec0-4a64278cd2eb"
+
+-------------------------------------------------------------------------------
+A new project without a last selection gets the favorite printer in the printer
+configuration the user changed and used last
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1921
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1949: FAILED:
+  CHECK( run.presets().selected_preset_ids().hw_config_id == xl5_id )
+with expansion:
+  "61fc7d60-1eb6-465e-af97-c51648e08d3d"
+  ==
+  "b5fa2c36-f744-4aac-a3f6-b4032ec4f8ba"
+
+-------------------------------------------------------------------------------
+A new project without a last selection gets the favorite printer in the printer
+configuration the user changed, not in one used last as its template makes it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1961
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1985: FAILED:
+  CHECK( run.presets().selected_preset_ids().hw_config_id == xl5_id )
+with expansion:
+  "3fc86b6d-1587-4183-ac18-1c4356feb290"
+  ==
+  "0c8de19d-8ff6-41f4-a270-ae883effbb51"
+
+===============================================================================
+test cases:  6 |  3 passed | 3 failed
+assertions: 67 | 64 passed | 3 failed
+

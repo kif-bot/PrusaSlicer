@@ -1,0 +1,23 @@
+PR head `5d44e31c14`, clean build, full test suite (ctest):
+
+ 1/19 Test  #1: slic3r-base-tests ..................   Passed    0.01 sec
+ 2/19 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.02 sec
+ 3/19 Test  #6: slic3r-biz-parser-tests ............   Passed    0.04 sec
+ 4/19 Test  #7: libpgcode-tests ....................   Passed    0.01 sec
+ 5/19 Test  #2: slic3r-domain-tests ................   Passed    0.10 sec
+ 6/19 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.21 sec
+ 7/19 Test  #9: slic3r-biz-arrange-tests ...........   Passed    0.13 sec
+ 8/19 Test  #3: slic3r-biz-algorithms-tests ........   Passed    4.56 sec
+ 9/19 Test #10: slic3r-biz-lua-tests ...............   Passed   11.14 sec
+10/19 Test #13: slic3r-platform-tests ..............   Passed    0.10 sec
+11/19 Test #12: slic3r-app-launcher-tests ..........   Passed   25.89 sec
+12/19 Test #15: slic3r-app-desktop-tests ...........   Passed    0.33 sec
+13/19 Test #16: thumbnails_tests ...................   Passed    0.00 sec
+14/19 Test #17: libslic3r_tests ....................   Passed    2.94 sec
+15/19 Test  #8: libseqarrange_tests ................   Passed   51.08 sec
+16/19 Test #19: sla_print_tests ....................   Passed   37.47 sec
+17/19 Test #18: fff_print_tests ....................   Passed  242.57 sec
+18/19 Test #14: slic3r-shared-tests ................   Passed  676.66 sec
+19/19 Test #11: slic3r-app-cli-tests ...............   Passed  815.89 sec
+100% tests passed, 0 tests failed out of 19
+Total Test time (real) = 816.13 sec

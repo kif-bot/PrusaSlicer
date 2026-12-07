@@ -1,0 +1,22 @@
+Each part of the change reverted on its own, then the [PresetStatePersistence] test cases:
+
+== Q1-no-template-check: Every configuration counts as one the user changed (no template check).
+   test cases:  39 |  36 passed | 3 failed
+   FAIL: A new project without a last selection gets the favorite printer in the first printer configuration when each one is as its template makes it
+   FAIL: A new project without a last selection gets the favorite printer in the printer configuration the user changed, not in one used last as its template makes it
+   FAIL: At a start without a stored selection, the favorite printer is the printer configuration the user changed, not one as its template makes it
+== Q2-no-last-used: The selection stored last is not used (no "most recently used").
+   test cases:  39 |  38 passed | 1 failed
+   FAIL: A new project without a last selection gets the favorite printer in the printer configuration the user changed and used last
+== Q3-last-used-before-template-check: The configuration of the selection stored last comes first, also when it is as its template makes it.
+   test cases:  39 |  37 passed | 2 failed
+   FAIL: A new project without a last selection gets the favorite printer in the first printer configuration when each one is as its template makes it
+   FAIL: A new project without a last selection gets the favorite printer in the printer configuration the user changed, not in one used last as its template makes it
+== Q4-only-selection-read-at-start: Only the selection read at start counts as used last, not the one stored since.
+   test cases:  39 |  38 passed | 1 failed
+   FAIL: A new project without a last selection gets the favorite printer in the printer configuration the user changed and used last
+== Q5-tools-not-compared: The tools are not compared with those of the template.
+   test cases:  39 |  36 passed | 3 failed
+   FAIL: A new project without a last selection gets the favorite printer in the printer configuration the user changed and used last
+   FAIL: A new project without a last selection gets the favorite printer in the printer configuration the user changed, not in one used last as its template makes it
+   FAIL: At a start without a stored selection, the favorite printer is the printer configuration the user changed, not one as its template makes it
