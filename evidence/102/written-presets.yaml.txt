@@ -1,18 +1,15 @@
 === FILE print-My Speed.yaml
 kind: print
-id: 8b4ee4d4-10f6-4397-bad5-f2eb0fbd3735
+id: fb8b0651-c8ca-4962-b309-8a1ffdb27e7c
 variants:
-  - condition: (((printer.model =~ /(MK4S|MK3.9S)/) and not tool.nozzle_high_flow) and (tool.nozzle_diameter == 0.4))
-    id: c25d35a5-13c6-4abf-8bc0-0848d98e8ba2
+  - condition: ((((tool.nozzle_diameter == 0.4) and (printer.base_model == "MK4")) and (printer.model =~ /(MK4S|MK3.9S)/)) and not tool.nozzle_high_flow)
+    id: cff89d12-7e12-4b5f-9b4a-658c9074ffee
     name: My Speed
     unconditional_inherits:
       - 2YZI/rBnTv+CYYW2XgUzsA
     values:
-      avoid_crossing_perimeters_max_detour: 0
-      bottom_solid_layers: 3
       fill_density: 25%
       infill_speed: 180
-      layer_height: 0.2
       perimeters: 4
       top_solid_layers: 6
     features:
@@ -21,37 +18,35 @@ variants:
 
 === FILE filament-My PLA.yaml
 kind: filament
-id: baabecd3-ebd1-45cb-a69f-d7a28c7eed5d
+id: 588668b1-1388-451a-9eb3-a3de7dcf97a9
 variants:
-  - condition: (((((((((printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/) and not (printer.base_model == "COREONE")) and not (printer.base_model == "COREONE_INDX")) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (tool.nozzle_diameter == 0.4)) and not tool.nozzle_high_flow)
-    id: aee50f42-eac4-4d1e-af37-d3a9d607b902
+  - condition: (((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not tool.nozzle_high_flow) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/))
+    id: 9a226024-3a7e-4cdc-8f99-cbd34bc07546
     name: My PLA
     unconditional_inherits:
       - jhtBeIpTQ7ynJJnVL2mFzQ
     values:
-      filament_type: PLA
-      filament_vendor: Prusa Polymers
       first_layer_temperature: 225
       retract_length: 0.6
-      retract_lift: null
       temperature: 220
     features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
       based_id: jhtBeIpTQ7ynJJnVL2mFzQ
       based_root_id: Prusament PLA
 
 === FILE sla-print-My Normal.yaml
 kind: sla_print
-id: 8839acfa-bc22-4d15-ae93-90516cfd70d9
+id: bf2e6b71-08ef-4b99-9e47-9f6626bf8cdd
 variants:
   - condition: (printer.model == "SL1S")
-    id: 70824de5-809d-4353-9bdd-d5c07b50dc8a
+    id: a0ca62d4-9a0a-477d-bd8f-187b9bb7ee1e
     name: My Normal
     unconditional_inherits:
       - zL255WhoTUaFYT/BWPALjQ
     values:
-      layer_height: 0.05
       pad_enable: false
-      supports_enable: true
     features:
       based_id: zL255WhoTUaFYT/BWPALjQ
       based_root_id: 8jnFV3YHTHib7DMnjRF4wQ
