@@ -324,33 +324,6 @@ get_string(const Domain::Preset::EvaluatedPreset<Fdm, Sla>& p, const std::string
     return item->value().template get<std::string>();
 }
 
-bool contains_preset(const PresetItemObservableList& presets, const std::string& id)
-{
-    for (size_t i = 0, n = presets.items().size(); i < n; ++i) {
-        const PresetItem& item = presets.items().at(i);
-        if (item.id == id && !item.preset_runtime_only()) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
- * @brief Id of the preset of @p presets which a new project selects as the default named
- * @p default_name: the one with that name, otherwise the first one.
- */
-std::string
-default_preset_id(const PresetItemObservableList& presets, const std::string& default_name)
-{
-    const auto& items = presets.items();
-    for (size_t i = 0, n = items.size(); i < n; ++i) {
-        if (!default_name.empty() && items.at(i).name == default_name) {
-            return items.at(i).id;
-        }
-    }
-    return items.size() > 0 ? items.at(0).id : std::string{};
-}
-
 /** @brief Whether @p epp can be selected: it has print presets. */
 bool is_printable(const Domain::Preset::EvaluatedPrinterPreset& epp)
 {
