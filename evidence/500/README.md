@@ -1,7 +1,7 @@
 # #500: Printer names that differ only in non-ASCII case are not made unique
 
 - **before:** master `7e09135f96` (`BedExport.hpp`/`.cpp` of master) with the new tests, Linux, Release.
-- **after:** branch `epic/3-500-unicode-case` at `2322c080c9` (one commit on master `7e09135f96`), Linux, Release. Incremental build on the fresh build of master `0c6aaad790` (master changed no build files since; the commit adds two source files to `src/slic3r-shared/CMakeLists.txt`, CMake reconfigured).
+- **after:** branch `epic/3-500-unicode-case` at `2322c080c9` (one commit on master `7e09135f96`; the PR head `f1fe699a5f` differs from it only by a source comment and the added `resources/licenses/Unicode-License-v3.txt`, so the results hold for it), Linux, Release. Incremental build on the fresh build of master `0c6aaad790` (master changed no build files since; the commit adds two source files to `src/slic3r-shared/CMakeLists.txt`, CMake reconfigured).
 
 ## Reproducer
 `printer_names()` (`src/slic3r-shared/src/Slic3r/Biz/ResultExport/BedExport.cpp`) makes the names of the printers in output file names unique. The reproducer is `slic3r-shared-tests "[ResultExport]"`:
