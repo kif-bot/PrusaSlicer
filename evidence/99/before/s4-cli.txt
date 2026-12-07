@@ -14,3 +14,14 @@ Nothing was exported because of the sequential printing check (--fail-on-sequent
 exit code: 3
 files in out/: 
 
+# A bar longer than the bed, without and with --arrange-rotations.
+$ prusa-slicer <CORE One profiles> --complete-objects --gcode-label-objects octoprint --merge --export-gcode -o out/print.gcode bar.stl
+Some objects are partially outside of the bed and would not be printed: bar.stl.
+exit code: 1
+files in out/: 
+
+$ prusa-slicer <CORE One profiles> --complete-objects --gcode-label-objects octoprint --merge --export-gcode -o out/print.gcode --arrange-rotations --fail-on-sequential-collision bar.stl
+Some objects are partially outside of the bed and would not be printed: bar.stl.
+exit code: 1
+files in out/: 
+

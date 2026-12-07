@@ -21,6 +21,8 @@ def box(name, sx, sy, sz):
 # box over the whole bed above 170 mm: the tall box can only be printed last.
 box("tall.stl", 20, 20, 180)
 box("low.stl", 20, 20, 5)
+# A bar longer than both sides of the 250 x 220 mm bed; it fits only turned diagonally.
+box("bar.stl", 290, 5, 2)
 PY
 PROFILES=(--printer-profile "Prusa CORE One & One+ 0.4 HF" --print-profile "0.20mm BALANCED @COREONE 0.4HF" --material-profile "Prusament PLA @COREONE HF0.4@COREONE 0.4")
 run() {
@@ -40,4 +42,7 @@ run() {
 echo "# A tall box given first and a low box, arranged by the CLI."
 run tall.stl low.stl
 run --fail-on-sequential-collision tall.stl low.stl
+echo "# A bar longer than the bed, without and with --arrange-rotations."
+run bar.stl
+run --arrange-rotations --fail-on-sequential-collision bar.stl
 rm -rf "$WORK"

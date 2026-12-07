@@ -1,5 +1,41 @@
-Filters: "CLI --arrange with complete_objects arranges for sequential printing"
-Randomness seeded to: 2701197539
+Filters: [sequential]
+Randomness seeded to: 3248466126
+File exported to /tmp/slic3r-cli-test-927c-55cc/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-6850-59de/out/print.gcode
+File exported to /tmp/slic3r-cli-test-9775-054e/cube.3mf
+File exported to /tmp/slic3r-cli-test-7dfb-93aa/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-98be-425f/out/print.gcode
+File exported to /tmp/slic3r-cli-test-166b-a4da/cube.3mf
+File exported to /tmp/slic3r-cli-test-16a7-be42/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-16a7-be42/out/print_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-16a7-be42/out/print_bed2.gcode
+File exported to /tmp/slic3r-cli-test-f7e5-3895/cube.3mf
+File exported to /tmp/slic3r-cli-test-ce96-892a/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-8ebb-5288/cube.3mf
+File exported to /tmp/slic3r-cli-test-0d40-4eb1/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-0d40-4eb1/out/print_bed1.gcode
+File exported to /tmp/slic3r-cli-test-b3f4-2eea/cube.3mf
+File exported to /tmp/slic3r-cli-test-92e4-3878/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-58c5-d596/cube.3mf
+File exported to /tmp/slic3r-cli-test-61f4-7ac8/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-9624-4c75/cube.3mf
+File exported to /tmp/slic3r-cli-test-6b1e-9bc7/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-52f7-9e72/cube.3mf
+File exported to /tmp/slic3r-cli-test-aedf-85c2/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-098a-fe32/cube.3mf
+File exported to /tmp/slic3r-cli-test-835d-ca08/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-183b-6f33/cube.3mf
+File exported to /tmp/slic3r-cli-test-6db6-0319/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-916c-2fab/cube.3mf
+File exported to /tmp/slic3r-cli-test-7268-f10f/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-46b7-62c7/cube.3mf
+File exported to /tmp/slic3r-cli-test-996c-27e8/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-d9b1-1de3/cube.3mf
+File exported to /tmp/slic3r-cli-test-48d3-65ec/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-5657-2ba8/cube.3mf
+File exported to /tmp/slic3r-cli-test-06cb-c25c/two_beds.3mf
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
 Warning: Extruder will crash into tall.stl while printing short.stl.
 Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).
 
@@ -18,7 +54,60 @@ src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:537: FAILED:
 with expansion:
   3 == 0
 
+File exported to /tmp/slic3r-cli-test-3681-aed0/cube.3mf
+-------------------------------------------------------------------------------
+CLI fails when the arrange for sequential printing fails, and rotates on
+request
+  Without rotations, the bar is too large: the run fails
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:582
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:585: FAILED:
+  CHECK( App::CLI::run(params) == 4 )
+with expansion:
+  1 == 4
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:587: FAILED:
+  CHECK( errors.text().find("Error: One of the objects is too large") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+File exported to /tmp/slic3r-cli-test-6c4b-eec9/cube.3mf
+Some objects are partially outside of the bed and would not be printed: bar.stl.
+-------------------------------------------------------------------------------
+CLI fails when the arrange for sequential printing fails, and rotates on
+request
+  The failure is not a collision, also with --fail-on-sequential-collision
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:590
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:593: FAILED:
+  CHECK( App::CLI::run(params) == 4 )
+with expansion:
+  1 == 4
+
+File exported to /tmp/slic3r-cli-test-d863-5198/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-fc84-cf49/out/print.gcode
+File exported to /tmp/slic3r-cli-test-acd9-7bfe/cube.3mf
+Warning: Bed 3: Extruder will crash into tall.stl while printing tall.stl.
+Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).
+-------------------------------------------------------------------------------
+CLI arranges transformed copies of several objects on several beds for
+sequential printing
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:606
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:636: FAILED:
+  REQUIRE( App::CLI::run(params) == 0 )
+with expansion:
+  3 == 0
+
 ===============================================================================
-test cases: 1 | 1 failed
-assertions: 2 | 1 passed | 1 failed
+test cases:   9 |   6 passed | 3 failed
+assertions: 128 | 123 passed | 5 failed
 
