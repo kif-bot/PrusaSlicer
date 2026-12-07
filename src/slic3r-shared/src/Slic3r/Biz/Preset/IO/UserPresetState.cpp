@@ -81,6 +81,28 @@ std::string string_member(const ordered_json& json, const char* key)
     return it != json.end() && it->is_string() ? it->get<std::string>() : std::string{};
 }
 
+/**
+ * @brief The id of the entry @p entry as Config::load_hw_config() reads it: "id" in the layout
+ * written until 2025-09, which has no "config_id".
+ */
+std::string config_id(const ordered_json& entry)
+{
+    if (entry.is_object() && !entry.contains("config_id")) {
+        return string_member(entry, "id");
+    }
+    return string_member(entry, "config_id");
+}
+
+/**
+ * @brief @p json in one form for comparing: the members of each object sorted by name, as the
+ * order in which a configuration is serialized may differ between two copies of it.
+ */
+std::string comparable(const ordered_json& json)
+{
+    return nlohmann::json::parse(dump(json))
+        .dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+}
+
 std::string config_name(const ordered_json& entry)
 {
     // "name" is the member of the layout written until 2025-09, see Config::load_hw_config().
@@ -162,7 +184,7 @@ tl::expected<UserPrinterConfigs, std::string> load_user_printer_configs(const fs
             Config::load_hw_config(entry);
         if (config) {
             result.configs.push_back(std::move(*config));
-            result.configs_json.push_back(dump(entry));
+            result.configs_json.push_back(comparable(entry));
         } else {
             result.not_loaded.push_back(
                 NotLoadedPrinterConfig{.name = config_name(entry), .reason = config.error()}
@@ -202,8 +224,8 @@ stored_printer_config_json(const fs::path& path, const std::string& id)
         return tl::unexpected{StoredFileError::Damaged};
     }
     for (const ordered_json& entry : *entries) {
-        if (string_member(entry, "config_id") == id) {
-            return std::make_optional(dump(entry));
+        if (config_id(entry) == id) {
+            return std::make_optional(comparable(entry));
         }
     }
     return std::nullopt;
@@ -243,8 +265,7 @@ tl::expected<std::string, StoredFileError> update_user_printer_configs(
     for (const Domain::Preset::HwPrinterConfig& config : configs) {
         const auto same_id = std::ranges::find_if(
             entries,
-            [&config](const ordered_json& entry)
-            { return string_member(entry, "config_id") == config.id; }
+            [&config](const ordered_json& entry) { return config_id(entry) == config.id; }
         );
         if (same_id != entries.end()) {
             *same_id = ordered_json(config);
@@ -257,7 +278,7 @@ tl::expected<std::string, StoredFileError> update_user_printer_configs(
 
 std::string printer_config_json(const Domain::Preset::HwPrinterConfig& config)
 {
-    return dump(ordered_json(config));
+    return comparable(ordered_json(config));
 }
 
 std::string keep_copy_of_damaged_file(const fs::path& path)

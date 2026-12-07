@@ -80,10 +80,11 @@ std::optional<StoredFileError> check_stored_file(const boost::filesystem::path& 
 std::optional<StoredFileError> check_preset_selection_file(const boost::filesystem::path& path);
 
 /**
- * @brief The entry with the id @p id of the file of the printer configurations @p path, in one
- * form for comparing: the same as UserPrinterConfigs::configs_json read before, or as
- * printer_config_json() of a configuration written with update_user_printer_configs(), when the
- * entry did not change since. Nothing when the file or the entry does not exist.
+ * @brief The entry with the id @p id (as Config::load_hw_config() reads it) of the file of the
+ * printer configurations @p path, in the form for comparing of printer_config_json(): the same as
+ * UserPrinterConfigs::configs_json read before, or as printer_config_json() of a configuration
+ * written with update_user_printer_configs(), when the entry did not change since. Nothing when
+ * the file or the entry does not exist.
  * @return The error of check_stored_file() for @p path, or Damaged when it has no list of
  * printer configurations.
  */
@@ -92,7 +93,8 @@ stored_printer_config_json(const boost::filesystem::path& path, const std::strin
 
 /**
  * @brief Returns the content of the file of the printer configurations at @p path with all of
- * @p configs written into it: a configuration replaces the entry with its id, or it is appended.
+ * @p configs written into it: a configuration replaces the entry with its id (also an entry of an
+ * earlier layout, which Config::load_hw_config() reads), or it is appended.
  * All other entries and members of the file stay as they are.
  * @param replace_damaged When the file is damaged, return a new file instead of the error.
  * @return The error of check_stored_file() for @p path, unless @p replace_damaged.
@@ -103,7 +105,10 @@ tl::expected<std::string, StoredFileError> update_user_printer_configs(
     bool replace_damaged
 );
 
-/** @brief The JSON of @p config as update_user_printer_configs() writes it. */
+/**
+ * @brief The JSON of @p config as update_user_printer_configs() writes it, in a form for comparing
+ * which does not depend on the order of the members of its objects.
+ */
 std::string printer_config_json(const Domain::Preset::HwPrinterConfig& config);
 
 /**

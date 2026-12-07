@@ -372,6 +372,30 @@ struct TemporaryFolder
     }
 };
 
+/** @brief @p json with the members of each of its objects in the reverse order. */
+ordered_json reversed_members(const ordered_json& json)
+{
+    if (json.is_object()) {
+        ordered_json result = ordered_json::object();
+        std::vector<std::pair<std::string, ordered_json>> members;
+        for (const auto& [key, value] : json.items()) {
+            members.emplace_back(key, reversed_members(value));
+        }
+        for (auto it = members.rbegin(); it != members.rend(); ++it) {
+            result[it->first] = std::move(it->second);
+        }
+        return result;
+    }
+    if (json.is_array()) {
+        ordered_json result = ordered_json::array();
+        for (const ordered_json& value : json) {
+            result.push_back(reversed_members(value));
+        }
+        return result;
+    }
+    return json;
+}
+
 } // namespace
 
 TEST_CASE(
@@ -1169,4 +1193,98 @@ TEST_CASE(
     // A restart would restore it with the old nozzle of the fifth tool.
     CHECK(read_text(folder.selection_file()) == stored_selection);
     fs::permissions(folder.printer_configs_file(), fs::owner_read | fs::owner_write);
+}
+
+TEST_CASE(
+    "A stored printer configuration is compared without the order of the members of its objects",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    Slic3r::Domain::Preset::HwPrinterConfig config;
+    {
+        Run run{folder.paths};
+        config = run.printer_configs().at(run.config_id_of_template("xl-5t"));
+    }
+    const fs::path path = folder.printer_configs_file();
+    fs::remove(path);
+    const auto written = IO::update_user_printer_configs(path, {config}, false);
+    REQUIRE(written.has_value());
+
+    // Another copy of the configuration may serialize its objects (e.g. the features of the
+    // printer) in another order.
+    ordered_json json        = ordered_json::parse(*written);
+    ordered_json& entry      = json.at("printer_configs").at(0);
+    const ordered_json other = reversed_members(entry);
+    REQUIRE(other.dump() != entry.dump());
+    REQUIRE(other.at("tools").dump() != entry.at("tools").dump());
+    entry = other;
+    write_text(path, json.dump(4));
+
+    const std::string expected = IO::printer_config_json(config);
+    const auto stored          = [&path, &config]()
+    {
+        const auto entry = IO::stored_printer_config_json(path, config.id);
+        REQUIRE(entry.has_value());
+        REQUIRE(entry->has_value());
+        return **entry;
+    };
+    CHECK(stored() == expected);
+    const auto loaded = IO::load_user_printer_configs(path);
+    REQUIRE(loaded.has_value());
+    REQUIRE(loaded->configs_json.size() == 1);
+    CHECK(loaded->configs_json[0] == expected);
+
+    // A different value is still a difference, also in a nested object.
+    entry.at("tools").at("4")["id"] = "0.9";
+    write_text(path, json.dump(4));
+    CHECK(stored() != expected);
+}
+
+TEST_CASE(
+    "A stored printer configuration of the earlier layout is found by its id",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl_id;
+    {
+        Run run{folder.paths};
+        xl_id = run.config_id_of_template("xl-5t");
+        run.presets().select_printer_config(xl_id);
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    // Written until 2025-09 with "id" and "name", which the loader still reads.
+    ordered_json json   = read_json(folder.printer_configs_file());
+    ordered_json& entry = config_entry(json, xl_id);
+    entry["id"]         = entry.at("config_id");
+    entry["name"]       = entry.at("config_name");
+    entry.erase("config_id");
+    entry.erase("config_name");
+    write_text(folder.printer_configs_file(), json.dump(4));
+
+    Run run{folder.paths};
+    REQUIRE(run.report.empty());
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl_id);
+
+    // The selection is stored for it.
+    const std::string print_id =
+        other_item_id(run.presets().print_presets(), run.presets().selected_preset_ids().print_id);
+    run.presets().select_print_preset(print_id);
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    CHECK(read_json(folder.selection_file()).at("print").at("id") == print_id);
+
+    // A change replaces the entry instead of adding another one with the same id.
+    REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+    REQUIRE(run.presets().selected_preset_ids().hw_config_id == xl_id);
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    const ordered_json saved = read_json(folder.printer_configs_file());
+    CHECK(
+        std::ranges::count_if(
+            saved.at("printer_configs"),
+            [&xl_id](const ordered_json& stored)
+            { return stored.value("config_id", stored.value("id", "")) == xl_id; }
+        )
+        == 1
+    );
 }
