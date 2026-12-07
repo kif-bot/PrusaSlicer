@@ -79,7 +79,7 @@ bool PrinterGeometry::convert_Geometry2PlateBounds(Slic3r::BoundingBox &plate_bo
 {
     BoundingBox plate_box = get_extents(plate);
     
-    if (fabs(plate.area() - plate_box.polygon().area()) > EPSILON)
+    if (fabs(plate.area() - Slic3r::Biz::Algorithms::BoundingBox::to_polygon(plate_box).area()) > EPSILON)
     {
 	for (unsigned int i = 0; i < plate.points.size(); ++i)
 	{
@@ -263,7 +263,7 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 						  scheduled_object.y,
 						  objects_to_print[flat_index].pgns_at_height[0].second))
 	    {
-                #ifdef DEBUG
+                #ifdef SEQ_DEBUG
 		{
 		    printf("Object placed outside plate.\n");
 		}
@@ -282,7 +282,7 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 	    dec_values_T.push_back(Rational(time));
 	}
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Point check ...\n");
 	}
@@ -296,13 +296,13 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 	{
 	    return std::pair<int, int>(scheduled_plate.scheduled_objects[conflict.value().first].id, scheduled_plate.scheduled_objects[conflict.value().second].id);
 	}
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Point check ... finished\n");
 	}
 	#endif 
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Line check ...\n");
 	}
@@ -316,13 +316,13 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 	{
 	    return std::pair<int, int>(scheduled_plate.scheduled_objects[conflict.value().first].id, scheduled_plate.scheduled_objects[conflict.value().second].id);
 	}
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Line check ... finished\n");
 	}
 	#endif
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Seems to be printable (you can try physically).\n");
     }
@@ -374,7 +374,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     start = clock();	
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Sequential scheduling/arranging ...\n");
     }
@@ -383,7 +383,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     std::map<int, int> original_index_map;
     std::vector<SolvableObject> solvable_objects;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("  Preparing objects ...\n");
     }
@@ -430,7 +430,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     std::vector<Rational> poly_positions_Y;
     std::vector<Rational> times_T;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("  Preparing objects ... finished\n");
     }
@@ -448,7 +448,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 	decided_polygons.clear();
 	remaining_polygons.clear();
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  Object scheduling/arranging ...\n");
 	}
@@ -468,7 +468,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 										       progress_object_phases_total,
 										       progress_callback);
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  Object scheduling/arranging ... finished\n");
 	}
@@ -476,7 +476,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 	
 	if (optimized)
 	{	
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {	    
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -508,7 +508,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 	    if (split)
 	    {
 		trans_bed_lepox = true;
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Lopoxed group split, implies trans-bed lepox\n");
 		}
@@ -539,7 +539,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {	    	    
 		printf("Polygon sequential schedule optimization FAILED.\n");
 	    }
@@ -587,7 +587,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	    
 	printf("Sequential scheduling/arranging ... finished\n");
     }
@@ -613,7 +613,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
     start = clock();	
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Sequential scheduling/arranging ...\n");
     }
@@ -624,7 +624,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
     std::vector<SolvableObject> solvable_objects;
     std::map<int, int> original_index_map;    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("  Preparing objects ...\n");
     }
@@ -661,7 +661,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 		}
 		if (!check_PolygonSizeFitToPlate(solver_configuration, SEQ_SLICER_SCALE_FACTOR, decimated_polygon))
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("Object too large to fit onto plate [ID:%d RID:%d].\n", original_index_map[i], i);
 		    }
@@ -847,7 +847,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
     std::vector<Rational> poly_positions_Y;
     std::vector<Rational> times_T;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("  Preparing objects ... finished\n");
     }
@@ -865,7 +865,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	decided_polygons.clear();
 	remaining_polygons.clear();
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  Object scheduling/arranging ...\n");
 	}
@@ -885,7 +885,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 										       progress_object_phases_total,
 										       progress_callback);	
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  Object scheduling/arranging ... finished\n");
 	}
@@ -893,7 +893,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {	    
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -925,7 +925,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    if (split)
 	    {
 		trans_bed_lepox = true;
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Lopoxed group split, implies trans-bed lepox\n");
 		}
@@ -956,7 +956,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {	    	    
 		printf("Polygon sequential schedule optimization FAILED.\n");
 	    }
@@ -1002,7 +1002,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	    
 	printf("Sequential scheduling/arranging ... finished\n");
     }
@@ -1065,7 +1065,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
     start = clock();	
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Sequential scheduling/arranging ...\n");
     }
@@ -1074,7 +1074,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
     std::vector<SolvableObject> solvable_objects;
     std::map<int, int> original_index_map;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("  Preparing objects ...\n");
     }
@@ -1112,7 +1112,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 		
 		if (!check_PolygonSizeFitToPlate(solver_configuration, SEQ_SLICER_SCALE_FACTOR, decimated_polygon))
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("Object too large to fit onto plate [ID:%d RID:%d].\n", original_index_map[i], i);
 		    }
@@ -1185,7 +1185,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
     std::vector<Rational> poly_positions_Y;
     std::vector<Rational> times_T;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("  Preparing objects ... finished\n");
     }
@@ -1203,7 +1203,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	decided_polygons.clear();
 	remaining_polygons.clear();
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  Object scheduling/arranging ...\n");
 	}
@@ -1224,7 +1224,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 										       progress_callback);	
 
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  Object scheduling/arranging ... finished\n");
 	}
@@ -1232,7 +1232,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {	    
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -1264,7 +1264,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	    if (split)
 	    {
 		trans_bed_lepox = true;
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Lopoxed group split, implies trans-bed lepox\n");
 		}
@@ -1295,7 +1295,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {	    	    
 		printf("Polygon sequential schedule optimization FAILED.\n");
 	    }
@@ -1341,7 +1341,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {	    
 	printf("Sequential scheduling/arranging ... finished\n");
     }

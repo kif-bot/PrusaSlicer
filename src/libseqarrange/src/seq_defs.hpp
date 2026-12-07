@@ -28,7 +28,9 @@ using namespace std;
 
 #define SEQ_UNUSED(x)
 
-//#define DEBUG
+// The detailed trace of the solver, very verbose. Its own macro, so that the DEBUG of a Debug
+// build does not turn it on.
+//#define SEQ_DEBUG
 //#define PROFILE
 
 typedef wchar_t wchar;
@@ -53,7 +55,7 @@ extern const string INDENT;
 
 /*----------------------------------------------------------------*/
 
-#ifdef DEBUG
+#ifdef SEQ_DEBUG
   #define ASSERT(condition)                                                             \
     {                                                                                   \
       if (!(condition))							                \

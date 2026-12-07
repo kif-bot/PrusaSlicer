@@ -15,8 +15,7 @@
 
 #include "seq_defs.hpp"
 
-#include "libslic3r/Geometry.hpp"
-#include "libslic3r/ClipperUtils.hpp"
+#include "seq_slic3r_types.hpp"
 
 #include "seq_utilities.hpp"
 #include "seq_preprocess.hpp"

@@ -19,8 +19,7 @@
 #include <math.h>
 
 #include <vector>
-#include "libslic3r/ExPolygon.hpp"
-#include "libslic3r/Geometry/ConvexHull.hpp"
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 
@@ -91,7 +90,7 @@ std::vector<Polygon> test_polygons;
 
 TEST_CASE("Preprocessing test 1", "[Sequential Arrangement Preprocessing]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
@@ -99,7 +98,7 @@ TEST_CASE("Preprocessing test 1", "[Sequential Arrangement Preprocessing]")
 
     SolverConfiguration solver_configuration;
     solver_configuration.plate_bounding_box = BoundingBox({0,0}, {SEQ_PRUSA_MK3S_X_SIZE / SEQ_SLICER_SCALE_FACTOR, SEQ_PRUSA_MK3S_Y_SIZE / SEQ_SLICER_SCALE_FACTOR});
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
     for (unsigned int i = 0; i < PRUSA_PART_POLYGONS.size(); ++i)
@@ -117,11 +116,11 @@ TEST_CASE("Preprocessing test 1", "[Sequential Arrangement Preprocessing]")
 	preview_svg.draw(display_polygon, "blue");
 	preview_svg.Close();
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -133,13 +132,13 @@ TEST_CASE("Preprocessing test 1", "[Sequential Arrangement Preprocessing]")
 //TEST_CASE("Preprocessing test 2", "[Sequential Arrangement Preprocessing]")
 void preprocessing_test_2(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing preprocess 2 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -186,7 +185,7 @@ void preprocessing_test_2(void)
 											 decided_polygons,
 											 remaining_polygons);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("----> Optimization finished <----\n");
 	}
@@ -195,7 +194,7 @@ void preprocessing_test_2(void)
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -216,7 +215,7 @@ void preprocessing_test_2(void)
 	    {
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("----> %.3f,%.3f\n", poly_positions_X[decided_polygons[i]].as_double(), poly_positions_Y[decided_polygons[i]].as_double());		    
 			for (unsigned int k = 0; k < polygons[decided_polygons[i]].points.size(); ++k)
@@ -226,7 +225,7 @@ void preprocessing_test_2(void)
 		    }
 		    #endif
 
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			for (unsigned int k = 0; k < unreachable_polygons[decided_polygons[i]].points.size(); ++k)
 			{
@@ -325,17 +324,17 @@ void preprocessing_test_2(void)
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon optimization FAILED.\n");
 	    }
 	    #endif
 	}
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	finish = clock();
 	#endif
 
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("Intermediate time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
 	}
@@ -344,7 +343,7 @@ void preprocessing_test_2(void)
 	vector<Polygon> next_polygons;
 	vector<Polygon> next_unreachable_polygons;
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    for (unsigned int i = 0; i < polygon_index_map.size(); ++i)
 	    {
@@ -372,11 +371,11 @@ void preprocessing_test_2(void)
     }
     while (!remaining_polygons.empty());
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -387,7 +386,7 @@ void preprocessing_test_2(void)
 
 TEST_CASE("Preprocessing test 3", "[Sequential Arrangement Preprocessing]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
 
@@ -396,7 +395,7 @@ TEST_CASE("Preprocessing test 3", "[Sequential Arrangement Preprocessing]")
     
     INFO("Testing preprocessing 3 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -631,11 +630,11 @@ TEST_CASE("Preprocessing test 3", "[Sequential Arrangement Preprocessing]")
 	    preview_svg.Close();
 	}			
     }    
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -647,13 +646,13 @@ TEST_CASE("Preprocessing test 3", "[Sequential Arrangement Preprocessing]")
 //TEST_CASE("Preprocessing test 4", "[Sequential Arrangement Preprocessing]")
 void preprocessing_test_4(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing preprocess 4 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -714,7 +713,7 @@ void preprocessing_test_4(void)
 											 decided_polygons,
 											 remaining_polygons);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("----> Optimization finished <----\n");
 	}
@@ -723,7 +722,7 @@ void preprocessing_test_4(void)
 	
 	if (optimized)
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -744,7 +743,7 @@ void preprocessing_test_4(void)
 	    {
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {	
 			printf("----> %.3f,%.3f\n", poly_positions_X[decided_polygons[i]].as_double(), poly_positions_Y[decided_polygons[i]].as_double());		    
 			for (unsigned int k = 0; k < polygons[decided_polygons[i]].points.size(); ++k)
@@ -756,7 +755,7 @@ void preprocessing_test_4(void)
 		    
 		    for (unsigned int j = 0; j < unreachable_polygons[decided_polygons[i]].size(); ++j)
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    for (unsigned int k = 0; k < unreachable_polygons[decided_polygons[i]][j].points.size(); ++k)
 			    {
@@ -854,17 +853,17 @@ void preprocessing_test_4(void)
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon optimization FAILED.\n");
 	    }
 	    #endif	    
 	}
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	finish = clock();
 	#endif
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Intermediate time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
 	}
@@ -873,7 +872,7 @@ void preprocessing_test_4(void)
 	vector<Polygon> next_polygons;
 	vector<vector<Polygon> > next_unreachable_polygons;
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    for (unsigned int i = 0; i < polygon_index_map.size(); ++i)
 	    {
@@ -901,11 +900,11 @@ void preprocessing_test_4(void)
     }
     while (!remaining_polygons.empty());
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -916,13 +915,13 @@ void preprocessing_test_4(void)
 
 TEST_CASE("Preprocessing test 5", "[Sequential Arrangement Preprocessing]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing preprocess 5 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -967,11 +966,11 @@ TEST_CASE("Preprocessing test 5", "[Sequential Arrangement Preprocessing]")
 	preview_svg.Close();
     }
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -983,13 +982,13 @@ TEST_CASE("Preprocessing test 5", "[Sequential Arrangement Preprocessing]")
 //TEST_CASE("Preprocessing test 6", "[Sequential Arrangement Preprocessing]")
 void preprocessing_test_6(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing preprocess 6 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -1055,7 +1054,7 @@ void preprocessing_test_6(void)
 											 decided_polygons,
 											 remaining_polygons);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("----> Optimization finished <----\n");
 	}
@@ -1064,7 +1063,7 @@ void preprocessing_test_6(void)
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -1085,7 +1084,7 @@ void preprocessing_test_6(void)
 	    {
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
                     {
 			printf("----> %.3f,%.3f\n", poly_positions_X[decided_polygons[i]].as_double(), poly_positions_Y[decided_polygons[i]].as_double());		    
 			for (unsigned int k = 0; k < polygons[decided_polygons[i]].points.size(); ++k)
@@ -1096,7 +1095,7 @@ void preprocessing_test_6(void)
 		    #endif		    
 		    for (unsigned int j = 0; j < unreachable_polygons[decided_polygons[i]].size(); ++j)
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
                         {
 			    for (unsigned int k = 0; k < unreachable_polygons[decided_polygons[i]][j].points.size(); ++k)
 			    {
@@ -1195,17 +1194,17 @@ void preprocessing_test_6(void)
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon optimization FAILED.\n");
 	    }
 	    #endif
 	}
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	finish = clock();
 	#endif
 	
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Intermediate time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
 	}
@@ -1214,7 +1213,7 @@ void preprocessing_test_6(void)
 	vector<Polygon> next_polygons;
 	vector<vector<Polygon> > next_unreachable_polygons;
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    for (unsigned int i = 0; i < polygon_index_map.size(); ++i)
 	    {
@@ -1242,11 +1241,11 @@ void preprocessing_test_6(void)
     }
     while (!remaining_polygons.empty());
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }

@@ -18,9 +18,9 @@
 #include <time.h>
 #include <math.h>
 
+#include <iostream>
 #include <vector>
-#include "libslic3r/ExPolygon.hpp"
-#include "libslic3r/Geometry/ConvexHull.hpp"
+#include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 
@@ -122,7 +122,7 @@ TEST_CASE("Sequential test 1", "[Sequential Arrangement Core]")
     z_solver.add(final5);
     z_solver.add(ef1);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -138,7 +138,7 @@ TEST_CASE("Sequential test 1", "[Sequential Arrangement Core]")
     case z3::sat:
     {
 	sat = true;
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  SATISFIABLE\n");
 	}
@@ -147,7 +147,7 @@ TEST_CASE("Sequential test 1", "[Sequential Arrangement Core]")
     }
     case z3::unsat:	
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -156,7 +156,7 @@ TEST_CASE("Sequential test 1", "[Sequential Arrangement Core]")
     }
     case z3::unknown:
     {
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("  UNKNOWN\n");
 	}
@@ -172,7 +172,7 @@ TEST_CASE("Sequential test 1", "[Sequential Arrangement Core]")
 
     z3::model z_model(z_solver.get_model());
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing model:\n");
 	cout << z_model << "\n";
@@ -181,7 +181,7 @@ TEST_CASE("Sequential test 1", "[Sequential Arrangement Core]")
     
     for (unsigned int i = 0; i < z_model.size(); ++i)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Variable:%s\n", z_model[i].name().str().c_str());
 	    printf("Printing interpretation:\n");	    
@@ -190,7 +190,7 @@ TEST_CASE("Sequential test 1", "[Sequential Arrangement Core]")
 	}
 	#endif
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    if (z_model.get_const_interp(z_model[i]).is_bool())
 	    {	    
@@ -249,7 +249,7 @@ void generate_random_complex_objects(void)
 	
     for (int i = 0; i < complex_Obj_count; ++i)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Generating random object %d ...\n", i);
 	}
@@ -259,7 +259,7 @@ void generate_random_complex_objects(void)
 	complex_Obj_heights[i] = min_height + rand() % height_span;
 	complex_Obj_durations[i] = min_duration + rand() % duration_span;
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("O %d: w:%d h:%d d:%d\n", i, complex_Obj_widths[i], complex_Obj_heights[i], complex_Obj_durations[i]);
 	}
@@ -272,14 +272,14 @@ typedef std::basic_string<char> sString;
 
 TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing sequential scheduling 2 ...");
     generate_random_complex_objects();
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -294,7 +294,7 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -305,7 +305,7 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -316,7 +316,7 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "time-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -327,13 +327,13 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name_L = "gantry_L-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name_L: %s\n", name_L.c_str());
 	}
 	#endif
 	sString name_R = "gantry_R-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name_R: %s\n", name_R.c_str());
 	}
@@ -406,7 +406,7 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
 	}
     }       	    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -422,7 +422,7 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     case z3::sat:
     {
 	sat = true;
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  SATISFIABLE\n");
 	}
@@ -431,7 +431,7 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     }
     case z3::unsat:	
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -440,7 +440,7 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     }
     case z3::unknown:
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  UNKNOWN\n");
 	}
@@ -454,60 +454,10 @@ TEST_CASE("Sequential test 2", "[Sequential Arrangement Core]")
     }
     REQUIRE(!sat);
 
-    #ifdef DEBUG
-    z3::model z_model(z_solver.get_model());
-    printf("Printing model:\n");
-    cout << z_model << "\n";
-    #endif
-
-    #ifdef DEBUG
-    finish = clock();
-    #endif
-
-    #ifdef DEBUG
+    // The problem has no solution, so there is no model to print.
+    #ifdef SEQ_DEBUG
     {
-	for (unsigned int i = 0; i < z_model.size(); ++i)
-	{
-	    printf("Variable:%s\n", z_model[i].name().str().c_str());
-	    
-	    printf("Printing interpretation:\n");
-	    cout << z_model.get_const_interp(z_model[i]) << "\n";
-	    
-	    cout << float(z_model[i]) << "\n";
-	    
-	    switch (z_model.get_const_interp(z_model[i]).bool_value())
-	    {
-	    case Z3_L_FALSE:
-	    {
-		printf("   value: FALSE\n");
-		break;
-	    }
-	    case Z3_L_TRUE:
-	    {
-		printf("   value: TRUE\n");
-		break;
-	    }
-	    case Z3_L_UNDEF:
-	    {
-		printf("   value: UNDEF\n");
-		break;
-	    }	    
-	    default:
-	    {
-		break;
-	    }
-	    }
-	}	
-    }
-    #endif
-
-    #ifdef DEBUG
-    {
-	for (int i = 0; i < complex_Obj_count; ++i)
-	{
-	    printf("%s\n", z_model.get_const_interp(z_model[i]).get_string().c_str());
-	}
-	
+	finish = clock();
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
     #endif
@@ -529,7 +479,7 @@ void generate_random_rotated_complex_objects(void)
 	
     for (int i = 0; i < complex_Obj_count; ++i)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("Generating random object %d ...\n", i);
 	}
@@ -546,7 +496,7 @@ void generate_random_rotated_complex_objects(void)
 	    int width = cos(angle) * base_width + min_width;
 	    int height = sin(angle) * base_height + min_height;
 
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("w: %d, h: %d\n", width, height);
 	    }
@@ -557,7 +507,7 @@ void generate_random_rotated_complex_objects(void)
 	    
 	    angle += angle_step;
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("O %d: w:%d h:%d d:%d\n", i, rotated_Obj_widths[i][r], rotated_Obj_heights[i][r], complex_Obj_durations[i]);
 	    }
@@ -572,14 +522,14 @@ void generate_random_rotated_complex_objects(void)
 //TEST_CASE("Sequential test 3", "[Sequential Arrangement Core]")
 void sequential_test_3(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing sequential scheduling 3 ...");
     generate_random_rotated_complex_objects();
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -598,7 +548,7 @@ void sequential_test_3(void)
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -609,7 +559,7 @@ void sequential_test_3(void)
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -620,7 +570,7 @@ void sequential_test_3(void)
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "time-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -631,7 +581,7 @@ void sequential_test_3(void)
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "width-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -642,7 +592,7 @@ void sequential_test_3(void)
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "height-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -653,7 +603,7 @@ void sequential_test_3(void)
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name = "rot-" + to_string(i);
-        #ifdef DEBUG
+        #ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -664,13 +614,13 @@ void sequential_test_3(void)
     for (int i = 0; i < complex_Obj_count; ++i)
     {
 	sString name_L = "gantry_L-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name_L: %s\n", name_L.c_str());
 	}
 	#endif
 	sString name_R = "gantry_R-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name_R: %s\n", name_R.c_str());
 	}
@@ -753,7 +703,7 @@ void sequential_test_3(void)
 	}
     }       	    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -769,7 +719,7 @@ void sequential_test_3(void)
     case z3::sat:
     {
 	sat = true;
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  SATISFIABLE\n");
 	}
@@ -778,7 +728,7 @@ void sequential_test_3(void)
     }
     case z3::unsat:	
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  UNSATISFIABLE\n");
 	}
@@ -787,7 +737,7 @@ void sequential_test_3(void)
     }
     case z3::unknown:
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("  UNKNOWN\n");
 	}
@@ -801,17 +751,17 @@ void sequential_test_3(void)
     }
     REQUIRE(sat);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     z3::model z_model(z_solver.get_model());
     printf("Printing model:\n");
     cout << z_model << "\n";    
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (unsigned int i = 0; i < z_model.size(); ++i)
 	{
@@ -848,7 +798,7 @@ void sequential_test_3(void)
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < complex_Obj_count; ++i)
 	{
@@ -909,13 +859,13 @@ namespace {
 //TEST_CASE("Sequential test 4", "[Sequential Arrangement Core]")
 void sequential_test_4(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing sequential 4 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -927,7 +877,7 @@ void sequential_test_4(void)
     for (int i = 0; i < 4; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);	
 	    printf("name: %s\n", name.c_str());
@@ -939,7 +889,7 @@ void sequential_test_4(void)
     for (int i = 0; i < 4; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -950,7 +900,7 @@ void sequential_test_4(void)
     for (unsigned int i = 0; i < polygon_1.points.size(); ++i)
     {
 	string name = "t_time-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -982,7 +932,7 @@ void sequential_test_4(void)
 						  unreachable_polygons);
     introduce_TemporalOrdering(z_solver, z_context, T_times, 16, polygons);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -1002,14 +952,14 @@ void sequential_test_4(void)
     double _poly_1_pos_x, _poly_1_pos_y, _poly_2_pos_x, _poly_2_pos_y, _poly_3_pos_x, _poly_3_pos_y, _poly_4_pos_x, _poly_4_pos_y;
     _poly_1_pos_x = _poly_1_pos_y = _poly_2_pos_x = _poly_2_pos_y = _poly_3_pos_x = _poly_3_pos_y = _poly_4_pos_x = _poly_4_pos_y = 0.0;
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     double _time_1_t, _time_2_t, _time_3_t, _time_4_t;    
     _time_1_t = _time_2_t = _time_3_t = _time_4_t = -1.0;
     #endif
     
     for (int bounding_box_size = 200; bounding_box_size > 10; bounding_box_size -= 4)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BB: %d\n", bounding_box_size);
 	}
@@ -1027,7 +977,7 @@ void sequential_test_4(void)
 	{
 	case z3::sat:
 	{
-            #ifdef DEBUG
+            #ifdef SEQ_DEBUG
 	    {
 		printf("  SATISFIABLE\n");
 	    }
@@ -1037,7 +987,7 @@ void sequential_test_4(void)
 	}
 	case z3::unsat:	
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  UNSATISFIABLE\n");
 	    }
@@ -1047,7 +997,7 @@ void sequential_test_4(void)
 	}
 	case z3::unknown:
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {	    
 		printf("  UNKNOWN\n");
 	    }
@@ -1064,14 +1014,14 @@ void sequential_test_4(void)
 	{
 	    z3::model z_model(z_solver.get_model());
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Printing model:\n");
 		cout << z_model << "\n";
 	    }
 	    #endif
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Printing interpretation:\n");
 	    }
@@ -1080,7 +1030,7 @@ void sequential_test_4(void)
 	    {
 		double value = z_model.get_const_interp(z_model[i]).as_double();
 
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    printf("Variable:%s  ", z_model[i].name().str().c_str());
 		    cout << z_model.get_const_interp(z_model[i]).as_double() << "\n";
@@ -1138,7 +1088,7 @@ void sequential_test_4(void)
 		}												
 	    }
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Times: %.3f, %.3f, %.3f, %3f\n",
 		       time_1_t,
@@ -1201,7 +1151,7 @@ void sequential_test_4(void)
 		    {
 		    case z3::sat:
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("  sat\n");
 			}
@@ -1211,7 +1161,7 @@ void sequential_test_4(void)
 		    }
 		    case z3::unsat:	
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("  unsat\n");
 			}
@@ -1221,7 +1171,7 @@ void sequential_test_4(void)
 		    }
 		    case z3::unknown:
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("  unknown\n");
 			}
@@ -1238,7 +1188,7 @@ void sequential_test_4(void)
 		    {
 			z3::model z_model(z_solver.get_model());
 
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Printing model:\n");
 			    cout << z_model << "\n";
@@ -1247,7 +1197,7 @@ void sequential_test_4(void)
     
 			for (unsigned int i = 0; i < z_model.size(); ++i)
 			{
-			    #ifdef DEBUG
+			    #ifdef SEQ_DEBUG
 			    {
 				printf("Variable:%s  ", z_model[i].name().str().c_str());
 			    }
@@ -1304,7 +1254,7 @@ void sequential_test_4(void)
 				time_4_t = value;
 			    }
 			}
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions: %.3f, %.3f [%.3f], %.3f, %.3f [%.3f], %.3f, %.3f [%.3f], %.3f, %.3f [%.3f]\n",
 				   poly_1_pos_x,
@@ -1329,7 +1279,7 @@ void sequential_test_4(void)
 		}
 		else
 		{
-                    #ifdef DEBUG
+                    #ifdef SEQ_DEBUG
 		    {
 			printf("-------------------------------------------------------------------\n");
 
@@ -1358,13 +1308,13 @@ void sequential_test_4(void)
 	    break;
 	}	
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
     REQUIRE(last_solvable_bounding_box_size > 0);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Solvable bounding box: %d\n", last_solvable_bounding_box_size);
 
@@ -1384,7 +1334,7 @@ void sequential_test_4(void)
     }
     #endif
     
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < 2; ++i)
 	{	
@@ -1421,7 +1371,7 @@ void sequential_test_4(void)
     
     preview_svg.Close();
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -1433,13 +1383,13 @@ void sequential_test_4(void)
 //TEST_CASE("Sequential test 5", "[Sequential Arrangement Core]")
 void sequential_test_5(void)
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing sequential 5 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -1451,7 +1401,7 @@ void sequential_test_5(void)
     for (int i = 0; i < 4; ++i)
     {
 	string name = "x_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("i:%d\n", i);	
 	    printf("name: %s\n", name.c_str());
@@ -1463,7 +1413,7 @@ void sequential_test_5(void)
     for (int i = 0; i < 4; ++i)
     {
 	string name = "y_pos-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1474,7 +1424,7 @@ void sequential_test_5(void)
     for (unsigned int i = 0; i < polygon_1.points.size(); ++i)
     {
 	string name = "t_time-" + to_string(i);
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{	
 	    printf("name: %s\n", name.c_str());
 	}
@@ -1497,7 +1447,7 @@ void sequential_test_5(void)
     unreachable_polygons.push_back(unreachable_polygons_3);
     unreachable_polygons.push_back(unreachable_polygons_4);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("pp: %ld\n", unreachable_polygons[0].size());
 	printf("pp: %ld\n", unreachable_polygons[1].size());
@@ -1515,7 +1465,7 @@ void sequential_test_5(void)
 						  unreachable_polygons);
     introduce_TemporalOrdering(z_solver, z_context, T_times, 16, polygons);
   
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Printing solver status:\n");
 	cout << z_solver << "\n";
@@ -1534,7 +1484,7 @@ void sequential_test_5(void)
     
     for (int bounding_box_size = 200; bounding_box_size > 10; bounding_box_size -= 4)
     {
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("BB: %d\n", bounding_box_size);
 	}
@@ -1552,7 +1502,7 @@ void sequential_test_5(void)
 	{
 	case z3::sat:
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  SATISFIABLE\n");
 	    }
@@ -1562,7 +1512,7 @@ void sequential_test_5(void)
 	}
 	case z3::unsat:	
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  UNSATISFIABLE\n");
 	    }
@@ -1572,7 +1522,7 @@ void sequential_test_5(void)
 	}
 	case z3::unknown:
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("  UNKNOWN\n");
 	    }
@@ -1589,7 +1539,7 @@ void sequential_test_5(void)
 	{
 	    z3::model z_model(z_solver.get_model());
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Printing model:\n");
 		cout << z_model << "\n";
@@ -1600,7 +1550,7 @@ void sequential_test_5(void)
 	    
 	    for (unsigned int i = 0; i < z_model.size(); ++i)
 	    {
-		#ifdef DEBUG
+		#ifdef SEQ_DEBUG
 		{
 		    double value = z_model.get_const_interp(z_model[i]).as_double();
 		    
@@ -1662,7 +1612,7 @@ void sequential_test_5(void)
 		}												
 	    }
 
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Times: %.3f, %.3f, %.3f, %3f\n",
 		       time_1_t.as_double(),
@@ -1725,7 +1675,7 @@ void sequential_test_5(void)
 		    {
 		    case z3::sat:
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("  sat\n");
 			}
@@ -1735,7 +1685,7 @@ void sequential_test_5(void)
 		    }
 		    case z3::unsat:	
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("  unsat\n");
 			}
@@ -1745,7 +1695,7 @@ void sequential_test_5(void)
 		    }
 		    case z3::unknown:
 		    {
-                        #ifdef DEBUG
+                        #ifdef SEQ_DEBUG
 			{
 			    printf("  unknown\n");
 			}
@@ -1762,7 +1712,7 @@ void sequential_test_5(void)
 		    {
 			z3::model z_model(z_solver.get_model());
 			
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Printing model:\n");
 			    cout << z_model << "\n";
@@ -1771,7 +1721,7 @@ void sequential_test_5(void)
     
 			for (unsigned int i = 0; i < z_model.size(); ++i)
 			{
-			    #ifdef DEBUG
+			    #ifdef SEQ_DEBUG
 			    {
 				double value = z_model.get_const_interp(z_model[i]).as_double();				
 				printf("Variable:%s  ", z_model[i].name().str().c_str());
@@ -1830,7 +1780,7 @@ void sequential_test_5(void)
 				time_4_t = rational;
 			    }
 			}
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    printf("Refined positions: %.3f, %.3f [%.3f], %.3f, %.3f [%.3f], %.3f, %.3f [%.3f], %.3f, %.3f [%.3f]\n",
 				   poly_1_pos_x.as_double(),
@@ -1855,7 +1805,7 @@ void sequential_test_5(void)
 		}
 		else
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("-------------------------------------------------------------------\n");
 		    }
@@ -1883,12 +1833,12 @@ void sequential_test_5(void)
 	    break;
 	}	
     }
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
     REQUIRE(last_solvable_bounding_box_size > 0);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Solvable bounding box: %d\n", last_solvable_bounding_box_size);
 
@@ -1908,7 +1858,7 @@ void sequential_test_5(void)
     }
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (int i = 0; i < 2; ++i)
 	{	
@@ -1960,7 +1910,7 @@ void sequential_test_5(void)
     
     preview_svg.Close();    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -1971,13 +1921,13 @@ void sequential_test_5(void)
 
 TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 6 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -2036,7 +1986,7 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
     polygons.push_back(polygon_4);
     unreachable_polygons.push_back(unreachable_polygon_4);
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (unsigned int j = 0; j < unreachable_polygons_1.size(); ++j)
 	{
@@ -2073,7 +2023,7 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
 									   remaining_polygons);
 	REQUIRE(optimized);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("----> Optimization finished <----\n");
 	}
@@ -2081,7 +2031,7 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -2102,7 +2052,7 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
 	    {
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("----> %.3f,%.3f\n", poly_positions_X[decided_polygons[i]].as_double(), poly_positions_Y[decided_polygons[i]].as_double());		    
 			for (unsigned int k = 0; k < polygons[decided_polygons[i]].points.size(); ++k)
@@ -2204,7 +2154,7 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon optimization FAILED.\n");
 	    }
@@ -2214,7 +2164,7 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
 	vector<Polygon> next_polygons;
 	vector<Polygon> next_unreachable_polygons;
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    for (unsigned int i = 0; i < polygon_index_map.size(); ++i)
 	    {
@@ -2242,11 +2192,11 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
     }
     while (!remaining_polygons.empty());
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
@@ -2257,13 +2207,13 @@ TEST_CASE("Sequential test 6", "[Sequential Arrangement Core]")
 
 TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
 {
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     clock_t start, finish;
     #endif
     
     INFO("Testing polygon 7 ...");
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     start = clock();
     #endif
 
@@ -2302,7 +2252,7 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
     polygons.push_back(polygon_4);
     unreachable_polygons.push_back(unreachable_polygons_4);    
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	for (unsigned int j = 0; j < unreachable_polygons_1.size(); ++j)
 	{
@@ -2339,7 +2289,7 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
 									   remaining_polygons);
 	REQUIRE(optimized);
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    printf("----> Optimization finished <----\n");
 	}
@@ -2347,7 +2297,7 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
 	
 	if (optimized)
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon positions:\n");
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
@@ -2368,7 +2318,7 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
 	    {
 		for (unsigned int i = 0; i < decided_polygons.size(); ++i)
 		{
-		    #ifdef DEBUG
+		    #ifdef SEQ_DEBUG
 		    {
 			printf("----> %.3f,%.3f\n", poly_positions_X[decided_polygons[i]].as_double(), poly_positions_Y[decided_polygons[i]].as_double());		    
 			for (unsigned int k = 0; k < polygons[decided_polygons[i]].points.size(); ++k)
@@ -2380,7 +2330,7 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
 		    
 		    for (unsigned int j = 0; j < unreachable_polygons[decided_polygons[i]].size(); ++j)
 		    {
-			#ifdef DEBUG
+			#ifdef SEQ_DEBUG
 			{
 			    for (unsigned int k = 0; k < unreachable_polygons[decided_polygons[i]][j].points.size(); ++k)
 			    {
@@ -2480,7 +2430,7 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
 	}
 	else
 	{
-	    #ifdef DEBUG
+	    #ifdef SEQ_DEBUG
 	    {
 		printf("Polygon optimization FAILED.\n");
 	    }
@@ -2490,7 +2440,7 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
 	vector<Polygon> next_polygons;
 	vector<vector<Polygon> > next_unreachable_polygons;
 
-	#ifdef DEBUG
+	#ifdef SEQ_DEBUG
 	{
 	    for (unsigned int i = 0; i < polygon_index_map.size(); ++i)
 	    {
@@ -2518,11 +2468,11 @@ TEST_CASE("Sequential test 7", "[Sequential Arrangement Core]")
     }
     while (!remaining_polygons.empty());
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     finish = clock();
     #endif
 
-    #ifdef DEBUG
+    #ifdef SEQ_DEBUG
     {
 	printf("Time: %.3f\n", (finish - start) / (double)CLOCKS_PER_SEC);
     }
