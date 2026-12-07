@@ -13,6 +13,7 @@
 #include <ranges>
 #include <utility>
 #include <string_view>
+#include <system_error>
 #include <fstream>
 
 #include <boost/nowide/fstream.hpp>
@@ -993,15 +994,17 @@ std::string write_string(const T& val)
 
 /**
  * @brief Writes @p val into the file @p filename. The file is replaced atomically (see
- * Utils::write_file_atomically_with()), so that a failed write keeps its previous content.
+ * Utils::write_file_atomically_with()), so that a failed write keeps its previous content, except
+ * for a file written in place.
  * @throw OpenFileError when nothing has been written, WriteError when the data could not be
- * written, e.g. on a full disk.
+ * written, e.g. on a full disk, std::system_error when the written data could not be flushed to
+ * the disk or could not replace the file, as a failed rename of a file written aside.
  */
 template <typename T>
 void write_file(const T& val, const char* filename)
 {
     auto data = write_string(val);
-    bool opened                 = false;
+    bool written                = false;
     const std::error_code error = Utils::write_file_atomically_with(
         boost::filesystem::path(filename),
         [&](const boost::filesystem::path& path)
@@ -1010,22 +1013,22 @@ void write_file(const T& val, const char* filename)
             if (!file.good()) {
                 throw OpenFileError(fmt::format("Cannot write file {}", filename), filename);
             }
-            opened = true;
             file.write(data.data(), data.size());
             file.close();
             if (file.fail()) {
                 // E.g. the disk is full: the buffered data is written only on closing the file.
                 throw WriteError(fmt::format("Cannot write file {}", filename), filename);
             }
+            written = true;
         }
     );
     if (error) {
-        const std::string message =
-            fmt::format("Cannot write file {}: {}", filename, error.message());
-        if (opened) {
-            throw WriteError(message, filename);
+        const std::string message = fmt::format("Cannot write file {}", filename);
+        if (written) {
+            // Not a WriteError: the data was written, but it did not replace the file.
+            throw std::system_error(error, message);
         }
-        throw OpenFileError(message, filename);
+        throw OpenFileError(fmt::format("{}: {}", message, error.message()), filename);
     }
 }
 

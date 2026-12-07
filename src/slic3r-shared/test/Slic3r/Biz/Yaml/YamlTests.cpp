@@ -5,6 +5,7 @@
 #include "Slic3r/Log.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 #include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
+#include "Slic3r/TestUtils/ScopedRenameFailure.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 #include "Slic3r/Biz/Yaml/Yaml.hpp"
 #include "Slic3r/Biz/Yaml/YamlSlic3rTypes.hpp"
@@ -17,6 +18,7 @@
 #include <tl/expected.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <iterator>
+#include <system_error>
 
 namespace Tests {
 struct Ver
@@ -456,6 +458,42 @@ TEST_CASE("Writing a file fails if the data cannot be written", "[yaml]")
             Slic3r::Biz::Yaml::write_file(value, path.string().c_str()),
             Slic3r::Biz::Yaml::WriteError
         );
+    }
+    // The previous content is kept, and no temporary file is left.
+    boost::nowide::ifstream file(path.string(), std::ios::binary);
+    CHECK(
+        std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>())
+        == previous
+    );
+    CHECK(std::distance(fs::directory_iterator(dir.path()), fs::directory_iterator()) == 1);
+}
+#endif
+
+#ifdef __linux__
+TEST_CASE("Writing a file whose written data cannot replace it is no write error", "[yaml]")
+{
+    namespace fs = boost::filesystem;
+    const Tests::TestTempDir dir;
+    const fs::path path = dir.path() / "preset.yaml";
+    const std::string previous{"previous: 1\n"};
+    {
+        boost::nowide::ofstream file(path.string(), std::ios::binary);
+        file << previous;
+    }
+
+    {
+        // The data is written aside, but renaming it over the file fails. A caller which goes on
+        // after a WriteError (data which could not be written) must not go on after this.
+        const Tests::ScopedRenameFailure rename_failure(".yaml", EACCES);
+        try {
+            Slic3r::Biz::Yaml::write_file(0.25, path.string().c_str());
+            FAIL("No exception");
+        } catch (const Slic3r::Biz::Yaml::SerializationError& e) {
+            FAIL(std::string{"A serialization error: "} + e.what());
+        } catch (const std::system_error& e) {
+            CHECK(e.code() == std::errc::permission_denied);
+        }
+        CHECK(rename_failure.failed_renames() == 1);
     }
     // The previous content is kept, and no temporary file is left.
     boost::nowide::ifstream file(path.string(), std::ios::binary);
@@ -959,8 +997,8 @@ TEST_CASE("write_string and write_file", "[yaml]")
     SECTION("write_file roundtrip")
     {
         namespace fs = boost::filesystem;
-        const std::string tmp_path =
-            (fs::temp_directory_path() / "yaml_test_write_item.yaml").string();
+        const Tests::TestTempDir dir;
+        const std::string tmp_path = (dir.path() / "yaml_test_write_item.yaml").string();
 
         Yaml::write_file(orig, tmp_path.c_str());
         REQUIRE(fs::exists(tmp_path));
@@ -968,16 +1006,13 @@ TEST_CASE("write_string and write_file", "[yaml]")
         auto doc    = Yaml::parse_file(tmp_path.c_str());
         auto result = Yaml::parse_struct_unwrap<Tests::Item>(doc);
         REQUIRE(result == orig);
-
-        fs::remove(tmp_path);
     }
 
     SECTION("write_file to invalid path throws SerializationError")
     {
-        REQUIRE_THROWS_AS(
-            Yaml::write_file(orig, "/nonexistent_dir_xyz/file.yaml"),
-            Yaml::SerializationError
-        );
+        const Tests::TestTempDir dir;
+        const std::string missing = (dir.path() / "nonexistent_dir_xyz" / "file.yaml").string();
+        REQUIRE_THROWS_AS(Yaml::write_file(orig, missing.c_str()), Yaml::SerializationError);
     }
 }
 
