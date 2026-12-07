@@ -1,5 +1,5 @@
 Filters: [ResultExport]
-Randomness seeded to: 1908599565
+Randomness seeded to: 989547146
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-shared-tests is a Catch2 v3.8.0 host application.
@@ -13,98 +13,122 @@ src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:92
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:98: FAILED:
-  CHECK( printer_names(make_project({"MK4", "MK4", "MK4_2"})) == Names{"MK4", "MK4_2_2", "MK4_2"} )
+  CHECK( printer_names(make_project({"MK4", "MK4", "MK4_2"})) == Names{"MK4", "MK4_2_2", "MK4_2_3"} )
 with expansion:
   { "MK4", "MK4_2", "MK4_2_3" }
   ==
-  { "MK4", "MK4_2_2", "MK4_2" }
+  { "MK4", "MK4_2_2", "MK4_2_3" }
 
 -------------------------------------------------------------------------------
 Printer names in output file names are safe and unique
   A name made by replaced characters is not the printer preset name of another
   printer
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:103
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:104
 ...............................................................................
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:105: FAILED:
-  CHECK( printer_names(make_project({"Lab, XL", "Lab_ XL"})) == Names{"Lab_ XL_1", "Lab_ XL"} )
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:106: FAILED:
+  CHECK( printer_names(make_project({"Lab, XL", "Lab_ XL"})) == Names{"Lab_ XL_1", "Lab_ XL_2"} )
 with expansion:
   { "Lab_ XL", "Lab_ XL_2" }
   ==
-  { "Lab_ XL_1", "Lab_ XL" }
+  { "Lab_ XL_1", "Lab_ XL_2" }
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:106: FAILED:
-  CHECK( printer_names(make_project({"A/B", "A_B_1", "A_B"})) == Names{"A_B_1_1", "A_B_1", "A_B"} )
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:109: FAILED:
+  CHECK( printer_names(make_project({"A/B", "A_B_1", "A_B"})) == Names{"A_B_1_1", "A_B_1", "A_B_3"} )
 with expansion:
   { "A_B", "A_B_1", "A_B_3" }
   ==
-  { "A_B_1_1", "A_B_1", "A_B" }
+  { "A_B_1_1", "A_B_1", "A_B_3" }
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:114: FAILED:
+  CHECK( printer_names(make_project({"Lab, XL", "Lab_ XL", "Lab_ XL,2"})) == Names{"Lab_ XL_1", "Lab_ XL_2", "Lab_ XL_2_3"} )
+with expansion:
+  { "Lab_ XL", "Lab_ XL_2", "Lab_ XL_2_3" }
+  ==
+  { "Lab_ XL_1", "Lab_ XL_2", "Lab_ XL_2_3" }
 
 -------------------------------------------------------------------------------
 Printers are found by their names
   A name in output file names does not hide the printer preset name of another
   printer
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:149
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:158
 ...............................................................................
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:154: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:163: FAILED:
   CHECK( found_index(find_printer(project, "MK4_2_2")) == 1 )
 with expansion:
   99 == 1
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:155: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:164: FAILED:
   CHECK( found_index(find_printer(project, "MK4_2")) == 2 )
 with expansion:
   99 == 2
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:159: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:169: FAILED:
   CHECK( found_index(find_printer(replaced, "Lab_ XL_1")) == 0 )
 with expansion:
   99 == 0
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:161: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:171: FAILED:
   CHECK( found_index(find_printer(replaced, "Lab_ XL")) == 1 )
 with expansion:
   99 == 1
 
 -------------------------------------------------------------------------------
 Printers are found by their names
-  Every printer is found by its name in output file names
+  A name that selected a printer still selects it
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:164
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:175
 ...............................................................................
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:178: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:182: FAILED:
+  CHECK( found_index(find_printer(project, "Lab_ XL")) == 1 )
+with expansion:
+  99 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:184: FAILED:
+  CHECK( found_index(find_printer(project, "Lab_ XL_1")) == 0 )
+with expansion:
+  99 == 0
+
+-------------------------------------------------------------------------------
+Printers are found by their names
+  Every printer is found by its name in output file names
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:187
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:201: FAILED:
   CHECK( found_index(find_printer(preset_names, names[index])) == index )
 with expansion:
   99 == 1
 with message:
   Printer 1 named MK4_2
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:178: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:201: FAILED:
   CHECK( found_index(find_printer(preset_names, names[index])) == index )
 with expansion:
   99 == 2
 with message:
   Printer 2 named MK4_3
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:178: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:201: FAILED:
   CHECK( found_index(find_printer(preset_names, names[index])) == index )
 with expansion:
   99 == 0
 with message:
   Printer 0 named Lab_ XL
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:178: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:201: FAILED:
   CHECK( found_index(find_printer(preset_names, names[index])) == index )
 with expansion:
   99 == 0
 with message:
   Printer 0 named A_B
 
-src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:178: FAILED:
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:201: FAILED:
   CHECK( found_index(find_printer(preset_names, names[index])) == index )
 with expansion:
   99 == 0
@@ -112,6 +136,6 @@ with message:
   Printer 0 named printer
 
 ===============================================================================
-test cases: 11 |  9 passed |  2 failed
-assertions: 95 | 83 passed | 12 failed
+test cases:  11 |  9 passed |  2 failed
+assertions: 103 | 88 passed | 15 failed
 
