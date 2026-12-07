@@ -134,16 +134,18 @@ std::vector<ImportedFileData> read_files_for_import(
  * places relative to each other, their printable instances are centred on the bed together and
  * each object lies on the bed. An object without an instance gets one, centred around its origin.
  *
- * @param bed_area Optional, the XY area of the bed. When a printable instance lies in it, the
- *                 objects keep their XY places and are only put on the bed, unless the printable
- *                 geometry reaches in front of or beside its minimum corner and fits in it (an
- *                 assembly around its origin, which is centred). With it, an object partly below
- *                 the bed stays sinking.
+ * @param bed Optional, with bed_instance: the bed the file is opened on. When a printable instance
+ *            lies on it, the objects keep their XY places and are only put on the bed, unless the
+ *            printable geometry reaches in front of or beside the bed and lies entirely on it when
+ *            centred (an assembly around its origin, which is centred). With it, an object partly
+ *            below the bed stays sinking.
+ * @param bed_instance The instance of the bed, whose offset bed_center includes.
  */
 void place_geometry_on_bed(
     Domain::Model& model,
     const Domain::Vec2d& bed_center,
-    const Domain::BoundingBox2d* bed_area = nullptr
+    const Domain::Bed* bed                  = nullptr,
+    const Domain::BedInstance* bed_instance = nullptr
 );
 
 /**

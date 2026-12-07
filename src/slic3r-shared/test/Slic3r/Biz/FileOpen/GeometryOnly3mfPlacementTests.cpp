@@ -4,10 +4,12 @@
 
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+#include "Slic3r/Biz/Algorithms/Bed.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
 #include "Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp"
+#include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 #include "Slic3r/Biz/IMessageDialogProvider.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
@@ -17,6 +19,7 @@
 #include "Slic3r/Biz/Scene/Selection.hpp"
 #include "Slic3r/Biz/SecretStoreDummy.hpp"
 #include "Slic3r/Directories.hpp"
+#include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -34,6 +37,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <numbers>
 #include <chrono>
 #include <memory>
 #include <optional>
@@ -663,4 +667,108 @@ TEST_CASE_METHOD(
     CHECK(box.min.y() == Catch::Approx(on_bed.y() + bed_offset.y()).margin(1e-6));
     // The cube on the bed stays printable, the other one is out of the bed.
     CHECK(selected_project().unplaced_model_instances().size() == 1);
+}
+
+namespace {
+
+/**
+ * @brief An object of a cube with its minimum corner at min, as read from a 3MF.
+ */
+void add_cube(Slic3r::Domain::Model& model, const Vec3d& min, const Vec3d& size)
+{
+    Slic3r::Domain::ModelObject* object = model.add_object();
+    Slic3r::Biz::Algorithms::ModelObject::add_volume(
+        object,
+        Slic3r::Biz::Algorithms::TriangleMesh::make_cube(size.x(), size.y(), size.z())
+    );
+    object->add_instance()->set_offset(min);
+}
+
+Slic3r::Domain::Bed make_bed(Slic3r::Domain::BedType type, const Slic3r::Domain::Vec2ds& contour)
+{
+    return Slic3r::Domain::Bed::create(
+        {type, contour, Slic3r::Biz::Algorithms::Bed::bed_contour_as_its(contour), 250.f}
+    );
+}
+
+Slic3r::Domain::Bed make_round_bed()
+{
+    // 200 mm around the origin.
+    Slic3r::Domain::Vec2ds contour;
+    for (int i = 0; i < 72; ++i) {
+        const double angle = 2. * std::numbers::pi * i / 72.;
+        contour.emplace_back(100. * std::cos(angle), 100. * std::sin(angle));
+    }
+    return make_bed(Slic3r::Domain::BedType::Circle, contour);
+}
+
+Vec3d min_corner(const Slic3r::Domain::ModelObject& object)
+{
+    return Slic3r::Biz::Algorithms::ModelObject::instance_bounding_box(object, 0).min;
+}
+
+} // namespace
+
+TEST_CASE(
+    "A 3MF without configuration keeps its layout when centring would move a part off a round bed",
+    "[GeometryOnly3mf]"
+)
+{
+    const Slic3r::Domain::Bed bed = make_round_bed();
+    const Slic3r::Domain::BedInstance bed_instance{bed};
+    // The first cube is beside the bed, the second one on it. The assembly fits in the bounding
+    // box of the bed, but centred, the second cube would reach beyond the round edge.
+    Slic3r::Domain::Model model;
+    add_cube(model, Vec3d{-120., -80., 0.}, Vec3d{10., 10., 10.});
+    add_cube(model, Vec3d{65., 45., 0.}, Vec3d{10., 10., 10.});
+
+    Slic3r::Biz::FileLoadingLogic::place_geometry_on_bed(model, bed.center(), &bed, &bed_instance);
+
+    CHECK(min_corner(*model.objects[1]).x() == Catch::Approx(65.).margin(1e-6));
+    CHECK(min_corner(*model.objects[1]).y() == Catch::Approx(45.).margin(1e-6));
+}
+
+TEST_CASE(
+    "A 3MF without configuration reaching beside a round bed is centred when it fits on it",
+    "[GeometryOnly3mf]"
+)
+{
+    const Slic3r::Domain::Bed bed = make_round_bed();
+    const Slic3r::Domain::BedInstance bed_instance{bed};
+    Slic3r::Domain::Model model;
+    add_cube(model, Vec3d{-110., -5., 0.}, Vec3d{10., 10., 10.});
+    add_cube(model, Vec3d{-50., -5., 0.}, Vec3d{10., 10., 10.});
+
+    Slic3r::Biz::FileLoadingLogic::place_geometry_on_bed(model, bed.center(), &bed, &bed_instance);
+
+    // The 70 mm assembly is centred on the bed and keeps its layout.
+    CHECK(min_corner(*model.objects[0]).x() == Catch::Approx(-35.).margin(1e-6));
+    CHECK(min_corner(*model.objects[1]).x() == Catch::Approx(25.).margin(1e-6));
+    CHECK(min_corner(*model.objects[1]).y() == Catch::Approx(-5.).margin(1e-6));
+}
+
+TEST_CASE(
+    "A 3MF without configuration a little wider than the bed keeps its layout",
+    "[GeometryOnly3mf]"
+)
+{
+    const Slic3r::Domain::Bed bed = make_bed(
+        Slic3r::Domain::BedType::Rectangle,
+        {{0., 0.}, {200., 0.}, {200., 200.}, {0., 200.}}
+    );
+    const Slic3r::Domain::BedInstance bed_instance{bed};
+    const double overhang = GENERATE(-1., 0.0008);
+    CAPTURE(overhang);
+    // The assembly is a little narrower than the bed, or a little wider: centred, it fits, or its
+    // second box would reach a little beyond the right edge.
+    Slic3r::Domain::Model model;
+    add_cube(model, Vec3d{-50., 30., 0.}, Vec3d{20., 20., 20.});
+    add_cube(model, Vec3d{130., 30., 0.}, Vec3d{20. + overhang, 20., 20.});
+
+    Slic3r::Biz::FileLoadingLogic::place_geometry_on_bed(model, bed.center(), &bed, &bed_instance);
+
+    // Centred, the assembly is also centred in Y.
+    const bool centred = overhang < 0.;
+    CHECK(min_corner(*model.objects[1]).x() == Catch::Approx(centred ? 180.5 : 130.).margin(1e-6));
+    CHECK(min_corner(*model.objects[1]).y() == Catch::Approx(centred ? 90. : 30.).margin(1e-6));
 }
