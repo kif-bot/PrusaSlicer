@@ -1,36 +1,36 @@
-$ cmake --build build-prusaslicer3-u26 --clean-first && ctest -j8 --timeout 3000 (clean build of the head bc7972705e, which merges master dc7f7dacea; last lines), then fff_print_tests "[LineContext]" and slic3r-shared-tests "[PostProcessor],[PostProcessHook]"
+$ cmake --build build-prusaslicer3-u26 && ctest -j8 --timeout 3000 (build of the head 764be87370, which includes master dc7f7dacea; last lines), then fff_print_tests "[LineContext]" and slic3r-shared-tests "[PostProcessor],[PostProcessHook]"
 BUILD=0
- 4/20 Test  #9: slic3r-biz-arrange-tests ...........   Passed    0.17 sec
+ 4/20 Test #15: slic3r-app-desktop-tests ...........   Passed    0.33 sec
+      Start 13: slic3r-platform-tests
+ 5/20 Test #13: slic3r-platform-tests ..............   Passed    0.12 sec
+      Start  9: slic3r-biz-arrange-tests
+ 6/20 Test  #9: slic3r-biz-arrange-tests ...........   Passed    0.08 sec
       Start  5: slic3r-biz-crypto-tests
- 5/20 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.05 sec
+ 7/20 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.09 sec
       Start  2: slic3r-domain-tests
- 6/20 Test  #2: slic3r-domain-tests ................   Passed    0.06 sec
+ 8/20 Test  #2: slic3r-domain-tests ................   Passed    0.11 sec
       Start  6: slic3r-biz-parser-tests
- 7/20 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
-      Start  4: slic3r-biz-cgal-algorithms-tests
- 8/20 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.00 sec
-      Start  7: libpgcode-tests
- 9/20 Test  #7: libpgcode-tests ....................   Passed    0.01 sec
+ 9/20 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
       Start  1: slic3r-base-tests
-10/20 Test  #1: slic3r-base-tests ..................   Passed    0.02 sec
+10/20 Test  #1: slic3r-base-tests ..................   Passed    0.00 sec
+      Start  4: slic3r-biz-cgal-algorithms-tests
+11/20 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.00 sec
+      Start  7: libpgcode-tests
+12/20 Test  #7: libpgcode-tests ....................   Passed    0.01 sec
       Start 17: thumbnails_tests
-11/20 Test #17: thumbnails_tests ...................   Passed    0.01 sec
-      Start  8: libseqarrange_tests
-12/20 Test #18: libslic3r_tests ....................   Passed    7.92 sec
-      Start 16: slic3r-shared-wx-tests
-13/20 Test #16: slic3r-shared-wx-tests .............   Passed    0.75 sec
-14/20 Test #10: slic3r-biz-lua-tests ...............   Passed   23.00 sec
-15/20 Test #20: sla_print_tests ....................   Passed   40.77 sec
-16/20 Test #12: slic3r-app-launcher-tests ..........   Passed   52.65 sec
-17/20 Test  #8: libseqarrange_tests ................   Passed   95.28 sec
-18/20 Test #19: fff_print_tests ....................   Passed  199.75 sec
-19/20 Test #14: slic3r-shared-tests ................   Passed  551.07 sec
-20/20 Test #11: slic3r-app-cli-tests ...............   Passed  831.59 sec
+13/20 Test #17: thumbnails_tests ...................   Passed    0.00 sec
+14/20 Test #10: slic3r-biz-lua-tests ...............   Passed   12.23 sec
+15/20 Test #20: sla_print_tests ....................   Passed   20.49 sec
+16/20 Test #12: slic3r-app-launcher-tests ..........   Passed   26.31 sec
+17/20 Test  #8: libseqarrange_tests ................   Passed   39.61 sec
+18/20 Test #19: fff_print_tests ....................   Passed  179.04 sec
+19/20 Test #14: slic3r-shared-tests ................   Passed  445.52 sec
+20/20 Test #11: slic3r-app-cli-tests ...............   Passed  626.45 sec
 
 100% tests passed, 0 tests failed out of 20
 
-Total Test time (real) = 831.60 sec
+Total Test time (real) = 626.46 sec
 All tests passed (39666 assertions in 8 test cases)
 
-All tests passed (1684 assertions in 55 test cases)
+All tests passed (1704 assertions in 56 test cases)
 

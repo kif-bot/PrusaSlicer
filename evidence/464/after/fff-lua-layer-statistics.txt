@@ -1,7 +1,7 @@
 $ fff_print_tests "The layer statistics of a Lua post-processor agree with the layer times" --durations yes
 Filters: "The layer statistics of a Lua post-processor agree with the layer times"
-Randomness seeded to: 2438879970
-2.748 s: The layer statistics of a Lua post-processor agree with the layer times
+Randomness seeded to: 2247212664
+2.626 s: The layer statistics of a Lua post-processor agree with the layer times
 ===============================================================================
 All tests passed (72 assertions in 1 test case)
 
