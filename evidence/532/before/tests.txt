@@ -1,0 +1,69 @@
+Filters: [PhysicalPrinterStorage]
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:224: failed: read_file(canonical) == previous for: "{
+  "physical_printer_user_given_name": "Stored printer",
+  "physical_printer_host": "a-longer-name-of-the-host.local",
+  "type": "PrinterUpload",
+  "physical_printer_host_type": "prusalink",
+  "physical_printer_authorization_type": "none",
+  "physical_printer_api_key": "key",
+  "physical_printer_user": "",
+  "physical_printer_password": "",
+  "physical_printer_port": "",
+  "physical_printer_ca_file": "",
+  "physical_printer_ssl_ignore_revoke": false,
+  "physical_printer_uuid": "5c7d1e2f-storage-test-printer",
+  "physical_printer_preset_model": "",
+  "physical_printer_preset_base_model": "
+==
+"{
+  "physical_printer_user_given_name": "Stored printer",
+  "physical_printer_host": "previous.local",
+  "type": "PrinterUpload",
+  "physical_printer_host_type": "prusalink",
+  "physical_printer_authorization_type": "none",
+  "physical_printer_api_key": "key",
+  "physical_printer_user": "",
+  "physical_printer_password": "",
+  "physical_printer_port": "",
+  "physical_printer_ca_file": "",
+  "physical_printer_ssl_ignore_revoke": false,
+  "physical_printer_uuid": "5c7d1e2f-storage-test-printer",
+  "physical_printer_preset_model": "",
+  "physical_printer_preset_base_model": "",
+  "hw_config": {
+    "config_id": "config",
+    "printer_id": "printer",
+    "vendor_id": "vendor",
+    "repo_id": "",
+    "repo_version": "",
+    "config_name": "Printer",
+    "config_short_name": "Printer",
+    "technology": "fff",
+    "model": "model",
+    "base_model": "base_model",
+    "tool_count": 1,
+    "features": {},
+    "tools": {
+      "0": {
+        "type": "print_head",
+        "id": "tool",
+        "name": "",
+        "features": {
+          "nozzle_diameter": 0.4
+        }
+      }
+    },
+    "sheet": {
+      "id": "",
+      "name": "",
+      "type": "",
+      "features": {}
+    }
+  }
+}"
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:227: failed: reloaded.all_printers().contains(UUID) for: false
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:267: failed: storage.load_failures().empty() for: false
+test cases:  6 |  4 passed | 2 failed
+assertions: 67 | 64 passed | 3 failed
+
+

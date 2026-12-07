@@ -1,0 +1,6 @@
+Filters: "A saved printer file keeps its access control list"
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:355: passed: attribute(canonical, access_acl) == acl for: "?...?.?.?????.?.??..?...?????.?.???? ...????"
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:370: passed: !(attribute(other, access_acl).empty()) for: !false
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:374: passed: attribute(canonical, access_acl).empty() for: true
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:377: passed: (status.st_mode & 07777) == (0400 | 0200) for: 384 (0x180) == 384 (0x180)
+All tests passed (16 assertions in 1 test case)
