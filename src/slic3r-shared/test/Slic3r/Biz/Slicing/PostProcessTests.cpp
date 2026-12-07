@@ -4,13 +4,23 @@
 #include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
 #include "Slic3r/App/Lua/PluginRegistry.hpp"
 #include "Slic3r/App/Lua/PostProcessPlanResolver.hpp"
+#include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+#include "Slic3r/App/ResultExport/ExportActions.hpp"
+#include "Slic3r/App/Scene/IGizmo.hpp"
+#include "Slic3r/App/Scene/IGizmoController.hpp"
+#include "Slic3r/App/Undo/Store.hpp"
 #include "Slic3r/Biz/FDMResultCache.hpp"
+#include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 #include "Slic3r/Biz/Slicing/IPostProcessPlanResolver.hpp"
 #include "Slic3r/Biz/Slicing/TestUtils.hpp"
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Domain/Project.hpp"
+#include "Slic3r/Directories.hpp"
+#include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
+#include "Slic3r/TestUtils/JobManagerScope.hpp"
+#include "Slic3r/TestUtils/ScopedThreadDispatcher.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 #include "libslic3r/GCode/PostProcessHook.hpp"
 
@@ -18,6 +28,7 @@
 #include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <fmt/ranges.h>
 
 #include <algorithm>
 #include <atomic>
@@ -798,4 +809,259 @@ TEST_CASE(
     CHECK(fixture.hook->runs == 2);
     const std::lock_guard lock{fixture.hook->mutex};
     CHECK(fixture.hook->plate_indices == std::vector<size_t>{2, 1});
+}
+
+namespace {
+
+// Undo and redo without the gizmos of the plater.
+class NoGizmos : public App::Scene::IGizmoController
+{
+public:
+    void deactivate_current_tool() override {}
+
+    void activate_tool(App::Scene::ToolType) override {}
+
+    App::Scene::ToolType current_tool_type() const override
+    {
+        return App::Scene::ToolType::None;
+    }
+
+    App::Undo::ToolsState tools_state() const override
+    {
+        return {};
+    }
+
+    void set_tools_state(const App::Undo::ToolsState&) override {}
+
+    App::Scene::NodePickResults repick() const override
+    {
+        return {};
+    }
+};
+
+// Open projects of a project interactor with an undo store, sliced with the given hook and
+// resolver.
+struct ProjectFixture
+{
+    ProjectFixture(
+        std::shared_ptr<const GCode::IPostProcessHook> hook,
+        std::shared_ptr<const Biz::Slicing::IPostProcessPlanResolver> resolver
+    )
+    {
+        set_data_dir(Tests::get_datadir().string());
+        project_interactor.preset_interactor().load_preset_bundle(
+            Biz::Preset::IO::BundlePaths::make_test_runtime(Tests::get_datadir())
+        );
+        project_interactor.slicing_interactor()
+            .set_post_processing(std::move(hook), std::move(resolver));
+        project_interactor.slicing_interactor().add_listener<Biz::Slicing::IStatusListener>(
+            &status_listener
+        );
+        auto store = std::make_unique<App::Undo::Store>(project_interactor);
+        undo       = store.get();
+        undo->set_gizmo_controller(&gizmos);
+        project_interactor.set_undo_provider(std::move(store));
+    }
+
+    // A new project with the print post-processors and a cube on its first bed.
+    Domain::SelectionId new_project(const std::vector<std::string>& print_post_processors)
+    {
+        const Domain::SelectionId id{project_interactor.new_project()};
+        Domain::ConfigContainer& cc{*workbench.project(id).config_containers().front()};
+        Domain::Preset::SelectedPreset& preset{cc.mutable_selected_preset()};
+        REQUIRE(std::holds_alternative<Domain::PrintSettings>(preset.print.values));
+        std::get<Domain::PrintSettings>(preset.print.values)
+            .items.opt("print_post_processors")
+            .set(print_post_processors);
+        // The tool of the test printer has overrides, which a single-tool print refuses.
+        for (auto& tool : preset.tools) {
+            REQUIRE(std::holds_alternative<Domain::ToolPrintSettings>(tool.values));
+            std::get<Domain::ToolPrintSettings>(tool.values).overrides =
+                Domain::ToolPrintSettings{}.overrides;
+        }
+
+        Biz::Scene::SceneInteractor& scene{project_interactor.scene_interactor()};
+        scene.new_object_from_mesh(
+            Domain::TriangleMesh{Biz::Algorithms::TriangleMesh::make_cube(20., 20., 20.)}
+        );
+        const auto& bed{*workbench.project(id).bed_container().beds().front()};
+        Domain::Transform3d xform{Domain::Transform3d::Identity()};
+        xform.translate(Domain::Vec3d{bed.center().x() - 10., bed.center().y() - 10., 0.});
+        scene.transform_selection(xform.matrix());
+        return id;
+    }
+
+    // Slices everything until the plate has the status.
+    void slice(const SlicingId id, const StatusCode until = StatusCode::Finished)
+    {
+        using namespace std::chrono_literals;
+        status_listener.status_events.clear();
+        project_interactor.slicing_interactor().slice_all();
+        const bool reached{wait_for_status(
+            dispatcher,
+            status_listener,
+            60s,
+            [&](const StatusEvents& events)
+            {
+                return std::ranges::any_of(
+                    events,
+                    [&](const Test::StatusEvent& event)
+                    { return event.slicing_id == id && event.status_code == until; }
+                );
+            }
+        )};
+        if (!reached) {
+            for (const Test::StatusEvent& event : status_listener.status_events)
+                UNSCOPED_INFO(
+                    fmt::format(
+                        "{} {} {}",
+                        event.slicing_id.project_id,
+                        event.slicing_id.bed_instance_id,
+                        int(event.status_code)
+                    )
+                );
+            UNSCOPED_INFO(fmt::format("expected {} {}", id.project_id, id.bed_instance_id));
+            for (const Biz::Slicing::Error& error : status_listener.errors)
+                UNSCOPED_INFO(
+                    fmt::format("error {} {}", int(error.code), fmt::join(error.item_keys, ","))
+                );
+        }
+        REQUIRE(reached);
+    }
+
+    Domain::Workbench workbench;
+    App::Platform::StdMainThreadDispatcher dispatcher;
+    Tests::AppInstanceMessageHandlerScope app_instance_message_handler_scope{dispatcher};
+    Tests::JobManagerScope job_manager_scope{dispatcher};
+    Test::MockThumbnailImageGenerator thumbnail_image_generator;
+    Biz::ProjectInteractor project_interactor{workbench, dispatcher, thumbnail_image_generator};
+    ErrorListener status_listener;
+    NoGizmos gizmos;
+    App::Undo::Store* undo{nullptr};
+    // Closes the dispatcher first.
+    Tests::ScopedThreadDispatcher thread_dispatcher{dispatcher};
+};
+
+} // namespace
+
+TEST_CASE(
+    "The undo and redo of a bed deletion post-process the renumbered plates again",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    const auto hook = std::make_shared<FakeHook>();
+    ProjectFixture fixture{hook, std::make_shared<FakeResolver>()};
+    const Domain::SelectionId project_id{fixture.new_project({entry("org.test.a")})};
+    Biz::Scene::SceneInteractor& scene{fixture.project_interactor.scene_interactor()};
+    Domain::ConfigContainer& cc{*fixture.workbench.project(project_id).config_containers().front()};
+
+    // The cube is moved to a second bed: plate 2.
+    const size_t first_bed{cc.bed_instances().front()->id().id};
+    scene.add_bed_instance(cc.id().id);
+    REQUIRE(cc.bed_instances().size() == 2);
+    const size_t second_bed{cc.bed_instances()[1]->id().id};
+    const Domain::Vec3d pitch{
+        cc.bed_instances()[1]->transformation.get_offset()
+        - cc.bed_instances()[0]->transformation.get_offset()
+    };
+    Domain::Transform3d xform{Domain::Transform3d::Identity()};
+    xform.translate(Domain::Vec3d{pitch.x(), 0., 0.});
+    scene.transform_selection(xform.matrix());
+    REQUIRE(cc.bed_instances()[1]->model_instances.size() == 1);
+    fixture.undo->take_snapshot(Biz::UndoSnapshotType::AddObject);
+
+    const SlicingId id{project_id, second_bed};
+    const auto last_plate_index = [&hook]
+    {
+        const std::lock_guard lock{hook->mutex};
+        return hook->plate_indices.empty() ? size_t{0} : hook->plate_indices.back();
+    };
+    fixture.slice(id);
+    CHECK(last_plate_index() == 2);
+
+    // The first bed is deleted, as the Delete bed command does: the cube is on plate 1.
+    scene.remove_bed_instance({cc.id().id, first_bed});
+    fixture.undo->take_snapshot(Biz::UndoSnapshotType::DeleteBed);
+    REQUIRE(cc.bed_instances().size() == 1);
+    REQUIRE(cc.bed_instances().front()->index() == 1);
+    fixture.slice(id);
+    CHECK(last_plate_index() == 1);
+    const int runs_before_undo{hook->runs.load()};
+
+    // Undo: the first bed is back, the cube is on plate 2 again.
+    fixture.project_interactor.undo_provider().select_snapshot(Biz::UndoSnapshotSelection::Prev{});
+    REQUIRE(cc.bed_instances().size() == 2);
+    REQUIRE(cc.bed_instances()[1]->id().id == second_bed);
+    REQUIRE(cc.bed_instances()[1]->index() == 2);
+    fixture.slice(id);
+    CHECK(hook->runs > runs_before_undo);
+    CHECK(last_plate_index() == 2);
+    const int runs_before_redo{hook->runs.load()};
+
+    // Redo: plate 1 again.
+    fixture.project_interactor.undo_provider().select_snapshot(Biz::UndoSnapshotSelection::Next{});
+    REQUIRE(cc.bed_instances().size() == 1);
+    REQUIRE(cc.bed_instances().front()->index() == 1);
+    fixture.slice(id);
+    CHECK(hook->runs > runs_before_redo);
+    CHECK(last_plate_index() == 1);
+}
+
+TEST_CASE(
+    "A plugin removed while another project is selected invalidates the export of every project",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    using namespace std::chrono_literals;
+    const fs::path dir{fs::temp_directory_path() / fs::unique_path("post-processors-%%%%-%%%%")};
+    const fs::path source{fs::path{TEST_DATA_DIR} / "post-processors"};
+    for (const fs::directory_entry& entry : fs::recursive_directory_iterator{source}) {
+        const fs::path target{dir / entry.path().lexically_relative(source)};
+        if (fs::is_directory(entry.path()))
+            fs::create_directories(target);
+        else {
+            fs::create_directories(target.parent_path());
+            fs::copy_file(entry.path(), target);
+        }
+    }
+    App::Lua::PluginRegistry registry;
+    const auto resolver = std::make_shared<App::Lua::PostProcessPlanResolver>();
+    const auto rescan   = [&]
+    {
+        registry.clear();
+        registry.scan(dir.string(), false);
+        resolver->update(registry);
+    };
+    rescan();
+
+    const auto hook = std::make_shared<FakeHook>();
+    {
+        ProjectFixture fixture{hook, resolver};
+        Biz::ProjectInteractor& projects{fixture.project_interactor};
+
+        // Project A is sliced with the plugin and can be exported.
+        const Domain::SelectionId a{fixture.new_project({lua_entry("random")})};
+        const SlicingId a_plate{projects.selected_bed_slicing_id()};
+        REQUIRE(a_plate.project_id == a);
+        fixture.slice(a_plate);
+        CHECK(hook->runs == 1);
+        CHECK(App::ExportActions::can_export(projects));
+
+        // Project B is opened and selected; the plugin is uninstalled meanwhile.
+        const Domain::SelectionId b{fixture.new_project({})};
+        REQUIRE(projects.selected_project_id() == b);
+        fs::remove(dir / "org.test.postprocessors" / "random.lua");
+        rescan();
+        projects.on_post_process_plans_changed();
+        fixture.slice(a_plate, StatusCode::InvalidData);
+
+        // Back in project A, its old result cannot be exported.
+        projects.select_project(a);
+        REQUIRE(projects.selected_bed_slicing_id() == a_plate);
+        CHECK_FALSE(App::ExportActions::can_export(projects));
+        CHECK(hook->runs == 1);
+    }
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
 }
