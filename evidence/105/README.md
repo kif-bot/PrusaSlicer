@@ -1,6 +1,6 @@
 # #105, #101 (CLI): --load of 2.x configurations (E08 slice 2)
 
-Before: fork master `0c6aaad790` (the base of the stack). After: `164cf6e92562c54afe5e2df3b534201da403a114` (PR #593, stacked on #581 at
+Before: fork master `0c6aaad790` (the base of the stack). After: `5dfee6e6371898047c83d04650523923ff1181ae` (PR #593, stacked on #581 at
 `53f08515ca`).
 
 ## CLI executable
@@ -34,5 +34,10 @@ technologies, 2.x with 3.0, thumbnails replaced by a later file, fewer extruders
 with the source of `a61f9c74f3`: all fail (the extruder case on an out-of-range index). All pass on the
 fix.
 
-On `164cf6e92562c54afe5e2df3b534201da403a114`: all 55 `[config]` cases, the 6 `[legacy_config]` cases and the whole `ctest` (18 test
+Review round 2: `before-review-round-2.txt` is the output of the two changed cases built with the source
+of `164cf6e925`: a lowercase `printer_technology = fff` followed by the stock MK4S configuration is
+refused as a different technology, and an MK4S configuration with two filament names aborts on an
+assertion. Both pass on the fix.
+
+On `5dfee6e6371898047c83d04650523923ff1181ae`: all 55 `[config]` cases, the 7 `[legacy_config]` cases and the whole `ctest` (18 test
 executables) pass.

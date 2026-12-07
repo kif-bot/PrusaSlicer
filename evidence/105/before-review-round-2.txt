@@ -1,0 +1,31 @@
+BUILD=0
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:897
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:907: FAILED:
+  CHECK_NOTHROW( Biz::import_legacy_config_files({lowercase.path(), fixture_path("legacy_2_9_7_mk4s_full.ini")}) )
+due to unexpected exception with message:
+  src/slic3r-shared/test/data/
+  legacy_2_9_7_mk4s_full.ini is a configuration of an FFF printer, /tmp/legacy-
+  c697-f21d.ini of an fff printer: they cannot be loaded together.
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+
+-------------------------------------------------------------------------------
+CLI refuses a PrusaSlicer 2.x configuration with more filaments than its
+printer
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:272
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:272: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
