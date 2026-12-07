@@ -669,14 +669,12 @@ std::string GCodeWriter::set_fan(unsigned int speed) const
     return GCodeWriter::set_fan(this->config.gcode_flavor, this->config.gcode_comments, speed);
 }
 
-std::string GCodeWriter::set_pressure_advance(const double pressure_advance, const std::string& vendor_id) const
+std::string GCodeWriter::set_pressure_advance(
+    const GCodeFlavor gcode_flavor,
+    const std::string_view vendor_id,
+    const double pressure_advance
+)
 {
-    if (pressure_advance <= 0.) {
-        return "";
-    }
-
-    const GCodeFlavor gcode_flavor = this->config.gcode_flavor;
-
     std::ostringstream gcode;
     switch (gcode_flavor) {
     case gcfPrusaFirmwareBuddy:
@@ -701,6 +699,8 @@ std::string GCodeWriter::set_pressure_advance(const double pressure_advance, con
         gcode << "SET_PRESSURE_ADVANCE ADVANCE=" << pressure_advance << "\n";
         break;
     case gcfRepRapFirmware:
+        // The slicer does not know the drives of a RepRapFirmware tool (M563 D), the value is set
+        // on drive 0.
         gcode << "M572 D0 S" << pressure_advance << "\n";
         break;
     default:
@@ -708,6 +708,18 @@ std::string GCodeWriter::set_pressure_advance(const double pressure_advance, con
     }
 
     return gcode.str();
+}
+
+std::string GCodeWriter::set_pressure_advance(
+    const double pressure_advance,
+    const std::string_view vendor_id
+) const
+{
+    if (pressure_advance <= 0.) {
+        return "";
+    }
+
+    return set_pressure_advance(this->config.gcode_flavor, vendor_id, pressure_advance);
 }
 
 std::string GCodeWriter::emit_automatic_pressure_advance_calibration() const

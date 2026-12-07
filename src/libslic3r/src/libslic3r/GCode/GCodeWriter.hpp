@@ -141,7 +141,17 @@ public:
     // Keeping the state is left to the CoolingBuffer, which runs asynchronously on another thread.
     std::string set_fan(unsigned int speed) const;
 
-    std::string set_pressure_advance(double pressure_advance, const std::string& vendor_id) const;
+    // Command setting the pressure advance of the active extruder to the value, in the form the
+    // firmware of the flavor expects. Also used with zero to switch pressure advance off. Empty if
+    // the flavor has no pressure advance command.
+    static std::string set_pressure_advance(
+        Domain::GCodeFlavor gcode_flavor,
+        std::string_view vendor_id,
+        double pressure_advance
+    );
+    // Sets a positive pressure advance of the active extruder, emits nothing for zero or a negative
+    // value.
+    std::string set_pressure_advance(double pressure_advance, std::string_view vendor_id) const;
     std::string emit_automatic_pressure_advance_calibration() const;
 
 private:
