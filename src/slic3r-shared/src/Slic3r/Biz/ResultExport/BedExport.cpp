@@ -167,36 +167,25 @@ std::variant<std::size_t, std::string>
 find_printer(const std::vector<std::string>& preset_names, const std::string_view name)
 {
     const std::vector<std::string> names = printer_names(preset_names);
-    const auto preset_name = [&preset_names](const std::size_t index) -> const std::string&
-    { return preset_names[index]; };
+    // The name in output file names first, also when it is the printer preset name of another
+    // printer: the names in output file names are unique, so every printer is found by its name.
+    // That other printer and the later printers sharing a printer preset name are told apart by
+    // their names in output file names.
+    if (const auto it = std::ranges::find(names, name); it != names.end()) {
+        return static_cast<std::size_t>(it - names.begin());
+    }
 
     // The printers having the name as their printer preset name.
     std::vector<std::size_t> found;
     for (std::size_t index = 0; index < preset_names.size(); ++index) {
-        if (preset_name(index) == name) {
+        if (preset_names[index] == name) {
             found.push_back(index);
         }
     }
 
     std::string result;
     std::vector<std::string> listed_names;
-    if (const auto it = std::ranges::find(names, name); it != names.end()) {
-        const auto index = static_cast<std::size_t>(it - names.begin());
-        // A name made unique by an appended position (or by replaced characters) must not hide a
-        // printer having it as its printer preset name. The later printers sharing the printer
-        // preset name of this one are told apart by their names in output file names.
-        if (found.empty() || preset_name(index) == name) {
-            return index;
-        }
-        result = "The name \""
-            + std::string{name}
-            + "\" is the name in output file names of one printer of the project and the printer "
-              "preset name of another one. The printers concerned are: ";
-        listed_names.push_back(names[index]);
-        for (const std::size_t found_index : found) {
-            listed_names.push_back(names[found_index]);
-        }
-    } else if (found.size() == 1) {
+    if (found.size() == 1) {
         return found.front();
     } else if (found.empty()) {
         result =

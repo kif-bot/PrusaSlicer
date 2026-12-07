@@ -558,9 +558,12 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
            "Slice only the given beds (comma-separated). A bed is given by its 1-based number N "
            "(decimal, without leading zeros), "
            "or as <printer name>:N when the objects are on the beds of several printers. The "
-           "printer name is the one used in the output file names, or the printer preset name "
-           "when no other printer has it. A printer preset name containing a comma cannot be "
-           "used, give the name used in the output file names instead. By default, every bed "
+           "printer name is the one used in the output file names, which takes precedence, or "
+           "the printer preset name when no other printer has it. A printer preset name "
+           "containing a comma cannot be "
+           "used, give the name used in the output file names instead. The names are those of "
+           "the printers as loaded, before --printer-profile changes their printer presets and "
+           "so the names in the output file names. By default, every bed "
            "holding an object is sliced. With a single bed given, --output is used as it is."
     )
         ->type_name("[PRINTER:]N[,...]")

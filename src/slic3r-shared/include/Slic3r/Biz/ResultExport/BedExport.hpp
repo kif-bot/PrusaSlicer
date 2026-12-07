@@ -89,9 +89,10 @@ printer_name(const Domain::Project& project, const Domain::ConfigContainer& conf
  * @brief Finds the printer of @p project named @p name: by its name in output file names (see
  * printer_names()), otherwise by its printer preset name.
  *
- * The name is ambiguous when several printers have it as their printer preset name and none has
- * it as its name in output file names, or when one printer has it as its name in output file
- * names and another printer, of a different printer preset name, as its printer preset name.
+ * The name in output file names takes precedence, also over the printer preset name of another
+ * printer, so it finds every printer: with the printers "Lab, XL" and "Lab_ XL" the name "Lab_ XL"
+ * finds the first one, "Lab_ XL_2" the second one. A printer preset name is ambiguous when several
+ * printers have it and none has it as its name in output file names.
  * @return The index of the printer in the project, or the error when no printer has the name or
  * the name is ambiguous.
  */
