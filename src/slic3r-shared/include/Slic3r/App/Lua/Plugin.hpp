@@ -10,6 +10,7 @@
 
 #include "Slic3r/Biz/Lua/LuaEngine.hpp"
 #include "Slic3r/Domain/Expr/ExprAst.hpp"
+#include "Slic3r/Domain/Size.hpp"
 #include "Slic3r/Domain/TextConfiguration.hpp"
 
 namespace Slic3r::App::Lua {
@@ -17,7 +18,9 @@ namespace Slic3r::App::Lua {
 enum class PluginType
 {
     ProjectPlugin,
-    PrintMode
+    PrintMode,
+    /// `gcode.post_processor`: rewrites the G-code of a plate in its `process(gcode, ctx)` function.
+    GCodePostProcessor
 };
 
 tl::expected<PluginType, std::string> parse_plugin_type(std::string_view s);
@@ -32,6 +35,8 @@ struct PluginParamDef
     std::string type;
     std::optional<PluginParamValue> default_value;
     std::vector<std::string> allowed_values;
+    /// Unit shown next to the value, e.g. "mm" (display only).
+    std::string unit;
 };
 
 using PluginParamDefs = std::vector<PluginParamDef>;
@@ -46,6 +51,8 @@ struct PluginMeta
     /// Printer compatibility, in the preset condition language over `printer.*`, `feeder.*` and
     /// `sheet.*` variables. No condition means compatible with every printer.
     std::optional<Domain::Expr::ExprAst> condition;
+    /// Thumbnail sizes a G-code post-processor requests in addition to the configured ones.
+    Domain::Sizes thumbnails;
 };
 
 

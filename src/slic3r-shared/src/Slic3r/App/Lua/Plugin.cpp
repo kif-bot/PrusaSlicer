@@ -19,7 +19,8 @@ namespace fs = boost::filesystem;
 namespace {
 const std::unordered_map<PluginType, std::string> PLUGIN_TYPE_NAMES = {
     {PluginType::ProjectPlugin, "project.plugin"},
-    {PluginType::PrintMode, "print.print_mode"}
+    {PluginType::PrintMode, "print.print_mode"},
+    {PluginType::GCodePostProcessor, "gcode.post_processor"}
 };
 }
 
@@ -150,8 +151,36 @@ Plugin::parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std:
             if (auto in_vals = p["allowed_values"]; in_vals.valid()) {
                 allowed_values = in_vals.get<std::vector<std::string>>();
             }
-            meta.params.emplace_back(name, label, type, value, allowed_values);
+            meta.params.emplace_back(
+                name,
+                label,
+                type,
+                value,
+                allowed_values,
+                p.get_or<std::string>("unit", {})
+            );
         });
+    }
+
+    if (info["thumbnails"].valid()) {
+        if (!info["thumbnails"].is<sol::table>()) {
+            return tl::unexpected{"The thumbnails must be a table of {w = <width>, h = <height>}"};
+        }
+        for (const auto& [key, value] : info["thumbnails"].get<sol::table>()) {
+            const sol::optional<sol::table> size{value.as<sol::optional<sol::table>>()};
+            const sol::optional<int> width{
+                size ? (*size)["w"].get<sol::optional<int>>() : sol::nullopt
+            };
+            const sol::optional<int> height{
+                size ? (*size)["h"].get<sol::optional<int>>() : sol::nullopt
+            };
+            if (!width || !height || *width <= 0 || *height <= 0) {
+                return tl::unexpected{
+                    "Each thumbnail must be {w = <width>, h = <height>} with positive integers"
+                };
+            }
+            meta.thumbnails.emplace_back(*width, *height);
+        }
     }
 
     if (info["condition"].valid()) {
@@ -165,8 +194,11 @@ Plugin::parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std:
         }
     }
 
-    if (!state["execute"].is<sol::function>()) {
-        return tl::unexpected{"Missing execute() function"};
+    const char* const entry_point{
+        meta.type == PluginType::GCodePostProcessor ? "process" : "execute"
+    };
+    if (!state[entry_point].is<sol::function>()) {
+        return tl::unexpected{fmt::format("Missing {}() function", entry_point)};
     }
 
     return Plugin{path, bundle_id, meta};

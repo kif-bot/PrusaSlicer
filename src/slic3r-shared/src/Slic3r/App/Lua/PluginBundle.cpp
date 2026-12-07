@@ -1,10 +1,13 @@
 #include "Slic3r/App/Lua/PluginBundle.hpp"
 #include "Slic3r/Biz/Crypto//Checksum.hpp"
+#include "Slic3r/Biz/Crypto/Hash.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
 #include <Slic3r/Assert.hpp>
 #include <Slic3r/Log.hpp>
 
+#include <array>
+#include <cstdint>
 #include <ranges>
 #include <string_view>
 
@@ -26,10 +29,38 @@ using Result = tl::expected<T, std::string>;
 namespace {
 const std::map<PluginApiType, std::string> PLUGIN_API_TYPE_NAMES = {
     {PluginApiType::Project, "project.plugin"},
-    {PluginApiType::PrintMode, "print.print_mode"}
+    {PluginApiType::PrintMode, "print.print_mode"},
+    {PluginApiType::GCodePostProcessor, "gcode.post_processor"}
 };
 }
 
+const Semver& gcode_post_processor_api_version()
+{
+    static const Semver version{1, 0, 0};
+    return version;
+}
+
+std::string bundle_content_hash(const Domain::PostProcessBundleFiles& files)
+{
+    // Each file: its path, a NUL, its size as 8 bytes little endian and its content. The map is
+    // sorted by path.
+    const std::unique_ptr<Biz::Crypto::IHashBuilder> builder{
+        Biz::Crypto::create_hash_builder(HASH_TYPE)
+    };
+    const auto update = [&builder](const std::string_view bytes)
+    { builder->update(Biz::Crypto::as_bytes_view(bytes)); };
+    for (const auto& [path, content] : files) {
+        update(path);
+        update(std::string_view{"\0", 1});
+        std::array<char, 8> size{};
+        for (size_t i = 0; i < size.size(); ++i) {
+            size[i] = static_cast<char>((uint64_t(content.size()) >> (8 * i)) & 0xff);
+        }
+        update(std::string_view{size.data(), size.size()});
+        update(content);
+    }
+    return builder->finalize().hex_string();
+}
 
 std::string to_string(PluginApiType pat)
 {
@@ -375,6 +406,21 @@ PluginBundle::Plugins PluginBundle::load_plugins()
         }
     }
     return plugins;
+}
+
+PluginInstallResult PluginBundle::load_snapshot()
+{
+    auto files = std::make_shared<Domain::PostProcessBundleFiles>();
+    for (const std::string& file : m_content_provider->list_files()) {
+        std::optional<std::string> content{m_content_provider->file_as_text(file)};
+        if (!content) {
+            return tl::unexpected{fmt::format("Cannot read file {}", file)};
+        }
+        files->insert_or_assign(fs::path{file}.generic_string(), std::move(*content));
+    }
+    std::string hash{bundle_content_hash(*files)};
+    m_snapshot = PluginBundleSnapshot{std::move(files), std::move(hash)};
+    return {};
 }
 
 bool PluginBundle::is_plugin_bundle_dir(const std::string& path)

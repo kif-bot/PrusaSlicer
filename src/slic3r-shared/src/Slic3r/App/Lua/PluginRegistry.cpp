@@ -6,6 +6,7 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Log.hpp"
 
+#include <algorithm>
 #include <ranges>
 #include <set>
 
@@ -25,6 +26,45 @@ fs::path get_bundle_base_path(const std::string& bundle_id)
     return fs::path{data_dir()} / "lua" / bundle_id;
 }
 
+// Drops the G-code post-processors of a bundle which does not require a compatible version of
+// their API, and reads the files of a bundle with post-processors into memory: they run from
+// this snapshot.
+void filter_post_processors(PluginBundle& bundle, PluginBundle::Plugins& plugins)
+{
+    const auto is_post_processor = [](const Plugin& plugin)
+    { return plugin.meta().type == PluginType::GCodePostProcessor; };
+    if (std::ranges::none_of(plugins, is_post_processor)) {
+        return;
+    }
+
+    const Semver& provided{gcode_post_processor_api_version()};
+    const auto& apis{bundle.meta().required_apis};
+    const auto required{apis.find(PluginApiType::GCodePostProcessor)};
+    std::string error;
+    if (required == apis.end()) {
+        error = fmt::format(
+            "the manifest does not require the API {}",
+            to_string(PluginApiType::GCodePostProcessor)
+        );
+    } else if (required->second.maj() != provided.maj() || provided < required->second) {
+        error = fmt::format(
+            "it requires the API {} {}, the slicer provides {}",
+            to_string(PluginApiType::GCodePostProcessor),
+            required->second.to_string(),
+            provided.to_string()
+        );
+    } else if (const PluginInstallResult result{bundle.load_snapshot()}; !result) {
+        error = result.error();
+    }
+    if (!error.empty()) {
+        SPDLOG_ERROR(
+            "G-code post-processors of plugin bundle {} are not loaded: {}",
+            bundle.path(),
+            error
+        );
+        std::erase_if(plugins, is_post_processor);
+    }
+}
 }
 
 PluginRegistry::PluginRegistry() :
@@ -119,6 +159,7 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
 
         try {
             auto plugins = bundle.load_plugins();
+            filter_post_processors(bundle, plugins);
             for (auto& plugin : plugins) {
                 // make copy of metadata before moving plugin
                 const auto plugin_id = plugin.meta().id;

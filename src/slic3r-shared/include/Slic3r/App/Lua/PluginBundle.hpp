@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Slic3r/App/Lua/Plugin.hpp"
+#include "Slic3r/Domain/PostProcessPlan.hpp"
 
 #include <map>
 #include <memory>
@@ -24,7 +25,29 @@ enum class PluginApiType
 {
     Project,
     PrintMode,
+    GCodePostProcessor,
 };
+
+/// The version of the `gcode.post_processor` API the slicer provides (spec E06, 7).
+const Semver& gcode_post_processor_api_version();
+
+/**
+ * @brief The files of a bundle as they were when it was scanned, and their hash.
+ *
+ * G-code post-processors run from this snapshot, so that changing a bundle on disk does not
+ * change the code of a running post-processor.
+ */
+struct PluginBundleSnapshot
+{
+    std::shared_ptr<const Domain::PostProcessBundleFiles> files;
+    /// SHA-256 (hex) over the relative paths and the contents of all files, sorted by path.
+    std::string content_hash;
+};
+
+/**
+ * @brief The hash of PluginBundleSnapshot::content_hash.
+ */
+std::string bundle_content_hash(const Domain::PostProcessBundleFiles& files);
 
 std::string to_string(PluginApiType pat);
 tl::expected<PluginApiType, std::string> parse_plugin_api_type(std::string_view s);
@@ -78,6 +101,19 @@ public:
 
     Plugins load_plugins();
 
+    /**
+     * @brief Reads all files of the bundle into memory, see snapshot().
+     *
+     * @return An error if a file cannot be read.
+     */
+    PluginInstallResult load_snapshot();
+
+    /// The files read by load_snapshot(), none before.
+    const std::optional<PluginBundleSnapshot>& snapshot() const
+    {
+        return m_snapshot;
+    }
+
     static bool is_plugin_bundle_dir(const std::string& path);
 
 private:
@@ -85,6 +121,7 @@ private:
     Biz::Crypto::IContentProviderPtr m_content_provider;
     std::string m_path;
     bool m_protected;
+    std::optional<PluginBundleSnapshot> m_snapshot;
 };
 
 }
