@@ -230,6 +230,17 @@ private:
 
 } // namespace
 
+/**
+ * @brief Tells whether @p path is an existing directory. A path that cannot be inspected, e.g. in a
+ * directory without search permission, is not one: its output file fails later, when it is
+ * reserved, after the sequential printing check of a --fail-on-sequential-collision run.
+ */
+static bool is_output_directory(const fs::path& path)
+{
+    boost::system::error_code error;
+    return fs::is_directory(path, error);
+}
+
 static std::string output_filename_and_path(
     const Project& project,
     const ConfigContainer& config_container,
@@ -260,7 +271,7 @@ static std::string output_filename_and_path(
     {
         if (output_path.has_value()) {
             const boost::filesystem::path path(output_path.value());
-            if (boost::filesystem::is_directory(path)) {
+            if (is_output_directory(path)) {
                 return path;
             } else if (!path.parent_path().empty()) {
                 return path.parent_path();
@@ -279,7 +290,7 @@ static std::string output_filename_and_path(
     {
         if (output_path.has_value()) {
             const boost::filesystem::path path(output_path.value());
-            if (!boost::filesystem::is_directory(path) && !path.filename().empty()) {
+            if (!is_output_directory(path) && !path.filename().empty()) {
                 return path.filename().string();
             }
         }
@@ -325,6 +336,13 @@ struct BedExport
     std::string label;
     /** The failure of the bed. A failed bed is not sliced or exported any further. */
     std::optional<std::string> error;
+    /** The bed was sliced, also when the slicing failed: its warnings are known. */
+    bool sliced{false};
+    /**
+     * The output file of the bed cannot be created. The bed is not exported, but it is still
+     * sliced with --fail-on-sequential-collision, which checks every bed.
+     */
+    std::optional<std::string> output_error;
     /**
      * The output file when --output names a file, the printer name and the bed number are
      * appended with several beds.
@@ -523,8 +541,20 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
         add_bed(*printer, **bed_it);
     }
 
-    // A directory keeps the names made from the output filename format.
-    const bool output_is_file = misc.output.has_value() && !fs::is_directory(misc.output.value());
+    // A directory keeps the names made from the output filename format. An output path that cannot
+    // be inspected is neither a directory nor a file name to add the bed suffix to: no bed is
+    // exported into it. A path that does not exist is not an error, it is the file to create.
+    boost::system::error_code output_lookup_error;
+    const fs::file_status output_status = misc.output.has_value() ?
+        fs::status(misc.output.value(), output_lookup_error) :
+        fs::file_status{};
+    if (output_status.type() == fs::file_not_found) {
+        output_lookup_error.clear();
+    }
+    const bool output_is_directory =
+        misc.output.has_value() && !output_lookup_error && fs::is_directory(output_status);
+    const bool output_is_file =
+        misc.output.has_value() && !output_is_directory && !output_lookup_error;
     project_export.several_beds = beds.size() > 1;
     for (const auto& [printer, bed] : beds | std::views::values) {
         BedExport& bed_export          = project_export.beds.emplace_back();
@@ -535,6 +565,13 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
         bed_export.label               = project_export.several_printers ?
                           printer->name + ":" + std::to_string(bed->index()) :
                           std::to_string(bed->index());
+        if (output_lookup_error) {
+            bed_export.output_error = "Cannot use the output path "
+                + misc.output.value()
+                + ": "
+                + output_lookup_error.message()
+                + ".";
+        }
         if (output_is_file) {
             const fs::path output_path(misc.output.value());
             bed_export.requested_path = project_export.several_beds ?
@@ -673,7 +710,10 @@ static std::optional<std::string> check_output_files(std::vector<ProjectExport>&
     for (ProjectExport& project_export : project_exports) {
         for (BedExport& bed_export : project_export.beds) {
             const std::optional<fs::path> path = bed_export.export_path();
-            if (bed_export.error.has_value() || !path.has_value()) {
+            if (bed_export.error.has_value()
+                || bed_export.output_error.has_value()
+                || !path.has_value())
+            {
                 continue;
             }
 
@@ -686,7 +726,7 @@ static std::optional<std::string> check_output_files(std::vector<ProjectExport>&
                     + path->string()
                     + ".";
             case OutputFileReservations::Status::Failed:
-                bed_export.error =
+                bed_export.output_error =
                     "Cannot create the output file " + path->string() + ": " + result.error + ".";
                 break;
             }
@@ -1232,13 +1272,56 @@ update_selected_bed_process(CLIRuntime& runtime, const BedExport& bed_export)
 }
 
 /**
+ * @brief Prints the sequential collisions, and the failures of the sequential collision check,
+ * of the sliced beds, also of those that failed later.
+ * @return Whether there is any.
+ */
+static bool
+report_sequential_collisions(CLIRuntime& runtime, const std::vector<ProjectExport>& project_exports)
+{
+    ProjectInteractor& project_interactor = runtime.project_interactor();
+    bool found                            = false;
+    for (const ProjectExport& project_export : project_exports) {
+        project_interactor.select_project(project_export.project_id);
+        for (const BedExport& bed_export : project_export.beds) {
+            if (!bed_export.sliced) {
+                continue;
+            }
+            select_bed(runtime, bed_export);
+            const std::optional<Slicing::Status> status =
+                project_interactor.status_cache()
+                    .get_status(project_interactor.selected_bed_slicing_id());
+            if (!status.has_value()) {
+                continue;
+            }
+            for (const Slicing::Warning& warning : status->warrnings) {
+                if (warning.code != Slicing::WarningCode::SequentialCollision
+                    && warning.code != Slicing::WarningCode::SequentialCollisionCheckFailed)
+                {
+                    continue;
+                }
+                found = true;
+                boost::nowide::cerr << "Warning: ";
+                if (project_export.several_beds) {
+                    boost::nowide::cerr << "Bed " << bed_export.label << ": ";
+                }
+                boost::nowide::cerr
+                    << to_display_string(warning, project_interactor.selected_project())
+                    << std::endl;
+            }
+        }
+    }
+    return found;
+}
+
+/**
  * @brief Slices every project and exports the result (--slice/--export-gcode/
  * --export-sla), one file per bed.
  *
  * Nothing is written before the output files of all beds are known and none of them collide:
  * names known before slicing are checked before slicing, the rest after all beds are sliced.
  */
-static bool perform_slicing_exports(
+static int perform_slicing_exports(
     CLIRuntime& runtime,
     const InitParams& init_params,
     const std::vector<SelectionId>& project_ids
@@ -1271,7 +1354,7 @@ static bool perform_slicing_exports(
                 plan_bed_exports(runtime, init_params.misc, project_export))
         {
             boost::nowide::cerr << plan_error.value() << std::endl;
-            return false;
+            return EXIT_FAILURE;
         }
 
         // Every bed is sliced with the configuration of its printer.
@@ -1286,12 +1369,12 @@ static bool perform_slicing_exports(
                 boost::nowide::cerr
                     << "Error: Cannot export G-code for an SLA configuration."
                     << std::endl;
-                return false;
+                return EXIT_FAILURE;
             } else if (action.export_sla && printer_technology == PrinterTechnology::FFF) {
                 boost::nowide::cerr
                     << "Error: Cannot export SLA slices for an FFF configuration."
                     << std::endl;
-                return false;
+                return EXIT_FAILURE;
             }
         }
 
@@ -1315,21 +1398,30 @@ static bool perform_slicing_exports(
         }
     }
 
-    // Output files known before slicing.
-    if (const std::optional<std::string> collision = check_output_files(project_exports)) {
-        boost::nowide::cerr << collision.value() << " Nothing was exported." << std::endl;
-        return false;
+    // Output files known before slicing. A strict run checks them only after the sequential
+    // printing check, so that no output problem hides a collision.
+    const bool fail_on_sequential_collision =
+        init_params.misc.fail_on_sequential_collision.value_or(false);
+    if (!fail_on_sequential_collision) {
+        if (const std::optional<std::string> collision = check_output_files(project_exports)) {
+            boost::nowide::cerr << collision.value() << " Nothing was exported." << std::endl;
+            return EXIT_FAILURE;
+        }
     }
 
     // Slice every bed, a failing bed does not stop the other ones.
     for (ProjectExport& project_export : project_exports) {
         project_interactor.select_project(project_export.project_id);
         for (BedExport& bed_export : project_export.beds) {
-            if (bed_export.error.has_value()) {
+            // A strict run also checks a bed that cannot be exported.
+            if (bed_export.error.has_value()
+                || (bed_export.output_error.has_value() && !fail_on_sequential_collision))
+            {
                 continue;
             }
             select_bed(runtime, bed_export);
-            bed_export.error = slice_selected_bed(runtime, bed_export);
+            bed_export.sliced = true;
+            bed_export.error  = slice_selected_bed(runtime, bed_export);
             // A bed that failed is not exported, it does not collide with any other one.
             if (!bed_export.error.has_value() && !bed_export.configured_output.has_value()) {
                 bed_export.configured_output = configured_output_path_after_slicing(
@@ -1342,10 +1434,20 @@ static bool perform_slicing_exports(
         }
     }
 
+    // A sequential collision is a warning, as in the desktop app, unless the run is strict. It is
+    // checked first, so that no other failure of a bed hides it.
+    if (report_sequential_collisions(runtime, project_exports) && fail_on_sequential_collision) {
+        boost::nowide::cerr
+            << "Nothing was exported because of the sequential printing check "
+               "(--fail-on-sequential-collision)."
+            << std::endl;
+        return exit_code_sequential_collision;
+    }
+
     // All output files are known now.
     if (const std::optional<std::string> collision = check_output_files(project_exports)) {
         boost::nowide::cerr << collision.value() << " Nothing was exported." << std::endl;
-        return false;
+        return EXIT_FAILURE;
     }
 
     bool success = true;
@@ -1354,6 +1456,9 @@ static bool perform_slicing_exports(
 
         std::vector<std::string> failed_beds;
         for (BedExport& bed_export : project_export.beds) {
+            if (!bed_export.error.has_value()) {
+                bed_export.error = bed_export.output_error;
+            }
             if (!bed_export.error.has_value()) {
                 select_bed(runtime, bed_export);
                 bed_export.error = export_selected_bed(runtime, bed_export);
@@ -1381,7 +1486,7 @@ static bool perform_slicing_exports(
         }
     }
 
-    return success;
+    return success ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -1406,46 +1511,64 @@ static void perform_preset_updater_actions(
     runtime.wait_until([&preset_updater_cli]() { return preset_updater_cli.has_result(); });
 }
 
-bool process_actions(
+int process_actions(
     CLIRuntime& runtime,
     const InitParams& init_params,
     const std::vector<SelectionId>& project_ids
 )
 {
     if (!init_params.action.has_any_action()) {
-        return true;
+        return EXIT_SUCCESS;
     }
 
     const ActionParams& action = init_params.action;
     const MiscParams& misc     = init_params.misc;
 
+    // These files are written before the slicing, so they would be written also when the slicing
+    // finds a collision.
+    if (misc.fail_on_sequential_collision.value_or(false)
+        && (action.configuration_save
+            || action.export_stl
+            || action.export_obj
+            || action.export_3mf
+            || action.dump_json_model
+            || action.generate_preset_cache))
+    {
+        boost::nowide::cerr
+            << "Error: --fail-on-sequential-collision cannot be combined with --save, "
+               "--export-stl, --export-obj, --export-3mf, --export-config-schema or "
+               "--generate-preset-cache."
+            << std::endl;
+        return EXIT_FAILURE;
+    }
+
     if (action.model_info) {
         if (!perform_model_info(runtime, project_ids)) {
-            return false;
+            return EXIT_FAILURE;
         }
     }
 
     if (action.dump_json_model) {
         if (!perform_config_model_dump(misc)) {
-            return false;
+            return EXIT_FAILURE;
         }
     }
 
     if (action.generate_preset_cache) {
         if (!perform_preset_cache_generation(runtime)) {
-            return false;
+            return EXIT_FAILURE;
         }
     }
 
     if (action.configuration_save) {
         if (!perform_configuration_save(runtime, misc)) {
-            return false;
+            return EXIT_FAILURE;
         }
     }
 
     if (action.export_stl || action.export_obj || action.export_3mf) {
         if (!perform_model_exports(runtime, init_params, project_ids)) {
-            return false;
+            return EXIT_FAILURE;
         }
     }
 
@@ -1453,7 +1576,7 @@ bool process_actions(
         // No input file was given, or none of them could be loaded.
         if (project_ids.empty()) {
             boost::nowide::cerr << "Cannot slice empty projects." << std::endl;
-            return false;
+            return EXIT_FAILURE;
         }
 
         Biz::ProjectInteractor& project_interactor = runtime.project_interactor();
@@ -1501,19 +1624,21 @@ bool process_actions(
                 << std::endl
                 << "Run --preset-update-list to list these reconfigurations or --preset-update to install."
                 << std::endl;
-            return false;
+            return EXIT_FAILURE;
         }
 
-        if (!perform_slicing_exports(runtime, init_params, project_ids)) {
-            return false;
+        if (const int exit_code = perform_slicing_exports(runtime, init_params, project_ids);
+            exit_code != EXIT_SUCCESS)
+        {
+            return exit_code;
         }
     }
 
     if (action.has_preset_updater_action()) {
         perform_preset_updater_actions(runtime, action, misc);
-        return true;
+        return EXIT_SUCCESS;
     }
 
-    return true;
+    return EXIT_SUCCESS;
 }
 } // namespace Slic3r::App::CLI

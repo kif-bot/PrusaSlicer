@@ -257,10 +257,6 @@ int run(InitParams& init_params)
         return EXIT_FAILURE;
     }
 
-    if (!process_actions(runtime, init_params, project_ids)) {
-        return EXIT_FAILURE;
-    }
-
-    return EXIT_SUCCESS;
+    return process_actions(runtime, init_params, project_ids);
 }
 } // namespace Slic3r::App::CLI
