@@ -1,5 +1,5 @@
 Filters: [cli] ~[timeout]
-Randomness seeded to: 3426696996
+Randomness seeded to: 3596302886
 Some objects are partially outside of the bed and would not be printed: cube.stl.
 Error: Cannot export G-code for an SLA configuration.
 Several input files would be exported into the same file  Nothing was exported.
@@ -30,5 +30,5 @@ query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn
 Or the request can be wrong.
 Cannot write the output for your request into 
 ===============================================================================
-All tests passed (353 assertions in 40 test cases)
+All tests passed (361 assertions in 40 test cases)
 
