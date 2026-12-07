@@ -182,12 +182,85 @@ Plugin::ParseResult
 Plugin::parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std::string& path)
 {
     auto& state = lua.state();
+    if (!state["info"].is<sol::table>()) {
+        return tl::unexpected{"Missing info table"};
+    }
+
+    sol::table info = state["info"];
+    PluginMeta meta;
+    meta.id          = bundle_id + "." + info["id"].get<std::string>();
+    auto type_result = parse_plugin_type(info["type"].get<std::string>());
+    if (!type_result.has_value()) {
+        return tl::unexpected{type_result.error()};
+    }
+    meta.type = type_result.value();
+    if (meta.type == PluginType::GCodePostProcessor) {
+        // Its own parser checks every field it requires; the other types parse as before.
+        return parse_post_processor(lua, bundle_id, path);
+    }
+    meta.title = info.get<std::optional<std::string>>("title");
+
+    if (info["menu"].valid()) {
+        std::vector<std::string> menu_items;
+        std::string menu = info["menu"];
+        for (const auto menu_item : std::views::split(menu, '/')) {
+            menu_items.emplace_back(menu_item.begin(), menu_item.end());
+        }
+        meta.menu = std::move(menu_items);
+    }
+
+    if (info["params"].valid()) {
+        sol::table args = info["params"];
+        args.for_each(
+            [&meta](const sol::object&, const sol::table& p)
+            {
+                auto name  = p.get<std::string>("name");
+                auto label = p.get_or<std::string>("label", name);
+                auto type  = p.get<std::string>("type");
+                std::optional<PluginParamValue> value;
+                if (p["default"].valid()) {
+                    value = p.get<PluginParamValue>("default");
+                }
+                std::vector<std::string> allowed_values;
+                if (auto in_vals = p["allowed_values"]; in_vals.valid()) {
+                    allowed_values = in_vals.get<std::vector<std::string>>();
+                }
+                meta.params.emplace_back(name, label, type, value, allowed_values);
+            }
+        );
+    }
+
+    if (info["condition"].valid()) {
+        if (!info["condition"].is<std::string>()) {
+            return tl::unexpected{"The condition must be a string"};
+        }
+        try {
+            meta.condition = Biz::Expr::Parser().parse(info["condition"].get<std::string>());
+        } catch (const Biz::Expr::ParseError& e) {
+            return tl::unexpected{fmt::format("Invalid condition: {}", e.what())};
+        }
+    }
+
+    if (!state["execute"].is<sol::function>()) {
+        return tl::unexpected{"Missing execute() function"};
+    }
+
+    return Plugin{path, bundle_id, meta};
+}
+
+Plugin::ParseResult Plugin::parse_post_processor(
+    Biz::Lua::LuaEngine& lua,
+    const std::string& bundle_id,
+    const std::string& path
+)
+{
+    auto& state = lua.state();
     if (const sol::object info{state["info"]}; info.get_type() != sol::type::table) {
         return tl::unexpected{fmt::format("info must be a table, not a {}", type_name(info))};
     }
 
-    // The fields the parser requires are checked with their path: `id`, `type`, the entry point,
-    // and the `name` and `type` of each parameter.
+    // The fields the parser requires are checked with their path: `id`, `type`, `process`, and
+    // the `name` and `type` of each parameter.
     sol::table info = state["info"];
     PluginMeta meta;
     const auto id = required_string(info, "id", "info");
@@ -202,11 +275,10 @@ Plugin::parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std:
     if (!type) {
         return tl::unexpected{type.error()};
     }
-    auto type_result = parse_plugin_type(*type);
-    if (!type_result.has_value()) {
-        return tl::unexpected{type_result.error()};
+    if (*type != "gcode.post_processor") {
+        return tl::unexpected{fmt::format("info.type '{}' is not gcode.post_processor", *type)};
     }
-    meta.type = type_result.value();
+    meta.type  = PluginType::GCodePostProcessor;
     meta.title = info.get<std::optional<std::string>>("title");
 
     if (info["menu"].valid()) {
@@ -297,12 +369,9 @@ Plugin::parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std:
         }
     }
 
-    const char* const entry_point{
-        meta.type == PluginType::GCodePostProcessor ? "process" : "execute"
-    };
-    if (const sol::object entry{state[entry_point]}; entry.get_type() != sol::type::function) {
+    if (const sol::object entry{state["process"]}; entry.get_type() != sol::type::function) {
         return tl::unexpected{
-            fmt::format("{} must be a function, not a {}", entry_point, type_name(entry))
+            fmt::format("process must be a function, not a {}", type_name(entry))
         };
     }
 

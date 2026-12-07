@@ -388,7 +388,8 @@ struct InvalidMetadata : std::runtime_error
 };
 
 /**
- * @brief Copies the fields of `info` that Plugin::parse() reads, without running Lua code.
+ * @brief Copies the fields of `info` that Plugin::parse_post_processor() reads, without running
+ * Lua code.
  *
  * A field is read raw, then, if it is nil, from the `__index` tables of the metatables (a field
  * inherited from a table, at most max_inheritance_depth of them); an `__index` function is never
@@ -598,9 +599,9 @@ private:
     std::size_t m_entries{0};
 };
 
-// Makes the globals that Plugin::parse() reads plain: `info` becomes a copy of the fields it
-// reads without metatables (see MetadataCopy), and the global table loses its metatable.
-// Plugin::parse() then runs no Lua code.
+// Makes the globals that Plugin::parse_post_processor() reads plain: `info` becomes a copy of
+// the fields it reads without metatables (see MetadataCopy), and the global table loses its
+// metatable. Plugin::parse_post_processor() then runs no Lua code.
 void make_metadata_plain(Biz::Lua::LuaEngine& lua)
 {
     lua_State* L{lua.state().lua_state()};
@@ -772,7 +773,7 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
             return {};
         }
         try {
-            if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
+            if (auto result = Plugin::parse_post_processor(lua, m_meta.id, entry_path)) {
                 plugins.emplace_back(std::move(result.value()));
             } else {
                 invalid = result.error();

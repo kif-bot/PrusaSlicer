@@ -70,6 +70,20 @@ public:
     static ParseResult
     parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std::string& path);
 
+    /**
+     * @brief Parses a `gcode.post_processor`; parse() of that type comes here too.
+     *
+     * Unlike the other types, whose parsing is unchanged, every field it requires is checked,
+     * with its path in the error: a non-empty `info.id` that does not start or end with a dot,
+     * `info.type`, a `process` function, a non-empty `name` and `type` of each parameter, and
+     * thumbnail sizes that are integers from 1 to 999.
+     */
+    static ParseResult parse_post_processor(
+        Biz::Lua::LuaEngine& lua,
+        const std::string& bundle_id,
+        const std::string& path
+    );
+
 private:
     Plugin(std::string  path, std::string bundle_id, PluginMeta  meta);
 
