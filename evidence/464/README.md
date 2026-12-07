@@ -2,7 +2,7 @@
 
 No GUI is involved. The evidence is test output and a comparison of the G-code corpus.
 
-The head is `c5be66d6e0`, on base `10fe2e8e5f`. Its commits:
+The head is `bc7972705e`, a merge of master `dc7f7dacea` into `c5be66d6e0`, on base `10fe2e8e5f`. Its commits:
 
 - `f4d9e5388c` libpgcode: Add a modal state scanner of the G-code
 - `0c4dc851bb` Lua: Run a script with a chunk name
@@ -50,6 +50,10 @@ Round 6 of the review added:
 
 - `c5be66d6e0` Lua: Run a failed module once, check the metadata types, list a bundle once
 
+Then master `dc7f7dacea` was merged into the branch:
+
+- `bc7972705e` Merge master into epic/464-lua-runner (the only conflict is in the test list of the slic3r-shared `CMakeLists.txt`: both sides add a test file and both are kept; the tree is the same as that of the merge `175e52d115` tested below)
+
 ## Before (base `10fe2e8e5f`)
 
 `before/compile-errors.txt` comes from copying the new and changed test files of this PR onto the base, together with the `test/data/post-processors` plugins and the test list entries, then building only the four test objects. None of them compile, because the API under test does not exist on the base:
@@ -57,7 +61,7 @@ Round 6 of the review added:
 - `ModalState.hpp` is missing for `ModalStateTests.cpp`.
 - `GCodePostProcessorRunner.hpp` is missing for `GCodePostProcessorTests.cpp`, `PostProcessTests.cpp` and `test_line_context.cpp`.
 
-## After (head `c5be66d6e0`)
+## After (head `bc7972705e`; the test logs other than `ctest-head-merged.txt` are from `c5be66d6e0`, the head before the merge)
 
 - `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 51 test cases and 1625 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
   - real plugins from `test/data/post-processors`, loaded through the plugin registry and the production resolver;
@@ -131,5 +135,6 @@ Round 6 of the review added:
 - `after/slic3r-shared-PostProcessHook.txt`: the existing `[PostProcessHook]` tests of the slicing interactor. They now use the inherited entry of an installed test plugin.
 - `after/slic3r-biz-lua.txt`: `slic3r-biz-lua-tests`, 52 test cases and 754 assertions. They include the guarded host functions under the memory limit, errors raised from them, and text-only chunks.
 - `after/slic3r-biz-crypto.txt`: `slic3r-biz-crypto-tests`, 6 test cases and 45 assertions. They include a file streamed whole at sizes around the buffer size, an empty file among them, an unreadable file, and a zero buffer size rejected before the file is opened.
-- `after/ctest-full.txt`: full ctest at the head `c5be66d6e0`, 18 of 18 passed.
+- `after/ctest-head-merged.txt`: clean build of the head `bc7972705e` and full ctest, 20 of 20 passed (master adds suites); `[LineContext]` 8 cases and 39666 assertions, `[PostProcessor]` with `[PostProcessHook]` 55 cases and 1684 assertions.
+- `after/ctest-full.txt`: full ctest at `c5be66d6e0`, before the merge of master, 18 of 18 passed.
 - `after/ctest-merge-master.txt`: full ctest on the merge of the head `c5be66d6e0` with master `dc7f7dacea` (merge commit `175e52d115`; the only conflict is in the test list of the slic3r-shared `CMakeLists.txt`, where both sides add a test file and both are kept): 20 of 20 passed. The `[LineContext]` tests (8 cases, 39666 assertions, the corpus checks included) and the `[PostProcessor]` and `[PostProcessHook]` tests (55 cases, 1684 assertions) pass on the merge too.
