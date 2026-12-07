@@ -65,6 +65,7 @@ struct ImportedFileData
     std::optional<Domain::TriangleMesh> mesh;
     std::optional<Domain::Model> model;
     bool geometry_only_3mf        = false;
+    bool without_configuration    = false; ///< A 3MF without configuration, e.g. a CAD export.
     bool is_converted_from_inches = false;
     bool is_converted_from_meters = false;
 };
@@ -116,13 +117,31 @@ void store_step_import_settings(const StepImportSettings& settings);
  *                      Updated when the user changes them in the STEP import dialog.
  * @param on_progress Optional, called before each file is read. It may throw
  *                    FileOpen::FileLoadCancelled to stop the reading.
+ * @param as_new_objects The files become new objects, not parts of an object: the objects of a 3MF
+ *                       without configuration may be converted into one multi-part object.
  */
 std::vector<ImportedFileData> read_files_for_import(
     const std::vector<boost::filesystem::path>& input_file_paths,
     int tool_count,
     IMessageDialogProvider* dialog_provider,
     StepImportSettings* step_settings,
-    const FileOpen::FileLoadProgressFn& on_progress = {}
+    const FileOpen::FileLoadProgressFn& on_progress = {},
+    bool as_new_objects                             = false
+);
+
+/**
+ * @brief Places the objects of a 3MF without configuration on the bed: the objects keep their
+ * places relative to each other, their printable instances are centred on the bed together and
+ * each object lies on the bed. An object without an instance gets one, centred around its origin.
+ *
+ * @param bed_area Optional, the XY area of the bed. When a printable instance lies in it, the
+ *                 objects keep their XY places and are only put on the bed. With it, an object
+ *                 partly below the bed stays sinking.
+ */
+void place_geometry_on_bed(
+    Domain::Model& model,
+    const Domain::Vec2d& bed_center,
+    const Domain::BoundingBox2d* bed_area = nullptr
 );
 
 /**

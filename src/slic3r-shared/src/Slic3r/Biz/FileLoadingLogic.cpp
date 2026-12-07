@@ -34,6 +34,7 @@
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
 
 #include <algorithm>
+#include <set>
 #include <fmt/format.h>
 
 using Slic3r::Biz::Algorithms::ModelObject::add_volume;
@@ -177,6 +178,99 @@ enum class Answer
     Yes,
     No
 };
+
+/**
+ * @brief Whether the objects of a 3MF look like the parts of one object which were saved as
+ * separate objects: each object has one volume, no settings and only printable instances, and the
+ * bounding box of another object overlaps or touches the bounding box of the first one.
+ */
+static bool looks_like_multipart_object(const Model& model)
+{
+    if (model.objects.size() < 2) {
+        return false;
+    }
+
+    // The boxes of stacked objects share a face, which is not exact after the transformation.
+    constexpr double touch_tolerance = 1e-4;
+    std::optional<BoundingBox3d> first_box;
+    bool touches_first = false;
+    for (const ModelObject* object : model.objects) {
+        if (object->volumes.size() != 1
+            || object->instances.empty()
+            || !object->object_settings.overrides.empty())
+        {
+            return false;
+        }
+        // A non-printable instance (e.g. a reference body which is not built) would become a
+        // printable part.
+        for (const Domain::ModelInstance* instance : object->instances) {
+            if (!instance->printable) {
+                return false;
+            }
+        }
+        const BoundingBox3d box = Algorithms::ModelObject::instance_bounding_box(*object, 0);
+        if (!first_box) {
+            first_box = box;
+        } else if ((box.min.array() <= first_box->max.array() + touch_tolerance).all()
+                   && (first_box->min.array() <= box.max.array() + touch_tolerance).all())
+        {
+            touches_first = true;
+        }
+    }
+    return touches_first;
+}
+
+/**
+ * @brief Asks whether the objects of a 3MF without configuration, which look like the parts of
+ * one object, should be loaded as one multi-part object, and converts them when the user agrees.
+ *
+ * @param answer_for_all Optional, the answer the user chose for all files being loaded. Without
+ *                       it, the question has no "apply to all" check box.
+ */
+static void ask_to_convert_to_multipart_object(
+    Model& model,
+    int tool_count,
+    IMessageDialogProvider* dialog_provider,
+    Answer* answer_for_all
+)
+{
+    if (dialog_provider == nullptr || !looks_like_multipart_object(model)) {
+        return;
+    }
+
+    Answer answer = answer_for_all ? *answer_for_all : Answer::Default;
+    if (answer == Answer::Default) {
+        const std::string title = _u8L("Multi-part object detected");
+        const std::string message =
+            _u8L(
+                "This file contains several objects positioned at multiple heights.\n"
+                "Instead of considering them as multiple objects, should \n"
+                "the file be loaded as a single object having multiple parts?"
+            )
+            + "\n";
+        const auto on_answer = [&answer](bool yes) { answer = yes ? Answer::Yes : Answer::No; };
+        if (answer_for_all) {
+            dialog_provider->show_rich_yesno_dialog(
+                title,
+                message,
+                _u8L("Apply to all objects being loaded."),
+                on_answer,
+                [&](bool checked)
+                {
+                    if (checked) {
+                        *answer_for_all = answer;
+                    }
+                }
+            );
+        } else {
+            dialog_provider->show_yesno_dialog(title, message, on_answer);
+        }
+    }
+
+    if (answer == Answer::Yes) {
+        convert_to_multipart_object(model, static_cast<unsigned int>(std::max(tool_count, 1)));
+    }
+}
 
 struct StepLoadingMultiple
 {
@@ -732,8 +826,9 @@ static tl::expected<ImportedFileData, FileLoadError> read_data_from_file(
                 );
             }
 
-            ret.model             = loaded_3mf.model;
-            ret.geometry_only_3mf = true;
+            ret.model                 = loaded_3mf.model;
+            ret.geometry_only_3mf     = true;
+            ret.without_configuration = loaded_3mf.config_containers_data.empty();
             return ret;
         } catch (const Loaded3MFException& e) {
             return tl::make_unexpected(FileLoadError::error(
@@ -894,11 +989,13 @@ std::vector<ImportedFileData> read_files_for_import(
     int tool_count,
     IMessageDialogProvider* dialog_provider,
     StepImportSettings* step_settings,
-    const FileOpen::FileLoadProgressFn& on_progress
+    const FileOpen::FileLoadProgressFn& on_progress,
+    bool as_new_objects
 )
 {
     Answer answer_convert_from_meters         = Answer::Default;
     Answer answer_convert_from_imperial_units = Answer::Default;
+    Answer answer_convert_to_multipart_object = Answer::Default;
     StepLoadingMultiple step_loading_multiple;
 
     std::vector<ImportedFileData> ret;
@@ -960,6 +1057,14 @@ std::vector<ImportedFileData> read_files_for_import(
                 new_volume->source.is_converted_from_inches = data.value().is_converted_from_inches;
                 new_volume->source.is_converted_from_meters = data.value().is_converted_from_meters;
             } else {
+                if (as_new_objects && data.value().without_configuration && data.value().model) {
+                    ask_to_convert_to_multipart_object(
+                        *data.value().model,
+                        tool_count,
+                        dialog_provider,
+                        &answer_convert_to_multipart_object
+                    );
+                }
                 ret.emplace_back(data.value());
             }
         }
@@ -1030,10 +1135,13 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
                 _u8L("Loading 3MF file")
             );
         }
+        // The project gets the default printer, the parts are printed by its first tool.
+        ask_to_convert_to_multipart_object(loaded_3mf.model, 1, dialog_provider, nullptr);
 
         project.set_metadata(loaded_3mf.metadata);
         project.set_file_path(loaded_3mf.filepath_3mf);
         project.model() = std::move(loaded_3mf.model);
+        // Placed on the bed by place_geometry_on_bed() once the project has a printer.
         return project;
     }
 
@@ -1222,6 +1330,73 @@ void forget_source_paths(ImportedFileData& file_data)
 }
 } // namespace
 
+void place_geometry_on_bed(
+    Domain::Model& model,
+    const Domain::Vec2d& bed_center,
+    const Domain::BoundingBox2d* bed_area
+)
+{
+    // Their placement is not given by the file, e.g. a multi-part object made of its objects.
+    std::set<const Domain::ModelObject*> new_instances;
+    for (Domain::ModelObject* object : model.objects) {
+        if (object->instances.empty()) {
+            Algorithms::ModelObject::center_around_origin(*object);
+            object->add_instance();
+            new_instances.insert(object);
+        }
+    }
+
+    // The printable geometry is centred, a reference body which is not built may be far away.
+    // A file laid out for the bed keeps its layout, e.g. a plate of a wider printer.
+    constexpr double on_bed_tolerance = 1e-3;
+    bool printable_on_bed             = false;
+    BoundingBox3d box;
+    BoundingBox3d printable_box;
+    for (const Domain::ModelObject* object : model.objects) {
+        for (const Domain::ModelInstance* instance : object->instances) {
+            const BoundingBox3d instance_box =
+                Algorithms::ModelObject::instance_bounding_box(*object, *instance);
+            box = Algorithms::BoundingBox::merge(box, instance_box);
+            if (instance->printable) {
+                printable_box = Algorithms::BoundingBox::merge(printable_box, instance_box);
+                printable_on_bed = printable_on_bed
+                    || (bed_area != nullptr
+                        && bed_area->defined
+                        && instance_box.min.x() >= bed_area->min.x() - on_bed_tolerance
+                        && instance_box.min.y() >= bed_area->min.y() - on_bed_tolerance
+                        && instance_box.max.x() <= bed_area->max.x() + on_bed_tolerance
+                        && instance_box.max.y() <= bed_area->max.y() + on_bed_tolerance);
+            }
+        }
+    }
+    if (printable_box.defined) {
+        box = printable_box;
+    }
+    if (!box.defined) {
+        return;
+    }
+
+    const Vec3d box_center = Algorithms::BoundingBox::center(box);
+    const Vec3d shift      = printable_on_bed ?
+             Vec3d::Zero() :
+             Vec3d{bed_center.x() - box_center.x(), bed_center.y() - box_center.y(), 0.};
+    for (Domain::ModelObject* object : model.objects) {
+        for (Domain::ModelInstance* instance : object->instances) {
+            instance->set_offset(instance->get_offset() + shift);
+        }
+        object->invalidate_bounding_box();
+        // An object partly below the bed stays sinking when the file is kept where it is.
+        if (bed_area != nullptr
+            && !new_instances.contains(object)
+            && object->min_z() < 0.
+            && object->max_z() > 0.)
+        {
+            continue;
+        }
+        Algorithms::ModelObject::ensure_on_bed(*object);
+    }
+}
+
 ImportToSceneResult add_imported_files_to_scene(
     std::vector<ImportedFileData> data,
     Scene::SceneInteractor& scene_interactor,
@@ -1240,6 +1415,13 @@ ImportToSceneResult add_imported_files_to_scene(
         Domain::BoundingBox3d bbox;
         ElementRefs new_instances;
         using namespace Biz::Algorithms;
+        if (file_data.without_configuration && file_data.model) {
+            // Its objects keep their places relative to each other, each of them lies on the bed.
+            place_geometry_on_bed(file_data.model.value(), bed_center);
+            const ElementRefs placed = scene_interactor.add_new_objects(file_data.model->objects);
+            added_instances.insert(added_instances.end(), placed.begin(), placed.end());
+            continue;
+        }
         if (file_data.mesh) {
             bbox          = file_data.mesh->bounding_box();
             new_instances = scene_interactor.new_object_from_mesh(

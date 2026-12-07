@@ -1817,6 +1817,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Yoga/TreeDumpTests.cpp
 
             test/Slic3r/Biz/ProjectInteractorTests.cpp
+            test/Slic3r/Biz/ProjectLoadPlacementTests.cpp
             test/Slic3r/Biz/ProjectSaveTests.cpp
             test/Slic3r/Biz/Emboss/TextToolTests.cpp
             test/Slic3r/Biz/BackupStoreTests.cpp
@@ -1913,6 +1914,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp
             test/Slic3r/Biz/FileOpen/ArchiveExtractionTests.cpp
             test/Slic3r/Biz/FileOpen/FileOpeningInteractorTests.cpp
+            test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp
             test/Slic3r/Biz/FileOpen/FileLoadJobTests.cpp
             test/Slic3r/Biz/FileOpen/OpenRequestQueueTests.cpp
 

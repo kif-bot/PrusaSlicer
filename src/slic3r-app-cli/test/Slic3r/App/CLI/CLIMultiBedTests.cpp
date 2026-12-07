@@ -1,3 +1,4 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "CLITestUtils.hpp"
@@ -12,6 +13,7 @@
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
+#include "Slic3r/Biz/Format/STL.hpp"
 #include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
@@ -2988,4 +2990,111 @@ TEST_CASE(
                   ->transformation.get_offset(),
         1e-3
     ));
+}
+
+TEST_CASE(
+    "CLI keeps the place of the objects of a 3MF without configuration when told so",
+    "[cli][timeout]"
+)
+{
+    // Two stacked 20 mm cubes of a CAD export, the upper one at 20 mm.
+    const ScopedTempDir temp_dir;
+    const fs::path input_path = temp_dir.path() / "stack.3mf";
+    {
+        std::string objects;
+        for (int i = 0; i < 2; ++i) {
+            const double z0 = 20. * i;
+            const double z1 = z0 + 20.;
+            std::string vertices;
+            for (int v = 0; v < 8; ++v) {
+                vertices += "<vertex x=\""
+                    + std::to_string((v & 1) ? 30. : 10.)
+                    + "\" y=\""
+                    + std::to_string((v & 2) ? 30. : 10.)
+                    + "\" z=\""
+                    + std::to_string((v & 4) ? z1 : z0)
+                    + "\"/>";
+            }
+            static constexpr int faces[12][3] = {
+                {0, 2, 3},
+                {0, 3, 1},
+                {4, 5, 7},
+                {4, 7, 6},
+                {0, 1, 5},
+                {0, 5, 4},
+                {2, 6, 7},
+                {2, 7, 3},
+                {0, 4, 6},
+                {0, 6, 2},
+                {1, 3, 7},
+                {1, 7, 5},
+            };
+            std::string triangles;
+            for (const auto& face : faces) {
+                triangles += "<triangle v1=\""
+                    + std::to_string(face[0])
+                    + "\" v2=\""
+                    + std::to_string(face[1])
+                    + "\" v3=\""
+                    + std::to_string(face[2])
+                    + "\"/>";
+            }
+            objects += "<object id=\""
+                + std::to_string(i + 1)
+                + "\" type=\"model\"><mesh><vertices>"
+                + vertices
+                + "</vertices><triangles>"
+                + triangles
+                + "</triangles></mesh></object>";
+        }
+        const std::string model =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\" "
+            "unit=\"millimeter\"><resources>"
+            + objects
+            + "</resources><build><item objectid=\"1\"/><item objectid=\"2\"/></build></model>";
+        const std::string content_types =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+            "<Default Extension=\"rels\" "
+            "ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+            "<Default Extension=\"model\" "
+            "ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>";
+        const std::string rels =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            "<Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" "
+            "Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>";
+        using Biz::Algorithms::ZipArchive;
+        ZipArchive archive = ZipArchive::open(input_path.string(), ZipArchive::Mode::Write);
+        REQUIRE(archive.is_open());
+        for (const auto& [name, content] :
+             {std::pair{std::string{"[Content_Types].xml"}, content_types},
+              std::pair{std::string{"_rels/.rels"}, rels},
+              std::pair{std::string{"3D/3dmodel.model"}, model}})
+        {
+            REQUIRE(archive.add_entry(name, content.data(), content.size()));
+        }
+        REQUIRE(archive.close());
+    }
+
+    const fs::path output_path = temp_dir.path() / "stack.stl";
+    // Without profiles, so that the file loads as a project.
+    App::InitParams params;
+    params.input.input_files.push_back(input_path.string());
+    params.action.export_stl       = true;
+    params.transform.dont_arrange  = true;
+    params.transform.ensure_on_bed = false;
+    params.misc.output             = output_path.string();
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+
+    const auto mesh = Biz::load_stl(output_path.string());
+    REQUIRE(mesh.has_value());
+    const Domain::BoundingBox3d box = mesh->bounding_box();
+    // The cubes stay stacked where the file has them, nothing is moved onto the bed.
+    CHECK(box.min.x() == Catch::Approx(10.).margin(1e-3));
+    CHECK(box.min.y() == Catch::Approx(10.).margin(1e-3));
+    CHECK(box.max.x() == Catch::Approx(30.).margin(1e-3));
+    CHECK(box.min.z() == Catch::Approx(0.).margin(1e-3));
+    CHECK(box.max.z() == Catch::Approx(40.).margin(1e-3));
 }
