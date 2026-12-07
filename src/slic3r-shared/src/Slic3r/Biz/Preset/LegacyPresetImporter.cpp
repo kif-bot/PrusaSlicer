@@ -1,24 +1,33 @@
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
-#include "Slic3r/Biz/Expr/Simplify.hpp"
+#include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
+#include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
+#include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Uuid.hpp"
 
 #include <boost/algorithm/string/case_conv.hpp>
+#include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/filesystem/operations.hpp>
+#include <boost/nowide/cstdio.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <boost/property_tree/ini_parser.hpp>
 #include <boost/property_tree/ptree.hpp>
 
 #include <fmt/format.h>
+#include <tbb/blocked_range.h>
+#include <tbb/parallel_for.h>
 
 #include <algorithm>
+#include <array>
+#include <cstdio>
+#include <memory>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -88,146 +97,369 @@ PresetKind preset_kind_of(LegacyPresetKind kind)
     }
 }
 
-// A system preset of PrusaSlicer 3.0 found by its name, and where it applies.
-struct SystemPresetMatch
+using Domain::Preset::EvaluatedMaterialPreset;
+using Domain::Preset::EvaluatedPrinterPreset;
+using Domain::Preset::EvaluatedPrintPreset;
+
+// A system preset of PrusaSlicer 3.0 as evaluated for a printer configuration, with the presets it
+// was evaluated with: the parent of an imported preset.
+struct EvaluatedParent
 {
-    const RootPresetNode* root{nullptr};
-    const PresetNode* node{nullptr};
     std::string vendor_id;
     std::string repo_id;
-    // The conditions under which the node is an evaluated preset, in the order of evaluation.
-    std::vector<Domain::Expr::ExprAst> conditions;
+    const Domain::Preset::VendorInfo* vendor_info{nullptr};
+    const EvaluatedPrinterPreset* printer{nullptr};
+    // The print preset: the parent, or the print preset the parent material was evaluated with.
+    const EvaluatedPrintPreset* print{nullptr};
+    // The parent material and its material slot, or none for a print preset.
+    const EvaluatedMaterialPreset::Preset* material{nullptr};
+    std::size_t slot{0};
 };
 
-class SystemPresetFinder
+// Finds the parent of a 2.x preset as the user finds it in PrusaSlicer 3.0: the evaluated preset of
+// the kind and the name on a printer configuration. The configurations are the user's ones, then,
+// per vendor, each printer model as it comes and with each nozzle the model can have (on all its
+// tools); the first one where the preset evaluates wins. They are evaluated when needed.
+class ParentResolver
 {
 public:
-    SystemPresetFinder(const Domain::Preset::Bundle& bundle, PresetKind kind, std::string name) :
-        m_bundle{bundle}, m_kind{kind}, m_name{std::move(name)}
-    {}
+    explicit ParentResolver(const Domain::Preset::Bundle& bundle) : m_bundle{bundle} {}
 
-    // The first system preset of the name, by vendor and in the order of the presets.
-    std::optional<SystemPresetMatch> find()
+    // Whether the vendors may have a system preset of the kind and the name, without evaluating:
+    // whether a system preset node has its short name (the name before "@"; an evaluated name is
+    // the name of a node with the tags of the variants it evaluated through, also of the presets
+    // it inherits).
+    bool has_name(PresetKind kind, const std::string& name)
     {
-        for (const auto& [vendor_id, vendor_bundle] : m_bundle.vendor_bundles) {
-            const auto presets = vendor_bundle.presets.find(m_kind);
-            if (presets == vendor_bundle.presets.end())
-                continue;
-            m_roots.clear();
-            for (const RootPresetNode& root : presets->second)
-                if (root.origin == Domain::Preset::PresetOrigin::System)
-                    m_roots.emplace(root.id, &root);
-            for (const RootPresetNode& root : presets->second) {
-                if (root.origin != Domain::Preset::PresetOrigin::System)
-                    continue;
-                // The conditions of the root and of the presets it inherits, as evaluated.
-                std::vector<Domain::Expr::ExprAst> conditions;
-                std::set<std::string> visited;
-                append_root_conditions(root, conditions, visited);
-                m_match.reset();
-                visit(root, {}, root_match_mode(root), conditions);
-                if (m_match.has_value()) {
-                    m_match->root      = &root;
-                    m_match->vendor_id = vendor_id;
-                    m_match->repo_id   = vendor_bundle.vendor_data.info.repo_id;
-                    return m_match;
-                }
+        if (!m_names_collected) {
+            m_names_collected = true;
+            for (const auto& [vendor_id, vendor_bundle] : m_bundle.vendor_bundles) {
+                for (const auto& [presets_kind, roots] : vendor_bundle.presets)
+                    for (const RootPresetNode& root : roots)
+                        if (root.origin == Domain::Preset::PresetOrigin::System)
+                            collect_names(presets_kind, root, {});
+                for (const auto& [names_kind, names] : vendor_bundle.preset_names)
+                    for (const Domain::Preset::PresetName& preset_name : names)
+                        if (preset_name.origin == Domain::Preset::PresetOrigin::System)
+                            add_name(names_kind, preset_name.name);
             }
         }
-        return std::nullopt;
+        return m_short_names.count({kind, std::string{Domain::Preset::short_name(name)}}) > 0;
     }
+
+    // Whether a system preset node has the name (as the evaluator derives it within its root).
+    bool has_node_name(PresetKind kind, const std::string& name)
+    {
+        has_name(kind, name);
+        return m_names.count({kind, name}) > 0;
+    }
+
+    const EvaluatedParent* find(PresetKind kind, const std::string& name)
+    {
+        if (!has_name(kind, name))
+            return nullptr;
+        if (!m_candidates_made)
+            make_candidates();
+        for (;;) {
+            if (const auto it = m_found.find({kind, name}); it != m_found.end())
+                return &it->second;
+            if (m_next_candidate == m_candidates.size())
+                return nullptr;
+            evaluate_next();
+        }
+    }
+
+    // The printer configurations evaluated so far, and all of them.
+    std::size_t evaluated_count() const { return m_next_candidate; }
+    std::size_t candidate_count() const { return m_candidates.size(); }
 
 private:
-    // A node with a condition is evaluated under it, its inherited presets (top-level nodes) are
-    // not; a node without one is evaluated under the conditions of the presets it inherits.
-    void append_root_conditions(
-        const PresetNode& node, std::vector<Domain::Expr::ExprAst>& conditions, std::set<std::string>& visited
-    ) const
+    struct Candidate
     {
-        if (node.condition.has_value()) {
-            conditions.push_back(*node.condition->expr);
-            return;
-        }
-        for (const std::string& id : node.inherits) {
-            const auto it = m_roots.find(id);
-            if (it == m_roots.end() || !visited.insert(id).second)
-                continue;
-            append_root_conditions(*it->second, conditions, visited);
-        }
+        std::string vendor_id;
+        Domain::Preset::HwPrinterConfig hw_config;
+        // Evaluated already in the bundle (a configuration of the user), or none.
+        const std::vector<EvaluatedPrinterPreset>* evaluated{nullptr};
+    };
+
+    void add_name(PresetKind kind, const std::string& name)
+    {
+        m_names.emplace(kind, name);
+        m_short_names.emplace(kind, std::string{Domain::Preset::short_name(name)});
     }
 
-    Domain::Preset::ConditionMatchMode root_match_mode(const RootPresetNode& root) const
-    {
-        if (root.match_mode.has_value())
-            return *root.match_mode;
-        for (const std::string& id : root.inherits)
-            if (const auto it = m_roots.find(id); it != m_roots.end() && it->second->match_mode.has_value())
-                return *it->second->match_mode;
-        return Domain::Preset::ConditionMatchMode::FirstMatch;
-    }
-
-    void visit(
-        const PresetNode& node,
-        const std::string& parent_name,
-        Domain::Preset::ConditionMatchMode match_mode,
-        const std::vector<Domain::Expr::ExprAst>& conditions
-    )
+    void collect_names(PresetKind kind, const PresetNode& node, const std::string& parent_name)
     {
         const std::string name{
             node.name.has_value() ? Domain::Preset::derive_name(*node.name, parent_name) : parent_name
         };
-        if (node.match_mode.has_value())
-            match_mode = *node.match_mode;
-        if (node.name.has_value() && (*node.name == m_name || name == m_name)) {
-            // The node is an evaluated preset where none of its variants applies: a variant that
-            // applies replaces it.
-            SystemPresetMatch match{.node = &node, .conditions = conditions};
-            for (const PresetNode& variant : node.variants)
-                if (variant.condition.has_value())
-                    match.conditions.push_back(negated(*variant.condition->expr));
-            m_match = std::move(match);
-            return;
+        if (node.name.has_value()) {
+            add_name(kind, *node.name);
+            add_name(kind, name);
         }
-        // The conditions of the variants before this one that do not apply: with the first match
-        // mode, only the first variant that applies is evaluated.
-        std::vector<Domain::Expr::ExprAst> not_applying;
-        for (const PresetNode& variant : node.variants) {
-            std::vector<Domain::Expr::ExprAst> variant_conditions{conditions};
-            if (match_mode == Domain::Preset::ConditionMatchMode::FirstMatch)
-                variant_conditions.insert(variant_conditions.end(), not_applying.begin(), not_applying.end());
-            if (variant.condition.has_value()) {
-                variant_conditions.push_back(*variant.condition->expr);
-                not_applying.push_back(negated(*variant.condition->expr));
+        for (const PresetNode& variant : node.variants)
+            collect_names(kind, variant, name);
+    }
+
+    void add_candidate(Candidate candidate)
+    {
+        if (std::ranges::any_of(m_candidates, [&candidate](const Candidate& c) {
+                return c.vendor_id == candidate.vendor_id && c.hw_config.has_same_values(candidate.hw_config);
+            }))
+            return;
+        m_candidates.push_back(std::move(candidate));
+    }
+
+    void make_candidates()
+    {
+        m_candidates_made = true;
+        for (const auto& [id, hw_config] : m_bundle.printer_configs) {
+            if (!m_bundle.vendor_bundles.contains(hw_config.vendor_id))
+                continue;
+            const auto evaluated = m_bundle.evaluated_presets.find(id);
+            add_candidate(Candidate{
+                hw_config.vendor_id,
+                hw_config,
+                evaluated == m_bundle.evaluated_presets.end() ? nullptr : &evaluated->second,
+            });
+        }
+        const HwConfigEvaluator evaluator;
+        for (const auto& [vendor_id, vendor_bundle] : m_bundle.vendor_bundles) {
+            const Domain::Preset::VendorData& vendor_data{vendor_bundle.vendor_data};
+            for (const Domain::Preset::HwPrinterConfigTemplate& printer_template : vendor_data.printer_configs) {
+                Domain::Preset::HwPrinterConfig hw_config;
+                try {
+                    hw_config = evaluator.create_printer_config(printer_template, vendor_data);
+                } catch (const std::exception&) {
+                    continue;
+                }
+                if (hw_config.technology == Domain::PrinterTechnology::FFF && !hw_config.tools.empty())
+                    while (hw_config.tool_count > hw_config.tools.size())
+                        hw_config.tools.emplace_back(hw_config.tools.front());
+                add_candidate(Candidate{vendor_id, hw_config});
+                const auto defs = vendor_data.defs.find(hw_config.technology);
+                if (hw_config.technology != Domain::PrinterTechnology::FFF || defs == vendor_data.defs.end()
+                    || hw_config.tools.empty())
+                    continue;
+                // The same model with another nozzle, as when the user changes it (on each tool:
+                // the configurations of mixed nozzles are not tried).
+                for (const Domain::Preset::HwToolConfigDef& tool_def :
+                     evaluator.iterate_tools(hw_config, defs->second.tools))
+                {
+                    Domain::Preset::HwPrinterConfig with_tool{hw_config};
+                    const Domain::Preset::HwToolConfig tool{from_def(vendor_data, tool_def)};
+                    for (Domain::Preset::HwToolConfig& t : with_tool.tools)
+                        t = tool;
+                    add_candidate(Candidate{vendor_id, std::move(with_tool)});
+                }
             }
-            visit(variant, name, match_mode, variant_conditions);
-            if (m_match.has_value())
-                return;
         }
     }
 
-    static Domain::Expr::ExprAst negated(const Domain::Expr::ExprAst& condition)
+    // Evaluates the next printer configurations (several at once, in parallel) and indexes their
+    // presets in the order of the configurations.
+    void evaluate_next()
     {
-        return Domain::Expr::Unary{Domain::Expr::UnaryOp::Not, condition};
+        constexpr std::size_t batch_size{16};
+        const std::size_t begin{m_next_candidate};
+        const std::size_t end{std::min(m_candidates.size(), begin + batch_size)};
+        std::vector<std::vector<EvaluatedPrinterPreset>> batch(end - begin);
+        for (std::size_t i{begin}; i < end; ++i) {
+            const Candidate& candidate{m_candidates[i]};
+            auto& evaluator = m_evaluators[candidate.vendor_id];
+            if (!evaluator && candidate.evaluated == nullptr) {
+                const Domain::Preset::VendorBundle& vendor_bundle{m_bundle.vendor_bundles.at(candidate.vendor_id)};
+                evaluator = std::make_unique<PresetEvaluator>(vendor_bundle.presets, vendor_bundle.vendor_data.info);
+            }
+        }
+        // PresetEvaluator::evaluate() is const, the application evaluates in parallel too.
+        tbb::parallel_for(tbb::blocked_range<std::size_t>(begin, end), [&](const tbb::blocked_range<std::size_t>& range) {
+            for (std::size_t i{range.begin()}; i != range.end(); ++i) {
+                const Candidate& candidate{m_candidates[i]};
+                if (candidate.evaluated != nullptr)
+                    continue;
+                try {
+                    batch[i - begin] = m_evaluators.at(candidate.vendor_id)->evaluate(candidate.hw_config);
+                } catch (const std::exception&) {
+                    // A configuration that cannot be evaluated offers no presets.
+                    batch[i - begin].clear();
+                }
+            }
+        });
+        for (std::size_t i{begin}; i < end; ++i) {
+            const Candidate& candidate{m_candidates[i]};
+            const std::vector<EvaluatedPrinterPreset>* printers{candidate.evaluated};
+            if (printers == nullptr) {
+                m_evaluated.push_back(
+                    std::make_unique<std::vector<EvaluatedPrinterPreset>>(std::move(batch[i - begin]))
+                );
+                printers = m_evaluated.back().get();
+            }
+            index(candidate, *printers);
+        }
+        m_next_candidate = end;
+    }
+
+    void index(const Candidate& candidate, const std::vector<EvaluatedPrinterPreset>& printers)
+    {
+        const Domain::Preset::VendorBundle& vendor_bundle{m_bundle.vendor_bundles.at(candidate.vendor_id)};
+        // Only system presets: a parent is a system preset, and it is evaluated with system presets
+        // (the user presets of the bundle are evaluated too).
+        constexpr auto system = Domain::Preset::PresetOrigin::System;
+        for (const EvaluatedPrinterPreset& printer : printers) {
+            if (printer.preset.origin != system)
+                continue;
+            for (const EvaluatedPrintPreset& print : printer.prints) {
+                if (print.preset.origin != system)
+                    continue;
+                const EvaluatedParent found{
+                    .vendor_id   = candidate.vendor_id,
+                    .repo_id     = vendor_bundle.vendor_data.info.repo_id,
+                    .vendor_info = &vendor_bundle.vendor_data.info,
+                    .printer     = &printer,
+                    .print       = &print,
+                };
+                m_found.emplace(std::pair{print.preset.kind, print.preset.name}, found);
+                for (std::size_t slot{0}; slot < print.materials.size(); ++slot)
+                    for (const EvaluatedMaterialPreset& material : print.materials[slot]) {
+                        if (material.preset.origin != system)
+                            continue;
+                        EvaluatedParent found_material{found};
+                        found_material.material = &material.preset;
+                        found_material.slot     = slot;
+                        m_found.emplace(std::pair{material.preset.kind, material.preset.name}, found_material);
+                    }
+            }
+        }
     }
 
     const Domain::Preset::Bundle& m_bundle;
-    PresetKind m_kind;
-    std::string m_name;
-    std::map<std::string, const RootPresetNode*> m_roots;
-    std::optional<SystemPresetMatch> m_match;
+    bool m_names_collected{false};
+    std::set<std::pair<PresetKind, std::string>> m_names;
+    std::set<std::pair<PresetKind, std::string>> m_short_names;
+    bool m_candidates_made{false};
+    std::vector<Candidate> m_candidates;
+    std::size_t m_next_candidate{0};
+    std::map<std::string, std::unique_ptr<PresetEvaluator>> m_evaluators;
+    std::vector<std::unique_ptr<std::vector<EvaluatedPrinterPreset>>> m_evaluated;
+    // The first evaluated preset of each kind and name.
+    std::map<std::pair<PresetKind, std::string>, EvaluatedParent> m_found;
 };
 
-std::optional<Domain::Preset::ParsedExpr> conjunction(const std::vector<Domain::Expr::ExprAst>& conditions)
+// The first system preset of evaluated presets, or the first one.
+template <typename Evaluated>
+const Evaluated& first_system(const std::vector<Evaluated>& presets)
 {
-    if (conditions.empty())
-        return std::nullopt;
-    Domain::Expr::ExprAst condition{conditions.front()};
-    for (std::size_t i{1}; i < conditions.size(); ++i)
-        condition = Domain::Expr::Binary{Domain::Expr::BinaryOp::And, condition, conditions[i]};
-    condition = Biz::Expr::simplify(condition);
-    Domain::Preset::ParsedExpr result{Domain::Preset::SourceLocatedExpr{condition}};
-    result.expr_str = Domain::Expr::to_string(condition);
-    return result;
+    const auto it = std::ranges::find_if(presets, [](const Evaluated& evaluated) {
+        return evaluated.preset.origin == Domain::Preset::PresetOrigin::System;
+    });
+    return it == presets.end() ? presets.front() : *it;
+}
+
+// The configuration the parent was evaluated with, of the parent's tool (material slot) only: a
+// preset of PrusaSlicer 2.x is of one extruder. Its printer configuration is returned in
+// `hw_config`.
+Domain::ConfigPack parent_config(const EvaluatedParent& parent, Domain::Preset::HwPrinterConfig& hw_config)
+{
+    hw_config = parent.printer->hw_config;
+    const EvaluatedPrintPreset& print{*parent.print};
+    const auto material_box = [&](std::size_t slot) -> const EvaluatedMaterialPreset::Preset* {
+        if (parent.material != nullptr)
+            return parent.material;
+        if (slot < print.materials.size() && !print.materials[slot].empty())
+            return &first_system(print.materials[slot]).preset;
+        return nullptr;
+    };
+    if (hw_config.technology == Domain::PrinterTechnology::SLA) {
+        Domain::ConfigPackSLA pack;
+        pack.sla_printer_settings = std::get<Domain::SLAPrinterSettings>(parent.printer->preset.values);
+        pack.sla_print_settings   = std::get<Domain::SLAPrintSettings>(print.preset.values);
+        if (const auto* material = material_box(0))
+            pack.sla_material_settings = std::get<Domain::SLAMaterialSettings>(material->values);
+        return pack;
+    }
+    // The tool of the material slot: a slot of a feeder (MMU) is of the first tool.
+    const std::size_t slot{parent.slot};
+    const std::size_t tool{slot < hw_config.tools.size() ? slot : 0};
+    if (!hw_config.tools.empty()) {
+        hw_config.tools = {hw_config.tools.at(tool)};
+        hw_config.tool_count = 1;
+    }
+    hw_config.feeders.clear();
+    hw_config.materials.clear();
+    Domain::ConfigPackFDM pack{1};
+    pack.printer = std::get<Domain::PrinterSettings>(parent.printer->preset.values);
+    pack.print   = std::get<Domain::PrintSettings>(print.preset.values);
+    pack.tool.resize(1);
+    pack.filament.resize(1);
+    if (tool < print.tools.size() && !print.tools[tool].empty())
+        pack.tool[0] = std::get<Domain::ToolPrintSettings>(first_system(print.tools[tool]).preset.values);
+    if (const auto* material = material_box(slot))
+        pack.filament[0] = std::get<Domain::FilamentSettings>(material->values);
+    return pack;
+}
+
+// The box of the kind of a converted configuration.
+const Domain::ConfigBox& box_of(const Domain::ConfigPack& pack, LegacyPresetKind kind)
+{
+    if (const auto* fdm = std::get_if<Domain::ConfigPackFDM>(&pack)) {
+        if (kind == LegacyPresetKind::Print)
+            return fdm->print;
+        if (kind == LegacyPresetKind::Filament && !fdm->filament.empty())
+            return fdm->filament.front();
+    } else if (const auto* sla = std::get_if<Domain::ConfigPackSLA>(&pack)) {
+        if (kind == LegacyPresetKind::SlaPrint)
+            return sla->sla_print_settings;
+        if (kind == LegacyPresetKind::SlaMaterial)
+            return sla->sla_material_settings;
+    }
+    throw std::runtime_error("It is not a preset of the printer technology of its parent.");
+}
+
+// Applies to `target` the values in which `converted` differs from `converted_base`: the values the
+// 2.x preset sets, converted, with the values a migration derives from them.
+void apply_changes(Domain::ConfigBox& target, const Domain::ConfigBox& converted, const Domain::ConfigBox& converted_base)
+{
+    for (const std::string& name : converted.items.diff_keys(converted_base.items))
+        if (Domain::ConfigItem* item = target.items.find(name))
+            *item = converted.items.opt(name);
+    for (const Domain::ConfigItem& item : converted.overrides.all_items()) {
+        const std::optional<Domain::ConfigItem> value{converted.overrides.get(item.name())};
+        if (value == converted_base.overrides.get(item.name()) || target.overrides.find(item.name()) == nullptr)
+            continue;
+        if (value.has_value())
+            target.overrides.set(item.name(), value->value());
+        else
+            target.overrides.disable(item.name());
+    }
+}
+
+bool has_option(const Domain::ConfigBox& box, const std::string& name)
+{
+    return box.items.find(name) != nullptr || box.overrides.find(name) != nullptr;
+}
+
+// The settings of PrusaSlicer 3.0 that have an option, for the report.
+std::string settings_of(const std::string& name, Domain::PrinterTechnology technology)
+{
+    if (technology == Domain::PrinterTechnology::SLA) {
+        if (has_option(Domain::SLAPrinterSettings{}, name))
+            return "printer";
+        if (has_option(Domain::SLAPrintSettings{}, name))
+            return "print";
+        if (has_option(Domain::SLAMaterialSettings{}, name))
+            return "material";
+        return "project";
+    }
+    if (has_option(Domain::PrinterSettings{}, name))
+        return "printer";
+    if (has_option(Domain::PrintSettings{}, name))
+        return "print";
+    if (has_option(Domain::ToolPrintSettings{}, name))
+        return "tool print";
+    if (has_option(Domain::FilamentSettings{}, name))
+        return "filament";
+    return "project";
 }
 
 // The options of PrusaSlicer 3.0 a migration of PrusaSlicer 2.x writes from another key.
@@ -243,47 +475,144 @@ const std::multimap<std::string, std::string>& migrated_keys()
     return keys;
 }
 
-// The values of the user preset: the values the 2.x preset sets (the keys of its file, converted),
-// the values a migration derived from them, and the overrides the 2.x preset sets or disables.
-// Every other value is the parent's: an option PrusaSlicer 2.x did not have, and an option of the
-// box that is not in the preset (a value of a 2.x printer, which the conversion filled with its
-// 2.9.7 default). A value that could not be read is left to the parent.
-template <typename Box>
-Domain::Preset::PresetValueMap preset_values(
-    const Box& box,
-    Domain::PrinterTechnology technology,
-    const std::set<std::string>& source_keys,
-    const std::set<std::string>& excluded
+bool is_metadata_key(const std::string& key)
+{
+    return key == "printer_technology" || key == "print_settings_id" || key == "filament_settings_id"
+        || key == "sla_print_settings_id" || key == "sla_material_settings_id" || key == "printer_settings_id"
+        || key == "printer_model" || key == "printer_notes";
+}
+
+// A value of the 2.x preset whose option PrusaSlicer 3.0 has in other settings than the preset (the
+// filament load time is the filament change time of the printer) is not imported: the report says
+// so instead of reporting it as imported.
+void report_other_settings(LegacyImportReport& report, const Domain::ConfigBox& box, LegacyPresetKind kind)
+{
+    const Domain::PrinterTechnology technology{*technology_of(kind)};
+    const auto reason = [&](const std::string& name) {
+        return "PrusaSlicer 3.0 has it in the " + settings_of(name, technology) + " settings, which a "
+            + to_string(kind) + " preset does not set: it is not imported.";
+    };
+    for (LegacyImportIssue& issue : report.issues) {
+        if (issue.new_key.empty() || issue.kind == LegacyImportIssue::Kind::Dropped
+            || issue.kind == LegacyImportIssue::Kind::Invalid || has_option(box, issue.new_key))
+            continue;
+        issue.reason = reason(issue.new_key) + " It would be " + issue.new_key + " = " + issue.new_value + ".";
+        issue.kind   = LegacyImportIssue::Kind::Dropped;
+        issue.new_key.clear();
+        issue.new_value.clear();
+    }
+    std::vector<std::string> imported;
+    for (const std::string& key : report.imported_keys) {
+        const std::string name{legacy_key_name(key)};
+        // A key of the preset metadata, or of an option PrusaSlicer 3.0 does not have, is not
+        // a value of the box.
+        bool applied{name.empty() || is_metadata_key(name) || has_option(box, name)};
+        for (const auto& [legacy_key, override_name] : legacy_override_keys(technology))
+            applied = applied || (legacy_key == name && has_option(box, override_name));
+        const auto [first, last] = migrated_keys().equal_range(name);
+        for (auto it = first; it != last; ++it)
+            applied = applied || has_option(box, it->second);
+        if (applied)
+            imported.push_back(key);
+        else
+            report.issues.push_back(LegacyImportIssue{LegacyImportIssue::Kind::Dropped, key, {}, {}, {}, reason(name)});
+    }
+    report.imported_keys = std::move(imported);
+}
+
+// The user preset PrusaSlicer 3.0 saves from `parent` with the changes of the 2.x preset (see
+// PresetInteractor::save_preset()).
+template <typename Preset>
+RootPresetNode user_preset(
+    const Preset& parent,
+    const Domain::ConfigBox& converted,
+    const Domain::ConfigBox& converted_base,
+    const std::string& name,
+    const IO::OtherPresetValues& other_values
 )
 {
-    IO::KeySet included;
-    for (const Domain::ConfigItem& item : box.items.all_items())
-        if (source_keys.count(item.name()) > 0)
-            included.insert(item.name());
-    for (const std::string& key : source_keys) {
-        const auto [first, last] = migrated_keys().equal_range(key);
-        for (auto it = first; it != last; ++it)
-            if (box.items.find(it->second) != nullptr)
-                included.insert(it->second);
-    }
+    Preset source{parent};
+    source.origin                              = Domain::Preset::PresetOrigin::User;
+    source.features[IO::FEATURE_BASED_ID]      = parent.id;
+    source.features[IO::FEATURE_BASED_ROOT_ID] = parent.root_id;
+    source.id                                  = generate_uuid();
+    source.root_id                             = generate_uuid();
+    source.name                                = name;
+    source.user_file.reset();
+    apply_changes(source.config_box(), converted, converted_base);
 
-    std::vector<std::string> disabled_overrides;
-    for (const auto& [legacy_key, name] : legacy_override_keys(technology)) {
-        if (source_keys.count(legacy_key) == 0 || box.overrides.find(name) == nullptr)
-            continue;
-        if (box.overrides.get(name).has_value())
-            included.insert(name);
-        else
-            disabled_overrides.push_back(name);
-    }
-    for (const std::string& name : excluded)
-        included.erase(name);
+    RootPresetNode result{IO::transform_for_saving(source, &parent, {}, other_values)};
+    // An override the parent sets and the 2.x preset does not (nil): a stored value without a value
+    // disables it (the saver would store the value the override has when disabled).
+    PresetNode& node{result.variants.front()};
+    const Domain::ConfigBox& source_box{source.config_box()};
+    const Domain::ConfigBox& parent_box{parent.config_box()};
+    for (const Domain::ConfigItem& item : source_box.overrides.all_items())
+        if (!source_box.overrides.get(item.name()).has_value() && parent_box.overrides.get(item.name()).has_value())
+            node.values[item.name()] = std::monostate{};
+    return result;
+}
 
-    Domain::Preset::PresetValueMap values{IO::Details::config_box_to_values(box, included)};
-    // A preset value without a value disables the override of the parent.
-    for (const std::string& name : disabled_overrides)
-        values[name] = std::monostate{};
-    return values;
+struct ConvertedPreset
+{
+    LegacyImportReport report;
+    RootPresetNode preset;
+};
+
+ConvertedPreset convert_preset(const LegacyPresetSource& source, const EvaluatedParent& parent, const std::string& name)
+{
+    const Domain::PrinterTechnology technology{*technology_of(source.kind)};
+    if (parent.printer->hw_config.technology != technology)
+        throw std::runtime_error("Its parent is not a preset of the same printer technology.");
+    // The 2.x preset on top of the configuration its parent was evaluated with, so that its values
+    // are converted as with its parent (an extrusion width in percent of the layer height of the
+    // parent), and the configuration alone: the values that differ are the ones the preset sets.
+    Domain::Preset::HwPrinterConfig hw_config;
+    const Domain::ConfigPack base_config{parent_config(parent, hw_config)};
+    const std::string base{serialize_as_legacy_config(base_config, hw_config)};
+    LegacyConfigImport imported{import_legacy_config_ini(source.ini, technology, base)};
+    const LegacyConfigImport imported_base{import_legacy_config_ini({}, technology, base)};
+    const Domain::ConfigBox& converted{box_of(imported.config, source.kind)};
+    const Domain::ConfigBox& converted_base{box_of(imported_base.config, source.kind)};
+
+    for (LegacyImportIssue& issue : imported.report.issues)
+        if (issue.kind == LegacyImportIssue::Kind::Invalid)
+            issue.reason = "The value cannot be read, the value of the parent preset is used.";
+    if (source.kind == LegacyPresetKind::Print
+        && std::get<Domain::ConfigPackFDM>(imported.config).macro_overrides
+            != std::get<Domain::ConfigPackFDM>(imported_base.config).macro_overrides)
+    {
+        // The vase mode is a layer of the project in PrusaSlicer 3.0, not a print value.
+        std::erase(imported.report.imported_keys, std::string{"spiral_vase"});
+        imported.report.issues.push_back(LegacyImportIssue{
+            LegacyImportIssue::Kind::Dropped,
+            "spiral_vase",
+            "1",
+            {},
+            {},
+            "PrusaSlicer 3.0 turns the spiral vase mode on for a project (vase mode layer), not in a "
+            "print preset."
+        });
+    }
+    report_other_settings(imported.report, converted, source.kind);
+
+    // The values the conditions take from the other presets: they are not changed by the import.
+    const Domain::Preset::FeatureValueMap& printer_features{parent.printer->preset.features};
+    ConvertedPreset result{.report = std::move(imported.report)};
+    if (parent.material == nullptr) {
+        const Biz::Expr::ValueMap values{other_preset_values(*parent.vendor_info, printer_features)};
+        result.preset = user_preset(
+            parent.print->preset, converted, converted_base, name, IO::OtherPresetValues{values, values}
+        );
+    } else {
+        const Biz::Expr::ValueMap values{other_preset_values(
+            *parent.vendor_info, printer_features, &parent.print->preset.features, &parent.print->preset.config_box()
+        )};
+        result.preset = user_preset(
+            *parent.material, converted, converted_base, name, IO::OtherPresetValues{values, values}
+        );
+    }
+    return result;
 }
 
 std::string lower(const std::string& text)
@@ -291,11 +620,18 @@ std::string lower(const std::string& text)
     return boost::to_lower_copy(text);
 }
 
+constexpr std::size_t max_file_name_length{255};
+
+std::size_t file_name_length(const std::string& name, PresetKind kind)
+{
+    return IO::preset_file_prefix(kind).size() + name.size() + std::string_view{".yaml"}.size();
+}
+
 // The name of a 2.x preset as a name of PrusaSlicer 3.0, and of its file: the characters that a
 // preset name cannot have (as NameValidator checks it when a preset is saved), control characters
 // among them, become "_", and the spaces around it are removed. Empty when it cannot be a name: an
-// empty or reserved name, a name with the suffix of a modified preset, or a file name too long.
-std::string valid_preset_name(const std::string& name, PresetKind kind)
+// empty or reserved name, or a name with the suffix of a modified preset.
+std::string valid_preset_name(const std::string& name)
 {
     constexpr std::string_view illegal_chars{"<>[]:/\\|?*\"@"};
     std::string result{name};
@@ -303,72 +639,25 @@ std::string valid_preset_name(const std::string& name, PresetKind kind)
         if (static_cast<unsigned char>(c) < 0x20 || illegal_chars.find(c) != std::string_view::npos)
             c = '_';
     boost::trim(result);
-    constexpr std::size_t max_file_name_length{255};
-    if (result.empty()
-        || result == "- default -"
-        || result.find("(modified)") != std::string::npos
-        || IO::preset_file_prefix(kind).size() + result.size() + std::string_view{".yaml"}.size()
-            > max_file_name_length)
+    if (result.empty() || result == "- default -" || result.find("(modified)") != std::string::npos)
         return {};
     return result;
 }
 
-// The 2.x preset converted to the values of a user preset.
-struct ConvertedPreset
+// The name with `suffix` (a number, " (2)"), the name shortened (by whole UTF-8 characters) so that
+// its file name is not too long. Empty when nothing of the name is left.
+std::string name_with_suffix(const std::string& name, const std::string& suffix, PresetKind kind)
 {
-    LegacyImportReport report;
-    Domain::Preset::PresetValueMap values;
-};
-
-ConvertedPreset convert_preset(const LegacyPresetSource& source, const std::set<std::string>& source_keys)
-{
-    const Domain::PrinterTechnology technology{*technology_of(source.kind)};
-    LegacyConfigImport imported{import_legacy_config_ini(source.ini, technology)};
-
-    // A value that cannot be read is not stored: the value of the parent is used.
-    std::set<std::string> excluded;
-    for (LegacyImportIssue& issue : imported.report.issues) {
-        if (issue.kind != LegacyImportIssue::Kind::Invalid)
-            continue;
-        excluded.insert(issue.key);
-        if (!issue.new_key.empty())
-            excluded.insert(issue.new_key);
-        issue.reason = "The value cannot be read, the value of the parent preset is used.";
+    std::string result{name};
+    while (!result.empty() && file_name_length(result + suffix, kind) > max_file_name_length) {
+        // Remove the last character, with its UTF-8 continuation bytes.
+        while (!result.empty() && (static_cast<unsigned char>(result.back()) & 0xC0) == 0x80)
+            result.pop_back();
+        if (!result.empty())
+            result.pop_back();
+        boost::trim_right(result);
     }
-
-    ConvertedPreset result;
-    if (source.kind == LegacyPresetKind::Print || source.kind == LegacyPresetKind::Filament) {
-        const auto* fdm = std::get_if<Domain::ConfigPackFDM>(&imported.config);
-        if (fdm == nullptr || fdm->filament.empty())
-            throw std::runtime_error("It is not a preset of an FFF printer.");
-        if (source.kind == LegacyPresetKind::Print) {
-            if (!fdm->macro_overrides.empty()) {
-                // The vase mode is a layer of the project in PrusaSlicer 3.0, not a print value.
-                excluded.insert("spiral_vase");
-                imported.report.issues.push_back(LegacyImportIssue{
-                    LegacyImportIssue::Kind::Dropped,
-                    "spiral_vase",
-                    "1",
-                    {},
-                    {},
-                    "PrusaSlicer 3.0 turns the spiral vase mode on for a project (vase mode layer), "
-                    "not in a print preset."
-                });
-            }
-            result.values = preset_values(fdm->print, technology, source_keys, excluded);
-        } else {
-            result.values = preset_values(fdm->filament.front(), technology, source_keys, excluded);
-        }
-    } else {
-        const auto* sla = std::get_if<Domain::ConfigPackSLA>(&imported.config);
-        if (sla == nullptr)
-            throw std::runtime_error("It is not a preset of an SLA printer.");
-        result.values = source.kind == LegacyPresetKind::SlaPrint
-            ? preset_values(sla->sla_print_settings, technology, source_keys, excluded)
-            : preset_values(sla->sla_material_settings, technology, source_keys, excluded);
-    }
-    result.report = std::move(imported.report);
-    return result;
+    return result.empty() ? std::string{} : result + suffix;
 }
 
 std::string compatibility_of(const boost::property_tree::ptree& tree)
@@ -444,7 +733,8 @@ std::vector<LegacyPresetSource> read_legacy_config_bundle(const fs::path& bundle
     // The sections that are not presets, by kind: the sources of their summaries.
     std::map<std::string, std::size_t> not_presets;
     std::string generated_by;
-    // The lines of the current section; none before the first one.
+    // The lines of the current section; none before the first one, and none of a section that is
+    // not a preset or whose header is broken.
     LegacyPresetSource* section{nullptr};
     std::istringstream input{text};
     bool first_line{true};
@@ -454,9 +744,21 @@ std::vector<LegacyPresetSource> read_legacy_config_bundle(const fs::path& bundle
         const std::string trimmed{boost::trim_copy(line)};
         if (first_line && boost::starts_with(trimmed, "# generated by"))
             generated_by = trimmed + "\n";
-        if (trimmed.size() < 2 || trimmed.front() != '[' || trimmed.back() != ']') {
+        if (trimmed.empty() || trimmed.front() != '[') {
             if (section != nullptr)
                 section->ini += line + "\n";
+            continue;
+        }
+        if (trimmed.size() < 2 || trimmed.back() != ']') {
+            // A broken header starts a section of its own, which cannot be read: its lines are not
+            // a part of the section before it.
+            sources.push_back(LegacyPresetSource{
+                .kind   = LegacyPresetKind::Print,
+                .name   = trimmed,
+                .origin = bundle_file.string() + " " + trimmed,
+                .error  = "The section header " + trimmed + " is not closed by \"]\".",
+            });
+            section = nullptr;
             continue;
         }
         const std::string header{trimmed.substr(1, trimmed.size() - 2)};
@@ -495,6 +797,7 @@ LegacyPresetImportPlan plan_legacy_preset_import(
 )
 {
     LegacyPresetImportPlan plan;
+    ParentResolver parents{bundle};
     // The names (lower case) of the presets planned so far, by vendor and kind.
     std::map<std::pair<std::string, PresetKind>, std::set<std::string>> planned_names;
 
@@ -543,25 +846,25 @@ LegacyPresetImportPlan plan_legacy_preset_import(
         }
 
         const PresetKind kind{preset_kind_of(source.kind)};
-        const std::optional<SystemPresetMatch> parent{SystemPresetFinder{bundle, kind, inherits}.find()};
-        if (!parent.has_value()) {
+        const EvaluatedParent* parent{parents.has_name(kind, inherits) ? parents.find(kind, inherits) : nullptr};
+        if (parent == nullptr && parents.has_node_name(kind, inherits)) {
+            skip(
+                "PrusaSlicer 3.0 has a preset named \"" + inherits
+                + "\", but offers it on none of its printer models: it has no parent to inherit."
+            );
+            continue;
+        }
+        if (parent == nullptr) {
             skip("Its parent preset \"" + inherits + "\" has no counterpart in PrusaSlicer 3.0.");
             continue;
         }
 
-        std::set<std::string> source_keys;
-        for (const auto& [key, value] : tree)
-            source_keys.insert(key);
-        ConvertedPreset converted;
-        try {
-            converted = convert_preset(source, source_keys);
-        } catch (const std::exception& e) {
-            skip(std::string{"The preset cannot be imported: "} + e.what());
+        // The name: of the 2.x preset, numbered when the name is taken.
+        const std::string base{valid_preset_name(source.name)};
+        if (base.empty()) {
+            skip("Its name cannot be the name of a preset of PrusaSlicer 3.0.");
             continue;
         }
-        entry.values = std::move(converted.report);
-
-        // The name: of the 2.x preset, numbered when the name is taken.
         std::set<std::string>& planned{planned_names[{parent->vendor_id, kind}]};
         std::set<std::string> taken{planned};
         const auto& vendor_names = bundle.vendor_bundles.at(parent->vendor_id).preset_names;
@@ -571,50 +874,91 @@ LegacyPresetImportPlan plan_legacy_preset_import(
         const auto is_taken = [&taken](const std::string& name) {
             return taken.count(lower(std::string{Domain::Preset::short_name(name)})) > 0;
         };
-        const std::string base{valid_preset_name(source.name, kind)};
-        if (base.empty()) {
-            skip("Its name cannot be the name of a preset of PrusaSlicer 3.0.");
+        std::string name{name_with_suffix(base, {}, kind)};
+        for (int number{2}; !name.empty() && is_taken(name); ++number)
+            name = name_with_suffix(base, fmt::format(" ({})", number), kind);
+        if (name.empty()) {
+            skip("Its name is too long for a file name.");
             continue;
         }
-        std::string name{base};
-        for (int number{2}; is_taken(name); ++number)
-            name = fmt::format("{} ({})", base, number);
+        std::vector<std::string> reasons;
+        if (base != source.name)
+            reasons.push_back("A preset name cannot have the characters <>[]:/\\|?*\"@ or control characters.");
+        if (name.size() < base.size() || !name.starts_with(base))
+            reasons.push_back("The name is shortened, as its file name would be too long.");
+        if (name != base && is_taken(name_with_suffix(base, {}, kind)))
+            reasons.push_back(
+                "A preset named \"" + name_with_suffix(base, {}, kind) + "\" exists already."
+            );
+
+        ConvertedPreset converted;
+        try {
+            converted = convert_preset(source, *parent, name);
+        } catch (const std::exception& e) {
+            skip(std::string{"The preset cannot be imported: "} + e.what());
+            continue;
+        }
+        entry.values = std::move(converted.report);
         if (name != source.name) {
             entry.outcome = Outcome::Renamed;
-            entry.reason  = base != source.name
-                ? "A preset name cannot have the characters <>[]:/\\|?*\"@ or control characters."
-                : "A preset named \"" + source.name + "\" exists already.";
-            if (base != source.name && name != base)
-                entry.reason += " A preset named \"" + base + "\" exists already.";
+            entry.reason  = boost::join(reasons, " ");
         } else {
             entry.outcome = Outcome::Imported;
         }
         entry.new_name = name;
         planned.insert(lower(std::string{Domain::Preset::short_name(name)}));
 
-        RootPresetNode root;
-        root.kind   = kind;
-        root.origin = Domain::Preset::PresetOrigin::User;
-        root.id     = generate_uuid();
-        PresetNode main;
-        main.id                                  = generate_uuid();
-        main.name                                = name;
-        main.unconditional_inherits              = {parent->node->id};
-        main.condition                           = conjunction(parent->conditions);
-        main.features[IO::FEATURE_BASED_ID]      = parent->node->id;
-        main.features[IO::FEATURE_BASED_ROOT_ID] = parent->root->id;
-        main.values                              = std::move(converted.values);
-        root.variants.push_back(std::move(main));
-
         plan.presets.push_back(LegacyPresetImportPlan::Preset{
             .entry     = plan.entries.size(),
-            .preset    = std::move(root),
+            .preset    = std::move(converted.preset),
             .vendor_id = parent->vendor_id,
             .repo_id   = parent->repo_id,
         });
         plan.entries.push_back(std::move(entry));
     }
     return plan;
+}
+
+void publish_new_file(const fs::path& staged, const fs::path& target)
+{
+    boost::system::error_code ec;
+    // A hard link is created only when no file of the name exists: the check and the creation
+    // are one step.
+    fs::create_hard_link(staged, target, ec);
+    if (!ec) {
+        fs::remove(staged, ec);
+        return;
+    }
+    if (ec == boost::system::errc::file_exists || fs::exists(target))
+        throw std::runtime_error("The file " + target.string() + " exists already.");
+
+    // No hard links (e.g. FAT): the file is created only when it does not exist, then filled.
+    std::FILE* file{boost::nowide::fopen(target.string().c_str(), "wbx")};
+    if (file == nullptr) {
+        if (fs::exists(target))
+            throw std::runtime_error("The file " + target.string() + " exists already.");
+        throw std::runtime_error("Cannot create " + target.string());
+    }
+    bool written{false};
+    {
+        boost::nowide::ifstream input(staged.string(), std::ios::binary);
+        if (input) {
+            std::array<char, 65536> buffer;
+            written = true;
+            while (written && input) {
+                input.read(buffer.data(), buffer.size());
+                const std::size_t count{static_cast<std::size_t>(input.gcount())};
+                written = std::fwrite(buffer.data(), 1, count, file) == count;
+            }
+            written = written && !input.bad();
+        }
+    }
+    written = std::fclose(file) == 0 && written;
+    if (!written) {
+        fs::remove(target, ec);
+        throw std::runtime_error("Cannot write " + target.string());
+    }
+    fs::remove(staged, ec);
 }
 
 LegacyPresetImportResult commit_legacy_preset_import(
@@ -637,7 +981,7 @@ LegacyPresetImportResult commit_legacy_preset_import(
                 continue;
             }
             // The file is written aside and gets its name only once it reads back, as when a
-            // preset is saved.
+            // preset is saved; it never replaces a file.
             const fs::path staged{path.parent_path() / fmt::format(".{}.saving", generate_uuid())};
             try {
                 IO::save_transformed_preset_as_user(planned.preset, staged.string());
@@ -647,9 +991,7 @@ LegacyPresetImportResult commit_legacy_preset_import(
                 const auto loaded = loader.presets().find(planned.preset.kind);
                 if (loaded == loader.presets().end() || loaded->second.size() != 1)
                     throw std::runtime_error("Cannot read back " + staged.string());
-                if (fs::exists(path))
-                    throw std::runtime_error("The preset file " + path.string() + " exists already.");
-                fs::rename(staged, path);
+                publish_new_file(staged, path);
             } catch (...) {
                 boost::system::error_code ec;
                 fs::remove(staged, ec);

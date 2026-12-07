@@ -429,11 +429,23 @@ namespace {
 // Imports the sources as one configuration. `technology` is the printer technology when no source
 // has one.
 LegacyConfigImport import_legacy_configs(
-    const std::vector<ConfigSource>& sources, std::optional<Domain::PrinterTechnology> technology_of_none
+    const std::vector<ConfigSource>& sources,
+    std::optional<Domain::PrinterTechnology> technology_of_none,
+    const Slic3rLegacy::DynamicPrintConfig* base = nullptr
 )
 {
     LoadRecorder recorder;
     Slic3rLegacy::DynamicPrintConfig cfg;
+    if (base != nullptr)
+        cfg.apply(*base);
+    // A value that cannot be read keeps the value of the base, or is removed (the 2.9.7 default
+    // is used then).
+    const auto restore = [&cfg, base](const std::string& legacy_key) {
+        if (base != nullptr && base->has(legacy_key))
+            cfg.set_key_value(legacy_key, base->option(legacy_key)->clone());
+        else
+            cfg.erase(legacy_key);
+    };
     // The default used for an unknown enum value, by the legacy key. A later file may set the key
     // again.
     std::map<std::string, std::string> substituted;
@@ -512,12 +524,15 @@ LegacyConfigImport import_legacy_configs(
         std::string legacy_key{key};
         std::string legacy_value{recorder.value(key)};
         Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
-        cfg.erase(legacy_key);
+        restore(legacy_key);
     }
+    if (base != nullptr)
+        for (const auto& [legacy_key, value] : substituted)
+            restore(legacy_key);
     if (recorder.composite_failed()) {
         // The thumbnails are the only conversion of the whole config that can fail.
         recorder.on_invalid("thumbnails", {});
-        cfg.erase("thumbnails");
+        restore("thumbnails");
         Slic3rLegacy::PrintConfigDef::handle_legacy_composite(cfg);
     }
 
@@ -733,6 +748,34 @@ LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& fi
 
 LegacyConfigImport import_legacy_config_ini(const std::string& ini, Domain::PrinterTechnology technology)
 {
+    return import_legacy_config_ini(ini, technology, {});
+}
+
+LegacyConfigImport import_legacy_config_ini(
+    const std::string& ini, Domain::PrinterTechnology technology, const std::string& base_ini
+)
+{
+    std::optional<Slic3rLegacy::DynamicPrintConfig> base;
+    if (!base_ini.empty()) {
+        boost::property_tree::ptree base_tree;
+        std::istringstream base_input{base_ini};
+        boost::property_tree::read_ini(base_input, base_tree);
+        base.emplace();
+        base->load(base_tree, Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Enable);
+        // PrusaSlicer 3.0 has one support mode; the 2.x key support_material_auto of the preset
+        // has to change it as in 2.x, so the base has the 2.x pair of keys.
+        if (auto* support{base->option<Slic3rLegacy::ConfigOptionEnum<Slic3rLegacy::SupportMode>>("support_material")};
+            support != nullptr)
+        {
+            auto* support_auto{base->option<Slic3rLegacy::ConfigOptionBool>("support_material_auto", true)};
+            if (support->value == Slic3rLegacy::SupportMode::EnforcersOnly) {
+                support->value      = Slic3rLegacy::SupportMode::Everywhere;
+                support_auto->value = false;
+            } else if (support->value == Slic3rLegacy::SupportMode::Everywhere) {
+                support_auto->value = true;
+            }
+        }
+    }
     boost::property_tree::ptree tree;
     {
         std::istringstream input{ini};
@@ -747,8 +790,17 @@ LegacyConfigImport import_legacy_config_ini(const std::string& ini, Domain::Prin
             },
             read_generator_version(input)
         }},
-        technology
+        technology,
+        base ? &*base : nullptr
     );
+}
+
+std::string legacy_key_name(const std::string& key)
+{
+    std::string legacy_key{key};
+    std::string value;
+    Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, value);
+    return legacy_key;
 }
 
 bool is_legacy_config_file(const std::string& filename)

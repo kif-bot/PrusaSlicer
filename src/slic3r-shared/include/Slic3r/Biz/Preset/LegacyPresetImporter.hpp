@@ -121,20 +121,29 @@ struct LegacyPresetImportResult
 // presets of PrusaSlicer 3.0, into `bundle`, the installed presets. Nothing is written.
 //
 // A preset is imported when it inherits a system preset (`inherits`) that PrusaSlicer 3.0 has under
-// the same name. The user preset inherits that system preset unconditionally, applies exactly where
-// it applies, and stores the values of PrusaSlicer 2.x that the preset sets (converted, see
-// import_legacy_config_ini()). A name taken by a preset of the same kind (or by a preset imported
-// before it) gets a number: "My preset (2)". Printers and physical printers are not imported.
+// the same name: an evaluated preset of that name on a printer configuration (those of `bundle`,
+// then each printer model of the vendors as it comes and with each of its nozzles), the first one
+// found. The user preset is what PrusaSlicer 3.0 saves when the user selects that preset there,
+// changes the values the 2.x preset sets (converted on top of the configuration of the parent, see
+// import_legacy_config_ini()) and saves it under the 2.x name: it inherits the parent, applies where
+// a preset saved from it applies, and stores the values that differ from it. A name taken by a
+// preset of the same kind (or by a preset imported before it) gets a number: "My preset (2)".
+// Printers and physical printers are not imported.
 LegacyPresetImportPlan plan_legacy_preset_import(
     const std::vector<LegacyPresetSource>& sources, const Domain::Preset::Bundle& bundle
 );
 
 // Writes the user presets of the plan into the user preset folders of `paths`. A preset file is
-// never replaced: a preset whose file exists is Failed. The presets are neither loaded into a
-// bundle nor selected.
+// never replaced, not even one created meanwhile by another program: a preset whose file exists is
+// Failed. The presets are neither loaded into a bundle nor selected.
 LegacyPresetImportResult commit_legacy_preset_import(
     const LegacyPresetImportPlan& plan, const IO::BundlePaths& paths
 );
+
+// Gives the file `staged` the name `target`, unless a file `target` exists: then it throws and
+// `staged` is kept. The file is never replaced, not even when it is created at the same time
+// (a hard link where the file system has them, otherwise an exclusive create and a copy).
+void publish_new_file(const boost::filesystem::path& staged, const boost::filesystem::path& target);
 
 // The report as plain text: a line per preset, followed by the lines of its value issues
 // (format_legacy_import_report()), indented.

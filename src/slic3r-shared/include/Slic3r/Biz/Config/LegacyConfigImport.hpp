@@ -78,6 +78,18 @@ LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& fi
 // `technology` is used then. Throws when the text is not INI.
 LegacyConfigImport import_legacy_config_ini(const std::string& ini, Domain::PrinterTechnology technology);
 
+// As above, on top of `base_ini` instead of the 2.9.7 defaults: a complete configuration in the
+// 2.x format (serialize_as_legacy_config()), e.g. of the 3.0 presets a 2.x preset is based on. Only
+// the keys of `ini` are reported and decide whether the configuration was written by 2.x; a value
+// of `ini` that cannot be read keeps the value of the base.
+LegacyConfigImport import_legacy_config_ini(
+    const std::string& ini, Domain::PrinterTechnology technology, const std::string& base_ini
+);
+
+// The name of a key of PrusaSlicer < 3.0.0 as PrusaSlicer 2.9.7 reads it (an older name is renamed,
+// e.g. randomize_start is seam_position). Empty for a removed option.
+std::string legacy_key_name(const std::string& key);
+
 // Is the file a configuration of PrusaSlicer < 3.0.0 (INI, G-code, binary G-code), not the JSON
 // configuration of PrusaSlicer 3.0 (--save)? Decided by the content, not the file name.
 // Throws when the file cannot be opened.

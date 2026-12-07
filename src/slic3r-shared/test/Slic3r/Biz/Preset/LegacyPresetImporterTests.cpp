@@ -17,6 +17,7 @@
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
+#include "Slic3r/Domain/ConfigDefsFDM.hpp"
 
 // Import of the presets of PrusaSlicer 2.9 (a data directory, a config bundle) as user presets.
 // The fixtures legacy_2_9_7_datadir and legacy_2_9_7_bundle.ini are in the format PrusaSlicer 2.9.7
@@ -108,10 +109,9 @@ const Slic3r::Biz::LegacyImportIssue* find_issue(const LegacyPresetImportEntry& 
 }
 
 /**
- * @brief The evaluated presets of a printer configuration made from a vendor template, with the
- * given tool.
+ * @brief A printer configuration made from a vendor template, with the given tool.
  */
-std::vector<EvaluatedPrinterPreset> evaluate(
+Slic3r::Domain::Preset::HwPrinterConfig hw_config(
     const Bundle& bundle, const std::string& vendor, const std::string& template_id, const std::string& tool
 )
 {
@@ -121,10 +121,20 @@ std::vector<EvaluatedPrinterPreset> evaluate(
     Slic3r::Domain::Preset::HwPrinterConfigTemplate config_template{*printer_template};
     if (!tool.empty())
         config_template.tools = {Slic3r::Domain::Preset::HwToolConfigTemplate{.id = tool}};
-    const auto hw_config =
-        Slic3r::Biz::Preset::HwConfigEvaluator{}.create_printer_config(config_template, vendor_bundle.vendor_data);
+    return Slic3r::Biz::Preset::HwConfigEvaluator{}.create_printer_config(config_template, vendor_bundle.vendor_data);
+}
+
+/**
+ * @brief The evaluated presets of a printer configuration made from a vendor template, with the
+ * given tool.
+ */
+std::vector<EvaluatedPrinterPreset> evaluate(
+    const Bundle& bundle, const std::string& vendor, const std::string& template_id, const std::string& tool
+)
+{
+    const auto& vendor_bundle = bundle.vendor_bundles.at(vendor);
     return Slic3r::Biz::Preset::PresetEvaluator{vendor_bundle.presets, vendor_bundle.vendor_data.info}.evaluate(
-        hw_config
+        hw_config(bundle, vendor, template_id, tool)
     );
 }
 
@@ -235,13 +245,15 @@ TEST_CASE("Legacy presets of a data directory are planned as user presets", "[le
     CHECK(printer.outcome == Outcome::Skipped);
     CHECK(printer.reason == "Printer presets are not imported yet.");
 
-    // The user preset inherits its parent unconditionally and applies where the parent applies.
+    // The user preset is saved as PrusaSlicer 3.0 saves a preset changed from its parent: it
+    // inherits the parent unconditionally, applies where a preset saved from it applies.
     const auto& speed_preset = planned_preset(plan, "My Speed");
     CHECK(speed_preset.vendor_id == "PrusaResearch");
     CHECK(speed_preset.preset.origin == Slic3r::Domain::Preset::PresetOrigin::User);
     CHECK(speed_preset.preset.kind == Slic3r::Domain::Preset::PresetKind::FdmPrint);
     REQUIRE(speed_preset.preset.variants.size() == 1);
     const auto& node = speed_preset.preset.variants.front();
+    CHECK(node.name == "My Speed");
     CHECK(node.unconditional_inherits == std::vector<std::string>{"2YZI/rBnTv+CYYW2XgUzsA"});
     CHECK(std::get<std::string>(node.features.at(IO::FEATURE_BASED_ID)) == "2YZI/rBnTv+CYYW2XgUzsA");
     CHECK(std::get<std::string>(node.features.at(IO::FEATURE_BASED_ROOT_ID)) == "zGbKiYiTSXWPe28oGuRD+A");
@@ -249,9 +261,10 @@ TEST_CASE("Legacy presets of a data directory are planned as user presets", "[le
     INFO(node.condition->expr_str);
     CHECK(node.condition->expr_str.find("MK4S") != std::string::npos);
     CHECK(node.condition->expr_str.find("tool.nozzle_high_flow") != std::string::npos);
-    // The values the 2.9 preset sets; an option PrusaSlicer 2.9 did not have keeps the parent's.
+    // The values the 2.9 preset sets that differ from the parent; an option PrusaSlicer 2.9 did not
+    // have keeps the parent's.
     CHECK(node.values.contains("perimeters"));
-    CHECK(node.values.contains("avoid_crossing_perimeters_max_detour"));
+    CHECK(node.values.contains("infill_speed"));
     CHECK_FALSE(node.values.contains("first_layer_solid_infill_speed"));
     // Not set by the 2.9 preset: an option of the print preset missing in the file, a value of a
     // 2.9 printer (the conversion puts the retraction of a single extruder into the print values).
@@ -259,11 +272,12 @@ TEST_CASE("Legacy presets of a data directory are planned as user presets", "[le
     CHECK_FALSE(node.values.contains("retract_length"));
     CHECK_FALSE(node.values.contains("inherits"));
     CHECK_FALSE(node.values.contains("compatible_printers_condition"));
+    // The value the 2.9 preset sets as the parent has it is not stored.
+    CHECK_FALSE(node.values.contains("layer_height"));
 
-    // An override the 2.9 filament preset does not set is disabled, also where the parent sets it.
     const auto& pla_node = planned_preset(plan, "My PLA").preset.variants.front();
+    CHECK(pla_node.unconditional_inherits == std::vector<std::string>{"jhtBeIpTQ7ynJJnVL2mFzQ"});
     CHECK(std::holds_alternative<double>(pla_node.values.at("retract_length")));
-    CHECK(std::holds_alternative<std::monostate>(pla_node.values.at("retract_lift")));
     CHECK(planned_preset(plan, "My Normal").vendor_id == "PrusaResearchSLA");
 }
 
@@ -310,17 +324,19 @@ TEST_CASE("Imported legacy presets apply where their parents apply", "[legacy_pr
     CHECK(filament.overrides.get("retract_length")->get<double>() == Catch::Approx(0.6));
     CHECK_FALSE(filament.overrides.get("retract_lift").has_value());
 
-    // Not where the parents do not apply: another nozzle, a high flow nozzle, another printer.
+    // Where the parents apply, and only there.
     for (const auto& [template_id, tool] : std::vector<std::pair<std::string, std::string>>{
-             {"mk4s", "0.6"}, {"mk4s", "0.4HF"}, {"mini", ""}
+             {"mk4s", "0.4"}, {"mk4s", "0.4HF"}, {"mk4s", "0.6"}, {"mini", ""}
          })
     {
         CAPTURE(template_id, tool);
         const auto printers = evaluate(bundle, "PrusaResearch", template_id, tool);
         REQUIRE_FALSE(printers.empty());
-        CHECK(find_print(printers, "My Speed") == nullptr);
-        CHECK(find_material(printers, "My PLA") == nullptr);
+        CHECK((find_print(printers, "My Speed") != nullptr) == (find_print(printers, "0.20mm SPEED @MK4S 0.4") != nullptr));
+        CHECK((find_material(printers, "My PLA") != nullptr) == (find_material(printers, "Prusament PLA @MK4S 0.4") != nullptr));
     }
+    CHECK(find_print(evaluate(bundle, "PrusaResearch", "mk4s", "0.6"), "My Speed") == nullptr);
+    CHECK(find_material(evaluate(bundle, "PrusaResearch", "mk4s", "0.4HF"), "My PLA") == nullptr);
 
     const auto sl1s = evaluate(bundle, "PrusaResearchSLA", "sl1s", "");
     const auto* normal = find_print(sl1s, "My Normal");
@@ -638,4 +654,270 @@ TEST_CASE("A legacy print preset is imported from INI text without a printer tec
     CHECK(imported.report.preset_keys == std::vector<std::string>{"compatible_printers", "compatible_printers_condition", "inherits"});
     // A file without a printer technology cannot be imported alone.
     CHECK_THROWS(Slic3r::Biz::import_legacy_config_file(fixture("legacy_2_9_7_datadir/print/My Speed.ini").string()));
+}
+
+namespace {
+
+const std::string generated_by{"# generated by PrusaSlicer 2.9.7 on 2026-12-07 at 05:53:14 UTC\n"};
+
+LegacyPresetSource source_of(LegacyPresetKind kind, const std::string& name, const std::string& ini)
+{
+    return LegacyPresetSource{.kind = kind, .name = name, .origin = name + ".ini", .ini = generated_by + ini};
+}
+
+// The planned preset of a single source, which has to be imported.
+const LegacyPresetImportPlan::Preset& single_preset(const LegacyPresetImportPlan& plan)
+{
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    REQUIRE(plan.presets.size() == 1);
+    return plan.presets.front();
+}
+
+} // namespace
+
+TEST_CASE("A legacy preset is converted on top of the values of its parent", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const Bundle bundle{folders.load()};
+    // A percent extrusion width of a preset without a layer height is relative to the layer height
+    // of the parent (0.2 mm), as 2.9 computes it from the layer height the preset inherits.
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(
+            LegacyPresetKind::Print,
+            "My Wide Speed",
+            "inherits = 0.20mm SPEED @MK4S 0.4\nperimeter_extrusion_width = 160%\nsupport_material_auto = 1\n"
+        )},
+        bundle
+    )};
+    const auto& node = single_preset(plan).preset.variants.front();
+    CHECK(node.values.contains("perimeter_extrusion_width"));
+    CHECK(node.values.contains("support_material"));
+    CHECK_FALSE(node.values.contains("layer_height"));
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 1);
+
+    const auto printers = evaluate(folders.load(), "PrusaResearch", "mk4s", "0.4");
+    const auto* parent = find_print(printers, "0.20mm SPEED @MK4S 0.4");
+    const auto* imported = find_print(printers, "My Wide Speed");
+    REQUIRE(parent != nullptr);
+    REQUIRE(imported != nullptr);
+    const auto& print = std::get<Slic3r::Domain::PrintSettings>(imported->preset.values);
+    CHECK(print.items.opt("perimeter_extrusion_width").get<Slic3r::Domain::FloatOrPercentage>().float_value()
+          == Catch::Approx(0.32));
+    // The parent has supports for enforcers only (2.9: supports on, not automatic): automatic
+    // supports of the preset turn them on everywhere.
+    const auto& parent_print = std::get<Slic3r::Domain::PrintSettings>(parent->preset.values);
+    CHECK(parent_print.items.opt("support_material").get<Slic3r::Domain::SupportMode>()
+          == Slic3r::Domain::SupportMode::EnforcersOnly);
+    CHECK(print.items.opt("support_material").get<Slic3r::Domain::SupportMode>()
+          == Slic3r::Domain::SupportMode::Everywhere);
+}
+
+TEST_CASE("A legacy preset value that cannot be read keeps the value of the parent", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const Bundle bundle{folders.load()};
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(
+             LegacyPresetKind::Filament,
+             "My Broken Flex",
+             "inherits = Fiberlogy FiberFlex 40D@MK4S 0.4\nfilament_retract_length = short\ntemperature = 215\n"
+         ),
+         source_of(
+             LegacyPresetKind::Print,
+             "My Broken Speed",
+             "inherits = 0.20mm SPEED @MK4S 0.4\nfirst_layer_infill_speed = fast\nperimeters = 5\n"
+         )},
+        bundle
+    )};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    REQUIRE(plan.presets.size() == 2);
+
+    // The override of the parent stays enabled with its value.
+    const auto& flex = entry_of(plan.entries, LegacyPresetKind::Filament, "My Broken Flex");
+    const Slic3r::Biz::LegacyImportIssue* retract{find_issue(flex, "filament_retract_length")};
+    REQUIRE(retract != nullptr);
+    CHECK(retract->kind == Slic3r::Biz::LegacyImportIssue::Kind::Invalid);
+    const auto& flex_node = planned_preset(plan, "My Broken Flex").preset.variants.front();
+    CHECK_FALSE(flex_node.values.contains("retract_length"));
+    CHECK(flex_node.values.contains("temperature"));
+
+    // Not the value derived from a default (first_layer_solid_infill_speed from
+    // first_layer_infill_speed).
+    const auto& speed = entry_of(plan.entries, LegacyPresetKind::Print, "My Broken Speed");
+    REQUIRE(find_issue(speed, "first_layer_infill_speed") != nullptr);
+    const auto& speed_node = planned_preset(plan, "My Broken Speed").preset.variants.front();
+    CHECK_FALSE(speed_node.values.contains("first_layer_solid_infill_speed"));
+    CHECK(speed_node.values.contains("perimeters"));
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    REQUIRE(result.files.size() == 2);
+    const Bundle saved{folders.load()};
+    const auto printers = evaluate(saved, "PrusaResearch", "mk4s", "0.4");
+    const auto* parent = find_material(printers, "Fiberlogy FiberFlex 40D@MK4S 0.4");
+    const auto* imported = find_material(printers, "My Broken Flex");
+    REQUIRE(parent != nullptr);
+    REQUIRE(imported != nullptr);
+    const auto& parent_filament = std::get<Slic3r::Domain::FilamentSettings>(parent->preset.values);
+    const auto& imported_filament = std::get<Slic3r::Domain::FilamentSettings>(imported->preset.values);
+    REQUIRE(parent_filament.overrides.get("retract_length").has_value());
+    CHECK(parent_filament.overrides.get("retract_length")->get<double>() == Catch::Approx(2.2));
+    CHECK(imported_filament.overrides.get("retract_length") == parent_filament.overrides.get("retract_length"));
+    CHECK(imported_filament.items.opt("temperature").get<int>() == 215);
+    const auto* speed_print = find_print(printers, "My Broken Speed");
+    REQUIRE(speed_print != nullptr);
+    CHECK(std::get<Slic3r::Domain::PrintSettings>(speed_print->preset.values)
+              .items.opt("first_layer_solid_infill_speed")
+              .get<Slic3r::Domain::FloatOrPercentage>()
+              .float_value()
+          == Catch::Approx(100.));
+}
+
+TEST_CASE("A legacy filament value of the printer settings of 3.0 is reported as not imported", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(
+            LegacyPresetKind::Filament,
+            "My Loaded PLA",
+            "inherits = Prusament PLA @MK4S 0.4\nfilament_load_time = 15\nfilament_unload_time = 12\ntemperature = 215\n"
+        )},
+        folders.load()
+    )};
+    const auto& entry = plan.entries.front();
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    CHECK(entry.outcome == Outcome::Imported);
+    for (const std::string key : {"filament_load_time", "filament_unload_time"}) {
+        CAPTURE(key);
+        const Slic3r::Biz::LegacyImportIssue* issue{find_issue(entry, key)};
+        REQUIRE(issue != nullptr);
+        CHECK(issue->kind == Slic3r::Biz::LegacyImportIssue::Kind::Dropped);
+        CHECK(issue->original_value.empty() == false);
+        CHECK(issue->reason.find("printer settings") != std::string::npos);
+        CHECK(std::ranges::find(entry.values.imported_keys, key) == entry.values.imported_keys.end());
+    }
+    const auto& node = single_preset(plan).preset.variants.front();
+    CHECK_FALSE(node.values.contains("filament_change_time"));
+}
+
+TEST_CASE("A legacy preset inherits its parent as evaluated where the user selects it", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    // The user has an MK4S with a 0.4 nozzle. There the filament root "Fiberlogy FiberFlex 40D"
+    // evaluates through two unnamed variants of its own (MK4S, 0.4: the volumetric speed limit) and
+    // gets its name from a named variant of the preset it inherits, "*FLEX* @MK4S 0.4".
+    Bundle bundle{folders.load()};
+    auto mk4s = hw_config(bundle, "PrusaResearch", "mk4s", "0.4");
+    mk4s.id = "my-mk4s";
+    bundle.printer_configs.emplace(mk4s.id, mk4s);
+    const std::string parent_name{"Fiberlogy FiberFlex 40D@MK4S 0.4"};
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(LegacyPresetKind::Filament, "My FiberFlex", "inherits = " + parent_name + "\ntemperature = 225\n"),
+         // The name of the root is the name of no evaluated preset.
+         source_of(LegacyPresetKind::Filament, "My Root FiberFlex", "inherits = Fiberlogy FiberFlex 40D\ntemperature = 225\n")},
+        bundle
+    )};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    const auto& root = entry_of(plan.entries, LegacyPresetKind::Filament, "My Root FiberFlex");
+    CHECK(root.outcome == Outcome::Skipped);
+    CHECK(
+        root.reason
+        == "PrusaSlicer 3.0 has a preset named \"Fiberlogy FiberFlex 40D\", but offers it on none of its printer "
+           "models: it has no parent to inherit."
+    );
+    const auto& planned = single_preset(plan);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    REQUIRE(result.files.size() == 1);
+
+    const Bundle saved{folders.load()};
+    const auto printers = evaluate(saved, "PrusaResearch", "mk4s", "0.4");
+    const auto* parent = find_material(printers, parent_name);
+    const auto* imported = find_material(printers, "My FiberFlex");
+    REQUIRE(parent != nullptr);
+    REQUIRE(imported != nullptr);
+    // The deepest node of the parent, an unnamed variant.
+    CHECK(std::get<std::string>(planned.preset.variants.front().features.at(IO::FEATURE_BASED_ID)) == parent->preset.id);
+    CHECK(planned.preset.variants.front().unconditional_inherits == std::vector<std::string>{parent->preset.id});
+    const auto& filament = std::get<Slic3r::Domain::FilamentSettings>(imported->preset.values);
+    CHECK(filament.items.opt("filament_max_volumetric_speed").get<double>() == Catch::Approx(3.5));
+    CHECK(filament.items.opt("temperature").get<int>() == 225);
+    for (const auto& [template_id, tool] : std::vector<std::pair<std::string, std::string>>{
+             {"mk4s", "0.4"}, {"mk4s", "0.4HF"}, {"mk4s", "0.6"}, {"mini", ""}
+         })
+    {
+        CAPTURE(template_id, tool);
+        const auto others = evaluate(saved, "PrusaResearch", template_id, tool);
+        CHECK((find_material(others, "My FiberFlex") != nullptr) == (find_material(others, parent_name) != nullptr));
+    }
+}
+
+TEST_CASE("A broken section header of a legacy config bundle is a section of its own", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const fs::path bundle_file{folders.temp / "bundle.ini"};
+    write_file(
+        bundle_file,
+        generated_by
+            + "\n"
+              "[print:My Speed]\n"
+              "inherits = 0.20mm SPEED @MK4S 0.4\n"
+              "perimeters = 4\n"
+              "\n"
+              "[print:Broken\n"
+              "inherits = 0.20mm SPEED @MK4S 0.4\n"
+              "perimeters = 9\n"
+    );
+    const auto sources = Slic3r::Biz::Preset::read_legacy_config_bundle(bundle_file);
+    REQUIRE(sources.size() == 2);
+    CHECK(sources[0].ini.find("perimeters = 9") == std::string::npos);
+    CHECK_FALSE(sources[1].error.empty());
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load())};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    REQUIRE(plan.entries.size() == 2);
+    CHECK(plan.entries[0].outcome == Outcome::Imported);
+    CHECK(plan.entries[1].outcome == Outcome::Skipped);
+    CHECK(plan.entries[1].reason.starts_with("The preset cannot be read: "));
+    const auto& node = single_preset(plan).preset.variants.front();
+    CHECK(node.values.contains("perimeters"));
+}
+
+TEST_CASE("A long legacy preset name is shortened to a file name when numbered", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    // The longest name of a print preset file ("print-" + name + ".yaml" is 255 bytes).
+    const std::string name(255 - 6 - 5, 'x');
+    const std::vector<LegacyPresetSource> sources{
+        source_of(LegacyPresetKind::Print, name, "inherits = 0.20mm SPEED @MK4S 0.4\nperimeters = 4\n")
+    };
+    const auto first = Slic3r::Biz::Preset::commit_legacy_preset_import(
+        Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load()), folders.paths
+    );
+    REQUIRE(first.files.size() == 1);
+    CHECK(first.entries.front().new_name == name);
+
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load())};
+    const auto& entry = plan.entries.front();
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    CHECK(entry.outcome == Outcome::Renamed);
+    CHECK(entry.new_name == name.substr(0, name.size() - 4) + " (2)");
+    CHECK(entry.reason.find("too long") != std::string::npos);
+    const auto second = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    REQUIRE(second.files.size() == 1);
+    CHECK(fs::path{second.files.front()}.filename().string().size() == 255);
+}
+
+TEST_CASE("A published preset file never replaces a file", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const fs::path staged{folders.temp / ".staged"};
+    const fs::path target{folders.temp / "print-My Speed.yaml"};
+    write_file(staged, "new\n");
+    write_file(target, "old\n");
+    CHECK_THROWS(Slic3r::Biz::Preset::publish_new_file(staged, target));
+    CHECK(read_file(target) == "old\n");
+    CHECK(fs::exists(staged));
+
+    fs::remove(target);
+    Slic3r::Biz::Preset::publish_new_file(staged, target);
+    CHECK(read_file(target) == "new\n");
+    CHECK_FALSE(fs::exists(staged));
 }
