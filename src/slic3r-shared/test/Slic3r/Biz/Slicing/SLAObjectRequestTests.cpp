@@ -80,6 +80,8 @@ struct SLAObjectRequestFixture : SlicingFixture
 
 TEST_CASE_METHOD(SLAObjectRequestFixture, "SLA object request slices the object until the step", "[slicing][sla-object-request][timeout]")
 {
+    using namespace std::chrono_literals;
+
     update_process();
 
     start(Slic3r::slaposSupportPoints);
@@ -89,6 +91,12 @@ TEST_CASE_METHOD(SLAObjectRequestFixture, "SLA object request slices the object 
     CHECK(completed_object->mesh);
     CHECK(completed_object->support_points);
     CHECK_FALSE(completed_object->support_structure);
+
+    // The object reaches the main thread while the slicing thread is still ending, so its status
+    // can still be Running here. The slicing stopped after the step if it returns to Modified.
+    REQUIRE(wait_for_status(dispatcher, status_listener, 30s, [](const StatusEvents& events) {
+        return events.back().status_code != StatusCode::Running;
+    }));
     CHECK(slicing.get_status(id) == StatusCode::Modified);
 
     SECTION("A sliced object is provided right away") {
