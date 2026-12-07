@@ -94,6 +94,25 @@ TEST_CASE(
     CHECK(read_file(target / "kept.gcode") == "kept");
 }
 
+#ifndef _WIN32
+TEST_CASE("A copy onto an empty folder fails and keeps the folder", "[CopyFile]")
+{
+    const Tests::TestTempDir dir;
+    const fs::path source = dir.path() / "source.gcode";
+    boost::nowide::ofstream(source.string(), std::ios::binary) << "G1 X10\n";
+    // Named like an export file. The folder used to be removed and replaced by the file.
+    const fs::path target = dir.path() / "target.gcode";
+    fs::create_directory(target);
+
+    std::string error;
+    CHECK(copy_file(source.string(), target.string(), error) == CopyFileResult::FailRenaming);
+    CHECK_FALSE(error.empty());
+    CHECK(fs::is_directory(target));
+    CHECK(fs::is_empty(target));
+    CHECK(entry_count(dir.path()) == 2);
+}
+#endif
+
 TEST_CASE("A copy keeps a file that already had the temporary name", "[CopyFile]")
 {
     const Tests::TestTempDir dir;
