@@ -313,3 +313,57 @@ TEST_CASE_METHOD(
         CHECK(centre.y() == Catch::Approx(bed_centre().y()).margin(1e-6));
     }
 }
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "Stacked objects of a 3MF without configuration may load as one multi-part object",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    // Three bodies of one assembly, stacked on each other, as in a CAD export.
+    const fs::path file = write_geometry_only_3mf(
+        temp.path() / "stack.3mf",
+        {{Vec3d{-12.5, -12.5, 0.}, Vec3d{25., 25., 25.}},
+         {Vec3d{-12.5, -12.5, 25.}, Vec3d{25., 25., 25.}},
+         {Vec3d{-12.5, -12.5, 50.}, Vec3d{25., 25., 25.}}}
+    );
+    const bool as_geometry = GENERATE(false, true);
+    const bool answer      = GENERATE(false, true);
+    CAPTURE(as_geometry, answer);
+    AnsweringDialogProvider dialogs{answer};
+    project_interactor->set_dialog_provider(&dialogs);
+    open(file, as_geometry);
+    project_interactor->set_dialog_provider(nullptr);
+
+    const auto question =
+        std::count(dialogs.titles.begin(), dialogs.titles.end(), "Multi-part object detected");
+    CHECK(question == 1);
+
+    const std::vector<Slic3r::Domain::ModelObject*>& objects = selected_project().model().objects;
+    if (answer) {
+        // One object, its parts keep their places relative to each other, the object is on the bed.
+        REQUIRE(objects.size() == 1);
+        const Slic3r::Domain::ModelObject& object = *objects.front();
+        REQUIRE(object.volumes.size() == 3);
+        const BoundingBox3d box = bounding_box(object);
+        CHECK(box.min.z() == Catch::Approx(0.).margin(1e-6));
+        CHECK(box.max.z() == Catch::Approx(75.).margin(1e-6));
+        for (std::size_t i = 0; i < 3; ++i) {
+            CAPTURE(i);
+            const BoundingBox3d part =
+                Slic3r::Biz::Algorithms::ModelVolume::transformed_bounding_box(
+                    *object.volumes[i],
+                    object.instances.front()->get_matrix() * object.volumes[i]->get_matrix()
+                );
+            CHECK(part.min.z() == Catch::Approx(25. * double(i)).margin(1e-6));
+            CHECK(part.min.x() == Catch::Approx(box.min.x()).margin(1e-6));
+            CHECK(part.min.y() == Catch::Approx(box.min.y()).margin(1e-6));
+        }
+    } else {
+        // Separate objects, each of them on the bed as in 2.9.
+        REQUIRE(objects.size() == 3);
+        for (const Slic3r::Domain::ModelObject* object : objects) {
+            CHECK(bounding_box(*object).min.z() == Catch::Approx(0.).margin(1e-6));
+        }
+    }
+}

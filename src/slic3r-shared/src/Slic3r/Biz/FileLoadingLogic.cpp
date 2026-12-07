@@ -178,6 +178,92 @@ enum class Answer
     No
 };
 
+/**
+ * @brief Whether the objects of a 3MF look like the parts of one object which were saved as
+ * separate objects: each object has one volume and no settings, and the bounding box of another
+ * object overlaps or touches the bounding box of the first one.
+ */
+static bool looks_like_multipart_object(const Model& model)
+{
+    if (model.objects.size() < 2) {
+        return false;
+    }
+
+    // The boxes of stacked objects share a face, which is not exact after the transformation.
+    constexpr double touch_tolerance = 1e-4;
+    std::optional<BoundingBox3d> first_box;
+    bool touches_first = false;
+    for (const ModelObject* object : model.objects) {
+        if (object->volumes.size() != 1
+            || object->instances.empty()
+            || !object->object_settings.overrides.empty())
+        {
+            return false;
+        }
+        const BoundingBox3d box = Algorithms::ModelObject::instance_bounding_box(*object, 0);
+        if (!first_box) {
+            first_box = box;
+        } else if ((box.min.array() <= first_box->max.array() + touch_tolerance).all()
+                   && (first_box->min.array() <= box.max.array() + touch_tolerance).all())
+        {
+            touches_first = true;
+        }
+    }
+    return touches_first;
+}
+
+/**
+ * @brief Asks whether the objects of a 3MF without configuration, which look like the parts of
+ * one object, should be loaded as one multi-part object, and converts them when the user agrees.
+ *
+ * @param answer_for_all Optional, the answer the user chose for all files being loaded. Without
+ *                       it, the question has no "apply to all" check box.
+ */
+static void ask_to_convert_to_multipart_object(
+    Model& model,
+    int tool_count,
+    IMessageDialogProvider* dialog_provider,
+    Answer* answer_for_all
+)
+{
+    if (dialog_provider == nullptr || !looks_like_multipart_object(model)) {
+        return;
+    }
+
+    Answer answer = answer_for_all ? *answer_for_all : Answer::Default;
+    if (answer == Answer::Default) {
+        const std::string title = _u8L("Multi-part object detected");
+        const std::string message =
+            _u8L(
+                "This file contains several objects positioned at multiple heights.\n"
+                "Instead of considering them as multiple objects, should \n"
+                "the file be loaded as a single object having multiple parts?"
+            )
+            + "\n";
+        const auto on_answer = [&answer](bool yes) { answer = yes ? Answer::Yes : Answer::No; };
+        if (answer_for_all) {
+            dialog_provider->show_rich_yesno_dialog(
+                title,
+                message,
+                _u8L("Apply to all objects being loaded."),
+                on_answer,
+                [&](bool checked)
+                {
+                    if (checked) {
+                        *answer_for_all = answer;
+                    }
+                }
+            );
+        } else {
+            dialog_provider->show_yesno_dialog(title, message, on_answer);
+        }
+    }
+
+    if (answer == Answer::Yes) {
+        convert_to_multipart_object(model, static_cast<unsigned int>(std::max(tool_count, 1)));
+    }
+}
+
 struct StepLoadingMultiple
 {
     double linear_precision;
@@ -899,6 +985,7 @@ std::vector<ImportedFileData> read_files_for_import(
 {
     Answer answer_convert_from_meters         = Answer::Default;
     Answer answer_convert_from_imperial_units = Answer::Default;
+    Answer answer_convert_to_multipart_object = Answer::Default;
     StepLoadingMultiple step_loading_multiple;
 
     std::vector<ImportedFileData> ret;
@@ -960,6 +1047,14 @@ std::vector<ImportedFileData> read_files_for_import(
                 new_volume->source.is_converted_from_inches = data.value().is_converted_from_inches;
                 new_volume->source.is_converted_from_meters = data.value().is_converted_from_meters;
             } else {
+                if (data.value().geometry_only_3mf && data.value().model) {
+                    ask_to_convert_to_multipart_object(
+                        *data.value().model,
+                        tool_count,
+                        dialog_provider,
+                        &answer_convert_to_multipart_object
+                    );
+                }
                 ret.emplace_back(data.value());
             }
         }
@@ -1030,6 +1125,8 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
                 _u8L("Loading 3MF file")
             );
         }
+        // The project gets the default printer, the parts are printed by its first tool.
+        ask_to_convert_to_multipart_object(loaded_3mf.model, 1, dialog_provider, nullptr);
 
         project.set_metadata(loaded_3mf.metadata);
         project.set_file_path(loaded_3mf.filepath_3mf);
