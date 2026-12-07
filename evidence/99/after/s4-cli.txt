@@ -43,3 +43,14 @@ objects in G-code order (from the '; printing object' labels):
   ; printing object bar.stl id:0 copy 0
   ; printing object low.stl id:1 copy 0
 
+# Without slicing: the bar merged with the low box and exported as a 3MF, then the same scaled to half.
+$ prusa-slicer <CORE One profiles> --complete-objects --merge --export-3mf -o out/model.3mf bar.stl low.stl
+Error: One of the objects is too large to fit the bed.
+exit code: 4
+files in out/: 
+
+$ prusa-slicer <CORE One profiles> --complete-objects --merge --export-3mf -o out/model.3mf --scale 0.5 bar.stl low.stl
+File exported to out/model.3mf
+exit code: 0
+files in out/: model.3mf 
+

@@ -1,5 +1,5 @@
 Filters: [sequential]
-Randomness seeded to: 690171823
+Randomness seeded to: 827538701
 File exported to <temp>/cube.3mf
 Slicing result exported to <temp>/out/print.gcode
 File exported to <temp>/cube.3mf
@@ -128,18 +128,50 @@ File exported to <temp>/out/bar.3mf
 -------------------------------------------------------------------------------
 CLI fails when the arrange for sequential printing fails, and rotates on
 request
-  Without slicing, a failed arrange of --merge is a warning
+  Without slicing, a failed arrange of --merge writes nothing either
 -------------------------------------------------------------------------------
 src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:643
 ...............................................................................
 
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:650: FAILED:
+  CHECK( App::CLI::run(params) == 4 )
+with expansion:
+  0 == 4
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:651: FAILED:
+  CHECK( list_file_names(output_dir).empty() )
+with expansion:
+  false
+
 src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:652: FAILED:
-  CHECK( errors.text().find("Warning: One of the objects is too large") != std::string::npos )
+  CHECK( errors.text().find("Error: One of the objects is too large") != std::string::npos )
 with expansion:
   18446744073709551615 (0xffffffffffffffff)
   !=
   18446744073709551615 (0xffffffffffffffff)
 
+File exported to <temp>/cube.3mf
+File exported to <temp>/out/bar.stl
+-------------------------------------------------------------------------------
+CLI fails when the arrange for sequential printing fails, and rotates on
+request
+  Without slicing, a failed arrange of --duplicate writes nothing either
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:655
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:662: FAILED:
+  CHECK( App::CLI::run(params) == 4 )
+with expansion:
+  0 == 4
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:663: FAILED:
+  CHECK( list_file_names(output_dir).empty() )
+with expansion:
+  false
+
+File exported to <temp>/cube.3mf
+File exported to <temp>/out/bar.3mf
 File exported to <temp>/cube.3mf
 File exported to <temp>/cube.3mf
 File exported to <temp>/bar.3mf
@@ -150,15 +182,15 @@ Nothing was exported because of the sequential printing check (--fail-on-sequent
 CLI arranges transformed copies of several objects on several beds for
 sequential printing
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:705
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:732
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:735: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:762: FAILED:
   REQUIRE( App::CLI::run(params) == 0 )
 with expansion:
   3 == 0
 
 ===============================================================================
-test cases:  10 |   7 passed | 3 failed
-assertions: 152 | 143 passed | 9 failed
+test cases:  10 |   7 passed |  3 failed
+assertions: 159 | 146 passed | 13 failed
 

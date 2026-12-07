@@ -29,10 +29,9 @@ and 1216 assertions passed.
 
 ## S4: arrange for sequential printing
 
-Branch `epic/7-s4-seq-arrange` head fd4f639147 (review round 3), on master
-dc7f7dacea (S1, S2 and S3 merged). Release builds with tests. The head build
-directory was fresh in round 2; round 3 changed no build file and was built
-incrementally in it.
+Branch `epic/7-s4-seq-arrange` head ec4399413f (review round 4), on master
+e508c22b29 (S1, S2 and S3 merged). Release builds with tests. Master changed a
+build file since round 3, so the head was built in a fresh build directory.
 
 The CLI transcript is `s4-transcript.sh`, run with the launcher binary of the
 build. It uses the CORE One profiles, `--complete-objects` and the default arrange
@@ -43,7 +42,7 @@ of the CLI. The inputs are:
 - a 290 x 5 x 2 mm bar, longer than both sides of the 250 x 220 mm bed. It fits
   only turned diagonally.
 
-- Before (master dc7f7dacea): `before/s4-cli.txt`.
+- Before (master e508c22b29): `before/s4-cli.txt`.
   - The arrange packs the boxes and keeps the order, so the tall box is printed
     first. The collision check warns "Extruder will crash into tall.stl while
     printing low.stl". With `--fail-on-sequential-collision` nothing is exported
@@ -52,7 +51,9 @@ of the CLI. The inputs are:
     `--arrange-rotations`. With `--save`, the configuration is still written
     (to the `-o` path, `print.gcode`).
   - The bar and the low box scaled to half are exported.
-- After (head fd4f639147): `after/s4-cli.txt`.
+  - Without slicing, the bar merged with the low box is exported as a 3MF
+    (exit code 0), without any message about the bar.
+- After (head ec4399413f): `after/s4-cli.txt`.
   - Neither box run warns, the G-code is exported (exit code 0), and the low box
     is printed first.
   - Without `--arrange-rotations`, the sequential arrange fails with
@@ -63,6 +64,10 @@ of the CLI. The inputs are:
   - The bar and the low box merged and scaled to half are exported: the arrange
     of `--merge` sees the bar too large, but only the arrange before slicing,
     after `--scale`, decides.
+  - Without slicing, the same holds: the bar merged with the low box and
+    exported as a 3MF fails with exit code 4 and writes nothing; scaled to half
+    it is exported. The final sequential arrange runs after all transformations
+    and before any writer, also without slicing.
 
 Tests:
 
@@ -76,24 +81,32 @@ Tests:
     request": without rotations the run exits with 1, not 4, without the error,
     with and without `--fail-on-sequential-collision`; with `--save` and
     `--export-3mf` files are written; without slicing, a failed arrange of
-    `--merge` gives no warning. The sections with rotations and with `--scale`
+    `--merge` (`--export-3mf`) or `--duplicate` (`--export-stl`, `--save`)
+    exits with 0 and writes its files. The sections with rotations and with `--scale`
     after `--merge` or `--duplicate` pass on master as well;
   - "CLI arranges transformed copies of several objects on several beds for
     sequential printing": exit code 3 for a collision.
 
   The new "CLI keeps the ordinary arrange of --duplicate with --dont-arrange and
   complete_objects" passes on master: it checks that the base behaviour is kept.
+- The new "CLI --duplicate of a loaded project arranges only the selected
+  printer" (`CLIMultiBedTests`) passes on master too, built with the master
+  test file plus this test case: it checks that `--duplicate` of a loaded
+  two-printer 3MF moves nothing and adds no bed on the unselected printer, as
+  on base.
 - The new `[SequentialArrange]` tests in `fff_print_tests` and
-  `slic3r-shared-tests`, and the new multi-printer test in `CLIMultiBedTests`,
+  `slic3r-shared-tests`, and "CLI arranges an object on no bed for the selected printer only" in `CLIMultiBedTests`,
   use the new API, so they do not compile on master.
 - On the head:
   - `[SequentialArrange]` in fff_print_tests (with `[SequentialPrint]`): 19 test
     cases passed (410 assertions);
   - `[SequentialArrange]` in slic3r-shared-tests: 14 test cases passed (377
     assertions);
-  - `[sequential]` in slic3r-app-cli-tests: 10 test cases passed (159 assertions).
+  - `[sequential]` in slic3r-app-cli-tests: 10 test cases passed (166 assertions).
     This includes the S3 two-bed project test, whose project is now made by the
     sequential arrange;
   - "CLI arranges an object on no bed for the selected printer only" in
-    slic3r-app-cli-tests: passed (13 assertions).
+    slic3r-app-cli-tests: passed (13 assertions);
+  - "CLI --duplicate of a loaded project arranges only the selected printer" in
+    slic3r-app-cli-tests: passed (14 assertions).
 - `after/s4-ctest.txt`: the full ctest of the head (`ctest -j12`), 20 of 20 passed.

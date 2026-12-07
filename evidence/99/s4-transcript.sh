@@ -39,6 +39,16 @@ run() {
     fi
     echo
 }
+run_export() {
+    echo "\$ prusa-slicer <CORE One profiles> --complete-objects --merge --export-3mf -o out/model.3mf $*"
+    rm -rf out; mkdir out
+    "$BIN" "${PROFILES[@]}" --complete-objects --merge --export-3mf -o out/model.3mf --loglevel 1 "$@" > log.txt 2>&1
+    code=$?
+    grep -v "^\[" log.txt | sed "s|$WORK/||g"
+    echo "exit code: $code"
+    echo "files in out/: $(ls out | tr '\n' ' ')"
+    echo
+}
 echo "# A tall box given first and a low box, arranged by the CLI."
 run tall.stl low.stl
 run --fail-on-sequential-collision tall.stl low.stl
@@ -49,4 +59,7 @@ echo "# The bar with --save: nothing may be written when the arrange fails (--sa
 run --save out/config.json bar.stl
 echo "# The bar and the low box merged, then scaled to half: the arrange before slicing sees the scaled bar."
 run --scale 0.5 --fail-on-sequential-collision bar.stl low.stl
+echo "# Without slicing: the bar merged with the low box and exported as a 3MF, then the same scaled to half."
+run_export bar.stl low.stl
+run_export --scale 0.5 bar.stl low.stl
 rm -rf "$WORK"
