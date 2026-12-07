@@ -1,41 +1,45 @@
+CFG_EXIT=0
 BUILD_EXIT=0
-      Start 10: slic3r-app-cli-tests
-      Start 13: slic3r-shared-tests
-      Start 17: fff_print_tests
-      Start 11: slic3r-app-launcher-tests
-      Start 18: sla_print_tests
-      Start  9: slic3r-biz-lua-tests
       Start  3: slic3r-biz-algorithms-tests
-      Start 16: libslic3r_tests
- 1/18 Test #16: libslic3r_tests ....................   Passed    2.62 sec
-      Start 14: slic3r-app-desktop-tests
- 2/18 Test #14: slic3r-app-desktop-tests ...........   Passed    0.47 sec
-      Start 12: slic3r-platform-tests
- 3/18 Test #12: slic3r-platform-tests ..............   Passed    0.09 sec
-      Start  8: slic3r-biz-arrange-tests
- 4/18 Test  #8: slic3r-biz-arrange-tests ...........   Passed    0.08 sec
-      Start  5: slic3r-biz-crypto-tests
- 5/18 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.07 sec
-      Start  2: slic3r-domain-tests
- 6/18 Test  #2: slic3r-domain-tests ................   Passed    0.03 sec
-      Start  1: slic3r-base-tests
- 7/18 Test  #1: slic3r-base-tests ..................   Passed    0.01 sec
-      Start  6: slic3r-biz-parser-tests
- 8/18 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
-      Start  7: libpgcode-tests
- 9/18 Test  #7: libpgcode-tests ....................   Passed    0.00 sec
       Start  4: slic3r-biz-cgal-algorithms-tests
-10/18 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.00 sec
-      Start 15: thumbnails_tests
-11/18 Test #15: thumbnails_tests ...................   Passed    0.00 sec
-12/18 Test  #3: slic3r-biz-algorithms-tests ........   Passed    3.94 sec
-13/18 Test  #9: slic3r-biz-lua-tests ...............   Passed    8.76 sec
-14/18 Test #18: sla_print_tests ....................   Passed   11.91 sec
-15/18 Test #11: slic3r-app-launcher-tests ..........   Passed   12.41 sec
-16/18 Test #17: fff_print_tests ....................   Passed   95.83 sec
-17/18 Test #13: slic3r-shared-tests ................   Passed  171.05 sec
-18/18 Test #10: slic3r-app-cli-tests ...............   Passed  238.19 sec
+      Start  5: slic3r-biz-crypto-tests
+      Start  6: slic3r-biz-parser-tests
+      Start  7: libpgcode-tests
+      Start  8: libseqarrange_tests
+ 1/19 Test  #1: slic3r-base-tests ..................   Passed    0.00 sec
+ 2/19 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.00 sec
+      Start  9: slic3r-biz-arrange-tests
+      Start 10: slic3r-biz-lua-tests
+ 3/19 Test  #6: slic3r-biz-parser-tests ............   Passed    0.00 sec
+ 4/19 Test  #7: libpgcode-tests ....................   Passed    0.00 sec
+      Start 11: slic3r-app-cli-tests
+      Start 12: slic3r-app-launcher-tests
+ 5/19 Test  #2: slic3r-domain-tests ................   Passed    0.02 sec
+      Start 13: slic3r-platform-tests
+ 6/19 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.05 sec
+      Start 14: slic3r-shared-tests
+ 7/19 Test  #9: slic3r-biz-arrange-tests ...........   Passed    0.05 sec
+      Start 15: slic3r-app-desktop-tests
+ 8/19 Test #13: slic3r-platform-tests ..............   Passed    0.09 sec
+      Start 16: thumbnails_tests
+ 9/19 Test #16: thumbnails_tests ...................   Passed    0.00 sec
+      Start 17: libslic3r_tests
+10/19 Test #15: slic3r-app-desktop-tests ...........   Passed    0.17 sec
+      Start 18: fff_print_tests
+11/19 Test #17: libslic3r_tests ....................   Passed    2.88 sec
+      Start 19: sla_print_tests
+12/19 Test  #3: slic3r-biz-algorithms-tests ........   Passed    4.42 sec
+13/19 Test #10: slic3r-biz-lua-tests ...............   Passed    9.73 sec
+14/19 Test #12: slic3r-app-launcher-tests ..........   Passed   17.45 sec
+15/19 Test #19: sla_print_tests ....................   Passed   14.80 sec
+16/19 Test  #8: libseqarrange_tests ................   Passed   29.74 sec
+17/19 Test #18: fff_print_tests ....................   Passed  123.01 sec
+18/19 Test #14: slic3r-shared-tests ................   Passed  374.25 sec
+19/19 Test #11: slic3r-app-cli-tests ...............   Passed  560.78 sec
 
-100% tests passed, 0 tests failed out of 18
+100% tests passed, 0 tests failed out of 19
 
-Total Test time (real) = 238.19 sec
+Total Test time (real) = 560.79 sec
+== merge corpus
+All tests passed (39662 assertions in 8 test cases)
+

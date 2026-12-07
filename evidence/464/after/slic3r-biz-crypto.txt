@@ -15,7 +15,7 @@ All available test cases:
 6 test cases
 
 $ slic3r-biz-crypto-tests
-Randomness seeded to: 4248454470
+Randomness seeded to: 4169219002
 ===============================================================================
 All tests passed (45 assertions in 6 test cases)
 
