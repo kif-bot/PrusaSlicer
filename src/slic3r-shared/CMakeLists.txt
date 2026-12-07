@@ -873,6 +873,7 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Utils/AtomicFile.hpp
         src/Slic3r/Biz/Utils/FileLock.cpp
         include/Slic3r/Biz/Utils/FileLock.hpp
+        src/Slic3r/Biz/Utils/TestHooks.hpp
         include/Slic3r/Biz/ObjectSettingsInteractor.hpp
         src/Slic3r/Biz/ObjectSettingsInteractor.cpp
         include/Slic3r/Biz/ObjectSettingsObservableList.hpp
@@ -1863,9 +1864,11 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ObservableListSearcherTests.cpp
 
         test/Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp
+        test/Slic3r/TestUtils/BeforeReplaceScope.hpp
         test/Slic3r/TestUtils/DispatchUtils.hpp
         test/Slic3r/TestUtils/InvalidUtf8Names.hpp
         test/Slic3r/TestUtils/JobManagerScope.hpp
+        test/Slic3r/TestUtils/LockAttemptScope.hpp
         test/Slic3r/TestUtils/MemorySecretStore.hpp
         test/Slic3r/TestUtils/ScopedRenameFailure.cpp
         test/Slic3r/TestUtils/ScopedRenameFailure.hpp

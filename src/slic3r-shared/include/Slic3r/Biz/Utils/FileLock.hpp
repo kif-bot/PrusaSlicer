@@ -14,29 +14,67 @@ namespace Slic3r::Biz::Utils {
  * It makes "read a shared file, merge, replace it" one step across the processes which use the
  * same lock file, for example two instances of the application which share a data folder. Only
  * code which takes the lock is held back: the lock does not stop anybody from reading or writing
- * the files it guards.
+ * the files it guards. All writers must see the same locks: a network share mounted with locks
+ * local to each computer lets two computers hold "the" lock at once.
  *
  * The lock belongs to the open lock file, not to the process or thread, so two FileLock objects
  * on the same file also exclude each other within one process. It is released when the object is
- * destroyed, and by the system when the process ends in any way (a crash, a kill), so a holder
- * which exits never leaves it locked. The lock file itself stays: removing it would let two
- * processes lock two different files of the same name.
+ * destroyed, or by the system when the process ends in any way (a crash, a kill). The file is
+ * not passed on to a program the process starts, but a child process made by fork() alone shares
+ * it until that child ends too. The lock file itself stays: removing it would let two processes
+ * lock two different files of the same name.
  * - POSIX systems (Linux, macOS): flock() on the lock file.
  * - Windows: LockFileEx() on the first byte of the lock file.
  */
+/**
+ * @brief Which save of a file which instances share waits for the lock of another instance, see
+ * lock_budget().
+ */
+enum class SaveAttempt
+{
+    /// A save made while the application runs: the next one tries again, so it waits briefly.
+    Periodic,
+    /// The last save of a change, when the application closes: it waits longer, as a change which
+    /// it does not save is lost.
+    Final,
+};
+
+/**
+ * @brief How long a save made as @p attempt waits while another instance saves the same files:
+ * 0.5 s periodically, 5 s at the end. A save takes milliseconds, so a longer wait means that the
+ * other instance hangs, or its file system is very slow.
+ */
+constexpr std::chrono::milliseconds lock_budget(const SaveAttempt attempt)
+{
+    return attempt == SaveAttempt::Final ? std::chrono::milliseconds{5000} :
+                                           std::chrono::milliseconds{500};
+}
+
 class FileLock
 {
 public:
     /**
-     * @brief Locks the file @p path, creating it when it does not exist. Waits while another holder
-     * has the lock, but not longer than @p timeout, so that a holder which hangs does not block
-     * the caller.
+     * @brief Locks the file @p path, creating it when it does not exist. While another holder has
+     * the lock, it tries again until @p budget has passed, so that a holder which hangs does not
+     * block the caller for long. The budget bounds the waiting for other holders only: opening
+     * and locking a file on a network share can take longer on its own.
+     *
+     * An attempt which another holder makes fail is retried: POSIX EWOULDBLOCK and EAGAIN, and
+     * EACCES, which a network share (SMB) reports for a lock held elsewhere; Windows
+     * ERROR_LOCK_VIOLATION.
      * @return The lock; std::errc::timed_out when another holder kept the lock for the whole
-     * @p timeout; another error when the file cannot be opened or locked (a missing folder, a
-     * file system which does not support locks).
+     * @p budget; otherwise the error which opening or locking the file reported, see
+     * is_unsupported().
      */
     [[nodiscard]] static tl::expected<FileLock, std::error_code>
-    acquire(const boost::filesystem::path& path, std::chrono::milliseconds timeout);
+    acquire(const boost::filesystem::path& path, std::chrono::milliseconds budget);
+
+    /**
+     * @brief Whether @p error of acquire() says that the file system does not support locks at
+     * all, so that no writer of the files there can lock them: POSIX ENOLCK, ENOTSUP, EOPNOTSUPP
+     * and ENOSYS; Windows ERROR_NOT_SUPPORTED and ERROR_INVALID_FUNCTION.
+     */
+    [[nodiscard]] static bool is_unsupported(const std::error_code& error);
 
     FileLock(FileLock&& other) noexcept;
     FileLock& operator=(FileLock&& other) noexcept;

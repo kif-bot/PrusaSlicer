@@ -26,4 +26,18 @@ struct BeforeReplace
 /** @brief The hook of the calling thread. */
 BeforeReplace& before_replace();
 
+/**
+ * @brief Called by FileLock::acquire() before each attempt to lock the file. A non-zero result is
+ * taken as the error of the attempt (errno on POSIX systems, a Windows error code on Windows)
+ * instead of attempting; zero lets the attempt go on.
+ */
+struct LockAttempt
+{
+    int (*function)(void* context){nullptr};
+    void* context{nullptr};
+};
+
+/** @brief The hook of the calling thread. */
+LockAttempt& lock_attempt();
+
 } // namespace Slic3r::Biz::Utils::TestHooks

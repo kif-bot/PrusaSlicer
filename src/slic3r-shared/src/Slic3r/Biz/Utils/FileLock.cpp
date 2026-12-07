@@ -1,5 +1,8 @@
 #include "Slic3r/Biz/Utils/FileLock.hpp"
 
+#include "Slic3r/Biz/Utils/TestHooks.hpp"
+
+#include <algorithm>
 #include <thread>
 #include <utility>
 
@@ -20,14 +23,47 @@ namespace {
 /** @brief How long acquire() sleeps between two attempts while another holder has the lock. */
 constexpr std::chrono::milliseconds retry_interval{10};
 
+/**
+ * @brief Sleeps until the next attempt, but not past @p deadline.
+ * @return false when the deadline has passed: no attempt is left.
+ */
+bool wait_for_next_attempt(const std::chrono::steady_clock::time_point deadline)
+{
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= deadline) {
+        return false;
+    }
+    std::this_thread::sleep_for(
+        std::min<std::chrono::steady_clock::duration>(retry_interval, deadline - now)
+    );
+    return true;
+}
+
+/** @brief The error the test hook reports for the next attempt, 0 to attempt. */
+int test_hook_error()
+{
+    const TestHooks::LockAttempt& hook = TestHooks::lock_attempt();
+    return hook.function != nullptr ? hook.function(hook.context) : 0;
+}
+
 } // namespace
+
+namespace TestHooks {
+
+LockAttempt& lock_attempt()
+{
+    constinit thread_local LockAttempt hook;
+    return hook;
+}
+
+} // namespace TestHooks
 
 #ifdef _WIN32
 
 tl::expected<FileLock, std::error_code>
-FileLock::acquire(const boost::filesystem::path& path, const std::chrono::milliseconds timeout)
+FileLock::acquire(const boost::filesystem::path& path, const std::chrono::milliseconds budget)
 {
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    const auto deadline = std::chrono::steady_clock::now() + budget;
     // Shared for everything, so that the lock file never stands in the way of another holder.
     const HANDLE handle = ::CreateFileW(
         boost::nowide::widen(path.string()).c_str(),
@@ -44,29 +80,37 @@ FileLock::acquire(const boost::filesystem::path& path, const std::chrono::millis
         );
     }
     for (;;) {
-        OVERLAPPED overlapped{};
-        if (::LockFileEx(
-                handle,
-                LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
-                0,
-                1,
-                0,
-                &overlapped
-            ))
-        {
-            return FileLock{handle};
+        DWORD error = static_cast<DWORD>(test_hook_error());
+        if (error == 0) {
+            OVERLAPPED overlapped{};
+            if (::LockFileEx(
+                    handle,
+                    LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                    0,
+                    1,
+                    0,
+                    &overlapped
+                ))
+            {
+                return FileLock{handle};
+            }
+            error = ::GetLastError();
         }
-        const DWORD error = ::GetLastError();
         if (error != ERROR_LOCK_VIOLATION) {
             ::CloseHandle(handle);
             return tl::unexpected(std::error_code(static_cast<int>(error), std::system_category()));
         }
-        if (std::chrono::steady_clock::now() >= deadline) {
+        if (!wait_for_next_attempt(deadline)) {
             ::CloseHandle(handle);
             return tl::unexpected(std::make_error_code(std::errc::timed_out));
         }
-        std::this_thread::sleep_for(retry_interval);
     }
+}
+
+bool FileLock::is_unsupported(const std::error_code& error)
+{
+    return error.category() == std::system_category()
+        && (error.value() == ERROR_NOT_SUPPORTED || error.value() == ERROR_INVALID_FUNCTION);
 }
 
 FileLock::Handle FileLock::invalid_handle() noexcept
@@ -89,9 +133,9 @@ void FileLock::release() noexcept
 #else
 
 tl::expected<FileLock, std::error_code>
-FileLock::acquire(const boost::filesystem::path& path, const std::chrono::milliseconds timeout)
+FileLock::acquire(const boost::filesystem::path& path, const std::chrono::milliseconds budget)
 {
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    const auto deadline = std::chrono::steady_clock::now() + budget;
     // For reading and writing: on NFS, Linux emulates flock() with a byte-range lock, which needs
     // a file open for writing. Not inherited by a program the process starts.
     const int descriptor = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
@@ -99,23 +143,36 @@ FileLock::acquire(const boost::filesystem::path& path, const std::chrono::millis
         return tl::unexpected(std::error_code(errno, std::generic_category()));
     }
     for (;;) {
-        if (::flock(descriptor, LOCK_EX | LOCK_NB) == 0) {
-            return FileLock{descriptor};
+        int error = test_hook_error();
+        if (error == 0) {
+            if (::flock(descriptor, LOCK_EX | LOCK_NB) == 0) {
+                return FileLock{descriptor};
+            }
+            error = errno;
         }
-        const int error = errno;
-        if (error == EINTR) {
-            continue;
-        }
-        if (error != EWOULDBLOCK) {
+        // Held by another holder. A network share (SMB) reports EACCES for that, too.
+        const bool held_elsewhere = error == EWOULDBLOCK || error == EAGAIN || error == EACCES;
+        if (error != EINTR && !held_elsewhere) {
             ::close(descriptor);
             return tl::unexpected(std::error_code(error, std::generic_category()));
         }
-        if (std::chrono::steady_clock::now() >= deadline) {
+        // Interrupted by a signal: tried again at once, within the budget.
+        if (error == EINTR ? std::chrono::steady_clock::now() >= deadline :
+                             !wait_for_next_attempt(deadline))
+        {
             ::close(descriptor);
             return tl::unexpected(std::make_error_code(std::errc::timed_out));
         }
-        std::this_thread::sleep_for(retry_interval);
     }
+}
+
+bool FileLock::is_unsupported(const std::error_code& error)
+{
+    return error.category() == std::generic_category()
+        && (error.value() == ENOLCK
+            || error.value() == ENOTSUP
+            || error.value() == EOPNOTSUPP
+            || error.value() == ENOSYS);
 }
 
 FileLock::Handle FileLock::invalid_handle() noexcept
@@ -128,7 +185,7 @@ void FileLock::release() noexcept
     if (m_handle == invalid_handle()) {
         return;
     }
-    // Closing the only descriptor of the open file releases the lock.
+    // Closing the descriptor releases the lock, unless a child made by fork() alone shares it.
     ::close(m_handle);
     m_handle = invalid_handle();
 }
