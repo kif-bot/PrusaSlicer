@@ -81,8 +81,6 @@ set(SLIC3R_SOURCES
     src/libslic3r/Arachne/utils/SquareGrid.hpp
     src/libslic3r/Arachne/WallToolPaths.cpp
     src/libslic3r/Arachne/WallToolPaths.hpp
-#    src/libslic3r/ArrangeHelper.cpp
-#    src/libslic3r/ArrangeHelper.hpp
     src/libslic3r/AStar.hpp
     src/libslic3r/BranchingTree/BranchingTree.cpp
     src/libslic3r/BranchingTree/BranchingTree.hpp
@@ -310,6 +308,8 @@ set(SLIC3R_SOURCES
     src/libslic3r/PrintObject.cpp
     src/libslic3r/PrintObjectSlice.cpp
     src/libslic3r/PrintRegion.cpp
+    src/libslic3r/SequentialArrange.cpp
+    include/libslic3r/SequentialArrange.hpp
     src/libslic3r/SequentialPrint.cpp
     src/libslic3r/SequentialPrint.hpp
     src/libslic3r/ShortEdgeCollapse.cpp
