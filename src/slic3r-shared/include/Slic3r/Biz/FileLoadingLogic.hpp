@@ -135,7 +135,8 @@ std::vector<ImportedFileData> read_files_for_import(
  * each object lies on the bed. An object without an instance gets one, centred around its origin.
  *
  * @param bed_area Optional, the XY area of the bed. When a printable instance lies in it, the
- *                 objects keep their XY places and are only put on the bed.
+ *                 objects keep their XY places and are only put on the bed. With it, an object
+ *                 partly below the bed stays sinking.
  */
 void place_geometry_on_bed(
     Domain::Model& model,

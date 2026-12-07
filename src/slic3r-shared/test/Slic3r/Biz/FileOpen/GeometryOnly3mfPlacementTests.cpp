@@ -573,3 +573,23 @@ TEST_CASE_METHOD(
     // The cube on the bed stays printable, the other one is out of the bed.
     CHECK(selected_project().unplaced_model_instances().size() == 1);
 }
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "An object of a 3MF without configuration partly below the bed stays sinking when opened",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    const fs::path file = write_geometry_only_3mf(
+        temp.path() / "sinking.3mf",
+        {{Vec3d{-10., -10., -10.}, Vec3d{20., 20., 30.}}}
+    );
+    const bool as_geometry = GENERATE(false, true);
+    CAPTURE(as_geometry);
+    open(file, as_geometry);
+
+    REQUIRE(selected_project().model().objects.size() == 1);
+    const BoundingBox3d box = bounding_box(*selected_project().model().objects.front());
+    // Opened, it keeps its height; imported, it is put on the bed as before.
+    CHECK(box.min.z() == Catch::Approx(as_geometry ? 0. : -10.).margin(1e-6));
+}

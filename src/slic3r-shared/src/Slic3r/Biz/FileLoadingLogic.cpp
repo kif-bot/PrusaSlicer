@@ -34,6 +34,7 @@
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
 
 #include <algorithm>
+#include <set>
 #include <fmt/format.h>
 
 using Slic3r::Biz::Algorithms::ModelObject::add_volume;
@@ -1335,10 +1336,13 @@ void place_geometry_on_bed(
     const Domain::BoundingBox2d* bed_area
 )
 {
+    // Their placement is not given by the file, e.g. a multi-part object made of its objects.
+    std::set<const Domain::ModelObject*> new_instances;
     for (Domain::ModelObject* object : model.objects) {
         if (object->instances.empty()) {
             Algorithms::ModelObject::center_around_origin(*object);
             object->add_instance();
+            new_instances.insert(object);
         }
     }
 
@@ -1381,6 +1385,14 @@ void place_geometry_on_bed(
             instance->set_offset(instance->get_offset() + shift);
         }
         object->invalidate_bounding_box();
+        // An object partly below the bed stays sinking when the file is kept where it is.
+        if (bed_area != nullptr
+            && !new_instances.contains(object)
+            && object->min_z() < 0.
+            && object->max_z() > 0.)
+        {
+            continue;
+        }
         Algorithms::ModelObject::ensure_on_bed(*object);
     }
 }
