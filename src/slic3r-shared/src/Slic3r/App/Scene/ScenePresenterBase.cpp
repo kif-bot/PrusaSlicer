@@ -26,7 +26,24 @@ ScenePresenterBase<ProjectContextT>::ScenePresenterBase(
     m_bed_render_updater(*this, workbench, device, project_interactor.scene_interactor())
 {
     AppServices::instance().app_config_interactor().add_listener<IAppConfigChangedListener>(this);
-    project_interactor.preset_interactor().add_listener<Biz::Preset::IPresetChangedListener>(this);
+    try {
+        project_interactor.preset_interactor().add_listener<Biz::Preset::IPresetChangedListener>(
+            this
+        );
+    } catch (...) {
+        AppServices::instance().app_config_interactor().remove_listener<IAppConfigChangedListener>(
+            this
+        );
+        throw;
+    }
+}
+
+template <typename ProjectContextT>
+ScenePresenterBase<ProjectContextT>::~ScenePresenterBase()
+{
+    AppServices::instance().app_config_interactor().remove_listener<IAppConfigChangedListener>(
+        this
+    );
 }
 
 template <typename ProjectContextT>

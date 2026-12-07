@@ -29,7 +29,7 @@ public:
      * @param bed The bed whose texture is required.
      * @param manager The TextureManager instance to create texture within
      *
-     * @return bed texture instance.
+     * @return bed texture instance, or nullptr when the bed has no texture or it cannot be loaded.
      *
      * @note The filename of the texture is specified into the bed, see Slic3r::Domain::Bed definition.
      * @note The texture size is equal to half of the max texture size supported by the graphic card.

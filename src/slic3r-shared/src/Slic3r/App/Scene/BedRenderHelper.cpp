@@ -52,6 +52,9 @@ std::shared_ptr<Render::Texture> BedRenderHelper::texture(const Domain::Bed& bed
     opts.compressed = true;
 
     std::shared_ptr<Render::Texture> tex = manager.get_or_create_image(texture_filename, opts);
+    if (tex == nullptr) {
+        return nullptr;
+    }
     tex->set_filtering(Render::TextureMinFilter::MipMapLinearLinear, Render::TextureMagFilter::Linear);
     return tex;
 }

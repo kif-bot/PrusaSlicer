@@ -47,6 +47,11 @@ public:
         Render::Device& device,
         Platform::AnimationManager& animation_manager
     );
+    /**
+     * @brief Stops observing the app settings, which outlive the presenter, e.g. in the command
+     * line application, which creates a presenter per run.
+     */
+    ~ScenePresenterBase();
 
     /**
      * @name Implementation of Scene::ISceneProvider public interface

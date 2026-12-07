@@ -6,6 +6,8 @@
 #include "Slic3r/App/Scene/NodeVisitor.hpp"
 #include "Slic3r/Biz/Scene/BedGeometry.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
+#include "Slic3r/App/Render/Context.hpp"
+#include "Slic3r/App/Render/Device.hpp"
 #include "Slic3r/App/Render/GeometryBuilder.hpp"
 #include "Slic3r/App/Render/IResourceResolver.hpp"
 #include "Slic3r/App/Render/TextureManager.hpp"
@@ -75,7 +77,13 @@ plate_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilde
     );
 
     Render::Material material;
-    const BedElementType type{bed.texture_filename().empty() ? BedElementType::PlateDefault : BedElementType::PlateTextured};
+    // A texture that cannot be loaded, e.g. the custom texture of a profile copied without it,
+    // shows the default plate.
+    const bool has_texture =
+        BedRenderHelper::texture(bed, device.context().texture_manager()) != nullptr;
+    const BedElementType type{
+        has_texture ? BedElementType::PlateTextured : BedElementType::PlateDefault
+    };
     switch (type) {
     case BedElementType::PlateDefault: {
         material = BedMaterials::plate_default_material(device);

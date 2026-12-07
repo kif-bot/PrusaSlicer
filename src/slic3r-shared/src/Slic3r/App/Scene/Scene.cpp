@@ -20,6 +20,7 @@
 #include <imgui/imgui.h>
 #include <tracy/Tracy.hpp>
 
+#include <algorithm>
 #include <list>
 #include <random>
 
@@ -767,7 +768,9 @@ void Scene::render_ao_texture_pass(Render::Device& device, const Camera& camera,
 {
     ZoneScoped;
 
-    Domain::Index2 viewport_size = { viewport.width / 2, viewport.height / 2 };
+    // At least one pixel, e.g. for a thumbnail one pixel wide.
+    Domain::Index2 viewport_size =
+        {std::max(viewport.width / 2, 1), std::max(viewport.height / 2, 1)};
 
     AmbientOcclusion& ao = s_graphics_settings.m_ao;
     if (ao.ao_tex_fb == nullptr || ao.tex_fb_size != viewport_size) {
@@ -827,7 +830,9 @@ void Scene::render_ao_texture_hblur_pass(Render::Device& device, const Camera& c
 {
     ZoneScoped;
 
-    Domain::Index2 viewport_size = { viewport.width / 2, viewport.height / 2 };
+    // At least one pixel, e.g. for a thumbnail one pixel wide.
+    Domain::Index2 viewport_size =
+        {std::max(viewport.width / 2, 1), std::max(viewport.height / 2, 1)};
 
     AmbientOcclusion& ao = s_graphics_settings.m_ao;
     if (ao.hblur_fb == nullptr || ao.hblur_fb_size != viewport_size) {
@@ -866,7 +871,9 @@ void Scene::render_ao_texture_vblur_pass(Render::Device& device, const Camera& c
 {
     ZoneScoped;
 
-    Domain::Index2 viewport_size = { viewport.width / 2, viewport.height / 2 };
+    // At least one pixel, e.g. for a thumbnail one pixel wide.
+    Domain::Index2 viewport_size =
+        {std::max(viewport.width / 2, 1), std::max(viewport.height / 2, 1)};
 
     AmbientOcclusion& ao = s_graphics_settings.m_ao;
     if (ao.vblur_fb == nullptr || ao.vblur_fb_size != viewport_size) {

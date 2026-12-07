@@ -3,6 +3,8 @@
 #include "CLITestUtils.hpp"
 
 #include "Slic3r/App/CLI/CLIApp.hpp"
+#include "Slic3r/App/AppConfigInteractor.hpp"
+#include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/PNGReadWrite.hpp"
@@ -561,4 +563,66 @@ TEST_CASE(
         CHECK_FALSE(is_red(image));
         check_rendered(image);
     }
+}
+
+TEST_CASE(
+    "CLI renders the G-code thumbnails when the bed texture cannot be loaded",
+    "[cli][thumbnails]"
+)
+{
+    require_offscreen_context();
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path   = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path = temp_dir.path() / "cube.gcode";
+    const std::string texture = (temp_dir.path() / "missing.png").string();
+
+    App::InitParams params = make_stl_slice_params(stl_path, gcode_path);
+    params.config_options.push_back(make_option("bed_custom_texture", texture, texture));
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+
+    const std::vector<GCodeThumbnail> thumbnails = read_gcode_thumbnails(gcode_path);
+    check_thumbnail_sizes(thumbnails);
+    check_rendered(decode_png_thumbnail(thumbnails[1]));
+}
+
+TEST_CASE("CLI renders a G-code thumbnail one pixel wide", "[cli][thumbnails]")
+{
+    require_offscreen_context();
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path   = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path = temp_dir.path() / "cube.gcode";
+
+    App::InitParams params               = make_stl_slice_params(stl_path, gcode_path);
+    constexpr const char* one_pixel_wide = "1x16/PNG";
+    std::erase_if(
+        params.config_options,
+        [](const App::ConfigOptionValue& option) { return option.key == "thumbnails"; }
+    );
+    params.config_options.push_back(
+        make_option("thumbnails", one_pixel_wide, std::string(one_pixel_wide))
+    );
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+
+    const std::vector<GCodeThumbnail> thumbnails = read_gcode_thumbnails(gcode_path);
+    REQUIRE(thumbnails.size() == 1);
+    CHECK(thumbnails[0].width == 1);
+    CHECK(thumbnails[0].height == 16);
+    const DecodedImage image = decode_png_thumbnail(thumbnails[0]);
+    CHECK(image.width == 1);
+    CHECK(image.height == 16);
+}
+
+TEST_CASE("The app settings change after a CLI run that rendered thumbnails", "[cli][thumbnails]")
+{
+    require_offscreen_context();
+    const ScopedTempDir temp_dir;
+    const fs::path stl_path   = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path = temp_dir.path() / "cube.gcode";
+    App::InitParams params = make_stl_slice_params(stl_path, gcode_path);
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+
+    // The scene of the run observed the settings; it no longer exists.
+    App::AppConfigInteractor& settings = App::AppServices::instance().app_config_interactor();
+    settings.set_item_value("use_free_camera", Domain::ConfigValue(true));
+    settings.set_item_value("use_free_camera", Domain::ConfigValue(false));
 }

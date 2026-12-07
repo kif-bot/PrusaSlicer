@@ -165,7 +165,6 @@ struct PresetUpdaterApprovalListener : public Biz::PresetUpdater::IPresetUpdater
     }
 };
 
-
 } // namespace
 
 /**
