@@ -687,7 +687,7 @@ void activate_preset(
     dialog.set_depth(depth, depth_default);
 
     // advanced
-    dialog.set_enable_use_surface(is_part);
+    dialog.set_enable_use_surface(is_part && Biz::Emboss::has_surface(volume));
     dialog.set_use_surface(ep.use_surface, ep_.use_surface);
 
     dialog.set_enable_per_glyph(is_part);
@@ -860,6 +860,9 @@ void TextGizmo::update_from_selected_elements(
             preset.emboss_style.prop.per_glyph = false;
         if (volume.emboss_shape->projection.use_surface)
             preset.projection.use_surface = false;
+    } else if (preset.projection.use_surface && !Biz::Emboss::has_surface(volume)) {
+        // The other parts were deleted or turned into modifiers.
+        preset.projection.use_surface = false;
     }
 
     auto preset_it = std::find_if(
