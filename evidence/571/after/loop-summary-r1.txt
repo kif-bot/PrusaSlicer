@@ -1,0 +1,12 @@
+Head: fix/571-preset-updater-cancel-gate 225d06d881 (Release build, Linux)
+Load: 24 busy-loop CPU hogs on a 16-CPU allocation, runs one after another.
+
+Test: "PresetUpdater leaves no staged download behind when an install is canceled"
+Total: 400 runs, passed 400, failed 0
+
+Test: all test cases tagged [preset_updater]
+Total: 100 runs, passed 99, failed 1
+The one failure is the SIGSEGV in "PresetUpdater stage updates" (#533), a separate bug that this
+branch does not touch (fixed by its own PR). No test changed by this PR failed.
+
+Full ctest on the head: 100% tests passed, 0 tests failed out of 20

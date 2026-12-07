@@ -6,8 +6,9 @@ loop under CPU load (busy-loop processes on every CPU of the allocation).
 
 - `before/`: base master `f4235160ee`, 200 runs, 2 failures (`manifest_seen` false, the failure in
   the issue).
-- `after/`: PR head, 400 runs of the test, no failure; 100 runs of all `[preset_updater]` tests;
-  full ctest passes.
+- `after/loop-summary.txt`: PR head `f4b04e0a6f` (after review round 1), 400 runs of the test
+  and 100 runs of the other 113 `[preset_updater]` test cases, no failure; full ctest passes.
+- `after/loop-summary-r1.txt`: the same runs on the first head `225d06d881`.
 
 Cause: `fx.wait()` returns as soon as the sync job has delivered its result, while that job is still
 ending, so the install is queued behind it. A queued job starts only after the main thread has
