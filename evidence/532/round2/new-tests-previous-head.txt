@@ -1,0 +1,126 @@
+== A printer in a folder which allows no new files is saved in place
+Filters: "A printer in a folder which allows no new files is saved in place"
+RNG seed: 1279747041
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:445: failed: read_file(canonical) == written(storage, UUID) for: "{
+  "physical_printer_user_given_name": "Stored printer",
+  "physical_printer_host": "previous.local",
+  "type": "PrinterUpload",
+  "physical_printer_host_type": "prusalink",
+  "physical_printer_authorization_type": "none",
+  "physical_printer_api_key": "key",
+  "physical_printer_user": "",
+  "physical_printer_password": "",
+  "physical_printer_port": "",
+  "physical_printer_ca_file": "",
+  "physical_printer_ssl_ignore_revoke": false,
+  "physical_printer_uuid": "5c7d1e2f-storage-test-printer",
+  "physical_printer_preset_model": "",
+  "physical_printer_preset_base_model": "",
+  "hw_config": {
+    "config_id": "config",
+    "printer_id": "printer",
+    "vendor_id": "vendor",
+    "repo_id": "",
+    "repo_version": "",
+    "config_name": "Printer",
+    "config_short_name": "Printer",
+    "technology": "fff",
+    "model": "model",
+    "base_model": "base_model",
+    "tool_count": 1,
+    "features": {},
+    "tools": {
+      "0": {
+        "type": "print_head",
+        "id": "tool",
+        "name": "",
+        "features": {
+          "nozzle_diameter": 0.4
+        }
+      }
+    },
+    "sheet": {
+      "id": "",
+      "name": "",
+      "type": "",
+      "features": {}
+    }
+  }
+}"
+==
+"{
+  "physical_printer_user_given_name": "Stored printer",
+  "physical_printer_host": "saved.local",
+  "type": "PrinterUpload",
+  "physical_printer_host_type": "prusalink",
+  "physical_printer_authorization_type": "none",
+  "physical_printer_api_key": "key",
+  "physical_printer_user": "",
+  "physical_printer_password": "",
+  "physical_printer_port": "",
+  "physical_printer_ca_file": "",
+  "physical_printer_ssl_ignore_revoke": false,
+  "physical_printer_uuid": "5c7d1e2f-storage-test-printer",
+  "physical_printer_preset_model": "",
+  "physical_printer_preset_base_model": "",
+  "hw_config": {
+    "config_id": "config",
+    "printer_id": "printer",
+    "vendor_id": "vendor",
+    "repo_id": "",
+    "repo_version": "",
+    "config_name": "Printer",
+    "config_short_name": "Printer",
+    "technology": "fff",
+    "model": "model",
+    "base_model": "base_model",
+    "tool_count": 1,
+    "features": {},
+    "tools": {
+      "0": {
+        "type": "print_head",
+        "id": "tool",
+        "name": "",
+        "features": {
+          "nozzle_diameter": 0.4
+        }
+      }
+    },
+    "sheet": {
+      "id": "",
+      "name": "",
+      "type": "",
+      "features": {}
+    }
+  }
+}"
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:449: failed: reloaded.all_printers().at(UUID).host == "saved.local" for: "previous.local" == "saved.local"
+test cases: 1 | 1 failed
+assertions: 7 | 5 passed | 2 failed
+
+
+exit=42
+== The temporary file of a write is told apart from other files
+Filters: "The temporary file of a write is told apart from other files"
+RNG seed: 1924866553
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:481: failed: !(is_temporary_file_name("office-recovered-printer-for-the-workshop.1234-0.partial")) for: !true
+test cases:  1 |  0 passed | 1 failed
+assertions: 16 | 15 passed | 1 failed
+
+
+exit=42
+== A project in a folder which allows no new files is not written in place
+Filters: "A project in a folder which allows no new files is not written in place"
+RNG seed: 2435421242
+All tests passed (3 assertions in 1 test case)
+
+
+exit=0
+== A secret file in a folder which allows no new files is written in place
+Filters: "A secret file in a folder which allows no new files is written in place"
+RNG seed: 3092596743
+No test cases matched '"A secret file in a folder which allows no new files is written in place"'
+No tests ran
+
+
+exit=2

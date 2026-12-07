@@ -1,0 +1,28 @@
+== A printer in a folder which allows no new files is saved in place
+Filters: "A printer in a folder which allows no new files is saved in place"
+RNG seed: 4121498636
+All tests passed (7 assertions in 1 test case)
+
+
+exit=0
+== The temporary file of a write is told apart from other files
+Filters: "The temporary file of a write is told apart from other files"
+RNG seed: 1193151984
+All tests passed (16 assertions in 1 test case)
+
+
+exit=0
+== A project in a folder which allows no new files is not written in place
+Filters: "A project in a folder which allows no new files is not written in place"
+RNG seed: 477836073
+All tests passed (3 assertions in 1 test case)
+
+
+exit=0
+== A secret file in a folder which allows no new files is written in place
+Filters: "A secret file in a folder which allows no new files is written in place"
+RNG seed: 2341886824
+All tests passed (12 assertions in 1 test case)
+
+
+exit=0
