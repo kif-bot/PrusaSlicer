@@ -1,0 +1,11 @@
+-------------------------------------------------------------------------------
+PresetUpdater stage updates
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterStageTests.cpp:112
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterStageTests.cpp:209: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGSEGV - Segmentation violation signal
+===============================================================================
+test cases:    1 |    0 passed | 1 failed
+assertions: 2145 | 2144 passed | 1 failed

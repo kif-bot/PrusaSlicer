@@ -1,0 +1,30 @@
+Base master f4235160ee built with -fsanitize=address (RelWithDebInfo), "PresetUpdater stage updates"
+in a loop under CPU load: 29 of 150 runs stopped with this heap-use-after-free report. Abridged (template arguments shortened,
+paths made repository-relative):
+
+ERROR: AddressSanitizer: heap-use-after-free ... READ of size 8 ... thread T0
+    #2  std::map<std::string, JobManager::Progress>::lower_bound(...)
+    #3  std::map<std::string, JobManager::Progress>::insert_or_assign(...)
+    #4  JobManager::init_job<...>::{lambda(Progress)#1}::operator()
+            src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp:195
+    #9  ProgressTracker::set_status_unsafe(JobStatus)
+            src/slic3r-platform/src/Slic3r/Biz/Platform/JobManager/ProgressTracker.cpp:27
+    #10 Job<...>::start()::{lambda(StopToken)#1}::operator()::{lambda()#2}::operator()
+            src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/Job.hpp:96
+    #13 StdMainThreadDispatcher::process_queue(...)
+            src/slic3r-platform/src/Slic3r/App/Platform/StdMainThreadDispatcher.cpp:46
+    #14 StdMainThreadDispatcher::dispatch_enqueued()
+    #15 StdMainThreadDispatcher::close()
+            src/slic3r-platform/src/Slic3r/App/Platform/StdMainThreadDispatcher.cpp:61
+    #16 Tests::AppInstanceMessageHandlerScope::~AppInstanceMessageHandlerScope()
+    #17 ProjectInteractorWrapper::~ProjectInteractorWrapper()
+            src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterStageTests.cpp:98
+
+freed by thread T0 here:
+    #1  Tests::JobManagerScope::~JobManagerScope()
+            src/slic3r-shared/test/Slic3r/TestUtils/JobManagerScope.hpp:21
+    #2  ProjectInteractorWrapper::~ProjectInteractorWrapper()
+
+Reading: the wrapper closed the dispatcher first. A job result callback was still queued after that
+close, and the second close() (in ~AppInstanceMessageHandlerScope) ran it after the JobManager it
+refers to had been destroyed.

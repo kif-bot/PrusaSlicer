@@ -1,9 +1,11 @@
 -------------------------------------------------------------------------------
 PresetUpdater leaves no staged download behind when an install is canceled
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:943
-...
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:948
 src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:978: FAILED:
   CHECK( manifest_seen.load() )
 with expansion:
   false
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 11 | 10 passed | 1 failed

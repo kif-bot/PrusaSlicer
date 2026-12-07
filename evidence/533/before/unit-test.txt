@@ -1,0 +1,8 @@
+Base master (cf68f5fb14 for the dispatcher code, which is unchanged since f4235160ee) with only the
+new test file added: "A function dispatched during close() runs in close() or is rejected"
+(1000 rounds), 10 runs: 10 failed.
+
+src/slic3r-platform/test/Slic3r/App/Platform/StdMainThreadDispatcherTests.cpp:59: FAILED:
+  REQUIRE( ran_in_close == accepted )
+with expansion:
+  16895 (0x41ff) == 16896

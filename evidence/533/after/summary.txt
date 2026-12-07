@@ -1,0 +1,9 @@
+Head: fix/533-dispatcher-close-race 5778896868 (Release build, Linux)
+
+"[dispatcher]" tests (1000-round stress test and the two close() contract tests), 10 runs: 10 passed.
+
+"PresetUpdater stage updates", 200 runs under the same load as before (24 busy-loop CPU hogs on a
+16-CPU allocation): 200 passed, 0 failed. (Run on the head before its rebase onto cf68f5fb14, which
+only changed an unrelated SLA test file, and with the stress test at 200 rounds.)
+
+Full ctest on the final head 5778896868: 100% tests passed, 0 tests failed out of 20.
