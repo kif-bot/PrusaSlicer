@@ -53,8 +53,17 @@ static double z_offset(BedElementType type)
     }
 }
 
-static void
-plate_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilder& builder, const Domain::Bed& bed, const BedNodeTag& tag, RenderLayerId layer_id)
+/**
+ * @return Whether the plate is textured.
+ */
+static bool plate_node(
+    Render::Device& device,
+    ScenePresenterProjectContext& ctx,
+    NodeBuilder& builder,
+    const Domain::Bed& bed,
+    const BedNodeTag& tag,
+    RenderLayerId layer_id
+)
 {
     auto& geom_mgr    = ctx.model_geometry_manager();
     auto& trimesh_mgr = ctx.model_triangle_mesh_manager();
@@ -78,11 +87,11 @@ plate_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilde
 
     Render::Material material;
     // A texture that cannot be loaded, e.g. the custom texture of a profile copied without it,
-    // shows the default plate.
-    const bool has_texture =
-        BedRenderHelper::texture(bed, device.context().texture_manager()) != nullptr;
+    // shows the default plate. The texture is kept loaded for the material.
+    const std::shared_ptr<Render::Texture> texture =
+        BedRenderHelper::texture(bed, device.context().texture_manager());
     const BedElementType type{
-        has_texture ? BedElementType::PlateTextured : BedElementType::PlateDefault
+        texture != nullptr ? BedElementType::PlateTextured : BedElementType::PlateDefault
     };
     switch (type) {
     case BedElementType::PlateDefault: {
@@ -111,6 +120,7 @@ plate_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilde
                 .set_aabb(trimesh->aabb_mesh());
         }
     );
+    return type == BedElementType::PlateTextured;
 }
 
 static void
@@ -383,10 +393,10 @@ void build_bed_node(NodeBuilder& builder, const Domain::BedInstance& instance, c
 
     const Domain::Bed& bed = instance.bed.get();
 
-    plate_node(device, ctx, builder, bed, tag, layer_id);
+    const bool textured = plate_node(device, ctx, builder, bed, tag, layer_id);
     if (!bed.model_filename().empty())
         model_node(device, ctx, builder, bed, tag, layer_id);
-    if (bed.texture_filename().empty())
+    if (!textured)
         grid_node(device, ctx, builder, bed, tag, layer_id);
     contour_node(device, ctx, builder, bed, tag, layer_id);
     print_volume_node(device, ctx, builder, bed, tag, layer_id);

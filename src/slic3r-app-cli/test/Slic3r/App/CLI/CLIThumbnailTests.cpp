@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "CLITestUtils.hpp"
 
@@ -574,7 +575,28 @@ TEST_CASE(
     const ScopedTempDir temp_dir;
     const fs::path stl_path   = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
     const fs::path gcode_path = temp_dir.path() / "cube.gcode";
-    const std::string texture = (temp_dir.path() / "missing.png").string();
+
+    // A missing file, a PNG with a wrong header checksum (libpng ends with an error), and an empty
+    // SVG (no size).
+    const std::string file_name = GENERATE("missing.png", "corrupt.png", "empty.svg");
+    INFO("Texture " << file_name);
+    const fs::path texture_path = temp_dir.path() / file_name;
+    if (file_name == "corrupt.png") {
+        constexpr std::array<unsigned char, 33> png_with_wrong_checksum{
+            0x89, 'P',  'N',  'G',  '\r', '\n', 0x1A, '\n', // signature
+            0x00, 0x00, 0x00, 0x0D, 'I',  'H',  'D',  'R', // IHDR, 13 bytes
+            0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x10, 0x08, 0x06, // 16x16 RGBA
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 // wrong checksum
+        };
+        boost::nowide::ofstream file(texture_path.string(), std::ios::binary);
+        file.write(
+            reinterpret_cast<const char*>(png_with_wrong_checksum.data()),
+            png_with_wrong_checksum.size()
+        );
+    } else if (file_name == "empty.svg") {
+        boost::nowide::ofstream file(texture_path.string(), std::ios::binary);
+    }
+    const std::string texture = texture_path.string();
 
     App::InitParams params = make_stl_slice_params(stl_path, gcode_path);
     params.config_options.push_back(make_option("bed_custom_texture", texture, texture));

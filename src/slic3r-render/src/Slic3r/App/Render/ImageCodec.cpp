@@ -11,6 +11,7 @@
 #include <boost/algorithm/string/replace.hpp>
 
 #include <png.h>
+#include <csetjmp>
 #include <nanosvg/nanosvg.h>
 // #define NANOSVGRAST_IMPLEMENTATION
 #include <nanosvg/nanosvgrast.h>
@@ -61,6 +62,72 @@ struct PngInfoStruct {
     png_struct* png{nullptr};
     png_info* info{nullptr};
 };
+
+/**
+ * @brief Reads the PNG header and sets up the transforms to 8-bit RGB or RGBA.
+ *
+ * libpng reports an error in the data (e.g. a wrong checksum) by a jump to the setjmp() of the
+ * caller; without one it aborts the process. The functions that read with libpng only have local
+ * variables without destructors, which the jump skips.
+ *
+ * @return false on an error in the data.
+ */
+bool read_png_info(png_structp png, png_infop info)
+{
+    if (setjmp(png_jmpbuf(png))) {
+        return false;
+    }
+    png_read_info(png, info);
+
+    const png_byte color_type = png_get_color_type(png, info);
+    const png_byte bit_depth  = png_get_bit_depth(png, info);
+
+    // Expand palette PNG to RGB/RGBA.
+    if (color_type == PNG_COLOR_TYPE_PALETTE) {
+        png_set_palette_to_rgb(png);
+    }
+
+    // Expand transparency chunk to alpha channel if present.
+    if (png_get_valid(png, info, PNG_INFO_tRNS)) {
+        png_set_tRNS_to_alpha(png);
+    }
+
+    // Convert 1/2/4-bit grayscale to 8-bit
+    if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8) {
+        png_set_expand_gray_1_2_4_to_8(png);
+    }
+
+    // Transform Grayscale/Grayscale + Alpha to RGB/RGBA
+    if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
+        png_set_gray_to_rgb(png);
+    }
+
+    // Strip 16-bit to 8-bit
+    if (bit_depth == 16) {
+        png_set_strip_16(png);
+    }
+
+    // Recompute PNG info after all requested transforms.
+    png_read_update_info(png, info);
+    return true;
+}
+
+/**
+ * @brief Reads the rows of the image, see read_png_info() for the errors.
+ *
+ * @param rows The destination of each row, in the order of the file.
+ * @return false on an error in the data.
+ */
+bool read_png_rows(png_structp png, png_bytep* rows, const png_uint_32 row_count)
+{
+    if (setjmp(png_jmpbuf(png))) {
+        return false;
+    }
+    for (png_uint_32 row = 0; row < row_count; ++row) {
+        png_read_row(png, rows[row], nullptr);
+    }
+    return true;
+}
 
 class PngReadCodec : public IImageLoadCodec
 {
@@ -249,43 +316,15 @@ std::vector<Image> PngReadCodec::load(
     // Tell that we have already read the first bytes to check the signature
     png_set_sig_bytes(png_info_struct.png, PNG_SIG_BYTES);
 
-    png_read_info(png_info_struct.png, png_info_struct.info);
+    if (!read_png_info(png_info_struct.png, png_info_struct.info)) {
+        SPDLOG_ERROR("Failed reading the PNG header");
+        return ret;
+    }
 
     int image_width = png_get_image_width(png_info_struct.png, png_info_struct.info);
     int image_height = png_get_image_height(png_info_struct.png, png_info_struct.info);
     size_t color_type = png_get_color_type(png_info_struct.png, png_info_struct.info);
-    size_t bit_depth = png_get_bit_depth(png_info_struct.png, png_info_struct.info);
-
-    // Expand palette PNG to RGB/RGBA.
-    if (color_type == PNG_COLOR_TYPE_PALETTE) {
-        png_set_palette_to_rgb(png_info_struct.png);
-    }
-
-    // Expand transparency chunk to alpha channel if present.
-    if (png_get_valid(png_info_struct.png, png_info_struct.info, PNG_INFO_tRNS)) {
-        png_set_tRNS_to_alpha(png_info_struct.png);
-    }
-
-    // Convert 1/2/4-bit grayscale to 8-bit
-    if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8) {
-        png_set_expand_gray_1_2_4_to_8(png_info_struct.png);
-    }
-
-    // Transform Grayscale/Grayscale + Alpha to RGB/RGBA
-    if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
-        png_set_gray_to_rgb(png_info_struct.png);
-    }
-
-    // Strip 16-bit to 8-bit
-    if (bit_depth == 16) {
-        png_set_strip_16(png_info_struct.png);
-    }
-
-    // Recompute PNG info after all requested transforms.
-    png_read_update_info(png_info_struct.png, png_info_struct.info);
-
-    color_type = png_get_color_type(png_info_struct.png, png_info_struct.info);
-    bit_depth  = png_get_bit_depth(png_info_struct.png, png_info_struct.info);
+    size_t bit_depth    = png_get_bit_depth(png_info_struct.png, png_info_struct.info);
     size_t channels = png_get_channels(png_info_struct.png, png_info_struct.info);
     size_t pixel_stride = bit_depth / 8 * channels;
     PixelFormat out_format;
@@ -318,9 +357,14 @@ std::vector<Image> PngReadCodec::load(
     Image::Data out_pixels(image_width * image_height * pixel_stride, 0);
 
     auto readbuf = static_cast<png_bytep>(out_pixels.data());
-    for (size_t r = 0; r < static_cast<size_t>(image_height); ++r) {
+    std::vector<png_bytep> rows(static_cast<size_t>(image_height));
+    for (size_t r = 0; r < rows.size(); ++r) {
         size_t r_idx = opts.flip_y ? image_height - r - 1 : r;
-        png_read_row(png_info_struct.png, readbuf + r_idx * image_width * pixel_stride, nullptr);
+        rows[r]      = readbuf + r_idx * image_width * pixel_stride;
+    }
+    if (!read_png_rows(png_info_struct.png, rows.data(), static_cast<png_uint_32>(rows.size()))) {
+        SPDLOG_ERROR("Failed reading the PNG image data");
+        return ret;
     }
 
     const Size resolved_size = opts.resolve_to_size(out_size);
@@ -353,10 +397,15 @@ void PngReadCodec::read_callback(
     // Retrieve our input buffer through the png_ptr
     auto reader = static_cast<std::istream*>(png_get_io_ptr(png_ptr));
 
-    if (!reader || !reader->good())
-        return;
+    if (!reader || !reader->good()) {
+        png_error(png_ptr, "Cannot read the PNG data");
+    }
 
     reader->read(reinterpret_cast<char*>(out_bytes), byte_count_to_read);
+    // A truncated file: the reading functions recover from the error.
+    if (static_cast<png_size_t>(reader->gcount()) != byte_count_to_read) {
+        png_error(png_ptr, "The PNG data ends early");
+    }
 }
 bool PngReadCodec::matches(const std::string& filename)
 {
@@ -372,6 +421,11 @@ std::vector<Image> SvgReadCodec::load(
 
     if (!image) {
         SPDLOG_ERROR("Failed parsing SVG file");
+        return ret;
+    }
+    // E.g. an empty file: nothing to scale or rasterize.
+    if (!(image->width >= 1.f) || !(image->height >= 1.f)) {
+        SPDLOG_ERROR("The SVG file has no size");
         return ret;
     }
 
