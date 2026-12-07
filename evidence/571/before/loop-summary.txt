@@ -1,0 +1,4 @@
+Base: master f4235160ee (Release build, Linux)
+Test: "PresetUpdater leaves no staged download behind when an install is canceled"
+Load: 24 busy-loop CPU hogs on a 16-CPU allocation, runs one after another.
+Total: 200 runs, passed 198, failed 2
