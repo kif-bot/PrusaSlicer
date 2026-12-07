@@ -1,0 +1,463 @@
+# The files written by commit_legacy_preset_import() of the plan in import-report.txt, into an empty
+# temporary data directory. <user config> is the configuration folder of the user, <user presets>
+# the folder of the user presets.
+
+=== <user config>/printer_configs.json
+{
+    "version": 1,
+    "printer_configs": [
+        {
+            "config_id": "12614458-9f2b-48ea-8927-7613223cfe27",
+            "printer_id": "MK3S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "My MK3S",
+            "config_short_name": "My MK3S",
+            "technology": "fff",
+            "model": "MK3S",
+            "base_model": "MK3",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": true,
+                "supports_mmu2s": true,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3s",
+            "legacy_printer_model": "MK3S",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK3_thumbnail.svg"
+        },
+        {
+            "config_id": "1240c984-459e-433f-8d55-c5176c5249b9",
+            "printer_id": "MK4S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "My MK4S",
+            "config_short_name": "My MK4S",
+            "technology": "fff",
+            "model": "MK4S",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk4s",
+            "legacy_printer_model": "MK4S",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk4s.svg",
+            "thumbnail": "MK4S_thumbnail.svg"
+        },
+        {
+            "config_id": "8e965672-940e-4312-8f3a-b8db35197894",
+            "printer_id": "sl1s",
+            "vendor_id": "PrusaResearchSLA",
+            "repo_id": "prusa-research-sla",
+            "repo_version": "1.0.1",
+            "config_name": "My SL1S",
+            "config_short_name": "My SL1S",
+            "technology": "sla",
+            "model": "SL1S",
+            "base_model": "SL1",
+            "tool_count": 1,
+            "features": {},
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "sla_default",
+                    "name": "SLA default",
+                    "features": {}
+                }
+            },
+            "sheet": {
+                "id": "",
+                "name": "",
+                "type": "",
+                "features": {}
+            },
+            "template_id": "sl1s",
+            "legacy_printer_model": "SL1S",
+            "bed_model": "sl1s_bed.stl",
+            "bed_texture": "sl1s.svg",
+            "thumbnail": "SL1S_thumbnail.svg"
+        }
+    ]
+}
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My Edge.yaml
+kind: filament
+id: 06b6071c-e82f-4c00-b587-8a15e4760875
+variants:
+  - condition: ((((((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
+    id: 389c2e83-9010-42ce-a163-d6d9535ef54a
+    name: My Edge
+    unconditional_inherits:
+      - t9vhk8akQY+WPb/WGscTog
+    values:
+      bed_temperature: 90
+      bridge_fan_speed: 50
+      cooling_perimeter_transition_distance: 0
+      deretract_speed: 0
+      disable_fan_first_layers: 3
+      fan_below_layer_time: 20
+      filament_colour: '#FF8000'
+      filament_cooling_final_speed: 3.4
+      filament_cooling_initial_speed: 2.2
+      filament_cooling_moves: 4
+      filament_cost: 56.9
+      filament_density: 1.26
+      filament_loading_speed: 28
+      filament_loading_speed_start: 3
+      filament_max_volumetric_speed: 8
+      filament_ramming_parameters: 120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0| 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6
+      filament_spool_weight: 0
+      filament_type: EDGE
+      filament_unloading_speed: 90
+      filament_vendor: E3D
+      first_layer_bed_temperature: 85
+      first_layer_temperature: 240
+      full_fan_speed_layer: 5
+      max_fan_speed: 50
+      min_fan_speed: 30
+      pressure_advance: disabled
+      pressure_advance_value: 0
+      retract_before_travel: 2
+      retract_before_wipe: 0%
+      retract_layer_change: false
+      retract_length: 1
+      retract_length_toolchange: 10
+      retract_lift: 0.2
+      retract_lift_above: 0
+      retract_lift_below: 0
+      retract_restart_extra: 0
+      retract_restart_extra_toolchange: 0
+      retract_speed: 40
+      seam_gap_distance: 15%
+      slowdown_below_layer_time: 15
+      start_filament_gcode: '{if printer_notes!~/.*(MK3.5|MINIIS).*/}
+
+        M900 K{if printer_notes=~/.*PRINTER_MODEL_MINI.*/ and nozzle_diameter[0]==0.6}0.12{elsif printer_notes=~/.*PRINTER_MODEL_MINI.*/ and nozzle_diameter[0]==0.8}0.06{elsif printer_notes=~/.*PRINTER_MODEL_MINI.*/}0.2{elsif nozzle_diameter[0]==0.8}0.02{elsif nozzle_diameter[0]==0.6}0.04{else}0.08{endif} ; Filament gcode LA 1.5
+
+        {if printer_notes=~/.*PRINTER_MODEL_MINI.*/};{elsif printer_notes=~/.*PRINTER_HAS_BOWDEN.*/}M900 K200{elsif nozzle_diameter[0]==0.6}M900 K24{elsif nozzle_diameter[0]==0.8};{else}M900 K45{endif} ; Filament gcode LA 1.0
+
+        {endif}
+
+
+        {if printer_notes=~/.*MINIIS.*/}
+
+        M572 S{if nozzle_diameter[0]==0.6}0.22{elsif nozzle_diameter[0]==0.8}0.15{elsif nozzle_diameter[0]==0.4}0.36{elsif nozzle_diameter[0]==0.25}1.02{else}0{endif}
+
+        {endif}
+
+
+        {if printer_notes=~/.*MK3.5.*/}
+
+        M572 S{if nozzle_diameter[0]==0.4}0.052{elsif nozzle_diameter[0]==0.5}0.042{elsif nozzle_diameter[0]==0.6}0.025{elsif nozzle_diameter[0]==0.8}0.018{elsif nozzle_diameter[0]==0.25}0.18{elsif nozzle_diameter[0]==0.3}0.1{else}0{endif} ; Filament gcode
+
+        {endif}'
+      temperature: 245
+      travel_lift_before_obstacle: false
+      travel_max_lift: 0
+      travel_ramping_lift: false
+      travel_slope: 0
+      wipe: false
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: t9vhk8akQY+WPb/WGscTog
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My MK4S PLA.yaml
+kind: filament
+id: b4444ea6-7284-4318-82b8-f8f18537e4e5
+variants:
+  - condition: (((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not tool.nozzle_high_flow) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/))
+    id: 79d6dd74-3222-4b9f-a399-07c0177e14fb
+    name: My MK4S PLA
+    unconditional_inherits:
+      - jhtBeIpTQ7ynJJnVL2mFzQ
+    values:
+      temperature: 218
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: jhtBeIpTQ7ynJJnVL2mFzQ
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My PLA.yaml
+kind: filament
+id: 6d7450b8-5e8a-4e5d-829c-63a61731ff12
+variants:
+  - condition: (((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not tool.nozzle_high_flow) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/))
+    id: 602fe286-bfb8-4c9a-b09e-ad20bf8281f1
+    name: My PLA
+    unconditional_inherits:
+      - jhtBeIpTQ7ynJJnVL2mFzQ
+    values:
+      first_layer_temperature: 225
+      retract_length: 0.6
+      temperature: 220
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: jhtBeIpTQ7ynJJnVL2mFzQ
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My Prusament.yaml
+kind: filament
+id: 1c48671c-04c5-4985-9d95-c795dc232616
+variants:
+  - condition: ((((((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
+    id: 19599813-5236-4d82-9c15-6e80df0dc718
+    name: My Prusament
+    unconditional_inherits:
+      - t9vhk8akQY+WPb/WGscTog
+    values:
+      first_layer_temperature: 220
+      temperature: 212
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: t9vhk8akQY+WPb/WGscTog
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My nGen.yaml
+kind: filament
+id: ccaf5495-baa6-490d-8e9e-bc28f287458b
+variants:
+  - condition: (((((((((((((((((printer.base_model =~ /(MK3|MK2)/) and (sheet.type != "cold")) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI)/)) and not ((printer.supports_mmu2s or printer.supports_mmu3_8bit) and not feeder.single_mode)) and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "XL")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
+    id: e3c816ed-4b2b-4cca-83e1-97ea4fbdee9b
+    name: My nGen
+    unconditional_inherits:
+      - gbak3hp2QdKQ2PSbHgLTsA
+    values:
+      filament_vendor: ColorFabb
+      first_layer_temperature: 235
+    features:
+      $.brand.slug: colorfabb
+      $.brand.uuid: 55dde84a-3fa4-51ad-b456-7d95b1a15622
+      $.type: PETG
+      based_id: gbak3hp2QdKQ2PSbHgLTsA
+      based_root_id: colorFabb nGen
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/print-My Quality.yaml
+kind: print
+id: 25a3c5dc-4ada-4e8f-a922-189165142be1
+variants:
+  - condition: ((printer.base_model == "MK3") and (tool.nozzle_diameter == 0.4))
+    id: 48931c97-4977-459e-9ee2-406dc3d7907b
+    name: My Quality
+    unconditional_inherits:
+      - vN5rOC5MQZuXvbQpWgYLmQ
+    values:
+      perimeters: 3
+    features:
+      based_id: vN5rOC5MQZuXvbQpWgYLmQ
+      based_root_id: WkyYr/YkQqmhHG72cBWrAw
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/print-My Speed.yaml
+kind: print
+id: 0c3d4f75-fd43-4789-ba4f-1508e7544ac6
+variants:
+  - condition: ((((tool.nozzle_diameter == 0.4) and (printer.base_model == "MK4")) and (printer.model =~ /(MK4S|MK3.9S)/)) and not tool.nozzle_high_flow)
+    id: 3f679c5f-4c72-4482-b81b-e8841cf319f6
+    name: My Speed
+    unconditional_inherits:
+      - 2YZI/rBnTv+CYYW2XgUzsA
+    values:
+      fill_density: 25%
+      infill_speed: 180
+      perimeters: 4
+      top_solid_layers: 6
+    features:
+      based_id: 2YZI/rBnTv+CYYW2XgUzsA
+      based_root_id: zGbKiYiTSXWPe28oGuRD+A
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/printer-My MK3S.yaml
+kind: printer
+id: 663a6409-96e4-482e-83d9-5976961c1855
+variants:
+  - condition: (((((tool.nozzle_diameter == 0.4) and (printer.base_model == "MK3")) and (printer.model == "MK3S")) and not (feeder.base_model == "MMU2")) and not (feeder.base_model == "MMU3"))
+    id: 35f11a68-6957-4811-a1f6-e5f5ad6abb2a
+    name: My MK3S
+    unconditional_inherits:
+      - HyXD2z5/T6yMV4ae1jqjOQ
+    values:
+      max_print_height: 200
+      printer_notes: "Don't remove the following keywords! These keywords are used in the \"compatible printer\" condition of the print and filament profiles to link the particular print and filament profiles to this printer profile.\nPRINTER_VENDOR_PRUSA3D\nPRINTER_MODEL_MK3\n"
+      printer_variant: 0.4
+    features:
+      based_id: HyXD2z5/T6yMV4ae1jqjOQ
+      based_root_id: LFISBxvNQ2uvuZ7SOUV8sA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/printer-My MK4S.yaml
+kind: printer
+id: 0017f8a3-8238-4500-a1e3-f8a6b15cb27f
+variants:
+  - condition: ((((tool.nozzle_diameter == 0.4) and (printer.model == "MK4S")) and (printer.base_model == "MK4")) and not ((feeder.base_model == "MMU3") and not feeder.single_mode))
+    id: 381e4f7e-e315-4aca-914d-67dc16531cc4
+    name: My MK4S
+    unconditional_inherits:
+      - TDsUrDxOQlCYG6xiqVozSQ
+    values:
+      printer_notes: 'Don''t remove the following keywords! These keywords are used in the "compatible printer" condition of the print and filament profiles to link the particular print and filament profiles to this printer profile.
+
+        PRINTER_MODEL_MK4S
+
+        PG
+
+        NO_TEMPLATES'
+      printer_variant: 0.4
+    features:
+      based_id: TDsUrDxOQlCYG6xiqVozSQ
+      based_root_id: iTdBKPPOQeaxwd5slYDppg
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/tool-My MK3S.yaml
+kind: tool_print
+id: 252e74aa-d9da-4579-aa34-24d020365f42
+variants:
+  - condition: (printer.base_model == "MK3")
+    id: 89105d6f-4a95-4211-95de-0015bfb26016
+    name: My MK3S
+    unconditional_inherits:
+      - wcyd8JrsT5qtfRIHPkYS8g
+    values:
+      retract_length: 1.2
+    features:
+      based_id: wcyd8JrsT5qtfRIHPkYS8g
+      based_root_id: common MK3
+
+=== <user presets>/user/prusa-research-sla/PrusaResearchSLA/material-My Orange.yaml
+kind: sla_material
+id: cb0b458a-ede7-49f2-a3e0-8b583be0174f
+variants:
+  - condition: ((printer.model == "SL1S") and (print.layer_height == 0.05))
+    id: d527461b-5c4a-477c-a454-097a91262b6b
+    name: My Orange
+    unconditional_inherits:
+      - bCyNRWgERv6SXi+/Kh3buw
+    values:
+      exposure_time: 2.6
+    features:
+      based_id: bCyNRWgERv6SXi+/Kh3buw
+      based_root_id: Prusament Resin Model Prusa Orange
+
+=== <user presets>/user/prusa-research-sla/PrusaResearchSLA/sla-print-My Normal.yaml
+kind: sla_print
+id: a61ae328-35ce-46e5-a224-0e0ee5d7dcdf
+variants:
+  - condition: (printer.model == "SL1S")
+    id: b9ad3073-9ef7-4977-a8fc-1cfd2794b7c0
+    name: My Normal
+    unconditional_inherits:
+      - zL255WhoTUaFYT/BWPALjQ
+    values:
+      pad_enable: false
+    features:
+      based_id: zL255WhoTUaFYT/BWPALjQ
+      based_root_id: 8jnFV3YHTHib7DMnjRF4wQ
+
+=== <user presets>/user/prusa-research-sla/PrusaResearchSLA/sla-printer-My SL1S.yaml
+kind: sla_printer
+id: eec7d84f-287b-4351-93ea-78e949eedb09
+variants:
+  - condition: (printer.model == "SL1S")
+    id: 33e61302-ed3a-4aa4-a8c4-d6e59f98870a
+    name: My SL1S
+    unconditional_inherits:
+      - sl1s
+    values:
+      max_exposure_time: 100
+    features:
+      based_id: sl1s
+      based_root_id: sl1s

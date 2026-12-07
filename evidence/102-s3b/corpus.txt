@@ -1,0 +1,74 @@
+# Corpus run of the PrusaSlicer 2.x import (E08 S3b, #102)
+# Code: b3b6c3c825a1648a561df17a6d407ab99a6a878b (PR #622 after review round 2).
+# Input: a config bundle made by inputs/make_corpus.py from the resources/profiles of the public
+# PrusaSlicer 2.9.7 release: every non-abstract 2.9.7 system printer of all vendor profiles as a user
+# printer ("U <name>", inheriting it), and every non-abstract print, filament, SLA print and SLA
+# material of PrusaResearch.ini / PrusaResearchSLA.ini as a user preset inheriting it (no own values,
+# no compatibility of its own). The data directory has the 35 vendor profiles of 2.9.7 (vendor/*.ini),
+# so the 2.9 compatibility conditions and parent values apply.
+# Run with inputs/CorpusTest.inc appended to LegacyPresetImporterTests.cpp (removed again afterwards).
+
+Sources: 7830; 2.9.7 system presets read: 10270; vendor profile errors: 0
+
+Presets per kind and outcome (imported by parent match, or skipped):
+kind            same name  short name  default  skipped
+print                 141         192      180        6
+filament                9        4900      813       39
+sla_print               6           0        0        0
+sla_material            0         406       72        0
+
+Printers: 198 imported, 868 skipped. Skip reasons (names replaced by <name>):
+     3  PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no nozzle 0.8 mm for the printer model <name>.
+   865  PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model <name>.
+
+Planned printer configurations: 161; planned presets (printer, tool print, print, filament, SLA): 6917
+Compatibility conditions that could not be evaluated: 0
+Plan time: 56.9 s on a shared 16-core build server (one plan of all sources; the time varies with the load of other jobs).
+
+Skipped presets, grouped by reason (kind | parent | reason):
+- 45 x Its parent preset <name> has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Buddy3D ASA @MMU 0.8 nozzle | Its parent preset "Buddy3D ASA @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Buddy3D PETG @MMU 0.8 nozzle | Its parent preset "Buddy3D PETG @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Buddy3D PETG @MMU1 | Its parent preset "Buddy3D PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Buddy3D PLA @MMU 0.8 nozzle | Its parent preset "Buddy3D PLA @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | ColorFabb HT @MMU1 | Its parent preset "ColorFabb HT @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | ColorFabb XT @MMU1 | Its parent preset "ColorFabb XT @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | ColorFabb XT-CF20 @MMU1 | Its parent preset "ColorFabb XT-CF20 @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | ColorFabb nGen @MMU1 | Its parent preset "ColorFabb nGen @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Devil Design PETG @MMU1 | Its parent preset "Devil Design PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | E3D Edge @MMU1 | Its parent preset "E3D Edge @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Fiberlogy Easy PET-G @MMU1 | Its parent preset "Fiberlogy Easy PET-G @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Fiberthree F3 PA Pure Pro @MMU1 | Its parent preset "Fiberthree F3 PA Pure Pro @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Fiberthree F3 PA-CF Pro @MMU1 | Its parent preset "Fiberthree F3 PA-CF Pro @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Fiberthree F3 PA-GF Pro @MMU1 | Its parent preset "Fiberthree F3 PA-GF Pro @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Filament PM PETG @MMU1 | Its parent preset "Filament PM PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Fillamentum CPE @MMU1 | Its parent preset "Fillamentum CPE @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Generic FLEX @MMU1 | Its parent preset "Generic FLEX @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Generic HIPS @MMU 0.8 nozzle | Its parent preset "Generic HIPS @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Generic PETG @MMU 0.8 nozzle | Its parent preset "Generic PETG @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Generic PETG @MMU1 | Its parent preset "Generic PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Generic PLA @MMU 0.8 nozzle | Its parent preset "Generic PLA @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | PrimaSelect PVA+ @MMU 0.8 nozzle | Its parent preset "PrimaSelect PVA+ @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusa PETG @MMU1 | Its parent preset "Prusa PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusament ASA @MMU 0.8 nozzle | Its parent preset "Prusament ASA @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusament PC Blend @MMU 0.8 nozzle | Its parent preset "Prusament PC Blend @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusament PETG @MMU 0.8 nozzle | Its parent preset "Prusament PETG @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusament PETG @MMU1 | Its parent preset "Prusament PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusament PETG Carbon Fiber @MMU 0.8 nozzle | Its parent preset "Prusament PETG Carbon Fiber @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusament PETG Carbon Fiber @MMU1 | Its parent preset "Prusament PETG Carbon Fiber @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Prusament PLA @MMU 0.8 nozzle | Its parent preset "Prusament PLA @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | SemiFlex @MMU1 | Its parent preset "SemiFlex @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Taulman T-Glase @MMU1 | Its parent preset "Taulman T-Glase @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Verbatim BVOH @MMU 0.8 nozzle | Its parent preset "Verbatim BVOH @MMU 0.8 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | Verbatim PETG @MMU1 | Its parent preset "Verbatim PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | addnorth Adura X @MMU1 | Its parent preset "addnorth Adura X @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | addnorth ESD-PETG @MMU1 | Its parent preset "addnorth ESD-PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | addnorth PETG @MMU1 | Its parent preset "addnorth PETG @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | addnorth Rigid X @MMU1 | Its parent preset "addnorth Rigid X @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    filament | addnorth Textura @MMU1 | Its parent preset "addnorth Textura @MMU1" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    print | 0.15mm OPTIMAL SOLUBLE FULL | Its parent preset "0.15mm OPTIMAL SOLUBLE FULL" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    print | 0.15mm OPTIMAL SOLUBLE INTERFACE | Its parent preset "0.15mm OPTIMAL SOLUBLE INTERFACE" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    print | 0.20mm NORMAL SOLUBLE FULL | Its parent preset "0.20mm NORMAL SOLUBLE FULL" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    print | 0.20mm NORMAL SOLUBLE INTERFACE | Its parent preset "0.20mm NORMAL SOLUBLE INTERFACE" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    print | 0.35mm FAST sol full @0.6 nozzle | Its parent preset "0.35mm FAST sol full @0.6 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+    print | 0.35mm FAST sol int @0.6 nozzle | Its parent preset "0.35mm FAST sol int @0.6 nozzle" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
