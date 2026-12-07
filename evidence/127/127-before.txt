@@ -1,0 +1,1569 @@
+Filters: [retraction]
+Randomness seeded to: 3159317368
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The extra length is de-retracted after a wipe
+-------------------------------------------------------------------------------
+tests/fff_print/test_retraction.cpp:424
+...............................................................................
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999952316284175 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.20000023841857906 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:449: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+===============================================================================
+test cases:      7 |      6 passed |   1 failed
+assertions: 151604 | 151410 passed | 194 failed
+

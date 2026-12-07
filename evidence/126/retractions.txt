@@ -1,0 +1,3 @@
+acp126.gcode: 38 retractions, 2 of them in the start G-code of the profile, 36 by the slicer
+acp126-no-orwcp.gcode: 63 retractions, 2 of them in the start G-code of the profile, 61 by the slicer
+acp126-no-acp.gcode: 58 retractions, 2 of them in the start G-code of the profile, 56 by the slicer
