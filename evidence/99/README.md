@@ -25,7 +25,7 @@ and 1216 assertions passed.
 
 ## S4: arrange for sequential printing
 
-Branch `epic/7-s4-seq-arrange` head bc29e920ac, on S3 d260138cc6. Release
+Branch `epic/7-s4-seq-arrange` head 135604737f, on S3 0406a5833a (rebased on master b378fa7629). Release
 build with tests.
 
 The CLI transcript is `s4-transcript.sh`, run with the launcher binary of the
@@ -34,11 +34,11 @@ of the CLI. The input is a 180 mm tall box, given first, and a 5 mm low box. On
 the CORE One the gantry reaches the whole bed above 170 mm, so the tall box can
 only be printed last.
 
-- Before (base d260138cc6): `before/s4-cli.txt`. The arrange packs the boxes and
+- Before (base 0406a5833a): `before/s4-cli.txt`. The arrange packs the boxes and
   keeps the order, so the tall box is printed first. The collision check warns
   "Extruder will crash into tall.stl while printing low.stl". With
   `--fail-on-sequential-collision` nothing is exported (exit code 3).
-- After (head bc29e920ac): `after/s4-cli.txt`. Neither run warns, the G-code is
+- After (head 135604737f): `after/s4-cli.txt`. Neither run warns, the G-code is
   exported (exit code 0), and the low box is printed first.
 
 Tests:
@@ -53,6 +53,6 @@ Tests:
   - `[SequentialArrange]` in fff_print_tests (with `[SequentialPrint]`): 15 test
     cases passed.
   - `[SequentialArrange]` in slic3r-shared-tests: 6 test cases passed.
-  - `[sequential]` in slic3r-app-cli-tests: 6 test cases passed. This includes the
+  - `[sequential]` in slic3r-app-cli-tests: 6 test cases passed (47 assertions). This includes the
     S3 two-bed project test, whose project is now made by the sequential arrange.
 - `after/s4-ctest.txt`: the full ctest of the head (`ctest -j12`), 19 of 19 passed.
