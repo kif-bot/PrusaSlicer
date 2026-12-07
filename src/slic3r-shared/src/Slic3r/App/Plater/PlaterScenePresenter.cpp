@@ -192,6 +192,11 @@ PlaterScenePresenter::PlaterScenePresenter(
 void PlaterScenePresenter::load_selected_project()
 {
     size_t project_id = m_project_interactor.selected_project_id();
+    if (project_id == Domain::INVALID_ID) {
+        // No project yet, e.g. in the command line application, which creates the presenter
+        // before it loads its input. The projects are added when they are loaded.
+        return;
+    }
     PlaterScenePresenter::on_selected_project_changed(project_id);
     m_bed_render_updater.on_selected_project_changed(project_id);
 
@@ -223,10 +228,7 @@ void PlaterScenePresenter::render_scene(Render::CommandBuffer& command_buffer)
     ZoneScoped;
 
     if (!m_projects.empty()){
-        if (m_volume_materials_dirty) {
-            update_volume_materials();
-            m_volume_materials_dirty = false;
-        }
+        update_volume_materials_if_dirty();
 
         project_context().update_selection_obb_node(m_device, m_project_interactor);
 #if ENABLE_DEBUG_RENDER_SCENE_AABB
@@ -404,6 +406,14 @@ void PlaterScenePresenter::on_virtual_extruders_changed(
 {
     m_volume_materials_dirty = true;
     invoke_bed_visually_changed(project_id);
+}
+
+void PlaterScenePresenter::update_volume_materials_if_dirty()
+{
+    if (m_volume_materials_dirty) {
+        update_volume_materials();
+        m_volume_materials_dirty = false;
+    }
 }
 
 void PlaterScenePresenter::force_bed_thumbnails_generation()

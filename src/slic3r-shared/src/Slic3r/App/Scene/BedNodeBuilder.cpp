@@ -7,6 +7,8 @@
 #include "Slic3r/Biz/Scene/BedGeometry.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
 #include "Slic3r/App/Render/GeometryBuilder.hpp"
+#include "Slic3r/App/Render/IResourceResolver.hpp"
+#include "Slic3r/App/Render/TextureManager.hpp"
 #include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/Types.hpp"
@@ -183,6 +185,24 @@ print_volume_node(Render::Device& device, ScenePresenterProjectContext& ctx, Nod
     );
 }
 
+/**
+ * @return The bed model to render, empty when it cannot be loaded. Without a resolver of the bed
+ * models (the command line application sets none, as it would change where the beds are placed),
+ * the model is loaded with the resolver of the bed textures, which resolves it as the desktop app.
+ */
+static Domain::TriangleMesh model_to_render(const Domain::Bed& bed)
+{
+    Domain::TriangleMesh mesh = Biz::Scene::BedGeometry::model(bed);
+    if (mesh.empty() && Render::TextureManager::has_resource_resolver()) {
+        mesh = Biz::Scene::BedGeometry::load_model(
+            bed,
+            [](const std::string& path)
+            { return Render::TextureManager::resource_resolver().resolve(path); }
+        );
+    }
+    return mesh;
+}
+
 static void
 model_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilder& builder, const Domain::Bed& bed, const BedNodeTag& tag, RenderLayerId layer_id)
 {
@@ -191,16 +211,19 @@ model_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilde
     auto& trimesh_mgr = ctx.model_triangle_mesh_manager();
 
     AuxiliaryElementId id{AuxiliaryElementId::Type::BedModel, bed.id().id};
-    const auto& trimesh = trimesh_mgr.get_or_create(
-        id,
-        [&]() -> std::unique_ptr<TriangleMesh>
-        {
-            // copy made intentionally
-            Domain::TriangleMesh mesh = Biz::Scene::BedGeometry::model(bed);
-            ASSERT(!mesh.empty());
-            return std::make_unique<TriangleMesh>(std::move(mesh.its));
+    const TriangleMesh* trimesh = trimesh_mgr.get(id);
+    if (trimesh == nullptr) {
+        // copy made intentionally
+        Domain::TriangleMesh mesh = model_to_render(bed);
+        if (mesh.empty()) {
+            // As for the other users of the bed model, nothing is shown when it cannot be loaded.
+            return;
         }
-    );
+        trimesh = trimesh_mgr.get_or_create(
+            id,
+            [&]() { return std::make_unique<TriangleMesh>(std::move(mesh.its)); }
+        );
+    }
     const auto* geom = geom_mgr.get_or_create(
         id,
         [&]() { return Render::geometry_from_triangle_mesh(device, trimesh->triangles()); }
