@@ -904,18 +904,27 @@ std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_pr
         return std::nullopt;
     }
     // Of the printer configurations which have this printer preset: the one it was made a
-    // favorite in, then the one used last, then the first one in the list of printer
-    // configurations.
+    // favorite in, then the one used last in this session, then the one of the selection read at
+    // the start, then the first one in the list of printer configurations. A lower rank comes
+    // first.
+    using Rank                                   = std::pair<int, std::uint64_t>;
     const Domain::Preset::Bundle& bundle         = m_workbench.preset_bundle();
-    const std::string& last_used                 = last_used_printer_config_id();
     const Domain::Preset::HwPrinterConfig* first = nullptr;
-    int first_rank                               = 0;
-    const auto rank = [&favorite, &last_used](const std::string& hw_config_id)
+    Rank first_rank;
+    const auto rank = [this, &favorite](const std::string& hw_config_id) -> Rank
     {
         if (!favorite.hw_config_id.empty() && hw_config_id == favorite.hw_config_id) {
-            return 0;
+            return {0, 0};
         }
-        return !last_used.empty() && hw_config_id == last_used ? 1 : 2;
+        if (const auto use = m_printer_config_uses.find(hw_config_id);
+            use != m_printer_config_uses.end())
+        {
+            return {1, m_last_printer_config_use - use->second};
+        }
+        if (m_selection_at_start && hw_config_id == m_selection_at_start->printer_config.id) {
+            return {2, 0};
+        }
+        return {3, 0};
     };
     const auto name = [this](const Domain::Preset::HwPrinterConfig& config) -> const std::string&
     { return m_use_hw_config_short_name ? config.short_name : config.name; };
@@ -930,7 +939,7 @@ std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_pr
         {
             continue;
         }
-        const int config_rank = rank(hw_config_id);
+        const Rank config_rank = rank(hw_config_id);
         if (first == nullptr
             || std::tie(config_rank, name(config->second), config->second.id)
                 < std::tie(first_rank, name(*first), first->id))
@@ -945,13 +954,12 @@ std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_pr
     return std::pair{first->id, favorite.printer_preset_id};
 }
 
-const std::string& PresetInteractor::last_used_printer_config_id() const
+void PresetInteractor::remember_printer_config_use()
 {
-    static const std::string none;
-    if (!m_last_used_printer_config_id.empty()) {
-        return m_last_used_printer_config_id;
+    const std::string& hw_config_id = selected_printer_preset().hw_config.id;
+    if (m_workbench.preset_bundle().printer_configs.contains(hw_config_id)) {
+        m_printer_config_uses[hw_config_id] = ++m_last_printer_config_use;
     }
-    return m_selection_at_start ? m_selection_at_start->printer_config.id : none;
 }
 
 std::optional<IO::StoredPresetSelection> PresetInteractor::selection_to_store() const
@@ -3290,6 +3298,9 @@ void PresetInteractor::fill_printer_presets(bool no_data_update, ListenerInvokeL
 
     // call set_selected_index after set all configs for m_printer_cbi_accessor
     m_printer_presets.set_selected_index(selected_index_val);
+    // Also when the selection is the one the config container had: it may have become the active
+    // one (another project or config container selected, or undo).
+    remember_printer_config_use();
 }
 
 bool PresetInteractor::print_has_unsaved_changes() const
@@ -3677,10 +3688,7 @@ void PresetInteractor::select_printer_preset_internal(
     if (!no_data_update) {
         fill_config_container_with_selected_preset(*cc, printer_hw_config_id, printer_preset_id, true, bag);
     }
-    // Not a printer configuration of a project only, which no other project can select.
-    if (m_workbench.preset_bundle().printer_configs.contains(printer_hw_config_id)) {
-        m_last_used_printer_config_id = printer_hw_config_id;
-    }
+    remember_printer_config_use();
 
     Domain::Preset::SelectedPreset& selected_preset = mutable_selected_printer_preset();
 
