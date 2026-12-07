@@ -1,0 +1,150 @@
+  297.0 == Approx( 35.0 )
+with messages:
+  as_geometry := false
+  box.min.transpose() :=  183 -140  262
+  box.max.transpose() :=  213 -100  297
+  bed_centre().transpose() := 100 100   0
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:281: FAILED:
+  CHECK( selected_project().unplaced_model_instances().empty() )
+with expansion:
+  false
+with messages:
+  as_geometry := false
+  box.min.transpose() :=  183 -140  262
+  box.max.transpose() :=  213 -100  297
+  bed_centre().transpose() := 100 100   0
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:285: FAILED:
+  CHECK( centre.x() == Catch::Approx(bed_centre().x()).margin(1e-6) )
+with expansion:
+  198.0 == Approx( 100.0 )
+with messages:
+  as_geometry := false
+  box.min.transpose() :=  183 -140  262
+  box.max.transpose() :=  213 -100  297
+  bed_centre().transpose() := 100 100   0
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:286: FAILED:
+  CHECK( centre.y() == Catch::Approx(bed_centre().y()).margin(1e-6) )
+with expansion:
+  -120.0 == Approx( 100.0 )
+with messages:
+  as_geometry := false
+  box.min.transpose() :=  183 -140  262
+  box.max.transpose() :=  213 -100  297
+  bed_centre().transpose() := 100 100   0
+
+-------------------------------------------------------------------------------
+Stacked objects of a 3MF without configuration may load as one multi-part
+object
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:290
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:312: FAILED:
+  CHECK( question == 1 )
+with expansion:
+  0 == 1
+with messages:
+  as_geometry := false
+  answer := false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:336: FAILED:
+  CHECK( bounding_box(*object).min.z() == Catch::Approx(0.).margin(1e-6) )
+with expansion:
+  25.0 == Approx( 0.0 )
+with messages:
+  as_geometry := false
+  answer := false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:336: FAILED:
+  CHECK( bounding_box(*object).min.z() == Catch::Approx(0.).margin(1e-6) )
+with expansion:
+  50.0 == Approx( 0.0 )
+with messages:
+  as_geometry := false
+  answer := false
+
+-------------------------------------------------------------------------------
+Stacked objects of a 3MF without configuration may load as one multi-part
+object
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:290
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:312: FAILED:
+  CHECK( question == 1 )
+with expansion:
+  0 == 1
+with messages:
+  as_geometry := false
+  answer := true
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:317: FAILED:
+  REQUIRE( objects.size() == 1 )
+with expansion:
+  3 == 1
+with messages:
+  as_geometry := false
+  answer := true
+
+-------------------------------------------------------------------------------
+Stacked objects of a 3MF without configuration may load as one multi-part
+object
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:290
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:312: FAILED:
+  CHECK( question == 1 )
+with expansion:
+  0 == 1
+with messages:
+  as_geometry := true
+  answer := false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:336: FAILED:
+  CHECK( bounding_box(*object).min.z() == Catch::Approx(0.).margin(1e-6) )
+with expansion:
+  25.0 == Approx( 0.0 )
+with messages:
+  as_geometry := true
+  answer := false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:336: FAILED:
+  CHECK( bounding_box(*object).min.z() == Catch::Approx(0.).margin(1e-6) )
+with expansion:
+  50.0 == Approx( 0.0 )
+with messages:
+  as_geometry := true
+  answer := false
+
+-------------------------------------------------------------------------------
+Stacked objects of a 3MF without configuration may load as one multi-part
+object
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:290
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:312: FAILED:
+  CHECK( question == 1 )
+with expansion:
+  0 == 1
+with messages:
+  as_geometry := true
+  answer := true
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:317: FAILED:
+  REQUIRE( objects.size() == 1 )
+with expansion:
+  3 == 1
+with messages:
+  as_geometry := true
+  answer := true
+
+===============================================================================
+test cases:   3 |   1 passed |  2 failed
+assertions: 162 | 147 passed | 15 failed
+
+TEST_EXIT=42

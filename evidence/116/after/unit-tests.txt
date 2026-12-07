@@ -1,0 +1,22 @@
+Filters: [ProjectLoadPlacement],[GeometryOnly3mf]
+Randomness seeded to: 941718860
+0.234 s: A 3MF without configuration far from the origin lands on the bed
+0.218 s: A 3MF without configuration far from the origin lands on the bed
+0.233 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.235 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.220 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.221 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.412 s: Objects keep their place on every bed of every printer after a save and a load
+0.365 s: Objects keep their place on every bed of every printer after a save and a load
+0.400 s: Objects keep their place on every bed of every printer after a save and a load
+0.415 s: Objects keep their place on every bed of every printer after a save and a load
+0.392 s: Objects keep their place on every bed of every printer after a save and a load
+0.409 s: Objects keep their place on every bed of every printer after a save and a load
+0.410 s: Objects keep their place on every bed of every printer after a save and a load
+0.435 s: Objects keep their place on every bed of every printer after a save and a load
+0.406 s: Objects keep their place on every bed of every printer after a save and a load
+0.435 s: Objects keep their place on every bed of every printer after a save and a load
+===============================================================================
+All tests passed (297 assertions in 3 test cases)
+
+TEST_EXIT=0

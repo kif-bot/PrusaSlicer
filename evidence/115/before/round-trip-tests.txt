@@ -1,0 +1,161 @@
+D-Bus property CPUAccounting is deprecated, ignoring assignment: CPUAccounting=yes
+Filters: [ProjectLoadPlacement]
+Randomness seeded to: 1381056715
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreone_bed.stl bed0= 1.999 13.274      0 contour=0 0 / 250 220
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 13.274      0 obj=116.999 113.274       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreone_bed.stl bed0= 1.999 13.274      0 contour=0 0 / 250 220
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 13.274      0 obj=116.999 113.274       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=275.997  13.274       0 obj=390.997 113.274       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0= 1.999 23.774      0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreonel_bed.stl bed0=    2.5 302.699       0 contour=0 0 / 300 300
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 23.774      0 obj=116.999 118.774       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=    2.5 302.699       0 obj=  142.5 442.699       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0= 1.999 23.774      0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreonel_bed.stl bed0=    2.5 302.699       0 contour=0 0 / 300 300
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 23.774      0 obj=116.999 118.774       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=275.997  23.774       0 obj=390.997 118.774       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 2 bed=    2.5 302.699       0 obj=  142.5 442.699       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 3 bed=  327.5 302.699       0 obj=  467.5 442.699       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreonel_bed.stl bed0=    2.5 13.6931       0 contour=0 0 / 300 300
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0=  1.999 366.523       0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed=    2.5 13.6931       0 obj=  142.5 153.693       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=  1.999 366.523       0 obj=116.999 461.523       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreonel_bed.stl bed0=    2.5 13.6931       0 contour=0 0 / 300 300
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0=  1.999 366.523       0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed=    2.5 13.6931       0 obj=  142.5 153.693       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=  327.5 13.6931       0 obj=  467.5 153.693       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 2 bed=  1.999 366.523       0 obj=116.999 461.523       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 3 bed=275.997 366.523       0 obj=390.997 461.523       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0= 1.999 23.774      0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0= 1.999 312.78      0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreone_bed.stl bed0=  1.999 591.286       0 contour=0 0 / 250 220
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 23.774      0 obj=116.999 118.774       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed= 1.999 312.78      0 obj=116.999  407.78       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 2 bed=  1.999 591.286       0 obj=116.999 691.286       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0= 1.999 23.774      0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0= 1.999 312.78      0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreone_bed.stl bed0=  1.999 591.286       0 contour=0 0 / 250 220
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 23.774      0 obj=116.999 118.774       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=275.997  23.774       0 obj=390.997 118.774       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 2 bed= 1.999 312.78      0 obj=116.999  407.78       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 3 bed=275.997  312.78       0 obj=390.997  407.78       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 4 bed=  1.999 591.286       0 obj=116.999 691.286       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 5 bed=275.997 591.286       0 obj=390.997 691.286       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreone_bed.stl bed0= 1.999 13.274      0 contour=0 0 / 250 220
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreonel_bed.stl bed0=    2.5 302.699       0 contour=0 0 / 300 300
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0=  1.999 655.529       0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 13.274      0 obj=116.999 113.274       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=    2.5 302.699       0 obj=  142.5 442.699       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 2 bed=  1.999 655.529       0 obj=116.999 750.529       0
+Objects keep their place on every bed of every printer after a save and a load
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:180
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreone_bed.stl bed0= 1.999 13.274      0 contour=0 0 / 250 220
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  coreonel_bed.stl bed0=    2.5 302.699       0 contour=0 0 / 300 300
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:223: warning:
+  DIAG model empty=0 file=/presets/prusa-research-fff/PrusaResearch/assets/
+  mk4_bed.stl bed0=  1.999 655.529       0 contour=0 0 / 250 210
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 0 bed= 1.999 13.274      0 obj=116.999 113.274       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 1 bed=275.997  13.274       0 obj=390.997 113.274       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 2 bed=    2.5 302.699       0 obj=  142.5 442.699       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 3 bed=  327.5 302.699       0 obj=  467.5 442.699       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 4 bed=  1.999 655.529       0 obj=116.999 750.529       0
+src/slic3r-shared/test/Slic3r/Biz/ProjectLoadPlacementTests.cpp:233: warning:
+  SAVED 5 bed=275.997 655.529       0 obj=390.997 750.529       0
+===============================================================================
+All tests passed (213 assertions in 1 test case)
+TEST_EXIT=0
