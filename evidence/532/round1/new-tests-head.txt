@@ -1,0 +1,21 @@
+== A file with more names is written in place and keeps them
+Filters: "A file with more names is written in place and keeps them"
+RNG seed: 1581689177
+All tests passed (17 assertions in 1 test case)
+
+
+exit=0
+== The temporary file of a write is told apart from other files
+Filters: "The temporary file of a write is told apart from other files"
+RNG seed: 1008976396
+All tests passed (10 assertions in 1 test case)
+
+
+exit=0
+== A printer file whose name merely ends like a temporary file is loaded
+Filters: "A printer file whose name merely ends like a temporary file is loaded"
+RNG seed: 880932391
+All tests passed (4 assertions in 1 test case)
+
+
+exit=0

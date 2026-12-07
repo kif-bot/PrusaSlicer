@@ -1,0 +1,33 @@
+== A file with more names is written in place and keeps them
+Filters: "A file with more names is written in place and keeps them"
+RNG seed: 1132637766
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:353: failed: !(error) for: !generic:13
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:354: failed: read_file(file) == "newer" for: "new" == "newer"
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:355: failed: read_file(link) == "newer" for: "new" == "newer"
+test cases:  1 |  0 passed | 1 failed
+assertions: 17 | 14 passed | 3 failed
+
+
+exit=42
+== The temporary file of a write is told apart from other files
+Filters: "The temporary file of a write is told apart from other files"
+RNG seed: 699325185
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:472: failed: !(is_temporary_file_name("office.partial")) for: !true
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:473: failed: !(is_temporary_file_name("office.1234.partial")) for: !true
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:474: failed: !(is_temporary_file_name("office.1234-.partial")) for: !true
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:475: failed: !(is_temporary_file_name("office.-0.partial")) for: !true
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:476: failed: !(is_temporary_file_name("office1234-0.partial")) for: !true
+test cases:  1 | 1 failed
+assertions: 10 | 5 passed | 5 failed
+
+
+exit=42
+== A printer file whose name merely ends like a temporary file is loaded
+Filters: "A printer file whose name merely ends like a temporary file is loaded"
+RNG seed: 326103757
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:265: failed: storage.all_printers().contains(UUID) for: false
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+
+exit=42

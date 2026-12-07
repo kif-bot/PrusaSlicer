@@ -1,19 +1,39 @@
 # #532: Printer files saved atomically (PR #637)
 
-Before: fork master `f4235160ee` plus the new `PhysicalPrinterStorageTests.cpp` (it does not change the application). After: PR head `9f257ed58e` (tested on the same commits before a rebase onto `cf68f5fb14`, which only adds an unrelated test file). Linux, Release.
+Linux, Release. The storage has no user interface of its own, so the reproducers are unit tests. A save which fails part way is produced with a file size limit (`RLIMIT_FSIZE`, the write fails with `EFBIG` after the bytes up to the limit, as on a full disk or an interrupted write).
 
-The storage has no user interface of its own, so the reproducers are unit tests. A save which fails part way is produced with a file size limit (`RLIMIT_FSIZE`, the write fails with `EFBIG` after the bytes up to the limit, as on a full disk or an interrupted write).
+## Round 1 (review round 1), tested revisions
+
+- Previous head `9f257ed58e` with the round 1 test files (`AtomicFileTests.cpp`, `PhysicalPrinterStorageTests.cpp`); its code unchanged.
+- Head `d2907f5523` on base `cf68f5fb14` (current master), the commit pushed to the PR.
+
+| test | `9f257ed58e` | `d2907f5523` |
+|---|---|---|
+| A file with more names is written in place and keeps them, section "in a folder which allows no new files" (a writable hard-linked file in a searchable, non-writable folder) | fails: `EACCES` (13), both names keep the old content | passes: both names have the new content |
+| The temporary file of a write is told apart from other files (`office.partial`, `office.1234.partial`, `office.1234-.partial`, `office.-0.partial`, `office1234-0.partial` are not temporary) | fails: all five taken for temporary files | passes |
+| A printer file whose name merely ends like a temporary file is loaded (`office.partial`) | fails: the printer is not loaded | passes |
+
+On `d2907f5523`: `slic3r-shared-tests "[PhysicalPrinterStorage],[AtomicFile]"` passes (169 assertions in 19 test cases, none skipped; the ACL sections ran in a temporary data folder), and the full `ctest` passes (20/20 suites).
+
+Outputs: `round1/new-tests-previous-head.txt`, `round1/new-tests-head.txt`, `round1/focused-head.txt`, `round1/ctest-head.txt`.
+
+## Round 0, tested revisions
+
+- Before: fork master `f4235160ee` plus the new `PhysicalPrinterStorageTests.cpp` (it does not change the application).
+- After: `9f257ed58e` built on `f4235160ee`, before the rebase onto `cf68f5fb14`. That rebase changed only `SLAObjectRequestTests.cpp`. The full-suite run below is of that build, not of the current head; the current head is covered by round 1.
 
 Command (both builds): `slic3r-shared-tests "[PhysicalPrinterStorage]" --reporter compact`
 
 | test | before | after |
 |---|---|---|
-| A printer whose save fails keeps its previous file | fails: the file holds the cut new content, and a reload **no longer has the printer** | passes: previous file kept, no temporary file left, reload has the previous host |
+| A printer whose save fails keeps its previous file | fails: the file holds the cut new content, and a reload **no longer has the printer** (the file cannot be loaded; with no other copy of its uuid it stays on disk and disappears from the list, it is not moved to `rejected/`) | passes: previous file kept, no temporary file left, reload has the previous host |
 | A temporary file left by an interrupted save is not loaded | fails: it is reported as a printer file which could not be loaded | passes |
 | A saved printer file keeps its permissions (`0600`) | passes (in place) | passes |
 | A saved printer file keeps its access control list: the file's ACL stays; a file without ACL in a folder with a default ACL (user `nobody` may read new files) gets none and stays `0600` | passes (in place) | passes, both sections ran (`after/acl-checks.txt`) |
 | two existing consolidation tests | pass | pass |
 
-Outputs: `before/tests.txt` (2 of 6 test cases fail), `after/tests.txt` (all pass), `after/acl-checks.txt` (the ACL and mode assertions of the head run, with successful assertions shown; binary ACL values shown with `.` for NUL and `?` for other bytes).
+Outputs: `before/tests.txt` (2 of 6 test cases fail), `after/tests.txt` (all pass), `after/acl-checks.txt` (the ACL and mode assertions, with successful assertions shown; binary ACL values shown with `.` for NUL and `?` for other bytes). Full `ctest` on that build: 20/20 suites pass.
 
-Full `ctest` on the PR head: 20/20 suites pass. Windows behaviour is verified by reading only (see the PR).
+## Not covered by a test
+
+macOS (a folder whose ACL gives new files access is written in place) and Windows (encryption of the temporary file compared with the target's) are verified by reading only. A file written in place can still be left partly written by a failed save: #566. A failed save is only logged and the edit looks saved: #639.
