@@ -336,8 +336,10 @@ FontFileWithCache& TextPresetManager::get_font_file_with_cache()
 void TextPresetManager::clear_glyph_cache()
 {
     FontFileWithCache& ff_with_cache = get_font_file_with_cache();
+    // A running text job holds a copy of the font and fills the cache in its thread, so the cache
+    // is replaced, not cleared.
     if (ff_with_cache.has_value())
-        ff_with_cache.cache->clear();
+        ff_with_cache.cache = std::make_shared<Glyphs>();
 }
 
 void TextPresetManager::set_font(const Domain::FontDescriptor& font_descriptor)
