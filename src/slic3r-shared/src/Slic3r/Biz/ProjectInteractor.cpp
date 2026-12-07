@@ -160,6 +160,15 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
     const std::function<void(Domain::Project&)>& modifier
 )
 {
+    // Before the new project becomes the active one.
+    return new_project_with_selection(modifier, m_preset_interactor.selection_for_new_project());
+}
+
+Domain::SelectionId ProjectInteractor::new_project_with_selection(
+    const std::function<void(Domain::Project&)>& modifier,
+    const std::optional<Preset::IO::StoredPresetSelection>& selection
+)
+{
     Domain::Project project;
 
     project.config_containers().emplace_back(std::make_unique<Domain::ConfigContainer>());
@@ -168,7 +177,8 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
     {
         InvokeLaterBag bag;
         project_id = add_project(std::move(project), bag);
-        m_preset_interactor.initialize_config_container_with_default(config_container);
+        // Before the listeners know the project, e.g. the first undo snapshot.
+        m_preset_interactor.initialize_config_container_of_new_project(config_container, selection);
 
         Domain::Project& added_project{m_workbench.project(project_id)};
         initialize_bed(project_id, config_container.id().id, added_project.bed_container());
@@ -176,9 +186,9 @@ Domain::SelectionId ProjectInteractor::new_project_with_modification(
         modifier(added_project);
         m_scene_interactor.prepare_added_project(project_id);
     }
-    invoke_listeners<IProjectsChangedListener>([project_id](auto* l) {
-        l->on_project_loaded(project_id);
-    });
+    invoke_listeners<IProjectsChangedListener>(
+        [project_id](auto* l) { l->on_project_loaded(project_id); }
+    );
 
     return project_id;
 }
@@ -1135,6 +1145,11 @@ void ProjectInteractor::remove_project(Domain::SelectionId project_id)
     m_projects_with_file_reads.erase(project_id);
     m_projects_with_files.erase(project_id);
 
+    // A new project replaces the last one, with its selection.
+    std::optional<Preset::IO::StoredPresetSelection> last_selection;
+    if (projects.size() == 1) {
+        last_selection = m_preset_interactor.selection_for_new_project();
+    }
     invoke_listeners<IProjectsChangedListener>(
         [project_id](auto* l) { l->on_project_will_be_removed(project_id); }
     );
@@ -1157,7 +1172,7 @@ void ProjectInteractor::remove_project(Domain::SelectionId project_id)
 
     // At least one project need to exist at all times
     if (projects.empty()) {
-        new_project();
+        new_project_with_selection([](Domain::Project&) {}, last_selection);
     } else {
         if (m_selection.project_id == project_id) {
             Domain::SelectionId next_selected_project_id = Domain::INVALID_ID;

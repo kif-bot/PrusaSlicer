@@ -248,36 +248,20 @@ int run(const Slic3r::App::InitParams& init_params, AppServices& app_services)
     return wxEntry(argc, argv);
 }
 
-// Temporary workaround, to select a favorite printer on application start.
-// DELETE this once it is not needed.
-static void select_favorite_preset(
-    Biz::Preset::PresetInteractor& preset_interactor
-)
+/**
+ * @brief The printer preset a new project starts with when there is no last selection: the first
+ * favorite printer preset, when only the favorites are shown. Empty otherwise.
+ */
+static std::string favorite_printer_preset_id()
 {
-    const auto& app_services{AppServices::instance()};
-    const AppConfig& app_config{app_services.app_config()};
+    const AppConfig& app_config{AppServices::instance().app_config()};
     const AppSettingsAdvanced::PrinterFavoritePresets& printer_favorite_presets{
         app_config.app_settings_advanced().printer_favorite_presets
     };
-
-    if (printer_favorite_presets.size() > 0 && app_config.get<bool>("printers_only_favorites")) {
-        const std::string& preset_id{*printer_favorite_presets.begin()};
-
-        auto printer_list{preset_interactor.printer_presets().items()};
-
-        std::string hw_config_id;
-        for (std::size_t i{}; i < printer_list.size(); ++i) {
-            const Slic3r::Biz::Preset::PresetItem& preset{printer_list.at(i)};
-            if (preset.id == preset_id) {
-                hw_config_id = preset.hw_printer_config_id;
-                break;
-            }
-        }
-
-        if (!hw_config_id.empty()) {
-            preset_interactor.select_printer_preset(hw_config_id, preset_id);
-        }
+    if (printer_favorite_presets.empty() || !app_config.get<bool>("printers_only_favorites")) {
+        return {};
     }
+    return *printer_favorite_presets.begin();
 }
 
 bool DesktopApp::OnInit()
@@ -694,13 +678,13 @@ void DesktopApp::finish_init()
 
     preset_interactor.set_dialog_manager(&app_services.dialog_manager());
 
+    // The first project gets the stored selection, otherwise the favorite printer.
+    preset_interactor.keep_last_selection_for_new_projects(&favorite_printer_preset_id);
+    preset_interactor.read_preset_selection();
     m_project_interactor->new_project();
 
     const Biz::Preset::PresetStateRestoreReport preset_state_report =
         preset_interactor.restore_preset_selection();
-    if (!preset_state_report.printer_config_restored) {
-        select_favorite_preset(preset_interactor);
-    }
 
     handle_previous_crash_recovery(app_services.app_config());
     report_settings_load(app_services.app_config());

@@ -784,6 +784,14 @@ private:
     ) override;
 
     Domain::SelectionId add_project(Domain::Project&& p, InvokeLaterBag& bag);
+    /**
+     * @brief Creates a new project whose config container gets @p selection, see
+     * Preset::PresetInteractor::initialize_config_container_of_new_project().
+     */
+    Domain::SelectionId new_project_with_selection(
+        const std::function<void(Domain::Project&)>& modifier,
+        const std::optional<Preset::IO::StoredPresetSelection>& selection
+    );
     void do_select_project(Domain::SelectionId project_id, InvokeLaterBag& bag);
     void do_select_config_container(Domain::SelectionId container_id);
 
