@@ -1369,8 +1369,9 @@ struct CommandLine
     std::vector<CLI::ValidationError> flag_errors;
 
     /**
-     * @return The value given with "=" to @p option_name by the argument read last, nothing when
-     * that argument is not @p option_name with a value.
+     * @return The value given to the long option @p option_name (e.g. "--gcode-comments") by the
+     * argument read last, as "--gcode-comments=<value>" or, as CLI11 reads Windows style options
+     * on Windows, "/gcode-comments:<value>". Nothing when that argument gives no value.
      */
     std::optional<std::string> last_value(const std::string& option_name) const
     {
@@ -1378,10 +1379,12 @@ struct CommandLine
             return std::nullopt;
         }
         const std::string& argument = arguments[arguments.size() - remaining.size() - 1];
-        if (!argument.starts_with(option_name + "=")) {
-            return std::nullopt;
+        for (const std::string& start : {option_name + "=", "/" + option_name.substr(2) + ":"}) {
+            if (argument.starts_with(start)) {
+                return argument.substr(start.size());
+            }
         }
-        return argument.substr(option_name.size() + 1);
+        return std::nullopt;
     }
 };
 

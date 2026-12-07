@@ -618,6 +618,43 @@ TEST_CASE("CLI names a flag given an invalid value", "[cli]")
     }
 }
 
+TEST_CASE("CLI checks the values of flags given as Windows style options", "[cli]")
+{
+    // CLI11 reads "/<option>:<value>" on Windows.
+    const auto read = [](std::vector<std::string> arguments)
+    {
+        arguments.insert(arguments.begin(), {"prusa-slicer", "--export-gcode"});
+        std::vector<char*> argv;
+        for (std::string& argument : arguments) {
+            argv.push_back(argument.data());
+        }
+        CLI::App app;
+        app.allow_windows_style_options();
+        std::ostringstream errors;
+        std::streambuf* const cerr_buffer = std::cerr.rdbuf(errors.rdbuf());
+        App::InitParams params =
+            App::Launcher::read_cli(app, "test", static_cast<int>(argv.size()), argv.data());
+        std::cerr.rdbuf(cerr_buffer);
+        return std::pair{std::move(params), errors.str()};
+    };
+
+    for (const std::string& argument :
+         {"/no-gcode-comments:1", "/no-gcode-comments:", "/gcode-comments:", "/gcode-comments:{}"})
+    {
+        INFO(argument);
+        const auto [params, errors] = read({argument});
+        INFO(errors);
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code != EXIT_SUCCESS);
+        CHECK(errors.find("gcode-comments") != std::string::npos);
+    }
+
+    const auto [params, errors] = read({"/gcode-comments:false"});
+    REQUIRE_FALSE(params.exit_code.has_value());
+    REQUIRE(params.config_options.size() == 1);
+    CHECK(params.config_options.front().arguments == std::vector<std::string>{"false"});
+}
+
 TEST_CASE("CLI reads an argument looking like a flag as the value of an option", "[cli]")
 {
     for (const std::string& output :
