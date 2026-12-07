@@ -78,13 +78,24 @@ LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& fi
 // `technology` is used then. Throws when the text is not INI.
 LegacyConfigImport import_legacy_config_ini(const std::string& ini, Domain::PrinterTechnology technology);
 
-// As above, on top of `base_ini` instead of the 2.9.7 defaults: a complete configuration in the
-// 2.x format (serialize_as_legacy_config()), e.g. of the 3.0 presets a 2.x preset is based on. Only
-// the keys of `ini` are reported and decide whether the configuration was written by 2.x; a value
-// of `ini` that cannot be read keeps the value of the base.
+// As above, on top of `base_ini` instead of the 2.9.7 defaults: a complete configuration of
+// PrusaSlicer 3.0 in the 2.x format (serialize_as_legacy_config()), e.g. of the 3.0 presets a 2.x
+// preset is based on. The base is read with the 3.0 meaning of its values and expressed as 2.x had
+// them: a support mode as the 2.x pair of keys, no brim as an outer brim of width 0, an extrusion
+// width in percent (of the nozzle diameter) as the absolute width. Only the keys of `ini` are
+// reported and decide whether the configuration was written by 2.x; a value of `ini` that cannot be
+// read (an issue of the kind Invalid) keeps the value of the base.
 LegacyConfigImport import_legacy_config_ini(
     const std::string& ini, Domain::PrinterTechnology technology, const std::string& base_ini
 );
+
+// Whether a configuration given as INI text was written by PrusaSlicer 3.0 (its generator line, or
+// a key PrusaSlicer 2.x did not have), as import_legacy_config_ini() decides it. Throws when the
+// text is not INI.
+bool is_written_by_prusaslicer_3(const std::string& ini);
+
+// A value of a legacy key as the report shows it: a secret is "(set)".
+std::string legacy_displayed_value(const std::string& key, const std::string& value);
 
 // The name of a key of PrusaSlicer < 3.0.0 as PrusaSlicer 2.9.7 reads it (an older name is renamed,
 // e.g. randomize_start is seam_position). Empty for a removed option.

@@ -140,10 +140,25 @@ LegacyPresetImportResult commit_legacy_preset_import(
     const LegacyPresetImportPlan& plan, const IO::BundlePaths& paths
 );
 
+// How publish_new_file() gives a file its name, in the order it tries them.
+enum class PublishMethod {
+    // A hard link, then the staged file is removed.
+    HardLink,
+    // A rename that does not replace a file (where the system has one).
+    Rename,
+    // The last resort: an exclusive create and a copy. Another program may see the file before
+    // it is complete.
+    Copy,
+};
+
 // Gives the file `staged` the name `target`, unless a file `target` exists: then it throws and
-// `staged` is kept. The file is never replaced, not even when it is created at the same time
-// (a hard link where the file system has them, otherwise an exclusive create and a copy).
-void publish_new_file(const boost::filesystem::path& staged, const boost::filesystem::path& target);
+// `staged` is kept. The file is never replaced, not even when it is created at the same time.
+// The methods are tried from `first_method` on (an earlier one only for a test of a later one).
+void publish_new_file(
+    const boost::filesystem::path& staged,
+    const boost::filesystem::path& target,
+    PublishMethod first_method = PublishMethod::HardLink
+);
 
 // The report as plain text: a line per preset, followed by the lines of its value issues
 // (format_legacy_import_report()), indented.

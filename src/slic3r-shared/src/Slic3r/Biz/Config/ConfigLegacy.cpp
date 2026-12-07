@@ -645,6 +645,21 @@ void convert_percentage_extrusion_width_to_absolute(
     }
 }
 
+const std::vector<std::string>& legacy_extrusion_width_keys()
+{
+    static const std::vector<std::string> keys{
+        "external_perimeter_extrusion_width",
+        "extrusion_width",
+        "infill_extrusion_width",
+        "perimeter_extrusion_width",
+        "solid_infill_extrusion_width",
+        "support_material_extrusion_width",
+        "top_infill_extrusion_width",
+        "first_layer_extrusion_width",
+    };
+    return keys;
+}
+
 /**
  * Converts all percentage-based extrusion width options to absolute values.
  *
@@ -663,15 +678,9 @@ void convert_legacy_extrusion_width_options(Slic3rLegacy::DynamicPrintConfig& co
             ->get_abs_value(layer_height);
 
     // Convert extrusion width options that use layer_height as a reference.
-    for (const std::string extrusion_width_option_name :
-         {"external_perimeter_extrusion_width",
-          "extrusion_width",
-          "infill_extrusion_width",
-          "perimeter_extrusion_width",
-          "solid_infill_extrusion_width",
-          "support_material_extrusion_width",
-          "top_infill_extrusion_width"})
-    {
+    for (const std::string& extrusion_width_option_name : legacy_extrusion_width_keys()) {
+        if (extrusion_width_option_name == "first_layer_extrusion_width")
+            continue;
         convert_percentage_extrusion_width_to_absolute(
             config,
             extrusion_width_option_name,

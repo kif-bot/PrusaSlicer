@@ -311,6 +311,15 @@ bool is_known_enum_value(const std::string& key, const std::string& value)
     return std::ranges::find(values, value) != values.end();
 }
 
+// A value that the legacy parser does not read as written but rewrites before reading it, as it
+// cannot be read (handle_legacy(): a value of ensure_vertical_shell_thickness of another slicer
+// becomes "partial"). The report lists it as invalid.
+bool is_rewritten_invalid_value(const std::string& key, const std::string& value)
+{
+    return key == "ensure_vertical_shell_thickness" && !is_known_enum_value(key, value) && value != "0"
+        && value != "1";
+}
+
 // The options holding a template of the placeholder parser.
 bool is_template_key(const std::string& key)
 {
@@ -526,9 +535,13 @@ LegacyConfigImport import_legacy_configs(
         Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
         restore(legacy_key);
     }
-    if (base != nullptr)
+    if (base != nullptr) {
         for (const auto& [legacy_key, value] : substituted)
             restore(legacy_key);
+        for (const std::string& key : recorder.keys())
+            if (is_rewritten_invalid_value(key, recorder.value(key)))
+                restore(legacy_key_name(key));
+    }
     if (recorder.composite_failed()) {
         // The thumbnails are the only conversion of the whole config that can fail.
         recorder.on_invalid("thumbnails", {});
@@ -645,8 +658,7 @@ LegacyConfigImport import_legacy_configs(
             }
             continue;
         }
-        if (key == "ensure_vertical_shell_thickness" && !is_known_enum_value(key, value)
-            && value != "0" && value != "1") {
+        if (is_rewritten_invalid_value(key, value)) {
             // handle_legacy() replaces a value of another slicer with "partial".
             add_issue(Kind::Invalid, key, value, "Unknown value, partial is used.", key, "partial");
             continue;
@@ -775,6 +787,28 @@ LegacyConfigImport import_legacy_config_ini(
                 support_auto->value = true;
             }
         }
+        // PrusaSlicer 2.x had no brim type "no brim" with a width: no brim was the outer brim of
+        // width 0 (the 2.9.7 default). As 2.9 does, a brim width of the preset then turns the brim
+        // on, a brim type alone does not (the migration turns a brim of width 0 off).
+        if (auto* brim_type{base->option<Slic3rLegacy::ConfigOptionEnum<Slic3rLegacy::BrimType>>("brim_type")};
+            brim_type != nullptr && brim_type->value == Slic3rLegacy::btNoBrim)
+        {
+            brim_type->value = Slic3rLegacy::btOuterOnly;
+            base->option<Slic3rLegacy::ConfigOptionFloat>("brim_width", true)->value = 0.;
+        }
+        // An extrusion width in percent is of the nozzle diameter in PrusaSlicer 3.0, of the layer
+        // height in the conversion from 2.x: the base has the width the 3.0 value means.
+        if (const auto* nozzle{base->option<Slic3rLegacy::ConfigOptionFloats>("nozzle_diameter")};
+            nozzle != nullptr && !nozzle->empty())
+        {
+            for (const std::string& key : legacy_extrusion_width_keys()) {
+                auto* width{base->option<Slic3rLegacy::ConfigOptionFloatOrPercent>(key)};
+                if (width != nullptr && width->percent) {
+                    width->value   = width->get_abs_value(nozzle->get_at(0));
+                    width->percent = false;
+                }
+            }
+        }
     }
     boost::property_tree::ptree tree;
     {
@@ -793,6 +827,22 @@ LegacyConfigImport import_legacy_config_ini(
         technology,
         base ? &*base : nullptr
     );
+}
+
+bool is_written_by_prusaslicer_3(const std::string& ini)
+{
+    std::istringstream input{ini};
+    if (const boost::optional<Semver> version{read_generator_version(input)}; version && version->maj() >= 3)
+        return true;
+    boost::property_tree::ptree tree;
+    std::istringstream keys{ini};
+    boost::property_tree::read_ini(keys, tree);
+    return std::ranges::any_of(tree, [](const auto& item) { return keys_new_in_3_0().count(item.first) > 0; });
+}
+
+std::string legacy_displayed_value(const std::string& key, const std::string& value)
+{
+    return displayed_value(key, value);
 }
 
 std::string legacy_key_name(const std::string& key)

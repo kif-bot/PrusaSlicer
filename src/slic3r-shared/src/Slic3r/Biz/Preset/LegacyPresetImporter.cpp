@@ -7,10 +7,10 @@
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 #include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
+#include "Slic3r/Biz/ResultExport/CaseFolding.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Uuid.hpp"
 
-#include <boost/algorithm/string/case_conv.hpp>
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/algorithm/string/trim.hpp>
@@ -25,6 +25,7 @@
 #include <tbb/parallel_for.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <array>
 #include <cstdio>
 #include <memory>
@@ -35,6 +36,19 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#elif defined(__linux__)
+#include <fcntl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#elif defined(__APPLE__)
+#include <stdio.h>
+#endif
 
 namespace Slic3r::Biz::Preset {
 
@@ -485,7 +499,12 @@ bool is_metadata_key(const std::string& key)
 // A value of the 2.x preset whose option PrusaSlicer 3.0 has in other settings than the preset (the
 // filament load time is the filament change time of the printer) is not imported: the report says
 // so instead of reporting it as imported.
-void report_other_settings(LegacyImportReport& report, const Domain::ConfigBox& box, LegacyPresetKind kind)
+void report_other_settings(
+    LegacyImportReport& report,
+    const Domain::ConfigBox& box,
+    LegacyPresetKind kind,
+    const boost::property_tree::ptree& source
+)
 {
     const Domain::PrinterTechnology technology{*technology_of(kind)};
     const auto reason = [&](const std::string& name) {
@@ -515,7 +534,14 @@ void report_other_settings(LegacyImportReport& report, const Domain::ConfigBox& 
         if (applied)
             imported.push_back(key);
         else
-            report.issues.push_back(LegacyImportIssue{LegacyImportIssue::Kind::Dropped, key, {}, {}, {}, reason(name)});
+            report.issues.push_back(LegacyImportIssue{
+                LegacyImportIssue::Kind::Dropped,
+                key,
+                legacy_displayed_value(key, source.get<std::string>(key, std::string{})),
+                {},
+                {},
+                reason(name)
+            });
     }
     report.imported_keys = std::move(imported);
 }
@@ -575,9 +601,13 @@ ConvertedPreset convert_preset(const LegacyPresetSource& source, const Evaluated
     const Domain::ConfigBox& converted{box_of(imported.config, source.kind)};
     const Domain::ConfigBox& converted_base{box_of(imported_base.config, source.kind)};
 
+    // The base has the value of the parent for a value that cannot be read: no value is stored.
     for (LegacyImportIssue& issue : imported.report.issues)
-        if (issue.kind == LegacyImportIssue::Kind::Invalid)
+        if (issue.kind == LegacyImportIssue::Kind::Invalid) {
             issue.reason = "The value cannot be read, the value of the parent preset is used.";
+            issue.new_key.clear();
+            issue.new_value.clear();
+        }
     if (source.kind == LegacyPresetKind::Print
         && std::get<Domain::ConfigPackFDM>(imported.config).macro_overrides
             != std::get<Domain::ConfigPackFDM>(imported_base.config).macro_overrides)
@@ -594,7 +624,12 @@ ConvertedPreset convert_preset(const LegacyPresetSource& source, const Evaluated
             "print preset."
         });
     }
-    report_other_settings(imported.report, converted, source.kind);
+    boost::property_tree::ptree source_tree;
+    {
+        std::istringstream input{source.ini};
+        boost::property_tree::read_ini(input, source_tree);
+    }
+    report_other_settings(imported.report, converted, source.kind, source_tree);
 
     // The values the conditions take from the other presets: they are not changed by the import.
     const Domain::Preset::FeatureValueMap& printer_features{parent.printer->preset.features};
@@ -615,9 +650,11 @@ ConvertedPreset convert_preset(const LegacyPresetSource& source, const Evaluated
     return result;
 }
 
+// The name as names are compared: ignoring the letter case (Unicode simple case folding), as file
+// names on a case-insensitive file system.
 std::string lower(const std::string& text)
 {
-    return boost::to_lower_copy(text);
+    return ResultExport::simple_case_fold(text);
 }
 
 constexpr std::size_t max_file_name_length{255};
@@ -834,6 +871,10 @@ LegacyPresetImportPlan plan_legacy_preset_import(
             skip(std::string{"The preset cannot be read: "} + e.what());
             continue;
         }
+        if (is_written_by_prusaslicer_3(source.ini)) {
+            skip("It was written by PrusaSlicer 3.0, not a preset of PrusaSlicer 2.x.");
+            continue;
+        }
         entry.compatibility = compatibility_of(tree);
         const std::string inherits{boost::trim_copy(tree.get<std::string>("inherits", std::string{}))};
         entry.parent_name = inherits;
@@ -919,24 +960,73 @@ LegacyPresetImportPlan plan_legacy_preset_import(
     return plan;
 }
 
-void publish_new_file(const fs::path& staged, const fs::path& target)
+namespace {
+
+enum class NoReplaceRename { Renamed, Exists, Unsupported };
+
+// Renames `from` to `to` unless `to` exists, in one step, where the system can.
+NoReplaceRename rename_no_replace(const fs::path& from, const fs::path& to)
+{
+#if defined(_WIN32)
+    // Without MOVEFILE_REPLACE_EXISTING, an existing target is not replaced.
+    if (::MoveFileExW(from.wstring().c_str(), to.wstring().c_str(), MOVEFILE_WRITE_THROUGH))
+        return NoReplaceRename::Renamed;
+    const DWORD error{::GetLastError()};
+    return error == ERROR_ALREADY_EXISTS || error == ERROR_FILE_EXISTS ? NoReplaceRename::Exists
+                                                                       : NoReplaceRename::Unsupported;
+#elif defined(__linux__) && defined(SYS_renameat2)
+    constexpr unsigned rename_noreplace{1}; // RENAME_NOREPLACE of linux/fs.h
+    if (::syscall(SYS_renameat2, AT_FDCWD, from.c_str(), AT_FDCWD, to.c_str(), rename_noreplace) == 0)
+        return NoReplaceRename::Renamed;
+    return errno == EEXIST ? NoReplaceRename::Exists : NoReplaceRename::Unsupported;
+#elif defined(__APPLE__) && defined(RENAME_EXCL)
+    if (::renamex_np(from.c_str(), to.c_str(), RENAME_EXCL) == 0)
+        return NoReplaceRename::Renamed;
+    return errno == EEXIST ? NoReplaceRename::Exists : NoReplaceRename::Unsupported;
+#else
+    return NoReplaceRename::Unsupported;
+#endif
+}
+
+[[noreturn]] void throw_exists(const fs::path& target)
+{
+    throw std::runtime_error("The file " + target.string() + " exists already.");
+}
+
+} // namespace
+
+void publish_new_file(const fs::path& staged, const fs::path& target, PublishMethod first_method)
 {
     boost::system::error_code ec;
-    // A hard link is created only when no file of the name exists: the check and the creation
-    // are one step.
-    fs::create_hard_link(staged, target, ec);
-    if (!ec) {
-        fs::remove(staged, ec);
-        return;
+    if (first_method == PublishMethod::HardLink) {
+        // A hard link is created only when no file of the name exists: the check and the
+        // creation are one step.
+        fs::create_hard_link(staged, target, ec);
+        if (!ec) {
+            fs::remove(staged, ec);
+            return;
+        }
+        if (ec == boost::system::errc::file_exists || fs::exists(target))
+            throw_exists(target);
     }
-    if (ec == boost::system::errc::file_exists || fs::exists(target))
-        throw std::runtime_error("The file " + target.string() + " exists already.");
+    if (first_method != PublishMethod::Copy) {
+        // No hard links (e.g. FAT): a rename that does not replace a file.
+        switch (rename_no_replace(staged, target)) {
+        case NoReplaceRename::Renamed: return;
+        case NoReplaceRename::Exists: throw_exists(target);
+        case NoReplaceRename::Unsupported:
+            if (fs::exists(target))
+                throw_exists(target);
+            break;
+        }
+    }
 
-    // No hard links (e.g. FAT): the file is created only when it does not exist, then filled.
+    // The last resort: the file is created only when it does not exist, then filled. Another
+    // program may see it before it is complete.
     std::FILE* file{boost::nowide::fopen(target.string().c_str(), "wbx")};
     if (file == nullptr) {
         if (fs::exists(target))
-            throw std::runtime_error("The file " + target.string() + " exists already.");
+            throw_exists(target);
         throw std::runtime_error("Cannot create " + target.string());
     }
     bool written{false};
