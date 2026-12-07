@@ -12,8 +12,11 @@ After (PR #574 head 5d0e5cebed, rebased on 81b7d05616): a full build and `ctest 
 The review rounds then added `<iostream>` includes for Debug builds and a project
 prefixed include guard (e9214b1be6: a Debug build of `libseqarrange`,
 `sequential_decimator` and `libseqarrange_tests` and the full Release ctest pass),
-and the branch was rebased on master 0c6aaad790 (bc3d40432d). The full ctest of
-the stack on top of it (S3 head d260138cc6, fresh build directory) passes 19 of 19,
+and the branch was rebased on master 0c6aaad790 (bc3d40432d). Review round 3
+removed a Debug-only print of the solver model after an unsatisfiable result
+(82adabda5a: the Debug build and `ctest -R libseqarrange` pass, 25 test cases,
+1216 assertions), and the stack was rebased on master b378fa7629 (d7e6b1dbd9).
+The full ctest of the stack on top of it (S3 head 0406a5833a) passes 19 of 19,
 see `evidence/100/after/ctest.txt`.
 `after/s1-ctest.txt` lists 19 test executables, all passed, including
 `libseqarrange_tests`. `after/s1-libseqarrange-tests.txt` is the direct run
