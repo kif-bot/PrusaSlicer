@@ -1,8 +1,8 @@
 # #598: Text tool locks its settings for a font file
 
 Builds: Linux, Release, application under Xvfb driven by the test server of the application (`--test`).
-- Before: the text tool code of master (commit 853175a7ba, based on master 08e14b500e, which changes only job threads and tests).
-- After: commit a279288125 (branch `epic/12-file-font`, based on master 08e14b500e), or the same text tool code on master e508c22b29 where noted.
+- Before: the text tool code of master (commit 853175a7ba, based on master 08e14b500e, which changes job threads, SLA code, legacy preset data and tests, but not the text tool or the font manager).
+- After: commit 82b4c06887 (branch `epic/12-file-font`, based on master 0e9514e731), or an earlier version of the fix where noted.
 
 The scripts are in `scripts/`. Run them from the root of the source tree with `BUILD=<build directory>` and an output directory as the argument. `gui.sh` starts the application with a fresh profile, `make_project.py` writes the project.
 
@@ -15,7 +15,7 @@ The scripts are in `scripts/`. Run them from the root of the source tree with `B
 | Text tool | font "Monospace", style "Not available"; text field, height, depth and advanced settings disabled | font "Default font", style "Regular", every setting enabled |
 | Typing into the text field | nothing is entered, the text stays "Embossed text" | the text becomes "Embossed text edited" in the field and in the 3D view |
 
-A font list that is really empty (no item at all) is covered by the unit test "Text dialog edits a text with an open font file without an installed font".
+The after run used a279288125, which has the same code for this case as 82b4c06887. A font list that is really empty (no item at all) is covered by the unit test "Text dialog edits a text with an open font file without an installed font".
 
 ## Imported text with a font file, no installed font
 
@@ -32,10 +32,20 @@ The first run with the installed fonts of the system (`before-text-tool.png` on 
 
 `scripts/reselect-missing-font.sh` loads the project with its font file in the output directory, selects the installed font C059 (`reselect-1-installed-font.png`), removes the font file, and selects the font file (NORMAL, the first item) again (`reselect-2-font-list.png`). Master never lists the font file, so this path exists only with the fix.
 
-Result (`reselect-3-font-file-gone-edited.png`): the text tool keeps C059 with every setting enabled and shows a warning, and typing " edited" makes the text "Text edited".
+Result on 82b4c06887 (`reselect-3-font-file-gone-edited.png`): the text tool keeps C059 with every setting enabled, and typing " edited" makes the text "Text edited".
+
+## Open font file removed, then a font which does not open selected (after only)
+
+`scripts/moved-font-no-installed-font.sh`: no installed font (fontconfig lists none), the project font file is open in the text tool and then removed, and the second item of the font list (a name of the application font list which does not open) is selected (`moved-1-font-list.png`).
+
+Result on 82b4c06887 (`moved-2-font-kept-edited.png`): the text tool keeps the open font NORMAL with every setting enabled, and typing " edited" makes the text "Text edited" in the field, in the object list and in the 3D view.
+
+## A project font file which is already missing (#618, #619)
+
+`scripts/missing-font-file.sh` loads the project with a font file which does not exist, selects the text and presses T. The application exits on master and with the fix alike, before the text tool shows the locked state. This is the pre-existing failed preset load of #619, so the locked state of #618 can not be shown in the application. The unit test "Text dialog locks a text whose font can not be opened" checks that the font selector stays enabled while the other settings are locked, with and without installed fonts.
 
 ## Unit tests
 
-`slic3r-shared-tests "[Emboss]"` passes with 122 assertions in 7 test cases on a279288125, including the new `TextDialogTests.cpp`. The full ctest passes 20/20.
+`slic3r-shared-tests "[Emboss]"` passes on 82b4c06887 with 281 assertions in 10 test cases (the surface workflow tests of #613 are included), including the new `TextDialogTests.cpp` and "A font which does not open keeps the open font of the text". The full ctest passes 20/20.
 
 PNG metadata chunks were removed from the screenshots.
