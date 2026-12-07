@@ -146,10 +146,12 @@ public:
     );
 
     /**
-     * @brief Resolves the post-processors of an existing process of a bed again, e.g. after the
-     * plugins changed, and updates the process like update_process() if its plan changed.
+     * @brief Resolves the post-processors of an existing process of a bed of a project (the
+     * selected one or another open one) again, e.g. after the plugins changed, and updates the
+     * process like update_process() if its plan changed.
      */
     void refresh_post_process_plan(
+        Domain::SelectionId project_id,
         Domain::Model& model,
         const Domain::ProjectMetadata& project_metadata,
         const Domain::Preset::SelectedPresetMetadata& preset_metadata,
@@ -196,6 +198,7 @@ private:
     int64_t get_active_processes_count() const;
     void update_status(const Domain::SlicingId id, const StatusCode status);
     void update_process(
+        Domain::SlicingId id,
         Domain::Model& model,
         const Domain::ProjectMetadata& project_metadata,
         const Domain::Preset::SelectedPresetMetadata& preset_metadata,
@@ -203,10 +206,11 @@ private:
         const Domain::BedInstance& bed,
         Domain::PostProcessPlan post_process_plan
     );
-    // The post-processors of an FDM configuration, none without a resolver or for SLA.
+    // The post-processors of an FDM configuration for a bed, none without a resolver or for SLA.
     Domain::PostProcessPlan resolve_post_process_plan(
         const Domain::ConfigPack& config,
-        const Domain::Preset::HwPrinterConfig& hw_config
+        const Domain::Preset::HwPrinterConfig& hw_config,
+        const Domain::BedInstance& bed
     ) const;
     void create_process(
         Domain::Model& model,

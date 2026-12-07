@@ -19,8 +19,10 @@
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/fstream.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -79,6 +81,10 @@ public:
         const std::function<void(float, const std::string&)>&) const override
     {
         ++runs;
+        {
+            const std::lock_guard lock{mutex};
+            plate_indices.push_back(plan.plate_index);
+        }
         GCode::PostProcessOutput output;
         output.body = input.body;
         std::string line{"; post-processed by"};
@@ -89,6 +95,9 @@ public:
     }
 
     mutable std::atomic<int> runs{0};
+    mutable std::mutex mutex;
+    // The plate positions of the plans run.
+    mutable std::vector<size_t> plate_indices;
 };
 
 std::string entry(const std::string& plugin)
@@ -636,6 +645,7 @@ TEST_CASE(
     {
         fixture.status_listener.status_events.clear();
         fixture.slicing->refresh_post_process_plan(
+            0,
             bed.model,
             bed.project_metadata,
             bed.preset_metadata,
@@ -672,4 +682,120 @@ TEST_CASE(
 
     boost::system::error_code ec;
     fs::remove_all(dir, ec);
+}
+
+TEST_CASE(
+    "The plans of the plates of every open project are resolved again",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    using namespace std::chrono_literals;
+    const fs::path dir{fs::temp_directory_path() / fs::unique_path("post-processors-%%%%-%%%%")};
+    fs::create_directories(dir);
+    const fs::path source{fs::path{TEST_DATA_DIR} / "post-processors"};
+    for (const fs::directory_entry& entry : fs::recursive_directory_iterator{source}) {
+        const fs::path target{dir / entry.path().lexically_relative(source)};
+        if (fs::is_directory(entry.path()))
+            fs::create_directories(target);
+        else
+            fs::copy_file(entry.path(), target);
+    }
+    App::Lua::PluginRegistry registry;
+    const auto resolver = std::make_shared<App::Lua::PostProcessPlanResolver>();
+    const auto rescan   = [&]
+    {
+        registry.clear();
+        registry.scan(dir.string(), false);
+        resolver->update(registry);
+    };
+    rescan();
+
+    const auto hook = std::make_shared<FakeHook>();
+    PostProcessFixture fixture{hook, resolver};
+    auto first  = get_cubes_model(1, 5);
+    auto second = get_cubes_model(1, 5);
+    for (Test::ModelOnBed* bed : {&first, &second}) {
+        fdm(*bed)
+            .print.items.opt("print_post_processors")
+            .set(std::vector<std::string>{lua_entry("random")});
+    }
+    // A plate of each project, the second project is selected at the end.
+    fixture.slicing->on_selected_project_changed(0);
+    const SlicingId first_id{fixture.slice(first)};
+    fixture.slicing->on_selected_project_changed(1);
+    const SlicingId second_id{fixture.slice(second)};
+    REQUIRE(first_id != second_id);
+    CHECK(hook->runs == 2);
+    REQUIRE(fixture.cache.get_result(first_id));
+
+    // The post-processor is uninstalled. The plugins listener refreshes every open project, as
+    // ProjectInteractor::on_post_process_plans_changed() does.
+    fs::remove(dir / "org.test.postprocessors" / "random.lua");
+    rescan();
+    fixture.status_listener.status_events.clear();
+    fixture.slicing->refresh_post_process_plan(
+        0,
+        first.model,
+        first.project_metadata,
+        first.preset_metadata,
+        first.config,
+        first.bed_instance
+    );
+    fixture.slicing->refresh_post_process_plan(
+        1,
+        second.model,
+        second.project_metadata,
+        second.preset_metadata,
+        second.config,
+        second.bed_instance
+    );
+    fixture.slicing->slice_all();
+    REQUIRE(wait_for_status(
+        fixture.dispatcher,
+        fixture.status_listener,
+        60s,
+        [&](const StatusEvents& events)
+        {
+            const auto invalid = [&events](const SlicingId id)
+            {
+                return std::ranges::any_of(
+                    events,
+                    [id](const Test::StatusEvent& event)
+                    {
+                        return event.slicing_id == id
+                            && event.status_code == StatusCode::InvalidData;
+                    }
+                );
+            };
+            return invalid(first_id) && invalid(second_id);
+        }
+    ));
+    // Both plates report the plugin which is not installed, also the one of the project which is
+    // not selected: it cannot export its old result.
+    CHECK(hook->runs == 2);
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
+TEST_CASE(
+    "A renumbered plate with post-processors is post-processed again",
+    "[slicing][PostProcessor][timeout]"
+)
+{
+    PostProcessFixture fixture;
+    auto bed = get_cubes_model(1, 5);
+    bed.bed_instance.set_index(2);
+    fdm(bed)
+        .print.items.opt("print_post_processors")
+        .set(std::vector<std::string>{entry("org.test.a")});
+    const SlicingId id{fixture.slice(bed)};
+    CHECK(fixture.hook->runs == 1);
+
+    // The bed before it is deleted: the plate is now the first one, nothing else changed.
+    bed.bed_instance.set_index(1);
+    CHECK(fixture.slice(bed) == id);
+    CHECK(fixture.hook->runs == 2);
+    const std::lock_guard lock{fixture.hook->mutex};
+    CHECK(fixture.hook->plate_indices == std::vector<size_t>{2, 1});
 }

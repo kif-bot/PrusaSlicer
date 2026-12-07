@@ -125,14 +125,19 @@ void SlicingInteractor::create_process(
 
 Domain::PostProcessPlan SlicingInteractor::resolve_post_process_plan(
     const ConfigPack& config,
-    const Domain::Preset::HwPrinterConfig& hw_config
+    const Domain::Preset::HwPrinterConfig& hw_config,
+    const Domain::BedInstance& bed
 ) const
 {
     const auto* fdm_config{std::get_if<Domain::ConfigPackFDM>(&config)};
     if (m_post_process_plan_resolver == nullptr || fdm_config == nullptr) {
         return {};
     }
-    return m_post_process_plan_resolver->resolve(*fdm_config, hw_config);
+    Domain::PostProcessPlan plan{m_post_process_plan_resolver->resolve(*fdm_config, hw_config)};
+    if (!plan.entries.empty()) {
+        plan.plate_index = bed.index();
+    }
+    return plan;
 }
 
 void SlicingInteractor::update_process(
@@ -144,16 +149,18 @@ void SlicingInteractor::update_process(
 )
 {
     update_process(
+        get_process_id(bed.id().id),
         model,
         project_metadata,
         preset_metadata,
         config,
         bed,
-        resolve_post_process_plan(config, preset_metadata.hw_config)
+        resolve_post_process_plan(config, preset_metadata.hw_config, bed)
     );
 }
 
 void SlicingInteractor::refresh_post_process_plan(
+    const Domain::SelectionId project_id,
     Domain::Model& model,
     const ProjectMetadata& project_metadata,
     const SelectedPresetMetadata& preset_metadata,
@@ -161,21 +168,22 @@ void SlicingInteractor::refresh_post_process_plan(
     const Domain::BedInstance& bed
 )
 {
-    const SlicingId id{get_process_id(bed.id().id)};
+    const SlicingId id{project_id, bed.id().id};
     if (!m_processes.contains(id)) {
         return;
     }
-    Domain::PostProcessPlan plan{resolve_post_process_plan(config, preset_metadata.hw_config)};
+    Domain::PostProcessPlan plan{resolve_post_process_plan(config, preset_metadata.hw_config, bed)};
     if (const auto it{m_post_process_plans.find(id)};
         it != m_post_process_plans.end() && it->second == plan)
     {
         return;
     }
     SPDLOG_TRACE("{}: the post-processing plan changed", fmt::streamed(id));
-    update_process(model, project_metadata, preset_metadata, config, bed, std::move(plan));
+    update_process(id, model, project_metadata, preset_metadata, config, bed, std::move(plan));
 }
 
 void SlicingInteractor::update_process(
+    const SlicingId id,
     Domain::Model& model,
     const ProjectMetadata& project_metadata,
     const SelectedPresetMetadata& preset_metadata,
@@ -185,8 +193,6 @@ void SlicingInteractor::update_process(
 )
 {
     ZoneScoped;
-    const Domain::SelectionId bed_instance_id{bed.id().id};
-    const SlicingId id{get_process_id(bed_instance_id)};
     m_post_process_plans.insert_or_assign(id, post_process_plan);
     if (m_processes.contains(id)) {
         SPDLOG_TRACE("{}: update process", fmt::streamed(id));

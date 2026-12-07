@@ -842,26 +842,26 @@ void ProjectInteractor::on_slicing_input_changed(const Domain::BedRef& bed_insta
 
 void ProjectInteractor::on_post_process_plans_changed()
 {
-    // The plugins are scanned at startup too, possibly before a project is selected.
-    if (m_selection.project_id == Domain::INVALID_ID) {
-        return;
-    }
-    Domain::Project& project = selected_project();
-    for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
-         project.config_containers())
-    {
-        const Domain::ConfigPack config{config_container->build_print_config()};
-        const auto& selected_preset = config_container->selected_preset();
-        for (const std::unique_ptr<Domain::BedInstance>& bed_instance :
-             config_container->bed_instances())
+    // Every open project: switching projects does not update their processes, and the export
+    // of a project uses the result of its process.
+    for (auto& [project_id, project] : m_workbench.projects()) {
+        for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
+             project.config_containers())
         {
-            m_slicing_interactor.refresh_post_process_plan(
-                project.model(),
-                project.metadata(),
-                selected_preset.metadata(),
-                config,
-                *bed_instance
-            );
+            const Domain::ConfigPack config{config_container->build_print_config()};
+            const auto& selected_preset = config_container->selected_preset();
+            for (const std::unique_ptr<Domain::BedInstance>& bed_instance :
+                 config_container->bed_instances())
+            {
+                m_slicing_interactor.refresh_post_process_plan(
+                    project_id,
+                    project.model(),
+                    project.metadata(),
+                    selected_preset.metadata(),
+                    config,
+                    *bed_instance
+                );
+            }
         }
     }
 }

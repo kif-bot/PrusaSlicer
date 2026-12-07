@@ -69,6 +69,10 @@ struct PostProcessPlan
     std::vector<PostProcessPlanEntry> entries;
     std::vector<PostProcessPlanIssue> errors;
     std::vector<PostProcessPlanIssue> warnings;
+    // The 1-based position of the plate the plan runs for, as the user sees it (`ctx.plate.index`),
+    // 0 if unknown. The slicing sets it for a plan with entries, so a plate that is renumbered
+    // gets a different plan and its post-processed result is replaced.
+    size_t plate_index{0};
 
     /**
      * @brief True if the G-code export runs no post-processor and fails for no issue of the plan.
