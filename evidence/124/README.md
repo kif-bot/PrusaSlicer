@@ -21,8 +21,9 @@ Revisions:
    - before: killed after 300 s (`before/unit-tests.txt`).
    - after: passes, no two support points coincide (`after/unit-tests.txt`). The tests of the
      duplicit points added in review pass too.
-3. With assertions enabled (`after/assertions.txt`), the same 9 test cases fail on base and head,
-   none of them added or touched by the PR (filed as #612). The new tests pass.
+3. With assertions enabled (`after/assertions.txt`), each test case run alone: the same 9 test
+   cases fail on the PR base (40 test cases) and on the PR head `35aa36918c7e334f59e3c16918da72cae6fcc0e3` (44 test cases). None of
+   them is added or touched by the PR (filed as #612). The 4 test cases added by the PR pass.
 
 ## Root cause
 
