@@ -108,10 +108,17 @@ public:
      */
     PluginInstallResult load_snapshot();
 
-    /// The files read by load_snapshot(), none before.
+    /// The files read by load_snapshot(), none before. load_plugins() discovers the plugins of
+    /// a bundle with a snapshot from it.
     const std::optional<PluginBundleSnapshot>& snapshot() const
     {
         return m_snapshot;
+    }
+
+    /// Why the last load_snapshot() failed.
+    const std::string& snapshot_error() const
+    {
+        return m_snapshot_error;
     }
 
     static bool is_plugin_bundle_dir(const std::string& path);
@@ -122,6 +129,7 @@ private:
     std::string m_path;
     bool m_protected;
     std::optional<PluginBundleSnapshot> m_snapshot;
+    std::string m_snapshot_error;
 };
 
 }

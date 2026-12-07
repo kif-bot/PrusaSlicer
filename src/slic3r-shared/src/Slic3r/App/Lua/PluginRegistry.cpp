@@ -53,8 +53,8 @@ void filter_post_processors(PluginBundle& bundle, PluginBundle::Plugins& plugins
             required->second.to_string(),
             provided.to_string()
         );
-    } else if (const PluginInstallResult result{bundle.load_snapshot()}; !result) {
-        error = result.error();
+    } else if (!bundle.snapshot()) {
+        error = bundle.snapshot_error();
     }
     if (!error.empty()) {
         SPDLOG_ERROR(
@@ -158,6 +158,11 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
         }
 
         try {
+            // A bundle for post-processors is read into memory first: its plugins are discovered
+            // from the same bytes that run.
+            if (bundle.meta().required_apis.contains(PluginApiType::GCodePostProcessor)) {
+                bundle.load_snapshot();
+            }
             auto plugins = bundle.load_plugins();
             filter_post_processors(bundle, plugins);
             for (auto& plugin : plugins) {

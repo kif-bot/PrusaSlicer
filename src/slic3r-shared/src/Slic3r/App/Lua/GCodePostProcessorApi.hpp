@@ -52,13 +52,16 @@ public:
 
     /**
      * @brief Registers the global `gcode` module and `require` (served from the bundle files of
-     * the plan) in the engine.
+     * the plan) in an engine with the pipeline profile, inside a protected call.
+     *
+     * Every function of the API is guarded (LuaEngine::guard()): its C++ code runs in native mode
+     * and reads the tables of the plugin with raw access only.
      */
     void register_api(Biz::Lua::LuaEngine& engine);
 
     /**
-     * @brief Calls `process(gcode, ctx)` of the loaded plugin through the message handler of the
-     * engine.
+     * @brief Calls `process(gcode, ctx)` of the loaded plugin (LuaEngine::call()), then polls
+     * cancellation and deadline.
      *
      * @return The error message of the call (with the Lua traceback) if it failed.
      */
@@ -92,18 +95,36 @@ public:
         return m_header_append;
     }
 
-    // The warnings of ctx.log.warn / error, deduplicated, at most 20 then a summary.
+    // The warnings of ctx.log.warn / error, deduplicated, at most 20 then the number of the
+    // other calls.
     std::vector<std::string> warnings() const;
 
     // Implementation details, public for the bindings.
     struct Impl;
 
 private:
+    void register_api_native(Biz::Lua::LuaEngine& engine);
+
     std::unique_ptr<Impl> m_impl;
     std::optional<Failure> m_failure;
     std::vector<std::string> m_header_prepend;
     std::vector<std::string> m_header_append;
 };
+
+/**
+ * @brief Sets the global `require` of an engine to load the modules of a plugin bundle from its
+ * files, the same way at discovery and when a post-processor runs.
+ *
+ * A module name `a.b` (or `a/b.lua`) is the file `a/b.lua` relative to the directory of
+ * `script`; it must stay inside the bundle. A module runs once (LuaEngine::call(), with the
+ * limits of the engine); its result, or true, is cached. In the pipeline profile the function is
+ * guarded.
+ */
+void register_bundle_require(
+    Biz::Lua::LuaEngine& engine,
+    std::shared_ptr<const Domain::PostProcessBundleFiles> files,
+    const std::string& script
+);
 
 /**
  * @brief Formats a number like the G-code writer: rounded to `decimals` decimal places, without

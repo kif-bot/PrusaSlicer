@@ -279,8 +279,24 @@ Biz::Slicing::PostProcessorErrorPayload run_error(
  */
 struct ScriptPlugin
 {
-    explicit ScriptPlugin(const std::string& process_body, const std::string& info_extra = {})
+    struct Options
     {
+        // Added to the `info` table.
+        std::string info_extra;
+        // Top-level code before `info`.
+        std::string prelude;
+        // Other files of the bundle.
+        std::map<std::string, std::string> files;
+        std::string script{"main.lua"};
+    };
+
+    explicit ScriptPlugin(const std::string& process_body, const std::string& info_extra = {}) :
+        ScriptPlugin(process_body, Options{.info_extra = info_extra})
+    {}
+
+    ScriptPlugin(const std::string& process_body, const Options& options)
+    {
+        const std::string& info_extra{options.info_extra};
         dir = fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%");
         write_file(
             dir / "org.test.script" / "manifest.json",
@@ -289,9 +305,13 @@ struct ScriptPlugin
                 "description": "A test script",
                 "required_apis": {"gcode.post_processor": "1.0.0"}})"
         );
+        for (const auto& [name, content] : options.files) {
+            write_file(dir / "org.test.script" / name, content);
+        }
         write_file(
-            dir / "org.test.script" / "main.lua",
-            "info = {id = 'main', type = 'gcode.post_processor', title = 'Script'"
+            dir / "org.test.script" / options.script,
+            options.prelude
+                + "info = {id = 'main', type = 'gcode.post_processor', title = 'Script'"
                 + (info_extra.empty() ? std::string{} : ", " + info_extra)
                 + "}\n\nfunction process(gcode, ctx)\n"
                 + process_body
@@ -378,6 +398,9 @@ TEST_CASE("The post-processors of the test bundles are loaded", "[PostProcessor]
     );
     REQUIRE(edit.bundle_files);
     CHECK(edit.bundle_files->contains("lib/util.lua"));
+    // An empty file does not keep the bundle from loading.
+    REQUIRE(edit.bundle_files->contains("empty.txt"));
+    CHECK(edit.bundle_files->at("empty.txt").empty());
     CHECK(edit.content_hash.size() == 64);
     CHECK(edit.content_hash == plan.entries[0].content_hash);
     CHECK(edit.content_hash == App::Lua::bundle_content_hash(*edit.bundle_files));
@@ -764,7 +787,7 @@ TEST_CASE("Warnings of a post-processor", "[PostProcessor]")
     { return std::get<Biz::Slicing::PostProcessorWarningPayload>(warning.payload).message; };
     CHECK(message(warnings[0]) == "warning 1");
     CHECK(message(warnings[19]) == "warning 20");
-    CHECK(message(warnings[20]) == "11 more warning(s) not shown.");
+    CHECK(message(warnings[20]) == "11 more warning message(s) not shown, repeats included.");
     CHECK(warnings[0].code == Biz::Slicing::WarningCode::PostProcessor);
     CHECK(
         std::get<Biz::Slicing::PostProcessorWarningPayload>(warnings[0].payload).plugin_id
@@ -897,7 +920,9 @@ TEST_CASE("The output with context overrides", "[PostProcessor]")
 TEST_CASE("The context of a post-processor", "[PostProcessor]")
 {
     Input input;
-    CHECK(written("ctx.plate.index") == "2");
+    // Without a plate position in the plan.
+    CHECK(written("ctx.plate.index") == "nil");
+    CHECK(written("ctx.plate.id") == "2");
     CHECK(written("ctx.plate.name") == "Plate 3");
     CHECK(written("ctx.plugin.id") == "org.test.script.main");
     CHECK(written("ctx.plugin.version") == "1.0.0");
@@ -974,4 +999,256 @@ TEST_CASE("gcode.pause_block() and gcode.color_change_block()", "[PostProcessor]
     REQUIRE(lines.size() >= 2);
     CHECK(lines[0] == ";COLOR_CHANGE,T1,#FF0000");
     CHECK(lines[1] == "M117 Next");
+}
+
+// ---- Round 1 of the review ----------------------------------------------------------------------
+
+TEST_CASE("ctx.plate has the position and the id of the plate", "[PostProcessor]")
+{
+    const Input input;
+    ScriptPlugin plugin{
+        "ctx.output:keep_range(1, gcode:count())\n"
+        "ctx.output:write(string.format('; %s %s %s', ctx.plate.index, ctx.plate.id, ctx.plate.name))"
+    };
+    plugin.plan.plate_index = 1;
+    CHECK(written_lines(plugin, input) == std::vector<std::string>{"; 1 2 Plate 3"});
+}
+
+TEST_CASE("The statistics are those of the chain input", "[PostProcessor]")
+{
+    const Input input;
+    // Keeps the start G-code and layer 0.
+    const ScriptPlugin first{"ctx.output:keep_range(1, 8)"};
+    const ScriptPlugin second{
+        "ctx.output:keep_range(1, gcode:count())\n"
+        "local n = 0 for _ in gcode:layers() do n = n + 1 end\n"
+        "ctx.output:write(string.format('; %d %d %d %d', ctx.stats.layer_count, #ctx.stats.layer_z, "
+        "#ctx.stats.layer_times, n))"
+    };
+    Domain::PostProcessPlan plan;
+    plan.entries = {first.plan.entries.front(), second.plan.entries.front()};
+    const RunResult result{run(plan, input)};
+    const LineView& body{result.output.body};
+    REQUIRE(body.size() == 9);
+    CHECK(body[8] == "; 2 2 2 1\n");
+}
+
+TEST_CASE("The header counts towards the output limit", "[PostProcessor]")
+{
+    const Input input;
+    GCodePostProcessorLimits limits;
+    limits.output_limit = 1 * GCodePostProcessorLimits::MIB;
+    SECTION("the header alone")
+    {
+        const ScriptPlugin plugin{
+            "ctx.output:keep_range(1, gcode:count())\n"
+            "local text = string.rep('x', 1000)\n"
+            "for i = 1, 1400 do pcall(ctx.header.prepend, ctx.header, text) end"
+        };
+        CHECK_THAT(
+            run_error(plugin.plan, input, limits).message,
+            ContainsSubstring("output exceeded the limit of 1 MiB")
+        );
+    }
+    SECTION("the header and the body together")
+    {
+        const ScriptPlugin plugin{
+            "local text = string.rep('x', 600 * 1024)\n"
+            "ctx.header:append(text)\n"
+            "ctx.output:write(text)"
+        };
+        CHECK_THAT(
+            run_error(plugin.plan, input, limits).message,
+            ContainsSubstring("output exceeded the limit of 1 MiB")
+        );
+    }
+}
+
+TEST_CASE("The line contexts are read-only", "[PostProcessor]")
+{
+    const Input input;
+    const auto error = [&input](const std::string& code)
+    {
+        const ScriptPlugin plugin{"ctx.output:keep_range(1, gcode:count())\n" + code};
+        return run_error(plugin.plan, input).message;
+    };
+    CHECK_THAT(error("rawset(gcode:line(7).ctx, 'layer', 9)"), ContainsSubstring("table expected"));
+    CHECK_THAT(error("gcode:line(7).ctx.object.bbox.max.x = 1"), ContainsSubstring("read-only"));
+    CHECK_THAT(error("ctx.objects[1].bbox.min = {}"), ContainsSubstring("read-only"));
+    CHECK_THAT(error("ctx.objects[1].name = 'x'"), ContainsSubstring("read-only"));
+    CHECK_THAT(error("getmetatable(gcode:line(7).ctx)"), ContainsSubstring("metadata target"));
+    // pairs() does not hand out the table behind the view.
+    CHECK(written("select(2, pairs(gcode:line(7).ctx)) == gcode:line(7).ctx") == "true");
+    CHECK(
+        written(
+            "(function() local t = {} for k, v in pairs(gcode:line(7).ctx.object.bbox.max) do "
+            "t[#t + 1] = k end table.sort(t) return table.concat(t, ',') end)()"
+        )
+        == "x,y,z"
+    );
+    CHECK(written("gcode:line(7).ctx.layer") == "0");
+    CHECK(written("#ctx.objects") == "1");
+}
+
+TEST_CASE("Tables of the plugin are read without their metamethods", "[PostProcessor]")
+{
+    const Input input;
+    const ScriptPlugin plugin{
+        "ctx.output:keep(gcode:line(7))\n"
+        "local object = setmetatable({}, {__index = function() error('from __index') end})\n"
+        "ctx.output:write('M117', {object = object})"
+    };
+    const std::string message{run_error(plugin.plan, input).message};
+    CHECK_THAT(message, ContainsSubstring("object.id must be a number"));
+    CHECK_THAT(message, !ContainsSubstring("from __index"));
+    // An object of ctx.objects is accepted.
+    const ScriptPlugin view{
+        "ctx.output:keep(gcode:line(7))\nctx.output:write('M117', {object = ctx.objects[1]})"
+    };
+    const RunResult result{run(view.plan, input)};
+    CHECK(result.output.body.context(1).object == 0);
+}
+
+TEST_CASE("Parameters are read with the grammar of the G-code reader", "[PostProcessor]")
+{
+    CHECK(written("gcode.parse_line('G1 X 20 Y10').X") == "20.0");
+    CHECK(written("gcode.parse_line('G1 X 20 Y10'):with{X = 25}") == "G1 X25 Y10");
+    CHECK(written("gcode.parse_line('G1 X1 X2 Y3'):with{X = 5}") == "G1 X5 Y3");
+    CHECK(written("gcode.parse_line('G1 X1 *12 Y3'):with{Y = false}") == "G1 X1 *12");
+    CHECK(written("gcode.parse_line('G1 x10').X") == "nil");
+}
+
+TEST_CASE("The modes of E are those of the analyser", "[PostProcessor]")
+{
+    Input input;
+    input.body = LineView{std::string{"M83\nG90\nG1 X20 E1\nG1 X21 E0.5\n"}};
+    CHECK(written("gcode:line(4).state.absolute_xyz", input) == "true");
+    CHECK(written("gcode:line(4).state.absolute_e", input) == "false");
+    CHECK(written("gcode:line(4).state.e", input) == "1.0");
+}
+
+TEST_CASE("Layer ranges of a sequential print have one object each", "[PostProcessor]")
+{
+    Input input;
+    LineContext a{.layer = 0, .z = 0.2f, .kind = MoveKind::Extrude, .object = 0};
+    LineContext travel{a};
+    travel.object = -1;
+    travel.kind   = MoveKind::Travel;
+    LineContext b{a};
+    b.object = 1;
+    const std::vector<std::pair<std::string, LineContext>> lines{
+        {"G1 X1 E1", a},
+        {"G1 X2 E1", a},
+        {"G1 X50", travel},
+        {"G1 X51 E1", b},
+        {"G1 X52", travel},
+        {"G1 X53 E1", b},
+    };
+    std::string text;
+    auto table = std::make_shared<LineContextTable>();
+    std::vector<uint32_t> ids;
+    for (const auto& [line, context] : lines) {
+        text += line + "\n";
+        ids.push_back(table->intern(context));
+    }
+    input.body = LineView{std::move(text)};
+    input.body.set_contexts(std::move(table), std::move(ids));
+    input.body.set_objects({
+        Biz::libpgcode::ObjectInfo{.id = 3, .name = "a"},
+        Biz::libpgcode::ObjectInfo{.id = 4, .name = "b"},
+    });
+    const std::string ranges{
+        "(function() local s = '' for r in gcode:layers() do s = s .. string.format('%d:%d-%d:%s;', "
+        "r.index, r.first, r.last, r.object and r.object.name or '-') end return s end)()"
+    };
+    SECTION("sequential: the lines without an object belong to the range they are in")
+    {
+        Domain::ConfigPackFDM pack;
+        pack.print.items.opt("complete_objects").set(true);
+        Domain::Preset::HwPrinterConfig hw_config;
+        hw_config.technology = Domain::PrinterTechnology::FFF;
+        hw_config.tool_count = 1;
+        hw_config.tools = {1, Domain::Preset::HwToolConfig{.features = {{"nozzle_diameter", 0.4}}}};
+        input.config    = Domain::ConfigView{
+            std::make_shared<
+                   const Domain::FullConfigFDM>(pack, std::vector<unsigned>{0}, hw_config),
+               {}
+        };
+        input.config.finalize();
+        CHECK(written(ranges, input) == "0:1-3:a;0:4-6:b;");
+    }
+    SECTION("not sequential: one range per layer")
+    {
+        CHECK(written(ranges, input) == "0:1-6:-;");
+    }
+}
+
+TEST_CASE("Errors name the nearest Lua frame", "[PostProcessor]")
+{
+    const Input input;
+    SECTION("ctx.fail() called by pcall")
+    {
+        const ScriptPlugin plugin{"pcall(ctx.fail, 'invalid height')"};
+        const auto error{run_error(plugin.plan, input)};
+        CHECK(error.message == "invalid height");
+        CHECK(error.location == "main.lua:4");
+    }
+    SECTION("a file name with spaces")
+    {
+        const ScriptPlugin plugin{
+            "ctx.output:keep_range(1, gcode:count())\ngcode:line('x')",
+            ScriptPlugin::Options{.script = "pause at height.lua"}
+        };
+        const auto error{run_error(plugin.plan, input)};
+        CHECK(error.location == "pause at height.lua:5");
+        CHECK_THAT(error.message, ContainsSubstring("must be a number"));
+        const ScriptPlugin
+            positioned{"error('stop')", ScriptPlugin::Options{.script = "pause at height.lua"}};
+        const auto positioned_error{run_error(positioned.plan, input)};
+        CHECK(positioned_error.location == "pause at height.lua:4");
+        CHECK(positioned_error.message == "stop");
+    }
+}
+
+TEST_CASE("A cancellation during a native call stops the run", "[PostProcessor]")
+{
+    Input input;
+    std::string text;
+    for (int i = 0; i < 70000; ++i) {
+        text += "G1 X1\n";
+    }
+    input.body = LineView{std::move(text)};
+    // One call, no Lua instructions for the count hook to poll; the progress of the call
+    // requests the cancellation.
+    const ScriptPlugin plugin{"ctx.output:keep_range(1, gcode:count())"};
+    std::atomic<bool> cancel{false};
+    const GCodePostProcessorRunner runner;
+    CHECK_THROWS_AS(
+        runner.run(
+            plugin.plan,
+            input.input(),
+            [&cancel] { return cancel.load(); },
+            [&cancel](const float fraction, const std::string&)
+            {
+                if (fraction > 0.f) {
+                    cancel = true;
+                }
+            }
+        ),
+        Biz::Slicing::CanceledException
+    );
+    CHECK(cancel);
+}
+
+TEST_CASE("Discovery loads the modules of the bundle like the run", "[PostProcessor]")
+{
+    const Input input;
+    const ScriptPlugin plugin{
+        "ctx.output:keep_range(1, gcode:count())\nctx.output:write(helper.comment())",
+        ScriptPlugin::Options{
+            .prelude = "local helper = require('helper')\n",
+            .files   = {{"helper.lua", "return {comment = function() return '; helped' end}\n"}},
+        }
+    };
+    CHECK(written_lines(plugin, input) == std::vector<std::string>{"; helped"});
 }

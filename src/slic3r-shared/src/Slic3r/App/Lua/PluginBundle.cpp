@@ -1,4 +1,6 @@
 #include "Slic3r/App/Lua/PluginBundle.hpp"
+
+#include "GCodePostProcessorApi.hpp"
 #include "Slic3r/Biz/Crypto//Checksum.hpp"
 #include "Slic3r/Biz/Crypto/Hash.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
@@ -380,15 +382,38 @@ PluginBundle::Plugins PluginBundle::load_plugins()
         if (f.ends_with(".lua")) {
             Biz::Lua::LuaEngine lua;
             auto entry_path = fs::path{m_content_provider->path()} / f;
-            sol::protected_function_result ret;
-            try {
-                ret = lua.run_file(entry_path.string());
-            } catch (std::exception& e) {
-                SPDLOG_ERROR("Failed loading plugin: {}", e.what());
-            }
-            if (!ret.valid()) {
-                sol::error err = ret;
-                SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
+            if (m_snapshot) {
+                // A bundle with post-processors: the metadata come from the bytes that run, and
+                // `require` works as when the post-processor runs.
+                const std::string script{fs::path{f}.generic_string()};
+                const auto file{m_snapshot->files->find(script)};
+                std::string error;
+                try {
+                    register_bundle_require(lua, m_snapshot->files, script);
+                    const Biz::Lua::LuaEngine::LoadResult loaded{lua.load(
+                        file == m_snapshot->files->end() ? std::string{} : file->second,
+                        "@" + script
+                    )};
+                    error = loaded.error.empty() ?
+                        lua.call(loaded.function, {}).value_or("") :
+                        loaded.error;
+                } catch (const std::exception& e) {
+                    error = e.what();
+                }
+                if (!error.empty()) {
+                    SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), error);
+                }
+            } else {
+                sol::protected_function_result ret;
+                try {
+                    ret = lua.run_file(entry_path.string());
+                } catch (std::exception& e) {
+                    SPDLOG_ERROR("Failed loading plugin: {}", e.what());
+                }
+                if (!ret.valid()) {
+                    sol::error err = ret;
+                    SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
+                }
             }
             if (auto result = Plugin::parse(lua, m_meta.id, entry_path.string())) {
                 auto&& plugin = result.value();
@@ -414,12 +439,15 @@ PluginInstallResult PluginBundle::load_snapshot()
     for (const std::string& file : m_content_provider->list_files()) {
         std::optional<std::string> content{m_content_provider->file_as_text(file)};
         if (!content) {
-            return tl::unexpected{fmt::format("Cannot read file {}", file)};
+            m_snapshot.reset();
+            m_snapshot_error = fmt::format("Cannot read file {}", file);
+            return tl::unexpected{m_snapshot_error};
         }
         files->insert_or_assign(fs::path{file}.generic_string(), std::move(*content));
     }
     std::string hash{bundle_content_hash(*files)};
     m_snapshot = PluginBundleSnapshot{std::move(files), std::move(hash)};
+    m_snapshot_error.clear();
     return {};
 }
 

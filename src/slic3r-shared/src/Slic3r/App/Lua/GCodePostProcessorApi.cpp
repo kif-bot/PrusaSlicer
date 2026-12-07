@@ -202,7 +202,10 @@ int letter_arg(const sol::object& object)
     return std::toupper(static_cast<unsigned char>(letter.front()));
 }
 
-// The text of a line with the parameters and the comment replaced (line:with{}).
+// The text of a line with the parameters and the comment replaced (line:with{}). The words of
+// the line are found with the grammar of the G-code reader (next_gcode_parameter()); a changed
+// parameter replaces the first word of its letter and removes the others, the other text is
+// kept, words are joined by one space.
 std::string line_with(LuaLine& line, const sol::table& changes)
 {
     std::map<char, std::optional<double>> parameters;
@@ -226,39 +229,43 @@ std::string line_with(LuaLine& line, const sol::table& changes)
     }
 
     const GCodeWords& words{line.parsed()};
-    const std::string_view code{line.raw.substr(0, line.raw.find(';'))};
-    // The words of the line: the command, then its parameters in their order.
+    const std::string_view code{Biz::libpgcode::gcode_code_part(line.raw)};
     std::vector<std::string> pieces;
-    if (!words.command.empty()) {
-        pieces.emplace_back(words.command);
-    }
-    size_t pos{code.find(words.command)};
-    pos = pos == std::string_view::npos ? code.size() : pos + words.command.size();
+    // Text between the parameter words, e.g. the command or a checksum.
+    const auto add_text = [&pieces](std::string_view text)
+    {
+        while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
+            text.remove_prefix(1);
+        }
+        while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) {
+            text.remove_suffix(1);
+        }
+        if (!text.empty()) {
+            pieces.emplace_back(text);
+        }
+    };
     const auto format_parameter = [](const char letter, const double value)
     { return letter + format_gcode_number(value, gcode_parameter_decimals(letter)); };
     std::map<char, std::optional<double>> remaining{parameters};
-    while (pos < code.size()) {
-        while (pos < code.size() && std::isspace(static_cast<unsigned char>(code[pos]))) {
-            ++pos;
-        }
-        const size_t end{std::min(code.find_first_of(" \t", pos), code.size())};
-        if (pos >= end) {
-            break;
-        }
-        const std::string_view word{code.substr(pos, end - pos)};
-        pos = end;
-        const char letter{
-            static_cast<char>(std::toupper(static_cast<unsigned char>(word.front())))
-        };
-        if (const auto change{remaining.find(letter)}; change == remaining.end()) {
-            pieces.emplace_back(word);
-        } else {
+    size_t pos{Biz::libpgcode::gcode_command_end(code)};
+    size_t text_start{0};
+    while (const std::optional<Biz::libpgcode::GCodeParameter> parameter{
+        Biz::libpgcode::next_gcode_parameter(code, pos)
+    })
+    {
+        add_text(code.substr(text_start, parameter->begin - text_start));
+        text_start = parameter->end;
+        if (!parameters.contains(parameter->letter)) {
+            pieces.emplace_back(code.substr(parameter->begin, parameter->end - parameter->begin));
+        } else if (const auto change{remaining.find(parameter->letter)}; change != remaining.end())
+        {
             if (change->second) {
-                pieces.push_back(format_parameter(letter, *change->second));
+                pieces.push_back(format_parameter(parameter->letter, *change->second));
             }
             remaining.erase(change);
         }
     }
+    add_text(code.substr(std::min(text_start, code.size())));
     for (const auto& [letter, value] : remaining) {
         if (value) {
             pieces.push_back(format_parameter(letter, *value));
@@ -279,6 +286,70 @@ std::string line_with(LuaLine& line, const sol::table& changes)
         text += piece;
     }
     return text;
+}
+
+// ---- Read-only views of tables --------------------------------------------------------------
+//
+// A context or an object is a userdata whose metatable indexes a private table: a table proxy
+// can be changed with rawset() and its __pairs would have to hand out the private table. These
+// C functions keep no C++ objects.
+
+int read_only_newindex(lua_State* L)
+{
+    return luaL_error(L, "The table is read-only");
+}
+
+// The iterator of pairs(): upvalue 1 is the private table; arguments: the view, the key.
+int read_only_next(lua_State* L)
+{
+    lua_settop(L, 2);
+    if (lua_next(L, lua_upvalueindex(1)) != 0) {
+        return 2;
+    }
+    lua_pushnil(L);
+    return 1;
+}
+
+// __pairs: upvalue 1 is the iterator.
+int read_only_pairs(lua_State* L)
+{
+    lua_pushvalue(L, lua_upvalueindex(1));
+    lua_pushvalue(L, 1);
+    lua_pushnil(L);
+    return 3;
+}
+
+int read_only_len(lua_State* L)
+{
+    lua_pushinteger(L, lua_Integer(lua_rawlen(L, lua_upvalueindex(1))));
+    return 1;
+}
+
+// A read-only view of `data`, which must not be reachable otherwise. Native code only.
+sol::object read_only_view(lua_State* L, const sol::table& data)
+{
+    if (lua_checkstack(L, 4) == 0) {
+        throw LuaException{"The Lua stack is full"};
+    }
+    lua_newuserdatauv(L, 0, 0);
+    lua_createtable(L, 0, 5);
+    data.push(L);
+    lua_setfield(L, -2, "__index");
+    lua_pushcfunction(L, &read_only_newindex);
+    lua_setfield(L, -2, "__newindex");
+    data.push(L);
+    lua_pushcclosure(L, &read_only_next, 1);
+    lua_pushcclosure(L, &read_only_pairs, 1);
+    lua_setfield(L, -2, "__pairs");
+    data.push(L);
+    lua_pushcclosure(L, &read_only_len, 1);
+    lua_setfield(L, -2, "__len");
+    lua_pushboolean(L, 0);
+    lua_setfield(L, -2, "__metatable");
+    lua_setmetatable(L, -2);
+    sol::object view{L, -1};
+    lua_pop(L, 1);
+    return view;
 }
 
 // ---- Time ------------------------------------------------------------------------------------
@@ -440,16 +511,15 @@ struct PostProcessorRun::Impl
     const Domain::PostProcessPlanEntry& entry;
     const bool contexts;
     std::optional<sol::state_view> lua;
+    Biz::Lua::LuaEngine* engine{nullptr};
 
     // Lua tables of the contexts and the objects, created on first use.
-    std::unordered_map<uint32_t, sol::table> context_tables;
+    std::unordered_map<uint32_t, sol::object> context_tables;
     std::vector<sol::object> object_tables;
-    sol::object read_only_newindex;
-    sol::object next_function;
     sol::object line_get;
     sol::object line_has;
     sol::object line_with;
-    sol::table modules;
+    sol::table methods;
     sol::object input;
     sol::table ctx;
 
@@ -469,6 +539,8 @@ struct PostProcessorRun::Impl
 
     // The output.
     std::string out_text;
+    // Bytes of the output and the header lines, charged before they are added.
+    size_t output_bytes{0};
     std::vector<uint32_t> out_ids;
     std::shared_ptr<LineContextTable> out_table;
     // Context of the last line passed to keep / keep_range.
@@ -479,6 +551,7 @@ struct PostProcessorRun::Impl
 
     std::vector<std::string> warnings;
     std::set<std::string> warning_set;
+    // Calls of ctx.log.warn / error not reported (repeats included).
     size_t suppressed_warnings{0};
 
     std::optional<Biz::Parser::PlaceholderParser::ContextData> render_context;
@@ -496,11 +569,38 @@ struct PostProcessorRun::Impl
     {
         if (index + 1 > read_until) {
             read_until = index + 1;
-            if (read_until >= next_progress && setup.progress) {
+            if (read_until >= next_progress) {
                 next_progress = read_until + progress_step;
-                setup.progress(float(read_until) / float(std::max<size_t>(body.size(), 1)));
+                if (setup.progress) {
+                    setup.progress(float(read_until) / float(std::max<size_t>(body.size(), 1)));
+                }
+                throw_if_aborted();
             }
         }
+    }
+
+    // Polls cancellation and deadline from native code; throws LuaException if the run is
+    // aborted (the bindings turn it into a Lua error, the abort is sticky).
+    void throw_if_aborted()
+    {
+        if (engine != nullptr) {
+            engine->throw_if_aborted();
+        }
+    }
+
+    // A Lua function of a binding, safe to call from Lua (LuaEngine::guard()).
+    template <typename Function>
+    sol::object function(Function&& f)
+    {
+        return engine->guard(
+            sol::make_object(state(), sol::as_function(std::forward<Function>(f)))
+        );
+    }
+
+    template <typename Function>
+    void set_function(sol::table& table, const char* name, Function&& f)
+    {
+        table.raw_set(name, function(std::forward<Function>(f)));
     }
 
     // The 0-based index of a 1-based line number of the input.
@@ -527,15 +627,7 @@ struct PostProcessorRun::Impl
 
     sol::object read_only(const sol::table& data)
     {
-        sol::table proxy{state().create_table()};
-        sol::table meta{state().create_table()};
-        meta["__index"]     = data;
-        meta["__newindex"]  = read_only_newindex;
-        meta["__metatable"] = false;
-        meta["__pairs"]     = [next = next_function, data](const sol::object&)
-        { return std::make_tuple(next, data, sol::lua_nil); };
-        proxy[sol::metatable_key] = meta;
-        return proxy;
+        return read_only_view(state().lua_state(), data);
     }
 
     sol::object object_table(const int32_t object)
@@ -544,30 +636,16 @@ struct PostProcessorRun::Impl
             return sol::make_object(state(), sol::lua_nil);
         }
         if (object_tables.empty()) {
+            const auto point = [this](const auto& p)
+            { return read_only(state().create_table_with("x", p.x(), "y", p.y(), "z", p.z())); };
             for (const Biz::libpgcode::ObjectInfo& info : body.objects()) {
                 sol::table data{state().create_table()};
                 data["id"]       = info.id;
                 data["name"]     = info.name;
                 data["instance"] = info.instance;
-                data["bbox"]     = state().create_table_with(
-                    "min",
-                    state().create_table_with(
-                        "x",
-                        info.bbox.min.x(),
-                        "y",
-                        info.bbox.min.y(),
-                        "z",
-                        info.bbox.min.z()
-                    ),
-                    "max",
-                    state().create_table_with(
-                        "x",
-                        info.bbox.max.x(),
-                        "y",
-                        info.bbox.max.y(),
-                        "z",
-                        info.bbox.max.z()
-                    )
+                data["bbox"]     = read_only(
+                    state()
+                        .create_table_with("min", point(info.bbox.min), "max", point(info.bbox.max))
                 );
                 object_tables.push_back(read_only(data));
             }
@@ -614,9 +692,9 @@ struct PostProcessorRun::Impl
         if (c.island >= 0) {
             data["island"] = c.island;
         }
-        sol::table proxy{read_only(data).as<sol::table>()};
-        context_tables.emplace(id, proxy);
-        return proxy;
+        sol::object view{read_only(data)};
+        context_tables.emplace(id, view);
+        return view;
     }
 
     sol::object state_table(const size_t index)
@@ -695,56 +773,76 @@ struct PostProcessorRun::Impl
         return sol::make_object(lua, sol::lua_nil);
     }
 
-    const std::vector<LayerRange>& layers()
+    bool sequential() const
     {
-        if (layer_ranges) {
-            return *layer_ranges;
+        const auto value{setup.input.config.values().find("complete_objects")};
+        return value != setup.input.config.values().end() && value->second.get<bool>();
+    }
+
+    /**
+     * The layer ranges of a G-code: consecutive lines with the same layer number. In a
+     * sequential print a range has one object: a change between two known objects starts a new
+     * range, lines without an object (travels, custom G-code) belong to the range they are in.
+     */
+    std::vector<LayerRange> compute_layers(const LineView& gcode)
+    {
+        std::vector<LayerRange> ranges;
+        if (!gcode.has_contexts()) {
+            return ranges;
         }
-        layer_ranges.emplace();
-        if (!contexts) {
-            return *layer_ranges;
-        }
-        const auto sequential_value{setup.input.config.values().find("complete_objects")};
-        const bool sequential{
-            sequential_value != setup.input.config.values().end()
-            && sequential_value->second.get<bool>()
-        };
+        const bool by_object{sequential()};
         std::optional<uint32_t> previous_id;
-        for (size_t i = 0; i < body.size(); ++i) {
-            const uint32_t id{body.context_id(i)};
+        for (size_t i = 0; i < gcode.size(); ++i) {
+            if (i % PROGRESS_STEP == PROGRESS_STEP - 1) {
+                throw_if_aborted();
+            }
+            const uint32_t id{gcode.context_id(i)};
             if (id == previous_id) {
                 continue;
             }
             previous_id = id;
-            const LineContext& c{body.context(i)};
-            if (!layer_ranges->empty() && layer_ranges->back().index == c.layer) {
-                if (sequential && layer_ranges->back().object < 0) {
-                    layer_ranges->back().object = c.object;
+            const LineContext& c{gcode.context(i)};
+            if (!ranges.empty() && ranges.back().index == c.layer) {
+                LayerRange& range{ranges.back()};
+                if (!by_object || c.object < 0 || range.object == c.object) {
+                    continue;
                 }
-                continue;
+                if (range.object < 0) {
+                    range.object = c.object;
+                    continue;
+                }
             }
-            if (!layer_ranges->empty()) {
-                layer_ranges->back().last = i - 1;
+            if (!ranges.empty()) {
+                ranges.back().last = i - 1;
             }
             if (c.layer >= 0) {
-                layer_ranges->push_back(
+                ranges.push_back(
                     LayerRange{
                         .index  = c.layer,
                         .z      = c.z,
-                        .object = sequential ? c.object : -1,
+                        .object = by_object ? c.object : -1,
                         .first  = i,
-                        .last   = body.size() - 1,
+                        .last   = gcode.size() - 1,
                     }
                 );
-            } else if (!layer_ranges->empty()) {
+            } else if (!ranges.empty()) {
                 // Lines before the first layer or between the objects of a sequential print.
-                layer_ranges->push_back(LayerRange{.index = c.layer, .first = i});
+                ranges.push_back(LayerRange{.index = c.layer, .first = i});
             }
         }
-        if (!layer_ranges->empty()) {
-            layer_ranges->back().last = body.size() - 1;
+        if (!ranges.empty()) {
+            ranges.back().last = gcode.size() - 1;
         }
-        std::erase_if(*layer_ranges, [](const LayerRange& range) { return range.index < 0; });
+        std::erase_if(ranges, [](const LayerRange& range) { return range.index < 0; });
+        return ranges;
+    }
+
+    // The layers of the input of this post-processor.
+    const std::vector<LayerRange>& layers()
+    {
+        if (!layer_ranges) {
+            layer_ranges = compute_layers(body);
+        }
         return *layer_ranges;
     }
 
@@ -761,9 +859,12 @@ struct PostProcessorRun::Impl
 
     // ---- Output ----
 
-    void check_output_limit()
+    // Charges `bytes` of output (body or header) to the output limit before they are added.
+    void charge_output(const size_t bytes)
     {
-        if (setup.output_limit > 0 && out_text.size() > setup.output_limit) {
+        if (setup.output_limit > 0
+            && bytes > setup.output_limit - std::min(setup.output_limit, output_bytes))
+        {
             fail(
                 fmt::format(
                     "The output exceeded the limit of {} MiB. The limit can be raised in the "
@@ -773,16 +874,16 @@ struct PostProcessorRun::Impl
                 {}
             );
         }
+        output_bytes += bytes;
     }
 
     void keep(const size_t first, const size_t last)
     {
         const std::string_view first_line{body[first]};
         const std::string_view last_line{body[last]};
-        out_text.append(
-            first_line.data(),
-            size_t(last_line.data() + last_line.size() - first_line.data())
-        );
+        const size_t size{size_t(last_line.data() + last_line.size() - first_line.data())};
+        charge_output(size);
+        out_text.append(first_line.data(), size);
         if (contexts) {
             const std::vector<uint32_t>& ids{body.context_ids()};
             out_ids.insert(out_ids.end(), ids.begin() + first, ids.begin() + last + 1);
@@ -790,7 +891,30 @@ struct PostProcessorRun::Impl
         }
         out_lines += last - first + 1;
         read(last);
-        check_output_limit();
+    }
+
+    // The lines of a header text, charged to the output limit (with their line ends).
+    std::vector<std::string> header_lines(const sol::object& text)
+    {
+        std::vector<std::string> lines;
+        const std::string value{string_arg(text, "The header text")};
+        charge_output(value.size() + 1);
+        size_t begin{0};
+        while (true) {
+            const size_t end{value.find('\n', begin)};
+            std::string line{
+                value.substr(begin, end == std::string::npos ? std::string::npos : end - begin)
+            };
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+            lines.push_back(std::move(line));
+            if (end == std::string::npos) {
+                break;
+            }
+            begin = end + 1;
+        }
+        return lines;
     }
 
     LineContext written_context(const sol::object& overrides)
@@ -876,9 +1000,21 @@ struct PostProcessorRun::Impl
             }
             return int32_t(index - 1);
         }
+        // A view of ctx.objects, or a plain table of the plugin (raw access: no metamethods of the
+        // plugin run in native code).
+        sol::object id;
+        sol::object instance;
+        if (value.get_type() == sol::type::userdata) {
+            for (size_t i = 0; i < object_tables.size(); ++i) {
+                if (object_tables[i] == value) {
+                    return int32_t(i);
+                }
+            }
+            throw LuaException{"Unknown object"};
+        }
         const sol::table object{table_arg(value, "object")};
-        const sol::object id{object["id"]};
-        const sol::object instance{object["instance"]};
+        id       = object.raw_get<sol::object>("id");
+        instance = object.raw_get<sol::object>("instance");
         const int64_t object_id{integer_arg(id, "object.id")};
         const int64_t instance_id{integer_arg(instance, "object.instance")};
         for (size_t i = 0; i < objects.size(); ++i) {
@@ -906,6 +1042,7 @@ struct PostProcessorRun::Impl
         } else if (!is_nil(overrides)) {
             written_context(overrides);
         }
+        charge_output(text.size() + 1);
         size_t begin{0};
         while (true) {
             const size_t end{text.find('\n', begin)};
@@ -928,7 +1065,6 @@ struct PostProcessorRun::Impl
             }
             begin = end + 1;
         }
-        check_output_limit();
     }
 
     LineView take_output()
@@ -943,6 +1079,13 @@ struct PostProcessorRun::Impl
             size_t next_written{0};
             const size_t until{written.empty() ? 0 : written.back() + 1};
             for (size_t i = 0; i < until; ++i) {
+                if (i % PROGRESS_STEP == PROGRESS_STEP - 1
+                    && engine != nullptr
+                    && engine->poll() != Biz::Lua::AbortReason::None)
+                {
+                    // The runner reports the abort, the output is not used.
+                    return LineView{};
+                }
                 const GCodeWords words{Biz::libpgcode::parse_gcode_words(output[i])};
                 if (next_written < written.size() && written[next_written] == i) {
                     ++next_written;
@@ -975,6 +1118,7 @@ struct PostProcessorRun::Impl
             return;
         }
         if (warnings.size() >= MAX_WARNINGS) {
+            // Not stored: a plugin can log a different message for every line.
             ++suppressed_warnings;
             return;
         }
@@ -1139,61 +1283,28 @@ struct PostProcessorRun::Impl
             setup.input.stats
         );
         stats["layer_times"] = sol::as_table(setup.input.layer_times);
+        // The layers of the chain input R0, as all statistics; gcode:layers() is the input of
+        // this post-processor.
+        const std::vector<LayerRange> input_layers{
+            &setup.input.body == &body ? layers() : compute_layers(setup.input.body)
+        };
         std::vector<float> layer_z;
-        for (const LayerRange& range : layers()) {
-            layer_z.push_back(range.z);
+        for (size_t i = 0; i < input_layers.size(); ++i) {
+            // The ranges of the objects of a sequential print within one layer count once.
+            if (i == 0 || input_layers[i].index != input_layers[i - 1].index) {
+                layer_z.push_back(input_layers[i].z);
+            }
         }
         stats["layer_count"] = layer_z.size();
         stats["layer_z"]     = sol::as_table(std::move(layer_z));
         return stats;
     }
 
-    void register_require(Biz::Lua::LuaEngine& engine)
+    // The functions of the `gcode` module that need no input.
+    void set_module_functions(sol::table& module)
     {
-        modules = state().create_table();
-        const fs::path script_dir{fs::path{entry.script}.parent_path()};
-        const sol::reference handler{engine.message_handler()};
-        state()["require"] = [this, script_dir, handler](const sol::object& name_object)
-        {
-            const std::string name{string_arg(name_object, "The module name")};
-            if (const sol::object cached{modules[name]}; !is_nil(cached)) {
-                return cached;
-            }
-            std::string relative{name};
-            if (!relative.ends_with(".lua")) {
-                std::ranges::replace(relative, '.', '/');
-                relative += ".lua";
-            }
-            const std::string path{(script_dir / relative).lexically_normal().generic_string()};
-            const Domain::PostProcessBundleFiles& files{*entry.bundle_files};
-            const auto file{files.find(path)};
-            if (path.starts_with("..") || fs::path{relative}.is_absolute() || file == files.end()) {
-                throw LuaException{fmt::format("Module '{}' not found", name)};
-            }
-            sol::load_result loaded{state().load(file->second, "@" + path)};
-            if (!loaded.valid()) {
-                const sol::error error = loaded;
-                throw LuaException{error.what()};
-            }
-            const sol::protected_function chunk{loaded.get<sol::function>(), handler};
-            const sol::protected_function_result result{chunk(name)};
-            if (!result.valid()) {
-                const sol::error error = result;
-                throw LuaException{error.what()};
-            }
-            sol::object value{result.get<sol::object>()};
-            if (is_nil(value)) {
-                value = sol::make_object(state(), true);
-            }
-            modules[name] = value;
-            return value;
-        };
-    }
-
-    // The functions of the `gcode` module, also members of the input object.
-    void set_module_functions(sol::table module)
-    {
-        module.set_function(
+        set_function(
+            module,
             "parse_line",
             [this](const sol::object& text) -> sol::object
             {
@@ -1204,7 +1315,8 @@ struct PostProcessorRun::Impl
                 return sol::make_object(state(), LuaLine{.owned = std::move(owned), .raw = raw});
             }
         );
-        module.set_function(
+        set_function(
+            module,
             "format_number",
             [](const sol::object& value, const sol::object& decimals)
             {
@@ -1214,15 +1326,30 @@ struct PostProcessorRun::Impl
                 );
             }
         );
-        module.set_function(
+        set_function(
+            module,
             "pause_block",
             [this](const sol::object& text) { return pause_block(text); }
         );
-        module.set_function(
+        set_function(
+            module,
             "color_change_block",
             [this](const sol::object& text, const sol::object& tool, const sol::object& color)
             { return color_change_block(text, tool, color); }
         );
+    }
+
+    // The location ("file.lua:12") of the innermost Lua function on the stack, e.g. the caller
+    // of ctx.fail(), also through pcall().
+    static std::string lua_location(lua_State* L)
+    {
+        lua_Debug debug{};
+        for (int level = 1; lua_getstack(L, level, &debug) != 0; ++level) {
+            if (lua_getinfo(L, "Sl", &debug) != 0 && debug.currentline > 0) {
+                return fmt::format("{}:{}", debug.short_src, debug.currentline);
+            }
+        }
+        return {};
     }
 };
 
@@ -1244,6 +1371,92 @@ PostProcessorRun::Impl& input_arg(const sol::object& object)
 
 } // namespace
 
+namespace {
+
+// Wraps every function of a metatable (except __gc) with LuaEngine::guard(): the metamethods of
+// the usertypes are sol2 bindings too.
+void guard_metatable(Biz::Lua::LuaEngine& engine, const sol::object& value)
+{
+    lua_State* L{engine.state().lua_state()};
+    if (lua_checkstack(L, 4) == 0) {
+        throw LuaException{"The Lua stack is full"};
+    }
+    value.push(L);
+    if (lua_getmetatable(L, -1) == 0) {
+        lua_pop(L, 1);
+        throw LuaException{"A usertype has no metatable"};
+    }
+    std::vector<std::string> names;
+    lua_pushnil(L);
+    while (lua_next(L, -2) != 0) {
+        if (lua_type(L, -2) == LUA_TSTRING && lua_type(L, -1) == LUA_TFUNCTION) {
+            const char* name{lua_tostring(L, -2)};
+            if (std::string_view{name} != "__gc") {
+                names.emplace_back(name);
+            }
+        }
+        lua_pop(L, 1);
+    }
+    sol::table metatable{L, -1};
+    lua_pop(L, 2);
+    for (const std::string& name : names) {
+        metatable.raw_set(name, engine.guard(metatable.raw_get<sol::object>(name)));
+    }
+}
+
+} // namespace
+
+void register_bundle_require(
+    Biz::Lua::LuaEngine& engine,
+    std::shared_ptr<const Domain::PostProcessBundleFiles> files,
+    const std::string& script
+)
+{
+    sol::state_view lua{engine.state()};
+    const fs::path script_dir{fs::path{script}.parent_path()};
+    sol::table modules{lua.create_table()};
+    const auto require =
+        [&engine, files, script_dir, modules](const sol::object& name_object) mutable -> sol::object
+    {
+        sol::state_view lua{engine.state()};
+        const std::string name{string_arg(name_object, "The module name")};
+        if (const sol::object cached{modules.raw_get<sol::object>(name)}; !is_nil(cached)) {
+            return cached;
+        }
+        std::string relative{name};
+        if (!relative.ends_with(".lua")) {
+            std::ranges::replace(relative, '.', '/');
+            relative += ".lua";
+        }
+        const std::string path{(script_dir / relative).lexically_normal().generic_string()};
+        const auto file{files->find(path)};
+        if (path.starts_with("..") || fs::path{relative}.is_absolute() || file == files->end()) {
+            throw LuaException{fmt::format("Module '{}' not found", name)};
+        }
+        const Biz::Lua::LuaEngine::LoadResult loaded{engine.load(file->second, "@" + path)};
+        if (!loaded.error.empty()) {
+            throw LuaException{loaded.error};
+        }
+        sol::object value;
+        if (const std::optional<std::string>
+                error{engine.call(loaded.function, {sol::make_object(lua, name)}, &value)})
+        {
+            throw LuaException{*error};
+        }
+        if (is_nil(value)) {
+            value = sol::make_object(lua, true);
+        }
+        modules.raw_set(name, value);
+        return value;
+    };
+    sol::object function{sol::make_object(lua, sol::as_function(require))};
+    if (engine.message_handler().valid()) {
+        // The pipeline profile.
+        function = engine.guard(function);
+    }
+    engine.globals().raw_set("require", function);
+}
+
 PostProcessorRun::PostProcessorRun(PostProcessorRunSetup setup) :
     m_impl(std::make_unique<Impl>(*this, std::move(setup)))
 {}
@@ -1252,17 +1465,15 @@ PostProcessorRun::~PostProcessorRun() = default;
 
 void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
 {
+    engine.run_native([this, &engine] { register_api_native(engine); });
+}
+
+void PostProcessorRun::register_api_native(Biz::Lua::LuaEngine& engine)
+{
     Impl& impl{*m_impl};
+    impl.engine = &engine;
     impl.lua.emplace(engine.state().lua_state());
     sol::state_view lua{impl.state()};
-    impl.next_function      = lua["next"];
-    impl.read_only_newindex = sol::make_object(
-        lua,
-        sol::as_function(
-            [](const sol::object&, const sol::object&, const sol::object&)
-            { throw LuaException{"The table is read-only"}; }
-        )
-    );
 
     // The usertypes live in a private table, not in the globals.
     sol::table types{lua.create_table()};
@@ -1275,54 +1486,38 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
     { throw LuaException{"A Line is read-only, use line:with{...}"}; };
     line_type[sol::meta_function::to_string] = [](const sol::object& self)
     { return std::string{line_arg(self).raw}; };
-    impl.line_get = sol::make_object(
-        lua,
-        sol::as_function(
-            [&impl](const sol::object& self, const sol::object& letter) -> sol::object
-            {
-                const std::optional<double> value{
-                    line_arg(self).parsed().get(char(letter_arg(letter)))
-                };
-                return value ?
-                    sol::make_object(impl.state(), *value) :
-                    sol::make_object(impl.state(), sol::lua_nil);
-            }
-        )
+    guard_metatable(engine, sol::make_object(lua, LuaLine{}));
+    impl.line_get = impl.function(
+        [&impl](const sol::object& self, const sol::object& letter) -> sol::object
+        {
+            const std::optional<double> value{
+                line_arg(self).parsed().get(char(letter_arg(letter)))
+            };
+            return value ?
+                sol::make_object(impl.state(), *value) :
+                sol::make_object(impl.state(), sol::lua_nil);
+        }
     );
-    impl.line_has = sol::make_object(
-        lua,
-        sol::as_function(
-            [](const sol::object& self, const sol::object& letter)
-            { return line_arg(self).parsed().has(char(letter_arg(letter))); }
-        )
+    impl.line_has = impl.function(
+        [](const sol::object& self, const sol::object& letter)
+        { return line_arg(self).parsed().has(char(letter_arg(letter))); }
     );
-    impl.line_with = sol::make_object(
-        lua,
-        sol::as_function(
-            [](const sol::object& self, const sol::object& changes)
-            { return line_with(line_arg(self), table_arg(changes, "The changes")); }
-        )
+    impl.line_with = impl.function(
+        [](const sol::object& self, const sol::object& changes)
+        { return line_with(line_arg(self), table_arg(changes, "The changes")); }
     );
 
-    // The `gcode` module.
-    sol::table module{lua.create_table()};
-    impl.set_module_functions(module);
-    lua["gcode"] = module;
-
-    // The input: its methods and the functions of the module.
-    sol::usertype<LuaInput> input_type{types.new_usertype<LuaInput>("GCode", sol::no_constructor)};
-    input_type[sol::meta_function::index] =
-        [module](const sol::object& self, const sol::object& key) -> sol::object
-    {
-        input_arg(self);
-        return module[key];
-    };
-    input_type[sol::meta_function::new_index] =
-        [](const sol::object&, const sol::object&, const sol::object&)
-    { throw LuaException{"The G-code input is read-only"}; };
-    module
-        .set_function("count", [](const sol::object& self) { return input_arg(self).body.size(); });
-    module.set_function(
+    // The functions of the input, in a private table; the global `gcode` module has the same
+    // functions, a plugin may change that table.
+    sol::table methods{lua.create_table()};
+    impl.set_module_functions(methods);
+    impl.set_function(
+        methods,
+        "count",
+        [](const sol::object& self) { return input_arg(self).body.size(); }
+    );
+    impl.set_function(
+        methods,
         "line",
         [](const sol::object& self, const sol::object& index)
         {
@@ -1330,7 +1525,8 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
             return impl.make_line(impl.line_index(index, "Line"));
         }
     );
-    module.set_function(
+    impl.set_function(
+        methods,
         "lines",
         [](const sol::object& self, const sol::object& first_object, const sol::object& last_object)
         {
@@ -1340,73 +1536,91 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
                 is_nil(last_object) ? impl.body.size() : impl.line_index(last_object, "Line") + 1
             };
             auto next = std::make_shared<size_t>(first);
-            return sol::make_object(
-                impl.state(),
-                sol::as_function(
-                    std::function<sol::object()>{
-                        [&impl, next, end]() -> sol::object
-                        {
-                            if (*next >= end) {
-                                return sol::make_object(impl.state(), sol::lua_nil);
-                            }
-                            return impl.make_line((*next)++);
+            return impl.function(
+                std::function<sol::object()>{
+                    [&impl, next, end]() -> sol::object
+                    {
+                        if (*next >= end) {
+                            return sol::make_object(impl.state(), sol::lua_nil);
                         }
+                        return impl.make_line((*next)++);
                     }
-                )
+                }
             );
         }
     );
-    module.set_function(
+    impl.set_function(
+        methods,
         "layers",
         [](const sol::object& self)
         {
             Impl& impl{input_arg(self)};
             auto next = std::make_shared<size_t>(0);
-            return sol::make_object(
-                impl.state(),
-                sol::as_function(
-                    std::function<sol::object()>{
-                        [&impl, next]() -> sol::object
-                        {
-                            const auto& ranges{impl.layers()};
-                            if (*next >= ranges.size()) {
-                                return sol::make_object(impl.state(), sol::lua_nil);
-                            }
-                            return impl.layer_table(ranges[(*next)++]);
+            return impl.function(
+                std::function<sol::object()>{
+                    [&impl, next]() -> sol::object
+                    {
+                        const auto& ranges{impl.layers()};
+                        if (*next >= ranges.size()) {
+                            return sol::make_object(impl.state(), sol::lua_nil);
                         }
+                        return impl.layer_table(ranges[(*next)++]);
                     }
-                )
+                }
             );
         }
     );
-    module.set_function(
+    impl.set_function(
+        methods,
         "layer",
         [](const sol::object& self, const sol::object& index_object)
         {
             Impl& impl{input_arg(self)};
             const int64_t index{integer_arg(index_object, "The layer index")};
             sol::table result{impl.state().create_table()};
+            lua_Integer n{0};
             for (const Impl::LayerRange& range : impl.layers()) {
                 if (range.index == index) {
-                    result.add(impl.layer_table(range));
+                    result.raw_set(++n, impl.layer_table(range));
                 }
             }
             return result;
         }
     );
+    impl.methods = methods;
+
+    sol::table module{lua.create_table()};
+    for (const auto& [key, value] : methods) {
+        module.raw_set(key, value);
+    }
+    engine.globals().raw_set("gcode", module);
+
+    // The input: its methods and the functions of the module.
+    sol::usertype<LuaInput> input_type{types.new_usertype<LuaInput>("GCode", sol::no_constructor)};
+    input_type[sol::meta_function::index] =
+        [methods](const sol::object& self, const sol::object& key) -> sol::object
+    {
+        input_arg(self);
+        return methods.raw_get<sol::object>(key);
+    };
+    input_type[sol::meta_function::new_index] =
+        [](const sol::object&, const sol::object&, const sol::object&)
+    { throw LuaException{"The G-code input is read-only"}; };
     impl.input = sol::make_object(lua, LuaInput{&impl});
+    guard_metatable(engine, impl.input);
 
     // ctx
     sol::table ctx{lua.create_table()};
     const GCode::PostProcessInput& input{impl.setup.input};
     sol::table params{lua.create_table()};
     for (const auto& [name, value] : impl.entry.params) {
-        std::visit([&params, &name](const auto& v) { params[name] = v; }, value);
+        std::visit([&params, &name](const auto& v) { params.raw_set(name, v); }, value);
     }
     ctx["params"] = params;
 
     sol::table config{lua.create_table()};
-    config.set_function(
+    impl.set_function(
+        config,
         "get",
         [&impl](const sol::object&, const sol::object& key_object, const sol::object& slot_object)
         {
@@ -1421,16 +1635,22 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
                 return value;
             }
             const int64_t slot{integer_arg(slot_object, "The slot")};
+            // A table of to_lua(), without a metatable.
             const sol::table slots{value.as<sol::table>()};
             if (slot < 0 || size_t(slot) >= slots.size()) {
                 throw LuaException{fmt::format("Slot {} of '{}' is out of range", slot, key)};
             }
-            return slots.get<sol::object>(slot + 1);
+            return slots.raw_get<sol::object>(slot + 1);
         }
     );
     ctx["config"] = config;
-    ctx["plate"] =
-        lua.create_table_with("index", input.slicing_id.bed_instance_id, "name", input.plate_name);
+    sol::table plate{lua.create_table()};
+    if (impl.setup.plan.plate_index > 0) {
+        plate["index"] = impl.setup.plan.plate_index;
+    }
+    plate["id"]   = input.slicing_id.bed_instance_id;
+    plate["name"] = input.plate_name;
+    ctx["plate"]  = plate;
     ctx["slicer"] = lua.create_table_with("version", std::string{SLIC3R_VERSION});
     ctx["plugin"] = lua.create_table_with(
         "id",
@@ -1442,76 +1662,64 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
     );
     sol::table objects{lua.create_table()};
     for (size_t i = 0; i < impl.body.objects().size(); ++i) {
-        objects.add(impl.object_table(int32_t(i)));
+        objects.raw_set(i + 1, impl.object_table(int32_t(i)));
     }
     ctx["objects"] = objects;
     ctx["stats"]   = impl.stats_table();
-    ctx.set_function(
+    impl.set_function(
+        ctx,
         "render",
         [&impl](const sol::object& templ, const sol::object& vars)
         { return impl.render(string_arg(templ, "The template"), vars, 0); }
     );
-    ctx.set_function(
+    impl.set_function(
+        ctx,
         "thumbnails",
         [&impl]()
         {
             sol::table result{impl.state().create_table()};
+            lua_Integer n{0};
             for (const GCode::PostProcessThumbnail& thumbnail : impl.setup.input.thumbnails) {
-                result.add(impl.state().create_table_with(
-                    "width",
-                    thumbnail.image.width(),
-                    "height",
-                    thumbnail.image.height(),
-                    "in_gcode",
-                    thumbnail.in_gcode
-                ));
+                result.raw_set(
+                    ++n,
+                    impl.state().create_table_with(
+                        "width",
+                        thumbnail.image.width(),
+                        "height",
+                        thumbnail.image.height(),
+                        "in_gcode",
+                        thumbnail.in_gcode
+                    )
+                );
             }
             return result;
         }
     );
 
     sol::table header{lua.create_table()};
-    const auto header_lines = [](const sol::object& text) -> std::vector<std::string>
-    {
-        std::vector<std::string> lines;
-        const std::string value{string_arg(text, "The header text")};
-        size_t begin{0};
-        while (true) {
-            const size_t end{value.find('\n', begin)};
-            std::string line{
-                value.substr(begin, end == std::string::npos ? std::string::npos : end - begin)
-            };
-            if (!line.empty() && line.back() == '\r') {
-                line.pop_back();
-            }
-            lines.push_back(std::move(line));
-            if (end == std::string::npos) {
-                break;
-            }
-            begin = end + 1;
-        }
-        return lines;
-    };
-    header.set_function(
+    impl.set_function(
+        header,
         "prepend",
-        [this, header_lines](const sol::object&, const sol::object& text)
+        [this, &impl](const sol::object&, const sol::object& text)
         {
-            std::vector<std::string> lines{header_lines(text)};
+            std::vector<std::string> lines{impl.header_lines(text)};
             m_header_prepend.insert(m_header_prepend.end(), lines.begin(), lines.end());
         }
     );
-    header.set_function(
+    impl.set_function(
+        header,
         "append",
-        [this, header_lines](const sol::object&, const sol::object& text)
+        [this, &impl](const sol::object&, const sol::object& text)
         {
-            std::vector<std::string> lines{header_lines(text)};
+            std::vector<std::string> lines{impl.header_lines(text)};
             m_header_append.insert(m_header_append.end(), lines.begin(), lines.end());
         }
     );
     ctx["header"] = header;
 
     sol::table log{lua.create_table()};
-    log.set_function(
+    impl.set_function(
+        log,
         "info",
         [&impl](const sol::object& message)
         {
@@ -1522,40 +1730,36 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
             );
         }
     );
-    log.set_function(
+    impl.set_function(
+        log,
         "warn",
         [&impl](const sol::object& message) { impl.warn(string_arg(message, "The message")); }
     );
-    log.set_function(
+    impl.set_function(
+        log,
         "error",
         [&impl](const sol::object& message) { impl.warn(string_arg(message, "The message")); }
     );
     ctx["log"] = log;
 
-    ctx.set_function(
+    impl.set_function(
+        ctx,
         "fail",
         [&impl](const sol::object& message, sol::this_state state)
         {
-            std::string location;
-            lua_Debug debug{};
-            if (lua_getstack(state, 1, &debug) != 0
-                && lua_getinfo(state, "Sl", &debug) != 0
-                && debug.currentline > 0)
-            {
-                location = fmt::format("{}:{}", debug.short_src, debug.currentline);
-            }
             impl.fail(
                 is_nil(message) ?
                     std::string{"The post-processor failed"} :
                     string_arg(message, "The message"),
-                std::move(location)
+                Impl::lua_location(state)
             );
         }
     );
 
     // The output.
     sol::table output{lua.create_table()};
-    output.set_function(
+    impl.set_function(
+        output,
         "keep",
         [&impl](const sol::object&, const sol::object& line)
         {
@@ -1566,7 +1770,8 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
             impl.keep(kept.index, kept.index);
         }
     );
-    output.set_function(
+    impl.set_function(
+        output,
         "keep_range",
         [&impl](const sol::object&, const sol::object& first_object, const sol::object& last_object)
         {
@@ -1578,31 +1783,32 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
             impl.keep(first, last);
         }
     );
-    output.set_function(
+    impl.set_function(
+        output,
         "write",
         [&impl](const sol::object&, const sol::object& text, const sol::object& overrides)
         { impl.write(text, overrides); }
     );
-    output.set_function("count", [&impl](const sol::object&) { return impl.out_lines; });
+    impl.set_function(output, "count", [&impl](const sol::object&) { return impl.out_lines; });
     ctx["output"] = output;
 
     impl.ctx = ctx;
-    impl.register_require(engine);
+    register_bundle_require(engine, impl.entry.bundle_files, impl.entry.script);
 }
 
 std::optional<std::string> PostProcessorRun::call_process(Biz::Lua::LuaEngine& engine)
 {
-    const sol::object process{engine.state()["process"]};
+    sol::object process;
+    engine.run_native(
+        [&engine, &process] { process = engine.globals().raw_get<sol::object>("process"); }
+    );
     if (process.get_type() != sol::type::function) {
         return "The plugin has no process() function.";
     }
-    const sol::protected_function function{process, engine.message_handler()};
-    const sol::protected_function_result result{function(m_impl->input, m_impl->ctx)};
-    if (!result.valid()) {
-        const sol::error error = result;
-        return std::string{error.what()};
-    }
-    return std::nullopt;
+    std::optional<std::string> error{engine.call(process, {m_impl->input, m_impl->ctx})};
+    // A cancellation or a deadline that a native function crossed without another poll.
+    engine.poll();
+    return error;
 }
 
 Biz::libpgcode::LineView PostProcessorRun::take_output()
@@ -1615,7 +1821,10 @@ std::vector<std::string> PostProcessorRun::warnings() const
     std::vector<std::string> warnings{m_impl->warnings};
     if (m_impl->suppressed_warnings > 0) {
         warnings.push_back(
-            fmt::format("{} more warning(s) not shown.", m_impl->suppressed_warnings)
+            fmt::format(
+                "{} more warning message(s) not shown, repeats included.",
+                m_impl->suppressed_warnings
+            )
         );
     }
     return warnings;

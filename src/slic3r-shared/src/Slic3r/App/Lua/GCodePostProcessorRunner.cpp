@@ -27,8 +27,9 @@ using Biz::Lua::LuaEngine;
  */
 std::pair<std::string, std::string> split_lua_error(const std::string& error)
 {
-    static const std::regex positioned{R"(^([^\s:]+\.lua):(\d+): ([\s\S]*)$)"};
-    static const std::regex frame{R"(^\s*([^\s:]+\.lua):(\d+):)"};
+    // A file name may contain spaces ("pause at height.lua"), the shortest match wins.
+    static const std::regex positioned{R"(^([^:\n]+?\.lua):(\d+): ([\s\S]*)$)"};
+    static const std::regex frame{R"(^\s*([^:\n]+?\.lua):(\d+):)"};
 
     const size_t traceback_start{error.find("\nstack traceback:")};
     std::string message{error.substr(0, traceback_start)};
@@ -194,43 +195,52 @@ GCode::PostProcessOutput GCodePostProcessorRunner::run(
             },
         }};
 
+        const auto check_abort = [&]
+        {
+            switch (engine.abort_reason()) {
+            case AbortReason::Cancelled:
+                throw Biz::Slicing::CanceledException{};
+            case AbortReason::Timeout:
+                fail(limit_message(
+                    fmt::format(
+                        "The post-processor ran longer than the limit of {} s.",
+                        timeout.count()
+                    )
+                ));
+                break;
+            case AbortReason::MemoryLimit:
+                fail(limit_message(
+                    fmt::format(
+                        "The post-processor used more memory than the limit of {} MiB.",
+                        (memory_limit + GCodePostProcessorLimits::MIB - 1)
+                            / GCodePostProcessorLimits::MIB
+                    )
+                ));
+                break;
+            case AbortReason::None:
+                break;
+            }
+        };
+
         std::optional<std::string> error;
         try {
             run.register_api(engine);
-            const sol::protected_function_result loaded{
-                engine.run_script(script->second, "@" + entry.script)
-            };
-            if (!loaded.valid()) {
-                const sol::error lua_error = loaded;
-                error                      = lua_error.what();
-            } else {
-                error = run.call_process(engine);
+            if (engine.poll() == AbortReason::None) {
+                const LuaEngine::LoadResult loaded{engine.load(script->second, "@" + entry.script)};
+                if (!loaded.error.empty()) {
+                    error = loaded.error;
+                } else {
+                    error = engine.call(loaded.function, {});
+                    if (!error && engine.poll() == AbortReason::None) {
+                        error = run.call_process(engine);
+                    }
+                }
             }
         } catch (const std::exception& e) {
             error = e.what();
         }
 
-        switch (engine.abort_reason()) {
-        case AbortReason::Cancelled:
-            throw Biz::Slicing::CanceledException{};
-        case AbortReason::Timeout:
-            fail(limit_message(
-                fmt::
-                    format("The post-processor ran longer than the limit of {} s.", timeout.count())
-            ));
-            break;
-        case AbortReason::MemoryLimit:
-            fail(limit_message(
-                fmt::format(
-                    "The post-processor used more memory than the limit of {} MiB.",
-                    (memory_limit + GCodePostProcessorLimits::MIB - 1)
-                        / GCodePostProcessorLimits::MIB
-                )
-            ));
-            break;
-        case AbortReason::None:
-            break;
-        }
+        check_abort();
         if (const std::optional<PostProcessorRun::Failure>& failure{run.failure()}) {
             fail(failure->message, failure->location);
         }
@@ -240,6 +250,8 @@ GCode::PostProcessOutput GCodePostProcessorRunner::run(
         }
 
         Biz::libpgcode::LineView produced{run.take_output()};
+        // A cancellation or the deadline during the derivation of the written lines.
+        check_abort();
         if (produced.empty()) {
             fail("The post-processor produced no G-code.");
         }
