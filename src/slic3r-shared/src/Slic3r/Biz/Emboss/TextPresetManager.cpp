@@ -404,7 +404,8 @@ void serialize(Archive& ar, Biz::Emboss::TextPresetManager::PresetsObj& data, co
 namespace {
 void store_styles_obj(const std::string& path, PresetsObj& data)
 {
-    // Replaced atomically, so that a failed write keeps the stored styles.
+    // Replaced atomically, so that a failed write keeps the stored styles, except for a file
+    // written in place (see write_file_atomically_with(), #566).
     try {
         const std::error_code error = Biz::Utils::write_file_atomically_with(
             boost::filesystem::path(path),

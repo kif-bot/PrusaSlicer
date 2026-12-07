@@ -245,7 +245,8 @@ bool serialize_bundle(const std::string& filename, const Domain::Preset::Bundle&
     } catch (const boost::filesystem::filesystem_error&) {
         SPDLOG_ERROR("Unable to create bundle cache directory.");
     }
-    // Replaced atomically, so that a failed write keeps the previous cache file.
+    // Replaced atomically, so that a failed write keeps the previous cache file, except for a
+    // file written in place (see write_file_atomically_with(), #566).
     try {
         const std::error_code error = Utils::write_file_atomically_with(
             fs::path(filename),
