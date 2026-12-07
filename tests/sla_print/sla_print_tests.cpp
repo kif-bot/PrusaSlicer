@@ -1,7 +1,11 @@
 #include <unordered_map>
 #include <random>
 #include <numeric>
+#include <cmath>
 #include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
 
 #include "sla_test_utils.hpp"
 
@@ -9,6 +13,11 @@
 #include <libslic3r/SLA/SupportTreeMesher.hpp>
 #include <libslic3r/BranchingTree/PointCloud.hpp>
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include <libslic3r/ConfigViews.hpp>
+#include <libslic3r/Format/SL1_SVG.hpp>
+
+#include <nanosvg/nanosvg.h>
+#include <nanosvg/nanosvgrast.h>
 
 namespace BB = Slic3r::Biz::Algorithms::BoundingBox;
 namespace {
@@ -216,4 +225,66 @@ TEST_CASE("halfcone test", "[halfcone]") {
     namespace triangle_mesh = Biz::Algorithms::TriangleMesh;
     triangle_mesh::its_merge_vertices(m);
     its_write_obj(m, "Halfcone.obj");
+}
+
+TEST_CASE("SL1SVG layer cuts out holes and has a black background", "[SLARasterOutput]")
+{
+    const SLAPrintConfigView config;
+    // A 20 mm square with a 10 mm square hole, in the center of the display, where mirroring and
+    // rotating the display keep it.
+    const Point center{
+        scaled(config.get<double>("display_width") / 2.),
+        scaled(config.get<double>("display_height") / 2.)
+    };
+    const auto square = [&center](double half_size)
+    {
+        const coord_t h = scaled(half_size);
+        return Polygon{Points{
+            center + Point{-h, -h},
+            center + Point{h, -h},
+            center + Point{h, h},
+            center + Point{-h, h}
+        }};
+    };
+    ExPolygon slice{square(10.)};
+    slice.holes.push_back(square(5.));
+    slice.holes.back().reverse();
+
+    const auto data = create_sl1_svg_rasterizer(config)->create_file(ExPolygons{slice});
+    std::string svg(data.begin(), data.end());
+    // The slices are white, as on the printer display. They were invisible on a white page.
+    CHECK(svg.find("background-color: black") != std::string::npos);
+
+    // Render the layer as an SVG viewer does, one pixel per millimeter.
+    std::unique_ptr<NSVGimage, decltype(&nsvgDelete)>
+        image{nsvgParse(svg.data(), "mm", 25.4f), &nsvgDelete};
+    REQUIRE(image);
+    const int width  = int(std::round(image->width));
+    const int height = int(std::round(image->height));
+    REQUIRE(width > 30);
+    REQUIRE(height > 30);
+    std::vector<unsigned char> pixels(size_t(width) * size_t(height) * 4, 0);
+    std::unique_ptr<NSVGrasterizer, decltype(&nsvgDeleteRasterizer)>
+        rasterizer{nsvgCreateRasterizer(), &nsvgDeleteRasterizer};
+    nsvgRasterize(
+        rasterizer.get(),
+        image.get(),
+        0,
+        0,
+        1.f,
+        pixels.data(),
+        width,
+        height,
+        width * 4
+    );
+    const auto is_filled = [&](int x, int y)
+    { return pixels[(size_t(y) * size_t(width) + size_t(x)) * 4 + 3] > 127; };
+
+    const int x = width / 2;
+    const int y = height / 2;
+    // The hole was filled, because it was a separate path.
+    CHECK_FALSE(is_filled(x, y));
+    CHECK(is_filled(x + 7, y));
+    CHECK(is_filled(x, y - 7));
+    CHECK_FALSE(is_filled(x + 13, y));
 }
