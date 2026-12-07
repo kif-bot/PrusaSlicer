@@ -604,13 +604,14 @@ TEST_CASE("Legacy custom G-code using a removed placeholder is reported", "[conf
 TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and reported", "[config][legacy_import]")
 {
     // PrusaSlicer 2.9.7 read the number at the start of each value and ignored the rest.
-    const auto [key, value, read] = GENERATE(
-        std::tuple<std::string, std::string, std::string>{"retract_length", "0.77mm", "0.77"},
-        std::tuple<std::string, std::string, std::string>{"retract_length", "1,", "1"},
-        std::tuple<std::string, std::string, std::string>{"layer_height", "0.15 mm", "0.15"},
-        std::tuple<std::string, std::string, std::string>{"perimeters", "4.5", "4"},
-        // Moved to first_layer_solid_infill_speed by the migration: the value read is reported.
-        std::tuple<std::string, std::string, std::string>{"first_layer_infill_speed", "37 mm/s", "37"}
+    const auto [key, value, read, new_key, new_value] = GENERATE(
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"retract_length", "0.77mm", "0.77", "retract_length", "0.77"},
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"retract_length", "1,", "1", "retract_length", "1"},
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"layer_height", "0.15 mm", "0.15", "layer_height", "0.15"},
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"perimeters", "4.5", "4", "perimeters", "4"},
+        // Changed by the migration: the value read, and the option of PrusaSlicer 3.0 holding it.
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"first_layer_infill_speed", "37 mm/s", "37", "first_layer_solid_infill_speed", "37"},
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"brim_width", "0 mm", "0", "brim_type", "no_brim"}
     );
     CAPTURE(key, value);
     const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{key, value}})};
@@ -620,14 +621,32 @@ TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and rep
     REQUIRE(issue != nullptr);
     CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Approximated);
     CHECK(issue->original_value == value);
-    CHECK(issue->new_value == read);
+    CHECK(issue->reason.find("Read as " + read + ",") != std::string::npos);
+    CHECK(issue->new_key == new_key);
+    CHECK(issue->new_value == new_value);
     const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
-    if (key == "first_layer_infill_speed")
+    if (key == "brim_width")
+        CHECK(fdm.print.items.opt("brim_type").get<Domain::EnumWrapper>().get_string() == "no_brim");
+    else if (key == "first_layer_infill_speed")
         CHECK(fdm.print.items.opt("first_layer_solid_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(37.0));
     else if (key == "perimeters")
         CHECK(fdm.print.items.opt(key).get<int>() == std::stoi(read));
     else
         CHECK(fdm.print.items.opt(key).get<double>() == Catch::Approx(std::stod(read)));
+}
+
+TEST_CASE("Legacy number with extra text is reported for its own key only", "[config][legacy_import]")
+{
+    // An older spelling of the same option, written exactly, is not a number with extra text.
+    const TempIni ini{fixture_with(
+        "legacy_2_9_7_mk4s_full.ini", {{"first_layer_height", "0.2 mm"}, {"first_layer_height_ratio", "50%"}}
+    )};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    for (const Biz::LegacyImportIssue& issue : imported.report.issues) {
+        CAPTURE(issue.key);
+        CHECK((issue.key == "first_layer_height" || issue.reason.find("Not a number") == std::string::npos));
+    }
 }
 
 TEST_CASE("Legacy removed placeholder in the legacy index syntax is reported", "[config][legacy_import]")
@@ -637,7 +656,9 @@ TEST_CASE("Legacy removed placeholder in the legacy index syntax is reported", "
         {{"start_gcode", "M117 [filament_load_time_0]"},
          {"end_gcode", "M117 {\"filament_load_time\"} [layer_num]"},
          // A local variable, not the legacy index syntax.
-         {"before_layer_gcode", "{local filament_load_time_0 = 5}M117 {filament_load_time_0}"}}
+         {"before_layer_gcode", "{local filament_load_time_0 = 5}M117 {filament_load_time_0}"},
+         // A brace in a regex literal does not hide the legacy syntax after it.
+         {"toolchange_gcode", "{if printer_notes =~ /.*[{].*/}M117 [filament_load_time_0]{endif}"}}
     )};
     const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
     INFO(describe(imported.report));
@@ -648,6 +669,9 @@ TEST_CASE("Legacy removed placeholder in the legacy index syntax is reported", "
     // A string literal and a local variable are not placeholders.
     CHECK(find_issue(imported.report, "end_gcode") == nullptr);
     CHECK(find_issue(imported.report, "before_layer_gcode") == nullptr);
+    const Biz::LegacyImportIssue* toolchange{find_issue(imported.report, "toolchange_gcode")};
+    REQUIRE(toolchange != nullptr);
+    CHECK(toolchange->reason.find("filament_load_time") != std::string::npos);
 }
 
 TEST_CASE("Legacy preset descriptions are not imported", "[config][legacy_import]")

@@ -331,8 +331,28 @@ std::set<std::string> unavailable_placeholders(const std::string& key, const std
         }
         name.clear();
     };
+    // The last character before c that is not a space, to find a regex literal after =~ or !~.
+    char previous{' '};
+    char before_previous{' '};
     for (std::size_t i{0}; i < value.size(); ++i) {
         const char c{value[i]};
+        const bool regex_start{
+            !in_string && brace_depth > 0 && c == '/' && previous == '~'
+            && (before_previous == '=' || before_previous == '!')
+        };
+        if (!std::isspace(static_cast<unsigned char>(c))) {
+            before_previous = previous;
+            previous        = c;
+        }
+        if (regex_start) {
+            // A regex literal is not parsed: its brackets are not delimiters.
+            finish_name();
+            for (++i; i < value.size() && value[i] != '/'; ++i)
+                if (value[i] == '\\')
+                    ++i;
+            previous = before_previous = ' ';
+            continue;
+        }
         if (in_string) {
             if (c == '\\')
                 ++i;
@@ -462,7 +482,7 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
         Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
         if (!legacy_key.empty() && !recorder.invalid(key) && cfg.has(legacy_key)
             && !is_exact_number_value(cfg.option(legacy_key)->type(), legacy_value))
-            inexact_numbers[legacy_key] = cfg.opt_serialize(legacy_key);
+            inexact_numbers[key] = cfg.opt_serialize(legacy_key);
     }
 
     if (!written_by_3_0)
@@ -550,14 +570,22 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             );
             continue;
         }
-        if (const auto inexact = inexact_numbers.find(legacy_key);
+        if (const auto inexact = inexact_numbers.find(key);
             consumed.count(legacy_key) > 0 && inexact != inexact_numbers.end()) {
             const std::string& read_value{inexact->second};
+            // The option of PrusaSlicer 3.0 that holds the value read, after the 2.x migration.
+            std::string new_key{legacy_key};
+            if (legacy_key == "first_layer_infill_speed" && !written_by_3_0)
+                new_key = "first_layer_solid_infill_speed";
+            else if (legacy_key == "brim_width" && cfg.has("brim_type")
+                     && cfg.opt_serialize("brim_type") == "no_brim")
+                new_key = "brim_type";
+            const std::string new_value{cfg.has(new_key) ? cfg.opt_serialize(new_key) : read_value};
             add_issue(
                 Kind::Approximated, key, value,
                 "Not a number as written by PrusaSlicer 2.x. Read as " + read_value
                     + ", as PrusaSlicer 2.9.7 did.",
-                legacy_key, read_value
+                new_key, new_value
             );
             continue;
         }
