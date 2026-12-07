@@ -373,47 +373,105 @@ PluginInstallResult PluginBundle::uninstall(const std::string& base_dir)
     return {};
 }
 
-PluginBundle::Plugins PluginBundle::load_plugins()
-{
-    Plugins plugins;
+namespace {
 
+// The deepest table of `info` read by Plugin::parse() is two levels below it.
+constexpr int plain_copy_depth{8};
+
+// Pushes a copy of the value at `index` read without metamethods: tables (to a depth) with their
+// string and integer keys, strings, numbers and booleans. Anything else becomes nil.
+void push_plain_copy(lua_State* L, const int index, const int depth)
+{
+    if (lua_checkstack(L, 4) == 0) {
+        throw std::runtime_error{"The Lua stack is full"};
+    }
+    switch (lua_type(L, index)) {
+    case LUA_TSTRING:
+    case LUA_TNUMBER:
+    case LUA_TBOOLEAN:
+        lua_pushvalue(L, index);
+        return;
+    case LUA_TTABLE:
+        break;
+    default:
+        lua_pushnil(L);
+        return;
+    }
+    if (depth <= 0) {
+        lua_pushnil(L);
+        return;
+    }
+    const int source{lua_absindex(L, index)};
+    lua_newtable(L);
+    const int copy{lua_gettop(L)};
+    lua_pushnil(L);
+    while (lua_next(L, source) != 0) {
+        const int key_type{lua_type(L, -2)};
+        if (key_type == LUA_TSTRING || key_type == LUA_TNUMBER) {
+            lua_pushvalue(L, -2);
+            push_plain_copy(L, -2, depth - 1);
+            lua_rawset(L, copy);
+        }
+        lua_pop(L, 1);
+    }
+}
+
+// Makes the globals that Plugin::parse() reads plain: `info` becomes a copy without metatables,
+// and the global table loses its metatable. Plugin::parse() then runs no Lua code.
+void make_metadata_plain(Biz::Lua::LuaEngine& lua)
+{
+    lua_State* L{lua.state().lua_state()};
+    lua.globals().push(L);
+    const int globals{lua_gettop(L)};
+    lua_pushnil(L);
+    lua_setmetatable(L, globals);
+    lua_pushliteral(L, "info");
+    lua_rawget(L, globals);
+    lua_pushliteral(L, "info");
+    push_plain_copy(L, -2, plain_copy_depth);
+    lua_rawset(L, globals);
+    lua_pop(L, 2);
+}
+
+std::string
+discovery_limit_error(const Biz::Lua::AbortReason reason, const PluginDiscoveryLimits& limits)
+{
+    if (reason == Biz::Lua::AbortReason::MemoryLimit) {
+        return fmt::format(
+            "exceeded the memory limit of {} MiB of the plugin discovery",
+            limits.memory / (1024 * 1024)
+        );
+    }
+    return fmt::format(
+        "exceeded the time limit of {} s of the plugin discovery",
+        std::chrono::duration<double>(limits.time).count()
+    );
+}
+
+} // namespace
+
+PluginBundle::Plugins PluginBundle::load_plugins(const PluginDiscoveryLimits& limits)
+{
+    m_load_error.clear();
+    if (m_snapshot) {
+        return discover_from_snapshot(limits);
+    }
+
+    Plugins plugins;
     const auto files = m_content_provider->list_files();
     for (const auto& f : files) {
         if (f.ends_with(".lua")) {
             Biz::Lua::LuaEngine lua;
             auto entry_path = fs::path{m_content_provider->path()} / f;
-            if (m_snapshot) {
-                // A bundle with post-processors: the metadata come from the bytes that run, and
-                // `require` works as when the post-processor runs.
-                const std::string script{fs::path{f}.generic_string()};
-                const auto file{m_snapshot->files->find(script)};
-                std::string error;
-                try {
-                    register_bundle_require(lua, m_snapshot->files, script);
-                    const Biz::Lua::LuaEngine::LoadResult loaded{lua.load(
-                        file == m_snapshot->files->end() ? std::string{} : file->second,
-                        "@" + script
-                    )};
-                    error = loaded.error.empty() ?
-                        lua.call(loaded.function, {}).value_or("") :
-                        loaded.error;
-                } catch (const std::exception& e) {
-                    error = e.what();
-                }
-                if (!error.empty()) {
-                    SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), error);
-                }
-            } else {
-                sol::protected_function_result ret;
-                try {
-                    ret = lua.run_file(entry_path.string());
-                } catch (std::exception& e) {
-                    SPDLOG_ERROR("Failed loading plugin: {}", e.what());
-                }
-                if (!ret.valid()) {
-                    sol::error err = ret;
-                    SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
-                }
+            sol::protected_function_result ret;
+            try {
+                ret = lua.run_file(entry_path.string());
+            } catch (std::exception& e) {
+                SPDLOG_ERROR("Failed loading plugin: {}", e.what());
+            }
+            if (!ret.valid()) {
+                sol::error err = ret;
+                SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
             }
             if (auto result = Plugin::parse(lua, m_meta.id, entry_path.string())) {
                 auto&& plugin = result.value();
@@ -428,6 +486,55 @@ PluginBundle::Plugins PluginBundle::load_plugins()
                 );
             }
 
+        }
+    }
+    return plugins;
+}
+
+PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscoveryLimits& limits)
+{
+    // A bundle with post-processors: the metadata come from the bytes that run, `require` works
+    // as when the post-processor runs, and each script runs with the limits of the discovery.
+    Plugins plugins;
+    for (const auto& [script, source] : *m_snapshot->files) {
+        if (!script.ends_with(".lua")) {
+            continue;
+        }
+        const std::string entry_path{(fs::path{m_path} / script).string()};
+        Biz::Lua::LuaEngine lua{Biz::Lua::LuaEngine::PipelineOptions{
+            .memory_limit = limits.memory,
+            .output_limit = limits.memory,
+            .deadline     = std::chrono::steady_clock::now() + limits.time,
+            .log          = [](std::string_view) {},
+        }};
+        std::string error;
+        try {
+            lua.run_native([&] { register_bundle_require(lua, m_snapshot->files, script); });
+            const Biz::Lua::LuaEngine::LoadResult loaded{lua.load(source, "@" + script)};
+            error =
+                loaded.error.empty() ? lua.call(loaded.function, {}).value_or("") : loaded.error;
+            if (lua.poll() == Biz::Lua::AbortReason::None) {
+                lua.run_native([&lua] { make_metadata_plain(lua); });
+            }
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        if (const Biz::Lua::AbortReason reason{lua.poll()}; reason != Biz::Lua::AbortReason::None) {
+            m_load_error = fmt::format("{} {}", script, discovery_limit_error(reason, limits));
+            return {};
+        }
+        if (!error.empty()) {
+            SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path, error);
+        }
+        if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
+            plugins.emplace_back(std::move(result.value()));
+        } else {
+            SPDLOG_INFO(
+                "Parsing metadata of plugin {} unsuccessful: {}\n"
+                "This may not be an error if the .lua file is not a plugin but shared module.",
+                entry_path,
+                result.error()
+            );
         }
     }
     return plugins;

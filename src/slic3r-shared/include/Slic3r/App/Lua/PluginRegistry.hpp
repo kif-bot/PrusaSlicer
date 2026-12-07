@@ -35,10 +35,24 @@ public:
     PublicKeyRegistry& public_key_registry() { return m_key_registry; }
     const PublicKeyRegistry& public_key_registry() const { return m_key_registry; }
 
+    /// The bundles that the scans since clear() did not load, by path, with the reason.
+    const std::map<std::string, std::string>& load_errors() const
+    {
+        return m_load_errors;
+    }
+
+    /// The limits of the discovery of the bundles with G-code post-processors.
+    void set_discovery_limits(const PluginDiscoveryLimits& limits)
+    {
+        m_discovery_limits = limits;
+    }
+
 private:
     Plugins m_plugins;
     PluginBundles m_bundles;
     PublicKeyRegistry m_key_registry;
+    std::map<std::string, std::string> m_load_errors;
+    PluginDiscoveryLimits m_discovery_limits;
 };
 
 }

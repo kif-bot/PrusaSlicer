@@ -3,6 +3,8 @@
 #include "Slic3r/App/Lua/Plugin.hpp"
 #include "Slic3r/Domain/PostProcessPlan.hpp"
 
+#include <chrono>
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <optional>
@@ -74,6 +76,20 @@ struct PluginBundleMeta
 
 using PluginInstallResult = tl::expected<void, std::string>;
 
+/**
+ * @brief The limits of the discovery of the plugins of a bundle with G-code post-processors.
+ *
+ * Each script of such a bundle runs at the plugin scan, in the pipeline profile with these
+ * limits. A script that exceeds one fails the whole bundle (see PluginBundle::load_error()).
+ */
+struct PluginDiscoveryLimits
+{
+    /// The time a script may run.
+    std::chrono::milliseconds time{std::chrono::seconds{5}};
+    /// The size of the Lua heap of a script in bytes.
+    std::size_t memory{64 * 1024 * 1024};
+};
+
 class PluginBundle
 {
 public:
@@ -99,7 +115,20 @@ public:
     PluginInstallResult install(const std::string& dest_base_dir);
     PluginInstallResult uninstall(const std::string& base_dir);
 
-    Plugins load_plugins();
+    /**
+     * @brief Discovers the plugins of the bundle by running its scripts.
+     *
+     * A bundle with a snapshot (see load_snapshot()) runs from it, in the pipeline profile with
+     * `limits`. If a script exceeds them, no plugin of the bundle is returned and load_error()
+     * tells why.
+     */
+    Plugins load_plugins(const PluginDiscoveryLimits& limits = {});
+
+    /// Why the last load_plugins() loaded no plugin of the bundle, empty if it did not fail.
+    const std::string& load_error() const
+    {
+        return m_load_error;
+    }
 
     /**
      * @brief Reads all files of the bundle into memory, see snapshot().
@@ -130,6 +159,9 @@ private:
     bool m_protected;
     std::optional<PluginBundleSnapshot> m_snapshot;
     std::string m_snapshot_error;
+    std::string m_load_error;
+
+    Plugins discover_from_snapshot(const PluginDiscoveryLimits& limits);
 };
 
 }

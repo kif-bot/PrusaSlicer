@@ -17,6 +17,7 @@
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/fstream.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <map>
@@ -1251,4 +1252,82 @@ TEST_CASE("Discovery loads the modules of the bundle like the run", "[PostProces
         }
     };
     CHECK(written_lines(plugin, input) == std::vector<std::string>{"; helped"});
+}
+
+TEST_CASE("Discovery stops a script at its limits and the scan goes on", "[PostProcessor]")
+{
+    using namespace std::chrono_literals;
+    const fs::path dir{
+        fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
+    };
+    const auto bundle = [&dir](const std::string& id, const std::string& top_level)
+    {
+        write_file(
+            dir / id / "manifest.json",
+            R"({"id": ")" + id + R"(", "name": "Script", "license": "AGPL-3.0-only",
+                "min_slicer_version": "3.0.0-alpha1", "version": "1.0.0", "author": "test",
+                "description": "A test script",
+                "required_apis": {"gcode.post_processor": "1.0.0"}})"
+        );
+        write_file(
+            dir / id / "main.lua",
+            top_level
+                + "\ninfo = {id = 'main', type = 'gcode.post_processor', title = 'Script'}\n"
+                  "function process(gcode, ctx) end\n"
+        );
+    };
+    bundle("org.test.loop", "while true do end");
+    bundle(
+        "org.test.bomb",
+        "local t = {}\nfor i = 1, 1e9 do t[i] = string.rep('x', 1024) .. i end"
+    );
+    // The scan reads `info` and the globals without running a metamethod of the script.
+    bundle(
+        "org.test.metamethods",
+        "setmetatable(_G, {__index = function() while true do end end})"
+    );
+    write_file(
+        dir / "org.test.metamethods" / "other.lua",
+        "info = setmetatable({id = 'other', type = 'gcode.post_processor'},\n"
+        "    {__index = function() while true do end end})\n"
+        "function process(gcode, ctx) end\n"
+    );
+    bundle("org.test.good", "");
+
+    App::Lua::PluginRegistry registry;
+    registry.set_discovery_limits({.time = 500ms, .memory = 16 * 1024 * 1024});
+    const auto start{std::chrono::steady_clock::now()};
+    registry.scan(dir.string(), false);
+    CHECK(std::chrono::steady_clock::now() - start < 20s);
+
+    CHECK(registry.plugins().contains("org.test.good.main"));
+    CHECK(registry.plugins().contains("org.test.metamethods.main"));
+    CHECK(registry.plugins().contains("org.test.metamethods.other"));
+    CHECK_FALSE(registry.plugins().contains("org.test.loop.main"));
+    CHECK_FALSE(registry.plugins().contains("org.test.bomb.main"));
+    const auto& errors{registry.load_errors()};
+    REQUIRE(errors.size() == 2);
+    const auto error_of = [&](const std::string& id)
+    {
+        const auto it{errors.find((dir / id).string())};
+        return it == errors.end() ? std::string{} : it->second;
+    };
+    CHECK(
+        error_of("org.test.loop")
+        == "main.lua exceeded the time limit of 0.5 s of the plugin discovery"
+    );
+    CHECK(
+        error_of("org.test.bomb")
+        == "main.lua exceeded the memory limit of 16 MiB of the plugin discovery"
+    );
+    CHECK(
+        std::ranges::none_of(
+            registry.plugin_bundles(),
+            [](const App::Lua::PluginBundle& b)
+            { return b.meta().id == "org.test.loop" || b.meta().id == "org.test.bomb"; }
+        )
+    );
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
 }

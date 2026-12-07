@@ -75,6 +75,7 @@ void PluginRegistry::clear()
 {
     m_bundles.clear();
     m_plugins.clear();
+    m_load_errors.clear();
 }
 
 void PluginRegistry::scan(const std::string& path, bool is_protected)
@@ -163,7 +164,16 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
             if (bundle.meta().required_apis.contains(PluginApiType::GCodePostProcessor)) {
                 bundle.load_snapshot();
             }
-            auto plugins = bundle.load_plugins();
+            auto plugins = bundle.load_plugins(m_discovery_limits);
+            if (!bundle.load_error().empty()) {
+                SPDLOG_ERROR(
+                    "Plugin bundle {} failed to load: {}",
+                    bundle_path,
+                    bundle.load_error()
+                );
+                m_load_errors.insert_or_assign(bundle_path, bundle.load_error());
+                continue;
+            }
             filter_post_processors(bundle, plugins);
             for (auto& plugin : plugins) {
                 // make copy of metadata before moving plugin
@@ -187,6 +197,7 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
             m_bundles.emplace_back(std::move(bundle));
         } catch (std::exception& e) {
             SPDLOG_ERROR("Loading plugin bundle {} failed with error: {}", bundle_path, e.what());
+            m_load_errors.insert_or_assign(bundle_path, e.what());
         }
     }
 
