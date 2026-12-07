@@ -3,13 +3,16 @@
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterJson.hpp"
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 #include "Slic3r/Directories.hpp"
+#include "Slic3r/Log.hpp"
 #include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
+#include "Slic3r/TestUtils/TestTempDir.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <nlohmann/json.hpp>
 
+#include <cerrno>
 #include <cstdint>
 #include <iterator>
 #include <set>
@@ -321,13 +324,21 @@ std::string acl_with_nobody()
 }
 
 /**
- * @brief The extended attribute @p name of @p path, empty when there is none.
+ * @brief The extended attribute @p name of @p path, empty when there is none. Fails the test when it
+ * cannot be read.
  */
 std::string attribute(const fs::path& path, const char* name)
 {
-    char buffer[256];
-    const ssize_t size = ::getxattr(path.c_str(), name, buffer, sizeof(buffer));
-    return size > 0 ? std::string(buffer, static_cast<size_t>(size)) : std::string();
+    const ssize_t size = ::getxattr(path.c_str(), name, nullptr, 0);
+    if (size < 0) {
+        REQUIRE(errno == ENODATA);
+        return {};
+    }
+    std::string value(static_cast<size_t>(size), '\0');
+    const ssize_t read = ::getxattr(path.c_str(), name, value.data(), value.size());
+    REQUIRE(read >= 0);
+    value.resize(static_cast<size_t>(read));
+    return value;
 }
 
 bool set_attribute(const fs::path& path, const char* name, const std::string& value)
@@ -335,26 +346,36 @@ bool set_attribute(const fs::path& path, const char* name, const std::string& va
     return ::setxattr(path.c_str(), name, value.data(), value.size(), 0) == 0;
 }
 
-/// Removes the default access control list of the folder again.
-struct DefaultAclGuard
+/**
+ * A data folder of its own, so that the access control list of its printer folder can be changed.
+ */
+struct IsolatedStorageFixture
 {
-    ~DefaultAclGuard()
+    IsolatedStorageFixture()
     {
-        ::removexattr(dir.c_str(), default_acl);
+        Slic3r::set_data_dir(temp.path().string());
+        fs::create_directories(dir);
     }
 
-    const fs::path dir;
+    ~IsolatedStorageFixture()
+    {
+        Slic3r::set_data_dir(previous_data_dir);
+    }
+
+    Tests::TestTempDir temp;
+    const std::string previous_data_dir{Slic3r::data_dir()};
+    const fs::path dir{temp.path() / "physical_printer"};
 };
 
 } // namespace
 
 TEST_CASE_METHOD(
-    StorageFixture,
+    IsolatedStorageFixture,
     "A saved printer file keeps its access control list",
     "[PhysicalPrinterStorage]"
 )
 {
-    const fs::path canonical{file(UUID + ".json")};
+    const fs::path canonical{dir / (UUID + ".json")};
     write_file(canonical, stored_printer(UUID, "previous.local").dump(2));
     REQUIRE(::chmod(canonical.c_str(), S_IRUSR | S_IWUSR) == 0);
     PhysicalPrinterStorage storage;
@@ -373,15 +394,12 @@ TEST_CASE_METHOD(
 
     SECTION("a file without entries gets none from a folder which gives new files access")
     {
-        if (!attribute(dir, default_acl).empty()) {
-            SKIP("The folder has a default access control list already.");
-        }
+        REQUIRE(attribute(canonical, access_acl).empty());
         if (!set_attribute(dir, default_acl, acl_with_nobody())) {
             SKIP("Access control lists are not available.");
         }
-        const DefaultAclGuard guard{dir};
         // A new file of the folder would be readable by `nobody`.
-        const fs::path other{file("other.txt")};
+        const fs::path other{dir / "other.txt"};
         write_file(other, "other");
         REQUIRE_FALSE(attribute(other, access_acl).empty());
 

@@ -25,8 +25,7 @@ namespace Slic3r::Biz::PhysicalPrinter {
 namespace {
 inline fs::path storage_dir()
 {
-    static const fs::path dir = fs::path{data_dir()} / "physical_printer";
-    return dir;
+    return fs::path{data_dir()} / "physical_printer";
 }
 } // namespace
 
