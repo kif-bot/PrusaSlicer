@@ -934,6 +934,8 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Preset/IPresetDialogManager.hpp
         include/Slic3r/Biz/Preset/NameValidator.hpp
         src/Slic3r/Biz/Preset/NameValidator.cpp
+        include/Slic3r/Biz/Preset/LegacyPresetImporter.hpp
+        src/Slic3r/Biz/Preset/LegacyPresetImporter.cpp
         include/Slic3r/Biz/Preset/ProjectPresetView.hpp
         src/Slic3r/Biz/Preset/ProjectPresetView.cpp
         #include / Slic3r / Biz / Preset / AbstractConfigManipulation.hpp
@@ -1867,6 +1869,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Preset/PresetInteractorTests.cpp
             test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp
             test/Slic3r/Biz/Preset/PresetNameValidatorTests.cpp
+            test/Slic3r/Biz/Preset/LegacyPresetImporterTests.cpp
             test/Slic3r/Biz/Preset/JsonUtilsTests.cpp
 
             test/Slic3r/Biz/Slicing/TestUtils.cpp
