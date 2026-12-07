@@ -106,6 +106,9 @@ public:
 
     std::string retract(bool before_wipe = false);
     std::string retract_for_toolchange(bool before_wipe = false);
+    // The wipe retracts while it moves. As after a retraction, the extra length of the retraction
+    // is de-retracted too.
+    void retracted_by_wipe(bool toolchange);
     std::string unretract();
     /**
      * @brief Whether unretract() would de-retract the extruder and the de-retraction can be done while moving.

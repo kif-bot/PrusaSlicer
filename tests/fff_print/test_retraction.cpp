@@ -4,6 +4,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "libslic3r/GCode/GCodeWriter.hpp"
 #include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
@@ -418,4 +419,45 @@ TEST_CASE("Lift above/bellow layers", "[retraction]") {
 
     INFO("Z is not lifted above/below the configured value for 2. extruder");
     CHECK(values_are_in_range(lift_layers, retract_lift_above, retract_lift_below));
+}
+
+TEST_CASE("The extra length is de-retracted after a wipe", "[retraction]")
+{
+    TestConfig config;
+    config.print.items.opt("wipe").set(true);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    // The extra length may be negative.
+    const double restart_extra = GENERATE(0.2, -0.1);
+    config.print.items.opt("retract_restart_extra").set(restart_extra);
+    const double retract_before_wipe = GENERATE(0., 50.);
+    CAPTURE(restart_extra, retract_before_wipe);
+    config.print.items.opt("retract_before_wipe").set(Percentage{retract_before_wipe});
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+
+    double retracted       = 0.;
+    unsigned wipes         = 0;
+    unsigned deretractions = 0;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (line.retracting(self)) {
+                if (line.dist_XY(self) > 0) {
+                    ++wipes;
+                }
+                retracted -= line.dist_E(self);
+            } else if (line.extruding(self) && retracted > 0.) {
+                INFO("The retracted length and the extra length are de-retracted");
+                CHECK(line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5));
+                ++deretractions;
+                retracted = 0.;
+            }
+        }
+    );
+    CHECK(wipes > 0);
+    CHECK(deretractions > 0);
 }

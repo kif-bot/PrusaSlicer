@@ -523,6 +523,17 @@ std::string GCodeWriter::retract_for_toolchange(bool before_wipe)
     );
 }
 
+void GCodeWriter::retracted_by_wipe(const bool toolchange)
+{
+    double restart_extra = toolchange ?
+        m_extruder->retract_restart_extra_toolchange() :
+        m_extruder->retract_restart_extra();
+    if (this->config.use_volumetric_e) {
+        restart_extra *= m_extruder->filament_crossection();
+    }
+    m_extruder->set_restart_extra(restart_extra);
+}
+
 std::string GCodeWriter::_retract(double length, double restart_extra, const std::string_view comment)
 {
     assert(std::abs(length) < 1000.0);
