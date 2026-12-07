@@ -20,3 +20,15 @@ the bed. Two small parts of this assembly, which is modelled around its origin, 
 chance, so the rest stayed in front of and beside the bed. The fix keeps the layout only when the
 printable geometry also starts in the bed (a plate laid out for a wider printer); any other file is
 centred, as 2.9.7 did.
+
+## Review rounds
+- Round 1: a plate of a wider printer with its origin in the middle reached in front of the bed and
+  was centred, moving its object on the bed off it. The fix centres only an assembly that fits.
+  `review/r1-before.txt`: the first head, the new test fails (both cubes out of the bed);
+  `review/r1-after.txt`: 10 cases pass.
+- Round 2: the fit was checked against the bounding box of the bed with a tolerance; on a round bed,
+  or for an assembly 0.0008 mm wider than a rectangular bed, centring still moved an object off the
+  bed. The fix centres only when every printable instance then lies on the bed, decided with the
+  bed contour as bed tracking does. `review/r2-before.txt`: the round 1 head, the round bed and the
+  slightly wider plate fail; `review/r2-after.txt`: all 13 placement cases pass (master `033a2c37e3`
+  with the PR, full ctest 20/20).

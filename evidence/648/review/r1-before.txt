@@ -1,0 +1,33 @@
+Filters: [GeometryOnly3mf]
+Randomness seeded to: 1872893116
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A 3MF without configuration wider than the bed keeps the object which lies on
+the bed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:633
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:662: FAILED:
+  CHECK( box.min.x() == Catch::Approx(on_bed.x() + bed_offset.x()).margin(1e-6) )
+with expansion:
+  205.0 == Approx( 80.0 )
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:663: FAILED:
+  CHECK( box.min.y() == Catch::Approx(on_bed.y() + bed_offset.y()).margin(1e-6) )
+with expansion:
+  90.0 == Approx( 30.0 )
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:665: FAILED:
+  CHECK( selected_project().unplaced_model_instances().size() == 1 )
+with expansion:
+  2 == 1
+
+===============================================================================
+test cases:  10 |   9 passed | 1 failed
+assertions: 194 | 191 passed | 3 failed
+

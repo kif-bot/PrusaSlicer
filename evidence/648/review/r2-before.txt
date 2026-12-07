@@ -1,0 +1,61 @@
+Filters: [GeometryOnly3mf]
+Randomness seeded to: 1597991823
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A 3MF without configuration keeps its layout when centring would move a part
+off a round bed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:712
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:727: FAILED:
+  CHECK( min_corner(*model.objects[1]).x() == Catch::Approx(65.).margin(1e-6) )
+with expansion:
+  87.5 == Approx( 65.0 )
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:728: FAILED:
+  CHECK( min_corner(*model.objects[1]).y() == Catch::Approx(45.).margin(1e-6) )
+with expansion:
+  57.5 == Approx( 45.0 )
+
+-------------------------------------------------------------------------------
+A 3MF without configuration a little wider than the bed keeps its layout
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:750
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:772: FAILED:
+  CHECK( min_corner(*model.objects[1]).y() == Catch::Approx(30.).margin(1e-6) )
+with expansion:
+  90.0 == Approx( 30.0 )
+with message:
+  overhang := -1.0
+
+-------------------------------------------------------------------------------
+A 3MF without configuration a little wider than the bed keeps its layout
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:750
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:771: FAILED:
+  CHECK( min_corner(*model.objects[1]).x() == Catch::Approx(expected).margin(1e-6) )
+with expansion:
+  179.99960041046142578 == Approx( 130.0 )
+with message:
+  overhang := 0.0008
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:772: FAILED:
+  CHECK( min_corner(*model.objects[1]).y() == Catch::Approx(30.).margin(1e-6) )
+with expansion:
+  90.0 == Approx( 30.0 )
+with message:
+  overhang := 0.0008
+
+===============================================================================
+test cases:  13 |  11 passed | 2 failed
+assertions: 203 | 198 passed | 5 failed
+
