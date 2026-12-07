@@ -57,6 +57,7 @@ if (SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/Crypto/HashTests.cpp
         test/Slic3r/Biz/Crypto/SignTests.cpp
         test/Slic3r/Biz/Crypto/ChecksumTests.cpp
+        test/Slic3r/Biz/Crypto/FileStreamTests.cpp
         test/Slic3r/TestData.hpp
     )
     target_include_directories(slic3r-biz-crypto-tests PRIVATE test)
