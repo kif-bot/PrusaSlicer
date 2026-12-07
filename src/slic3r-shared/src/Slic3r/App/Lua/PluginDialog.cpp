@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <tuple>
 #include <utility>
 
 #include "Slic3r/App/Lua/PluginDialog.hpp"
@@ -196,15 +198,10 @@ private:
 
 } // namespace
 
-PluginDialog::PluginDialog(
-    ProcessFunction process_function,
-    const Domain::FontList& fonts,
-    const std::string& default_font_name
-) :
+PluginDialog::PluginDialog(ProcessFunction process_function, FontsProvider fonts_provider) :
     Dialog("PluginDialog"),
     m_process_function(std::move(process_function)),
-    m_fonts(fonts),
-    m_default_font_name(default_font_name)
+    m_fonts_provider(std::move(fonts_provider))
 {
     append_tab("");
 
@@ -234,6 +231,13 @@ PluginDialog::show_plugin(const PluginMeta& plugin_meta, const PluginParamValueM
     const float row_padding = 5.f;
     const float row_gap = 10.f;
     const Paddings button_padding(15.f, 5.f);
+
+    const bool has_font_param = std::ranges::any_of(
+        plugin_meta.params,
+        [](const PluginParamDef& param) { return param.type == "font"; }
+    );
+    if (has_font_param)
+        std::tie(m_fonts, m_default_font_name) = m_fonts_provider();
 
     for (const auto& param : plugin_meta.params) {
         auto init_it = param_values.find(param.name);
