@@ -48,6 +48,8 @@ struct Reader
 using StringReader = Reader<std::string>;
 
 using StreamKernel = std::function<void(BytesView bytes)>;
+/// Streams a file to `kernel` in chunks of at most `buf_size` bytes. False if the file cannot be
+/// opened or read, or if `buf_size` is 0 (checked before the file is opened).
 bool file_stream(const std::string& file_path, const StreamKernel& kernel, size_t buf_size = DEFAULT_BUFFER_SIZE);
 
 template <Updatable U>

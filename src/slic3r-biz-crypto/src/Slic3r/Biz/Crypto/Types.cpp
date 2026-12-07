@@ -9,6 +9,11 @@ namespace Slic3r::Biz::Crypto {
 
 bool file_stream(const std::string& file_path, const StreamKernel& kernel, size_t buffer_size)
 {
+    // A read into an empty buffer never reaches the end of the file.
+    if (buffer_size == 0) {
+        return false;
+    }
+
     Bytes buf;
 
     auto* fp = boost::nowide::fopen(file_path.c_str(), "rb");

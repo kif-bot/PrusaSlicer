@@ -80,3 +80,14 @@ TEST_CASE("A file that cannot be read fails the stream", "[crypto]")
     fs::create_directories(dir.path / "directory");
     CHECK_FALSE(file_stream((dir.path / "directory").string(), ignore));
 }
+
+TEST_CASE("A stream without a buffer fails before it opens the file", "[crypto]")
+{
+    TempDir dir;
+    write_file(dir.path / "file.txt", "content");
+    size_t calls{0};
+    const auto count = [&calls](const BytesView) { ++calls; };
+    CHECK_FALSE(file_stream((dir.path / "file.txt").string(), count, 0));
+    CHECK_FALSE(file_stream((dir.path / "missing.txt").string(), count, 0));
+    CHECK(calls == 0);
+}
