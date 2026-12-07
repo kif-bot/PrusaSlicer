@@ -40,3 +40,10 @@ the option neither bed is exported, also when the output file of the second
 bed cannot be created, both beds are named into one file, or the output path
 cannot be inspected) are covered by `CLISequentialTests` in the
 same ctest run.
+
+## Merge result
+`after/cli-merge-result.txt` and `after/ctest-merge-result.txt`: the merge of the PR head
+e31aa410dd into master 1232c88ca7, built in a fresh build directory before the merge (same tree
+as the merge commit 4c89c0940d). Configure and build OK, `[SequentialPrint]` 7 cases / 300
+assertions, CLI `[sequential]` 6 cases / 113 assertions, full ctest 19 of 19, and the same
+transcript as above. `cli-before-after.png` shows `before/cli.txt` next to it.
