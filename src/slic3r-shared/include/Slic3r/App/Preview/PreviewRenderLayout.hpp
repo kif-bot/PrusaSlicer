@@ -52,6 +52,7 @@ private:
     void init_left_column() override;
     void init_middle_column() override;
     void init_right_column() override;
+    float left_panels_bottom() const override;
 
 private:
     Yoga::Passthrough<GCodeWindow> m_gcode_window;

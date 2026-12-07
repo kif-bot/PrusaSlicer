@@ -321,12 +321,29 @@ void Window::size_limits_changed()
         size_limit(YGNodeStyleGetMaxHeight(node()), FLT_MAX)
     };
     const Vec2f min_size = evaluated_min_size();
+    const ImVec2 min_limit{
+        m_min_size_cap ?
+            std::min(m_max_size_constraint.x, m_min_size_cap->x()) :
+            m_max_size_constraint.x,
+        m_min_size_cap ?
+            std::min(m_max_size_constraint.y, m_min_size_cap->y()) :
+            m_max_size_constraint.y
+    };
     m_min_size_constraint = {
-        std::clamp(std::isnan(min_size.x()) ? 0.f : min_size.x(), 0.f, m_max_size_constraint.x),
-        std::clamp(std::isnan(min_size.y()) ? 0.f : min_size.y(), 0.f, m_max_size_constraint.y)
+        std::clamp(std::isnan(min_size.x()) ? 0.f : min_size.x(), 0.f, min_limit.x),
+        std::clamp(std::isnan(min_size.y()) ? 0.f : min_size.y(), 0.f, min_limit.y)
     };
     YGNodeStyleSetMinWidth(node(), m_min_size_constraint.x);
     YGNodeStyleSetMinHeight(node(), m_min_size_constraint.y);
+}
+
+void Window::set_min_size_cap(const std::optional<Vec2f>& cap)
+{
+    if (m_min_size_cap != cap) {
+        m_min_size_cap = cap;
+        size_limits_changed();
+        set_style_dirty();
+    }
 }
 
 bool Window::is_in_window() const

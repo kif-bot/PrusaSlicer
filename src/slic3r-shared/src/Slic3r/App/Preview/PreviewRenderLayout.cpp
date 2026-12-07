@@ -81,6 +81,15 @@ void PreviewRenderLayout::init_left_column()
     { update_left_separator_enable(); };
 }
 
+float PreviewRenderLayout::left_panels_bottom() const
+{
+    const float bottom = AbstractRenderLayout::left_panels_bottom();
+    if (!m_legend->is_visible()) {
+        return bottom;
+    }
+    return std::max(bottom, m_legend->get_global_pos().y() + m_legend->height());
+}
+
 void PreviewRenderLayout::init_middle_column()
 {
     AbstractRenderLayout::init_middle_column();

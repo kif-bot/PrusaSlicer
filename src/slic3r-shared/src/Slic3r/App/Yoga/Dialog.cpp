@@ -355,12 +355,9 @@ void Dialog::set_maximized_internal(bool maximized, const DialogGeometry& restor
     if (maximized) {
         m_restore_geometry           = restore_geometry;
         m_restore_geometry.maximized = false;
-        Window* window               = content_item();
-        window->set_left(0);
-        window->set_top(0);
-        window->set_width(100_ww);
-        window->set_height(100_wh);
+        apply_maximized_geometry();
     } else {
+        content_item()->set_min_size_cap(std::nullopt);
         set_window_geometry(m_restore_geometry);
     }
     m_maximized = maximized;
@@ -368,6 +365,52 @@ void Dialog::set_maximized_internal(bool maximized, const DialogGeometry& restor
     m_maximize_button->set_tooltip(maximized ? Biz::_u8L("Restore") : Biz::_u8L("Maximize"));
     user_geometry_changed();
     update_geometry_controls();
+}
+
+std::optional<DialogGeometry> Dialog::maximized_geometry() const
+{
+    const RootItem* root               = dynamic_cast<const RootItem*>(root_item());
+    const std::optional<WorkArea> area = root ? root->work_area() : std::nullopt;
+    if (!area) {
+        return std::nullopt;
+    }
+    EvaluatedUnit margin{dialog_padding};
+    margin.evaluate(root->size_info());
+    return DialogGeometry{
+        area->pos.x() + margin.result,
+        area->pos.y() + margin.result,
+        std::max(0.f, area->size.x() - 2.f * margin.result),
+        std::max(0.f, area->size.y() - 2.f * margin.result),
+        true
+    };
+}
+
+void Dialog::apply_maximized_geometry()
+{
+    Window* window = content_item();
+    if (const std::optional<DialogGeometry> geometry = maximized_geometry()) {
+        // The work area wins over the minimum size, the dialog content scrolls or clips
+        window->set_min_size_cap(Vec2f{geometry->width, geometry->height});
+        if (!Domain::fuzzy_compare(window->left(), geometry->left)
+            || !Domain::fuzzy_compare(window->top(), geometry->top)
+            || !Domain::fuzzy_compare(window->width(), geometry->width)
+            || !Domain::fuzzy_compare(window->height(), geometry->height))
+        {
+            set_window_geometry(*geometry);
+            detach();
+        }
+    } else {
+        window->set_min_size_cap(std::nullopt);
+        if (!Domain::fuzzy_compare(window->left(), 0.f)
+            || !Domain::fuzzy_compare(window->top(), 0.f))
+        {
+            window->set_left(0);
+            window->set_top(0);
+            detach();
+        }
+        window->set_width(100_ww);
+        window->set_height(100_wh);
+    }
 }
 
 bool Dialog::pinned() const
@@ -427,6 +470,7 @@ void Dialog::load_geometry()
 
 void Dialog::reset_geometry()
 {
+    content_item()->set_min_size_cap(std::nullopt);
     if (m_resizable && m_implicit_size) {
         apply_implicit_size();
     } else if (m_maximized) {
@@ -460,6 +504,11 @@ void Dialog::render(const Vec2f& pos, const Vec2f& size)
             window->set_top(window->top() + delta.y);
             user_geometry_changed();
         }
+    }
+
+    if (m_maximized && opened()) {
+        // Follow the work area, e.g. when a side panel is collapsed or resized
+        apply_maximized_geometry();
     }
 
     Popup::render(pos, size);
