@@ -29,8 +29,8 @@ and 1216 assertions passed.
 
 ## S4: arrange for sequential printing
 
-Branch `epic/7-s4-seq-arrange` head 5db0d51010, on S3 e31aa410dd (rebased on master b378fa7629). Release
-build with tests.
+Branch `epic/7-s4-seq-arrange` head b177073918, on master 4c89c0940d (S1, S2 and
+S3 merged). Release builds with tests, each in a fresh build directory.
 
 The CLI transcript is `s4-transcript.sh`, run with the launcher binary of the
 build. It uses the CORE One profiles, `--complete-objects` and the default arrange
@@ -38,26 +38,27 @@ of the CLI. The input is a 180 mm tall box, given first, and a 5 mm low box. On
 the CORE One the gantry reaches the whole bed above 170 mm, so the tall box can
 only be printed last.
 
-- Before (base 231aaa9ffa, an earlier S3; the later S3 changes only touch the
-  handling of output paths in the CLI): `before/s4-cli.txt`. The arrange packs the boxes and
+- Before (master 4c89c0940d): `before/s4-cli.txt`. The arrange packs the boxes and
   keeps the order, so the tall box is printed first. The collision check warns
   "Extruder will crash into tall.stl while printing low.stl". With
   `--fail-on-sequential-collision` nothing is exported (exit code 3).
-- After (head 5db0d51010): `after/s4-cli.txt`. Neither run warns, the G-code is
+- After (head b177073918): `after/s4-cli.txt`. Neither run warns, the G-code is
   exported (exit code 0), and the low box is printed first.
 
 Tests:
 
 - The CLI test "CLI --arrange with complete_objects arranges for sequential
-  printing" runs the same case through `App::CLI::run`. On the base, built with
+  printing" runs the same case through `App::CLI::run`. On master, built with
   the new test file only: `before/s4-cli-test.txt`, failed with exit code 3 for
   the collision.
 - The new `[SequentialArrange]` tests in `fff_print_tests` and
-  `slic3r-shared-tests` use the new API, so they do not compile on the base.
+  `slic3r-shared-tests` use the new API, so they do not compile on master.
 - On the head:
   - `[SequentialArrange]` in fff_print_tests (with `[SequentialPrint]`): 15 test
     cases passed (357 assertions).
-  - `[SequentialArrange]` in slic3r-shared-tests: 6 test cases passed.
-  - `[sequential]` in slic3r-app-cli-tests: 7 test cases passed (119 assertions). This includes the
-    S3 two-bed project test, whose project is now made by the sequential arrange.
+  - `[SequentialArrange]` in slic3r-shared-tests: 6 test cases passed (87
+    assertions).
+  - `[sequential]` in slic3r-app-cli-tests: 7 test cases passed (119 assertions).
+    This includes the S3 two-bed project test, whose project is now made by the
+    sequential arrange.
 - `after/s4-ctest.txt`: the full ctest of the head (`ctest -j12`), 19 of 19 passed.
