@@ -1,0 +1,6 @@
+Filters: "Two instances which store at the same time*","A store which finds the files locked*"
+Randomness seeded to: (varies)
+===============================================================================
+All tests passed (20 assertions in 2 test cases)
+
+exit code: 0

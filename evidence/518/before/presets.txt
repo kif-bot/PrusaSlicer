@@ -1,0 +1,24 @@
+Filters: "Two instances which store at the same time*","A store which finds the files locked*"
+Randomness seeded to: (varies)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Two instances which store at the same time keep each other's changes
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:968
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:1016: FAILED:
+  CHECK( config_entry(json, xl2_id).at("tools").at("1").at("id") == "0.6" )
+with expansion:
+  "0.4" == "0.6"
+
+No test cases matched '"A store which finds the files locked*"'
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 8 passed | 1 failed
+
+exit code: 42
