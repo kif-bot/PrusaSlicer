@@ -1221,6 +1221,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/Biz/Config/Legacy/Thumbnails.cpp
         src/Slic3r/Biz/Config/ConfigLegacy.cpp
         src/Slic3r/Biz/Config/Legacy/3mf_legacy.cpp
+        src/Slic3r/Biz/Config/Legacy/LegacyMigration.hpp
+        src/Slic3r/Biz/Config/Legacy/LegacyMigration.cpp
         include/Slic3r/Biz/Config/3mf_legacy.hpp
 
         include/Slic3r/Biz/Config/ConfigLoad.hpp
@@ -1532,6 +1534,7 @@ if (NOT MSVC)
     set_source_files_properties(
             "src/Slic3r/Biz/Config/Legacy/3mf_legacy.cpp"
             "src/Slic3r/Biz/Config/Legacy/Config.cpp"
+            "src/Slic3r/Biz/Config/Legacy/LegacyMigration.cpp"
             "src/Slic3r/Biz/Config/Legacy/PrintConfig.cpp"
             "src/Slic3r/Biz/Config/Legacy/Thumbnails.cpp"
             PROPERTIES COMPILE_FLAGS "-Wno-overloaded-virtual"
