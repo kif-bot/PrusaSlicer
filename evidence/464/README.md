@@ -48,3 +48,4 @@ The head is `dbd8074228`, on base `10fe2e8e5f`. Its commits:
 - `after/libpgcode-ModalState.txt`: `libpgcode-tests "[ModalState]"`, 4 test cases. They cover the words of a line, the modal state, the move kinds, and random access through the checkpoint index.
 - `after/slic3r-shared-PostProcessHook.txt`: the existing `[PostProcessHook]` tests of the slicing interactor. They now use the inherited entry of an installed test plugin.
 - `after/ctest-full.txt`: full ctest at the head, 18 of 18 passed.
+- `after/ctest-merge-master.txt`: full ctest on the merge of the head with master `81b7d05616`, which changes `ProjectInteractor` and the slic3r-shared `CMakeLists.txt`: 18 of 18 passed.
