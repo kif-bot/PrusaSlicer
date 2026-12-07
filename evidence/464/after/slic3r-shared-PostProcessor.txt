@@ -79,6 +79,8 @@ Matching test cases:
       [PostProcessor]
   Discovery loads the modules of the bundle like the run
       [PostProcessor]
+  A module that failed or is loading does not run again
+      [PostProcessor]
   Discovery stops a script at its limits and the scan goes on
       [PostProcessor]
   A bundle that fails at discovery can be uninstalled
@@ -99,11 +101,13 @@ Matching test cases:
       [PostProcessor]
   A bundle with post-processors contains only post-processors
       [PostProcessor]
-49 matching test cases
+  The metadata of a post-processor are checked by their types
+      [PostProcessor]
+51 matching test cases
 
 $ slic3r-shared-tests "[PostProcessor]" -s
 Filters: [PostProcessor]
-Randomness seeded to: 3067522607
+Randomness seeded to: 2922835453
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-shared-tests is a Catch2 v3.8.0 host application.
@@ -225,7 +229,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:535: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000073a52c000bf0 != nullptr
+  0x00007e7d4c000bf0 != nullptr
 
 src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:536: PASSED:
   CHECK( payload->plugin_id == "org.test.postprocessors.failing" )
@@ -347,7 +351,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:590: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000073a4ec0196b0 != nullptr
+  0x00007e7d5004c850 != nullptr
 
 src/slic3r-shared/test/Slic3r/Biz/Slicing/PostProcessTests.cpp:591: PASSED:
   CHECK( payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1} )
@@ -883,7 +887,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:404: PASSED:
   REQUIRE( edit.bundle_files )
 with expansion:
-  0x61f5ffc76ce0
+  0x62cf34765b30
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:405: PASSED:
   CHECK( edit.bundle_files->contains("lib/util.lua") )
@@ -1625,7 +1629,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffd12a20 != nullptr
+  0x000062cf34bef2e0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:644: PASSED:
   CHECK( error.plugin_id == BUNDLE + ".failing" )
@@ -1666,7 +1670,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffe7f9f0 != nullptr
+  0x000062cf347c1380 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:654: PASSED:
   CHECK( error.message == "Failed inside pcall." )
@@ -1690,7 +1694,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f60015b750 != nullptr
+  0x000062cf34715ef0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:661: PASSED:
   CHECK( error.location == "failing.lua:20" )
@@ -1743,7 +1747,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:674: PASSED:
   CHECK( error.location == "main.lua:5" )
@@ -1790,7 +1794,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f60015b750 != nullptr
+  0x000062cf34715ef0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:681: PASSED:
   CHECK( error.location == "main.lua:4" )
@@ -1837,7 +1841,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:687: PASSED:
   CHECK_THAT( run_error(plugin.plan, input).message, ContainsSubstring("produced no G-code") )
@@ -1879,7 +1883,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f60015b750 != nullptr
+  0x000062cf34715ef0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:692: PASSED:
   CHECK_THAT( run_error(plugin.plan, input).message, ContainsSubstring("read-only") )
@@ -1921,7 +1925,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:697: PASSED:
   CHECK_THAT( run_error(plugin.plan, input).message, ContainsSubstring("cannot be set") )
@@ -1963,7 +1967,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f60015b750 != nullptr
+  0x000062cf34715ef0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:702: PASSED:
   CHECK_THAT( run_error(plugin.plan, input).message, ContainsSubstring("Unknown config key") )
@@ -2005,7 +2009,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:707: PASSED:
   CHECK_THAT( run_error(plugin.plan, input).message, ContainsSubstring("not found") )
@@ -2047,7 +2051,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f60015b750 != nullptr
+  0x000062cf34715ef0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:720: PASSED:
   CHECK_THAT( error.message, ContainsSubstring("longer than the limit of 1 s") )
@@ -2097,7 +2101,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:729: PASSED:
   CHECK_THAT( error.message, ContainsSubstring("more memory than the limit of 8 MiB") )
@@ -2141,7 +2145,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f60015b750 != nullptr
+  0x000062cf34715ef0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:739: PASSED:
   CHECK_THAT( error.message, ContainsSubstring("output exceeded the limit of 1 MiB") )
@@ -6006,7 +6010,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1059: PASSED:
   CHECK_THAT( run_error(plugin.plan, input, limits).message, ContainsSubstring("output exceeded the limit of 1 MiB") )
@@ -6050,7 +6054,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5fff62910 != nullptr
+  0x000062cf3470a570 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1071: PASSED:
   CHECK_THAT( run_error(plugin.plan, input, limits).message, ContainsSubstring("output exceeded the limit of 1 MiB") )
@@ -6093,7 +6097,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1086: PASSED:
   CHECK_THAT( error("rawset(gcode:line(7).ctx, 'layer', 9)"), ContainsSubstring("table expected") )
@@ -6129,7 +6133,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5fff62910 != nullptr
+  0x000062cf3470a570 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1087: PASSED:
   CHECK_THAT( error("gcode:line(7).ctx.object.bbox.max.x = 1"), ContainsSubstring("read-only") )
@@ -6164,7 +6168,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1088: PASSED:
   CHECK_THAT( error("ctx.objects[1].bbox.min = {}"), ContainsSubstring("read-only") )
@@ -6199,7 +6203,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5fff62910 != nullptr
+  0x000062cf3470a570 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1089: PASSED:
   CHECK_THAT( error("ctx.objects[1].name = 'x'"), ContainsSubstring("read-only") )
@@ -6234,7 +6238,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1090: PASSED:
   CHECK_THAT( error("getmetatable(gcode:line(7).ctx)"), ContainsSubstring("metadata target") )
@@ -6477,7 +6481,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5fff62910 != nullptr
+  0x000062cf3470a570 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1121: PASSED:
   CHECK_THAT( message, ContainsSubstring("object.id must be a number") )
@@ -7391,7 +7395,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1243: PASSED:
   CHECK( error.message == "invalid height" )
@@ -7438,7 +7442,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5fff62910 != nullptr
+  0x000062cf3470a570 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1253: PASSED:
   CHECK( error.location == "pause at height.lua:5" )
@@ -7480,7 +7484,7 @@ with expansion:
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:274: PASSED:
   REQUIRE( payload != nullptr )
 with expansion:
-  0x000061f5ffdb2490 != nullptr
+  0x000062cf347d12c0 != nullptr
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1258: PASSED:
   CHECK( positioned_error.location == "pause at height.lua:4" )
@@ -7617,9 +7621,122 @@ with expansion:
   { "; helped 1.3" } == { "; helped 1.3" }
 
 -------------------------------------------------------------------------------
+A module that failed or is loading does not run again
+  a failed module raises its error again
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1345
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:332: PASSED:
+  REQUIRE( plan.errors.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:333: PASSED:
+  REQUIRE( plan.entries.size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:235: PASSED:
+  REQUIRE( plan.errors.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:236: PASSED:
+  REQUIRE_FALSE( plan.entries.empty() )
+with expansion:
+  !false
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1357: PASSED:
+  CHECK( discovered == "1 false false true true" )
+with expansion:
+  "1 false false true true"
+  ==
+  "1 false false true true"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1358: PASSED:
+  CHECK( run == "; 1 false false true true" )
+with expansion:
+  "; 1 false false true true"
+  ==
+  "; 1 false false true true"
+
+-------------------------------------------------------------------------------
+A module that failed or is loading does not run again
+  a circular require raises an error
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1360
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:332: PASSED:
+  REQUIRE( plan.errors.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:333: PASSED:
+  REQUIRE( plan.entries.size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:235: PASSED:
+  REQUIRE( plan.errors.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:236: PASSED:
+  REQUIRE_FALSE( plan.entries.empty() )
+with expansion:
+  !false
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1375: PASSED:
+  CHECK( discovered == "1 false true" )
+with expansion:
+  "1 false true" == "1 false true"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1376: PASSED:
+  CHECK( run == "; 1 false true" )
+with expansion:
+  "; 1 false true" == "; 1 false true"
+
+-------------------------------------------------------------------------------
 Discovery stops a script at its limits and the scan goes on
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1324
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1380
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -7682,61 +7799,61 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1377: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1433: PASSED:
   CHECK( std::chrono::steady_clock::now() - start < 20s )
 with expansion:
-  549342082 ns < 20 s
+  571311574 ns < 20 s
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1379: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1435: PASSED:
   CHECK( registry.plugins().contains("org.test.good.main") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1380: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1436: PASSED:
   CHECK( registry.plugins().contains("org.test.metamethods.main") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1381: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1437: PASSED:
   CHECK( registry.plugins().contains("org.test.metamethods.other") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1382: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1438: PASSED:
   CHECK_FALSE( registry.plugins().contains("org.test.loop.main") )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1383: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1439: PASSED:
   CHECK_FALSE( registry.plugins().contains("org.test.bomb.main") )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1384: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1440: PASSED:
   CHECK_FALSE( registry.plugins().contains("org.test.large.main") )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1386: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1442: PASSED:
   REQUIRE( errors.size() == 3 )
 with expansion:
   3 == 3
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1392: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1448: PASSED:
   CHECK( error_of("org.test.loop") == "main.lua exceeded the time limit of 0.5 s of the plugin discovery" )
 with expansion:
   "main.lua exceeded the time limit of 0.5 s of the plugin discovery"
   ==
   "main.lua exceeded the time limit of 0.5 s of the plugin discovery"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1396: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1452: PASSED:
   CHECK( error_of("org.test.bomb") == "main.lua exceeded the memory limit of 16 MiB of the plugin discovery" )
 with expansion:
   "main.lua exceeded the memory limit of 16 MiB of the plugin discovery"
   ==
   "main.lua exceeded the memory limit of 16 MiB of the plugin discovery"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1400: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1456: PASSED:
   CHECK( error_of("org.test.large") == "main.lua failed at the plugin discovery: its metadata (info) have more than 4096 " "values" )
 with expansion:
   "main.lua failed at the plugin discovery: its metadata (info) have more than
@@ -7745,26 +7862,26 @@ with expansion:
   "main.lua failed at the plugin discovery: its metadata (info) have more than
   4096 values"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1411: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1467: PASSED:
   CHECK( listed.size() == 5 )
 with expansion:
   5 == 5
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1412: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1468: PASSED:
   CHECK( listed["org.test.loop"] == error_of("org.test.loop") )
 with expansion:
   "main.lua exceeded the time limit of 0.5 s of the plugin discovery"
   ==
   "main.lua exceeded the time limit of 0.5 s of the plugin discovery"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1413: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1469: PASSED:
   CHECK( listed["org.test.bomb"] == error_of("org.test.bomb") )
 with expansion:
   "main.lua exceeded the memory limit of 16 MiB of the plugin discovery"
   ==
   "main.lua exceeded the memory limit of 16 MiB of the plugin discovery"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1414: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1470: PASSED:
   CHECK( listed["org.test.large"] == error_of("org.test.large") )
 with expansion:
   "main.lua failed at the plugin discovery: its metadata (info) have more than
@@ -7773,17 +7890,17 @@ with expansion:
   "main.lua failed at the plugin discovery: its metadata (info) have more than
   4096 values"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1415: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1471: PASSED:
   CHECK( listed["org.test.good"].empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1416: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1472: PASSED:
   CHECK( listed["org.test.metamethods"].empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1425: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1481: PASSED:
   CHECK_FALSE( resolver.resolve({entry.serialize()}, {}, hw_config).errors.empty() )
 with expansion:
   !false
@@ -7791,7 +7908,7 @@ with expansion:
 -------------------------------------------------------------------------------
 A bundle that fails at discovery can be uninstalled
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1431
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1487
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -7804,27 +7921,27 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1452: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1508: PASSED:
   REQUIRE( registry.plugin_bundles().size() == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1453: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1509: PASSED:
   CHECK_FALSE( registry.plugin_bundles().front().load_error().empty() )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1454: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1510: PASSED:
   CHECK( registry.plugins().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1457: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1513: PASSED:
   CHECK( result.has_value() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1458: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1514: PASSED:
   CHECK_FALSE( fs::exists(bundle) )
 with expansion:
   !false
@@ -7832,7 +7949,7 @@ with expansion:
 -------------------------------------------------------------------------------
 Uninstalling removes the user copy and not a failed bundled one
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1465
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1521
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -7855,47 +7972,67 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1503: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1559: PASSED:
   REQUIRE( registry.plugin_bundles().size() == 2 )
 with expansion:
   2 == 2
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1504: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1560: PASSED:
   CHECK_FALSE( registry.plugin_bundles().front().load_error().empty() )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1505: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1561: PASSED:
   CHECK( registry.plugins().contains("org.test.dup.main") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1508: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1566: PASSED:
+  REQUIRE( installed.size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1567: PASSED:
+  CHECK_FALSE( installed.front().is_protected )
+with expansion:
+  !false
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1568: PASSED:
+  CHECK( installed.front().load_error.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1569: PASSED:
+  CHECK( installed.front().removable )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1572: PASSED:
   CHECK( result.has_value() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1509: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1573: PASSED:
   CHECK_FALSE( fs::exists(user) )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1510: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1574: PASSED:
   CHECK( fs::exists(bundled) )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1516: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1580: PASSED:
   REQUIRE( registry.plugin_bundles().size() == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1517: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1581: PASSED:
   CHECK_FALSE( registry.uninstall("org.test.dup", "1.0.0").has_value() )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1518: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1582: PASSED:
   CHECK( fs::exists(bundled) )
 with expansion:
   true
@@ -7903,7 +8040,7 @@ with expansion:
 -------------------------------------------------------------------------------
 Uninstalling removes the user copy behind a healthy bundled one
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1599
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1663
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -7926,93 +8063,128 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1625: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1689: PASSED:
   REQUIRE( registry.plugin_bundles().size() == 2 )
 with expansion:
   2 == 2
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1626: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1690: PASSED:
   CHECK( registry.load_errors().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1628: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1692: PASSED:
   CHECK( fs::path{shadowed.path()} == user )
 with expansion:
-  "/tmp/post-processor-data-0155-6087-a050/data/lua/org.test.dup"
+  "/tmp/post-processor-data-abeb-6c80-4410/data/lua/org.test.dup"
   ==
-  "/tmp/post-processor-data-0155-6087-a050/data/lua/org.test.dup"
+  "/tmp/post-processor-data-abeb-6c80-4410/data/lua/org.test.dup"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1629: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1693: PASSED:
   CHECK( fs::path{shadowed.shadowed_by()} == bundled )
 with expansion:
-  "/tmp/post-processor-data-0155-6087-a050/resources/org.test.dup"
+  "/tmp/post-processor-data-abeb-6c80-4410/resources/org.test.dup"
   ==
-  "/tmp/post-processor-data-0155-6087-a050/resources/org.test.dup"
+  "/tmp/post-processor-data-abeb-6c80-4410/resources/org.test.dup"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1630: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1694: PASSED:
   CHECK( shadowed.load_error().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1631: PASSED:
-  CHECK( App::Lua::installed_bundles(registry).size() == 2 )
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1700: PASSED:
+  REQUIRE( installed.size() == 1 )
 with expansion:
-  2 == 2
+  1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1634: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1701: PASSED:
+  CHECK( installed.front().id == "org.test.dup" )
+with expansion:
+  "org.test.dup" == "org.test.dup"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1702: PASSED:
+  CHECK( installed.front().version == "1.0.0" )
+with expansion:
+  "1.0.0" == "1.0.0"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1703: PASSED:
+  CHECK( installed.front().is_protected )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1704: PASSED:
+  CHECK( installed.front().load_error.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1705: PASSED:
+  CHECK( installed.front().removable )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1708: PASSED:
   REQUIRE( registry.plugins().contains("org.test.dup.main") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1635: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1709: PASSED:
   CHECK( fs::path{registry.plugins().at("org.test.dup.main").path()}.parent_path() == bundled )
 with expansion:
-  "/tmp/post-processor-data-0155-6087-a050/resources/org.test.dup"
+  "/tmp/post-processor-data-abeb-6c80-4410/resources/org.test.dup"
   ==
-  "/tmp/post-processor-data-0155-6087-a050/resources/org.test.dup"
+  "/tmp/post-processor-data-abeb-6c80-4410/resources/org.test.dup"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1643: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1717: PASSED:
   CHECK( plan.errors.empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1644: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1718: PASSED:
   REQUIRE( plan.entries.size() == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1645: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1719: PASSED:
   CHECK( plan.entries.front().bundle_files->at("main.lua").starts_with("info") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1648: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1722: PASSED:
   CHECK( result.has_value() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1649: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1723: PASSED:
   CHECK_FALSE( fs::exists(user) )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1650: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1724: PASSED:
   CHECK( fs::exists(bundled) )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1656: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1730: PASSED:
   REQUIRE( registry.plugin_bundles().size() == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1657: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1731: PASSED:
+  REQUIRE( App::Lua::installed_bundles(registry).size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1732: PASSED:
+  CHECK_FALSE( App::Lua::installed_bundles(registry).front().removable )
+with expansion:
+  !false
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1733: PASSED:
   CHECK_FALSE( registry.uninstall("org.test.dup", "1.0.0").has_value() )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1658: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1734: PASSED:
   CHECK( fs::exists(bundled) )
 with expansion:
   true
@@ -8020,7 +8192,7 @@ with expansion:
 -------------------------------------------------------------------------------
 Each file of a bundle with post-processors runs at most once
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1665
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1741
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -8048,37 +8220,37 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1706: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1782: PASSED:
   CHECK( registry.load_errors().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1708: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1784: PASSED:
   CHECK( plugins.size() == 2 )
 with expansion:
   2 == 2
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1709: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1785: PASSED:
   REQUIRE( plugins.contains("org.test.once.first") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1710: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1786: PASSED:
   CHECK( plugins.at("org.test.once.first").meta().title == "lib.counter true 1" )
 with expansion:
   {?} == "lib.counter true 1"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1711: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1787: PASSED:
   REQUIRE( plugins.contains("org.test.once.second") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1712: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1788: PASSED:
   CHECK( plugins.at("org.test.once.second").meta().title == "lib.counter 1" )
 with expansion:
   {?} == "lib.counter 1"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1713: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1789: PASSED:
   CHECK_FALSE( plugins.contains("org.test.once.unused") )
 with expansion:
   !false
@@ -8086,7 +8258,7 @@ with expansion:
 -------------------------------------------------------------------------------
 A bundle with post-processors fails without its snapshot
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1719
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1795
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -8099,44 +8271,44 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1737: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1813: PASSED:
   REQUIRE( bundle.load_meta().has_value() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1738: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1814: PASSED:
   CHECK_FALSE( bundle.load_snapshot().has_value() )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1740: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1816: PASSED:
   CHECK( bundle.load_plugins().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1741: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1817: PASSED:
   CHECK( bundle.load_error() == "Cannot read file unreadable.txt" )
 with expansion:
   "Cannot read file unreadable.txt"
   ==
   "Cannot read file unreadable.txt"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1746: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1822: PASSED:
   REQUIRE( throwing.load_meta().has_value() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1747: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1823: PASSED:
   CHECK_FALSE( throwing.load_snapshot().has_value() )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1748: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1824: PASSED:
   CHECK( throwing.load_plugins().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1749: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1825: PASSED:
   CHECK( throwing.load_error() == "Cannot read the files of the bundle: cannot list the directory" )
 with expansion:
   "Cannot read the files of the bundle: cannot list the directory"
@@ -8146,7 +8318,7 @@ with expansion:
 -------------------------------------------------------------------------------
 A bundle whose directory cannot be listed stays listed as failed
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1757
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1833
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -8179,24 +8351,24 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1785: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1861: PASSED:
   CHECK( registry.plugins().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1786: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1862: PASSED:
   CHECK_THAT( listed_error(registry, dir / "org.test.post"), ContainsSubstring("Cannot read the files of the bundle") )
 with expansion:
   "Cannot read the files of the bundle: filesystem::
   recursive_directory_iterator increment error: Permission denied [system:13]"
   contains: "Cannot read the files of the bundle"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1790: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1866: PASSED:
   CHECK_FALSE( listed_error(registry, dir / "org.test.project").empty() )
 with expansion:
   !false
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1791: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1867: PASSED:
   CHECK( listed_error(registry, dir / "org.test.project") != "not listed" )
 with expansion:
   "filesystem::recursive_directory_iterator increment error: Permission denied
@@ -8204,7 +8376,7 @@ with expansion:
   !=
   "not listed"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1792: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1868: PASSED:
   CHECK( registry.load_errors().size() == 2 )
 with expansion:
   2 == 2
@@ -8212,7 +8384,7 @@ with expansion:
 -------------------------------------------------------------------------------
 Any failure of the limited discovery fails the bundle
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1803
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1879
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -8290,17 +8462,17 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1835: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1911: PASSED:
   CHECK( registry.plugins().empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1836: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1912: PASSED:
   CHECK( registry.load_errors().size() == 5 )
 with expansion:
   5 == 5
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1838: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1914: PASSED:
   CHECK_THAT( error("org.test.size"), StartsWith("other.lua failed at the plugin discovery: ") && ContainsSubstring("exceeds the output limit") )
 with expansion:
   "other.lua failed at the plugin discovery: other.lua:1: string.rep: result of
@@ -8308,28 +8480,28 @@ with expansion:
   "other.lua failed at the plugin discovery: " and contains: "exceeds the
   output limit" )
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1843: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1919: PASSED:
   CHECK( error("org.test.error") == "other.lua failed at the plugin discovery: other.lua:1: broken" )
 with expansion:
   "other.lua failed at the plugin discovery: other.lua:1: broken"
   ==
   "other.lua failed at the plugin discovery: other.lua:1: broken"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1846: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1922: PASSED:
   CHECK_THAT( error("org.test.syntax"), StartsWith("other.lua failed at the plugin discovery: ") )
 with expansion:
   "other.lua failed at the plugin discovery: other.lua:3: '}' expected (to
   close '{' at line 1) near 'function'" starts with: "other.lua failed at the
   plugin discovery: "
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1847: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1923: PASSED:
   CHECK_THAT( error("org.test.seed"), ContainsSubstring("math.randomseed() needs a seed") )
 with expansion:
   "other.lua failed at the plugin discovery: other.lua:1: math.randomseed()
   needs a seed: the generator is seeded by the host" contains: "math.randomseed
   () needs a seed"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1848: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1924: PASSED:
   CHECK_THAT( error("org.test.api"), StartsWith("other.lua failed at the plugin discovery: ") )
 with expansion:
   "other.lua failed at the plugin discovery: The number must be a number"
@@ -8338,7 +8510,7 @@ with expansion:
 -------------------------------------------------------------------------------
 A failed copy of a bundle does not hide a copy that loads
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1854
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1930
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -8361,33 +8533,33 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1874: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1950: PASSED:
   CHECK( registry.plugins().contains("org.test.dup.main") )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1875: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1951: PASSED:
   CHECK_THAT( listed_error(registry, dir / "failed" / "org.test.dup"), ContainsSubstring("time limit") )
 with expansion:
   "main.lua exceeded the time limit of 0.2 s of the plugin discovery" contains:
   "time limit"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1879: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1955: PASSED:
   CHECK( listed_error(registry, dir / "healthy" / "org.test.dup").empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1888: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1964: PASSED:
   CHECK( plan.errors.empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1889: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1965: PASSED:
   REQUIRE( plan.entries.size() == 1 )
 with expansion:
   1 == 1
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1890: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1966: PASSED:
   CHECK( plan.entries.front().script == "main.lua" )
 with expansion:
   "main.lua" == "main.lua"
@@ -8395,7 +8567,7 @@ with expansion:
 -------------------------------------------------------------------------------
 A bundle with post-processors contains only post-processors
 -------------------------------------------------------------------------------
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1896
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1972
 ...............................................................................
 
 src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
@@ -8533,42 +8705,44 @@ src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1977: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2053: PASSED:
   CHECK( error("org.test.project") == "other.lua: a bundle with post-processors cannot contain project plugins" )
 with expansion:
   "other.lua: a bundle with post-processors cannot contain project plugins"
   ==
   "other.lua: a bundle with post-processors cannot contain project plugins"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1981: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2057: PASSED:
   CHECK( error("org.test.inherited") == "other.lua: a bundle with post-processors cannot contain project plugins" )
 with expansion:
   "other.lua: a bundle with post-processors cannot contain project plugins"
   ==
   "other.lua: a bundle with post-processors cannot contain project plugins"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1985: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2061: PASSED:
   CHECK( error("org.test.mode") == "other.lua: a bundle with post-processors cannot contain print modes" )
 with expansion:
   "other.lua: a bundle with post-processors cannot contain print modes"
   ==
   "other.lua: a bundle with post-processors cannot contain print modes"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1989: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2065: PASSED:
   CHECK( error("org.test.missing") == "other.lua is not a valid post-processor: Missing process() function" )
 with expansion:
   "other.lua is not a valid post-processor: Missing process() function"
   ==
   "other.lua is not a valid post-processor: Missing process() function"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1993: PASSED:
-  CHECK( error("org.test.condition") == "other.lua is not a valid post-processor: The condition must be a string" )
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2069: PASSED:
+  CHECK( error("org.test.condition") == "other.lua is not a valid post-processor: info.condition must be a string, not a table" )
 with expansion:
-  "other.lua is not a valid post-processor: The condition must be a string"
+  "other.lua is not a valid post-processor: info.condition must be a string,
+  not a table"
   ==
-  "other.lua is not a valid post-processor: The condition must be a string"
+  "other.lua is not a valid post-processor: info.condition must be a string,
+  not a table"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2001: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2077: PASSED:
   CHECK( error("org.test.module") == no_post_processor )
 with expansion:
   "other.lua declares no post-processor; the modules of a bundle with post-
@@ -8577,7 +8751,7 @@ with expansion:
   "other.lua declares no post-processor; the modules of a bundle with post-
   processors are in its subdirectories"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2002: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2078: PASSED:
   CHECK( error("org.test.function") == no_post_processor )
 with expansion:
   "other.lua declares no post-processor; the modules of a bundle with post-
@@ -8586,7 +8760,7 @@ with expansion:
   "other.lua declares no post-processor; the modules of a bundle with post-
   processors are in its subdirectories"
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2003: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2079: PASSED:
   CHECK_THAT( error("org.test.require"), StartsWith("main.lua failed at the plugin discovery: ") && ContainsSubstring("Module 'other' is an entry of the bundle") )
 with expansion:
   "main.lua failed at the plugin discovery: Module 'other' is an entry of the
@@ -8594,28 +8768,305 @@ with expansion:
   failed at the plugin discovery: " and contains: "Module 'other' is an entry
   of the bundle" )
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2008: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2084: PASSED:
   CHECK( registry.load_errors().size() == 8 )
 with expansion:
   8 == 8
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2009: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2085: PASSED:
   CHECK( error("org.test.valid").empty() )
 with expansion:
   true
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2016: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2092: PASSED:
   CHECK( ids == std::set<std::string>{"org.test.valid.inherited", "org.test.valid.limited"} )
 with expansion:
   { "org.test.valid.inherited", "org.test.valid.limited" }
   ==
   { "org.test.valid.inherited", "org.test.valid.limited" }
 
-src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2017: PASSED:
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2093: PASSED:
   CHECK( App::Lua::installed_bundles(registry).size() == 9 )
 with expansion:
   9 == 9
 
+-------------------------------------------------------------------------------
+The metadata of a post-processor are checked by their types
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2099
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:58: PASSED:
+  REQUIRE( bool(file) )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2151: PASSED:
+  CHECK( error("org.test.info") == prefix + "info must be a table, not a string" )
+with expansion:
+  "main.lua is not a valid post-processor: info must be a table, not a string"
+  ==
+  "main.lua is not a valid post-processor: info must be a table, not a string"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2152: PASSED:
+  CHECK( error("org.test.id") == prefix + "info.id must be a string, not a table" )
+with expansion:
+  "main.lua is not a valid post-processor: info.id must be a string, not a
+  table"
+  ==
+  "main.lua is not a valid post-processor: info.id must be a string, not a
+  table"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2153: PASSED:
+  CHECK( error("org.test.title") == prefix + "info.title must be a string, not a number" )
+with expansion:
+  "main.lua is not a valid post-processor: info.title must be a string, not a
+  number"
+  ==
+  "main.lua is not a valid post-processor: info.title must be a string, not a
+  number"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2154: PASSED:
+  CHECK( error("org.test.menu") == prefix + "info.menu must be a string, not a boolean" )
+with expansion:
+  "main.lua is not a valid post-processor: info.menu must be a string, not a
+  boolean"
+  ==
+  "main.lua is not a valid post-processor: info.menu must be a string, not a
+  boolean"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2155: PASSED:
+  CHECK( error("org.test.thumbnails") == prefix + "info.thumbnails must be a table, not a function" )
+with expansion:
+  "main.lua is not a valid post-processor: info.thumbnails must be a table, not
+  a function"
+  ==
+  "main.lua is not a valid post-processor: info.thumbnails must be a table, not
+  a function"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2158: PASSED:
+  CHECK( error("org.test.thumbnail") == prefix + "info.thumbnails[1] must be a table, not a number" )
+with expansion:
+  "main.lua is not a valid post-processor: info.thumbnails[1] must be a table,
+  not a number"
+  ==
+  "main.lua is not a valid post-processor: info.thumbnails[1] must be a table,
+  not a number"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2161: PASSED:
+  CHECK( error("org.test.width") == prefix + "info.thumbnails[1].w must be a number, not a string" )
+with expansion:
+  "main.lua is not a valid post-processor: info.thumbnails[1].w must be a
+  number, not a string"
+  ==
+  "main.lua is not a valid post-processor: info.thumbnails[1].w must be a
+  number, not a string"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2164: PASSED:
+  CHECK( error("org.test.params") == prefix + "info.params must be a table, not a string" )
+with expansion:
+  "main.lua is not a valid post-processor: info.params must be a table, not a
+  string"
+  ==
+  "main.lua is not a valid post-processor: info.params must be a table, not a
+  string"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2165: PASSED:
+  CHECK( error("org.test.param_type") == prefix + "info.params[1].type must be a string, not a function" )
+with expansion:
+  "main.lua is not a valid post-processor: info.params[1].type must be a
+  string, not a function"
+  ==
+  "main.lua is not a valid post-processor: info.params[1].type must be a
+  string, not a function"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2169: PASSED:
+  CHECK( error("org.test.default") == prefix + "info.params[1].default must be a string, a number or a boolean, not a table" )
+with expansion:
+  "main.lua is not a valid post-processor: info.params[1].default must be a
+  string, a number or a boolean, not a table"
+  ==
+  "main.lua is not a valid post-processor: info.params[1].default must be a
+  string, a number or a boolean, not a table"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2173: PASSED:
+  CHECK( error("org.test.allowed") == prefix + "info.params[1].allowed_values[2] must be a string, not a function" )
+with expansion:
+  "main.lua is not a valid post-processor: info.params[1].allowed_values[2]
+  must be a string, not a function"
+  ==
+  "main.lua is not a valid post-processor: info.params[1].allowed_values[2]
+  must be a string, not a function"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2177: PASSED:
+  CHECK( error("org.test.inherited") == prefix + "info.thumbnails must be a table, not a string" )
+with expansion:
+  "main.lua is not a valid post-processor: info.thumbnails must be a table, not
+  a string"
+  ==
+  "main.lua is not a valid post-processor: info.thumbnails must be a table, not
+  a string"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2178: PASSED:
+  CHECK( registry.load_errors().size() == cases.size() )
+with expansion:
+  12 == 12
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2180: PASSED:
+  CHECK( error("org.test.valid").empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2181: PASSED:
+  REQUIRE( registry.plugins().contains("org.test.valid.main") )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2183: PASSED:
+  CHECK( meta.title == "T" )
+with expansion:
+  {?} == "T"
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2184: PASSED:
+  REQUIRE( meta.params.size() == 2 )
+with expansion:
+  2 == 2
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2185: PASSED:
+  CHECK( meta.thumbnails.size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:2186: PASSED:
+  CHECK( registry.plugins().size() == 1 )
+with expansion:
+  1 == 1
+
 ===============================================================================
-All tests passed (1550 assertions in 49 test cases)
+All tests passed (1625 assertions in 51 test cases)
 

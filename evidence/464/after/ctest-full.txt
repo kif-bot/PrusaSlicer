@@ -1,32 +1,32 @@
-$ cmake --build build-prusaslicer3-u26 && ctest -j8 --timeout 3000 (full build at the head a80322ff8b, last lines)
+$ cmake --build build-prusaslicer3-u26 && ctest -j8 --timeout 3000 (full build at the head c5be66d6e0, last lines)
 BUILD=0
- 2/18 Test #14: slic3r-app-desktop-tests ...........   Passed    0.32 sec
+ 2/18 Test #14: slic3r-app-desktop-tests ...........   Passed    0.27 sec
       Start 12: slic3r-platform-tests
- 3/18 Test #12: slic3r-platform-tests ..............   Passed    0.24 sec
+ 3/18 Test #12: slic3r-platform-tests ..............   Passed    0.13 sec
       Start  8: slic3r-biz-arrange-tests
- 4/18 Test #16: libslic3r_tests ....................   Passed    5.72 sec
+ 4/18 Test  #8: slic3r-biz-arrange-tests ...........   Passed    0.06 sec
       Start  5: slic3r-biz-crypto-tests
- 5/18 Test  #8: slic3r-biz-arrange-tests ...........   Passed    0.08 sec
+ 5/18 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.05 sec
       Start  2: slic3r-domain-tests
- 6/18 Test  #2: slic3r-domain-tests ................   Passed    0.07 sec
+ 6/18 Test  #2: slic3r-domain-tests ................   Passed    0.04 sec
       Start  6: slic3r-biz-parser-tests
- 7/18 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
+ 7/18 Test  #6: slic3r-biz-parser-tests ............   Passed    0.02 sec
       Start  4: slic3r-biz-cgal-algorithms-tests
- 8/18 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.00 sec
+ 8/18 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.01 sec
       Start  7: libpgcode-tests
  9/18 Test  #7: libpgcode-tests ....................   Passed    0.01 sec
       Start  1: slic3r-base-tests
 10/18 Test  #1: slic3r-base-tests ..................   Passed    0.01 sec
       Start 15: thumbnails_tests
-11/18 Test #15: thumbnails_tests ...................   Passed    0.01 sec
-12/18 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.18 sec
-13/18 Test  #9: slic3r-biz-lua-tests ...............   Passed   15.14 sec
-14/18 Test #18: sla_print_tests ....................   Passed   43.69 sec
-15/18 Test #11: slic3r-app-launcher-tests ..........   Passed   74.31 sec
-16/18 Test #17: fff_print_tests ....................   Passed  302.77 sec
-17/18 Test #13: slic3r-shared-tests ................   Passed  504.04 sec
-18/18 Test #10: slic3r-app-cli-tests ...............   Passed  777.72 sec
+11/18 Test #15: thumbnails_tests ...................   Passed    0.00 sec
+12/18 Test  #3: slic3r-biz-algorithms-tests ........   Passed    4.07 sec
+13/18 Test  #9: slic3r-biz-lua-tests ...............   Passed    9.11 sec
+14/18 Test #18: sla_print_tests ....................   Passed   16.95 sec
+15/18 Test #11: slic3r-app-launcher-tests ..........   Passed   17.44 sec
+16/18 Test #17: fff_print_tests ....................   Passed  178.82 sec
+17/18 Test #13: slic3r-shared-tests ................   Passed  284.91 sec
+18/18 Test #10: slic3r-app-cli-tests ...............   Passed  498.76 sec
 
 100% tests passed, 0 tests failed out of 18
 
-Total Test time (real) = 777.73 sec
+Total Test time (real) = 498.76 sec

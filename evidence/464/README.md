@@ -2,7 +2,7 @@
 
 No GUI is involved. The evidence is test output and a comparison of the G-code corpus.
 
-The head is `a80322ff8b`, on base `10fe2e8e5f`. Its commits:
+The head is `c5be66d6e0`, on base `10fe2e8e5f`. Its commits:
 
 - `f4d9e5388c` libpgcode: Add a modal state scanner of the G-code
 - `0c4dc851bb` Lua: Run a script with a chunk name
@@ -46,6 +46,10 @@ Round 5 of the review added:
 
 - `a80322ff8b` Lua: Allow only post-processors in a bundle with post-processors
 
+Round 6 of the review added:
+
+- `c5be66d6e0` Lua: Run a failed module once, check the metadata types, list a bundle once
+
 ## Before (base `10fe2e8e5f`)
 
 `before/compile-errors.txt` comes from copying the new and changed test files of this PR onto the base, together with the `test/data/post-processors` plugins and the test list entries, then building only the four test objects. None of them compile, because the API under test does not exist on the base:
@@ -53,9 +57,9 @@ Round 5 of the review added:
 - `ModalState.hpp` is missing for `ModalStateTests.cpp`.
 - `GCodePostProcessorRunner.hpp` is missing for `GCodePostProcessorTests.cpp`, `PostProcessTests.cpp` and `test_line_context.cpp`.
 
-## After (head `a80322ff8b`)
+## After (head `c5be66d6e0`)
 
-- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 49 test cases and 1550 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
+- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 51 test cases and 1625 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
   - real plugins from `test/data/post-processors`, loaded through the plugin registry and the production resolver;
   - plan errors and warnings: not installed, an API 2 bundle not loaded, an invalid entry at its index, the printer condition, another major version, the parameters, the order of the errors;
   - identity with the contexts;
@@ -106,6 +110,10 @@ Round 5 of the review added:
     - each file runs at most once: the entries are the top-level `.lua` files, the modules are in subdirectories; a module that needs its name (`...`), required under two names by one entry and by a second entry, runs once in each entry's engine and never as an entry; a post-processor in a subdirectory is never an entry;
     - a required module gets its name at discovery and in the run;
     - a user copy behind a healthy bundled copy with the same id and version is listed as shadowed, never run, and uninstalled; the plugin and the plan come from the bundled copy.
+  - since round 6 of the review:
+    - a module that fails runs once: required twice with `pcall`, it raises its error both times; a circular `require` raises `circular require of 'lib.a'` and the module runs once; both at discovery and in the run;
+    - every metadata field is checked by type without conversion: twelve wrong types (an uncalled helper as `thumbnails`, a table `id`, a number `title`, a string `w`, a function in `allowed_values`, an inherited string `thumbnails`, and others) fail their bundle with the path of the field and the expected type; a bundle with every field valid loads;
+    - the installed list has one record per bundle id and version, removable when a user copy exists.
 
   End-to-end tests through the slicing interactor with the production resolver and runner:
   - a plugin pause appears in `custom_gcode_per_print_z`;
@@ -123,5 +131,5 @@ Round 5 of the review added:
 - `after/slic3r-shared-PostProcessHook.txt`: the existing `[PostProcessHook]` tests of the slicing interactor. They now use the inherited entry of an installed test plugin.
 - `after/slic3r-biz-lua.txt`: `slic3r-biz-lua-tests`, 52 test cases and 754 assertions. They include the guarded host functions under the memory limit, errors raised from them, and text-only chunks.
 - `after/slic3r-biz-crypto.txt`: `slic3r-biz-crypto-tests`, 6 test cases and 45 assertions. They include a file streamed whole at sizes around the buffer size, an empty file among them, an unreadable file, and a zero buffer size rejected before the file is opened.
-- `after/ctest-full.txt`: full ctest at the head `a80322ff8b`, 18 of 18 passed.
-- `after/ctest-merge-master.txt`: full ctest on the merge of the head `a80322ff8b` with master `b7a9c25f56` (merge commit `7a5986ea77`, no conflicts): 19 of 19 passed. The `[LineContext]` tests (8 cases, 39666 assertions, the corpus checks included) and the `[PostProcessor]` and `[PostProcessHook]` tests (53 cases, 1609 assertions) pass on the merge too.
+- `after/ctest-full.txt`: full ctest at the head `c5be66d6e0`, 18 of 18 passed.
+- `after/ctest-merge-master.txt`: full ctest on the merge of the head `c5be66d6e0` with master `dc7f7dacea` (merge commit `175e52d115`; the only conflict is in the test list of the slic3r-shared `CMakeLists.txt`, where both sides add a test file and both are kept): 20 of 20 passed. The `[LineContext]` tests (8 cases, 39666 assertions, the corpus checks included) and the `[PostProcessor]` and `[PostProcessHook]` tests (55 cases, 1684 assertions) pass on the merge too.
