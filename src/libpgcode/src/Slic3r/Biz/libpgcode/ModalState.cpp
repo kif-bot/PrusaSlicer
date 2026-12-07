@@ -20,21 +20,37 @@ bool is_space(const char c)
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
 }
 
+// GCodeReader::is_whitespace().
+bool is_blank(const char c)
+{
+    return c == ' ' || c == '\t';
+}
+
 int letter_index(const char c)
 {
     const char upper{static_cast<char>(std::toupper(static_cast<unsigned char>(c)))};
     return upper >= 'A' && upper <= 'Z' ? upper - 'A' : -1;
 }
 
-// The line without its comment and its line end.
-std::string_view code_part(std::string_view line, GCodeWords& words)
+std::string_view without_line_end(std::string_view line)
 {
-    if (const size_t pos{line.find(';')}; pos != std::string_view::npos) {
-        words.has_comment = true;
-        words.comment     = line.substr(pos + 1);
-        line              = line.substr(0, pos);
-    }
+    while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
+        line.remove_suffix(1);
     return line;
+}
+
+size_t skip_blanks(const std::string_view code, size_t pos)
+{
+    while (pos < code.size() && is_blank(code[pos]))
+        ++pos;
+    return pos;
+}
+
+size_t skip_word(const std::string_view code, size_t pos)
+{
+    while (pos < code.size() && !is_blank(code[pos]))
+        ++pos;
+    return pos;
 }
 
 std::string_view comment_tag(std::string_view comment)
@@ -77,45 +93,69 @@ bool GCodeWords::is(const std::string_view other) const
         );
 }
 
+std::string_view gcode_code_part(const std::string_view line)
+{
+    const std::string_view code{without_line_end(line)};
+    return code.substr(0, code.find(';'));
+}
+
+size_t gcode_command_end(const std::string_view code)
+{
+    return skip_word(code, skip_blanks(code, 0));
+}
+
+std::optional<GCodeParameter> next_gcode_parameter(const std::string_view code, size_t& pos)
+{
+    while (true) {
+        pos = skip_blanks(code, pos);
+        if (pos >= code.size())
+            return std::nullopt;
+        const char c{code[pos]};
+        if (c < 'A' || c > 'Z') {
+            pos = skip_word(code, pos);
+            continue;
+        }
+        GCodeParameter parameter{.letter = c, .begin = pos};
+        const size_t number{skip_blanks(code, pos + 1)};
+        double value{0.};
+        const char* const first{code.data() + number};
+        const char* const last{code.data() + code.size()};
+        const auto [number_end, error]{fast_float::from_chars(first, last, value)};
+        if (error == std::errc()
+            && number_end != first
+            && (number_end == last || is_blank(*number_end)))
+        {
+            pos = size_t(number_end - code.data());
+            if (std::isfinite(value))
+                parameter.value = value;
+        } else {
+            pos = skip_word(code, number);
+        }
+        parameter.end = pos;
+        return parameter;
+    }
+}
+
 GCodeWords parse_gcode_words(std::string_view line)
 {
-    while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
-        line.remove_suffix(1);
+    line = without_line_end(line);
     GCodeWords words;
-    const std::string_view code{code_part(line, words)};
-    const char* it{code.data()};
-    const char* const end{code.data() + code.size()};
-
-    while (it != end && is_space(*it))
-        ++it;
-    const char* command_end{it};
-    while (command_end != end && !is_space(*command_end))
-        ++command_end;
-    words.command = std::string_view(it, size_t(command_end - it));
-    it            = command_end;
-
-    while (it != end) {
-        while (it != end && is_space(*it))
-            ++it;
-        if (it == end)
-            break;
-        const int index{letter_index(*it)};
-        const char* word_end{it + 1};
-        while (word_end != end && !is_space(*word_end))
-            ++word_end;
-        if (index >= 0 && (words.present & (1u << index)) == 0) {
-            words.present |= 1u << index;
-            const char* number{it + 1};
-            if (number != word_end && *number == '+')
-                ++number;
-            double value{0.};
-            const auto [number_end, error]{fast_float::from_chars(number, word_end, value)};
-            if (error == std::errc() && number_end == word_end && std::isfinite(value)) {
-                words.numeric |= 1u << index;
-                words.values[size_t(index)] = value;
-            }
+    std::string_view code{line};
+    if (const size_t pos{line.find(';')}; pos != std::string_view::npos) {
+        words.has_comment = true;
+        words.comment     = line.substr(pos + 1);
+        code              = line.substr(0, pos);
+    }
+    const size_t command_start{skip_blanks(code, 0)};
+    size_t pos{skip_word(code, command_start)};
+    words.command = code.substr(command_start, pos - command_start);
+    while (const std::optional<GCodeParameter> parameter{next_gcode_parameter(code, pos)}) {
+        const int index{parameter->letter - 'A'};
+        words.present |= 1u << index;
+        if (parameter->value) {
+            words.numeric |= 1u << index;
+            words.values[size_t(index)] = *parameter->value;
         }
-        it = word_end;
     }
     return words;
 }
@@ -155,14 +195,12 @@ void ModalStateScanner::apply(const GCodeWords& words)
             m_state.f = *f;
     } else if (words.is("G90")) {
         m_state.absolute_xyz = true;
-        m_state.absolute_e   = true;
     } else if (words.is("G91")) {
         m_state.absolute_xyz = false;
-        m_state.absolute_e   = false;
     } else if (words.is("M82")) {
-        m_state.absolute_e = true;
+        m_state.absolute_e_local = true;
     } else if (words.is("M83")) {
-        m_state.absolute_e = false;
+        m_state.absolute_e_local = false;
     } else if (words.is("G92")) {
         axis('X', m_state.x, true);
         axis('Y', m_state.y, true);
@@ -181,6 +219,7 @@ void ModalStateScanner::apply(const GCodeWords& words)
         if (error == std::errc() && tool_end == end && tool >= 0)
             m_state.tool = tool;
     }
+    m_state.absolute_e = m_state.absolute_xyz && m_state.absolute_e_local;
 }
 
 MoveKind derive_move_kind(const GCodeWords& words, const ModalState& before, const bool in_wipe)

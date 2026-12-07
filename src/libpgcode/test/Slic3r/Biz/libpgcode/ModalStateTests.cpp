@@ -1,7 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 #include "Slic3r/Biz/libpgcode/ModalState.hpp"
+
+#include <catch2/generators/catch_generators.hpp>
 
 #include <string>
 #include <vector>
@@ -10,11 +13,11 @@ using namespace Slic3r::Biz::libpgcode;
 
 TEST_CASE("G-code words are parsed", "[ModalState]")
 {
-    const GCodeWords move{parse_gcode_words("G1 X10.5 y-2 E+.25 F1800 ; perimeter\n")};
+    const GCodeWords move{parse_gcode_words("G1 X10.5 Y-2 E.25 F1800 ; perimeter\n")};
     CHECK(move.command == "G1");
     CHECK(move.is("g1"));
     CHECK(move.get('X') == 10.5);
-    CHECK(move.get('Y') == -2.);
+    CHECK(move.get('y') == -2.);
     CHECK(move.get('E') == 0.25);
     CHECK(move.get('F') == 1800.);
     CHECK_FALSE(move.has('Z'));
@@ -24,7 +27,8 @@ TEST_CASE("G-code words are parsed", "[ModalState]")
     const GCodeWords home{parse_gcode_words("G28 X W")};
     CHECK(home.has('X'));
     CHECK_FALSE(home.get('X'));
-    CHECK(home.has('W'));
+    // As in the reader, a letter without a value skips the next word.
+    CHECK_FALSE(home.has('W'));
 
     const GCodeWords comment{parse_gcode_words(";TYPE:Perimeter")};
     CHECK(comment.command.empty());
@@ -34,8 +38,82 @@ TEST_CASE("G-code words are parsed", "[ModalState]")
     CHECK(empty.command.empty());
     CHECK_FALSE(empty.has_comment);
 
-    // The first occurrence of a letter counts.
-    CHECK(parse_gcode_words("G1 X1 X2").get('X') == 1.);
+    // As the G-code reader: the last value of a letter counts, spaces may separate a letter from
+    // its value, and lower-case letters, a leading '+' and trailing garbage are not values.
+    CHECK(parse_gcode_words("G1 X1 X2").get('X') == 2.);
+    const GCodeWords spaced{parse_gcode_words("G1 X 20 Y10\t Z\t0.3")};
+    CHECK(spaced.get('X') == 20.);
+    CHECK(spaced.get('Y') == 10.);
+    CHECK(spaced.get('Z') == 0.3);
+    CHECK_FALSE(parse_gcode_words("G1 x10").has('X'));
+    CHECK_FALSE(parse_gcode_words("G1 X+5").get('X'));
+    CHECK_FALSE(parse_gcode_words("G1 X5mm").get('X'));
+}
+
+TEST_CASE("The parameters agree with the G-code reader of the analyser", "[ModalState]")
+{
+    using Catch::Generators::as;
+    using Slic3r::Biz::GCodeReader::GCodeReader;
+    using Slic3r::Domain::Axis;
+    const std::string line{GENERATE(
+        as<std::string>{},
+        "G1 X10 Y20",
+        "G1 X 20 Y10",
+        "G1 X\t20 E 1.5 F 1800 ; comment",
+        "G1 X1 X2 Y3",
+        "G1 x10 Y5",
+        "G1 X+5 Y-5",
+        "G1 X5mm Y2",
+        "G1 X Y10 Z1",
+        "G1 X ;comment",
+        "G1 X1e1 Y.5 Z-0.",
+        "  G0   Z0.2   ",
+        "G1X10 Y2",
+        "M104 S200 T0 ;X99",
+        "G1 *12 X1",
+        "G1 X1;Y2"
+    )};
+    CAPTURE(line);
+    const GCodeWords words{parse_gcode_words(line)};
+    GCodeReader reader;
+    bool parsed{false};
+    reader.parse_line(
+        line,
+        [&](GCodeReader&, const GCodeReader::GCodeLine& gline)
+        {
+            parsed = true;
+            CHECK(words.command == gline.cmd());
+            for (const auto& [letter, axis] :
+                 {
+                     std::pair{'X', Axis::X},
+                     std::pair{'Y', Axis::Y},
+                     std::pair{'Z', Axis::Z},
+                     std::pair{'E', Axis::E},
+                     std::pair{'F', Axis::F},
+                 })
+            {
+                CAPTURE(letter);
+                REQUIRE(words.get(letter).has_value() == gline.has(axis));
+                if (gline.has(axis)) {
+                    CHECK(float(*words.get(letter)) == gline.value(axis));
+                }
+            }
+        }
+    );
+    CHECK(parsed);
+}
+
+TEST_CASE("The parameter words have the ranges of their text", "[ModalState]")
+{
+    const std::string_view code{gcode_code_part("G1 X 20  Y10 E1 ; comment\n")};
+    CHECK(code == "G1 X 20  Y10 E1 ");
+    size_t pos{gcode_command_end(code)};
+    CHECK(pos == 2);
+    std::vector<std::string_view> texts;
+    while (const std::optional<GCodeParameter> parameter{next_gcode_parameter(code, pos)}) {
+        texts.push_back(code.substr(parameter->begin, parameter->end - parameter->begin));
+    }
+    CHECK(texts == std::vector<std::string_view>{"X 20", "Y10", "E1"});
 }
 
 TEST_CASE("The modal state follows the modes of the G-code", "[ModalState]")
@@ -67,13 +145,33 @@ TEST_CASE("The modal state follows the modes of the G-code", "[ModalState]")
     }
     SECTION("relative XYZ")
     {
+        scanner.apply("M82");
+        CHECK(scanner.state().absolute_e);
         scanner.apply("G91");
         CHECK_FALSE(scanner.state().absolute_e);
         scanner.apply("G1 X1 Z0.4");
         CHECK(scanner.state().x == 13.);
         CHECK(scanner.state().z == 0.6000000000000001);
+        // M82 does not make E absolute while G91 is active.
+        scanner.apply("M82");
+        CHECK_FALSE(scanner.state().absolute_e);
         scanner.apply("G90");
         CHECK(scanner.state().absolute_e);
+    }
+    SECTION("G90 keeps E relative after M83, as the analyser does")
+    {
+        scanner.apply("G90");
+        CHECK(scanner.state().absolute_xyz);
+        CHECK_FALSE(scanner.state().absolute_e);
+        const ModalState before{scanner.state()};
+        CHECK(derive_move_kind(parse_gcode_words("G1 X20 E1"), before, false) == MoveKind::Extrude);
+        scanner.apply("G1 X20 E1");
+        CHECK(
+            derive_move_kind(parse_gcode_words("G1 X21 E0.5"), scanner.state(), false)
+            == MoveKind::Extrude
+        );
+        scanner.apply("G1 X21 E0.5");
+        CHECK(scanner.state().e == 2.25);
     }
     SECTION("fan")
     {

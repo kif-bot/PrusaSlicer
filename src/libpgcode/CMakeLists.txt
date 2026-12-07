@@ -64,7 +64,7 @@ if(SLIC3R_BUILD_TESTS)
     )
     target_include_directories(libpgcode-tests PRIVATE test)
 
-    target_link_libraries(libpgcode-tests PRIVATE libpgcode Catch2::Catch2WithMain)
+    target_link_libraries(libpgcode-tests PRIVATE libpgcode localesutils Catch2::Catch2WithMain)
 
     add_test(NAME libpgcode-tests
         COMMAND libpgcode-tests ${CATCH_ALL_ARGS}

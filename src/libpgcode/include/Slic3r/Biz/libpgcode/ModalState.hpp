@@ -16,9 +16,10 @@ class LineView;
 /**
  * @brief The words of a G-code line: the command, its parameters and the comment.
  *
- * A parameter is a letter followed by a number, e.g. `X10.5`; letters are case-insensitive.
- * A letter without a number (e.g. `G28 X`) is present but has no value. The text after the
- * first ';' is the comment. Only the first occurrence of a letter counts.
+ * The grammar is the one of the G-code reader the analyser uses (see next_gcode_parameter()). A
+ * parameter is an upper-case letter followed by a number, e.g. `X10.5` or `X 10.5`. A letter
+ * without a number (e.g. `G28 X`) is present but has no value. The command is matched without
+ * regard to case. The text after the first ';' is the comment. The last value of a letter counts.
  */
 struct GCodeWords
 {
@@ -41,16 +42,57 @@ struct GCodeWords
 };
 
 /**
+ * @brief A parameter word of a G-code line.
+ */
+struct GCodeParameter
+{
+    // 'A' to 'Z'.
+    char letter{0};
+    // The range of the word in the code: from the letter to the end of the value, or to the end
+    // of the skipped text if it has no value.
+    size_t begin{0};
+    size_t end{0};
+    std::optional<double> value;
+};
+
+/**
+ * @brief The position after the command of the code part of a line (the text before the first
+ * ';'), where the parameters start.
+ */
+size_t gcode_command_end(std::string_view code);
+
+/**
+ * @brief The next parameter word of the code part of a line, starting at `pos` (at or after the
+ * command end), and the position after it; nothing at the end of the code.
+ *
+ * The same grammar as GCodeReader::parse_line_internal(), which the G-code analyser uses:
+ * - words are separated by spaces and tabs;
+ * - a word starting with an upper-case letter is a parameter; spaces may separate the letter
+ *   from its value (`X 20`);
+ * - the value is a number up to the end of the word (no leading '+'); otherwise the parameter
+ *   has no value and the rest of the word after the skipped spaces is skipped;
+ * - other words are skipped.
+ * Unlike the reader, a value must be finite.
+ */
+std::optional<GCodeParameter> next_gcode_parameter(std::string_view code, size_t& pos);
+
+/**
  * @brief Splits a G-code line (without the line end) into its words.
  */
 GCodeWords parse_gcode_words(std::string_view line);
 
 /**
+ * @brief The code part of a line: the text before the first ';', without the line end.
+ */
+std::string_view gcode_code_part(std::string_view line);
+
+/**
  * @brief The modal state of a G-code: the position and the modes that commands change.
  *
  * Positions are logical coordinates in mm. `e` is the extruder position, it accumulates relative
- * extrusions. G90 / G91 set the mode of all axes including E (as Marlin and the Prusa firmware
- * do), M82 / M83 then set the mode of E alone.
+ * extrusions. The modes are those of the G-code analyser: G90 / G91 set the mode of all axes
+ * and M82 / M83 the mode of E alone; E is relative if either is relative. So after M83, G90
+ * keeps E relative, and after G91, M82 does not make it absolute.
  */
 struct ModalState
 {
@@ -62,6 +104,9 @@ struct ModalState
     // -1 until the first tool change command.
     int tool{-1};
     bool absolute_xyz{true};
+    // The mode of E set by M82 / M83.
+    bool absolute_e_local{true};
+    // The effective mode of E: absolute_xyz && absolute_e_local.
     bool absolute_e{true};
     // The speed of the part cooling fan, 0-255 (M106 S, M107).
     double fan{0.};
