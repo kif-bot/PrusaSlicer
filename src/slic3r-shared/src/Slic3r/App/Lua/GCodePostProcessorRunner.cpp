@@ -195,9 +195,11 @@ GCode::PostProcessOutput GCodePostProcessorRunner::run(
             },
         }};
 
+        // Polls the cancellation and the deadline (native work after the last Lua call may cross
+        // them) and fails the run if it is aborted.
         const auto check_abort = [&]
         {
-            switch (engine.abort_reason()) {
+            switch (engine.poll()) {
             case AbortReason::Cancelled:
                 throw Biz::Slicing::CanceledException{};
             case AbortReason::Timeout:
@@ -250,7 +252,9 @@ GCode::PostProcessOutput GCodePostProcessorRunner::run(
         }
 
         Biz::libpgcode::LineView produced{run.take_output()};
-        // A cancellation or the deadline during the derivation of the written lines.
+        const size_t layer_changes{Biz::libpgcode::count_layer_changes(produced)};
+        // A cancellation or the deadline during the final native work: the derivation of the
+        // written lines, the index of the output and the count of its layer changes.
         check_abort();
         if (produced.empty()) {
             fail("The post-processor produced no G-code.");
@@ -270,7 +274,7 @@ GCode::PostProcessOutput GCodePostProcessorRunner::run(
                 .duration  = std::chrono::duration_cast<
                      std::chrono::milliseconds>(std::chrono::steady_clock::now() - start),
                 .warnings      = warnings.size(),
-                .layer_changes = Biz::libpgcode::count_layer_changes(produced),
+                .layer_changes = layer_changes,
             }
         );
         current = std::move(produced);
