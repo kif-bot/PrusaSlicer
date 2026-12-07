@@ -5,6 +5,7 @@
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
 #include "Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
@@ -12,11 +13,14 @@
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/Scene/SceneInteractor.hpp"
+#include "Slic3r/Biz/Scene/Selection.hpp"
 #include "Slic3r/Biz/SecretStoreDummy.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
+#include "Slic3r/Domain/ModelVolume.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
@@ -29,6 +33,7 @@
 #include <fmt/format.h>
 
 #include <algorithm>
+#include <limits>
 #include <chrono>
 #include <memory>
 #include <optional>
@@ -92,16 +97,24 @@ std::string box_object(int id, const std::string& name, const Vec3d& min, const 
 /**
  * @brief A 3MF without any PrusaSlicer configuration, like the CAD programs write it: the meshes
  * are in world coordinates and the build items have no transformation.
+ *
+ * @param built_count Only the first boxes are built, the others are only resources (e.g. reference
+ *                    bodies). All boxes are built by default.
  */
-fs::path
-write_geometry_only_3mf(const fs::path& file, const std::vector<std::pair<Vec3d, Vec3d>>& boxes)
+fs::path write_geometry_only_3mf(
+    const fs::path& file,
+    const std::vector<std::pair<Vec3d, Vec3d>>& boxes,
+    std::size_t built_count = std::numeric_limits<std::size_t>::max()
+)
 {
     std::string objects;
     std::string items;
     for (std::size_t i = 0; i < boxes.size(); ++i) {
         objects +=
             box_object(int(i) + 1, "Body" + std::to_string(i + 1), boxes[i].first, boxes[i].second);
-        items += fmt::format("<item objectid=\"{}\"/>", i + 1);
+        if (i < built_count) {
+            items += fmt::format("<item objectid=\"{}\"/>", i + 1);
+        }
     }
     const std::string model =
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
@@ -266,7 +279,25 @@ struct GeometryOnly3mfFixture
         REQUIRE(::Tests::dispatch_until(dispatcher, [&result] { return result.has_value(); }));
         REQUIRE(*result == FileLoadResult::Loaded);
         // The added objects are arranged after the import.
-        ::Tests::dispatch_until(dispatcher, [] { return false; }, std::chrono::milliseconds(200));
+        bool arranged = false;
+        project_interactor->arrange_interactor().run_when_added_arranged(
+            [&arranged] { arranged = true; }
+        );
+        REQUIRE(::Tests::dispatch_until(dispatcher, [&arranged] { return arranged; }));
+    }
+
+    /**
+     * @brief Three bodies of one assembly, stacked on each other, as in a CAD export.
+     */
+    fs::path write_stack(const std::string& name, std::size_t built_count = 3)
+    {
+        return write_geometry_only_3mf(
+            temp.path() / name,
+            {{Vec3d{-12.5, -12.5, 0.}, Vec3d{25., 25., 25.}},
+             {Vec3d{-12.5, -12.5, 25.}, Vec3d{25., 25., 25.}},
+             {Vec3d{-12.5, -12.5, 50.}, Vec3d{25., 25., 25.}}},
+            built_count
+        );
     }
 
     BoundingBox3d bounding_box(const Slic3r::Domain::ModelObject& object)
@@ -320,13 +351,7 @@ TEST_CASE_METHOD(
     "[FileOpen][GeometryOnly3mf]"
 )
 {
-    // Three bodies of one assembly, stacked on each other, as in a CAD export.
-    const fs::path file = write_geometry_only_3mf(
-        temp.path() / "stack.3mf",
-        {{Vec3d{-12.5, -12.5, 0.}, Vec3d{25., 25., 25.}},
-         {Vec3d{-12.5, -12.5, 25.}, Vec3d{25., 25., 25.}},
-         {Vec3d{-12.5, -12.5, 50.}, Vec3d{25., 25., 25.}}}
-    );
+    const fs::path file    = write_stack("stack.3mf");
     const bool as_geometry = GENERATE(false, true);
     const bool answer      = GENERATE(false, true);
     CAPTURE(as_geometry, answer);
@@ -366,4 +391,120 @@ TEST_CASE_METHOD(
             CHECK(bounding_box(*object).min.z() == Catch::Approx(0.).margin(1e-6));
         }
     }
+}
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "Stacked objects of a 3MF added to an object become one part without a question",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    const fs::path file                        = write_stack("stack.3mf");
+    Slic3r::Biz::Scene::SceneInteractor& scene = project_interactor->scene_interactor();
+    scene.new_object_from_mesh(
+        Slic3r::Domain::
+            TriangleMesh{Slic3r::Biz::Algorithms::TriangleMesh::make_cube(20., 20., 20.)}
+    );
+    const Slic3r::Domain::ModelObject& object = *selected_project().model().objects.front();
+    scene.set_object_selection(
+        {Slic3r::Biz::Scene::SelectionMode::Instance,
+         {Slic3r::Domain::ElementRef{object.id().id, object.instances.front()->id().id}}}
+    );
+
+    AnsweringDialogProvider dialogs{true};
+    project_interactor->set_dialog_provider(&dialogs);
+    std::optional<FileLoadResult> result;
+    project_interactor->load_volumes_to_selected_object(
+        {file},
+        Slic3r::Domain::ModelVolumeType::MODEL_PART,
+        [&result](FileLoadResult r) { result = r; }
+    );
+    REQUIRE(::Tests::dispatch_until(dispatcher, [&result] { return result.has_value(); }));
+    project_interactor->set_dialog_provider(nullptr);
+
+    CHECK(*result == FileLoadResult::Loaded);
+    CHECK(dialogs.titles.empty());
+    REQUIRE(selected_project().model().objects.size() == 1);
+    REQUIRE(object.volumes.size() == 2);
+    // The three boxes of 12 triangles each.
+    CHECK(object.volumes.back()->mesh().facets_count() == 36);
+}
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "A body of a 3MF which is not built does not make a multi-part object",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    // The third body is only a resource, it is loaded as a non-printable object.
+    const fs::path file    = write_stack("reference.3mf", 2);
+    const bool as_geometry = GENERATE(false, true);
+    CAPTURE(as_geometry);
+    AnsweringDialogProvider dialogs{true};
+    project_interactor->set_dialog_provider(&dialogs);
+    open(file, as_geometry);
+    project_interactor->set_dialog_provider(nullptr);
+
+    CHECK(
+        std::count(dialogs.titles.begin(), dialogs.titles.end(), "Multi-part object detected") == 0
+    );
+    const std::vector<Slic3r::Domain::ModelObject*>& objects = selected_project().model().objects;
+    REQUIRE(objects.size() == 3);
+    CHECK(
+        std::count_if(
+            objects.begin(),
+            objects.end(),
+            [](const Slic3r::Domain::ModelObject* object)
+            { return !object->instances.front()->printable; }
+        )
+        == 1
+    );
+}
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "Objects of a project imported as geometry keep their heights",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    // A project with an object on the bed and an object 10 mm above it, touching each other.
+    Slic3r::Biz::Scene::SceneInteractor& scene = project_interactor->scene_interactor();
+    for (int i = 0; i < 2; ++i) {
+        scene.new_object_from_mesh(
+            Slic3r::Domain::
+                TriangleMesh{Slic3r::Biz::Algorithms::TriangleMesh::make_cube(20., 20., 20.)}
+        );
+    }
+    {
+        Slic3r::Domain::Model& model = selected_project().model();
+        model.objects[0]->instances.front()->set_offset(Vec3d{100., 100., 0.});
+        model.objects[1]->instances.front()->set_offset(Vec3d{100., 100., 10.});
+        for (Slic3r::Domain::ModelObject* object : model.objects) {
+            object->invalidate_bounding_box();
+        }
+    }
+    const fs::path file = temp.path() / "project.3mf";
+    REQUIRE(
+        project_interactor->save_project(project_interactor->selected_project_id(), file, {}).saved
+    );
+
+    project_interactor->new_project();
+    AnsweringDialogProvider dialogs{true};
+    project_interactor->set_dialog_provider(&dialogs);
+    open(file, true);
+    project_interactor->set_dialog_provider(nullptr);
+
+    // Only 3MFs without configuration are asked about, the project's objects are not grounded.
+    CHECK(
+        std::count(dialogs.titles.begin(), dialogs.titles.end(), "Multi-part object detected") == 0
+    );
+    const std::vector<Slic3r::Domain::ModelObject*>& objects = selected_project().model().objects;
+    REQUIRE(objects.size() == 2);
+    std::vector<double> min_z;
+    for (const Slic3r::Domain::ModelObject* object : objects) {
+        min_z.push_back(bounding_box(*object).min.z());
+    }
+    std::sort(min_z.begin(), min_z.end());
+    CHECK(min_z[0] == Catch::Approx(0.).margin(1e-6));
+    CHECK(min_z[1] == Catch::Approx(10.).margin(1e-6));
 }

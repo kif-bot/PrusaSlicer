@@ -180,8 +180,8 @@ enum class Answer
 
 /**
  * @brief Whether the objects of a 3MF look like the parts of one object which were saved as
- * separate objects: each object has one volume and no settings, and the bounding box of another
- * object overlaps or touches the bounding box of the first one.
+ * separate objects: each object has one volume, no settings and only printable instances, and the
+ * bounding box of another object overlaps or touches the bounding box of the first one.
  */
 static bool looks_like_multipart_object(const Model& model)
 {
@@ -199,6 +199,13 @@ static bool looks_like_multipart_object(const Model& model)
             || !object->object_settings.overrides.empty())
         {
             return false;
+        }
+        // A non-printable instance (e.g. a reference body which is not built) would become a
+        // printable part.
+        for (const Domain::ModelInstance* instance : object->instances) {
+            if (!instance->printable) {
+                return false;
+            }
         }
         const BoundingBox3d box = Algorithms::ModelObject::instance_bounding_box(*object, 0);
         if (!first_box) {
@@ -818,8 +825,9 @@ static tl::expected<ImportedFileData, FileLoadError> read_data_from_file(
                 );
             }
 
-            ret.model             = loaded_3mf.model;
-            ret.geometry_only_3mf = true;
+            ret.model                 = loaded_3mf.model;
+            ret.geometry_only_3mf     = true;
+            ret.without_configuration = loaded_3mf.config_containers_data.empty();
             return ret;
         } catch (const Loaded3MFException& e) {
             return tl::make_unexpected(FileLoadError::error(
@@ -980,7 +988,8 @@ std::vector<ImportedFileData> read_files_for_import(
     int tool_count,
     IMessageDialogProvider* dialog_provider,
     StepImportSettings* step_settings,
-    const FileOpen::FileLoadProgressFn& on_progress
+    const FileOpen::FileLoadProgressFn& on_progress,
+    bool as_new_objects
 )
 {
     Answer answer_convert_from_meters         = Answer::Default;
@@ -1047,7 +1056,7 @@ std::vector<ImportedFileData> read_files_for_import(
                 new_volume->source.is_converted_from_inches = data.value().is_converted_from_inches;
                 new_volume->source.is_converted_from_meters = data.value().is_converted_from_meters;
             } else {
-                if (data.value().geometry_only_3mf && data.value().model) {
+                if (as_new_objects && data.value().without_configuration && data.value().model) {
                     ask_to_convert_to_multipart_object(
                         *data.value().model,
                         tool_count,
@@ -1367,7 +1376,7 @@ ImportToSceneResult add_imported_files_to_scene(
         Domain::BoundingBox3d bbox;
         ElementRefs new_instances;
         using namespace Biz::Algorithms;
-        if (file_data.geometry_only_3mf && file_data.model) {
+        if (file_data.without_configuration && file_data.model) {
             // Its objects keep their places relative to each other, each of them lies on the bed.
             place_geometry_on_bed(file_data.model.value(), bed_center);
             const ElementRefs placed = scene_interactor.add_new_objects(file_data.model->objects);

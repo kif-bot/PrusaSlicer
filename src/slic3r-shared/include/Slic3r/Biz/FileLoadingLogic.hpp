@@ -65,6 +65,7 @@ struct ImportedFileData
     std::optional<Domain::TriangleMesh> mesh;
     std::optional<Domain::Model> model;
     bool geometry_only_3mf        = false;
+    bool without_configuration    = false; ///< A 3MF without configuration, e.g. a CAD export.
     bool is_converted_from_inches = false;
     bool is_converted_from_meters = false;
 };
@@ -116,13 +117,16 @@ void store_step_import_settings(const StepImportSettings& settings);
  *                      Updated when the user changes them in the STEP import dialog.
  * @param on_progress Optional, called before each file is read. It may throw
  *                    FileOpen::FileLoadCancelled to stop the reading.
+ * @param as_new_objects The files become new objects, not parts of an object: the objects of a 3MF
+ *                       without configuration may be converted into one multi-part object.
  */
 std::vector<ImportedFileData> read_files_for_import(
     const std::vector<boost::filesystem::path>& input_file_paths,
     int tool_count,
     IMessageDialogProvider* dialog_provider,
     StepImportSettings* step_settings,
-    const FileOpen::FileLoadProgressFn& on_progress = {}
+    const FileOpen::FileLoadProgressFn& on_progress = {},
+    bool as_new_objects                             = false
 );
 
 /**

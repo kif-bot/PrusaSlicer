@@ -411,7 +411,8 @@ std::vector<FileLoadingLogic::ImportedFileData> read_files_job(
     const std::vector<boost::filesystem::path>& paths,
     int tool_count,
     IMessageDialogProvider* dialog_provider,
-    const SharedStepImportSettings& step_settings
+    const SharedStepImportSettings& step_settings,
+    bool as_new_objects
 )
 {
     std::optional<MainThreadDialogProvider> job_dialog_provider{
@@ -426,7 +427,8 @@ std::vector<FileLoadingLogic::ImportedFileData> read_files_job(
         tool_count,
         job_dialog_provider ? &*job_dialog_provider : nullptr,
         step_settings->has_value() ? &step_settings->value() : nullptr,
-        report_progress
+        report_progress,
+        as_new_objects
     )};
     report_progress(
         FileOpen::FileLoadStage::AddingToScene,
@@ -1629,7 +1631,10 @@ void ProjectInteractor::start_file_read_job(
         .job_manager()
         .create_job(
             next_file_load_job_name(kind),
-            [tool_count, dialog_provider = m_dialog_provider, step_settings](
+            [tool_count,
+             dialog_provider = m_dialog_provider,
+             step_settings,
+             as_new_objects = kind == "models"](
                 Biz::JThread::StopToken stop_token,
                 Platform::IMainThreadDispatcher& dispatcher,
                 Platform::JobManager::ProgressTracker progress_tracker,
@@ -1643,7 +1648,8 @@ void ProjectInteractor::start_file_read_job(
                     paths,
                     tool_count,
                     dialog_provider,
-                    step_settings
+                    step_settings,
+                    as_new_objects
                 );
             },
             std::move(paths)
