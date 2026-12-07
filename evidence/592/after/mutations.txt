@@ -1,4 +1,4 @@
-Mutation check on the sources of the PR head 963609923b (`reproducer/mutate600.py`): each part
+Mutation check (round 1) on the sources of the PR head 963609923b (`reproducer/mutate600.py`): each part
 of the change is reverted on its own, the tests are rebuilt and the focused tests run. Every
 mutation makes at least one test case fail.
 

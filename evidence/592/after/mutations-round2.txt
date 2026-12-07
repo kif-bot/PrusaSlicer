@@ -1,0 +1,38 @@
+Mutation check of review round 2 on the sources of the PR head 86d4ebb035
+(`reproducer/mutate-r3.py`): each part of the round-2 change is reverted on its own, the tests are
+rebuilt and [PresetStatePersistence] is run. R0 is the previous head 963609923b as a whole.
+
+R0 to R3 and R5 each make at least one test case fail. R4 and R6 make none, and cannot in the
+application either:
+- R4: the selection read at the start is the first project's selection, so filling the printer
+  presets of that project already records its printer configuration as used. The step for the
+  selection read at the start only matters for a project that was never active, and is kept as the
+  coordinator's resolution order has it.
+- R6: a printer configuration of a project only is never one of the candidates (they are the
+  configurations of the bundle), so recording it changes no result. The exclusion is kept so that
+  the uses list only configurations another project can select.
+
+== R0-previous-head: The previous head 963609923b: one id used last, kept only when a printer is selected.
+   [PresetStatePersistence]: test cases:  42 |  38 passed | 4 failed
+      FAIL: Without the printer configuration of the favorite, a printer used later without the favorite printer preset does not hide the one of the selection read at the start
+      FAIL: Without the printer configuration of the favorite, the one used last is also that of a printer which undo selects again
+      FAIL: Without the printer configuration of the favorite, the one used last is also that of a project or config container selected again
+      FAIL: Without the printer configuration of the favorite, the one used last is the last one with the favorite printer preset, not the last printer
+== R1-not-on-fill: Not kept as used when the printer presets are filled (another tab, config container or undo).
+   [PresetStatePersistence]: test cases:  42 |  40 passed | 2 failed
+      FAIL: Without the printer configuration of the favorite, the one used last is also that of a printer which undo selects again
+      FAIL: Without the printer configuration of the favorite, the one used last is also that of a project or config container selected again
+== R2-not-on-select: Not kept as used when a printer is selected.
+   [PresetStatePersistence]: test cases:  42 |  41 passed | 1 failed
+      FAIL: Without the printer configuration of the favorite, the one used last is also the printer which the welcome wizard selects
+== R3-uses-not-ordered: All printer configurations used in this session rank the same (then by name).
+   [PresetStatePersistence]: test cases:  42 |  40 passed | 2 failed
+      FAIL: Without the printer configuration of the favorite, the one used last is also the printer which the welcome wizard selects
+      FAIL: Without the printer configuration of the favorite, the one used last is the last one with the favorite printer preset, not the last printer
+== R4-no-selection-at-start: The printer configuration of the selection read at the start does not count.
+   [PresetStatePersistence]: All tests passed (716 assertions in 42 test cases)
+== R5-start-before-session: The printer configuration of the selection read at the start comes before those used in this session.
+   [PresetStatePersistence]: test cases:  42 |  41 passed | 1 failed
+      FAIL: Without the printer configuration of the favorite, a printer used later without the favorite printer preset does not hide the one of the selection read at the start
+== R6-project-only-kept: A printer configuration of a project only is kept as used too.
+   [PresetStatePersistence]: All tests passed (716 assertions in 42 test cases)
