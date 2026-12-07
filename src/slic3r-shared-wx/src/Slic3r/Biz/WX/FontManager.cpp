@@ -134,18 +134,27 @@ static std::size_t hash_value(wxString const& s)
 
 namespace Slic3r::Biz::WX {
 
-FontManager::FontManager(const std::string& data_dir) :
+namespace {
+// Configuration of font encoding
+constexpr wxFontEncoding FONT_ENCODING = wxFontEncoding::wxFONTENCODING_SYSTEM;
+} // namespace
+
+FontManager::FontManager(const std::string& data_dir, FacenamesEnumerator enumerate_facenames) :
     m_cache_path(boost::filesystem::path(data_dir) / "fonts.cereal"),
-    m_data_dir(data_dir)
+    m_data_dir(data_dir),
+    m_enumerate_facenames(std::move(enumerate_facenames))
 {}
+
+wxArrayString FontManager::enumerate_os_facenames()
+{
+    wxFontEnumerator::InvalidateCache();
+    return wxFontEnumerator::GetFacenames(FONT_ENCODING);
+}
 
 const Domain::FontList& FontManager::get_fonts()
 {
-    wxFontEnumerator::InvalidateCache();
-
-    // Configuration of font encoding
-    const wxFontEncoding encoding = wxFontEncoding::wxFONTENCODING_SYSTEM;
-    wxArrayString facenames       = wxFontEnumerator::GetFacenames(encoding);
+    const wxFontEncoding encoding = FONT_ENCODING;
+    wxArrayString facenames       = m_enumerate_facenames();
 
     // check if it is same as last time
     size_t hash = boost::hash_range(facenames.begin(), facenames.end());

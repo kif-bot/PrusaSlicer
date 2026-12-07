@@ -1,8 +1,10 @@
 #pragma once
 #include "Slic3r/Biz/Emboss/IFontManager.hpp"
+#include <functional>
 #include <optional>
 #include <memory>
 
+#include <wx/arrstr.h>
 #include <wx/string.h>
 #include <boost/filesystem.hpp>
 
@@ -15,11 +17,22 @@ namespace Slic3r::Biz::WX {
 class FontManager : public Emboss::IFontManager
 {
 public:
+    /// Lists the face names of the fonts installed into the OS.
+    using FacenamesEnumerator = std::function<wxArrayString()>;
+
     /// <summary>
     /// Constructs a FontManager object using the specified data directory.
     /// </summary>
     /// <param name="data_dir">Directory path for store Cache(installed openable fonts)</param>
-    FontManager(const std::string& data_dir);
+    /// <param name="enumerate_facenames">Source of the installed face names, the OS font enumeration by
+    /// default</param>
+    explicit FontManager(
+        const std::string& data_dir,
+        FacenamesEnumerator enumerate_facenames = enumerate_os_facenames
+    );
+
+    /// Face names of the fonts installed into the OS, read again on each call.
+    static wxArrayString enumerate_os_facenames();
 
     /// <summary>
     /// Invalidate font list cache and read new one from OS
@@ -72,5 +85,7 @@ private:
     boost::filesystem::path m_cache_path;
 
     std::string m_data_dir;
+
+    FacenamesEnumerator m_enumerate_facenames;
 };
 } // namespace Slic3r::Biz::WX

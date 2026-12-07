@@ -1,0 +1,129 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "Slic3r/Biz/WX/FontManager.hpp"
+
+#include <boost/filesystem.hpp>
+
+#include <algorithm>
+#include <ctime>
+#include <set>
+#include <string>
+#include <vector>
+
+using Slic3r::Biz::WX::FontManager;
+using Slic3r::Domain::FontList;
+
+namespace {
+// The fonts shipped in the resources (see main.cpp) have the families "Inter" and "Noto Sans",
+// each with bold and italic files.
+const std::vector<wxString> INTER_AND_NOTO = {"Inter", "Noto Sans"};
+
+class TempDataDir
+{
+public:
+    TempDataDir() :
+        m_path(
+            boost::filesystem::temp_directory_path()
+            / boost::filesystem::unique_path("font-manager-test-%%%%-%%%%")
+        )
+    {
+        boost::filesystem::create_directories(m_path);
+    }
+
+    ~TempDataDir()
+    {
+        boost::system::error_code ec;
+        boost::filesystem::remove_all(m_path, ec);
+    }
+
+    TempDataDir(const TempDataDir&)            = delete;
+    TempDataDir& operator=(const TempDataDir&) = delete;
+
+    const boost::filesystem::path& path() const
+    {
+        return m_path;
+    }
+
+private:
+    boost::filesystem::path m_path;
+};
+
+wxArrayString to_array(const std::vector<wxString>& names)
+{
+    wxArrayString result;
+    for (const wxString& name : names)
+        result.Add(name);
+    return result;
+}
+
+bool contains_family(const FontList& fonts, const std::string& family)
+{
+    return std::ranges::any_of(
+        fonts,
+        [&family](const Slic3r::Domain::FontDescriptor& font)
+        { return font.name.starts_with(family); }
+    );
+}
+
+bool has_unique_paths(const FontList& fonts)
+{
+    std::set<std::string> paths;
+    for (const Slic3r::Domain::FontDescriptor& font : fonts)
+        if (!paths.insert(font.path).second)
+            return false;
+    return true;
+}
+} // namespace
+
+TEST_CASE("Font list follows the fonts installed while the application runs", "[FontManager]")
+{
+    const TempDataDir data_dir;
+    std::vector<wxString> installed = INTER_AND_NOTO;
+    FontManager manager(data_dir.path().string(), [&installed]() { return to_array(installed); });
+
+    const FontList initial = manager.get_fonts();
+    REQUIRE(contains_family(initial, "Inter"));
+    REQUIRE(contains_family(initial, "Noto Sans"));
+    REQUIRE(has_unique_paths(initial));
+
+    // Uninstall one family.
+    installed                      = {"Inter"};
+    const FontList after_uninstall = manager.get_fonts();
+    CHECK(contains_family(after_uninstall, "Inter"));
+    CHECK_FALSE(contains_family(after_uninstall, "Noto Sans"));
+    CHECK(has_unique_paths(after_uninstall));
+
+    // Install it again.
+    installed                    = INTER_AND_NOTO;
+    const FontList after_install = manager.get_fonts();
+    CHECK(after_install == initial);
+}
+
+TEST_CASE("Font list of unchanged fonts is read from the cache", "[FontManager]")
+{
+    const TempDataDir data_dir;
+    const boost::filesystem::path cache_path = data_dir.path() / "fonts.cereal";
+
+    FontList first_run;
+    {
+        FontManager manager(data_dir.path().string(), []() { return to_array(INTER_AND_NOTO); });
+        first_run = manager.get_fonts();
+    }
+    REQUIRE(boost::filesystem::exists(cache_path));
+    REQUIRE(contains_family(first_run, "Noto Sans"));
+
+    // The cache is written only when the fonts are validated again, which is slow with many fonts.
+    const std::time_t written_long_ago = 1000000000;
+    boost::filesystem::last_write_time(cache_path, written_long_ago);
+
+    std::vector<wxString> enumerated = INTER_AND_NOTO;
+    SECTION("in the same order") {}
+    SECTION("in another order")
+    {
+        std::ranges::reverse(enumerated);
+    }
+
+    FontManager manager(data_dir.path().string(), [&enumerated]() { return to_array(enumerated); });
+    CHECK(manager.get_fonts() == first_run);
+    CHECK(boost::filesystem::last_write_time(cache_path) == written_long_ago);
+}
