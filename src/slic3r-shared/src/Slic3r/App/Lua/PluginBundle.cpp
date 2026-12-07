@@ -437,7 +437,8 @@ private:
         lua_newtable(L);
     }
 
-    // A string, a number or a boolean, nil for anything else.
+    // A string, a number or a boolean. Any other value is copied as an empty table, so that
+    // Plugin::parse() rejects it as the value it is not, e.g. a table as the condition.
     void push_scalar(const int index)
     {
         switch (lua_type(L, index)) {
@@ -447,7 +448,7 @@ private:
             lua_pushvalue(L, index);
             return;
         default:
-            lua_pushnil(L);
+            push_table();
         }
     }
 
@@ -654,15 +655,17 @@ std::optional<Plugin> PluginBundle::discover_file(const std::string& file) const
 
 PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscoveryLimits& limits)
 {
-    // Each script runs exactly once, from the snapshot in the pipeline profile with the limits
-    // of the discovery and the globals of a post-processor run, and its metadata are copied
-    // within the same limits (see MetadataCopy). Any failure there (a Lua or syntax error, a
-    // limit of the engine, a guard of the profile, an exception, metadata too large) fails the
-    // whole bundle. The plugins of every type come from that copy; a script that declares no
-    // plugin (a module) is not one. No script runs again in another state.
+    // The entries are the scripts at the top level of the bundle, the modules are in its
+    // subdirectories and run only through `require` inside the run of an entry (see
+    // load_plugins()). Each entry runs once, from the snapshot in the pipeline profile with the
+    // limits of the discovery and the globals of a post-processor run, and its metadata are
+    // copied within the same limits (see MetadataCopy). Any failure there (a Lua or syntax
+    // error, a limit of the engine, a guard of the profile, an exception, metadata too large),
+    // or an entry that is not a valid post-processor, fails the whole bundle. No script runs
+    // again in another state.
     Plugins plugins;
     for (const auto& [script, source] : *m_snapshot->files) {
-        if (!script.ends_with(".lua")) {
+        if (!script.ends_with(".lua") || script.find('/') != std::string::npos) {
             continue;
         }
         const std::string entry_path{(fs::path{m_path} / script).string()};
@@ -699,18 +702,42 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
             );
             return {};
         }
-        if (metadata_type(lua).empty()) {
-            // A module.
-            continue;
-        }
-        if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
-            plugins.emplace_back(std::move(result.value()));
-        } else {
-            SPDLOG_ERROR(
-                "Parsing metadata of plugin {} unsuccessful: {}",
-                entry_path,
-                result.error()
+        const std::string type{metadata_type(lua)};
+        if (type.empty()) {
+            m_load_error = fmt::format(
+                "{} declares no post-processor; the modules of a bundle with post-processors are "
+                "in its subdirectories",
+                script
             );
+            return {};
+        }
+        if (const auto declared = parse_plugin_type(type);
+            declared && *declared != PluginType::GCodePostProcessor)
+        {
+            m_load_error = fmt::format(
+                "{}: a bundle with post-processors cannot contain {}",
+                script,
+                *declared == PluginType::PrintMode ? "print modes" : "project plugins"
+            );
+            return {};
+        }
+        std::string invalid;
+        try {
+            if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
+                plugins.emplace_back(std::move(result.value()));
+            } else {
+                invalid = result.error();
+            }
+        } catch (const std::exception& e) {
+            invalid = e.what();
+        }
+        if (!invalid.empty()) {
+            m_load_error = fmt::format(
+                "{} is not a valid post-processor: {}",
+                script,
+                std::string_view{invalid}.substr(0, invalid.find('\n'))
+            );
+            return {};
         }
     }
     return plugins;
@@ -744,6 +771,11 @@ PluginInstallResult PluginBundle::load_snapshot()
 void PluginBundle::fail(std::string error)
 {
     m_load_error = std::move(error);
+}
+
+void PluginBundle::set_shadowed_by(std::string path)
+{
+    m_shadowed_by = std::move(path);
 }
 
 bool PluginBundle::is_plugin_bundle_dir(const std::string& path)

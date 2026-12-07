@@ -37,7 +37,9 @@ public:
 
     /// The bundles that the scans since clear() did not load, by path, with the reason. A bundle
     /// that failed to discover its plugins is still in plugin_bundles(), without plugins and with
-    /// its PluginBundle::load_error(), so that it can be uninstalled.
+    /// its PluginBundle::load_error(), so that it can be uninstalled. So is a copy of a bundle
+    /// that is not loaded because a copy with the same or a newer version is
+    /// (PluginBundle::shadowed_by()).
     const std::map<std::string, std::string>& load_errors() const
     {
         return m_load_errors;

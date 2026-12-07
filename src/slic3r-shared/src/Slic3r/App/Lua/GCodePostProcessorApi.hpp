@@ -121,9 +121,11 @@ private:
  * files, the same way at discovery and when a post-processor runs.
  *
  * A module name `a.b` (or `a/b.lua`) is the file `a/b.lua` relative to the directory of
- * `script`; it must stay inside the bundle. A module runs once (LuaEngine::call(), with the
- * limits of the engine); its result, or true, is cached. In the pipeline profile the function is
- * guarded.
+ * `script`; it must stay inside the bundle and be in a subdirectory of it: a file at the top
+ * level is an entry (a post-processor), never a module (see PluginBundle::load_plugins()). A
+ * module runs at most once per engine (LuaEngine::call() with its name as the argument, with
+ * the limits of the engine); its result, or true, is cached by its file, whatever name loads
+ * it. In the pipeline profile the function is guarded.
  */
 void register_bundle_require(
     Biz::Lua::LuaEngine& engine,

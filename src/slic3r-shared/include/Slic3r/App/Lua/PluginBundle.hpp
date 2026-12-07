@@ -79,9 +79,9 @@ using PluginInstallResult = tl::expected<void, std::string>;
 /**
  * @brief The limits of the discovery of the plugins of a bundle with G-code post-processors.
  *
- * Each script of such a bundle runs once at the plugin scan, in the pipeline profile with these
- * limits. A script that fails there in any way (over a limit, an error, metadata (`info`) too
- * large to copy) fails the whole bundle (see PluginBundle::load_error()).
+ * Each entry of such a bundle runs once at the plugin scan, in the pipeline profile with these
+ * limits. An entry that fails there in any way (over a limit, an error, metadata (`info`) too
+ * large to copy) fails the whole bundle (see PluginBundle::load_plugins()).
  */
 struct PluginDiscoveryLimits
 {
@@ -119,14 +119,20 @@ public:
     /**
      * @brief Discovers the plugins of the bundle by running its scripts.
      *
-     * A bundle that requires the G-code post-processor API is discovered from its snapshot (see
-     * load_snapshot()), it fails without one. Each of its scripts runs exactly once, from the
-     * snapshot in the pipeline profile with `limits` and the globals of a post-processor run, and
-     * its metadata are copied as plain fields within the limits (fields inherited from the
-     * `__index` tables of metatables included, no Lua code runs). The plugins of every type come
-     * from that copy, a script that declares none is a module. Any failure fails the whole
-     * bundle, and no script runs again in another state. So a plugin of another type in such a
-     * bundle must run in the pipeline profile, e.g. without `math.randomseed()` without a seed.
+     * A bundle that requires the G-code post-processor API contains only post-processors and
+     * the Lua modules they `require` (API 1.0). It is discovered from its snapshot (see
+     * load_snapshot()) and fails without one:
+     * - Its entries are the `.lua` files at the top level of the bundle. Each entry runs once,
+     *   from the snapshot in its own engine with the pipeline profile, `limits` and the globals
+     *   of a post-processor run. Its metadata are then copied as plain fields within the limits
+     *   (fields inherited from the `__index` tables of metatables included, no Lua code runs),
+     *   and the entry is the post-processor of that copy.
+     * - Its modules are the `.lua` files in its subdirectories. They run only through `require`,
+     *   inside the run of an entry and at most once in it, as when the entry runs; never as
+     *   entries. `require` cannot load an entry.
+     * - An entry that fails in any way, declares no post-processor, declares a plugin of another
+     *   type or an invalid post-processor fails the whole bundle. No script runs again in another
+     *   state.
      *
      * A bundle without post-processors is discovered from the disk, each script in the engine of
      * the project plugins, as before.
@@ -143,6 +149,16 @@ public:
 
     /// Marks the bundle as failed to load, e.g. when its scan threw.
     void fail(std::string error);
+
+    /// The path of the copy of this bundle (same id, the same or a newer version) that is loaded
+    /// instead of this one, empty if this copy is not shadowed. A shadowed copy is listed by the
+    /// registry, without plugins, so that it can be uninstalled.
+    const std::string& shadowed_by() const
+    {
+        return m_shadowed_by;
+    }
+
+    void set_shadowed_by(std::string path);
 
     /**
      * @brief Reads all files of the bundle into memory, see snapshot().
@@ -174,6 +190,7 @@ private:
     std::optional<PluginBundleSnapshot> m_snapshot;
     std::string m_snapshot_error;
     std::string m_load_error;
+    std::string m_shadowed_by;
 
     Plugins discover_from_snapshot(const PluginDiscoveryLimits& limits);
     // Discovers a script of a bundle without post-processors from the disk, with the engine of

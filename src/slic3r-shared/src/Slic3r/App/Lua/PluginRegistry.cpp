@@ -142,12 +142,16 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
             continue;
         }
 
-        // A bundle that failed to load never takes precedence: it is listed, but a copy that
-        // loads is loaded as well.
+        // Only a copy that loaded takes precedence: a failed or shadowed one is listed, but
+        // another copy is loaded as well.
         if (auto it = std::ranges::find_if(
                 m_bundles,
                 [bundle_id = bundle.meta().id](const auto& pb)
-                { return pb.meta().id == bundle_id && pb.load_error().empty(); }
+                {
+                    return pb.meta().id == bundle_id
+                        && pb.load_error().empty()
+                        && pb.shadowed_by().empty();
+                }
             );
             it != m_bundles.end())
         {
@@ -155,12 +159,15 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
             const auto to_insert_version = bundle.meta().version;
             if (to_insert_version <= inserted_version) {
                 SPDLOG_INFO(
-                    "Skipping loading bundle {} in {}, as its version {} is older than the installed {}",
+                    "Skipping loading bundle {} in {}, as its version {} is not newer than the installed {}",
                     bundle.meta().id,
                     bundle_path,
                     to_insert_version.to_string(),
                     inserted_version.to_string()
                 );
+                // Listed without plugins, so that it can be uninstalled.
+                bundle.set_shadowed_by(it->path());
+                m_bundles.emplace_back(std::move(bundle));
                 continue;
             }
         }

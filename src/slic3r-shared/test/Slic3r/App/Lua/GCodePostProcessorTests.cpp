@@ -23,6 +23,7 @@
 #include <atomic>
 #include <chrono>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -612,9 +613,13 @@ TEST_CASE("The code of a plan does not change when its bundle changes on disk", 
         plugins.dir / BUNDLE / "lib" / "util.lua",
         "return {comment = function() return '; changed' end}\n"
     );
-    // The script no longer declares its plugin (an error at its top level would fail the
-    // whole bundle at the next scan).
-    write_file(plugins.dir / BUNDLE / "modules.lua", "-- removed\n");
+    // The script declares another plugin (a script at the top level of the bundle that declares
+    // no post-processor, or fails, would fail the whole bundle at the next scan).
+    write_file(
+        plugins.dir / BUNDLE / "modules.lua",
+        "info = {id = 'renamed', type = 'gcode.post_processor'}\n"
+        "function process(gcode, ctx) end\n"
+    );
 
     const Input input;
     const RunResult result{run(plan, input)};
@@ -1288,23 +1293,27 @@ TEST_CASE("A cancellation during a native call stops the run", "[PostProcessor]"
 TEST_CASE("Discovery loads the modules of the bundle like the run", "[PostProcessor]")
 {
     const Input input;
+    // The module gets its name as the argument, at discovery and in the run.
     const ScriptPlugin plugin{
         "ctx.output:keep_range(1, gcode:count())\nctx.output:write(helper.comment())",
         ScriptPlugin::Options{
-            .prelude = "local helper = require('helper')\n",
-            .files   = {{"helper.lua", "return {comment = function() return '; helped' end}\n"}},
+            .prelude = "local helper = require('lib.helper')\n",
+            .files =
+                {{"lib/helper.lua",
+                  "local name = assert(..., 'no module name')\n"
+                  "return {comment = function() return '; helped by ' .. name end}\n"}},
         }
     };
-    CHECK(written_lines(plugin, input) == std::vector<std::string>{"; helped"});
+    CHECK(written_lines(plugin, input) == std::vector<std::string>{"; helped by lib.helper"});
 
     // The globals of the run: a module and the top level use the `gcode` module.
     const ScriptPlugin globals{
         "ctx.output:keep_range(1, gcode:count())\nctx.output:write(helper.comment() .. number)",
         ScriptPlugin::Options{
-            .prelude = "local helper = require('helper')\n"
+            .prelude = "local helper = require('lib.helper')\n"
                        "local number = gcode.format_number(1.25, 1)\n",
             .files =
-                {{"helper.lua",
+                {{"lib/helper.lua",
                   "local parse_line = gcode.parse_line\n"
                   "return {comment = function() return parse_line('; helped ').raw end}\n"}},
         }
@@ -1587,6 +1596,126 @@ std::string listed_error(const App::Lua::PluginRegistry& registry, const fs::pat
 
 } // namespace
 
+TEST_CASE("Uninstalling removes the user copy behind a healthy bundled one", "[PostProcessor]")
+{
+    const std::string previous_data_dir{data_dir()};
+    const fs::path root{
+        fs::temp_directory_path() / fs::unique_path("post-processor-data-%%%%-%%%%-%%%%")
+    };
+    set_data_dir((root / "data").string());
+    // A healthy bundled copy, scanned first like the resources, and a user copy with the same
+    // id and version that would fail: it is not loaded, but it is known.
+    const fs::path bundled{root / "resources" / "org.test.dup"};
+    write_manifest(bundled, "org.test.dup");
+    write_file(
+        bundled / "main.lua",
+        "info = {id = 'main', type = 'gcode.post_processor'}\nfunction process(gcode, ctx) end\n"
+    );
+    const fs::path user{root / "data" / "lua" / "org.test.dup"};
+    write_manifest(user, "org.test.dup");
+    write_file(user / "main.lua", "while true do end\n");
+    const auto scan = [&](App::Lua::PluginRegistry& registry)
+    {
+        registry.scan((root / "resources").string(), true);
+        registry.scan((root / "data" / "lua").string(), false);
+    };
+    {
+        App::Lua::PluginRegistry registry;
+        scan(registry);
+        REQUIRE(registry.plugin_bundles().size() == 2);
+        CHECK(registry.load_errors().empty());
+        const App::Lua::PluginBundle& shadowed{registry.plugin_bundles().back()};
+        CHECK(fs::path{shadowed.path()} == user);
+        CHECK(fs::path{shadowed.shadowed_by()} == bundled);
+        CHECK(shadowed.load_error().empty());
+        CHECK(App::Lua::installed_bundles(registry).size() == 2);
+
+        // The plugin comes from the bundled copy.
+        REQUIRE(registry.plugins().contains("org.test.dup.main"));
+        CHECK(fs::path{registry.plugins().at("org.test.dup.main").path()}.parent_path() == bundled);
+        PostProcessPlanResolver resolver;
+        resolver.update(registry);
+        Domain::PostProcessorEntry entry;
+        entry.plugin  = "org.test.dup.main";
+        entry.version = "1.0.0";
+        Domain::Preset::HwPrinterConfig hw_config;
+        const Domain::PostProcessPlan plan{resolver.resolve({entry.serialize()}, {}, hw_config)};
+        CHECK(plan.errors.empty());
+        REQUIRE(plan.entries.size() == 1);
+        CHECK(plan.entries.front().bundle_files->at("main.lua").starts_with("info"));
+
+        const App::Lua::PluginInstallResult result{registry.uninstall("org.test.dup", "1.0.0")};
+        CHECK(result.has_value());
+        CHECK_FALSE(fs::exists(user));
+        CHECK(fs::exists(bundled));
+    }
+    {
+        // Only the bundled copy is left, it cannot be uninstalled.
+        App::Lua::PluginRegistry registry;
+        scan(registry);
+        REQUIRE(registry.plugin_bundles().size() == 1);
+        CHECK_FALSE(registry.uninstall("org.test.dup", "1.0.0").has_value());
+        CHECK(fs::exists(bundled));
+    }
+    set_data_dir(previous_data_dir);
+    boost::system::error_code ec;
+    fs::remove_all(root, ec);
+}
+
+TEST_CASE("Each file of a bundle with post-processors runs at most once", "[PostProcessor]")
+{
+    const fs::path dir{
+        fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
+    };
+    const fs::path bundle{dir / "org.test.once"};
+    write_manifest(bundle, "org.test.once");
+    // A module that needs its name: it fails if it runs as an entry, without one. It counts its
+    // runs in the engine of the entry.
+    write_file(
+        bundle / "lib" / "counter.lua",
+        "local name = ...\n"
+        "assert(type(name) == 'string', 'run without a module name')\n"
+        "runs = (runs or 0) + 1\n"
+        "return {name = name}\n"
+    );
+    // Two names of the same module load it once.
+    write_file(
+        bundle / "first.lua",
+        "local a = require('lib.counter')\n"
+        "local b = require('lib/counter.lua')\n"
+        "info = {id = 'first', type = 'gcode.post_processor',\n"
+        "    title = a.name .. ' ' .. tostring(a == b) .. ' ' .. runs}\n"
+        "function process(gcode, ctx) end\n"
+    );
+    // Another entry loads it in its own engine, once.
+    write_file(
+        bundle / "second.lua",
+        "local c = require('lib.counter')\n"
+        "info = {id = 'second', type = 'gcode.post_processor', title = c.name .. ' ' .. runs}\n"
+        "function process(gcode, ctx) end\n"
+    );
+    // A script in a subdirectory is never an entry.
+    write_file(
+        bundle / "extra" / "unused.lua",
+        "info = {id = 'unused', type = 'gcode.post_processor'}\n"
+        "function process(gcode, ctx) end\n"
+    );
+
+    App::Lua::PluginRegistry registry;
+    registry.scan(dir.string(), false);
+    CHECK(registry.load_errors().empty());
+    const auto& plugins{registry.plugins()};
+    CHECK(plugins.size() == 2);
+    REQUIRE(plugins.contains("org.test.once.first"));
+    CHECK(plugins.at("org.test.once.first").meta().title == "lib.counter true 1");
+    REQUIRE(plugins.contains("org.test.once.second"));
+    CHECK(plugins.at("org.test.once.second").meta().title == "lib.counter 1");
+    CHECK_FALSE(plugins.contains("org.test.once.unused"));
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
 TEST_CASE("A bundle with post-processors fails without its snapshot", "[PostProcessor]")
 {
     const fs::path dir{
@@ -1676,22 +1805,21 @@ TEST_CASE("Any failure of the limited discovery fails the bundle", "[PostProcess
     const fs::path dir{
         fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
     };
-    const std::string mixed{R"("gcode.post_processor": "1.0.0", "project.plugin": "1.0.0")"};
-    // Each failing script declares a project plugin after the failure: a failed script gives no
-    // plugin, and it never runs again in another state.
-    const std::string project{
-        "\ninfo = {id = 'project', type = 'project.plugin', title = 'Project'}\n"
-        "function execute() end\n"
+    // Each failing entry declares a post-processor after the failure: a failed entry gives no
+    // plugin, the bundle fails as a whole, and no script runs again in another state.
+    const std::string declaration{
+        "\ninfo = {id = 'other', type = 'gcode.post_processor', title = 'Other'}\n"
+        "function process(gcode, ctx) end\n"
     };
     const auto bundle = [&](const std::string& id, const std::string& code)
     {
-        write_manifest(dir / id, id, mixed);
+        write_manifest(dir / id, id);
         write_file(
             dir / id / "main.lua",
             "info = {id = 'main', type = 'gcode.post_processor'}\n"
             "function process(gcode, ctx) end\n"
         );
-        write_file(dir / id / "project.lua", code + project);
+        write_file(dir / id / "other.lua", code + declaration);
     };
     // The string-size guard of the profile, a Lua error, a syntax error, the guard of
     // math.randomseed() and an error of the API.
@@ -1709,19 +1837,15 @@ TEST_CASE("Any failure of the limited discovery fails the bundle", "[PostProcess
     const auto error = [&](const std::string& id) { return listed_error(registry, dir / id); };
     CHECK_THAT(
         error("org.test.size"),
-        StartsWith("project.lua failed at the plugin discovery: ")
+        StartsWith("other.lua failed at the plugin discovery: ")
             && ContainsSubstring("exceeds the output limit")
     );
     CHECK(
-        error("org.test.error")
-        == "project.lua failed at the plugin discovery: project.lua:1: broken"
+        error("org.test.error") == "other.lua failed at the plugin discovery: other.lua:1: broken"
     );
-    CHECK_THAT(
-        error("org.test.syntax"),
-        StartsWith("project.lua failed at the plugin discovery: ")
-    );
+    CHECK_THAT(error("org.test.syntax"), StartsWith("other.lua failed at the plugin discovery: "));
     CHECK_THAT(error("org.test.seed"), ContainsSubstring("math.randomseed() needs a seed"));
-    CHECK_THAT(error("org.test.api"), StartsWith("project.lua failed at the plugin discovery: "));
+    CHECK_THAT(error("org.test.api"), StartsWith("other.lua failed at the plugin discovery: "));
 
     boost::system::error_code ec;
     fs::remove_all(dir, ec);
@@ -1769,86 +1893,128 @@ TEST_CASE("A failed copy of a bundle does not hide a copy that loads", "[PostPro
     fs::remove_all(dir, ec);
 }
 
-TEST_CASE(
-    "The plugins of a bundle with post-processors come from one limited run",
-    "[PostProcessor]"
-)
+TEST_CASE("A bundle with post-processors contains only post-processors", "[PostProcessor]")
 {
     const fs::path dir{
         fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
     };
-    const fs::path bundle{dir / "org.test.mixed"};
-    write_file(
-        bundle / "manifest.json",
-        R"({"id": "org.test.mixed", "name": "Mixed", "license": "AGPL-3.0-only",
-            "min_slicer_version": "3.0.0-alpha1", "version": "1.0.0", "author": "test",
-            "description": "A test bundle",
-            "required_apis": {"gcode.post_processor": "1.0.0", "project.plugin": "1.0.0"}})"
-    );
-    write_file(
-        bundle / "main.lua",
-        "info = {id = 'main', type = 'gcode.post_processor'}\nfunction process(gcode, ctx) end\n"
-    );
-    write_file(
-        bundle / "plain.lua",
-        "info = {id = 'plain', type = 'project.plugin', title = 'Plain'}\n"
+    const std::string mixed{R"("gcode.post_processor": "1.0.0", "project.plugin": "1.0.0")"};
+    // A bundle with a valid post-processor and one other top-level script.
+    const auto bundle = [&](const std::string& id, const std::string& code)
+    {
+        write_manifest(dir / id, id, mixed);
+        write_file(
+            dir / id / "main.lua",
+            "info = {id = 'main', type = 'gcode.post_processor'}\n"
+            "function process(gcode, ctx) end\n"
+        );
+        write_file(dir / id / "other.lua", code);
+    };
+    bundle(
+        "org.test.project",
+        "info = {id = 'other', type = 'project.plugin', title = 'Project'}\n"
         "function execute(params) end\n"
     );
-    // A project plugin whose `info` inherits its fields.
-    write_file(
-        bundle / "inherited.lua",
-        "local base = {id = 'inherited', type = 'project.plugin', title = 'Inherited'}\n"
+    // The type is read through the `__index` tables of the metatables.
+    bundle(
+        "org.test.inherited",
+        "local base = {id = 'other', type = 'project.plugin', title = 'Inherited'}\n"
         "info = setmetatable({}, {__index = base})\n"
         "function execute(params) end\n"
     );
-    // A module, it declares no plugin.
-    write_file(bundle / "util.lua", "return {answer = 42}\n");
-    // A post-processor whose type is inherited from a table.
-    write_file(
-        bundle / "inherited_post.lua",
-        "info = setmetatable({id = 'inherited_post'}, {__index = {type = 'gcode.post_processor'}})\n"
+    bundle(
+        "org.test.mode",
+        "info = {id = 'other', type = 'print.print_mode', title = 'Mode'}\n"
+        "function execute(params) end\n"
+    );
+    bundle("org.test.missing", "info = {id = 'other', type = 'gcode.post_processor'}\n");
+    // A table of printer constraints is not a condition.
+    bundle(
+        "org.test.condition",
+        "info = {id = 'other', type = 'gcode.post_processor',\n"
+        "    condition = {printer = {model = 'MK4S'}}}\n"
         "function process(gcode, ctx) end\n"
     );
-    // An `__index` function is never called: no type, not a plugin.
-    write_file(
-        bundle / "function.lua",
-        "info = setmetatable({id = 'function'}, {__index = function() while true do end end})\n"
-        "function execute(params) end\n"
+    bundle("org.test.module", "return {answer = 42}\n");
+    // An `__index` function is never called: the script declares no type.
+    bundle(
+        "org.test.function",
+        "info = setmetatable({id = 'other'}, {__index = function() while true do end end})\n"
+        "function process(gcode, ctx) end\n"
     );
-    // A project plugin that catches the refusal of the string-size guard: its entry comes from
-    // the limited run, the only run of the script.
+    // An entry is never a module.
+    write_manifest(dir / "org.test.require", "org.test.require");
     write_file(
-        bundle / "caught.lua",
+        dir / "org.test.require" / "main.lua",
+        "local other = require('other')\n"
+        "info = {id = 'main', type = 'gcode.post_processor'}\n"
+        "function process(gcode, ctx) end\n"
+    );
+    write_file(
+        dir / "org.test.require" / "other.lua",
+        "info = {id = 'other', type = 'gcode.post_processor'}\n"
+        "function process(gcode, ctx) end\n"
+    );
+    // A valid bundle: a post-processor whose type is inherited from a table, and one that
+    // catches the refusal of the string-size guard; its entry comes from the limited run, the
+    // only run of the script.
+    write_manifest(dir / "org.test.valid", "org.test.valid");
+    write_file(
+        dir / "org.test.valid" / "inherited.lua",
+        "info = setmetatable({id = 'inherited'}, {__index = {type = 'gcode.post_processor'}})\n"
+        "function process(gcode, ctx) end\n"
+    );
+    write_file(
+        dir / "org.test.valid" / "caught.lua",
         "local unlimited = pcall(string.rep, 'x', 128 * 1024 * 1024)\n"
-        "info = {id = unlimited and 'unlimited' or 'limited', type = 'project.plugin',\n"
-        "    title = 'Caught'}\n"
-        "function execute(params) end\n"
+        "info = {id = unlimited and 'unlimited' or 'limited', type = 'gcode.post_processor'}\n"
+        "function process(gcode, ctx) end\n"
     );
 
     App::Lua::PluginRegistry registry;
     registry.scan(dir.string(), false);
-    CHECK(registry.load_errors().empty());
-    const auto& plugins{registry.plugins()};
-    REQUIRE(plugins.contains("org.test.mixed.main"));
+    const auto error = [&](const std::string& id) { return listed_error(registry, dir / id); };
     CHECK(
-        plugins.at("org.test.mixed.main").meta().type == App::Lua::PluginType::GCodePostProcessor
+        error("org.test.project")
+        == "other.lua: a bundle with post-processors cannot contain project plugins"
     );
-    REQUIRE(plugins.contains("org.test.mixed.plain"));
-    CHECK(plugins.at("org.test.mixed.plain").meta().type == App::Lua::PluginType::ProjectPlugin);
-    REQUIRE(plugins.contains("org.test.mixed.inherited"));
     CHECK(
-        plugins.at("org.test.mixed.inherited").meta().type == App::Lua::PluginType::ProjectPlugin
+        error("org.test.inherited")
+        == "other.lua: a bundle with post-processors cannot contain project plugins"
     );
-    CHECK(plugins.at("org.test.mixed.inherited").meta().title == "Inherited");
-    REQUIRE(plugins.contains("org.test.mixed.inherited_post"));
     CHECK(
-        plugins.at("org.test.mixed.inherited_post").meta().type
-        == App::Lua::PluginType::GCodePostProcessor
+        error("org.test.mode")
+        == "other.lua: a bundle with post-processors cannot contain print modes"
     );
-    CHECK_FALSE(plugins.contains("org.test.mixed.function"));
-    CHECK(plugins.contains("org.test.mixed.limited"));
-    CHECK_FALSE(plugins.contains("org.test.mixed.unlimited"));
-    CHECK(plugins.size() == 5);
+    CHECK(
+        error("org.test.missing")
+        == "other.lua is not a valid post-processor: Missing process() function"
+    );
+    CHECK(
+        error("org.test.condition")
+        == "other.lua is not a valid post-processor: The condition must be a string"
+    );
+    const std::string no_post_processor{
+        "other.lua declares no post-processor; the modules of a bundle with post-processors are "
+        "in its subdirectories"
+    };
+    CHECK(error("org.test.module") == no_post_processor);
+    CHECK(error("org.test.function") == no_post_processor);
+    CHECK_THAT(
+        error("org.test.require"),
+        StartsWith("main.lua failed at the plugin discovery: ")
+            && ContainsSubstring("Module 'other' is an entry of the bundle")
+    );
+    CHECK(registry.load_errors().size() == 8);
+    CHECK(error("org.test.valid").empty());
+
+    // Only the valid bundle has plugins; the failed ones are listed with their reason.
+    std::set<std::string> ids;
+    for (const auto& [id, plugin] : registry.plugins()) {
+        ids.insert(id);
+    }
+    CHECK(ids == std::set<std::string>{"org.test.valid.inherited", "org.test.valid.limited"});
+    CHECK(App::Lua::installed_bundles(registry).size() == 9);
 
     boost::system::error_code ec;
     fs::remove_all(dir, ec);

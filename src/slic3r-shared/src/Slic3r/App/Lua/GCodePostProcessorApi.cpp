@@ -1422,9 +1422,6 @@ void register_bundle_require(
     {
         sol::state_view lua{engine.state()};
         const std::string name{string_arg(name_object, "The module name")};
-        if (const sol::object cached{modules.raw_get<sol::object>(name)}; !is_nil(cached)) {
-            return cached;
-        }
         std::string relative{name};
         if (!relative.ends_with(".lua")) {
             std::ranges::replace(relative, '.', '/');
@@ -1434,6 +1431,15 @@ void register_bundle_require(
         const auto file{files->find(path)};
         if (path.starts_with("..") || fs::path{relative}.is_absolute() || file == files->end()) {
             throw LuaException{fmt::format("Module '{}' not found", name)};
+        }
+        if (path.find('/') == std::string::npos) {
+            throw LuaException{fmt::format(
+                "Module '{}' is an entry of the bundle; its modules are in its subdirectories",
+                name
+            )};
+        }
+        if (const sol::object cached{modules.raw_get<sol::object>(path)}; !is_nil(cached)) {
+            return cached;
         }
         const Biz::Lua::LuaEngine::LoadResult loaded{engine.load(file->second, "@" + path)};
         if (!loaded.error.empty()) {
@@ -1448,7 +1454,7 @@ void register_bundle_require(
         if (is_nil(value)) {
             value = sol::make_object(lua, true);
         }
-        modules.raw_set(name, value);
+        modules.raw_set(path, value);
         return value;
     };
     sol::object function{sol::make_object(lua, sol::as_function(require))};

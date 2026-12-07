@@ -120,7 +120,8 @@ void PostProcessPlanResolver::update(const PluginRegistry& registry)
             {
                 if (candidate.meta().id != plugin.bundle_id()
                     || !candidate.snapshot()
-                    || !candidate.load_error().empty())
+                    || !candidate.load_error().empty()
+                    || !candidate.shadowed_by().empty())
                 {
                     return false;
                 }
