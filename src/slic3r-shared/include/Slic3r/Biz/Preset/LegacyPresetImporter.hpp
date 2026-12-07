@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -74,7 +75,8 @@ struct LegacySystemPresets
         std::map<std::string, std::string> values;
     };
 
-    // The presets that are not abstract (whose name does not start with "*"), by kind and name.
+    // The presets that are not abstract (whose name does not start with "*"), by kind and the name
+    // PrusaSlicer 2.x gives them (a filament of a vendor profile of templates is "<name> @Template").
     std::map<std::pair<LegacyPresetKind, std::string>, Preset> presets;
     // The names presets of the vendor profiles had before (renamed_from), with their current names.
     std::map<std::pair<LegacyPresetKind, std::string>, std::string> renamed;
@@ -124,11 +126,12 @@ struct LegacyPresetImportEntry
         None,
         // A system preset of the name of the 2.x parent (`inherits`).
         SameName,
-        // A system preset of the name of the 2.x parent without its suffix ("0.15mm QUALITY @MK3S 0.4"
-        // for "0.15mm QUALITY @MK3"), offered for a printer of the import its 2.x parent applied to.
+        // A system preset of the name of the 2.x parent without its suffix ("0.15mm QUALITY @MK3 0.4"
+        // for "0.15mm QUALITY @MK3"), offered for the first printer of the import the preset applied
+        // to in PrusaSlicer 2.x.
         ShortName,
-        // The first preset of the kind offered for a printer of the import the 2.x parent applied to,
-        // as PrusaSlicer 3.0 has no preset of its name.
+        // The default preset of the kind of that printer (as PrusaSlicer 3.0 selects it for the
+        // printer: default_print, default_material), as it offers no preset of the name.
         PrinterDefault,
     };
 
@@ -160,6 +163,10 @@ struct LegacyPresetImportPlan
         // The vendor bundle of its parent, where it is saved.
         std::string vendor_id;
         std::string repo_id;
+        // The printer configuration of the plan (an index of `printer_configs`) the preset is for: of
+        // its printer, or of the printer its parent was found for. It is not written when that
+        // configuration cannot be.
+        std::optional<std::size_t> printer_config;
     };
 
     // A printer configuration to add to the printer configurations of the user, for a printer.
@@ -194,15 +201,23 @@ struct LegacyPresetImportResult
 // A printer of a model PrusaSlicer 3.0 does not have (other vendors, custom printers) is not
 // imported. A configuration the user has already is not added again.
 //
-// A print, filament, SLA print or SLA material preset is imported when it inherits a system preset
-// (`inherits`) that PrusaSlicer 3.0 has under the same name: an evaluated preset of that name on a
-// printer configuration (those of `bundle`, then each printer model of the vendors as it comes and
-// with each of its nozzles), the first one found. Otherwise, its parent in PrusaSlicer 3.0 is found
-// for the printers of the import (the imported printers, then the installed system printers of
-// `system_presets`) that the 2.x parent applies to (its compatible_printers(_condition) in the
-// vendor profiles, evaluated as PrusaSlicer 2.9 evaluates it): the preset of the same name without
-// the printer suffix, or the first preset of the kind there. Without the vendor profiles (a config
-// bundle), the imported printers that offer a preset of the same name without the suffix are used.
+// A print, filament, SLA print or SLA material preset applies in PrusaSlicer 2.x to the printers of
+// the import (the imported printers, then the installed system printers of `system_presets`) its
+// compatibility admits, as PrusaSlicer 2.9 decides it: its compatible_printers list, otherwise its
+// compatible_printers_condition (its own, or that of the 2.x parent in the vendor profiles). One that
+// applies only to printers PrusaSlicer 3.0 cannot create is not imported.
+//
+// It is imported when it inherits a system preset (`inherits`) that PrusaSlicer 3.0 has under the same
+// name: an evaluated preset of that name on a printer configuration (those of `bundle`, then each
+// printer model of the vendors as it comes and with each of its nozzles), the first one found.
+// Otherwise, its parent in PrusaSlicer 3.0 is found for the first printer it applies to that
+// PrusaSlicer 3.0 can create: the preset of the same name without the printer suffix, or the default
+// preset of the kind of the printer. On the default preset, its values are those it has in
+// PrusaSlicer 2.x (the 2.9.7 defaults, the values of its 2.x parent, its own), converted; a preset of
+// the name without the suffix is its 2.x parent renamed, and gives the values it does not set, as a
+// parent of the same name does. Without the vendor profiles (a config
+// bundle), the first imported printer that offers a preset of the same name without the suffix is
+// used.
 //
 // The user preset is what PrusaSlicer 3.0 saves when the user selects that preset there, changes
 // the values the 2.x preset sets (converted on top of the configuration of the parent, see
@@ -219,8 +234,9 @@ LegacyPresetImportPlan plan_legacy_preset_import(
 // Writes the user presets of the plan into the user preset folders of `paths`, and adds its printer
 // configurations to the printer configurations of the user (user_config_path), keeping the others.
 // A preset file is never replaced, not even one created meanwhile by another program: a preset
-// whose file exists is Failed; so is a printer whose configuration cannot be written (its presets
-// are not written then). Nothing is loaded into a bundle or selected.
+// whose file exists is Failed. When the printer configurations cannot be written, the presets for
+// them (LegacyPresetImportPlan::Preset::printer_config) are not written and are Failed. Nothing is
+// loaded into a bundle or selected.
 LegacyPresetImportResult commit_legacy_preset_import(
     const LegacyPresetImportPlan& plan, const IO::BundlePaths& paths
 );
