@@ -22,6 +22,7 @@
 #include "libslic3r/BuildVolume.hpp"
 #include "Slic3r/LegacyFormat.hpp"
 #include "libslic3r/PrePreview.hpp"
+#include "libslic3r/SequentialPrint.hpp"
 #include "libslic3r/ModelUtils.hpp"
 #include "libslic3r/SlicingInput.hpp"
 #include "libslic3r/CustomParametersHandling.hpp"
@@ -1537,9 +1538,40 @@ void Print::process()
         );
     }
 
-    // The sequential collision check is not implemented (check_seq_conflict() was not ported), the
-    // result never reports a collision, also not for the G-code of the post-processors.
-    m_sequential_collision_detected = config().get<bool>("complete_objects") ? std::nullopt /*check_seq_conflict(model(), config())*/ : std::nullopt;
+    // The sequential collision check works on the objects and their print order, which the
+    // G-code post-processors do not change, so it does not need the post-processed G-code.
+    if (config().get<bool>("complete_objects")) {
+        std::optional<std::pair<std::string, std::string>> conflict;
+        try {
+            conflict = check_sequential_conflict(model(), config());
+        } catch (const std::exception& error) {
+            // Not a reason to stop the slicing, but it is not a print without collision either.
+            SPDLOG_ERROR("The sequential collision check failed: {}", error.what());
+            this->append_warning_callback(
+                Biz::Slicing::Warning{
+                    .code            = Biz::Slicing::WarningCode::SequentialCollisionCheckFailed,
+                    .item_keys       = {},
+                    .model_object_id = std::nullopt,
+                    .payload         = std::monostate{},
+                    .severity        = Biz::Slicing::WarningSeverity::HIGH
+                }
+            );
+        }
+        if (conflict.has_value()) {
+            this->append_warning_callback(
+                Biz::Slicing::Warning{
+                    .code            = Biz::Slicing::WarningCode::SequentialCollision,
+                    .item_keys       = {},
+                    .model_object_id = std::nullopt,
+                    .payload =
+                        Biz::Slicing::SequentialCollisionWarningPayload{
+                            .object_names = {conflict->first, conflict->second}
+                        },
+                    .severity = Biz::Slicing::WarningSeverity::HIGH
+                }
+            );
+        }
+    }
 
     SPDLOG_INFO("Slicing process finished. {}", log_memory_info());
 }
@@ -1562,8 +1594,6 @@ Biz::Slicing::FDMResultPayload Print::process_gcode()
     auto serialized_config = m_metadata_serializer(Domain::BasicPrintStatistics{});
 
     Biz::Slicing::FDMResultPayload payload{gcode->do_export(this, serialized_config)};
-
-    payload.result.sequential_collision_detected = m_sequential_collision_detected;
 
     return payload;
 }
