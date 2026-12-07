@@ -203,13 +203,16 @@ if (SLIC3R_BUILD_TESTS AND UNIX AND NOT APPLE)
     file(TO_NATIVE_PATH "${SLIC3R_RESOURCES_DIR}" TEST_RESOURCES_DIR)
     target_compile_definitions(slic3r-shared-wx-tests PRIVATE TEST_RESOURCES_DIR=R"\(${TEST_RESOURCES_DIR}\)")
 
-    # The GUI toolkit needs a display, use a virtual one when available.
+    # The GUI toolkit needs a display, use a virtual one when available (xvfb-run needs xauth).
     find_program(XVFB_RUN xvfb-run)
-    if (XVFB_RUN)
+    find_program(XAUTH xauth)
+    if (XVFB_RUN AND XAUTH)
         set(SHARED_WX_TESTS_LAUNCHER ${XVFB_RUN} -a)
     endif ()
     add_test(NAME slic3r-shared-wx-tests
             COMMAND ${SHARED_WX_TESTS_LAUNCHER} $<TARGET_FILE:slic3r-shared-wx-tests> ${CATCH_ALL_ARGS}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    # Without a display the tests report that they were skipped (see test/main.cpp).
+    set_tests_properties(slic3r-shared-wx-tests PROPERTIES SKIP_RETURN_CODE 4)
 endif ()

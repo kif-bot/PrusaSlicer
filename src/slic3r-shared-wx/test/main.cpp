@@ -6,6 +6,7 @@
 #include <boost/nowide/fstream.hpp>
 
 #include <cstdlib>
+#include <iostream>
 #include <wx/app.h>
 #include <wx/init.h>
 
@@ -31,6 +32,9 @@ void use_resources_fonts_only(const boost::filesystem::path& work_dir)
     setenv("FONTCONFIG_FILE", config_path.string().c_str(), 1);
 }
 
+// Exit code of skipped tests, see SKIP_RETURN_CODE in CMakeLists.txt.
+constexpr int SKIPPED = 4;
+
 // Fonts of the GUI toolkit need its display (GTK asks it for the default font size).
 class TestApp : public wxApp
 {
@@ -55,11 +59,13 @@ int main(int argc, char* argv[])
     // The arguments are for Catch, not for the GUI toolkit.
     int wx_argc     = 1;
     char* wx_argv[] = {argv[0], nullptr};
-    int result      = 1;
+    int result      = SKIPPED;
     wxApp::SetInstance(new TestApp());
     if (wxEntryStart(wx_argc, wx_argv)) {
         result = Catch::Session().run(argc, argv);
         wxEntryCleanup();
+    } else {
+        std::cerr << "The GUI toolkit can not start without a display, the tests are skipped.\n";
     }
 
     boost::system::error_code cleanup_error;
