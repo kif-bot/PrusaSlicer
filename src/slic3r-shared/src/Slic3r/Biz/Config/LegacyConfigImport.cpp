@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <stdexcept>
 #include <map>
 #include <memory>
 #include <regex>
@@ -32,6 +33,7 @@ class LoadRecorder : public Slic3rLegacy::ConfigLoadObserver
 public:
     void on_read(const std::string& key, const std::string& value) override
     {
+        m_reads.push_back(key);
         if (m_values.find(key) == m_values.end())
             m_keys.push_back(key);
         // A key written twice: the later value is used, as by the parser.
@@ -42,9 +44,13 @@ public:
     void on_ignored(const std::string& key, const std::string&) override { m_ignored.insert(key); }
     void on_invalid(const std::string& key, const std::string&) override { m_invalid.insert(key); }
     void on_composite_failed(const std::string&) override { m_composite_failed = true; }
+    // The conversion of the whole config runs after each file: only its last run counts.
+    void reset_composite_failed() { m_composite_failed = false; }
 
     // The keys in the order of their first occurrence, with their last value.
     const std::vector<std::string>& keys() const { return m_keys; }
+    // Every key read so far, in order, also repeated ones (one entry per read).
+    const std::vector<std::string>& reads() const { return m_reads; }
     const std::string& value(const std::string& key) const { return m_values.at(key); }
     bool ignored(const std::string& key) const { return m_ignored.count(key) > 0; }
     bool invalid(const std::string& key) const { return m_invalid.count(key) > 0; }
@@ -53,6 +59,7 @@ public:
 
 private:
     std::vector<std::string> m_keys;
+    std::vector<std::string> m_reads;
     std::unordered_map<std::string, std::string> m_values;
     std::set<std::string> m_ignored;
     std::set<std::string> m_invalid;
@@ -396,11 +403,75 @@ std::string to_string(LegacyImportIssue::Kind kind)
 
 LegacyConfigImport import_legacy_config_file(const std::string& filename)
 {
+    return import_legacy_config_files({filename});
+}
+
+LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& filenames)
+{
+    if (filenames.empty())
+        throw std::invalid_argument("No legacy configuration file to import.");
+
     LoadRecorder recorder;
     Slic3rLegacy::DynamicPrintConfig cfg;
-    const Slic3rLegacy::ConfigSubstitutions substitutions{
-        cfg.load(filename, Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Enable, &recorder)
-    };
+    // The default used for an unknown enum value, by the legacy key. A later file may set the key
+    // again.
+    std::map<std::string, std::string> substituted;
+    boost::optional<Semver> generator_version;
+    // The first file naming its printer technology, and the technology.
+    std::string technology_file;
+    std::string technology;
+    // A file written by PrusaSlicer 3.0 (the configuration block of its G-code) and one by 2.x.
+    std::string file_3_0;
+    std::string file_2_x;
+    for (const std::string& filename : filenames) {
+        const std::size_t first_read{recorder.reads().size()};
+        recorder.reset_composite_failed();
+        const Slic3rLegacy::ConfigSubstitutions substitutions{
+            cfg.load(filename, Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Enable, &recorder)
+        };
+        // As PrusaSlicer 2.9.7, configurations of different printer technologies are not combined.
+        // A file without a printer technology (a print or filament INI) is combined with any.
+        const std::vector<std::string> file_reads(recorder.reads().begin() + first_read, recorder.reads().end());
+        if (std::ranges::find(file_reads, "printer_technology") != file_reads.end()) {
+            // The technology as parsed: an unknown spelling is the default (FFF), as in 2.9.7.
+            const std::string file_technology{cfg.opt_serialize("printer_technology")};
+            if (technology_file.empty()) {
+                technology_file = filename;
+                technology      = file_technology;
+            } else if (file_technology != technology) {
+                throw std::runtime_error(
+                    filename + " is a configuration of an " + file_technology + " printer, " + technology_file
+                    + " of an " + technology + " printer: they cannot be loaded together."
+                );
+            }
+        }
+        // A configuration written by PrusaSlicer 3.0 is not migrated from 2.x, one by 2.x is: they
+        // cannot be combined.
+        const boost::optional<Semver> file_version{read_generator_version(filename)};
+        const bool file_written_by_3_0{
+            (file_version && file_version->maj() >= 3)
+            || std::ranges::any_of(file_reads, [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; })
+        };
+        (file_written_by_3_0 ? file_3_0 : file_2_x) = filename;
+        if (!file_3_0.empty() && !file_2_x.empty())
+            throw std::runtime_error(
+                file_3_0 + " was written by PrusaSlicer 3.0, " + file_2_x
+                + " by PrusaSlicer 2.x: they cannot be loaded together."
+            );
+        for (std::size_t i{first_read}; i < recorder.reads().size(); ++i) {
+            std::string legacy_key{recorder.reads()[i]};
+            std::string legacy_value;
+            Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
+            substituted.erase(legacy_key);
+        }
+        for (const Slic3rLegacy::ConfigSubstitution& substitution : substitutions)
+            if (substitution.opt_def != nullptr)
+                substituted[substitution.opt_def->opt_key] =
+                    substitution.new_value ? substitution.new_value->serialize() : std::string{};
+        // The migration of the oldest file is used: it converts more.
+        if (file_version && (!generator_version || *file_version < *generator_version))
+            generator_version = file_version;
+    }
 
     LegacyImportReport report;
     auto add_issue = [&report](
@@ -468,7 +539,6 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
 
     // PrusaSlicer 3.0 writes a configuration in this format into its G-code. Its values have the
     // 3.0 meaning already, and it has keys that PrusaSlicer 2.x did not have.
-    const boost::optional<Semver> generator_version{read_generator_version(filename)};
     const bool written_by_3_0{
         (generator_version && generator_version->maj() >= 3)
         || std::ranges::any_of(recorder.keys(), [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; })
@@ -496,12 +566,6 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
     std::set<std::string> consumed;
     LegacyConfigImport result{.config = convert_dynamic_print_config_to_new(cfg, &consumed)};
     result.metadata = extract_legacy_preset_metadata(cfg);
-
-    // Substituted enum values: the parser used the default.
-    std::map<std::string, std::string> substituted;
-    for (const Slic3rLegacy::ConfigSubstitution& substitution : substitutions)
-        if (substitution.opt_def != nullptr)
-            substituted[substitution.opt_def->opt_key] = substitution.new_value ? substitution.new_value->serialize() : std::string{};
 
     for (const std::string& key : recorder.keys()) {
         const std::string& value{recorder.value(key)};
@@ -619,6 +683,33 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
         add_issue(Kind::Dropped, key, value, drop_reason(legacy_key));
     }
     result.report = std::move(report);
+    return result;
+}
+
+bool is_legacy_config_file(const std::string& filename)
+{
+    boost::nowide::ifstream file(filename, std::ios::binary);
+    if (!file)
+        throw std::runtime_error("Cannot open " + filename);
+    char c{};
+    // Skip a UTF-8 byte order mark and white space: a JSON configuration starts with an object.
+    while (file.get(c)) {
+        if (c == '\xEF' || c == '\xBB' || c == '\xBF' || std::isspace(static_cast<unsigned char>(c)))
+            continue;
+        return c != '{';
+    }
+    return true;
+}
+
+std::string format_legacy_import_report(const LegacyImportReport& report)
+{
+    std::string result;
+    for (const LegacyImportIssue& issue : report.issues) {
+        result += to_string(issue.kind) + ": " + issue.key + " = " + issue.original_value;
+        if (!issue.new_key.empty())
+            result += " -> " + issue.new_key + " = " + issue.new_value;
+        result += ". " + issue.reason + "\n";
+    }
     return result;
 }
 

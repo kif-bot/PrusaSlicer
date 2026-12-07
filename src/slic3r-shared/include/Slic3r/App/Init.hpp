@@ -130,7 +130,8 @@ struct ActionParams
 struct InputParams
 {
     std::vector<std::string> input_files; // Input files or URLs
-    std::optional<std::string> config_file;
+    // --load, in the order given: one JSON configuration, or PrusaSlicer 2.x configurations.
+    std::vector<std::string> config_files;
 
     // The profile options, one value per occurrence on the command line, as given:
     // "[<printer name>:]<profile>", for materials and tool prints a comma-separated list of

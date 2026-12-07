@@ -294,10 +294,18 @@ void add_input_options(CLI::App& app, App::InitParams& params)
         " The option takes one argument, several profiles are separated by commas; the following "
         "arguments are input files.";
 
-    app.add_option(
-           "--load",
-           params.input.config_file,
-           "Load configuration from the specified single JSON file in the format produced by --save (identical to the configuration stored inside 3MF files)."
+    // One file per occurrence: the arguments that follow are input files.
+    add_profile_option(
+        app,
+        "--load",
+        params.input.config_files,
+        false,
+        "Load configuration from the specified JSON file in the format produced by --save "
+        "(identical to the configuration stored inside 3MF files). A configuration of "
+        "PrusaSlicer 2.x (an INI file from Export Config, or a G-code file) is imported: the "
+        "values PrusaSlicer 3.0 cannot import as they are, are listed on the standard error "
+        "output. Repeat the option to combine several 2.x configurations (for example a printer, "
+        "a print and a filament INI), a value of a later file replaces an earlier one."
     )
         ->option_text("FILE");
 

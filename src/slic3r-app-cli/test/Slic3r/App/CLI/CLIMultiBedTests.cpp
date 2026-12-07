@@ -2737,7 +2737,7 @@ TEST_CASE("CLI reads no printer name in the values for a model file", "[cli][tim
         save_params.action.configuration_save = true;
         save_params.misc.output               = config_path.string();
         REQUIRE(App::CLI::run(save_params) == EXIT_SUCCESS);
-        export_params.input.config_file = config_path.string();
+        export_params.input.config_files = {config_path.string()};
     }
     SECTION("The printer is given by the profiles")
     {
@@ -2806,7 +2806,7 @@ TEST_CASE("CLI names the printer of a project as loaded before --load", "[cli][t
     const std::string notes = printers.second->printer_profile_name + ": verify belt tension";
     App::InitParams export_params;
     export_params.input.input_files.push_back(project_path.string());
-    export_params.input.config_file = config_path.string();
+    export_params.input.config_files = {config_path.string()};
     export_params.action.export_3mf = true;
     export_params.misc.output       = copy_path.string();
     export_params.config_options    = {

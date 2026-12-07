@@ -834,6 +834,110 @@ TEST_CASE("Legacy single extruder configuration survives the configuration block
     CHECK(differences.empty());
 }
 
+TEST_CASE("Legacy configurations loaded together are one configuration", "[config][legacy_import]")
+{
+    // As --load of PrusaSlicer 2.x: a printer configuration and a print configuration.
+    const TempIni print{"layer_height = 0.1\nperimeters = 5\nseam_position = rear\n"};
+    const Biz::LegacyConfigImport imported{
+        Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), print.path()})
+    };
+    INFO(describe(imported.report));
+    CHECK(imported.report.issues.empty());
+    CHECK(imported.metadata.printer_model == "MK4S");
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    // The later file replaces the values of the earlier one, the rest is kept.
+    CHECK(fdm.print.items.opt("layer_height").get<double>() == Catch::Approx(0.1));
+    CHECK(fdm.print.items.opt("perimeters").get<int>() == 5);
+    CHECK(fdm.print.items.opt("seam_position").get<Domain::EnumWrapper>().get_string() == "rear");
+    CHECK(fdm.print.items.opt("retract_length").get<double>() == Catch::Approx(0.7));
+}
+
+TEST_CASE("Legacy value replaced by a later file is not reported", "[config][legacy_import]")
+{
+    const TempIni first{fixture_with(
+        "legacy_2_9_7_mk4s_full.ini", {{"perimeters", "three"}, {"fill_pattern", "hexagonal"}}
+    )};
+    const TempIni second{"perimeters = 4\nfill_pattern = gyroid\n"};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_files({first.path(), second.path()})};
+    INFO(describe(imported.report));
+    CHECK(find_issue(imported.report, "perimeters") == nullptr);
+    CHECK(find_issue(imported.report, "fill_pattern") == nullptr);
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    CHECK(fdm.print.items.opt("perimeters").get<int>() == 4);
+    CHECK(fdm.print.items.opt("fill_pattern").get<Domain::EnumWrapper>().get_string() == "gyroid");
+}
+
+TEST_CASE("Legacy value broken by a later file is reported", "[config][legacy_import]")
+{
+    const TempIni second{"perimeters = three\nfill_pattern = hexagonal\n"};
+    const Biz::LegacyConfigImport imported{
+        Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), second.path()})
+    };
+    INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* perimeters{find_issue(imported.report, "perimeters")};
+    REQUIRE(perimeters != nullptr);
+    CHECK(perimeters->kind == Biz::LegacyImportIssue::Kind::Invalid);
+    CHECK(perimeters->original_value == "three");
+    const Biz::LegacyImportIssue* fill_pattern{find_issue(imported.report, "fill_pattern")};
+    REQUIRE(fill_pattern != nullptr);
+    CHECK(fill_pattern->original_value == "hexagonal");
+}
+
+TEST_CASE("Legacy thumbnails replaced by a later file are not reported", "[config][legacy_import]")
+{
+    const TempIni first{fixture_with("legacy_2_9_7_mk4s_full.ini", {{"thumbnails", "16x16/XYZ"}})};
+    const TempIni second{"thumbnails = 32x32/PNG\n"};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_files({first.path(), second.path()})};
+    INFO(describe(imported.report));
+    CHECK(find_issue(imported.report, "thumbnails") == nullptr);
+    const std::vector<std::string>& imported_keys{imported.report.imported_keys};
+    CHECK(std::ranges::find(imported_keys, "thumbnails") != imported_keys.end());
+}
+
+TEST_CASE("Legacy configurations of different printer technologies are not loaded together", "[config][legacy_import]")
+{
+    // As PrusaSlicer 2.9.7. A file without a printer technology is loaded with any.
+    CHECK_THROWS(Biz::import_legacy_config_files(
+        {fixture_path("legacy_2_9_7_sl1s_full.ini"), fixture_path("legacy_2_9_7_mk4s_full.ini")}
+    ));
+    const TempIni print{"layer_height = 0.1\n"};
+    CHECK_NOTHROW(Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), print.path()}));
+    // The technology as parsed: an unknown spelling is FFF, as in PrusaSlicer 2.9.7.
+    const TempIni lowercase{"printer_technology = fff\nlayer_height = 0.1\n"};
+    CHECK_NOTHROW(Biz::import_legacy_config_files({lowercase.path(), fixture_path("legacy_2_9_7_mk4s_full.ini")}));
+}
+
+TEST_CASE("Legacy configurations of PrusaSlicer 2.x and 3.0 are not loaded together", "[config][legacy_import]")
+{
+    // filament_change_time is new in PrusaSlicer 3.0: the file is not migrated from 2.x.
+    const TempIni written_by_3_0{"filament_change_time = 12\n"};
+    CHECK_THROWS(Biz::import_legacy_config_files({written_by_3_0.path(), fixture_path("legacy_2_9_7_mk4s_full.ini")}));
+    CHECK_THROWS(Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), written_by_3_0.path()}));
+}
+
+TEST_CASE("Legacy configuration is told apart from the JSON configuration", "[config][legacy_import]")
+{
+    CHECK(Biz::is_legacy_config_file(fixture_path("legacy_2_9_7_mk4s_full.ini")));
+    const TempIni json{"\xEF\xBB\xBF \n {\"printer\": {}}"};
+    CHECK_FALSE(Biz::is_legacy_config_file(json.path()));
+    const TempIni empty{""};
+    CHECK(Biz::is_legacy_config_file(empty.path()));
+    CHECK_THROWS(Biz::is_legacy_config_file((fs::temp_directory_path() / fs::unique_path("missing-%%%%-%%%%.ini")).string()));
+}
+
+TEST_CASE("Legacy import report lists each issue on a line", "[config][legacy_import]")
+{
+    Biz::LegacyImportReport report;
+    report.issues.push_back({Biz::LegacyImportIssue::Kind::Approximated,
+                             "avoid_crossing_perimeters_max_detour", "20%",
+                             "avoid_crossing_perimeters_max_detour", "0", "No limit."});
+    report.issues.push_back({Biz::LegacyImportIssue::Kind::Dropped, "post_process", "/usr/bin/true", {}, {}, "Not run."});
+    CHECK(Biz::format_legacy_import_report(report) ==
+          "approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. No limit.\n"
+          "not imported: post_process = /usr/bin/true. Not run.\n");
+    CHECK(Biz::format_legacy_import_report({}).empty());
+}
+
 TEST_CASE("Legacy import report sample", "[.legacy_import_report]")
 {
     // Prints the report of a 2.9.7 MK4S configuration with values PrusaSlicer 3.0 cannot import

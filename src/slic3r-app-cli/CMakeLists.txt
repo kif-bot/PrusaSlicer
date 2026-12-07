@@ -42,6 +42,7 @@ if (SLIC3R_BUILD_TESTS)
             test/Slic3r/App/CLI/CLITestUtils.hpp
             test/Slic3r/App/CLI/CLITestUtils.cpp
             test/Slic3r/App/CLI/CLIExitCodeTests.cpp
+            test/Slic3r/App/CLI/CLILegacyConfigTests.cpp
             test/Slic3r/App/CLI/CLIMultiBedTests.cpp
             test/Slic3r/App/CLI/CLISequentialTests.cpp
             test/Slic3r/App/CLI/CLISliceTests.cpp
@@ -58,6 +59,11 @@ if (SLIC3R_BUILD_TESTS)
     file(TO_NATIVE_PATH "${CLI_TEST_RESOURCES_DIR}" CLI_TEST_RESOURCES_DIR)
 
     target_compile_definitions(slic3r-app-cli-tests PRIVATE CLI_TEST_RESOURCES_DIR=R"\(${CLI_TEST_RESOURCES_DIR}\)")
+
+    # The configurations of PrusaSlicer 2.x shared with the tests of the configuration import.
+    set(CLI_TEST_DATA_DIR ${CMAKE_SOURCE_DIR}/src/slic3r-shared/test/data)
+    file(TO_NATIVE_PATH "${CLI_TEST_DATA_DIR}" CLI_TEST_DATA_DIR)
+    target_compile_definitions(slic3r-app-cli-tests PRIVATE CLI_TEST_DATA_DIR=R"\(${CLI_TEST_DATA_DIR}\)")
 
     add_test(NAME slic3r-app-cli-tests
             COMMAND slic3r-app-cli-tests ${CATCH_ALL_ARGS}
