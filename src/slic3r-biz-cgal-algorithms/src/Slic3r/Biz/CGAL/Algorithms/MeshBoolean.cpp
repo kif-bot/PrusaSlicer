@@ -15,6 +15,7 @@
 
 // CGAL headers
 #include <CGAL/Polygon_mesh_processing/corefinement.h>
+#include <CGAL/Polygon_mesh_processing/repair.h>
 #include <CGAL/Exact_integer.h>
 #include <CGAL/Surface_mesh.h>
 #include <CGAL/Cartesian_converter.h>
@@ -136,6 +137,12 @@ void triangle_mesh_to_cgal(const std::vector<stl_vertex> &                 V,
     using VI = typename _Mesh::Vertex_index;
     for (auto &f : F)
         out.add_face(VI(f[0]), VI(f[1]), VI(f[2]));
+
+    // A vertex referenced by no face (unreferenced in the input, or left over by a face that
+    // could not be added) has no halfedge. CGAL algorithms such as does_bound_a_volume()
+    // dereference the halfedge of every vertex and crash on such a vertex.
+    if (CGALProc::remove_isolated_vertices(out) > 0)
+        out.collect_garbage();
 }
 
 inline Vec3f to_vec3f(const _EpicMesh::Point& v)
