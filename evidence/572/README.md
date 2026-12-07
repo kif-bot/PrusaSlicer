@@ -60,3 +60,16 @@ Head `271742b066`. All 44 `[config]` cases and the whole `ctest` (18 test execut
 | Preset keys (`compatible_printers_condition`, `default_print_profile`, ...) counted as imported | Legacy preset descriptions are not imported | listed as `preset_keys` |
 | An invalid `brim_separation` followed the elephant foot compensation | Legacy invalid brim separation keeps the default | 0, reported as invalid |
 | With two tools and an override on the first only, the configuration block gave both tools the override | Configuration block keeps the print value of a tool without an override | `round2/before-multi-tool-block.txt` (without the fix in `ConfigLegacy.cpp`): fails; passes with it |
+
+## Review rounds 3 and 4 fixes
+
+Heads `be2a5a2a47` (round 3) and `a1e309e499` (round 4). All 45 `[config]` cases pass on `a1e309e499`.
+
+| Finding | Test case | after |
+|---|---|---|
+| A number with extra text of a key the migration changes was reported with the migrated value (`first_layer_infill_speed = 37 mm/s` as read as 0) | Legacy number with extra text is read as by PrusaSlicer 2.9.7 and reported | the number read (37) in the explanation; the 3.0 option holding it and its value (`first_layer_solid_infill_speed = 37`, `brim_type = no_brim` for `brim_width = 0 mm`) |
+| `{local filament_load_time_0 = 5}` was taken for the legacy index syntax | Legacy removed placeholder in the legacy index syntax is reported | not reported; `[option_N]` is checked in `[...]` only |
+| A brace in a regex literal hid a later `[filament_load_time_0]` | same | reported |
+| An exact older spelling (`first_layer_height_ratio`) got the extra-text report of the inexact value | Legacy number with extra text is reported for its own key only | not reported |
+
+The whole `ctest` (18 test executables) passes on `be2a5a2a47`.
