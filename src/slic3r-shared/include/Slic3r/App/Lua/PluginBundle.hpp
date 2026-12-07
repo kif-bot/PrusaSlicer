@@ -80,8 +80,8 @@ using PluginInstallResult = tl::expected<void, std::string>;
  * @brief The limits of the discovery of the plugins of a bundle with G-code post-processors.
  *
  * Each script of such a bundle runs first at the plugin scan, in the pipeline profile with these
- * limits. A script that exceeds one, or whose metadata (`info`) are too large to copy, fails the
- * whole bundle (see PluginBundle::load_error()).
+ * limits. A script that fails there in any way (over a limit, an error, metadata (`info`) too
+ * large to copy) fails the whole bundle (see PluginBundle::load_error()).
  */
 struct PluginDiscoveryLimits
 {
@@ -121,13 +121,14 @@ public:
      *
      * A bundle that requires the G-code post-processor API is discovered from its snapshot (see
      * load_snapshot()), it fails without one. Each script runs from the snapshot in the pipeline
-     * profile with `limits` and the globals of a post-processor run, and a post-processor is
-     * discovered there. A script that does not declare a post-processor (a plugin of another
-     * type, or a script that fails first) is then discovered from the disk like in a bundle
+     * profile with `limits` and the globals of a post-processor run, and its metadata are copied
+     * as plain fields within the limits. Any failure there fails the whole bundle, no script runs
+     * again without the limits. A post-processor is discovered from that run. A script that ran
+     * successfully and declared no post-processor (a plugin of another type, also one whose
+     * `info` inherits its fields, or a module) is then discovered from the disk like in a bundle
      * without post-processors; a post-processor found that way is not loaded.
      *
-     * If the bundle fails (no snapshot, a script over `limits`, metadata too large), no plugin of
-     * the bundle is returned and load_error() tells why.
+     * If the bundle fails, no plugin of the bundle is returned and load_error() tells why.
      */
     Plugins load_plugins(const PluginDiscoveryLimits& limits = {});
 
@@ -137,10 +138,13 @@ public:
         return m_load_error;
     }
 
+    /// Marks the bundle as failed to load, e.g. when its scan threw.
+    void fail(std::string error);
+
     /**
      * @brief Reads all files of the bundle into memory, see snapshot().
      *
-     * @return An error if a file cannot be read.
+     * @return An error if a file or a directory of the bundle cannot be read (never throws).
      */
     PluginInstallResult load_snapshot();
 

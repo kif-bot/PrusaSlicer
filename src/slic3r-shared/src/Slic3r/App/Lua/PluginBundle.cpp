@@ -414,7 +414,7 @@ private:
     {
         if (++m_entries > max_metadata_entries) {
             throw std::runtime_error{
-                fmt::format("has more than {} values in its metadata (info)", max_metadata_entries)
+                fmt::format("its metadata (info) have more than {} values", max_metadata_entries)
             };
         }
         if (m_lua.poll() != Biz::Lua::AbortReason::None) {
@@ -622,17 +622,19 @@ std::optional<Plugin> PluginBundle::discover_file(const std::string& file) const
 PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscoveryLimits& limits)
 {
     // Each script runs from the snapshot in the pipeline profile with the limits of the
-    // discovery, with the globals of a post-processor run. A post-processor is discovered there:
-    // its metadata come from the bytes that run. A script that is not one (a plugin of another
-    // type, or a script that fails before it declares a post-processor) is then discovered like
-    // in a bundle without post-processors, and a post-processor found that way is ignored.
+    // discovery, with the globals of a post-processor run, and its metadata are copied within
+    // the same limits. Any failure there (a Lua or syntax error, a limit of the engine, a
+    // guard of the profile, an exception, metadata too large) fails the whole bundle: no script
+    // runs again without the limits. A post-processor is discovered from that run. Only a script
+    // that ran successfully and declared no post-processor (a plugin of another type, also with
+    // inherited metadata, or a module) is then discovered like in a bundle without
+    // post-processors; a post-processor found that way is ignored.
     Plugins plugins;
     for (const auto& [script, source] : *m_snapshot->files) {
         if (!script.ends_with(".lua")) {
             continue;
         }
         const std::string entry_path{(fs::path{m_path} / script).string()};
-        bool other_type{false};
         {
             Biz::Lua::LuaEngine lua{Biz::Lua::LuaEngine::PipelineOptions{
                 .memory_limit = limits.memory,
@@ -649,16 +651,11 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
                 error = loaded.error.empty() ?
                     lua.call(loaded.function, {}).value_or("") :
                     loaded.error;
+                if (error.empty() && lua.poll() == Biz::Lua::AbortReason::None) {
+                    lua.run_native([&lua] { make_metadata_plain(lua); });
+                }
             } catch (const std::exception& e) {
                 error = e.what();
-            }
-            std::string copy_error;
-            if (lua.poll() == Biz::Lua::AbortReason::None) {
-                try {
-                    lua.run_native([&lua] { make_metadata_plain(lua); });
-                } catch (const std::exception& e) {
-                    copy_error = e.what();
-                }
             }
             if (const Biz::Lua::AbortReason reason{lua.poll()};
                 reason != Biz::Lua::AbortReason::None)
@@ -666,15 +663,17 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
                 m_load_error = fmt::format("{} {}", script, discovery_limit_error(reason, limits));
                 return {};
             }
-            if (!copy_error.empty()) {
-                m_load_error = fmt::format("{} {}", script, copy_error);
+            if (!error.empty()) {
+                // The message without its traceback.
+                m_load_error = fmt::format(
+                    "{} failed at the plugin discovery: {}",
+                    script,
+                    std::string_view{error}.substr(0, error.find('\n'))
+                );
                 return {};
             }
-            const std::string type{metadata_type(lua)};
-            if (type == to_string(PluginApiType::GCodePostProcessor)) {
-                if (!error.empty()) {
-                    SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path, error);
-                }
+            // The type as the copy of the metadata has it.
+            if (metadata_type(lua) == to_string(PluginApiType::GCodePostProcessor)) {
                 if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
                     plugins.emplace_back(std::move(result.value()));
                 } else {
@@ -686,26 +685,16 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
                 }
                 continue;
             }
-            other_type = !type.empty() || !error.empty();
-            if (other_type && !error.empty()) {
-                SPDLOG_INFO(
-                    "Script {} failed with the limits of the plugin discovery: {}",
-                    entry_path,
-                    error
-                );
-            }
         }
-        if (other_type) {
-            if (auto plugin = discover_file(script)) {
-                if (plugin->meta().type == PluginType::GCodePostProcessor) {
-                    SPDLOG_ERROR(
-                        "G-code post-processor {} is not loaded: it fails with the limits of the "
-                        "plugin discovery",
-                        entry_path
-                    );
-                } else {
-                    plugins.emplace_back(std::move(*plugin));
-                }
+        if (auto plugin = discover_file(script)) {
+            if (plugin->meta().type == PluginType::GCodePostProcessor) {
+                SPDLOG_ERROR(
+                    "G-code post-processor {} is not loaded: its metadata (info) do not declare it "
+                    "as plain fields",
+                    entry_path
+                );
+            } else {
+                plugins.emplace_back(std::move(*plugin));
             }
         }
     }
@@ -714,20 +703,32 @@ PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscovery
 
 PluginInstallResult PluginBundle::load_snapshot()
 {
-    auto files = std::make_shared<Domain::PostProcessBundleFiles>();
-    for (const std::string& file : m_content_provider->list_files()) {
-        std::optional<std::string> content{m_content_provider->file_as_text(file)};
-        if (!content) {
-            m_snapshot.reset();
-            m_snapshot_error = fmt::format("Cannot read file {}", file);
-            return tl::unexpected{m_snapshot_error};
+    m_snapshot.reset();
+    try {
+        auto files = std::make_shared<Domain::PostProcessBundleFiles>();
+        for (const std::string& file : m_content_provider->list_files()) {
+            std::optional<std::string> content{m_content_provider->file_as_text(file)};
+            if (!content) {
+                m_snapshot_error = fmt::format("Cannot read file {}", file);
+                return tl::unexpected{m_snapshot_error};
+            }
+            files->insert_or_assign(fs::path{file}.generic_string(), std::move(*content));
         }
-        files->insert_or_assign(fs::path{file}.generic_string(), std::move(*content));
+        std::string hash{bundle_content_hash(*files)};
+        m_snapshot = PluginBundleSnapshot{std::move(files), std::move(hash)};
+    } catch (const std::exception& e) {
+        // E.g. a directory of the bundle that cannot be listed.
+        m_snapshot.reset();
+        m_snapshot_error = fmt::format("Cannot read the files of the bundle: {}", e.what());
+        return tl::unexpected{m_snapshot_error};
     }
-    std::string hash{bundle_content_hash(*files)};
-    m_snapshot = PluginBundleSnapshot{std::move(files), std::move(hash)};
     m_snapshot_error.clear();
     return {};
+}
+
+void PluginBundle::fail(std::string error)
+{
+    m_load_error = std::move(error);
 }
 
 bool PluginBundle::is_plugin_bundle_dir(const std::string& path)

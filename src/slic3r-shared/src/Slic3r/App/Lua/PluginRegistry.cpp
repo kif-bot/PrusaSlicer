@@ -142,7 +142,14 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
             continue;
         }
 
-        if (auto it = std::ranges::find_if(m_bundles, [bundle_id = bundle.meta().id](const auto& pb) { return pb.meta().id == bundle_id; }); it != m_bundles.end())
+        // A bundle that failed to load never takes precedence: it is listed, but a copy that
+        // loads is loaded as well.
+        if (auto it = std::ranges::find_if(
+                m_bundles,
+                [bundle_id = bundle.meta().id](const auto& pb)
+                { return pb.meta().id == bundle_id && pb.load_error().empty(); }
+            );
+            it != m_bundles.end())
         {
             const auto inserted_version  = it->meta().version;
             const auto to_insert_version = bundle.meta().version;
@@ -158,6 +165,8 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
             }
         }
 
+        // The plugins registered from this bundle, removed again if its scan throws.
+        std::vector<std::string> registered;
         try {
             // A bundle for post-processors is read into memory first: its post-processors are
             // discovered from the same bytes that run, and it fails without them (see
@@ -183,6 +192,9 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
                 const auto plugin_id = plugin.meta().id;
                 const auto plugin_path = plugin.path();
                 auto [it, inserted] = m_plugins.emplace(plugin_id, std::move(plugin));
+                if (inserted) {
+                    registered.push_back(plugin_id);
+                }
                 if (!inserted) {
                     SPDLOG_ERROR(
                         "Plugin ID: {} of {} already registered by {}",
@@ -201,6 +213,28 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
         } catch (std::exception& e) {
             SPDLOG_ERROR("Loading plugin bundle {} failed with error: {}", bundle_path, e.what());
             m_load_errors.insert_or_assign(bundle_path, e.what());
+            // Listed as failed, without plugins, so that it can be uninstalled. The menu items
+            // point at the plugins, they go first.
+            std::erase_if(
+                plugin_menu_items,
+                [&](auto& item)
+                {
+                    std::erase_if(
+                        item.second,
+                        [&](const PluginPath& path)
+                        {
+                            return std::ranges::find(registered, path.plugin->meta().id)
+                                != registered.end();
+                        }
+                    );
+                    return item.second.empty();
+                }
+            );
+            for (const std::string& id : registered) {
+                m_plugins.erase(id);
+            }
+            bundle.fail(e.what());
+            m_bundles.emplace_back(std::move(bundle));
         }
     }
 
