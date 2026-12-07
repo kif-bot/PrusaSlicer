@@ -1,5 +1,7 @@
 #include "Slic3r/Biz/ResultExport/BedExport.hpp"
 
+#include "Slic3r/Biz/ResultExport/CaseFolding.hpp"
+
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/ModelInstance.hpp"
@@ -114,6 +116,28 @@ std::string ascii_lower_case(std::string name)
     return name;
 }
 
+/**
+ * @brief Returns the names of the printers of the given printer preset names made unique ignoring
+ * the case of ASCII letters only, as the names in output file names were made before they were
+ * compared by the simple case folding of Unicode. A printer is still found by this name, so that
+ * a name that selected a printer selects it still, see find_printer().
+ */
+std::vector<std::string> ascii_unique_printer_names(const std::vector<std::string>& preset_names)
+{
+    std::vector<std::string> result;
+    std::unordered_set<std::string> used_names;
+    for (std::size_t position = 1; position <= preset_names.size(); ++position) {
+        std::string name = file_name_safe(preset_names[position - 1]);
+        // The appended position makes the name unique, unless another printer is named so.
+        while (used_names.contains(ascii_lower_case(name))) {
+            name += "_" + std::to_string(position);
+        }
+        used_names.insert(ascii_lower_case(name));
+        result.push_back(std::move(name));
+    }
+    return result;
+}
+
 } // namespace
 
 std::vector<std::string> printer_preset_names(const Domain::Project& project)
@@ -129,16 +153,37 @@ std::vector<std::string> printer_preset_names(const Domain::Project& project)
 
 std::vector<std::string> printer_names(const std::vector<std::string>& preset_names)
 {
-    std::vector<std::string> result;
-    std::unordered_set<std::string> used_names;
-    for (std::size_t position = 1; position <= preset_names.size(); ++position) {
-        std::string name = file_name_safe(preset_names[position - 1]);
-        // The appended position makes the name unique, unless another printer is named so.
-        while (used_names.contains(ascii_lower_case(name))) {
-            name += "_" + std::to_string(position);
+    std::vector<std::string> result = ascii_unique_printer_names(preset_names);
+
+    // A name that is the same as an earlier one by the simple case folding, but not by the case of
+    // ASCII letters (e.g. "étage" after "Étage"), gets the position appended until it is the same
+    // as no other name, earlier or now, and is the printer preset name of no other printer. The
+    // other names are kept, so that a name selects the printer it selected, see find_printer().
+    std::unordered_set<std::string> kept_names;
+    std::vector<std::size_t> renamed;
+    for (std::size_t index = 0; index < result.size(); ++index) {
+        if (!kept_names.insert(simple_case_fold(result[index])).second) {
+            renamed.push_back(index);
         }
-        used_names.insert(ascii_lower_case(name));
-        result.push_back(std::move(name));
+    }
+    if (renamed.empty()) {
+        return result;
+    }
+    std::unordered_set<std::string> used_names;
+    for (const std::string& name : result) {
+        used_names.insert(simple_case_fold(name));
+    }
+    const std::unordered_set<std::string>
+        all_preset_names(preset_names.begin(), preset_names.end());
+    for (const std::size_t index : renamed) {
+        std::string& name              = result[index];
+        const std::string& preset_name = preset_names[index];
+        while (used_names.contains(simple_case_fold(name))
+               || (name != preset_name && all_preset_names.contains(name)))
+        {
+            name += "_" + std::to_string(index + 1);
+        }
+        used_names.insert(simple_case_fold(name));
     }
     return result;
 }
@@ -173,6 +218,12 @@ find_printer(const std::vector<std::string>& preset_names, const std::string_vie
     // their names in output file names.
     if (const auto it = std::ranges::find(names, name); it != names.end()) {
         return static_cast<std::size_t>(it - names.begin());
+    }
+    // A printer renamed by the simple case folding is still found by its earlier name. The earlier
+    // names are unique and take precedence over the printer preset names, as before.
+    const std::vector<std::string> earlier_names = ascii_unique_printer_names(preset_names);
+    if (const auto it = std::ranges::find(earlier_names, name); it != earlier_names.end()) {
+        return static_cast<std::size_t>(it - earlier_names.begin());
     }
 
     // The printers having the name as their printer preset name.
@@ -213,8 +264,10 @@ find_printer(const Domain::Project& project, const std::string_view name)
 
 bool names_printer(const std::vector<std::string>& preset_names, const std::string_view name)
 {
-    const std::vector<std::string> names = printer_names(preset_names);
+    const std::vector<std::string> names         = printer_names(preset_names);
+    const std::vector<std::string> earlier_names = ascii_unique_printer_names(preset_names);
     return std::ranges::find(names, name) != names.end()
+        || std::ranges::find(earlier_names, name) != earlier_names.end()
         || std::ranges::find(preset_names, name) != preset_names.end();
 }
 
