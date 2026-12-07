@@ -2,7 +2,7 @@
 
 No GUI is involved. The evidence is test output and a comparison of the G-code corpus.
 
-The head is `eff77a85f4`, on base `10fe2e8e5f`. Its commits:
+The head is `a80322ff8b`, on base `10fe2e8e5f`. Its commits:
 
 - `f4d9e5388c` libpgcode: Add a modal state scanner of the G-code
 - `0c4dc851bb` Lua: Run a script with a chunk name
@@ -42,6 +42,10 @@ Round 4 of the review added:
 
 - `eff77a85f4` Lua: Run each script of a post-processor bundle exactly once
 
+Round 5 of the review added:
+
+- `a80322ff8b` Lua: Allow only post-processors in a bundle with post-processors
+
 ## Before (base `10fe2e8e5f`)
 
 `before/compile-errors.txt` comes from copying the new and changed test files of this PR onto the base, together with the `test/data/post-processors` plugins and the test list entries, then building only the four test objects. None of them compile, because the API under test does not exist on the base:
@@ -49,9 +53,9 @@ Round 4 of the review added:
 - `ModalState.hpp` is missing for `ModalStateTests.cpp`.
 - `GCodePostProcessorRunner.hpp` is missing for `GCodePostProcessorTests.cpp`, `PostProcessTests.cpp` and `test_line_context.cpp`.
 
-## After (head `eff77a85f4`)
+## After (head `a80322ff8b`)
 
-- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 47 test cases and 1500 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
+- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 49 test cases and 1550 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
   - real plugins from `test/data/post-processors`, loaded through the plugin registry and the production resolver;
   - plan errors and warnings: not installed, an API 2 bundle not loaded, an invalid entry at its index, the printer condition, another major version, the parameters, the order of the errors;
   - identity with the contexts;
@@ -97,6 +101,11 @@ Round 4 of the review added:
   - since round 4 of the review:
     - each script of a bundle with post-processors runs once, under the limits; the plugins of every type come from that run: a project plugin and a post-processor with inherited `info` fields, a module that is no plugin, an `__index` function that is never called, and a project plugin that catches the size-guard refusal with `pcall` (its entry is the one of the limited run);
     - uninstall removes the healthy user copy, not a failed bundled copy with the same id and version, and a bundled copy alone cannot be uninstalled.
+  - since round 5 of the review (D25; it replaces the mixed bundles of rounds 2 to 4):
+    - a bundle with post-processors contains only post-processors: a project plugin, a project type inherited from an `__index` table, a print mode, a missing `process()`, a table `condition`, a top-level script that declares nothing, an `info` with an `__index` function (never called) and an entry that requires another entry each fail their bundle with the reason; a valid bundle in the same scan loads a post-processor with an inherited type and one that catches the size-guard refusal (its entry comes from the only, limited run);
+    - each file runs at most once: the entries are the top-level `.lua` files, the modules are in subdirectories; a module that needs its name (`...`), required under two names by one entry and by a second entry, runs once in each entry's engine and never as an entry; a post-processor in a subdirectory is never an entry;
+    - a required module gets its name at discovery and in the run;
+    - a user copy behind a healthy bundled copy with the same id and version is listed as shadowed, never run, and uninstalled; the plugin and the plan come from the bundled copy.
 
   End-to-end tests through the slicing interactor with the production resolver and runner:
   - a plugin pause appears in `custom_gcode_per_print_z`;
@@ -114,5 +123,5 @@ Round 4 of the review added:
 - `after/slic3r-shared-PostProcessHook.txt`: the existing `[PostProcessHook]` tests of the slicing interactor. They now use the inherited entry of an installed test plugin.
 - `after/slic3r-biz-lua.txt`: `slic3r-biz-lua-tests`, 52 test cases and 754 assertions. They include the guarded host functions under the memory limit, errors raised from them, and text-only chunks.
 - `after/slic3r-biz-crypto.txt`: `slic3r-biz-crypto-tests`, 6 test cases and 45 assertions. They include a file streamed whole at sizes around the buffer size, an empty file among them, an unreadable file, and a zero buffer size rejected before the file is opened.
-- `after/ctest-full.txt`: full ctest at the head `eff77a85f4`, 18 of 18 passed.
-- `after/ctest-merge-master.txt`: full ctest on the merge of the head `eff77a85f4` with master `4c89c0940d` (merge commit `d2b9c3d96f`), which changes `GCode.cpp`, `ProjectInteractor` and the slic3r-shared `CMakeLists.txt` and adds a test suite: 19 of 19 passed. The `[LineContext]` tests, the corpus checks included, pass on the merge too.
+- `after/ctest-full.txt`: full ctest at the head `a80322ff8b`, 18 of 18 passed.
+- `after/ctest-merge-master.txt`: full ctest on the merge of the head `a80322ff8b` with master `b7a9c25f56` (merge commit `7a5986ea77`, no conflicts): 19 of 19 passed. The `[LineContext]` tests (8 cases, 39666 assertions, the corpus checks included) and the `[PostProcessor]` and `[PostProcessHook]` tests (53 cases, 1609 assertions) pass on the merge too.

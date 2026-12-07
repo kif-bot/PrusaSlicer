@@ -1,5 +1,5 @@
 $ slic3r-biz-lua-tests
-Randomness seeded to: 5534982
+Randomness seeded to: 3769999056
 ===============================================================================
 All tests passed (754 assertions in 52 test cases)
 
