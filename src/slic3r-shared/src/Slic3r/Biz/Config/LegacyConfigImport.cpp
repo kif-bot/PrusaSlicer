@@ -14,7 +14,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cstdlib>
 #include <map>
 #include <memory>
 #include <regex>
@@ -486,6 +485,11 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             inexact_numbers[key] = cfg.opt_serialize(legacy_key);
     }
 
+    // The migration turns a brim of a width <= 0 off.
+    const bool brim_turned_off{
+        !written_by_3_0 && cfg.has("brim_width") && cfg.opt_float("brim_width") <= 0.
+    };
+
     if (!written_by_3_0)
         Slic3rLegacy::handle_legacy_project_loaded(cfg, generator_version);
 
@@ -578,9 +582,7 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             std::string new_key{legacy_key};
             if (legacy_key == "first_layer_infill_speed" && !written_by_3_0)
                 new_key = "first_layer_solid_infill_speed";
-            else if (legacy_key == "brim_width" && !written_by_3_0
-                     && std::strtod(read_value.c_str(), nullptr) == 0.)
-                // The migration turns a brim of width 0 off.
+            else if (legacy_key == "brim_width" && brim_turned_off)
                 new_key = "brim_type";
             const std::string new_value{cfg.has(new_key) ? cfg.opt_serialize(new_key) : read_value};
             add_issue(

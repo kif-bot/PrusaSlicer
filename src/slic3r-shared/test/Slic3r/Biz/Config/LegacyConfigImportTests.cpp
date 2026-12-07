@@ -611,7 +611,8 @@ TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and rep
         std::tuple<std::string, std::string, std::string, std::string, std::string>{"perimeters", "4.5", "4", "perimeters", "4"},
         // Changed by the migration: the value read, and the option of PrusaSlicer 3.0 holding it.
         std::tuple<std::string, std::string, std::string, std::string, std::string>{"first_layer_infill_speed", "37 mm/s", "37", "first_layer_solid_infill_speed", "37"},
-        std::tuple<std::string, std::string, std::string, std::string, std::string>{"brim_width", "0 mm", "0", "brim_type", "no_brim"}
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"brim_width", "0 mm", "0", "brim_type", "no_brim"},
+        std::tuple<std::string, std::string, std::string, std::string, std::string>{"brim_width", "-1 mm", "-1", "brim_type", "no_brim"}
     );
     CAPTURE(key, value);
     const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{key, value}})};
@@ -633,6 +634,20 @@ TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and rep
         CHECK(fdm.print.items.opt(key).get<int>() == std::stoi(read));
     else
         CHECK(fdm.print.items.opt(key).get<double>() == Catch::Approx(std::stod(read)));
+}
+
+TEST_CASE("Legacy brim width of 0 in a 3.0 configuration is reported as the width", "[config][legacy_import]")
+{
+    // Not migrated (filament_change_time is new in PrusaSlicer 3.0): the brim is not turned off.
+    const TempIni ini{fixture_with(
+        "legacy_2_9_7_mk4s_full.ini", {{"brim_width", "0 mm"}, {"filament_change_time", "12"}}
+    )};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "brim_width")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->new_key == "brim_width");
+    CHECK(issue->new_value == "0");
 }
 
 TEST_CASE("Legacy brim width with extra text is reported as the width", "[config][legacy_import]")
