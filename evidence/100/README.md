@@ -23,7 +23,7 @@ nothing of this). Every print is exported without any message, and the
 option does not exist (CLI11 validation error, exit code 109).
 
 ## After
-`after/cli.txt`: the PR head 06427dc3f7 (on S2 04ddfd1aa5, S1 f1a6dabf1e, master
+`after/cli.txt`: the PR head e31aa410dd (on S2 04ddfd1aa5, S1 f1a6dabf1e, master
 b378fa7629). The two colliding prints report
 `Warning: Extruder will crash into <first> while printing <second>.` and are
 exported with exit code 0; with `--fail-on-sequential-collision` nothing is
