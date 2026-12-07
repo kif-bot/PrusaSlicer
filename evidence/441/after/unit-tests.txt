@@ -1,0 +1,6 @@
+$ slic3r-domain-tests [ConfigDefs]   (PR head c72935714681b44629fa6e37b55dccb3a02cbac7)
+Filters: [ConfigDefs]
+Randomness seeded to: 2460739177
+===============================================================================
+All tests passed (207 assertions in 3 test cases)
+

@@ -1,0 +1,32 @@
+$ slic3r-domain-tests [ConfigDefs]   (base afbbc9faa5252ccfe3dad093641f729c72973958 + the test of the PR)
+Filters: [ConfigDefs]
+Randomness seeded to: 3189828426
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-domain-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SLA output precision tooltip states the unit of the value
+-------------------------------------------------------------------------------
+src/slic3r-domain/test/Slic3r/Domain/ConfigDefsTests.cpp:65
+...............................................................................
+
+src/slic3r-domain/test/Slic3r/Domain/ConfigDefsTests.cpp:73: FAILED:
+  CHECK( it->tooltip.find("in nanometers") == std::string::npos )
+with expansion:
+  19
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+
+src/slic3r-domain/test/Slic3r/Domain/ConfigDefsTests.cpp:74: FAILED:
+  CHECK( it->tooltip.find("mm") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+===============================================================================
+test cases:   3 |   2 passed | 1 failed
+assertions: 207 | 205 passed | 2 failed
+

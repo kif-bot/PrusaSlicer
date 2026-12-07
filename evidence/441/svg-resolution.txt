@@ -1,0 +1,11 @@
+What the value means: SL1SVG export of tests/data/20mm_cube.obj on SL1S SPEED
+(display 128 x 81 mm), at base afbbc9faa5252ccfe3dad093641f729c72973958 (the PR changes only the tooltip).
+
+$ slic3r-app-launcher 20mm_cube.obj --export-sla --printer-profile "SL1S SPEED" --print-profile "0.05 Normal @SL1S" --material-profile "Prusament Resin Model Prusa Orange @SL1S 0.05" --sla-archive-format SL1SVG --sla-output-precision 0.001
+cube00000.svg: <svg height="128mm" width="81mm" viewBox="0 0 81000 128000" ...>
+
+$ ... --sla-output-precision 0.01
+cube00000.svg: <svg height="128mm" width="81mm" viewBox="0 0 8100 12800" ...>
+
+128 mm / 0.001 = 128000 and 128 mm / 0.01 = 12800 image units: the value is the size of one
+pixel in millimeters, as the "mm" next to the field says. The tooltip said nanometers.
