@@ -5,6 +5,7 @@
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/HwConfigLoader.hpp"
 #include "Slic3r/Biz/CerealUtils.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 
 #include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/path.hpp>
@@ -14,6 +15,7 @@
 
 #include <functional>
 #include <numeric>
+#include <stdexcept>
 
 #include <cereal/archives/binary.hpp>
 
@@ -243,22 +245,31 @@ bool serialize_bundle(const std::string& filename, const Domain::Preset::Bundle&
     } catch (const boost::filesystem::filesystem_error&) {
         SPDLOG_ERROR("Unable to create bundle cache directory.");
     }
-    boost::nowide::ofstream os(filename, std::ios::binary);
-    if (! os) {
-        SPDLOG_ERROR("Unable to create bundle cache file.");
-        return false;
-    }
-    os << footprint;
+    // Replaced atomically, so that a failed write keeps the previous cache file.
     try {
-        cereal::BinaryOutputArchive archive(os);
-        archive(bundle);
-    } catch (const cereal::Exception& ex) {
+        const std::error_code error = Utils::write_file_atomically_with(
+            fs::path(filename),
+            [&](const fs::path& path)
+            {
+                boost::nowide::ofstream os(path.string(), std::ios::binary);
+                if (!os)
+                    throw std::runtime_error("The file could not be created.");
+                os << footprint;
+                {
+                    cereal::BinaryOutputArchive archive(os);
+                    archive(bundle);
+                }
+                os.close();
+                if (!os)
+                    throw std::runtime_error("The file could not be written.");
+            }
+        );
+        if (error) {
+            SPDLOG_ERROR("Unable to write bundle cache file: {}", error.message());
+            return false;
+        }
+    } catch (const std::exception& ex) {
         SPDLOG_ERROR("Unable to write bundle cache file: {}", ex.what());
-        return false;
-    }
-    os.close();
-    if (! os) {
-        SPDLOG_ERROR("Unable to write bundle cache file.");
         return false;
     }
     SPDLOG_DEBUG("Loaded bundle cached successfully.");

@@ -6,6 +6,7 @@
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 
 #include "Slic3r/TestUtils/TestTempDir.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 
 #include <mutex>
 #include <sstream>
@@ -167,15 +168,31 @@ TEST_CASE("PresetBundle caching reports a failure to write the cache file", "[pr
             IO::serialize_bundle(cache_path.string(), bundle, {bundle_dir}, slicer_version)
         );
     }
-    SECTION("writing into the opened cache file fails")
+#ifndef _WIN32
+    SECTION("writing the cache file fails part way")
     {
-        // Writing into /dev/full fails with ENOSPC, after the file was opened successfully.
-        boost::system::error_code ec;
-        if (!fs::exists("/dev/full", ec)) {
-            SKIP("This platform has no /dev/full device.");
+        const fs::path cache_path = temp_dir.path() / "cache";
+        const auto read_cache     = [&cache_path]
+        {
+            boost::nowide::ifstream cache(cache_path.string(), std::ios::binary);
+            std::ostringstream content;
+            content << cache.rdbuf();
+            return content.str();
+        };
+        const std::string previous_cache = read_cache();
+        REQUIRE(previous_cache.size() > 1);
+        bool written = true;
+        {
+            // As on a full disk.
+            const Tests::ScopedFileSizeLimit limit(previous_cache.size() / 2);
+            written =
+                IO::serialize_bundle(cache_path.string(), bundle, {bundle_dir}, slicer_version);
         }
-        CHECK_FALSE(IO::serialize_bundle("/dev/full", bundle, {bundle_dir}, slicer_version));
+        CHECK_FALSE(written);
+        // The previous cache file is kept.
+        CHECK(read_cache() == previous_cache);
     }
+#endif
 }
 
 TEST_CASE("PresetBundle caching fails without the footprint of the preset folders", "[preset]")
