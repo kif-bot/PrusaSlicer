@@ -84,8 +84,6 @@ private:
 
     boost::filesystem::path m_cache_path;
 
-    std::string m_data_dir;
-
     FacenamesEnumerator m_enumerate_facenames;
 };
 } // namespace Slic3r::Biz::WX

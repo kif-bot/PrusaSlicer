@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/CerealUtils.hpp"
 #include "Slic3r/App/WX/I18N.hpp" // translation for name of favorit fonts
 #include "Slic3r/Log.hpp"
+#include "Slic3r/Directories.hpp"
 
 #include <wx/fontenum.h>
 #include <boost/functional/hash.hpp>
@@ -143,7 +144,6 @@ constexpr wxFontEncoding FONT_ENCODING = wxFontEncoding::wxFONTENCODING_SYSTEM;
 
 FontManager::FontManager(const std::string& data_dir, FacenamesEnumerator enumerate_facenames) :
     m_cache_path(boost::filesystem::path(data_dir) / "fonts.cereal"),
-    m_data_dir(data_dir),
     m_enumerate_facenames(std::move(enumerate_facenames))
 {}
 
@@ -336,7 +336,7 @@ Domain::FontList FontManager::create_favorit()
         favorits.push_back(
             Domain::FontDescriptor{
                 .name = _u8L("Default font"),
-                .path = m_data_dir + "/fonts/NotoSans-Regular.ttf",
+                .path = Slic3r::resources_dir() + "/fonts/NotoSans-Regular.ttf",
                 .type = Domain::FontDescriptor::Type::file_path
             }
         );
