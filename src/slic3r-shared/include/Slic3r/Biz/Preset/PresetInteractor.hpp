@@ -300,6 +300,12 @@ public:
      * which has print presets is not stored: it would not be used after a restart. A file of a
      * newer version is never written; a damaged file is copied first.
      *
+     * Reading and writing both files is done under a lock on IO::USER_PRINTER_CONFIGS_FILE_NAME
+     * + ".lock" (see Utils::FileLock), so that two instances which store at the same time do not
+     * lose each other's changes. When another instance holds the lock for longer than a short
+     * wait, nothing is written and the result is Failed, so the next call tries again; when the
+     * file cannot be locked at all, the files are written without the lock.
+     *
      * A selection of presets which exist only in a project (runtime presets) is not stored, as
      * they do not exist after a restart, and neither is a selection whose printer configuration
      * is not in the file as it is now (its write failed, or another instance stored it changed).

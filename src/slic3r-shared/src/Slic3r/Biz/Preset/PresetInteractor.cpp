@@ -24,6 +24,7 @@
 #include "Slic3r/Biz/BackupStore.hpp"
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Biz/Utils/AtomicFile.hpp"
+#include "Slic3r/Biz/Utils/FileLock.hpp"
 
 #include "tbb/parallel_for.h"
 #include "tbb/blocked_range.h"
@@ -414,6 +415,13 @@ bool write_state_file(
     }
     return false;
 }
+
+/**
+ * @brief How long a save of the printer configurations and the selection waits while another
+ * instance stores them. Its save takes milliseconds; a longer wait means that it hangs, and the
+ * save is tried again later.
+ */
+constexpr std::chrono::milliseconds state_save_lock_timeout{500};
 
 /** @brief Logs @p message for @p path once, while the same @p last_error stays. */
 void
@@ -1049,6 +1057,48 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
                 changed_json.push_back(std::move(json));
             }
         }
+        std::optional<IO::StoredPresetSelection> selection = selection_to_store();
+        const bool selection_changed                       = selection.has_value()
+            && selection != m_stored_selection
+            && is_storable(bundle.printer_configs.at(selection->printer_config.id));
+        if (changed.empty() && !selection_changed) {
+            return PresetStateSaveResult::Saved;
+        }
+
+        // Another instance may store the same files. Reading them, merging and writing them are
+        // one step for all instances: otherwise both could read the old file of the printer
+        // configurations, and the second replacement would lose the change of the first one. The
+        // selection is written under the same lock, as it is checked against that file.
+        const std::string lock_name = std::string{IO::USER_PRINTER_CONFIGS_FILE_NAME} + ".lock";
+        boost::system::error_code create_error;
+        boost::filesystem::create_directories(dir, create_error);
+        const tl::expected<Utils::FileLock, std::error_code> lock =
+            Utils::FileLock::acquire(dir / lock_name, state_save_lock_timeout);
+        // Logged once while the same error stays.
+        std::string& lock_error   = m_save_errors[lock_name];
+        const bool busy           = !lock && lock.error() == std::errc::timed_out;
+        const std::string message = lock ? std::string{} :
+            busy                         ? std::string{"another instance is storing them"} :
+                                           lock.error().message();
+        if (message != lock_error && busy) {
+            SPDLOG_WARN(
+                "The printer configurations and the selection are not stored now: {}",
+                message
+            );
+        } else if (message != lock_error) {
+            // A file system without locks, say: stored as without the lock rather than not at all.
+            SPDLOG_WARN(
+                "The printer configurations and the selection are stored without a lock: {}",
+                message
+            );
+        }
+        lock_error = message;
+        if (busy) {
+            // Not written without the lock: when the other instance goes on, its replacement could
+            // lose this change. What changed stays unstored, and the next call tries again.
+            return PresetStateSaveResult::Failed;
+        }
+
         if (!changed.empty()) {
             const boost::filesystem::path path = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
             std::string& last_error            = m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME];
@@ -1077,11 +1127,7 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
             }
         }
 
-        std::optional<IO::StoredPresetSelection> selection = selection_to_store();
-        if (selection.has_value()
-            && selection != m_stored_selection
-            && is_storable(bundle.printer_configs.at(selection->printer_config.id)))
-        {
+        if (selection_changed) {
             const boost::filesystem::path path = dir / IO::PRESET_SELECTION_FILE_NAME;
             std::string& last_error            = m_save_errors[IO::PRESET_SELECTION_FILE_NAME];
             // Only with its printer configuration in the file as it is now: stored as it is in
