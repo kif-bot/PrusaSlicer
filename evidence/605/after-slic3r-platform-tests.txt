@@ -1,0 +1,5 @@
+Randomness seeded to: 1647976776
+[2026-12-07 15:24:02.838] [error] [SecretStoreLinux.cpp:102] UserAccount: Failed to read token - no datafile found on path /tmp/slic3r-secret-store-bdfa-6a2d-b347/shared_runtime/Missing.dat
+===============================================================================
+All tests passed (101 assertions in 21 test cases)
+
