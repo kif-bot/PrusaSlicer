@@ -1,4 +1,5 @@
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
+#include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Domain/Config.hpp"
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Domain/MacroOverrides.hpp"
@@ -82,6 +83,7 @@ namespace {
                 "filament_unloading_speed", "filament_unloading_speed_start", "filament_vendor", "filament_wipe", "fill_angle",
                 "fill_density", "fill_pattern", "first_layer_acceleration", "first_layer_acceleration_over_raft",
                 "first_layer_bed_temperature", "first_layer_extrusion_width", "first_layer_height", "first_layer_infill_speed",
+                "first_layer_solid_infill_speed",
                 "first_layer_speed", "first_layer_speed_over_raft", "first_layer_temperature", "full_fan_speed_layer", "fuzzy_skin",
                 "fuzzy_skin_point_dist", "fuzzy_skin_thickness", "gap_fill_enabled", "gap_fill_speed", "gcode_comments",
                 "gcode_flavor", "gcode_label_objects", "gcode_resolution", "gcode_substitutions", "high_current_on_filament_swap",
@@ -208,7 +210,15 @@ namespace {
 
 
 
-static void convert_enum(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& item)
+const std::vector<std::string>& legacy_config_keys(Domain::PrinterTechnology technology)
+{
+    static const std::vector<std::string> fdm_keys{legacy_fdm_data().keys};
+    static const std::vector<std::string> sla_keys{legacy_sla_data().keys};
+    return technology == Domain::PrinterTechnology::SLA ? sla_keys : fdm_keys;
+}
+
+// Returns false when the new enum has no value of that name.
+static bool convert_enum(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& item)
 {
     ASSERT(co->type() == Slic3rLegacy::coEnum && item.holds_alternative<EnumWrapper>());
     const std::string old_str = co->serialize();
@@ -219,11 +229,14 @@ static void convert_enum(const Slic3rLegacy::ConfigOption* co, Domain::ConfigIte
         if (evd.str_serialized == old_str) {
             enum_wrapper.set_string(old_str);
             item.set(enum_wrapper);
+            return true;
         }
     }
+    return false;
 }
 
-static void convert_enums(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& item)
+// Returns false when the new enum has no value of one of the names.
+static bool convert_enums(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& item)
 {
     ASSERT(co->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumVectorWrapper>());
     const std::string old_str = co->serialize();
@@ -235,10 +248,11 @@ static void convert_enums(const Slic3rLegacy::ConfigOption* co, Domain::ConfigIt
     for (const std::string& str : old_strs)
         if (std::none_of(enum_vector_wrapper.def().begin(), enum_vector_wrapper.def().end(),
             [&str](const Domain::EnumValueDef& evd) { return str == evd.str_serialized; }))
-            return;
+            return false;
 
     enum_vector_wrapper.set_strings(old_strs);
     item.set(enum_vector_wrapper);
+    return true;
 }
 
 // Converts a single value of an old enum vector into a new enum value.
@@ -265,14 +279,6 @@ convert_enums_value(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& it
     return true;
 }
 
-static Slic3rLegacy::DynamicPrintConfig load_legacy_config_from_legacy_file(const std::string& filename)
-{
-    Slic3rLegacy::DynamicPrintConfig cfg;
-    Slic3rLegacy::ForwardCompatibilitySubstitutionRule substitutions_ctxt = Slic3rLegacy::ForwardCompatibilitySubstitutionRule::EnableSilent;
-    cfg.load(filename, substitutions_ctxt);
-    return cfg;
-}
-
 
 
 static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::ConfigItem& item, int filament_id = -1)
@@ -291,8 +297,10 @@ static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::Co
         item.set(opt->getFloat());
     else if (opt->type() == Slic3rLegacy::coString && item.holds_alternative<std::string>())
         item.set(static_cast<const Slic3rLegacy::ConfigOptionString*>(opt)->value);
-    else if (opt->type() == Slic3rLegacy::coEnum && item.holds_alternative<EnumWrapper>())
-        convert_enum(opt, item);
+    else if (opt->type() == Slic3rLegacy::coEnum && item.holds_alternative<EnumWrapper>()) {
+        if (!convert_enum(opt, item))
+            return false;
+    }
     else if (opt->type() == Slic3rLegacy::coFloatOrPercent && item.holds_alternative<FloatOrPercentage>()) {
         bool is_percent = static_cast<const Slic3rLegacy::ConfigOptionFloatOrPercent*>(opt)->percent;
         double value = static_cast<const Slic3rLegacy::ConfigOptionFloatOrPercent*>(opt)->value;
@@ -318,7 +326,8 @@ static bool convert_old_to_new(const Slic3rLegacy::ConfigOption* opt, Domain::Co
         item.set(vec);
     }
     else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumVectorWrapper>()) {
-        convert_enums(opt, item);
+        if (!convert_enums(opt, item))
+            return false;
     }
     else if (opt->is_vector() && filament_id != -1) {
         // This vector actually contains scalar values to be assigned to
@@ -435,40 +444,47 @@ static bool convert_new_to_old(const Domain::ConfigItem& item, Slic3rLegacy::Con
     }
     else if (opt->is_vector() && filament_id != -1) {
         if (opt->type() == Slic3rLegacy::coBools && item.holds_alternative<bool>()) {
-            static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values[filament_id] = is_nil
                 ? static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->nil_value()
                 : item.get<bool>();
         }
         else if (opt->type() == Slic3rLegacy::coInts && item.holds_alternative<int>()) {
-            static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id] = item.get<int>();
         }
         else if (opt->type() == Slic3rLegacy::coInts && item.holds_alternative<std::optional<int>>()) {
-            static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
             const auto& idle = item.get<std::optional<int>>();
             static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id] = idle
                 ? *idle
                 : static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->nil_value();
         }
         else if (opt->type() == Slic3rLegacy::coFloats && item.holds_alternative<double>()) {
-            static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values[filament_id] = is_nil
                 ? static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->nil_value()
                 : item.get<double>();
         }
         else if (opt->type() == Slic3rLegacy::coStrings && item.holds_alternative<std::string>()) {
-            static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values[filament_id] = item.get<std::string>();
         }
         else if (opt->type() == Slic3rLegacy::coPercents && item.holds_alternative<Percentage>()) {
-            static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values[filament_id] = is_nil
                 ? static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->nil_value()
                 : item.get<Domain::Percentage>().value;
         }
         else if (opt->type() == Slic3rLegacy::coFloatsOrPercents && item.holds_alternative<FloatOrPercentage>()) {
-            static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values.resize(filament_id + 1);
             if (is_nil) {
                 static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values[filament_id] = static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->nil_value();
             }
@@ -482,11 +498,13 @@ static bool convert_new_to_old(const Domain::ConfigItem& item, Slic3rLegacy::Con
             }
         }
         else if (opt->type() == Slic3rLegacy::coPoints && item.holds_alternative<Domain::Vec2d>()) {
-            static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values[filament_id] = Slic3rLegacy::Vec2d(item.get<Domain::Vec2d>());
         }
         else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>()) {
-            static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id] = item.get<EnumWrapper>().value();
         }
         else {
@@ -501,12 +519,23 @@ static bool convert_new_to_old(const Domain::ConfigItem& item, Slic3rLegacy::Con
     return true;
 }
 
+// Overrides of the box are filled with
+enum class FillOverrides {
+    // nothing,
+    None,
+    // all values that the box can override,
+    All,
+    // only values that the legacy config has once per extruder (or filament).
+    PerExtruderValues
+};
+
 static void fill_config_box_from_legacy(
     const Slic3rLegacy::DynamicPrintConfig& cfg,
     Domain::ConfigBox& box,
     const LegacyKeysAndOverrides& legacy,
-    int filament_id     = -1,
-    bool fill_overrides = false
+    std::set<std::string>* consumed_keys,
+    int filament_id              = -1,
+    FillOverrides fill_overrides = FillOverrides::None
 )
 {
 
@@ -520,11 +549,13 @@ static void fill_config_box_from_legacy(
         if (!item_ptr) {
             continue;
         }
-        if (!fill_overrides && new_is_override && !is_filament_override) {
+        const Slic3rLegacy::ConfigOption* opt = cfg.option(old_key);
+        if (new_is_override && !is_filament_override
+            && (fill_overrides == FillOverrides::None
+                || (fill_overrides == FillOverrides::PerExtruderValues && !opt->is_vector()))) {
             continue;
         }
 
-        const Slic3rLegacy::ConfigOption* opt = cfg.option(old_key);
         ConfigItem& item{*item_ptr};
 
         if (is_filament_override) {
@@ -559,6 +590,8 @@ static void fill_config_box_from_legacy(
         //     continue;
         // }
         if (convert_old_to_new(opt, item, filament_id)) {
+            if (consumed_keys != nullptr)
+                consumed_keys->insert(old_key);
             if (!opt->is_nil() && new_is_override) {
                 box.overrides.enable(new_key);
             }
@@ -572,7 +605,7 @@ void fill_config_box_from_legacy(const Slic3rLegacy::DynamicPrintConfig& cfg,
     Domain::ConfigBox& box)
 {
     LegacyKeysAndOverrides legacy = {};
-    fill_config_box_from_legacy(cfg, box, legacy, -1, true);
+    fill_config_box_from_legacy(cfg, box, legacy, nullptr, -1, FillOverrides::All);
 }
 
 /**
@@ -686,7 +719,9 @@ static void convert_legacy_fdm_options(Slic3rLegacy::DynamicPrintConfig& cfg)
     split_raft_first_layer_params(cfg);
 }
 
-ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig& cfg)
+ConfigPack convert_dynamic_print_config_to_new(
+    Slic3rLegacy::DynamicPrintConfig& cfg, std::set<std::string>* consumed_keys
+)
 {
     convert_legacy_fdm_options(cfg);
 
@@ -706,7 +741,7 @@ ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig&
                 cfg.set_key_value("filament_vendor", new Slic3rLegacy::ConfigOptionStrings(extruder_num, cfg.opt_string("filament_vendor")));
             }
 
-            fill_config_box_from_legacy(cfg, out.printer, legacy_data);
+            fill_config_box_from_legacy(cfg, out.printer, legacy_data, consumed_keys);
             for (ConfigItem& item : out.printer.items.all_items()) {
                 if (item.def().require_tool_parity) {
                     // Not empty, convert_old_to_new() keeps the default value instead of an empty one.
@@ -714,14 +749,23 @@ ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig&
                     ASSERT(fitted);
                 }
             }
-            fill_config_box_from_legacy(cfg, out.print, legacy_data);
+            fill_config_box_from_legacy(cfg, out.print, legacy_data, consumed_keys);
 
+            // The values a legacy printer has once per extruder are tool overrides now. With one
+            // extruder they are read too (as overrides) and baked into the print values below: a
+            // single tool print has no tool overrides.
+            const FillOverrides tool_overrides{
+                extruder_num > 1 ? FillOverrides::All : FillOverrides::PerExtruderValues
+            };
+            const FillOverrides filament_overrides{
+                extruder_num > 1 ? FillOverrides::All : FillOverrides::None
+            };
             for (int i = 0; i < extruder_num; ++i) {
-                fill_config_box_from_legacy(cfg, out.tool[i], legacy_data, i, extruder_num > 1);
-                fill_config_box_from_legacy(cfg, out.filament[i], legacy_data, i, extruder_num > 1);
+                fill_config_box_from_legacy(cfg, out.tool[i], legacy_data, consumed_keys, i, tool_overrides);
+                fill_config_box_from_legacy(cfg, out.filament[i], legacy_data, consumed_keys, i, filament_overrides);
             }
 
-            if (mmu) {
+            if (mmu || extruder_num == 1) {
                 // Bake tool overrides to the print item values.
                 for (Domain::ConfigBox& box : out.tool) {
                     for (const ConfigItem& item : box.overrides.overridden_items()) {
@@ -731,7 +775,7 @@ ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig&
                 }
             }
 
-            fill_config_box_from_legacy(cfg, out.project, legacy_data);
+            fill_config_box_from_legacy(cfg, out.project, legacy_data, consumed_keys);
 
             ConfigItem& spiral_vase{out.print.items.opt("spiral_vase")};
             if (spiral_vase.get<bool>()) {
@@ -746,10 +790,10 @@ ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig&
         else if (pt == Slic3rLegacy::ptSLA) {
             LegacyKeysAndOverrides legacy_data = legacy_sla_data();
             ConfigPackSLA out;
-            fill_config_box_from_legacy(cfg, out.sla_printer_settings, legacy_data);
-            fill_config_box_from_legacy(cfg, out.sla_material_settings, legacy_data);
-            fill_config_box_from_legacy(cfg, out.sla_print_settings, legacy_data);
-            fill_config_box_from_legacy(cfg, out.sla_project_settings, legacy_data);
+            fill_config_box_from_legacy(cfg, out.sla_printer_settings, legacy_data, consumed_keys);
+            fill_config_box_from_legacy(cfg, out.sla_material_settings, legacy_data, consumed_keys);
+            fill_config_box_from_legacy(cfg, out.sla_print_settings, legacy_data, consumed_keys);
+            fill_config_box_from_legacy(cfg, out.sla_project_settings, legacy_data, consumed_keys);
             return out;
         }
     }
@@ -819,8 +863,7 @@ LegacyPresetMetadata extract_legacy_preset_metadata(Slic3rLegacy::DynamicPrintCo
 
 ConfigPack load_config_from_legacy_file(const std::string& filename)
 {
-    Slic3rLegacy::DynamicPrintConfig cfg = load_legacy_config_from_legacy_file(filename);
-    return convert_dynamic_print_config_to_new(cfg);
+    return import_legacy_config_file(filename).config;
 }
 
 static std::vector<double> get_nozzle_diameters(const Domain::Preset::HwPrinterConfig& hw_config)
@@ -884,6 +927,8 @@ std::string serialize_as_legacy_config(
 {
     std::vector<std::pair<const Domain::ConfigBox*, int>> boxes;
     LegacyKeysAndOverrides legacy_data;
+    // The number of extruders (filaments) of the legacy config: its per-extruder values.
+    int legacy_slot_count{1};
 
     if (std::holds_alternative<ConfigPackFDM>(cfgvar)) {
         legacy_data = legacy_fdm_data();
@@ -894,6 +939,7 @@ std::string serialize_as_legacy_config(
         ASSERT(cfg.tool.size() == cfg.filament.size() || cfg.tool.size() == 1);
         const size_t slot_count = cfg.filament.size();
         const size_t tool_count = cfg.tool.size();
+        legacy_slot_count       = std::max(1, static_cast<int>(slot_count));
         for (int i = 0; i < slot_count; ++i) {
             const int tool_idx = i % tool_count;
             boxes.emplace_back(&cfg.tool[tool_idx], i);
@@ -931,8 +977,14 @@ std::string serialize_as_legacy_config(
                     for (std::size_t i{}; i < hw_config.material_slot_count(); ++i) {
                         convert_new_to_old(*item, opt, *cfg_old->def()->get(key), i);
                     }
-                } else {
-                    convert_new_to_old(*item, opt, *cfg_old->def()->get(key), filament_id);
+                } else if (!convert_new_to_old(*item, opt, *cfg_old->def()->get(key), filament_id)
+                           && filament_id == -1 && opt->is_vector()) {
+                    // A value of the printer or the print that the legacy config has once per
+                    // extruder: each extruder gets it, the tool and filament boxes then
+                    // replace it with their overrides.
+                    for (int i{0}; i < legacy_slot_count; ++i) {
+                        convert_new_to_old(*item, opt, *cfg_old->def()->get(key), i);
+                    }
                 }
             }
 
