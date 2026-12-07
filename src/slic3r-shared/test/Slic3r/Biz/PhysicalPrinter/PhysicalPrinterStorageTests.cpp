@@ -3,15 +3,24 @@
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterJson.hpp"
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 #include "Slic3r/Directories.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <nlohmann/json.hpp>
 
+#include <cstdint>
 #include <iterator>
 #include <set>
 #include <string>
+
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+#ifdef __linux__
+#include <sys/xattr.h>
+#endif
 
 namespace fs = boost::filesystem;
 using Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig;
@@ -168,3 +177,204 @@ TEST_CASE_METHOD(
     CHECK(read_file(copy) == content);
     CHECK_FALSE(fs::exists(canonical));
 }
+
+namespace {
+
+/// The stored printer @p uuid of @p storage with another host, written longer than before.
+PhysicalPrinterConfig with_host(const PhysicalPrinterStorage& storage, const std::string& host)
+{
+    PhysicalPrinterConfig printer = storage.all_printers().at(UUID);
+    printer.host                  = host;
+    return printer;
+}
+
+/// Whether a temporary file of a write (see Biz::Utils::write_file_atomically_with()) is left in
+/// @p dir.
+bool has_temporary_file(const fs::path& dir)
+{
+    for (const fs::directory_entry& entry : fs::directory_iterator(dir)) {
+        if (entry.path().filename().string().ends_with(".partial")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+#ifndef _WIN32
+TEST_CASE_METHOD(
+    StorageFixture,
+    "A printer whose save fails keeps its previous file",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const fs::path canonical{file(UUID + ".json")};
+    const std::string previous{stored_printer(UUID, "previous.local").dump(2)};
+    write_file(canonical, previous);
+    PhysicalPrinterStorage storage;
+    REQUIRE(storage.all_printers().contains(UUID));
+    REQUIRE(read_file(canonical) == previous);
+
+    {
+        // The write fails part way, as on a full disk or when the application stops.
+        const Tests::ScopedFileSizeLimit limit(previous.size() / 2);
+        storage.save_or_create(with_host(storage, "a-longer-name-of-the-host.local"));
+    }
+    CHECK(read_file(canonical) == previous);
+    CHECK_FALSE(has_temporary_file(dir));
+    const PhysicalPrinterStorage reloaded;
+    REQUIRE(reloaded.all_printers().contains(UUID));
+    CHECK(reloaded.all_printers().at(UUID).host == "previous.local");
+}
+
+TEST_CASE_METHOD(
+    StorageFixture,
+    "A saved printer file keeps its permissions",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const fs::path canonical{file(UUID + ".json")};
+    write_file(canonical, stored_printer(UUID, "previous.local").dump(2));
+    REQUIRE(::chmod(canonical.c_str(), S_IRUSR | S_IWUSR) == 0);
+    PhysicalPrinterStorage storage;
+    REQUIRE(storage.all_printers().contains(UUID));
+
+    storage.save_or_create(with_host(storage, "saved.local"));
+    CHECK(read_file(canonical) == written(storage, UUID));
+    struct stat status;
+    REQUIRE(::stat(canonical.c_str(), &status) == 0);
+    CHECK((status.st_mode & 07777) == (S_IRUSR | S_IWUSR));
+}
+#endif
+
+TEST_CASE_METHOD(
+    StorageFixture,
+    "A temporary file left by an interrupted save is not loaded",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const fs::path canonical{file(UUID + ".json")};
+    const std::string content{stored_printer(UUID, "previous.local").dump(2)};
+    write_file(canonical, content);
+    // The temporary file of a save which stopped part way.
+    const fs::path temporary{file(UUID + ".json.1234-0.partial")};
+    write_file(temporary, content.substr(0, content.size() / 2));
+
+    const PhysicalPrinterStorage storage;
+    REQUIRE(storage.all_printers().contains(UUID));
+    CHECK(storage.all_printers().at(UUID).host == "previous.local");
+    CHECK(storage.load_failures().empty());
+    CHECK(read_file(canonical) == content);
+}
+
+#ifdef __linux__
+namespace {
+
+// The extended attributes which hold POSIX access control lists, see acl(5).
+constexpr const char* access_acl  = "system.posix_acl_access";
+constexpr const char* default_acl = "system.posix_acl_default";
+
+/**
+ * @brief An access control list in the extended attribute format: the owner may read and write,
+ * the user `nobody` may read, the group and others nothing.
+ */
+std::string acl_with_nobody()
+{
+    std::string acl;
+    const auto add = [&acl](const uint32_t value, const size_t size)
+    {
+        for (size_t i = 0; i < size; ++i) {
+            acl += static_cast<char>((value >> (8 * i)) & 0xFF);
+        }
+    };
+    const auto entry = [&add](const uint16_t tag, const uint16_t permissions, const uint32_t id)
+    {
+        add(tag, 2);
+        add(permissions, 2);
+        add(id, 4);
+    };
+    constexpr uint32_t undefined_id = 0xFFFFFFFF;
+    add(2, 4); // version
+    entry(0x01, 6, undefined_id); // owner
+    entry(0x02, 4, 65534); // user nobody
+    entry(0x04, 0, undefined_id); // group
+    entry(0x10, 4, undefined_id); // mask
+    entry(0x20, 0, undefined_id); // others
+    return acl;
+}
+
+/**
+ * @brief The extended attribute @p name of @p path, empty when there is none.
+ */
+std::string attribute(const fs::path& path, const char* name)
+{
+    char buffer[256];
+    const ssize_t size = ::getxattr(path.c_str(), name, buffer, sizeof(buffer));
+    return size > 0 ? std::string(buffer, static_cast<size_t>(size)) : std::string();
+}
+
+bool set_attribute(const fs::path& path, const char* name, const std::string& value)
+{
+    return ::setxattr(path.c_str(), name, value.data(), value.size(), 0) == 0;
+}
+
+/// Removes the default access control list of the folder again.
+struct DefaultAclGuard
+{
+    ~DefaultAclGuard()
+    {
+        ::removexattr(dir.c_str(), default_acl);
+    }
+
+    const fs::path dir;
+};
+
+} // namespace
+
+TEST_CASE_METHOD(
+    StorageFixture,
+    "A saved printer file keeps its access control list",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const fs::path canonical{file(UUID + ".json")};
+    write_file(canonical, stored_printer(UUID, "previous.local").dump(2));
+    REQUIRE(::chmod(canonical.c_str(), S_IRUSR | S_IWUSR) == 0);
+    PhysicalPrinterStorage storage;
+    REQUIRE(storage.all_printers().contains(UUID));
+
+    SECTION("the entries of the file stay")
+    {
+        const std::string acl = acl_with_nobody();
+        if (!set_attribute(canonical, access_acl, acl)) {
+            SKIP("Access control lists are not available.");
+        }
+        storage.save_or_create(with_host(storage, "saved.local"));
+        CHECK(read_file(canonical) == written(storage, UUID));
+        CHECK(attribute(canonical, access_acl) == acl);
+    }
+
+    SECTION("a file without entries gets none from a folder which gives new files access")
+    {
+        if (!attribute(dir, default_acl).empty()) {
+            SKIP("The folder has a default access control list already.");
+        }
+        if (!set_attribute(dir, default_acl, acl_with_nobody())) {
+            SKIP("Access control lists are not available.");
+        }
+        const DefaultAclGuard guard{dir};
+        // A new file of the folder would be readable by `nobody`.
+        const fs::path other{file("other.txt")};
+        write_file(other, "other");
+        REQUIRE_FALSE(attribute(other, access_acl).empty());
+
+        storage.save_or_create(with_host(storage, "saved.local"));
+        CHECK(read_file(canonical) == written(storage, UUID));
+        CHECK(attribute(canonical, access_acl).empty());
+        struct stat status;
+        REQUIRE(::stat(canonical.c_str(), &status) == 0);
+        CHECK((status.st_mode & 07777) == (S_IRUSR | S_IWUSR));
+    }
+}
+#endif
