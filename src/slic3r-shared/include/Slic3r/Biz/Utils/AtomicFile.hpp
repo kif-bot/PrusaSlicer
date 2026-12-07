@@ -42,8 +42,9 @@ write_file_atomically(const boost::filesystem::path& path, std::string_view cont
  * - a new file gets those of any new file of its folder (POSIX: the umask, an inherited access
  *   control list);
  * - a replaced file keeps its permission bits and its access control list (Linux: POSIX, macOS:
- *   extended), or none. The temporary file gets them before the content is written. Other
- *   extended attributes, and alternate data streams on Windows, are not kept.
+ *   extended), or none. The temporary file gets them before the content is written, and on
+ *   POSIX systems is private until then. Other extended attributes, and alternate data streams
+ *   on Windows, are not kept.
  *
  * Only when a rename cannot keep who may access the file, or its other names, @p write writes
  * the file itself in place, as a writer without this function would, and a failure may leave a
@@ -64,5 +65,12 @@ std::error_code write_file_atomically_with(
     const boost::filesystem::path& path,
     const std::function<void(const boost::filesystem::path& temporary)>& write
 );
+
+/**
+ * @brief Whether @p name is the name of a temporary file which the functions above write beside a
+ * file. Such a file is left behind only when the application or the system stopped during a write,
+ * so a reader of all the files of a folder skips it.
+ */
+bool is_temporary_file_name(std::string_view name);
 
 } // namespace Slic3r::Biz::Utils

@@ -644,8 +644,15 @@ std::error_code write_file_atomically_with(
         return error;
     }
 
+    // A replacement is private until it has the access rights of the file it replaces, so that
+    // nobody the folder or the umask lets in can open it meanwhile and read the content later. A
+    // new file gets the access rights of any new file of the folder, as in place.
+    boost::system::error_code exists_error;
+    const NewFileAccess access = boost::filesystem::exists(target, exists_error) ?
+        NewFileAccess::Private :
+        NewFileAccess::Default;
     boost::filesystem::path temporary;
-    std::FILE* file = create_temporary(target, temporary, NewFileAccess::Default);
+    std::FILE* file = create_temporary(target, temporary, access);
     if (file == nullptr) {
         return last_errno();
     }
@@ -690,6 +697,11 @@ std::error_code write_file_atomically_with(
     }
     flush_directory(target.parent_path());
     return {};
+}
+
+bool is_temporary_file_name(const std::string_view name)
+{
+    return name.ends_with(temporary_suffix);
 }
 
 } // namespace Slic3r::Biz::Utils

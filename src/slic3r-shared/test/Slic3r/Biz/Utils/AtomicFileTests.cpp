@@ -19,6 +19,7 @@
 #endif
 
 namespace fs = boost::filesystem;
+using Slic3r::Biz::Utils::is_temporary_file_name;
 using Slic3r::Biz::Utils::write_file_atomically;
 using Slic3r::Biz::Utils::write_file_atomically_with;
 
@@ -431,3 +432,21 @@ TEST_CASE("A replaced file keeps its access control list", "[AtomicFile]")
     }
 }
 #endif
+
+TEST_CASE("The temporary file of a write is told apart from other files", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "printer.json";
+    fs::path written;
+    REQUIRE_FALSE(write_file_atomically_with(
+        file,
+        [&written](const fs::path& temporary)
+        {
+            written = temporary;
+            write_file(temporary, "new");
+        }
+    ));
+    CHECK(is_temporary_file_name(written.filename().string()));
+    CHECK_FALSE(is_temporary_file_name(file.filename().string()));
+    CHECK_FALSE(is_temporary_file_name("partial.json"));
+}
