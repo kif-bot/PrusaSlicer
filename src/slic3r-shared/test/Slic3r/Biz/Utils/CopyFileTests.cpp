@@ -18,6 +18,7 @@
 namespace fs = boost::filesystem;
 using Slic3r::Biz::Utils::copy_file;
 using Slic3r::Biz::Utils::CopyFileResult;
+using Slic3r::Biz::Utils::rename_file;
 
 namespace {
 
@@ -35,6 +36,30 @@ size_t entry_count(const fs::path& dir)
 }
 
 } // namespace
+
+TEST_CASE("A renamed file replaces the target", "[CopyFile]")
+{
+    const Tests::TestTempDir dir;
+    const fs::path source = dir.path() / "source.json";
+    const fs::path target = dir.path() / "target.json";
+    boost::nowide::ofstream(source.string(), std::ios::binary) << "new";
+    boost::nowide::ofstream(target.string(), std::ios::binary) << "old";
+
+    CHECK_FALSE(rename_file(source.string(), target.string()));
+    CHECK(read_file(target) == "new");
+    CHECK_FALSE(fs::exists(source));
+}
+
+TEST_CASE("A rename which fails keeps the target", "[CopyFile]")
+{
+    const Tests::TestTempDir dir;
+    const fs::path target = dir.path() / "target.json";
+    boost::nowide::ofstream(target.string(), std::ios::binary) << "old";
+
+    // The source does not exist, so the rename fails.
+    CHECK(rename_file((dir.path() / "missing.json").string(), target.string()));
+    CHECK(read_file(target) == "old");
+}
 
 TEST_CASE("A copied file has the content of the source and no temporary file is left", "[CopyFile]")
 {
