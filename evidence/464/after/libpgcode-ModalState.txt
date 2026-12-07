@@ -2,17 +2,21 @@ $ libpgcode-tests "[ModalState]" --list-tests
 Matching test cases:
   G-code words are parsed
       [ModalState]
+  The parameters agree with the G-code reader of the analyser
+      [ModalState]
+  The parameter words have the ranges of their text
+      [ModalState]
   The modal state follows the modes of the G-code
       [ModalState]
   The move kind is derived from the line and the state before it
       [ModalState]
   The modal state index restores the state before any line
       [ModalState]
-4 matching test cases
+6 matching test cases
 
 $ libpgcode-tests "[ModalState]"
 Filters: [ModalState]
-Randomness seeded to: 98652285
+Randomness seeded to: 3011819422
 ===============================================================================
-All tests passed (91 assertions in 4 test cases)
+All tests passed (240 assertions in 6 test cases)
 

@@ -1,0 +1,19 @@
+$ slic3r-biz-crypto-tests --list-tests
+All available test cases:
+  A file is streamed whole whatever its size
+      [crypto]
+  A file that cannot be read fails the stream
+      [crypto]
+  Checksum tests
+      [crypto]
+  Sign Tests
+      [crypto]
+  Hash Tests
+      [crypto]
+5 test cases
+
+$ slic3r-biz-crypto-tests
+Randomness seeded to: 633594408
+===============================================================================
+All tests passed (42 assertions in 5 test cases)
+
