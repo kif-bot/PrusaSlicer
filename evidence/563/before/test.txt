@@ -1,5 +1,5 @@
 Filters: "Sequential print follows the model object order"
-Randomness seeded to: 2342919237
+Randomness seeded to: 53945944
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 fff_print_tests is a Catch2 v3.8.0 host application.
@@ -8,10 +8,10 @@ Run with -? for options
 -------------------------------------------------------------------------------
 Sequential print follows the model object order
 -------------------------------------------------------------------------------
-tests/fff_print/test_sequential_print.cpp:52
+tests/fff_print/test_sequential_print.cpp:53
 ...............................................................................
 
-tests/fff_print/test_sequential_print.cpp:97: FAILED:
+tests/fff_print/test_sequential_print.cpp:102: FAILED:
   CHECK( printed_instance_order(gcode) == std::vector<std::string>{ "C id:0 copy 0", "C id:0 copy 1", "A id:1 copy 0", "A id:1 copy 1", "B id:2 copy 0", "B id:2 copy 1" } )
 with expansion:
   { "C id:0 copy 0", "A id:1 copy 0", "B id:2 copy 0", "C id:0 copy 1", "A id:1
