@@ -91,8 +91,33 @@ Domain::Point PrintInstance::shift() const
     return m_shift.cast<coord_t>();
 }
 
+namespace {
+void append_conflict_warning(
+    const std::function<void(Biz::Slicing::Warning)>& append_warning_callback,
+    const Biz::Slicing::ConflictResultOpt& conflict
+)
+{
+    if (!conflict) {
+        return;
+    }
+    append_warning_callback(
+        Biz::Slicing::Warning{
+            .code            = Biz::Slicing::WarningCode::GCodeConflict,
+            .item_keys       = {},
+            .model_object_id = std::nullopt,
+            .payload =
+                Biz::Slicing::GCodeConflictWarningPayload{
+                    .object_names = {conflict->obj_name_1, conflict->obj_name_2},
+                    .height       = conflict->height
+                },
+            .severity = Biz::Slicing::WarningSeverity::HIGH
+        }
+    );
+}
+} // namespace
+
 Print::Print() :
-    m_on_fdm_result([](Biz::libpgcode::ProcessorResult&&) {}),
+    m_on_fdm_result([](Biz::Slicing::FDMResultPayload&&) {}),
     m_on_wipe_tower_geometry([](Biz::Slicing::OptWipeTowerGeometry&&) {}),
     m_on_generated_support_points([](GeneratedSupportPointsSnapshot&&) {})
 {}
@@ -100,11 +125,13 @@ Print::Print() :
 Print::Print(
     const OnFdmResult& on_fdm_result,
     const OnWipeTowerGeometry& on_wipe_tower_geometry,
-    const OnGeneratedSupportPoints& on_generated_support_points
+    const OnGeneratedSupportPoints& on_generated_support_points,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook
 ) :
     m_on_fdm_result(on_fdm_result),
     m_on_wipe_tower_geometry(on_wipe_tower_geometry),
-    m_on_generated_support_points(on_generated_support_points)
+    m_on_generated_support_points(on_generated_support_points),
+    m_post_process_hook(std::move(post_process_hook))
 {}
 
 Print::~Print() { this->clear(); }
@@ -419,11 +446,13 @@ Biz::Slicing::UpdateResult Print::update(
     const ConfigPack& config,
     const Domain::BedInstance& bed,
     const Domain::Preset::SelectedPresetMetadata& metadata,
-    const MetadataSerializeFn& serializer
+    const MetadataSerializeFn& serializer,
+    const Domain::PostProcessPlan& post_process_plan
 )
 {
     namespace ApplyStatus = Biz::Slicing::ApplyStatus;
 
+    m_post_process_plan_changed = false;
     Biz::Slicing::UpdateResult result{ApplyStatus::Unchanged{}};
     Biz::Slicing::with_limited_instances(model, bed.model_instances, [&]() {
         const InstanceTransformations original_transformations{
@@ -478,7 +507,8 @@ Biz::Slicing::UpdateResult Print::update(
             serializer,
             bed.wipe_tower,
             bed.custom_gcode,
-            extruder_candidates
+            extruder_candidates,
+            post_process_plan
         );
         if (!is_any_printable(model.objects)) {
             result.status = ApplyStatus::Empty{};
@@ -515,8 +545,10 @@ Biz::Slicing::UpdateResult Print::update(
     }
 
     if (std::holds_alternative<ApplyStatus::Changed>(result.status) && m_pre_preview) {
-        if (m_pre_preview->invalidate(*this)) {
-            m_on_fdm_result(m_pre_preview->generate_result());
+        // Another plan of G-code post-processors replaces the post-processed result too, it may
+        // show paths the post-processors changed.
+        if (m_pre_preview->invalidate(*this) || m_post_process_plan_changed) {
+            m_on_fdm_result(Biz::Slicing::FDMResultPayload{m_pre_preview->generate_result()});
         }
     } else if (!std::holds_alternative<ApplyStatus::Unchanged>(result.status)) {
         m_on_fdm_result({});
@@ -1497,22 +1529,16 @@ void Print::process()
     } else {
         m_on_wipe_tower_geometry(std::nullopt);
     }
-    if (auto conflict =
-            Biz::Slicing::find_inter_of_lines_in_diff_objs(objects(), m_wipe_tower_data);
-        conflict.has_value())
-    {
-        this->append_warning_callback(Biz::Slicing::Warning{
-            .code = Biz::Slicing::WarningCode::GCodeConflict,
-            .item_keys = {},
-            .model_object_id = std::nullopt,
-            .payload = Biz::Slicing::GCodeConflictWarningPayload{
-                .object_names = {conflict->obj_name_1, conflict->obj_name_2},
-                .height = conflict->height
-            },
-            .severity = Biz::Slicing::WarningSeverity::HIGH
-        });
+    // With G-code post-processors, the paths are checked in the post-processed G-code, see slice().
+    if (m_post_process_plan.entries.empty()) {
+        append_conflict_warning(
+            append_warning_callback,
+            Biz::Slicing::find_inter_of_lines_in_diff_objs(objects(), m_wipe_tower_data)
+        );
     }
 
+    // The sequential collision check is not implemented (check_seq_conflict() was not ported), the
+    // result never reports a collision, also not for the G-code of the post-processors.
     m_sequential_collision_detected = config().get<bool>("complete_objects") ? std::nullopt /*check_seq_conflict(model(), config())*/ : std::nullopt;
 
     SPDLOG_INFO("Slicing process finished. {}", log_memory_info());
@@ -1522,7 +1548,7 @@ void Print::process()
 // The export_gcode may die for various reasons (fails to process output_filename_format,
 // write error into the G-code, cannot execute post-processing scripts).
 // It is up to the caller to show an error message.
-Biz::libpgcode::ProcessorResult Print::process_gcode()
+Biz::Slicing::FDMResultPayload Print::process_gcode()
 {
     // output everything to a G-code file
     // The following call may die if the output_filename_format template substitution fails.
@@ -1535,17 +1561,20 @@ Biz::libpgcode::ProcessorResult Print::process_gcode()
     // TODO: provide stats stored in result.print_statistics here
     auto serialized_config = m_metadata_serializer(Domain::BasicPrintStatistics{});
 
-    Biz::libpgcode::ProcessorResult result{gcode->do_export(this, serialized_config)};
+    Biz::Slicing::FDMResultPayload payload{gcode->do_export(this, serialized_config)};
 
-    result.sequential_collision_detected = m_sequential_collision_detected;
+    payload.result.sequential_collision_detected = m_sequential_collision_detected;
 
-    return result;
+    return payload;
 }
 
 namespace {
+// One request for the configured sizes followed by the other sizes the post-processors request,
+// each size once.
 Thumbnails request_thumbnails(
     const Domain::SlicingId& slicing_id,
     const std::string& thumbnails_request,
+    const Domain::Sizes& post_process_sizes,
     Biz::Slicing::IThumbnailImageGenerator& thumbnail_generator
 )
 {
@@ -1567,12 +1596,23 @@ Thumbnails request_thumbnails(
         );
     }
 
-    if (request_data->sizes.empty()) {
+    // Each size once, also a size configured with several formats.
+    Domain::Sizes sizes;
+    for (const Domain::Sizes* requested : {&request_data->sizes, &post_process_sizes}) {
+        for (const Domain::Size& size : *requested) {
+            if (std::find(sizes.begin(), sizes.end(), size) == sizes.end()) {
+                sizes.push_back(size);
+            }
+        }
+    }
+
+    if (sizes.empty()) {
         std::promise<Biz::Slicing::ThumbnailImageResults> promise;
         promise.set_value(Biz::Slicing::ThumbnailImageResults{});
         return {
             .raw_data = promise.get_future(),
-            .formats = request_data->formats
+            .sizes    = request_data->sizes,
+            .formats  = request_data->formats
         };
     }
 
@@ -1583,11 +1623,15 @@ Thumbnails request_thumbnails(
             .bed_instance_id         = slicing_id.bed_instance_id,
             .bed_instance_with_error = false,
             .pixel_format            = Domain::PixelFormat::RGBA8,
-            .sizes                   = request_data->sizes
+            .sizes                   = std::move(sizes)
         }
     };
 
-    return {thumbnail_generator.enqueue_thumbnail_requests({request}), request_data->formats};
+    return {
+        thumbnail_generator.enqueue_thumbnail_requests({request}),
+        request_data->sizes,
+        request_data->formats
+    };
 }
 
 bool check_result(
@@ -1652,7 +1696,13 @@ void Print::slice(
         return;
     }
 
-    thumbnails = request_thumbnails(slicing_id, config().get<std::string>("thumbnails"), thumbnail_generator);
+    m_slicing_id = slicing_id;
+    thumbnails   = request_thumbnails(
+        slicing_id,
+        config().get<std::string>("thumbnails"),
+        m_post_process_plan.thumbnail_sizes(),
+        thumbnail_generator
+    );
 
     ASSERT(
         !this->is_step_done(psGCodeExport),
@@ -1661,11 +1711,32 @@ void Print::slice(
     this->process();
 
     m_pre_preview = std::make_unique<Biz::Slicing::PrePreview>(*this);
-    m_on_fdm_result(m_pre_preview->generate_result());
-    Biz::libpgcode::ProcessorResult result{this->process_gcode()};
-    result.contained_in_bed = check_result(result, config(), append_warning_callback);
+    m_on_fdm_result(Biz::Slicing::FDMResultPayload{m_pre_preview->generate_result()});
+    Biz::Slicing::FDMResultPayload payload{this->process_gcode()};
+    // On the final result, after the G-code post-processors.
+    payload.result.contained_in_bed =
+        check_result(payload.result, config(), append_warning_callback);
+    if (!m_post_process_plan.entries.empty()) {
+        if (payload.result.const_gcode()->has_contexts()) {
+            append_conflict_warning(
+                append_warning_callback,
+                Biz::Slicing::find_inter_of_lines_in_diff_objs(payload.result)
+            );
+        } else {
+            // The objects of the post-processed lines are unknown, the paths of the objects
+            // before post-processing are checked instead.
+            SPDLOG_WARN(
+                "The post-processed G-code has no line contexts, the conflicts of the paths "
+                "before post-processing are reported."
+            );
+            append_conflict_warning(
+                append_warning_callback,
+                Biz::Slicing::find_inter_of_lines_in_diff_objs(objects(), m_wipe_tower_data)
+            );
+        }
+    }
 
-    m_on_fdm_result(std::move(result));
+    m_on_fdm_result(std::move(payload));
 }
 
 void Print::_make_skirt()

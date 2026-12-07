@@ -169,12 +169,50 @@ TEST_CASE("FDM INI roundtrip", "[config]")
             // by the migration and dropped, so these two keys intentionally differ after a roundtrip.
             "support_material",
             "support_material_auto",
+
+            // The G-code post-processors are new in PrusaSlicer 3.0.0.
+            "print_post_processors",
+            "printer_post_processors",
         }
     );
     for (const std::string& line : diff_lines) {
         std::cout << line << "\n";
     }
     REQUIRE(diff_lines.empty());
+}
+
+TEST_CASE("The G-code post-processor entries survive the legacy INI", "[config]")
+{
+    Domain::ConfigPack config =
+        Biz::load_config_from_legacy_file((fs::path(TEST_DATA_DIR) / "test_fdm.ini").string());
+    auto& fdm = std::get<Domain::ConfigPackFDM>(config);
+    // JSON with quotes, separators, a backslash and a line break in a string.
+    const std::vector<std::string> print_entries{
+        R"({"plugin":"org.test.a","version":"1.0.0","enabled":true,"params":{"text":"a; b, \"c\" \\ d\ne","n":2}})",
+        R"({"plugin":"org.test.b","version":"2.1.0","enabled":false,"params":{}})",
+    };
+    const std::vector<std::string> printer_entries{
+        R"({"plugin":"org.test.c","version":"0.1.0","enabled":true,"params":{"ratio":0.5,"on":true}})",
+    };
+    fdm.print.items.opt("print_post_processors").set(print_entries);
+    fdm.printer.items.opt("printer_post_processors").set(printer_entries);
+
+    Domain::Preset::HwPrinterConfig hw_config{Test::create_dummy_hw_config(1, 0.4)};
+    TempFile file;
+    {
+        boost::nowide::ofstream out(file.get_path());
+        out << Biz::serialize_as_legacy_config(config, hw_config);
+    }
+    const Domain::ConfigPack loaded = Biz::load_config_from_legacy_file(file.get_path());
+    const auto& loaded_fdm          = std::get<Domain::ConfigPackFDM>(loaded);
+    CHECK(
+        loaded_fdm.print.items.opt("print_post_processors").get<std::vector<std::string>>()
+        == print_entries
+    );
+    CHECK(
+        loaded_fdm.printer.items.opt("printer_post_processors").get<std::vector<std::string>>()
+        == printer_entries
+    );
 }
 
 class Zip {
@@ -286,6 +324,9 @@ const std::map<std::string, std::vector<std::string>> fdm_whitelist{
         "; brim_width",
         "; support_material",
         "; support_material_auto",
+        // The G-code post-processors are new in PrusaSlicer 3.0.0.
+        "; print_post_processors",
+        "; printer_post_processors",
     }},
     {model_config_file, {
         "<metadata type=\"volume\" key=\"matrix\"",

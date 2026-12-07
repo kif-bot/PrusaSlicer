@@ -1,4 +1,5 @@
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
+#include "Slic3r/Biz/libpgcode/LineView.hpp"
 
 #include <cstddef>
 #include <assert.h>
@@ -176,6 +177,40 @@ bool is_valid_color(const std::string& color)
             return false;
     }
     return true;
+}
+
+namespace {
+// The rule of ProcessorImpl::process_gcode_line() for a line without a command.
+bool is_layer_change_line(std::string_view line)
+{
+    const std::string_view comment{skip_whitespaces(line)};
+    if (comment.length() <= 2 || comment.front() != ';') {
+        return false;
+    }
+    return skip_whitespaces(comment.substr(1)).starts_with(reserved_tag(Tags::Layer_Change));
+}
+} // namespace
+
+size_t count_layer_changes(const LineView& gcode)
+{
+    size_t count{0};
+    for (std::string_view line : gcode) {
+        while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) {
+            line.remove_suffix(1);
+        }
+        // The reader also ends a line at a lone carriage return.
+        while (true) {
+            const size_t end{line.find('\r')};
+            if (is_layer_change_line(line.substr(0, end))) {
+                ++count;
+            }
+            if (end == std::string_view::npos) {
+                break;
+            }
+            line.remove_prefix(end + 1);
+        }
+    }
+    return count;
 }
 
 } // namespace Slic3r::Biz::libpgcode

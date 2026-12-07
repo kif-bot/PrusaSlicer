@@ -1,6 +1,7 @@
 #include "Slic3r/App/DisplayStrings.hpp"
 #include <boost/algorithm/string/join.hpp>
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Domain/Project.hpp"
 
 using namespace Slic3r::Biz;
@@ -199,9 +200,28 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L("Unable to parse custom parameters.");
     case ErrorCode::UnsupportedOutputFormat:
         return _u8L("Unsupported output format.");
+    case ErrorCode::PostProcessor:
+        return _u8L("G-code post-processing failed.");
     }
     return _u8L("Unknown error.");
 }
+
+namespace {
+// The position of a post-processor entry in its config option (spec E06, D20), e.g.
+// "entry 2 of print_post_processors".
+std::string entry_position(const std::optional<Domain::PostProcessorEntryRef>& entry)
+{
+    if (!entry) {
+        return {};
+    }
+    // TRN The first {} is the 1-based position of an entry, the second {} the name of the option.
+    return fmt::format(
+        fmt::runtime(_u8L("entry {} of {}")),
+        entry->index + 1,
+        Domain::config_key(entry->list)
+    );
+}
+} // namespace
 
 std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& project)
 {
@@ -228,6 +248,19 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
         if (payload.invalid_ext)
             error_str += "\n - " + _u8L("Some extension in the input is invalid");
         return error_str;
+    }
+    case Biz::Slicing::ErrorCode::PostProcessor: {
+        const auto& payload   = std::get<Biz::Slicing::PostProcessorErrorPayload>(error.payload);
+        std::string error_str = to_display_string(error.code);
+        if (!payload.plugin_id.empty())
+            error_str += "\n" + _u8L("Post-processor") + ": " + payload.plugin_id;
+        if (!payload.location.empty())
+            error_str += " (" + payload.location + ")";
+        if (payload.entry)
+            error_str += "\n" + _u8L("Config") + ": " + entry_position(payload.entry);
+        if (!payload.message.empty())
+            error_str += "\n" + payload.message;
+        return error_str + item_keys_info;
     }
     default: return to_display_string(error.code) + item_keys_info + object_info;
     }
@@ -378,6 +411,16 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
         );
         break;
 
+    case WarningCode::PostProcessor: {
+        const auto& payload = std::get<Biz::Slicing::PostProcessorWarningPayload>(warning.payload);
+        message             = payload.plugin_id.empty() ?
+                        payload.message :
+                        _u8L("Post-processor") + " " + payload.plugin_id + ": " + payload.message;
+        if (payload.entry)
+            message += " (" + entry_position(payload.entry) + ")";
+        break;
+    }
+
     case WarningCode::VirtualExtruderMixesFilamentTypes:
         message = _u8L(
             "A virtual extruder used in the print mixes different filament types. "
@@ -433,6 +476,10 @@ std::string to_display_string(Biz::Slicing::ProgressInfo info)
         return _u8L("Processing triangulated mesh");
     case ProgressInfo::CheckingStability:
         return _u8L("Checking stability");
+    case ProgressInfo::PostProcessingGCode:
+        return _u8L("Post-processing G-code");
+    case ProgressInfo::AnalysingPostProcessedGCode:
+        return _u8L("Analysing post-processed G-code");
 
     case ProgressInfo::AssemblingModel:
         return _u8L("Assembling model");

@@ -145,7 +145,7 @@ void ResultListener::on_fdm_result_changed(
     FDMResult&& result, const SlicingId id
 )
 {
-    std::shared_ptr<const Biz::libpgcode::LineView> gcode_ptr = result.const_gcode();
+    std::shared_ptr<const Biz::libpgcode::LineView> gcode_ptr = result.result.const_gcode();
     if (gcode_ptr) { 
         gcodes[id.bed_instance_id] = std::move(gcode_ptr);
     }

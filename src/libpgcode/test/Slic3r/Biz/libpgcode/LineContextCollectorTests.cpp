@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 #include "Slic3r/Biz/libpgcode/Processor.hpp"
 #include "Slic3r/Biz/libpgcode/ToolSelection.hpp"
+#include "Slic3r/Biz/libpgcode/Utils.hpp"
 
 #include <map>
 #include <optional>
@@ -499,4 +500,85 @@ TEST_CASE("Collector refuses to attach to a different text", "[LineContext]")
     CHECK(!same.has_contexts());
     CHECK(other.attach_to(same, {}, {MoveKind::Travel}));
     CHECK(same.context(0).kind == MoveKind::Travel);
+}
+
+TEST_CASE("Contexts are attached from the line views a G-code was assembled from", "[LineContext]")
+{
+    // A source with contexts of two layers and an object.
+    LineView source(std::string(";LAYER_CHANGE\nG1 X1 E1\nG1 X2\nG1 X3 E1\n"));
+    auto table = std::make_shared<LineContextTable>();
+    LineContext first;
+    first.layer              = 0;
+    first.object             = 0;
+    first.kind               = MoveKind::Other;
+    LineContext second       = first;
+    second.layer             = 1;
+    const uint32_t first_id  = table->intern(first);
+    const uint32_t second_id = table->intern(second);
+    source.set_contexts(table, {first_id, first_id, second_id, second_id});
+    ObjectInfo object;
+    object.id   = 3;
+    object.name = "cube";
+    source.set_objects({object});
+
+    SECTION("the contexts of the source with the kinds of the analysis")
+    {
+        LineView gcode(std::string(source.str()));
+        const std::vector<MoveKind>
+            kinds{MoveKind::Other, MoveKind::Extrude, MoveKind::Travel, MoveKind::Extrude};
+        REQUIRE(attach_contexts(gcode, source, kinds));
+        REQUIRE(gcode.has_contexts());
+        for (size_t i = 0; i < gcode.size(); ++i) {
+            LineContext expected = source.context(i);
+            expected.kind        = kinds[i];
+            CHECK(gcode.context(i) == expected);
+        }
+        // One context per used pair of a source context and a kind.
+        CHECK(gcode.context_table()->size() == 4);
+        REQUIRE(gcode.objects().size() == 1);
+        CHECK(gcode.objects().front().name == "cube");
+        // The source is not changed.
+        CHECK(source.context(1).kind == MoveKind::Other);
+    }
+    SECTION("a source without contexts")
+    {
+        LineView gcode(std::string(source.str()));
+        gcode.set_contexts(table, {first_id, first_id, first_id, first_id});
+        const LineView plain(std::string(source.str()));
+        CHECK_FALSE(attach_contexts(gcode, plain, std::vector<MoveKind>(4, MoveKind::Other)));
+        CHECK_FALSE(gcode.has_contexts());
+    }
+    SECTION("other numbers of lines or kinds")
+    {
+        LineView longer(std::string(source.str() + "G1 X4\n"));
+        CHECK_FALSE(attach_contexts(longer, source, std::vector<MoveKind>(5, MoveKind::Other)));
+        CHECK_FALSE(longer.has_contexts());
+        LineView gcode(std::string(source.str()));
+        CHECK_FALSE(attach_contexts(gcode, source, std::vector<MoveKind>(3, MoveKind::Other)));
+        CHECK_FALSE(gcode.has_contexts());
+    }
+}
+
+TEST_CASE("Layer changes are counted like the processor counts them", "[LineContext]")
+{
+    const std::vector<std::string> lines{
+        ";LAYER_CHANGE",
+        "  ;  LAYER_CHANGE annotated",
+        ";LAYER_CHANGE_X",
+        "; layer change",
+        "G1 X1 ;LAYER_CHANGE",
+        ";Z:0.2",
+        ";HEIGHT:0.2\r;LAYER_CHANGE",
+        "G1 X2 E1",
+        ";LAYER_CHANGE\r",
+        "M84",
+    };
+    const std::string gcode{joined(lines)};
+
+    Processor processor(processor_config(GCodeFlavor::gcfMarlinFirmware, 1));
+    processor.process_buffer(std::string{gcode});
+    const ProcessorResult result{processor.finalize()};
+
+    CHECK(count_layer_changes(LineView(std::string{gcode})) == 5);
+    CHECK(result.layer_changes == 5);
 }

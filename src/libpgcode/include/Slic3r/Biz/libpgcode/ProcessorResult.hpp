@@ -50,6 +50,9 @@ struct ProcessorResult
     // ProcessorConfig::line_kinds_enabled.
     std::vector<MoveKind> line_kinds;
     bool contained_in_bed{ true };
+    // Number of layer changes the processor found (for a G-code of PrusaSlicer, the ;LAYER_CHANGE
+    // tags, see count_layer_changes()).
+    uint32_t layer_changes{0};
 
     uint32_t id() const;
     void set_new_id();

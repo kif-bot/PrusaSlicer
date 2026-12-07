@@ -9,6 +9,14 @@ std::optional<FDMResultRef> FDMResultCache::get_result(const Domain::SlicingId i
     if (!m_results.contains(id)) {
         return std::nullopt;
     }
+    return m_results.at(id).result;
+}
+
+std::optional<FDMResultPayloadRef> FDMResultCache::get_payload(const Domain::SlicingId id) const
+{
+    if (!m_results.contains(id)) {
+        return std::nullopt;
+    }
     return m_results.at(id);
 }
 
@@ -19,7 +27,7 @@ void FDMResultCache::on_fdm_result_changed(
 {
     m_results[id] = std::move(result);
 
-    if (m_results[id].const_moves()->empty()) {
+    if (m_results[id].result.const_moves()->empty()) {
         m_results.erase(id);
         SPDLOG_TRACE("{}: cleared", fmt::streamed(id));
     } else {
@@ -37,9 +45,16 @@ void FDMResultCache::on_fdm_result_changed(
 std::size_t FDMResultCache::memsize() const
 {
     std::size_t bytes{};
-    for (const Slicing::FDMResult& result : m_results | std::views::values) {
-        bytes += result.const_gcode()->size_in_bytes();
-        bytes += result.const_moves()->capacity() * sizeof(libpgcode::MoveVertex);
+    const auto result_memsize = [](const libpgcode::ProcessorResult& result)
+    {
+        return result.const_gcode()->size_in_bytes()
+            + result.const_moves()->capacity() * sizeof(libpgcode::MoveVertex);
+    };
+    for (const Slicing::FDMResult& payload : m_results | std::views::values) {
+        bytes += result_memsize(payload.result);
+        if (payload.before) {
+            bytes += result_memsize(*payload.before);
+        }
     }
     return bytes;
 }

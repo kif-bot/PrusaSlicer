@@ -10,6 +10,7 @@
 #include "Slic3r/Domain/CustomGCode.hpp"
 #include "libslic3r/ExtrusionRole.hpp"
 #include "libslic3r/GCode.hpp"
+#include "libslic3r/GCode/PostProcessHook.hpp"
 #include "libslic3r/Print.hpp"
 #include "test_data.hpp"
 
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <functional>
 #include <limits>
 #include <map>
 #include <optional>
@@ -73,6 +75,8 @@ struct Job
 struct Exported
 {
     std::shared_ptr<const LineView> gcode;
+    // The G-code before the post-processors, if any ran.
+    std::shared_ptr<const LineView> before;
     std::vector<Biz::Slicing::Warning> warnings;
     // The configuration of a G-code processor reading the G-code, as the export configures it.
     Domain::GCodeFlavor flavor{Domain::GCodeFlavor::gcfRepRapSprinter};
@@ -111,11 +115,21 @@ void build_model(const Job& job, Domain::Model& model)
     }
 }
 
-// Exports the G-code of a model built by build_model().
-Exported export_gcode(const Job& job, Domain::Model& model)
+// Exports the G-code of a model built by build_model(), with the post-processors of the plan.
+Exported export_gcode(
+    const Job& job,
+    Domain::Model& model,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook = nullptr,
+    const Domain::PostProcessPlan& post_process_plan                 = {}
+)
 {
     // Apply with the extruders, the custom G-codes and a wipe tower away from the objects.
-    Print print;
+    Print print{
+        [](Biz::Slicing::FDMResultPayload&&) {},
+        [](Biz::Slicing::OptWipeTowerGeometry) {},
+        [](Biz::Slicing::GeneratedSupportPointsSnapshot&&) {},
+        std::move(post_process_hook)
+    };
     Domain::Bed bed;
     Domain::BedInstance bed_instance{bed};
     for (const Domain::ModelObject* object : model.objects)
@@ -125,12 +139,13 @@ Exported export_gcode(const Job& job, Domain::Model& model)
     bed_instance.wipe_tower.position = Vec2d{10., 10.};
     const auto preset_metadata = Test::create_dummy_selected_preset_metadata(job.config.hw_config);
     const auto metadata = Biz::Slicing::build_gcode_metadata({}, preset_metadata, job.config);
-    const auto result   = print.update(
+    const auto result          = print.update(
         model,
         job.config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, job.config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, job.config),
+        post_process_plan
     );
     if (const auto* invalid = std::get_if<Biz::Slicing::ApplyStatus::InvalidData>(&result.status)) {
         for (const Biz::Slicing::Error& error : invalid->errors)
@@ -144,7 +159,9 @@ Exported export_gcode(const Job& job, Domain::Model& model)
     print.append_warning_callback = [&exported](Biz::Slicing::Warning warning)
     { exported.warnings.emplace_back(std::move(warning)); };
     print.process();
-    exported.gcode            = print.process_gcode().const_gcode();
+    Biz::Slicing::FDMResultPayload payload = print.process_gcode();
+    exported.gcode                         = payload.result.const_gcode();
+    exported.before           = payload.before ? payload.before->const_gcode() : nullptr;
     exported.flavor           = print.config().get<Domain::GCodeFlavor>("gcode_flavor");
     exported.tools            = uint8_t(print.config().hw_config().material_slot_count());
     exported.spiral_vase      = print.config().get<bool>("spiral_vase");
@@ -152,11 +169,45 @@ Exported export_gcode(const Job& job, Domain::Model& model)
     return exported;
 }
 
-Exported export_gcode(const Job& job)
+Exported export_gcode(
+    const Job& job,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook = nullptr,
+    const Domain::PostProcessPlan& post_process_plan                 = {}
+)
 {
     Domain::Model model;
     build_model(job, model);
-    return export_gcode(job, model);
+    return export_gcode(job, model, std::move(post_process_hook), post_process_plan);
+}
+
+// Returns the body it gets, the post-processors are not run.
+class IdentityPostProcessHook : public GCode::IPostProcessHook
+{
+public:
+    GCode::PostProcessOutput
+    run(const Domain::PostProcessPlan&,
+        const GCode::PostProcessInput& input,
+        const std::function<bool()>&,
+        const std::function<void(float, const std::string&)>&) const override
+    {
+        ++runs;
+        GCode::PostProcessOutput output;
+        output.body = input.body;
+        return output;
+    }
+
+    mutable size_t runs{0};
+};
+
+Domain::PostProcessPlan identity_plan()
+{
+    Domain::PostProcessPlanEntry entry;
+    entry.source    = {Domain::PostProcessorList::Print, 0};
+    entry.plugin_id = "org.test.identity";
+    entry.bundle_id = "org.test";
+    Domain::PostProcessPlan plan;
+    plan.entries.push_back(std::move(entry));
+    return plan;
 }
 
 // Writes the G-code for inspection if the environment variable is set.
@@ -939,6 +990,42 @@ TEST_CASE("Line context markers do not change the exported G-code", "[LineContex
         if (!identical)
             dump(job.name + " without markers", text_without_markers);
         CHECK(identical);
+    }
+}
+
+TEST_CASE(
+    "An identity post-processor keeps the G-code and its line contexts",
+    "[LineContext][PostProcessHook]"
+)
+{
+    for (const Job& job : corpus()) {
+        INFO(job.name);
+        const Exported reference = export_gcode(job);
+        auto hook                = std::make_shared<IdentityPostProcessHook>();
+        const Exported processed = export_gcode(job, hook, identity_plan());
+        CHECK(hook->runs == 1);
+        REQUIRE(reference.gcode);
+        REQUIRE(processed.gcode);
+        REQUIRE(processed.before);
+        // The G-code is analysed again and post-processed by the slicer once more, the same way.
+        dump(job.name + " identity hook", normalized(*processed.gcode));
+        CHECK(normalized(*processed.gcode) == normalized(*reference.gcode));
+        CHECK(normalized(*processed.before) == normalized(*reference.gcode));
+        // The contexts of the body are those the hook returned, the others are kept.
+        const auto without_time = [](const std::string& text)
+        {
+            std::string out;
+            std::istringstream lines{text};
+            for (std::string line; std::getline(lines, line);)
+                if (line.find("; generated by ") == std::string::npos
+                    && line.find("     \"time\": ") == std::string::npos)
+                    out += line + "\n";
+            return out;
+        };
+        CHECK(
+            without_time(annotated(*processed.gcode)) == without_time(annotated(*reference.gcode))
+        );
+        CHECK(check_contexts(*processed.gcode).empty());
     }
 }
 

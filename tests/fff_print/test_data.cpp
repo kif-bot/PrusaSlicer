@@ -357,7 +357,8 @@ void init_print(
         config,
         bed_instance,
         preset_metadata,
-        Slicing::build_metadata_serializer(gcode_metadata, preset_metadata, config_in)
+        Slicing::build_metadata_serializer(gcode_metadata, preset_metadata, config_in),
+        Domain::PostProcessPlan{}
     )};
     ASSERT(!std::holds_alternative<Biz::Slicing::ApplyStatus::InvalidData>(result.status));
     print.validate();
@@ -422,8 +423,8 @@ void init_and_process_print(
 std::string gcode(Print & print)
 {
     print.process();
-    const Biz::libpgcode::ProcessorResult result{print.process_gcode()};
-	return result.const_gcode()->str();
+    const Biz::libpgcode::ProcessorResult result{print.process_gcode().result};
+    return result.const_gcode()->str();
 }
 
 Domain::Model model(const std::string &model_name, TriangleMesh &&_mesh)

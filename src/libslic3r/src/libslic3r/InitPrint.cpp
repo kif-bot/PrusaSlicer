@@ -7,9 +7,12 @@ namespace Slic3r::Biz::Slicing {
 
 using Slic3r::Print;
 
-std::unique_ptr<IPrint> init_print(const Domain::PrinterTechnology& printer_technology,
-                                   IProcessCallbacks& callbacks,
-                                   const Domain::SlicingId id)
+std::unique_ptr<IPrint> init_print(
+    const Domain::PrinterTechnology& printer_technology,
+    IProcessCallbacks& callbacks,
+    const Domain::SlicingId id,
+    std::shared_ptr<const GCode::IPostProcessHook> post_process_hook
+)
 {
     std::unique_ptr<PrintBase> print;
     std::reference_wrapper<IProcessCallbacks> callbacks_ref{callbacks};
@@ -26,7 +29,8 @@ std::unique_ptr<IPrint> init_print(const Domain::PrinterTechnology& printer_tech
         print = std::make_unique<Print>(
             on_fdm_result,
             on_wipe_tower_geometry,
-            on_generated_support_points
+            on_generated_support_points,
+            std::move(post_process_hook)
         );
         break;
     }

@@ -166,7 +166,8 @@ TEST_CASE_METHOD(CancelObjectFixture, "Single extruder", "[CancelObject]") {
         config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
     );
     print.validate();
     const std::string gcode{Test::gcode(print)};
@@ -213,7 +214,8 @@ TEST_CASE_METHOD(CancelObjectFixture, "Sequential print", "[CancelObject]") {
         config,
         bed_instance,
         preset_metadata,
-        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config)
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
     );
     print.validate();
     const std::string gcode{Test::gcode(print)};

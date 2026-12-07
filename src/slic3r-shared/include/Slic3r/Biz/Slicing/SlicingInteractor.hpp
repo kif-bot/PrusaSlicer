@@ -12,6 +12,7 @@
 #include <Slic3r/Biz/Platform/WithListeners.hpp>
 
 #include "BackgroundProcess.hpp"
+#include "IPostProcessPlanResolver.hpp"
 #include "libslic3r/IThumbnailImageGenerator.hpp"
 
 namespace Slic3r::Biz::Slicing::Sla {
@@ -77,6 +78,7 @@ struct UpdateRequest
     Domain::Preset::SelectedPresetMetadata preset_metadata;
     Domain::ConfigPack config;
     std::reference_wrapper<const Domain::BedInstance> bed;
+    Domain::PostProcessPlan post_process_plan;
 };
 
 struct SlicingRequest
@@ -102,9 +104,16 @@ class SlicingInteractor :
         IGeneratedSupportPointsListener>
 {
 public:
+    /**
+     * @param post_process_hook Runs the G-code post-processors of the FDM plates.
+     * @param post_process_plan_resolver Resolves the post-processors of the configuration of an
+     * FDM plate; without it no post-processors run.
+     */
     SlicingInteractor(
         Platform::IMainThreadDispatcher& dispatcher,
-        IThumbnailImageGenerator& thumbnail_image_generator
+        IThumbnailImageGenerator& thumbnail_image_generator,
+        std::shared_ptr<const GCode::IPostProcessHook> post_process_hook           = nullptr,
+        std::shared_ptr<const IPostProcessPlanResolver> post_process_plan_resolver = nullptr
     );
     ~SlicingInteractor();
 
@@ -159,13 +168,19 @@ private:
     void invoke_background_process_state_changed(const Domain::SlicingId& id);
     int64_t get_active_processes_count() const;
     void update_status(const Domain::SlicingId id, const StatusCode status);
+    // The post-processors of an FDM configuration, none without a resolver or for SLA.
+    Domain::PostProcessPlan resolve_post_process_plan(
+        const Domain::ConfigPack& config,
+        const Domain::Preset::HwPrinterConfig& hw_config
+    ) const;
     void create_process(
         Domain::Model& model,
         const Domain::ProjectMetadata& project_metadata,
         const Domain::Preset::SelectedPresetMetadata& preset_metadata,
         const Domain::ConfigPack& config,
         const Domain::BedInstance& bed,
-        const Domain::SlicingId id
+        const Domain::SlicingId id,
+        const Domain::PostProcessPlan& post_process_plan
     );
 
     // WARNING: Do not reorder, if you do not know what you are doing!
@@ -180,6 +195,8 @@ private:
     Domain::SelectionId m_current_project_id{Domain::INVALID_ID};
     Platform::IMainThreadDispatcher& m_dispatcher;
     IThumbnailImageGenerator& m_thumbnail_image_generator;
+    std::shared_ptr<const GCode::IPostProcessHook> m_post_process_hook;
+    std::shared_ptr<const IPostProcessPlanResolver> m_post_process_plan_resolver;
 
     // Keep the threads last to be destroyed first.
     std::map<Domain::SlicingId, BackgroundProcess> m_processes;

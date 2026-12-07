@@ -328,7 +328,8 @@ public:
         const Domain::ConfigPack& config,
         const Domain::BedInstance& bed,
         const Domain::Preset::SelectedPresetMetadata& metadata,
-        const MetadataSerializeFn& serializer
+        const MetadataSerializeFn& serializer,
+        const Domain::PostProcessPlan& post_process_plan
     ) override;
 
     SLASlicingSync::InvalidatedSteps apply(

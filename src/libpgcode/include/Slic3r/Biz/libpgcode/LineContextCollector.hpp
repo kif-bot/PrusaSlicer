@@ -62,4 +62,14 @@ private:
     uint32_t context_id();
 };
 
+/**
+ * @brief Gives the lines of `gcode` the contexts and the object table of the lines of `source`
+ * with the move kinds the G-code processor detected (see ProcessorResult::line_kinds). `source`
+ * holds the same lines, e.g. a G-code assembled from line views which is analysed again.
+ *
+ * Returns false and leaves `gcode` without contexts if `source` has no contexts or the number of
+ * lines of `source`, of `gcode` and of `kinds` differ.
+ */
+bool attach_contexts(LineView& gcode, const LineView& source, const std::vector<MoveKind>& kinds);
+
 } // namespace Slic3r::Biz::libpgcode

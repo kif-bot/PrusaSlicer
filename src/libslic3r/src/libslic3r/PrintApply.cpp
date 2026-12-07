@@ -1547,7 +1547,8 @@ Biz::Slicing::UpdateResult Print::apply(
     const MetadataSerializeFn& serializer,
     const Domain::ModelWipeTower& wipe_tower,
     const std::optional<Domain::CustomGCode::Info>& custom_gcode,
-    const std::vector<unsigned>& extruder_candidates
+    const std::vector<unsigned>& extruder_candidates,
+    const Domain::PostProcessPlan& post_process_plan
 )
 {
     const bool could_have_had_wipe_tower{can_have_wipe_tower()};
@@ -1651,6 +1652,13 @@ Biz::Slicing::UpdateResult Print::apply(
 
     m_custom_gcode = custom_gcode;
 
+    // Another G-code post-processing changes only the G-code export.
+    m_post_process_plan_changed = post_process_plan != m_post_process_plan;
+    const InvalidatedSteps post_process_invalidated_steps{
+        m_post_process_plan_changed ? FDMPrintSteps{psGCodeExport} : FDMPrintSteps{}
+    };
+    m_post_process_plan = post_process_plan;
+    m_bed_name          = bed_name;
 
     delete_old_model_objects(m_model.objects, model_sync_result->model_objects);
     m_model.objects = model_sync_result->model_objects;
@@ -1684,6 +1692,7 @@ Biz::Slicing::UpdateResult Print::apply(
         {hw_config_invalidated_steps,
          wipe_tower_invalidated_steps,
          custom_gcode_invalidated_steps,
+         post_process_invalidated_steps,
          model_sync_result->invalidated_steps,
          changed_objects_invalidated_steps,
          deleted_objects_invalidated_steps,

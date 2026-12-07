@@ -1,6 +1,7 @@
 project(slic3r-domain)
 
 find_package(NanoSVG REQUIRED)
+find_package(nlohmann_json 3.11 REQUIRED)
 
 add_library(slic3r-domain STATIC
     src/Slic3r/Domain/Project.cpp
@@ -171,6 +172,10 @@ add_library(slic3r-domain STATIC
 
     include/Slic3r/Domain/Size.hpp
     src/Slic3r/Domain/Size.cpp
+    include/Slic3r/Domain/PostProcessorEntry.hpp
+    src/Slic3r/Domain/PostProcessorEntry.cpp
+    include/Slic3r/Domain/PostProcessPlan.hpp
+    src/Slic3r/Domain/PostProcessPlan.cpp
 
     include/Slic3r/Domain/JobStatus.hpp
 
@@ -210,6 +215,16 @@ target_link_libraries(slic3r-domain PUBLIC
 )
 
 target_link_libraries(slic3r-domain PUBLIC slic3r-base TBB::tbbmalloc)
+# Only the post-processor entries parse JSON. The header-only library is not linked to the whole
+# target: its compile definitions would make the precompiled header of slic3r-domain unusable for
+# the targets reusing it.
+get_target_property(
+    slic3r_domain_json_include_dirs nlohmann_json::nlohmann_json INTERFACE_INCLUDE_DIRECTORIES
+)
+set_source_files_properties(
+    src/Slic3r/Domain/PostProcessorEntry.cpp
+    PROPERTIES INCLUDE_DIRECTORIES "${slic3r_domain_json_include_dirs}"
+)
 
 if (APPLE AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "10.14")
     # This flag prevents the need for minimum SDK version 10.14. Only the
@@ -236,6 +251,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Domain/Preset/HwConfigTests.cpp
         test/Slic3r/Domain/Preset/SelectedPresetTests.cpp
         test/Slic3r/Domain/SizeTests.cpp
+        test/Slic3r/Domain/PostProcessorEntryTests.cpp
         test/Slic3r/Domain/Preset/MatDbMatchRuleTests.cpp
     )
     target_include_directories(slic3r-domain-tests PRIVATE test)

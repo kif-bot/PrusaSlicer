@@ -7,6 +7,7 @@
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
+#include "Slic3r/Domain/PostProcessPlan.hpp"
 #include "Slic3r/Domain/Preset/SelectedPreset.hpp"
 #include "jthread/JThread.hpp"
 #include "libslic3r/IThumbnailImageGenerator.hpp"
@@ -65,12 +66,17 @@ public:
         std::variant<Domain::PrintStatistics, Domain::SLA::PrintStatistics>;
     using MetadataSerializeFn = std::function<SerializedConfig(const UniversalPrintStatistics&)>;
 
+    /**
+     * @param post_process_plan The G-code post-processors of the plate, ignored by SLA.
+     */
     virtual UpdateResult update(
         Domain::Model& model,
         const Domain::ConfigPack& config,
         const Domain::BedInstance& bed,
         const Domain::Preset::SelectedPresetMetadata& metadata,
-        const MetadataSerializeFn& serializer) = 0;
+        const MetadataSerializeFn& serializer,
+        const Domain::PostProcessPlan& post_process_plan
+    ) = 0;
 
     virtual void slice(
         Domain::SlicingId,

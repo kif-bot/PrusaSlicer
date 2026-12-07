@@ -1,5 +1,7 @@
 
 #include "Slic3r/Biz/libpgcode/ProcessorResult.hpp"
+#include <atomic>
+#include <climits>
 #include <numbers>
 
 namespace Slic3r::Biz::libpgcode {
@@ -7,15 +9,19 @@ using namespace Domain;
 
 constexpr auto PI{std::numbers::pi_v<float>};
 
-static uint32_t ID = 0;
+// Shared by the processors of all plates, which may run at the same time.
+static std::atomic<uint32_t> ID{0};
 
 uint32_t ProcessorResult::id() const { return m_id; }
 
 void ProcessorResult::set_new_id()
 {
-    if (ID + 1 == UINT_MAX) ID = 0;
-    ++ID;
-    m_id = ID;
+    uint32_t id{ID.load()};
+    uint32_t next;
+    do {
+        next = id + 1 == UINT_MAX ? 1 : id + 1;
+    } while (!ID.compare_exchange_weak(id, next));
+    m_id = next;
 }
 
 FilamentGeometry ProcessorResult::filament_geometry(uint8_t extruder_id) const
@@ -70,6 +76,7 @@ void ProcessorResult::reset()
     print_statistics = {};
     print_settings.reset();
     line_kinds.clear();
+    layer_changes = 0;
 }
 
 } // namespace Slic3r::Biz::libpgcode

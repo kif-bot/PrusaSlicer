@@ -596,7 +596,11 @@ void PopNotificationCenter::on_status_cache_progress_changed(const Domain::Slici
     }
 
     const std::string header{m_project_interactor.get_project_name(slicing_id.project_id)};
-    const std::string text{to_display_string(status.progress->progress_info)};
+    // E.g. the title of the running G-code post-processor.
+    const std::string text{
+        to_display_string(status.progress->progress_info)
+        + (status.progress->detail.empty() ? std::string{} : " (" + status.progress->detail + ")")
+    };
 
     const int progress{static_cast<int>(std::round(status.progress->progress.value))};
     m_notification_list.upsert_notification(

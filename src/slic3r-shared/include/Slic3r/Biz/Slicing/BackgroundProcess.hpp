@@ -9,6 +9,7 @@
 #include "Slic3r/Domain/ProjectMetadata.hpp"
 #include "Slic3r/Domain/GCodeMetadata.hpp"
 #include "Slic3r/Domain/Model.hpp"
+#include "Slic3r/Domain/PostProcessPlan.hpp"
 #include "Slic3r/Domain/SlicingId.hpp"
 #include "Slic3r/Biz/Slicing/BackgroundProcessState.hpp"
 
@@ -47,29 +48,39 @@ IPrint::MetadataSerializeFn build_metadata_serializer(
 class BackgroundProcess
 {
 public:
-    BackgroundProcess(Biz::Slicing::IProcessCallbacks& callbacks,
-                      Domain::Model& model,
-                      const Domain::ProjectMetadata& project_metadata,
-                      const Domain::Preset::SelectedPresetMetadata& preset_metadata,
-                      const Domain::ConfigPack& config,
-                      const Domain::BedInstance& bed,
-                      const Domain::SlicingId id);
-    BackgroundProcess(std::unique_ptr<Biz::Slicing::IPrint>&& print,
-                      Biz::Slicing::IProcessCallbacks& callbacks,
-                      Domain::Model& model,
-                      const Domain::ProjectMetadata& project_metadata,
-                      const Domain::Preset::SelectedPresetMetadata& preset_metadata,
-                      const Domain::ConfigPack& config,
-                      const Domain::BedInstance& bed,
-                      const Domain::SlicingId id);
+    BackgroundProcess(
+        Biz::Slicing::IProcessCallbacks& callbacks,
+        Domain::Model& model,
+        const Domain::ProjectMetadata& project_metadata,
+        const Domain::Preset::SelectedPresetMetadata& preset_metadata,
+        const Domain::ConfigPack& config,
+        const Domain::BedInstance& bed,
+        const Domain::SlicingId id,
+        const Domain::PostProcessPlan& post_process_plan                 = {},
+        std::shared_ptr<const GCode::IPostProcessHook> post_process_hook = nullptr
+    );
+    BackgroundProcess(
+        std::unique_ptr<Biz::Slicing::IPrint>&& print,
+        Biz::Slicing::IProcessCallbacks& callbacks,
+        Domain::Model& model,
+        const Domain::ProjectMetadata& project_metadata,
+        const Domain::Preset::SelectedPresetMetadata& preset_metadata,
+        const Domain::ConfigPack& config,
+        const Domain::BedInstance& bed,
+        const Domain::SlicingId id,
+        const Domain::PostProcessPlan& post_process_plan = {}
+    );
     ~BackgroundProcess();
 
     /* WARNING! It is up to the caller to ensure update is not called on a running thread! */
-    void update(Domain::Model& model,
-                const Domain::ProjectMetadata& project_metadata,
-                const Domain::Preset::SelectedPresetMetadata& preset_metadata,
-                const Domain::ConfigPack& config,
-                const Domain::BedInstance& bed);
+    void update(
+        Domain::Model& model,
+        const Domain::ProjectMetadata& project_metadata,
+        const Domain::Preset::SelectedPresetMetadata& preset_metadata,
+        const Domain::ConfigPack& config,
+        const Domain::BedInstance& bed,
+        const Domain::PostProcessPlan& post_process_plan
+    );
 
     void slice(
         IThumbnailImageGenerator& thumbnail_generator,

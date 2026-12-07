@@ -3,7 +3,9 @@
 #include <oneapi/tbb/blocked_range.h>
 #include <oneapi/tbb/concurrent_vector.h>
 #include <oneapi/tbb/parallel_for.h>
+#include <compare>
 #include <map>
+#include <optional>
 #include <functional>
 #include <cmath>
 #include <cstdint>
@@ -528,7 +530,187 @@ ConflictResultOpt find_inter_of_lines_in_diff_objs(
         return {};
 }
 
+ConflictResultOpt find_inter_of_lines_in_diff_objs(const Biz::libpgcode::ProcessorResult& result)
+{
+    using Domain::GCodeExtrusionRole;
+    const Biz::libpgcode::LineView& gcode{*result.const_gcode()};
+    ASSERT(gcode.has_contexts());
+    const Biz::libpgcode::ObjectTable& objects{gcode.objects()};
+    // The wipe tower is "object" -1.
+    constexpr int wipe_tower_id{-1};
 
+    // The extrusion lines of the layers of each object instance, of its support and of the wipe
+    // tower, by print_z in micrometers. Like the check of the print objects (LinesBucketQueue),
+    // the layers of different objects are compared where their height ranges overlap, also when
+    // the objects have different layer heights.
+    struct BucketKey
+    {
+        int obj_id;
+        int inst_id;
+        bool support;
+        auto operator<=>(const BucketKey&) const = default;
+    };
+
+    std::map<BucketKey, std::map<int64_t, LineWithIDs>> buckets;
+    std::optional<Domain::Vec3f> previous;
+    for (const Biz::libpgcode::MoveVertex& move : *result.const_moves()) {
+        const std::optional<Domain::Vec3f> start{previous};
+        previous = move.position;
+        if (!start || !move.is_extrusion()) {
+            continue;
+        }
+        const GCodeExtrusionRole role{move.extrusion_role};
+        if (role == GCodeExtrusionRole::Skirt
+            || role == GCodeExtrusionRole::Custom
+            || role == GCodeExtrusionRole::None)
+        {
+            continue;
+        }
+        if (move.gcode_id == 0 || move.gcode_id > gcode.size()) {
+            continue;
+        }
+        const Biz::libpgcode::LineContext& context{gcode.context(move.gcode_id - 1)};
+        int obj_id{wipe_tower_id};
+        int inst_id{0};
+        if (role != GCodeExtrusionRole::WipeTower) {
+            if (context.object < 0 || size_t(context.object) >= objects.size()) {
+                // Brim, skirt or a line of a post-processor without an object.
+                continue;
+            }
+            obj_id  = objects[context.object].id;
+            inst_id = objects[context.object].instance;
+        }
+        const bool support{
+            role == GCodeExtrusionRole::SupportMaterial
+            || role == GCodeExtrusionRole::SupportMaterialInterface
+        };
+        const float z{context.layer >= 0 ? context.z : move.position.z()};
+        const Line line{
+            Point{scaled(Vec2d(double(start->x()), double(start->y())))},
+            Point{scaled(Vec2d(double(move.position.x()), double(move.position.y())))}
+        };
+        if (line.a == line.b) {
+            continue;
+        }
+        const int64_t key{std::llround(double(z) * 1000.)};
+        buckets[BucketKey{obj_id, inst_id, support}][key]
+            .emplace_back(line, obj_id, inst_id, ExtrusionRole{ExtrusionRole::None});
+    }
+
+    // The layers of a bucket from the bottom; a layer spans from the print_z of the layer below
+    // (0 for the first one) to its print_z.
+    struct Bucket
+    {
+        std::vector<std::pair<int64_t, const LineWithIDs*>> layers;
+        size_t current{0};
+
+        bool valid() const
+        {
+            return current < layers.size();
+        }
+
+        int64_t bottom() const
+        {
+            return current == 0 ? 0 : layers[current - 1].first;
+        }
+    };
+
+    std::vector<Bucket> queue;
+    for (const auto& [key, layers] : buckets) {
+        Bucket& bucket{queue.emplace_back()};
+        for (const auto& [z, lines] : layers) {
+            bucket.layers.emplace_back(z, &lines);
+        }
+    }
+    // At the lowest bottom of the current layers, the current layers of all buckets are compared,
+    // then the lowest ones are passed (LinesBucketQueue::removeLowests()).
+    std::vector<std::vector<const LineWithIDs*>> steps;
+    std::vector<int64_t> step_heights;
+    while (true) {
+        std::optional<int64_t> lowest;
+        for (const Bucket& bucket : queue) {
+            if (bucket.valid() && (!lowest || bucket.bottom() < *lowest)) {
+                lowest = bucket.bottom();
+            }
+        }
+        if (!lowest) {
+            break;
+        }
+        std::vector<const LineWithIDs*>& step{steps.emplace_back()};
+        std::optional<int64_t> top;
+        for (const Bucket& bucket : queue) {
+            if (bucket.valid()) {
+                step.push_back(bucket.layers[bucket.current].second);
+                if (bucket.bottom() == *lowest
+                    && (!top || bucket.layers[bucket.current].first < *top))
+                {
+                    top = bucket.layers[bucket.current].first;
+                }
+            }
+        }
+        // Reported at the top of the lowest layer, the print_z of the layer with the conflict.
+        step_heights.push_back(*top);
+        for (Bucket& bucket : queue) {
+            if (bucket.valid() && bucket.bottom() == *lowest) {
+                ++bucket.current;
+            }
+        }
+    }
+
+    tbb::concurrent_vector<std::pair<ConflictComputeResult, int64_t>> conflicts;
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(0, steps.size()),
+        [&](const tbb::blocked_range<size_t>& range)
+        {
+            for (size_t i = range.begin(); i < range.end(); ++i) {
+                if (steps[i].size() < 2) {
+                    // The lines of one object instance or of the wipe tower only.
+                    continue;
+                }
+                LineWithIDs lines;
+                for (const LineWithIDs* layer : steps[i]) {
+                    lines.insert(lines.end(), layer->begin(), layer->end());
+                }
+                if (auto conflict = find_inter_of_lines(lines); conflict.has_value()) {
+                    conflicts.emplace_back(*conflict, step_heights[i]);
+                    break;
+                }
+            }
+        }
+    );
+    if (conflicts.empty()) {
+        return {};
+    }
+    const auto lowest{std::min_element(
+        conflicts.begin(),
+        conflicts.end(),
+        [](const auto& a, const auto& b) { return a.second < b.second; }
+    )};
+    const auto name = [&objects](const int id) -> std::string
+    {
+        if (id == wipe_tower_id) {
+            return "WipeTower";
+        }
+        const auto it{std::find_if(
+            objects.begin(),
+            objects.end(),
+            [id](const Biz::libpgcode::ObjectInfo& object) { return object.id == id; }
+        )};
+        return it == objects.end() ? std::string{} : it->name;
+    };
+    int id_1{lowest->first._obj1};
+    int id_2{lowest->first._obj2};
+    if (id_2 == wipe_tower_id) {
+        std::swap(id_1, id_2);
+    }
+    return ConflictResult{
+        .obj_name_1 = name(id_1),
+        .obj_name_2 = name(id_2),
+        .height     = float(double(lowest->second) / 1000.),
+        .obj_1      = nullptr,
+        .obj_2      = nullptr,
+    };
+}
 
 void ConflictResult::reset()
 {

@@ -16,15 +16,18 @@
 #include "Slic3r/Domain/ModelObject.hpp"
 #include "Slic3r/Domain/Point.hpp"
 #include "Slic3r/Domain/Polygon.hpp"
+#include "Slic3r/Domain/PostProcessPlan.hpp"
 #include "Slic3r/Domain/Preset/HwConfig.hpp"
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Domain/VirtualExtruder.hpp"
 
 #include "libslic3r/ConfigViews.hpp"
 #include "libslic3r/ExtrusionEntityCollection.hpp"
+#include "libslic3r/FDMResultPayload.hpp"
 #include "libslic3r/Fill/FillAdaptive.hpp"
 #include "libslic3r/Fill/FillLightning.hpp"
 #include "libslic3r/Flow.hpp"
+#include "libslic3r/GCode/PostProcessHook.hpp"
 #include "libslic3r/GCode/ToolOrdering.hpp"
 #include "libslic3r/GCode/WipeTower.hpp"
 #include "libslic3r/GeneratedSupportPoints.hpp"
@@ -534,7 +537,11 @@ enum ModelObjectCreationStatus
 };
 
 struct Thumbnails {
+    // One image per requested size: each configured size and each size only the G-code
+    // post-processors requested is rendered once. The result may omit a size or reorder them.
     std::future<Biz::Slicing::ThumbnailImageResults> raw_data;
+    // The configured thumbnails written to the G-code: a size may come with several formats.
+    Domain::Sizes sizes;
     std::vector<Domain::GCodeThumbnailsFormat> formats;
 };
 
@@ -547,7 +554,7 @@ private: // Prevents erroneous use by other classes.
     typedef std::pair<PrintObject *, bool>         PrintObjectInfo;
 
 public:
-    using OnFdmResult              = std::function<void(Biz::libpgcode::ProcessorResult&&)>;
+    using OnFdmResult              = std::function<void(Biz::Slicing::FDMResultPayload&&)>;
     using OnWipeTowerGeometry      = std::function<void(Biz::Slicing::OptWipeTowerGeometry)>;
     using OnExtruderCandidates     = std::function<void(std::vector<unsigned>)>;
     using OnGeneratedSupportPoints =
@@ -556,7 +563,8 @@ public:
     Print(
         const OnFdmResult& on_fdm_result,
         const OnWipeTowerGeometry& on_wipe_tower_geometry,
-        const OnGeneratedSupportPoints& on_generated_support_points
+        const OnGeneratedSupportPoints& on_generated_support_points,
+        std::shared_ptr<const GCode::IPostProcessHook> post_process_hook = nullptr
     );
     virtual ~Print();
 
@@ -577,7 +585,8 @@ public:
         const Domain::ConfigPack& config,
         const Domain::BedInstance& bed,
         const Domain::Preset::SelectedPresetMetadata& metadata,
-        const MetadataSerializeFn& serializer
+        const MetadataSerializeFn& serializer,
+        const Domain::PostProcessPlan& post_process_plan
     ) override;
 
     Biz::Slicing::UpdateResult apply(
@@ -589,7 +598,8 @@ public:
         const MetadataSerializeFn& serializer,
         const Domain::ModelWipeTower& wipe_tower,
         const std::optional<Domain::CustomGCode::Info>& custom_gcode,
-        const std::vector<unsigned>& extruder_candidates
+        const std::vector<unsigned>& extruder_candidates,
+        const Domain::PostProcessPlan& post_process_plan
     );
 
     static Domain::ModelInstancePtrs deep_copy_instances(
@@ -614,7 +624,32 @@ public:
 
     // Exports G-code into a file name based on the path_template, returns the file path of the generated G-code file.
     // If preview_data is not null, the preview_data is filled in for the G-code visualization (not used by the command line Slic3r).
-    Biz::libpgcode::ProcessorResult process_gcode();
+    // Runs the G-code post-processors of the plan, if any.
+    Biz::Slicing::FDMResultPayload process_gcode();
+
+    // The G-code post-processors of the plate, see apply().
+    const Domain::PostProcessPlan& post_process_plan() const
+    {
+        return m_post_process_plan;
+    }
+
+    // Runs the post-processors, none if not set.
+    const GCode::IPostProcessHook* post_process_hook() const
+    {
+        return m_post_process_hook.get();
+    }
+
+    // The plate being sliced, see slice().
+    const Domain::SlicingId& slicing_id() const
+    {
+        return m_slicing_id;
+    }
+
+    // The name of the bed, see apply().
+    const std::string& bed_name() const
+    {
+        return m_bed_name;
+    }
 
     // methods for handling state
     bool                is_step_done(FDMPrintStep step) const { return Inherited::is_step_done(step); }
@@ -756,6 +791,12 @@ private:
     Domain::Vec3d m_shrinkage_compensation{Domain::Vec3d::Ones()};
     std::unique_ptr<Biz::Slicing::PrePreview> m_pre_preview;
     bool m_invalid{false};
+    std::shared_ptr<const GCode::IPostProcessHook> m_post_process_hook;
+    Domain::PostProcessPlan m_post_process_plan;
+    // The last apply() changed the plan.
+    bool m_post_process_plan_changed{false};
+    Domain::SlicingId m_slicing_id;
+    std::string m_bed_name;
 };
 
 } /* slic3r_Print_hpp_ */

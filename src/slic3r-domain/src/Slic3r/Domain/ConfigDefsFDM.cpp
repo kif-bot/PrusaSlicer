@@ -3136,6 +3136,31 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->height = 6;
     def->init_fn = init_with(std::vector<std::string>{});
 
+    // Lists of Domain::PostProcessorEntry. Hidden until they have a list editor.
+    const std::string post_processors_tooltip{L(
+        "G-code post-processors (Lua plugins) which modify the G-code of the plate, in the order "
+        "they run. The post-processors of the print settings run before those of the printer "
+        "settings."
+    )};
+
+    def               = defs.add("print_post_processors", typeid(std::vector<std::string>));
+    def->location     = Print;
+    def->label        = L("Post-processors");
+    def->option_group = ConfigItemDef::OptionGroup::Print_OutputOptions_OutputFile;
+    def->category     = ConfigItemDef::Category::Hidden;
+    def->tooltip      = post_processors_tooltip;
+    def->full_width   = true;
+    def->init_fn      = init_with(std::vector<std::string>{});
+
+    def               = defs.add("printer_post_processors", typeid(std::vector<std::string>));
+    def->location     = Printer;
+    def->label        = L("Post-processors");
+    def->option_group = ConfigItemDef::OptionGroup::Printer_CustomGCode;
+    def->category     = ConfigItemDef::Category::Hidden;
+    def->tooltip      = post_processors_tooltip;
+    def->full_width   = true;
+    def->init_fn      = init_with(std::vector<std::string>{});
+
     def               = defs.add("pressure_advance", typeid(EnumWrapper));
     def->location     = Filament;
     def->overrides_in = Locations{ MacroSlotOverrides };
