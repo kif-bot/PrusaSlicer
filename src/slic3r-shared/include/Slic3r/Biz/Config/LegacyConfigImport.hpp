@@ -68,6 +68,18 @@ struct LegacyConfigImport
 // Throws when the file cannot be read or has no printer technology.
 LegacyConfigImport import_legacy_config_file(const std::string& filename);
 
+// Imports several files as one configuration: a key of a later file replaces the value of an
+// earlier one (as --load of PrusaSlicer 2.x, e.g. a printer, a print and a filament INI).
+LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& filenames);
+
+// Is the file a configuration of PrusaSlicer < 3.0.0 (INI, G-code, binary G-code), not the JSON
+// configuration of PrusaSlicer 3.0 (--save)? Decided by the content, not the file name.
+// Throws when the file cannot be opened.
+bool is_legacy_config_file(const std::string& filename);
+
 std::string to_string(LegacyImportIssue::Kind kind);
+
+// One line per issue of the report: "<kind>: <key> = <value>[ -> <new key> = <new value>]. <reason>"
+std::string format_legacy_import_report(const LegacyImportReport& report);
 
 } // namespace Slic3r::Biz
