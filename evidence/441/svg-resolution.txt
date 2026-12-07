@@ -7,5 +7,7 @@ cube00000.svg: <svg height="128mm" width="81mm" viewBox="0 0 81000 128000" ...>
 $ ... --sla-output-precision 0.01
 cube00000.svg: <svg height="128mm" width="81mm" viewBox="0 0 8100 12800" ...>
 
-128 mm / 0.001 = 128000 and 128 mm / 0.01 = 12800 image units: the value is the size of one
-pixel in millimeters, as the "mm" next to the field says. The tooltip said nanometers.
+The layers are vector paths. The writer divides each display dimension by the value and rounds
+the result to the integer extent of the viewBox: 128 mm / 0.001 = 128000 and 128 mm / 0.01 = 12800.
+The paths are rounded onto that grid. So the value is the target spacing of the coordinate grid
+in millimeters, as the "mm" next to the field says. The tooltip said nanometers.
