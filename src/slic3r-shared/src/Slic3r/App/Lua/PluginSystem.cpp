@@ -6,6 +6,7 @@
 
 #include <boost/nowide/config.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <algorithm>
 #include <utility>
 #include <imgui/imgui.h>
 
@@ -139,6 +140,36 @@ void PluginSystem::
 
     rescan();
 
+    // The bundle is installed, but its plugins may fail to load (e.g. over the limits of the
+    // discovery). It stays installed and listed, so that it can be uninstalled.
+    const PluginBundleMeta& meta{plugin_bundle.meta()};
+    const auto installed = Lua::installed_bundles(m_registry);
+    const auto failed    = std::ranges::find_if(
+        installed,
+        [&meta](const InstalledBundle& bundle)
+        {
+            return bundle.id == meta.id
+                && bundle.version == meta.version.to_string()
+                && !bundle.is_protected
+                && !bundle.load_error.empty();
+        }
+    );
+    if (failed != installed.end()) {
+        const std::string error_message = fmt::format(
+            fmt::runtime(
+                // TRN First {} is a plugin bundle identifier, the second {} is the reason
+                Biz::_u8L("Plugin bundle {} was installed, but it cannot be loaded: {}")
+            ),
+            meta.id,
+            failed->load_error
+        );
+        invoke_listeners<IPluginInstallationListener>(
+            [&error_message](auto* listener)
+            { listener->on_plugin_installation_error(error_message); }
+        );
+        return;
+    }
+
     invoke_listeners<IPluginInstallationListener>(
         [&plugin_bundle](auto* listener)
         { listener->on_plugin_installation_succeeded(plugin_bundle.meta()); }
@@ -163,9 +194,9 @@ void PluginSystem::
     m_project_interactor.file_downloader_interactor().init_multi_job(std::move(ticket));
 }
 
-std::vector<InstalledBundle> PluginSystem::installed_bundles() const
+std::vector<InstalledBundle> installed_bundles(const PluginRegistry& registry)
 {
-    const auto& bundles = m_registry.plugin_bundles();
+    const auto& bundles = registry.plugin_bundles();
     std::vector<InstalledBundle> result;
     result.reserve(bundles.size());
     for (const auto& bundle : bundles) {
@@ -173,9 +204,16 @@ std::vector<InstalledBundle> PluginSystem::installed_bundles() const
         if (meta.id.empty()) {
             continue;
         }
-        result.push_back({meta.id, meta.version.to_string(), bundle.is_protected()});
+        result.push_back(
+            {meta.id, meta.version.to_string(), bundle.is_protected(), bundle.load_error()}
+        );
     }
     return result;
+}
+
+std::vector<InstalledBundle> PluginSystem::installed_bundles() const
+{
+    return Lua::installed_bundles(m_registry);
 }
 
 void PluginSystem::install_marketplace_bundle(const BundleRequestConfig& config)

@@ -79,8 +79,9 @@ using PluginInstallResult = tl::expected<void, std::string>;
 /**
  * @brief The limits of the discovery of the plugins of a bundle with G-code post-processors.
  *
- * Each script of such a bundle runs at the plugin scan, in the pipeline profile with these
- * limits. A script that exceeds one fails the whole bundle (see PluginBundle::load_error()).
+ * Each script of such a bundle runs first at the plugin scan, in the pipeline profile with these
+ * limits. A script that exceeds one, or whose metadata (`info`) are too large to copy, fails the
+ * whole bundle (see PluginBundle::load_error()).
  */
 struct PluginDiscoveryLimits
 {
@@ -118,9 +119,15 @@ public:
     /**
      * @brief Discovers the plugins of the bundle by running its scripts.
      *
-     * A bundle with a snapshot (see load_snapshot()) runs from it, in the pipeline profile with
-     * `limits`. If a script exceeds them, no plugin of the bundle is returned and load_error()
-     * tells why.
+     * A bundle that requires the G-code post-processor API is discovered from its snapshot (see
+     * load_snapshot()), it fails without one. Each script runs from the snapshot in the pipeline
+     * profile with `limits` and the globals of a post-processor run, and a post-processor is
+     * discovered there. A script that does not declare a post-processor (a plugin of another
+     * type, or a script that fails first) is then discovered from the disk like in a bundle
+     * without post-processors; a post-processor found that way is not loaded.
+     *
+     * If the bundle fails (no snapshot, a script over `limits`, metadata too large), no plugin of
+     * the bundle is returned and load_error() tells why.
      */
     Plugins load_plugins(const PluginDiscoveryLimits& limits = {});
 
@@ -137,8 +144,8 @@ public:
      */
     PluginInstallResult load_snapshot();
 
-    /// The files read by load_snapshot(), none before. load_plugins() discovers the plugins of
-    /// a bundle with a snapshot from it.
+    /// The files read by load_snapshot(), none before (or after a failure). load_plugins()
+    /// discovers the post-processors of a bundle from it.
     const std::optional<PluginBundleSnapshot>& snapshot() const
     {
         return m_snapshot;
@@ -162,6 +169,8 @@ private:
     std::string m_load_error;
 
     Plugins discover_from_snapshot(const PluginDiscoveryLimits& limits);
+    // Discovers a script of the bundle from the disk with the engine of the project plugins.
+    std::optional<Plugin> discover_file(const std::string& file) const;
 };
 
 }

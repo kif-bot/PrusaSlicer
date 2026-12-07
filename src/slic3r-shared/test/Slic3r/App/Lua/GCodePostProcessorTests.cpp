@@ -4,9 +4,11 @@
 #include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
 #include "Slic3r/App/Lua/PluginBundle.hpp"
 #include "Slic3r/App/Lua/PluginRegistry.hpp"
+#include "Slic3r/App/Lua/PluginSystem.hpp"
 #include "Slic3r/App/Lua/PostProcessPlanResolver.hpp"
 #include "Slic3r/Biz/libpgcode/LineContext.hpp"
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
+#include "Slic3r/Directories.hpp"
 #include "Slic3r/Domain/FullConfigFDM.hpp"
 #include "Slic3r/Domain/Image.hpp"
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
@@ -1291,6 +1293,20 @@ TEST_CASE("Discovery loads the modules of the bundle like the run", "[PostProces
         }
     };
     CHECK(written_lines(plugin, input) == std::vector<std::string>{"; helped"});
+
+    // The globals of the run: a module and the top level use the `gcode` module.
+    const ScriptPlugin globals{
+        "ctx.output:keep_range(1, gcode:count())\nctx.output:write(helper.comment() .. number)",
+        ScriptPlugin::Options{
+            .prelude = "local helper = require('helper')\n"
+                       "local number = gcode.format_number(1.25, 1)\n",
+            .files =
+                {{"helper.lua",
+                  "local parse_line = gcode.parse_line\n"
+                  "return {comment = function() return parse_line('; helped ').raw end}\n"}},
+        }
+    };
+    CHECK(written_lines(globals, input) == std::vector<std::string>{"; helped 1.3"});
 }
 
 TEST_CASE("Discovery stops a script at its limits and the scan goes on", "[PostProcessor]")
@@ -1332,6 +1348,15 @@ TEST_CASE("Discovery stops a script at its limits and the scan goes on", "[PostP
         "function process(gcode, ctx) end\n"
     );
     bundle("org.test.good", "");
+    // Metadata too large to copy, through a table shared by many parameters.
+    bundle("org.test.large", "");
+    write_file(
+        dir / "org.test.large" / "main.lua",
+        "local param = {name = 'p', type = 'string', allowed_values = {'a', 'b'}}\n"
+        "local params = {}\nfor i = 1, 10000 do params[i] = param end\n"
+        "info = {id = 'main', type = 'gcode.post_processor', params = params}\n"
+        "function process(gcode, ctx) end\n"
+    );
 
     App::Lua::PluginRegistry registry;
     registry.set_discovery_limits({.time = 500ms, .memory = 16 * 1024 * 1024});
@@ -1344,8 +1369,9 @@ TEST_CASE("Discovery stops a script at its limits and the scan goes on", "[PostP
     CHECK(registry.plugins().contains("org.test.metamethods.other"));
     CHECK_FALSE(registry.plugins().contains("org.test.loop.main"));
     CHECK_FALSE(registry.plugins().contains("org.test.bomb.main"));
+    CHECK_FALSE(registry.plugins().contains("org.test.large.main"));
     const auto& errors{registry.load_errors()};
-    REQUIRE(errors.size() == 2);
+    REQUIRE(errors.size() == 3);
     const auto error_of = [&](const std::string& id)
     {
         const auto it{errors.find((dir / id).string())};
@@ -1360,12 +1386,187 @@ TEST_CASE("Discovery stops a script at its limits and the scan goes on", "[PostP
         == "main.lua exceeded the memory limit of 16 MiB of the plugin discovery"
     );
     CHECK(
-        std::ranges::none_of(
-            registry.plugin_bundles(),
-            [](const App::Lua::PluginBundle& b)
-            { return b.meta().id == "org.test.loop" || b.meta().id == "org.test.bomb"; }
-        )
+        error_of("org.test.large") == "main.lua has more than 4096 values in its metadata (info)"
     );
+
+    // The failed bundles are still installed bundles, with their reason.
+    std::map<std::string, std::string> listed;
+    for (const App::Lua::InstalledBundle& installed : App::Lua::installed_bundles(registry)) {
+        listed.emplace(installed.id, installed.load_error);
+    }
+    CHECK(listed.size() == 5);
+    CHECK(listed["org.test.loop"] == error_of("org.test.loop"));
+    CHECK(listed["org.test.bomb"] == error_of("org.test.bomb"));
+    CHECK(listed["org.test.large"] == error_of("org.test.large"));
+    CHECK(listed["org.test.good"].empty());
+    CHECK(listed["org.test.metamethods"].empty());
+
+    // The resolver does not take a post-processor from a failed bundle.
+    PostProcessPlanResolver resolver;
+    resolver.update(registry);
+    Domain::PostProcessorEntry entry;
+    entry.plugin  = "org.test.loop.main";
+    entry.version = "1.0.0";
+    Domain::Preset::HwPrinterConfig hw_config;
+    CHECK_FALSE(resolver.resolve({entry.serialize()}, {}, hw_config).errors.empty());
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
+TEST_CASE("A bundle that fails at discovery can be uninstalled", "[PostProcessor]")
+{
+    using namespace std::chrono_literals;
+    const std::string previous_data_dir{data_dir()};
+    const fs::path data{
+        fs::temp_directory_path() / fs::unique_path("post-processor-data-%%%%-%%%%-%%%%")
+    };
+    set_data_dir(data.string());
+    const fs::path bundle{data / "lua" / "org.test.loop"};
+    write_file(
+        bundle / "manifest.json",
+        R"({"id": "org.test.loop", "name": "Script", "license": "AGPL-3.0-only",
+            "min_slicer_version": "3.0.0-alpha1", "version": "1.0.0", "author": "test",
+            "description": "A test script",
+            "required_apis": {"gcode.post_processor": "1.0.0"}})"
+    );
+    write_file(bundle / "main.lua", "while true do end\n");
+    {
+        App::Lua::PluginRegistry registry;
+        registry.set_discovery_limits({.time = 200ms, .memory = 16 * 1024 * 1024});
+        registry.scan((data / "lua").string(), false);
+        REQUIRE(registry.plugin_bundles().size() == 1);
+        CHECK_FALSE(registry.plugin_bundles().front().load_error().empty());
+        CHECK(registry.plugins().empty());
+
+        const App::Lua::PluginInstallResult result{registry.uninstall("org.test.loop", "1.0.0")};
+        CHECK(result.has_value());
+        CHECK_FALSE(fs::exists(bundle));
+    }
+    set_data_dir(previous_data_dir);
+    boost::system::error_code ec;
+    fs::remove_all(data, ec);
+}
+
+namespace {
+
+// A directory bundle whose `unreadable` file cannot be read.
+class UnreadableFileSource : public Biz::Crypto::IContentProvider
+{
+public:
+    explicit UnreadableFileSource(const std::string& path) :
+        m_source(Biz::Crypto::create_directory_source(path))
+    {}
+
+    FileList list_files() override
+    {
+        FileList files{m_source->list_files()};
+        files.push_back("unreadable.txt");
+        return files;
+    }
+
+    bool file_stream(
+        const std::string& file_path,
+        const StreamKernel& kernel,
+        size_t buffer_size
+    ) override
+    {
+        return file_path != "unreadable.txt"
+            && m_source->file_stream(file_path, kernel, buffer_size);
+    }
+
+    const std::string& path() const override
+    {
+        return m_source->path();
+    }
+
+private:
+    Biz::Crypto::IContentProviderPtr m_source;
+};
+
+} // namespace
+
+TEST_CASE("A bundle with post-processors fails without its snapshot", "[PostProcessor]")
+{
+    const fs::path dir{
+        fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
+    };
+    write_file(
+        dir / "manifest.json",
+        R"({"id": "org.test.script", "name": "Script", "license": "AGPL-3.0-only",
+            "min_slicer_version": "3.0.0-alpha1", "version": "1.0.0", "author": "test",
+            "description": "A test script",
+            "required_apis": {"gcode.post_processor": "1.0.0"}})"
+    );
+    write_file(
+        dir / "main.lua",
+        "info = {id = 'main', type = 'gcode.post_processor'}\nfunction process(gcode, ctx) end\n"
+    );
+    App::Lua::PluginBundle
+        bundle{std::make_unique<UnreadableFileSource>(dir.string()), dir.string(), false};
+    REQUIRE(bundle.load_meta().has_value());
+    CHECK_FALSE(bundle.load_snapshot().has_value());
+    // No discovery from the disk without the limits.
+    CHECK(bundle.load_plugins().empty());
+    CHECK(bundle.load_error() == "Cannot read file unreadable.txt");
+
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
+TEST_CASE(
+    "The other plugins of a bundle with post-processors keep their discovery",
+    "[PostProcessor]"
+)
+{
+    const fs::path dir{
+        fs::temp_directory_path() / fs::unique_path("post-processor-%%%%-%%%%-%%%%")
+    };
+    const fs::path bundle{dir / "org.test.mixed"};
+    write_file(
+        bundle / "manifest.json",
+        R"({"id": "org.test.mixed", "name": "Mixed", "license": "AGPL-3.0-only",
+            "min_slicer_version": "3.0.0-alpha1", "version": "1.0.0", "author": "test",
+            "description": "A test bundle",
+            "required_apis": {"gcode.post_processor": "1.0.0", "project.plugin": "1.0.0"}})"
+    );
+    write_file(
+        bundle / "main.lua",
+        "info = {id = 'main', type = 'gcode.post_processor'}\nfunction process(gcode, ctx) end\n"
+    );
+    // math.randomseed() without a seed fails in the pipeline profile only.
+    write_file(
+        bundle / "project.lua",
+        "math.randomseed()\n"
+        "info = {id = 'project', type = 'project.plugin', title = 'Project'}\n"
+        "function execute(params) end\n"
+    );
+    write_file(
+        bundle / "plain.lua",
+        "info = {id = 'plain', type = 'project.plugin', title = 'Plain'}\n"
+        "function execute(params) end\n"
+    );
+    // A post-processor must be discovered with the limits.
+    write_file(
+        bundle / "unseeded.lua",
+        "math.randomseed()\n"
+        "info = {id = 'unseeded', type = 'gcode.post_processor'}\n"
+        "function process(gcode, ctx) end\n"
+    );
+
+    App::Lua::PluginRegistry registry;
+    registry.scan(dir.string(), false);
+    CHECK(registry.load_errors().empty());
+    const auto& plugins{registry.plugins()};
+    REQUIRE(plugins.contains("org.test.mixed.main"));
+    CHECK(
+        plugins.at("org.test.mixed.main").meta().type == App::Lua::PluginType::GCodePostProcessor
+    );
+    REQUIRE(plugins.contains("org.test.mixed.project"));
+    CHECK(plugins.at("org.test.mixed.project").meta().type == App::Lua::PluginType::ProjectPlugin);
+    REQUIRE(plugins.contains("org.test.mixed.plain"));
+    CHECK(plugins.at("org.test.mixed.plain").meta().type == App::Lua::PluginType::ProjectPlugin);
+    CHECK_FALSE(plugins.contains("org.test.mixed.unseeded"));
 
     boost::system::error_code ec;
     fs::remove_all(dir, ec);

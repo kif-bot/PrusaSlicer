@@ -95,7 +95,12 @@ std::string BrowserLogicPluginMarketplace::installed_plugins_script(
 {
     nlohmann::json plugins = nlohmann::json::array();
     for (const auto& bundle : bundles) {
-        plugins.push_back({{"id", bundle.id}, {"version", bundle.version}});
+        nlohmann::json plugin{{"id", bundle.id}, {"version", bundle.version}};
+        if (!bundle.load_error.empty()) {
+            // Installed but not loaded, it can still be uninstalled.
+            plugin["loadError"] = bundle.load_error;
+        }
+        plugins.push_back(std::move(plugin));
     }
     nlohmann::json payload;
     payload["plugins"] = std::move(plugins);

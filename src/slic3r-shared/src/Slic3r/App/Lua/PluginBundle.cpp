@@ -375,49 +375,155 @@ PluginInstallResult PluginBundle::uninstall(const std::string& base_dir)
 
 namespace {
 
-// The deepest table of `info` read by Plugin::parse() is two levels below it.
-constexpr int plain_copy_depth{8};
+// The most entries (values of fields and of list items) a copy of the metadata of a script may
+// have.
+constexpr std::size_t max_metadata_entries{4096};
 
-// Pushes a copy of the value at `index` read without metamethods: tables (to a depth) with their
-// string and integer keys, strings, numbers and booleans. Anything else becomes nil.
-void push_plain_copy(lua_State* L, const int index, const int depth)
+/**
+ * @brief Copies the fields of `info` that Plugin::parse() reads, without metamethods.
+ *
+ * Runs in native mode. It counts the values it copies and polls the limits of the engine for
+ * each of them, so a copy over max_metadata_entries or past a limit stops at once (it throws).
+ */
+class MetadataCopy
 {
-    if (lua_checkstack(L, 4) == 0) {
-        throw std::runtime_error{"The Lua stack is full"};
+public:
+    explicit MetadataCopy(Biz::Lua::LuaEngine& lua) : m_lua(lua), L(lua.state().lua_state()) {}
+
+    // Pushes the copy of the `info` table at `index`, or nil if it is not a table.
+    void push_info(const int index)
+    {
+        if (lua_type(L, index) != LUA_TTABLE) {
+            lua_pushnil(L);
+            return;
+        }
+        const int source{lua_absindex(L, index)};
+        push_table();
+        for (const char* name : {"id", "type", "title", "menu", "condition"}) {
+            copy_field(source, name, &MetadataCopy::push_scalar);
+        }
+        copy_list_field(source, "params", &MetadataCopy::push_param);
+        copy_list_field(source, "thumbnails", &MetadataCopy::push_thumbnail);
     }
-    switch (lua_type(L, index)) {
-    case LUA_TSTRING:
-    case LUA_TNUMBER:
-    case LUA_TBOOLEAN:
-        lua_pushvalue(L, index);
-        return;
-    case LUA_TTABLE:
-        break;
-    default:
-        lua_pushnil(L);
-        return;
+
+private:
+    using Push = void (MetadataCopy::*)(int);
+
+    // Counts one value, stops the copy over the limits.
+    void count()
+    {
+        if (++m_entries > max_metadata_entries) {
+            throw std::runtime_error{
+                fmt::format("has more than {} values in its metadata (info)", max_metadata_entries)
+            };
+        }
+        if (m_lua.poll() != Biz::Lua::AbortReason::None) {
+            throw std::runtime_error{"stopped at the limits of the plugin discovery"};
+        }
     }
-    if (depth <= 0) {
-        lua_pushnil(L);
-        return;
+
+    void push_table()
+    {
+        if (lua_checkstack(L, 8) == 0) {
+            throw std::runtime_error{"The Lua stack is full"};
+        }
+        lua_newtable(L);
     }
-    const int source{lua_absindex(L, index)};
-    lua_newtable(L);
-    const int copy{lua_gettop(L)};
-    lua_pushnil(L);
-    while (lua_next(L, source) != 0) {
-        const int key_type{lua_type(L, -2)};
-        if (key_type == LUA_TSTRING || key_type == LUA_TNUMBER) {
-            lua_pushvalue(L, -2);
-            push_plain_copy(L, -2, depth - 1);
-            lua_rawset(L, copy);
+
+    // A string, a number or a boolean, nil for anything else.
+    void push_scalar(const int index)
+    {
+        switch (lua_type(L, index)) {
+        case LUA_TSTRING:
+        case LUA_TNUMBER:
+        case LUA_TBOOLEAN:
+            lua_pushvalue(L, index);
+            return;
+        default:
+            lua_pushnil(L);
+        }
+    }
+
+    // Copies source[name] into the table on the top of the stack.
+    void copy_field(const int source, const char* name, const Push push)
+    {
+        lua_pushstring(L, name);
+        lua_rawget(L, source);
+        if (!lua_isnil(L, -1)) {
+            count();
+            lua_pushstring(L, name);
+            (this->*push)(-2);
+            lua_rawset(L, -4);
         }
         lua_pop(L, 1);
     }
-}
 
-// Makes the globals that Plugin::parse() reads plain: `info` becomes a copy without metatables,
-// and the global table loses its metatable. Plugin::parse() then runs no Lua code.
+    // Copies the list source[name] (its string and number keys) into the table on the top of the
+    // stack, each item with `push`; a value that is not a table is copied as a scalar.
+    void copy_list_field(const int source, const char* name, const Push push)
+    {
+        lua_pushstring(L, name);
+        lua_rawget(L, source);
+        if (lua_type(L, -1) != LUA_TTABLE) {
+            lua_pop(L, 1);
+            copy_field(source, name, &MetadataCopy::push_scalar);
+            return;
+        }
+        count();
+        const int list{lua_gettop(L)};
+        lua_pushstring(L, name);
+        push_table();
+        lua_pushnil(L);
+        while (lua_next(L, list) != 0) {
+            const int key_type{lua_type(L, -2)};
+            if (key_type == LUA_TSTRING || key_type == LUA_TNUMBER) {
+                count();
+                lua_pushvalue(L, -2);
+                (this->*push)(-2);
+                lua_rawset(L, -5);
+            }
+            lua_pop(L, 1);
+        }
+        lua_rawset(L, list - 1);
+        lua_pop(L, 1);
+    }
+
+    // An item of `params`.
+    void push_param(const int index)
+    {
+        if (lua_type(L, index) != LUA_TTABLE) {
+            push_scalar(index);
+            return;
+        }
+        const int source{lua_absindex(L, index)};
+        push_table();
+        for (const char* name : {"name", "label", "type", "default", "unit"}) {
+            copy_field(source, name, &MetadataCopy::push_scalar);
+        }
+        copy_list_field(source, "allowed_values", &MetadataCopy::push_scalar);
+    }
+
+    // An item of `thumbnails`.
+    void push_thumbnail(const int index)
+    {
+        if (lua_type(L, index) != LUA_TTABLE) {
+            push_scalar(index);
+            return;
+        }
+        const int source{lua_absindex(L, index)};
+        push_table();
+        copy_field(source, "w", &MetadataCopy::push_scalar);
+        copy_field(source, "h", &MetadataCopy::push_scalar);
+    }
+
+    Biz::Lua::LuaEngine& m_lua;
+    lua_State* L;
+    std::size_t m_entries{0};
+};
+
+// Makes the globals that Plugin::parse() reads plain: `info` becomes a copy of the fields it
+// reads without metatables, and the global table loses its metatable. Plugin::parse() then runs
+// no Lua code.
 void make_metadata_plain(Biz::Lua::LuaEngine& lua)
 {
     lua_State* L{lua.state().lua_state()};
@@ -428,9 +534,20 @@ void make_metadata_plain(Biz::Lua::LuaEngine& lua)
     lua_pushliteral(L, "info");
     lua_rawget(L, globals);
     lua_pushliteral(L, "info");
-    push_plain_copy(L, -2, plain_copy_depth);
+    MetadataCopy{lua}.push_info(-2);
     lua_rawset(L, globals);
     lua_pop(L, 2);
+}
+
+// The type of the plain `info` table of a script, empty if it has none.
+std::string metadata_type(Biz::Lua::LuaEngine& lua)
+{
+    const sol::object info{lua.globals().raw_get<sol::object>("info")};
+    if (info.get_type() != sol::type::table) {
+        return {};
+    }
+    const sol::object type{info.as<sol::table>().raw_get<sol::object>("type")};
+    return type.get_type() == sol::type::string ? type.as<std::string>() : std::string{};
 }
 
 std::string
@@ -453,88 +570,143 @@ discovery_limit_error(const Biz::Lua::AbortReason reason, const PluginDiscoveryL
 PluginBundle::Plugins PluginBundle::load_plugins(const PluginDiscoveryLimits& limits)
 {
     m_load_error.clear();
-    if (m_snapshot) {
+    if (m_meta.required_apis.contains(PluginApiType::GCodePostProcessor)) {
+        // Its post-processors are discovered from the bytes that run, never from the disk.
+        if (!m_snapshot) {
+            m_load_error = m_snapshot_error.empty() ?
+                "The files of the bundle are not read" :
+                m_snapshot_error;
+            return {};
+        }
         return discover_from_snapshot(limits);
     }
 
     Plugins plugins;
-    const auto files = m_content_provider->list_files();
-    for (const auto& f : files) {
+    for (const auto& f : m_content_provider->list_files()) {
         if (f.ends_with(".lua")) {
-            Biz::Lua::LuaEngine lua;
-            auto entry_path = fs::path{m_content_provider->path()} / f;
-            sol::protected_function_result ret;
-            try {
-                ret = lua.run_file(entry_path.string());
-            } catch (std::exception& e) {
-                SPDLOG_ERROR("Failed loading plugin: {}", e.what());
+            if (auto plugin = discover_file(f)) {
+                plugins.emplace_back(std::move(*plugin));
             }
-            if (!ret.valid()) {
-                sol::error err = ret;
-                SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
-            }
-            if (auto result = Plugin::parse(lua, m_meta.id, entry_path.string())) {
-                auto&& plugin = result.value();
-
-                plugins.emplace_back(std::move(plugin));
-            } else {
-                SPDLOG_INFO(
-                    "Parsing metadata of plugin {} unsuccessful: {}\n"
-                    "This may not be an error if the .lua file is not a plugin but shared module.",
-                    entry_path.string(),
-                    result.error()
-                );
-            }
-
         }
     }
     return plugins;
 }
 
+std::optional<Plugin> PluginBundle::discover_file(const std::string& file) const
+{
+    Biz::Lua::LuaEngine lua;
+    auto entry_path = fs::path{m_content_provider->path()} / file;
+    sol::protected_function_result ret;
+    try {
+        ret = lua.run_file(entry_path.string());
+    } catch (std::exception& e) {
+        SPDLOG_ERROR("Failed loading plugin: {}", e.what());
+    }
+    if (!ret.valid()) {
+        sol::error err = ret;
+        SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
+    }
+    if (auto result = Plugin::parse(lua, m_meta.id, entry_path.string())) {
+        return std::move(result.value());
+    } else {
+        SPDLOG_INFO(
+            "Parsing metadata of plugin {} unsuccessful: {}\n"
+            "This may not be an error if the .lua file is not a plugin but shared module.",
+            entry_path.string(),
+            result.error()
+        );
+    }
+    return std::nullopt;
+}
+
 PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscoveryLimits& limits)
 {
-    // A bundle with post-processors: the metadata come from the bytes that run, `require` works
-    // as when the post-processor runs, and each script runs with the limits of the discovery.
+    // Each script runs from the snapshot in the pipeline profile with the limits of the
+    // discovery, with the globals of a post-processor run. A post-processor is discovered there:
+    // its metadata come from the bytes that run. A script that is not one (a plugin of another
+    // type, or a script that fails before it declares a post-processor) is then discovered like
+    // in a bundle without post-processors, and a post-processor found that way is ignored.
     Plugins plugins;
     for (const auto& [script, source] : *m_snapshot->files) {
         if (!script.ends_with(".lua")) {
             continue;
         }
         const std::string entry_path{(fs::path{m_path} / script).string()};
-        Biz::Lua::LuaEngine lua{Biz::Lua::LuaEngine::PipelineOptions{
-            .memory_limit = limits.memory,
-            .output_limit = limits.memory,
-            .deadline     = std::chrono::steady_clock::now() + limits.time,
-            .log          = [](std::string_view) {},
-        }};
-        std::string error;
-        try {
-            lua.run_native([&] { register_bundle_require(lua, m_snapshot->files, script); });
-            const Biz::Lua::LuaEngine::LoadResult loaded{lua.load(source, "@" + script)};
-            error =
-                loaded.error.empty() ? lua.call(loaded.function, {}).value_or("") : loaded.error;
-            if (lua.poll() == Biz::Lua::AbortReason::None) {
-                lua.run_native([&lua] { make_metadata_plain(lua); });
+        bool other_type{false};
+        {
+            Biz::Lua::LuaEngine lua{Biz::Lua::LuaEngine::PipelineOptions{
+                .memory_limit = limits.memory,
+                .output_limit = limits.memory,
+                .deadline     = std::chrono::steady_clock::now() + limits.time,
+                .log          = [](std::string_view) {},
+            }};
+            // Destroyed before the engine.
+            PostProcessorDiscoveryApi api{m_snapshot->files, script};
+            std::string error;
+            try {
+                api.register_api(lua);
+                const Biz::Lua::LuaEngine::LoadResult loaded{lua.load(source, "@" + script)};
+                error = loaded.error.empty() ?
+                    lua.call(loaded.function, {}).value_or("") :
+                    loaded.error;
+            } catch (const std::exception& e) {
+                error = e.what();
             }
-        } catch (const std::exception& e) {
-            error = e.what();
+            std::string copy_error;
+            if (lua.poll() == Biz::Lua::AbortReason::None) {
+                try {
+                    lua.run_native([&lua] { make_metadata_plain(lua); });
+                } catch (const std::exception& e) {
+                    copy_error = e.what();
+                }
+            }
+            if (const Biz::Lua::AbortReason reason{lua.poll()};
+                reason != Biz::Lua::AbortReason::None)
+            {
+                m_load_error = fmt::format("{} {}", script, discovery_limit_error(reason, limits));
+                return {};
+            }
+            if (!copy_error.empty()) {
+                m_load_error = fmt::format("{} {}", script, copy_error);
+                return {};
+            }
+            const std::string type{metadata_type(lua)};
+            if (type == to_string(PluginApiType::GCodePostProcessor)) {
+                if (!error.empty()) {
+                    SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path, error);
+                }
+                if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
+                    plugins.emplace_back(std::move(result.value()));
+                } else {
+                    SPDLOG_ERROR(
+                        "Parsing metadata of plugin {} unsuccessful: {}",
+                        entry_path,
+                        result.error()
+                    );
+                }
+                continue;
+            }
+            other_type = !type.empty() || !error.empty();
+            if (other_type && !error.empty()) {
+                SPDLOG_INFO(
+                    "Script {} failed with the limits of the plugin discovery: {}",
+                    entry_path,
+                    error
+                );
+            }
         }
-        if (const Biz::Lua::AbortReason reason{lua.poll()}; reason != Biz::Lua::AbortReason::None) {
-            m_load_error = fmt::format("{} {}", script, discovery_limit_error(reason, limits));
-            return {};
-        }
-        if (!error.empty()) {
-            SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path, error);
-        }
-        if (auto result = Plugin::parse(lua, m_meta.id, entry_path)) {
-            plugins.emplace_back(std::move(result.value()));
-        } else {
-            SPDLOG_INFO(
-                "Parsing metadata of plugin {} unsuccessful: {}\n"
-                "This may not be an error if the .lua file is not a plugin but shared module.",
-                entry_path,
-                result.error()
-            );
+        if (other_type) {
+            if (auto plugin = discover_file(script)) {
+                if (plugin->meta().type == PluginType::GCodePostProcessor) {
+                    SPDLOG_ERROR(
+                        "G-code post-processor {} is not loaded: it fails with the limits of the "
+                        "plugin discovery",
+                        entry_path
+                    );
+                } else {
+                    plugins.emplace_back(std::move(*plugin));
+                }
+            }
         }
     }
     return plugins;

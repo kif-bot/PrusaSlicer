@@ -118,7 +118,10 @@ void PostProcessPlanResolver::update(const PluginRegistry& registry)
             registry.plugin_bundles(),
             [&](const PluginBundle& candidate)
             {
-                if (candidate.meta().id != plugin.bundle_id() || !candidate.snapshot()) {
+                if (candidate.meta().id != plugin.bundle_id()
+                    || !candidate.snapshot()
+                    || !candidate.load_error().empty())
+                {
                     return false;
                 }
                 const fs::path relative{plugin_path.lexically_relative(candidate.path())};

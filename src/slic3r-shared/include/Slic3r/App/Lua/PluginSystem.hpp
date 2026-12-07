@@ -26,7 +26,15 @@ struct InstalledBundle
     std::string id;
     std::string version;
     bool is_protected;
+    // Why the bundle failed to load (it has no plugins), empty if it loaded.
+    std::string load_error;
 };
+
+/**
+ * The bundles of a registry as the marketplace webview sees them, see
+ * PluginSystem::installed_bundles().
+ */
+std::vector<InstalledBundle> installed_bundles(const PluginRegistry& registry);
 
 class PluginSystem : public WithListeners<IPluginRescanListener, IPluginInstallationListener>, IMarketplaceClientListener
 {
@@ -49,7 +57,8 @@ public:
     /**
      * Every installed bundle with its version, including the ones shipped in
      * resources. The same id can appear twice (shipped plus user-installed);
-     * consumers are expected to keep the highest version.
+     * consumers are expected to keep the highest version. A bundle that failed to load is
+     * listed with its InstalledBundle::load_error, so that it can be uninstalled.
      */
     std::vector<InstalledBundle> installed_bundles() const;
 

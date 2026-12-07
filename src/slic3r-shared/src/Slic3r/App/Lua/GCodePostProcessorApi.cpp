@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/Lua/LuaException.hpp"
 #include "Slic3r/Biz/libpgcode/Types.hpp"
 #include "Slic3r/Biz/libpgcode/Utils.hpp"
+#include "Slic3r/Domain/FullConfigFDM.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Version.hpp"
 
@@ -1456,6 +1457,68 @@ void register_bundle_require(
         function = engine.guard(function);
     }
     engine.globals().raw_set("require", function);
+}
+
+namespace {
+
+// The configuration of a plate at discovery: the defaults, shared by every discovery.
+const Domain::ConfigView& discovery_config()
+{
+    static const Domain::ConfigView config{
+        []
+        {
+            Domain::ConfigView view{
+                std::make_shared<const Domain::FullConfigFDM>(Domain::FullConfigFDM::defaults()),
+                {}
+            };
+            view.finalize();
+            return view;
+        }()
+    };
+    return config;
+}
+
+} // namespace
+
+struct PostProcessorDiscoveryApi::Data
+{
+    Domain::PostProcessPlan plan;
+    LineView body;
+    Domain::PrintStatistics stats;
+    std::vector<GCode::PostProcessThumbnail> thumbnails;
+    GCode::PostProcessInput input{
+        .body       = body,
+        .config     = discovery_config(),
+        .stats      = stats,
+        .thumbnails = thumbnails,
+    };
+    std::optional<PostProcessorRun> run;
+};
+
+PostProcessorDiscoveryApi::PostProcessorDiscoveryApi(
+    std::shared_ptr<const Domain::PostProcessBundleFiles> files,
+    const std::string& script
+) :
+    m_data(std::make_unique<Data>())
+{
+    Domain::PostProcessPlanEntry entry;
+    entry.script       = script;
+    entry.bundle_files = std::move(files);
+    m_data->plan.entries.push_back(std::move(entry));
+    m_data->run.emplace(
+        PostProcessorRunSetup{
+            .plan  = m_data->plan,
+            .body  = m_data->body,
+            .input = m_data->input,
+        }
+    );
+}
+
+PostProcessorDiscoveryApi::~PostProcessorDiscoveryApi() = default;
+
+void PostProcessorDiscoveryApi::register_api(Biz::Lua::LuaEngine& engine)
+{
+    m_data->run->register_api(engine);
 }
 
 PostProcessorRun::PostProcessorRun(PostProcessorRunSetup setup) :

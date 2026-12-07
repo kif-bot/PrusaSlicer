@@ -35,7 +35,9 @@ public:
     PublicKeyRegistry& public_key_registry() { return m_key_registry; }
     const PublicKeyRegistry& public_key_registry() const { return m_key_registry; }
 
-    /// The bundles that the scans since clear() did not load, by path, with the reason.
+    /// The bundles that the scans since clear() did not load, by path, with the reason. A bundle
+    /// that failed to discover its plugins is still in plugin_bundles(), without plugins and with
+    /// its PluginBundle::load_error(), so that it can be uninstalled.
     const std::map<std::string, std::string>& load_errors() const
     {
         return m_load_errors;

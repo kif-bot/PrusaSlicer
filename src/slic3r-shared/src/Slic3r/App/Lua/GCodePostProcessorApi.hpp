@@ -132,6 +132,36 @@ void register_bundle_require(
 );
 
 /**
+ * @brief The globals of a post-processor run, for the discovery of a script.
+ *
+ * Registers the global `gcode` module and `require` the same way as
+ * PostProcessorRun::register_api(), so the top level of a script and of the modules it requires
+ * sees the same globals at discovery and when it runs. There is no input at discovery: the
+ * functions of the module work on an empty G-code and the default configuration of a plate.
+ *
+ * Owns the Lua references it creates, so it must be destroyed before the engine.
+ */
+class PostProcessorDiscoveryApi
+{
+public:
+    PostProcessorDiscoveryApi(
+        std::shared_ptr<const Domain::PostProcessBundleFiles> files,
+        const std::string& script
+    );
+    ~PostProcessorDiscoveryApi();
+
+    PostProcessorDiscoveryApi(const PostProcessorDiscoveryApi&)            = delete;
+    PostProcessorDiscoveryApi& operator=(const PostProcessorDiscoveryApi&) = delete;
+
+    /// Registers the globals in an engine with the pipeline profile, inside a protected call.
+    void register_api(Biz::Lua::LuaEngine& engine);
+
+private:
+    struct Data;
+    std::unique_ptr<Data> m_data;
+};
+
+/**
  * @brief Formats a number like the G-code writer: rounded to `decimals` decimal places, without
  * trailing zeros and without a trailing decimal point.
  */

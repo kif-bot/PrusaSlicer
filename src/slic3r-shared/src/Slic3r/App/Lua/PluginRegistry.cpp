@@ -159,8 +159,9 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
         }
 
         try {
-            // A bundle for post-processors is read into memory first: its plugins are discovered
-            // from the same bytes that run.
+            // A bundle for post-processors is read into memory first: its post-processors are
+            // discovered from the same bytes that run, and it fails without them (see
+            // PluginBundle::load_plugins()).
             if (bundle.meta().required_apis.contains(PluginApiType::GCodePostProcessor)) {
                 bundle.load_snapshot();
             }
@@ -172,6 +173,8 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
                     bundle.load_error()
                 );
                 m_load_errors.insert_or_assign(bundle_path, bundle.load_error());
+                // Listed without plugins, so that it can be uninstalled.
+                m_bundles.emplace_back(std::move(bundle));
                 continue;
             }
             filter_post_processors(bundle, plugins);
