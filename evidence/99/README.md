@@ -16,8 +16,12 @@ and the branch was rebased on master 0c6aaad790 (bc3d40432d). Review round 3
 removed a Debug-only print of the solver model after an unsatisfiable result
 (82adabda5a: the Debug build and `ctest -R libseqarrange` pass, 25 test cases,
 1216 assertions), and the stack was rebased on master b378fa7629 (d7e6b1dbd9).
-The full ctest of the stack on top of it (S3 head 0406a5833a) passes 19 of 19,
-see `evidence/100/after/ctest.txt`.
+Review round 4 found that the solver's trace, under the DEBUG of every Debug
+build, wrote about 790 MB into the ctest log. It is now under its own SEQ_DEBUG
+(f1a6dabf1e): the Debug `ctest -R libseqarrange` passes with a 984 byte log, also
+under a 1 GiB address space limit, and the 9 solver sources of the test target
+still compile with `-DSEQ_DEBUG`. The full ctest of the stack on top of it
+passes 19 of 19, see `evidence/100/after/ctest.txt`.
 `after/s1-ctest.txt` lists 19 test executables, all passed, including
 `libseqarrange_tests`. `after/s1-libseqarrange-tests.txt` is the direct run
 of the suite with the ctest filters (`~[Slow] ~[NotWorking]`): 25 test cases
