@@ -1,7 +1,7 @@
 # #508: --material-profile and --tool-print-profile take the following input files as profiles
 
 - **before:** master `0c6aaad790`, Linux, Release.
-- **after:** branch `epic/3-508-profile-arguments` at `e5634274a2` (two commits on master `0c6aaad790`), Linux, Release, a fresh build.
+- **after:** branch `epic/3-508-profile-arguments` at `94f62ad309` (three commits on master `0c6aaad790`), Linux, Release; a fresh build of `e5634274a2`, then an incremental build of `94f62ad309` (only launcher files changed).
 
 ## Reproducer
 `run.sh <prusa-slicer binary>` writes a 20 mm cube (`cube.stl`) and slices it in an empty home directory with the profiles `Prusa MK3 0.4` and `0.20mm QUALITY @MK3 0.4` and a material given by `--material-profile` in several spellings, then prints the `; filament_type` line of the G-code. Log lines are removed.
