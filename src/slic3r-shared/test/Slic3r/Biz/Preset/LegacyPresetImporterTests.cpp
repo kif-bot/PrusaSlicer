@@ -16,6 +16,7 @@
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
+#include "Slic3r/Biz/Preset/IO/UserPresetState.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
@@ -23,8 +24,9 @@
 // Import of the presets of PrusaSlicer 2.9 (a data directory, a config bundle) as user presets.
 // The fixtures legacy_2_9_7_datadir and legacy_2_9_7_bundle.ini are in the format PrusaSlicer 2.9.7
 // writes (a preset file has the keys of its group; these have fewer, the importer reads a missing
-// key as its 2.9.7 default). They inherit the system presets that PrusaSlicer 3.0 has under the same
-// name (the presets of the application, resources/presets).
+// key as its 2.9.7 default). They inherit system presets that PrusaSlicer 3.0 has under the same
+// name (the presets of the application, resources/presets), or under another name (see the tests of
+// printers and renamed parents at the end).
 
 namespace {
 
@@ -63,8 +65,13 @@ void write_file(const fs::path& path, const std::string& text)
  */
 struct PresetFolders
 {
-    const IO::BundlePaths paths{IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})};
     const fs::path temp{fs::temp_directory_path() / fs::unique_path()};
+    // The configuration folder of the user (the printer configurations) is a temporary one too.
+    const IO::BundlePaths paths{[this] {
+        IO::BundlePaths result{IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})};
+        result.user_config_path = (temp / "config").string();
+        return result;
+    }()};
 
     ~PresetFolders()
     {
@@ -181,10 +188,18 @@ TEST_CASE("Legacy presets of a data directory are read by kind and name", "[lega
         == std::vector<std::pair<LegacyPresetKind, std::string>>{
             {LegacyPresetKind::Print, "My Ender Print"},
             {LegacyPresetKind::Print, "My Own Print"},
+            {LegacyPresetKind::Print, "My Quality"},
             {LegacyPresetKind::Print, "My Speed"},
+            {LegacyPresetKind::Filament, "My Edge"},
+            {LegacyPresetKind::Filament, "My MK4S PLA"},
             {LegacyPresetKind::Filament, "My PLA"},
+            {LegacyPresetKind::Filament, "My Prusament"},
             {LegacyPresetKind::SlaPrint, "My Normal"},
+            {LegacyPresetKind::SlaMaterial, "My Orange"},
+            {LegacyPresetKind::Printer, "My Ender-3"},
+            {LegacyPresetKind::Printer, "My MK3S"},
             {LegacyPresetKind::Printer, "My MK4S"},
+            {LegacyPresetKind::Printer, "My SL1S"},
         }
     );
     CHECK_THROWS(Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir_missing")));
@@ -198,8 +213,9 @@ TEST_CASE("Legacy presets of a data directory are planned as user presets", "[le
         Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir")), bundle
     )};
     INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
-    REQUIRE(plan.entries.size() == 6);
-    CHECK(plan.presets.size() == 3);
+    REQUIRE(plan.entries.size() == 14);
+    // 7 presets, 3 printers (one with a tool print preset); see the tests of printers below.
+    CHECK(plan.presets.size() == 11);
 
     const auto& speed = entry_of(plan.entries, LegacyPresetKind::Print, "My Speed");
     CHECK(speed.outcome == Outcome::Imported);
@@ -232,7 +248,13 @@ TEST_CASE("Legacy presets of a data directory are planned as user presets", "[le
     const auto& ender = entry_of(plan.entries, LegacyPresetKind::Print, "My Ender Print");
     CHECK(ender.outcome == Outcome::Skipped);
     CHECK(ender.new_name.empty());
-    CHECK(ender.reason == "Its parent preset \"0.20mm NORMAL @ENDER3\" has no counterpart in PrusaSlicer 3.0.");
+    // Without the vendor profiles, the compatibility of the preset decides: it is for the Ender-3 only,
+    // which PrusaSlicer 3.0 cannot create.
+    CHECK(
+        ender.reason
+        == "Its parent preset \"0.20mm NORMAL @ENDER3\" applies only to printers that PrusaSlicer 3.0 cannot create "
+           "yet: \"My Ender-3\"."
+    );
 
     const auto& own = entry_of(plan.entries, LegacyPresetKind::Print, "My Own Print");
     CHECK(own.outcome == Outcome::Skipped);
@@ -242,9 +264,7 @@ TEST_CASE("Legacy presets of a data directory are planned as user presets", "[le
            "are imported."
     );
 
-    const auto& printer = entry_of(plan.entries, LegacyPresetKind::Printer, "My MK4S");
-    CHECK(printer.outcome == Outcome::Skipped);
-    CHECK(printer.reason == "Printer presets are not imported yet.");
+    CHECK(entry_of(plan.entries, LegacyPresetKind::Printer, "My MK4S").outcome == Outcome::Imported);
 
     // The user preset is saved as PrusaSlicer 3.0 saves a preset changed from its parent: it
     // inherits the parent unconditionally, applies where a preset saved from it applies.
@@ -291,7 +311,7 @@ TEST_CASE("Imported legacy presets apply where their parents apply", "[legacy_pr
         )};
         const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
         INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
-        CHECK(result.files.size() == 3);
+        CHECK(result.files.size() == 11);
         CHECK(fs::exists(folders.user_preset("PrusaResearch", "prusa-research-fff", "print-My Speed.yaml")));
         CHECK(fs::exists(folders.user_preset("PrusaResearch", "prusa-research-fff", "filament-My PLA.yaml")));
         CHECK(fs::exists(folders.user_preset("PrusaResearchSLA", "prusa-research-sla", "sla-print-My Normal.yaml")));
@@ -365,7 +385,7 @@ TEST_CASE("Importing legacy presets again renames them", "[legacy_preset_import]
     CHECK(entry_of(plan.entries, LegacyPresetKind::Filament, "My PLA").new_name == "My PLA (2)");
 
     const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
-    CHECK(result.files.size() == 3);
+    CHECK(result.files.size() == 11);
     CHECK(read_file(first) == first_text);
     CHECK(fs::exists(folders.user_preset("PrusaResearch", "prusa-research-fff", "print-My Speed (2).yaml")));
 
@@ -391,7 +411,7 @@ TEST_CASE("Two legacy presets of the same name get different names", "[legacy_pr
     const auto& renamed = entry_of(plan.entries, LegacyPresetKind::Print, "my speed");
     CHECK(renamed.outcome == Outcome::Renamed);
     CHECK(renamed.new_name == "my speed (2)");
-    CHECK(plan.presets.size() == 4);
+    CHECK(plan.presets.size() == 12);
 }
 
 TEST_CASE("A legacy preset file is never replaced", "[legacy_preset_import]")
@@ -410,7 +430,7 @@ TEST_CASE("A legacy preset file is never replaced", "[legacy_preset_import]")
     CHECK(speed.reason == "The preset file " + existing.string() + " exists already.");
     CHECK(read_file(existing) == "kind: print\n");
     CHECK(entry_of(result.entries, LegacyPresetKind::Filament, "My PLA").outcome == Outcome::Imported);
-    CHECK(result.files.size() == 2);
+    CHECK(result.files.size() == 10);
     CHECK(entry_of(plan.entries, LegacyPresetKind::Print, "My Speed").outcome == Outcome::Imported);
 }
 
@@ -466,6 +486,7 @@ TEST_CASE("Legacy presets of a config bundle are planned as user presets", "[leg
             {LegacyPresetKind::Print, "My Ender Print"},
             {LegacyPresetKind::Print, "My Speed"},
             {LegacyPresetKind::Filament, "My PLA"},
+            {LegacyPresetKind::Filament, "My MK4S PLA"},
             {LegacyPresetKind::SlaPrint, "My Normal"},
             {LegacyPresetKind::Printer, "My MK4S"},
             {LegacyPresetKind::PhysicalPrinter, "My MK4S Link"},
@@ -480,8 +501,9 @@ TEST_CASE("Legacy presets of a config bundle are planned as user presets", "[leg
     const PresetFolders folders;
     const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load())};
     INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
-    REQUIRE(plan.entries.size() == 7);
-    CHECK(plan.presets.size() == 3);
+    REQUIRE(plan.entries.size() == 8);
+    // 4 presets and a printer (its retraction is the one of its tool print preset).
+    CHECK(plan.presets.size() == 5);
     CHECK(entry_of(plan.entries, LegacyPresetKind::Print, "My Speed").outcome == Outcome::Imported);
     CHECK(entry_of(plan.entries, LegacyPresetKind::Filament, "My PLA").outcome == Outcome::Imported);
     CHECK(entry_of(plan.entries, LegacyPresetKind::SlaPrint, "My Normal").outcome == Outcome::Imported);
@@ -627,10 +649,10 @@ TEST_CASE("The legacy preset import report lists each preset and its issues", "[
     });
     const LegacyPresetImportEntry skipped{
         .kind    = LegacyPresetKind::Printer,
-        .name    = "My MK4S",
-        .origin  = "printer/My MK4S.ini",
+        .name    = "My Ender-3",
+        .origin  = "printer/My Ender-3.ini",
         .outcome = Outcome::Skipped,
-        .reason  = "Printer presets are not imported yet.",
+        .reason  = "PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model \"ENDER3\".",
     };
     CHECK(
         Slic3r::Biz::Preset::format_legacy_preset_import_report({imported, skipped})
@@ -640,7 +662,8 @@ TEST_CASE("The legacy preset import report lists each preset and its issues", "[
            "nozzle_diameter[0]==0.4\n"
            "    approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. "
            "PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.\n"
-           "printer/My MK4S.ini: printer \"My MK4S\": skipped. Printer presets are not imported yet.\n"
+           "printer/My Ender-3.ini: printer \"My Ender-3\": skipped. PrusaSlicer 3.0 cannot create this printer yet: "
+           "PrusaSlicer 3.0 has no printer model \"ENDER3\".\n"
     );
 }
 
@@ -1236,4 +1259,312 @@ TEST_CASE("A legacy value the migration moves to another option sets only that o
     CHECK(print_of(printers, "My Shield").items.opt("draft_shield").get<DraftShield>() == DraftShield::dsEnabled);
     CHECK(print_of(printers, "My Shield").items.opt("skirt_height").get<int>()
           == print_of(printers, speed_parent).items.opt("skirt_height").get<int>());
+}
+
+// Printers, and parents of another name in PrusaSlicer 3.0. The data directory has a part of the
+// vendor profiles of PrusaSlicer 2.9.7 (vendor/PrusaResearch.ini, PrusaResearchSLA.ini,
+// Creality.ini) and the installed printers (PrusaSlicer.ini).
+
+namespace {
+
+using Slic3r::Biz::Preset::LegacySystemPresets;
+using ParentMatch = LegacyPresetImportEntry::ParentMatch;
+
+LegacySystemPresets system_presets() { return Slic3r::Biz::Preset::read_legacy_system_presets(fixture("legacy_2_9_7_datadir")); }
+
+LegacyPresetImportPlan plan_data_dir(const Bundle& bundle)
+{
+    return Slic3r::Biz::Preset::plan_legacy_preset_import(
+        Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir")), bundle, system_presets()
+    );
+}
+
+// The printer configurations of the user written by the import.
+std::vector<Slic3r::Domain::Preset::HwPrinterConfig> written_printer_configs(const PresetFolders& folders)
+{
+    const auto loaded = IO::load_user_printer_configs(fs::path{folders.paths.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME);
+    REQUIRE(loaded.has_value());
+    return loaded->configs;
+}
+
+const Slic3r::Domain::Preset::HwPrinterConfig& config_named(
+    const std::vector<Slic3r::Domain::Preset::HwPrinterConfig>& configs, const std::string& name
+)
+{
+    const auto it = std::ranges::find_if(configs, [&](const auto& config) { return config.name == name; });
+    REQUIRE(it != configs.end());
+    return *it;
+}
+
+std::vector<EvaluatedPrinterPreset> evaluate_config(const Bundle& bundle, const Slic3r::Domain::Preset::HwPrinterConfig& hw_config)
+{
+    const auto& vendor_bundle = bundle.vendor_bundles.at(hw_config.vendor_id);
+    return Slic3r::Biz::Preset::PresetEvaluator{vendor_bundle.presets, vendor_bundle.vendor_data.info}.evaluate(hw_config);
+}
+
+const EvaluatedPrinterPreset* find_printer(const std::vector<EvaluatedPrinterPreset>& printers, const std::string& name)
+{
+    const auto it = std::ranges::find_if(printers, [&](const EvaluatedPrinterPreset& p) { return p.preset.name == name; });
+    return it == printers.end() ? nullptr : &*it;
+}
+
+const Slic3r::Domain::Preset::EvaluatedToolPrintPreset* find_tool_print(
+    const std::vector<EvaluatedPrinterPreset>& printers, const std::string& name
+)
+{
+    for (const EvaluatedPrinterPreset& printer : printers)
+        for (const auto& print : printer.prints)
+            for (const auto& tool_presets : print.tools)
+                for (const auto& tool : tool_presets)
+                    if (tool.preset.name == name)
+                        return &tool;
+    return nullptr;
+}
+
+} // namespace
+
+TEST_CASE("The vendor profiles and installed printers of a legacy data directory are read", "[legacy_preset_import]")
+{
+    const LegacySystemPresets system{system_presets()};
+    CHECK(system.errors.empty());
+    CHECK(
+        system.installed_printers
+        == std::vector<std::string>{
+            "Creality Ender-3 (0.4 mm nozzle)",
+            "Original Prusa i3 MK3S & MK3S+",
+            "Original Prusa MK4S 0.4 nozzle",
+            "Original Prusa SL1S SPEED",
+        }
+    );
+    // Flattened with the presets it inherits; abstract presets are not presets.
+    const auto* quality = system.find(LegacyPresetKind::Print, "0.15mm QUALITY @MK3");
+    REQUIRE(quality != nullptr);
+    CHECK(quality->vendor == "PrusaResearch");
+    CHECK(quality->values.at("perimeters") == "2");
+    CHECK(quality->values.at("compatible_printers_condition").find("PRINTER_MODEL_MK3") != std::string::npos);
+    CHECK_FALSE(quality->values.contains("inherits"));
+    CHECK(system.find(LegacyPresetKind::Print, "*MK3*") == nullptr);
+    // The parents of the later ones win: "*PLAPG4S*" after "Prusament PLA @PGIS".
+    const auto* mk4s_pla = system.find(LegacyPresetKind::Filament, "Prusament PLA @MK4S");
+    REQUIRE(mk4s_pla != nullptr);
+    CHECK(mk4s_pla->values.at("compatible_printers_condition").starts_with("printer_model=~/(MK4S|"));
+    // A preset of an older name (renamed_from).
+    const auto* ender = system.find(LegacyPresetKind::Print, "0.20mm NORMAL @ENDER3");
+    REQUIRE(ender != nullptr);
+    CHECK(ender->name == "0.20 mm NORMAL (0.4 mm nozzle) @CREALITY");
+    CHECK(ender->vendor == "Creality");
+
+    // A data directory without vendor profiles has none.
+    const PresetFolders folders;
+    CHECK(Slic3r::Biz::Preset::read_legacy_system_presets(folders.temp).empty());
+}
+
+TEST_CASE("Legacy printers are imported as printer configurations and printer presets", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{plan_data_dir(folders.load())};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+
+    const auto& mk4s = entry_of(plan.entries, LegacyPresetKind::Printer, "My MK4S");
+    CHECK(mk4s.outcome == Outcome::Imported);
+    CHECK(mk4s.new_name == "My MK4S");
+    CHECK_FALSE(mk4s.parent_name.empty());
+    CHECK(mk4s.reason == "It is added as the printer configuration \"My MK4S\".");
+    const auto& mk3s = entry_of(plan.entries, LegacyPresetKind::Printer, "My MK3S");
+    CHECK(mk3s.outcome == Outcome::Imported);
+    CHECK(
+        mk3s.reason
+        == "The values of its extruders that differ from the tool print presets of PrusaSlicer 3.0 are imported as "
+           "the tool print preset \"My MK3S\". It is added as the printer configuration \"My MK3S\"."
+    );
+    CHECK(entry_of(plan.entries, LegacyPresetKind::Printer, "My SL1S").outcome == Outcome::Imported);
+    REQUIRE(plan.printer_configs.size() == 3);
+
+    // The printer configuration of the printer model and nozzle of the 2.x printer.
+    const auto& mk4s_config = std::ranges::find_if(plan.printer_configs, [](const auto& c) { return c.hw_config.name == "My MK4S"; })->hw_config;
+    CHECK(mk4s_config.vendor_id == "PrusaResearch");
+    CHECK(mk4s_config.template_id == std::optional<std::string>{"mk4s"});
+    REQUIRE(mk4s_config.tools.size() == 1);
+    CHECK(std::get<double>(mk4s_config.tools.front().features.at("nozzle_diameter")) == Catch::Approx(0.4));
+    CHECK_FALSE(std::get<bool>(mk4s_config.tools.front().features.at("nozzle_high_flow")));
+
+    // The printer preset stores the values that differ from its parent, the tool print preset the
+    // retraction of the extruder.
+    const auto& mk3s_printer = planned_preset(plan, "My MK3S");
+    CHECK(mk3s_printer.preset.kind == Slic3r::Domain::Preset::PresetKind::FdmPrinter);
+    CHECK(mk3s_printer.preset.variants.front().values.contains("max_print_height"));
+    const auto tool = std::ranges::find_if(plan.presets, [](const auto& p) {
+        return p.name == "My MK3S" && p.preset.kind == Slic3r::Domain::Preset::PresetKind::FdmToolPrint;
+    });
+    REQUIRE(tool != plan.presets.end());
+    CHECK(tool->preset.variants.front().values.contains("retract_length"));
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
+    CHECK(entry_of(result.entries, LegacyPresetKind::Printer, "My MK3S").outcome == Outcome::Imported);
+    CHECK(result.printer_configs_file == (fs::path{folders.paths.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME).string());
+    // Nothing is selected.
+    CHECK_FALSE(fs::exists(fs::path{folders.paths.user_config_path} / IO::PRESET_SELECTION_FILE_NAME));
+
+    // As after a restart: the printer configurations of the user and the presets.
+    const auto configs = written_printer_configs(folders);
+    CHECK(configs.size() == 3);
+    const Bundle bundle{folders.load()};
+    const auto mk3s_printers = evaluate_config(bundle, config_named(configs, "My MK3S"));
+    const auto* my_mk3s = find_printer(mk3s_printers, "My MK3S");
+    REQUIRE(my_mk3s != nullptr);
+    CHECK(my_mk3s->preset.origin == Slic3r::Domain::Preset::PresetOrigin::User);
+    const auto& printer_settings = std::get<Slic3r::Domain::PrinterSettings>(my_mk3s->preset.values);
+    CHECK(printer_settings.items.opt("max_print_height").get<double>() == Catch::Approx(200.));
+    const auto* my_tool = find_tool_print(mk3s_printers, "My MK3S");
+    REQUIRE(my_tool != nullptr);
+    const auto& tool_settings = std::get<Slic3r::Domain::ToolPrintSettings>(my_tool->preset.values);
+    REQUIRE(tool_settings.overrides.get("retract_length").has_value());
+    CHECK(tool_settings.overrides.get("retract_length")->get<double>() == Catch::Approx(1.2));
+
+    const auto sl1s_printers = evaluate_config(bundle, config_named(configs, "My SL1S"));
+    const auto* my_sl1s = find_printer(sl1s_printers, "My SL1S");
+    REQUIRE(my_sl1s != nullptr);
+    CHECK(std::get<Slic3r::Domain::SLAPrinterSettings>(my_sl1s->preset.values).items.opt("max_exposure_time").get<double>()
+          == Catch::Approx(100.));
+    CHECK(find_printer(evaluate_config(bundle, config_named(configs, "My MK4S")), "My MK4S") != nullptr);
+}
+
+TEST_CASE("A legacy printer PrusaSlicer 3.0 cannot create is skipped with the presets for it only", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{plan_data_dir(folders.load())};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    const auto& ender = entry_of(plan.entries, LegacyPresetKind::Printer, "My Ender-3");
+    CHECK(ender.outcome == Outcome::Skipped);
+    CHECK(ender.reason == "PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model \"ENDER3\".");
+    const auto& print = entry_of(plan.entries, LegacyPresetKind::Print, "My Ender Print");
+    CHECK(print.outcome == Outcome::Skipped);
+    CHECK(
+        print.reason
+        == "Its parent preset \"0.20mm NORMAL @ENDER3\" applies only to printers that PrusaSlicer 3.0 cannot create "
+           "yet: \"My Ender-3\", \"Creality Ender-3 (0.4 mm nozzle)\"."
+    );
+    CHECK(std::ranges::none_of(plan.printer_configs, [](const auto& c) { return c.hw_config.name == "My Ender-3"; }));
+}
+
+TEST_CASE("A legacy printer with a nozzle PrusaSlicer 3.0 has no tool for is skipped", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    // A printer detached from "Original Prusa i3 MK3S & MK3S+ MMU3 Single 0.8 nozzle" (an excerpt of its
+    // keys): PrusaSlicer 3.0 has no 0.8 mm nozzle for the MMU3 in single mode.
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(
+            LegacyPresetKind::Printer, "My MMU3 0.8",
+            "inherits = \n"
+            "nozzle_diameter = 0.8\n"
+            "nozzle_high_flow = 0\n"
+            "printer_model = MK3SMMU3\n"
+            "printer_notes = Don't remove the following keywords! These keywords are used in the \"compatible printer\" "
+            "condition of the print and filament profiles to link the particular print and filament profiles to this "
+            "printer profile.\\nPRINTER_VENDOR_PRUSA3D\\nPRINTER_MODEL_MK3\\nPRINTER_HAS_MMU\\nMMU3\\n\n"
+            "printer_technology = FFF\n"
+            "printer_variant = 0.8\n"
+        )},
+        folders.load(), system_presets()
+    )};
+    REQUIRE(plan.entries.size() == 1);
+    CHECK(plan.entries[0].outcome == Outcome::Skipped);
+    CHECK(
+        plan.entries[0].reason
+        == "PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no nozzle 0.8 mm for the printer model "
+           "\"MK3SMMU3\"."
+    );
+    CHECK(plan.printer_configs.empty());
+    CHECK(plan.presets.empty());
+}
+
+TEST_CASE("A legacy parent of another name in PrusaSlicer 3.0 is found for the imported printers", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{plan_data_dir(folders.load())};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+
+    // On the imported MK3S, which the 2.9 parent applies to.
+    const auto& quality = entry_of(plan.entries, LegacyPresetKind::Print, "My Quality");
+    CHECK(quality.outcome == Outcome::Imported);
+    CHECK(quality.parent_match == ParentMatch::ShortName);
+    CHECK(quality.parent_name == "0.15mm QUALITY @MK3 0.4");
+    CHECK(
+        quality.reason
+        == "Its parent \"0.15mm QUALITY @MK3\" is \"0.15mm QUALITY @MK3 0.4\" in PrusaSlicer 3.0, for the printer \"My MK3S\"."
+    );
+    // "Prusament PLA" of 2.9 does not apply to the MK4S (a "PG" printer), it does to the MK3S.
+    const auto& prusament = entry_of(plan.entries, LegacyPresetKind::Filament, "My Prusament");
+    CHECK(prusament.outcome == Outcome::Imported);
+    CHECK(prusament.parent_match == ParentMatch::ShortName);
+    CHECK(prusament.reason.find("for the printer \"My MK3S\"") != std::string::npos);
+    const auto& mk4s_pla = entry_of(plan.entries, LegacyPresetKind::Filament, "My MK4S PLA");
+    CHECK(mk4s_pla.outcome == Outcome::Imported);
+    CHECK(mk4s_pla.parent_match == ParentMatch::ShortName);
+    CHECK(mk4s_pla.parent_name == "Prusament PLA @MK4S 0.4");
+    CHECK(mk4s_pla.reason.find("for the printer \"My MK4S\"") != std::string::npos);
+    // The material of the layer height of the 2.9 name, of the SL1S.
+    const auto& orange = entry_of(plan.entries, LegacyPresetKind::SlaMaterial, "My Orange");
+    CHECK(orange.outcome == Outcome::Imported);
+    CHECK(orange.parent_match == ParentMatch::ShortName);
+    CHECK(orange.parent_name == "Prusament Resin Model Prusa Orange @SL1S 0.05");
+    CHECK(orange.reason.find("for the printer \"My SL1S\"") != std::string::npos);
+    // A parent PrusaSlicer 3.0 has no preset like: the first filament of the printer.
+    const auto& edge = entry_of(plan.entries, LegacyPresetKind::Filament, "My Edge");
+    CHECK(edge.outcome == Outcome::Imported);
+    CHECK(edge.parent_match == ParentMatch::PrinterDefault);
+    CHECK(
+        edge.reason
+        == "PrusaSlicer 3.0 has no preset like its parent \"E3D Edge\" for the printer \"My MK3S\": it is based on \""
+            + edge.parent_name + "\", the first filament preset of the printer."
+    );
+    // The presets of the same name in 3.0 are found as before.
+    CHECK(entry_of(plan.entries, LegacyPresetKind::Print, "My Speed").parent_match == ParentMatch::SameName);
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto configs = written_printer_configs(folders);
+    const Bundle bundle{folders.load()};
+    const auto mk3s = evaluate_config(bundle, config_named(configs, "My MK3S"));
+    const auto* my_quality = find_print(mk3s, "My Quality");
+    REQUIRE(my_quality != nullptr);
+    CHECK(std::get<Slic3r::Domain::PrintSettings>(my_quality->preset.values).items.opt("perimeters").get<int>() == 3);
+    const auto* my_edge = find_material(mk3s, "My Edge");
+    REQUIRE(my_edge != nullptr);
+    CHECK(std::get<Slic3r::Domain::FilamentSettings>(my_edge->preset.values).items.opt("temperature").get<int>() == 245);
+    CHECK(find_material(mk3s, "My Prusament") != nullptr);
+    CHECK(find_material(evaluate_config(bundle, config_named(configs, "My MK4S")), "My MK4S PLA") != nullptr);
+    const auto sl1s = evaluate_config(bundle, config_named(configs, "My SL1S"));
+    const auto* my_orange = find_material(sl1s, "My Orange");
+    REQUIRE(my_orange != nullptr);
+    CHECK(std::get<Slic3r::Domain::SLAMaterialSettings>(my_orange->preset.values).items.opt("exposure_time").get<double>()
+          == Catch::Approx(2.6));
+}
+
+TEST_CASE("Without legacy vendor profiles a renamed parent is found on the imported printers", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        Slic3r::Biz::Preset::read_legacy_config_bundle(fixture("legacy_2_9_7_bundle.ini")), folders.load()
+    )};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    const auto& mk4s_pla = entry_of(plan.entries, LegacyPresetKind::Filament, "My MK4S PLA");
+    CHECK(mk4s_pla.outcome == Outcome::Imported);
+    CHECK(mk4s_pla.parent_match == ParentMatch::ShortName);
+    CHECK(mk4s_pla.parent_name == "Prusament PLA @MK4S 0.4");
+    CHECK(
+        mk4s_pla.reason
+        == "Its parent \"Prusament PLA @MK4S\" is \"Prusament PLA @MK4S 0.4\" in PrusaSlicer 3.0, for the printer "
+           "\"My MK4S\". Without the vendor profiles of PrusaSlicer 2.x (as in a config bundle), of the printers of the "
+           "import, those that offer a preset of its name without the printer suffix are used."
+    );
+    // Its own compatibility admits no printer of the bundle.
+    const auto& ender = entry_of(plan.entries, LegacyPresetKind::Print, "My Ender Print");
+    CHECK(ender.outcome == Outcome::Skipped);
+    CHECK(
+        ender.reason
+        == "Its parent preset \"0.20mm NORMAL @ENDER3\" has no counterpart in PrusaSlicer 3.0, and it applies to none "
+           "of the printers of the import."
+    );
+    CHECK(entry_of(plan.entries, LegacyPresetKind::Printer, "My MK4S").outcome == Outcome::Imported);
 }

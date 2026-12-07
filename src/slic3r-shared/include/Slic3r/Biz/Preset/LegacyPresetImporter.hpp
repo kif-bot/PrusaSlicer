@@ -1,6 +1,9 @@
 #pragma once
 
+#include <map>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/filesystem/path.hpp>
@@ -57,6 +60,41 @@ std::vector<LegacyPresetSource> read_legacy_data_dir(const boost::filesystem::pa
 // section. Throws when the file cannot be read.
 std::vector<LegacyPresetSource> read_legacy_config_bundle(const boost::filesystem::path& bundle_file);
 
+// The system presets of PrusaSlicer 2.x of a data directory: its vendor profiles (vendor/*.ini),
+// and the printers the user installed (PrusaSlicer.ini).
+struct LegacySystemPresets
+{
+    struct Preset
+    {
+        LegacyPresetKind kind{LegacyPresetKind::Print};
+        std::string name;
+        // The vendor profile: the name of its file without the extension ("PrusaResearch").
+        std::string vendor;
+        // The values with the values of the presets it inherits, as PrusaSlicer 2.x flattens them.
+        std::map<std::string, std::string> values;
+    };
+
+    // The presets that are not abstract (whose name does not start with "*"), by kind and name.
+    std::map<std::pair<LegacyPresetKind, std::string>, Preset> presets;
+    // The names presets of the vendor profiles had before (renamed_from), with their current names.
+    std::map<std::pair<LegacyPresetKind, std::string>, std::string> renamed;
+    // The vendor profiles whose presets apply to the printers of all vendors (templates_profile).
+    std::set<std::string> template_vendors;
+    // The printers the user installed (the models and variants of PrusaSlicer.ini, and the selected
+    // printer), in the order of the vendor profiles.
+    std::vector<std::string> installed_printers;
+    // Why a file cannot be read.
+    std::vector<std::string> errors;
+
+    // The preset of the kind and the name, or of the name it had before; nullptr when there is none.
+    const Preset* find(LegacyPresetKind kind, const std::string& name) const;
+    bool empty() const { return presets.empty(); }
+};
+
+// The system presets of a PrusaSlicer 2.x data directory. None when it has no vendor profiles; a file
+// that cannot be read is listed in `errors`. Never throws.
+LegacySystemPresets read_legacy_system_presets(const boost::filesystem::path& data_dir);
+
 struct LegacyPresetImportEntry
 {
     enum class Outcome {
@@ -79,8 +117,25 @@ struct LegacyPresetImportEntry
     std::string reason;
     // The name of the preset in PrusaSlicer 3.0. Empty when it is not imported.
     std::string new_name;
-    // The system preset the preset inherits (`inherits` of PrusaSlicer 2.x, the same name in 3.0).
+    // How the parent of the preset in PrusaSlicer 3.0 is found.
+    enum class ParentMatch {
+        // Not imported, or a printer preset (its parent is the system printer preset of its printer
+        // configuration).
+        None,
+        // A system preset of the name of the 2.x parent (`inherits`).
+        SameName,
+        // A system preset of the name of the 2.x parent without its suffix ("0.15mm QUALITY @MK3S 0.4"
+        // for "0.15mm QUALITY @MK3"), offered for a printer of the import its 2.x parent applied to.
+        ShortName,
+        // The first preset of the kind offered for a printer of the import the 2.x parent applied to,
+        // as PrusaSlicer 3.0 has no preset of its name.
+        PrinterDefault,
+    };
+
+    // The system preset of PrusaSlicer 3.0 the preset inherits. Before it is found, the parent in
+    // PrusaSlicer 2.x (`inherits`).
     std::string parent_name;
+    ParentMatch parent_match{ParentMatch::None};
     // The compatibility of the preset in PrusaSlicer 2.x (compatible_printers(_condition),
     // compatible_prints(_condition)). It is not imported: the imported preset applies where its
     // parent applies.
@@ -96,17 +151,28 @@ struct LegacyPresetImportPlan
     // A user preset to create.
     struct Preset
     {
-        // The index of its entry in `entries`.
+        // The index of its entry in `entries`. A printer has a printer preset, and tool print presets
+        // for the values of its extruders that differ from their parents.
         std::size_t entry{0};
+        // The name of the preset (of its file).
+        std::string name;
         Domain::Preset::RootPresetNode preset;
         // The vendor bundle of its parent, where it is saved.
         std::string vendor_id;
         std::string repo_id;
     };
 
+    // A printer configuration to add to the printer configurations of the user, for a printer.
+    struct PrinterConfig
+    {
+        std::size_t entry{0};
+        Domain::Preset::HwPrinterConfig hw_config;
+    };
+
     // One per source, in the order of the sources.
     std::vector<LegacyPresetImportEntry> entries;
     std::vector<Preset> presets;
+    std::vector<PrinterConfig> printer_configs;
 };
 
 struct LegacyPresetImportResult
@@ -115,27 +181,46 @@ struct LegacyPresetImportResult
     std::vector<LegacyPresetImportEntry> entries;
     // The preset files written.
     std::vector<std::string> files;
+    // The file of the printer configurations of the user, when printer configurations were added.
+    std::string printer_configs_file;
 };
 
-// Plans the import of the print, filament, SLA print and SLA material presets of `sources` as user
-// presets of PrusaSlicer 3.0, into `bundle`, the installed presets. Nothing is written.
+// Plans the import of the presets of `sources` as user presets of PrusaSlicer 3.0, into `bundle`,
+// the installed presets. Nothing is written.
 //
-// A preset is imported when it inherits a system preset (`inherits`) that PrusaSlicer 3.0 has under
-// the same name: an evaluated preset of that name on a printer configuration (those of `bundle`,
-// then each printer model of the vendors as it comes and with each of its nozzles), the first one
-// found. The user preset is what PrusaSlicer 3.0 saves when the user selects that preset there,
-// changes the values the 2.x preset sets (converted on top of the configuration of the parent, see
+// A printer becomes a printer configuration made from its printer model (printer_model, its
+// nozzles and extruders, as a 2.x configuration is loaded), a printer preset of the system printer
+// preset of the configuration, and tool print presets for the values of its extruders that differ.
+// A printer of a model PrusaSlicer 3.0 does not have (other vendors, custom printers) is not
+// imported. A configuration the user has already is not added again.
+//
+// A print, filament, SLA print or SLA material preset is imported when it inherits a system preset
+// (`inherits`) that PrusaSlicer 3.0 has under the same name: an evaluated preset of that name on a
+// printer configuration (those of `bundle`, then each printer model of the vendors as it comes and
+// with each of its nozzles), the first one found. Otherwise, its parent in PrusaSlicer 3.0 is found
+// for the printers of the import (the imported printers, then the installed system printers of
+// `system_presets`) that the 2.x parent applies to (its compatible_printers(_condition) in the
+// vendor profiles, evaluated as PrusaSlicer 2.9 evaluates it): the preset of the same name without
+// the printer suffix, or the first preset of the kind there. Without the vendor profiles (a config
+// bundle), the imported printers that offer a preset of the same name without the suffix are used.
+//
+// The user preset is what PrusaSlicer 3.0 saves when the user selects that preset there, changes
+// the values the 2.x preset sets (converted on top of the configuration of the parent, see
 // import_legacy_config_ini()) and saves it under the 2.x name: it inherits the parent, applies where
 // a preset saved from it applies, and stores the values that differ from it. A name taken by a
 // preset of the same kind (or by a preset imported before it) gets a number: "My preset (2)".
-// Printers and physical printers are not imported.
+// Physical printers are not imported. Nothing is selected.
 LegacyPresetImportPlan plan_legacy_preset_import(
-    const std::vector<LegacyPresetSource>& sources, const Domain::Preset::Bundle& bundle
+    const std::vector<LegacyPresetSource>& sources,
+    const Domain::Preset::Bundle& bundle,
+    const LegacySystemPresets& system_presets = {}
 );
 
-// Writes the user presets of the plan into the user preset folders of `paths`. A preset file is
-// never replaced, not even one created meanwhile by another program: a preset whose file exists is
-// Failed. The presets are neither loaded into a bundle nor selected.
+// Writes the user presets of the plan into the user preset folders of `paths`, and adds its printer
+// configurations to the printer configurations of the user (user_config_path), keeping the others.
+// A preset file is never replaced, not even one created meanwhile by another program: a preset
+// whose file exists is Failed; so is a printer whose configuration cannot be written (its presets
+// are not written then). Nothing is loaded into a bundle or selected.
 LegacyPresetImportResult commit_legacy_preset_import(
     const LegacyPresetImportPlan& plan, const IO::BundlePaths& paths
 );
