@@ -819,6 +819,8 @@ public:
 	            std::istringstream iss(item_str);
 	            double value;
 	            iss >> value;
+	            if (iss.fail())
+	                return false;
 	            this->values.push_back(value);
 	        }
         }
@@ -995,6 +997,8 @@ public:
 	            std::istringstream iss(item_str);
 	            int value;
 	            iss >> value;
+	            if (iss.fail())
+	                return false;
 	            this->values.push_back(value);
 	        }
         }
@@ -1289,6 +1293,8 @@ public:
                 std::istringstream iss(item_str);
                 double value;
                 iss >> value;
+                if (iss.fail())
+                    return false;
                 this->values.push_back({ value, percent });
             }
         }
@@ -1426,9 +1432,13 @@ public:
             std::istringstream iss(point_str);
             std::string coord_str;
             if (std::getline(iss, coord_str, 'x')) {
-                std::istringstream(coord_str) >> point(0);
+                std::istringstream x_stream(coord_str);
+                if ((x_stream >> point(0)).fail())
+                    return false;
                 if (std::getline(iss, coord_str, 'x')) {
-                    std::istringstream(coord_str) >> point(1);
+                    std::istringstream y_stream(coord_str);
+                    if ((y_stream >> point(1)).fail())
+                        return false;
                 }
             }
             this->values.push_back(point);
@@ -1768,6 +1778,8 @@ public:
                 std::istringstream iss(item_str);
                 int value;
                 iss >> value;
+                if (iss.fail())
+                    return false;
                 this->values.push_back(static_cast<T>(value));
             }
         }

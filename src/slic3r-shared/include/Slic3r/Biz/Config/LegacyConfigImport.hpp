@@ -18,6 +18,9 @@ struct LegacyImportIssue
         Dropped,
         // The original value cannot be read; the option keeps its default.
         Invalid,
+        // Imported as it was, but PrusaSlicer 3.0 may not accept it (a custom G-code template
+        // using a placeholder that PrusaSlicer 3.0 does not have).
+        Check,
     };
 
     Kind kind;
@@ -37,6 +40,9 @@ struct LegacyImportIssue
 struct LegacyImportReport
 {
     std::vector<LegacyImportIssue> issues;
+    // Keys imported as they were (into an option of PrusaSlicer 3.0, or into the preset metadata).
+    // A key with a Check issue is imported too.
+    std::vector<std::string> imported_keys;
     // Keys that were not imported, but whose value is the default of PrusaSlicer 2.9.7, so no
     // choice of the user is lost. They are not listed as issues.
     std::vector<std::string> dropped_default_keys;
@@ -51,9 +57,10 @@ struct LegacyConfigImport
 
 // Imports a configuration written by PrusaSlicer < 3.0.0: an INI file (Export Config) or the
 // configuration block of a G-code / binary G-code file.
-// Every key of the file is either imported as it was, or listed in the report (or, when it has
-// the default value of PrusaSlicer 2.9.7, in report.dropped_default_keys). A value that cannot be
-// read does not stop the import.
+// Every key of the file is either imported as it was (report.imported_keys), or listed in the
+// report issues, or, when it has the default value of PrusaSlicer 2.9.7, in
+// report.dropped_default_keys. A value that cannot be read does not stop the import. A file
+// written by PrusaSlicer 3.0 (the configuration block of its G-code) is not migrated from 2.x.
 // Throws when the file cannot be read or has no printer technology.
 LegacyConfigImport import_legacy_config_file(const std::string& filename);
 

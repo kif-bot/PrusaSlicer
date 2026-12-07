@@ -532,7 +532,9 @@ bool ConfigBase::load_key(const t_config_option_key &opt_key, const std::string 
     } catch (UnknownOptionException & /* e */) {
         observer->on_ignored(opt_key, value);
         return false;
-    } catch (BadOptionValueException & /* e */) {
+    } catch (const std::exception & /* e */) {
+        // BadOptionValueException, or a ConfigurationError of a value reader ("nil" given to an
+        // option that cannot be nil).
         observer->on_invalid(opt_key, value);
         return false;
     }

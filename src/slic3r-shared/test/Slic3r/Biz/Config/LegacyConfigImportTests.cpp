@@ -4,7 +4,10 @@
 
 #include <algorithm>
 #include <iostream>
+#include <sstream>
 #include <map>
+#include <optional>
+#include <regex>
 #include <set>
 #include <string>
 #include <vector>
@@ -12,6 +15,7 @@
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
+#include "Slic3r/TestUtils/HwConfigUtils.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
@@ -95,6 +99,80 @@ const Biz::LegacyImportIssue* find_issue(const Biz::LegacyImportReport& report, 
         return issue.key == key;
     });
     return it == report.issues.end() ? nullptr : &*it;
+}
+
+bool looks_numeric(const std::string& value)
+{
+    static const std::regex number_list{R"(^ *-?[0-9][0-9.e%x+-]*( *, *-?[0-9][0-9.e%x+-]*)* *$)"};
+    return std::regex_match(value, number_list);
+}
+
+// Text options whose value in the fixtures is a number.
+const std::set<std::string>& string_options_with_numbers()
+{
+    static const std::set<std::string> keys{"printer_variant"};
+    return keys;
+}
+
+// The keys of an INI file, or of the configuration block of an ASCII G-code file.
+std::vector<std::string> keys_of(const std::vector<std::string>& lines)
+{
+    std::vector<std::string> keys;
+    bool gcode{false};
+    bool in_block{false};
+    for (const std::string& line : lines) {
+        if (line == "; prusaslicer_config = begin") {
+            gcode    = true;
+            in_block = true;
+            continue;
+        }
+        if (line == "; prusaslicer_config = end") {
+            in_block = false;
+            continue;
+        }
+        std::string entry{line};
+        if (gcode) {
+            if (!in_block || !line.starts_with("; "))
+                continue;
+            entry = line.substr(2);
+        } else if (line.starts_with("#") || line.starts_with(";")) {
+            continue;
+        }
+        const std::size_t separator{entry.find(" = ")};
+        if (separator != std::string::npos)
+            keys.push_back(entry.substr(0, separator));
+    }
+    return keys;
+}
+
+// Every key of the file is imported, reported or dropped with its default value; a key that is
+// not imported (reported as not imported or invalid, or dropped) is not imported as well.
+void check_accounting(const Biz::LegacyImportReport& report, const std::vector<std::string>& keys)
+{
+    const std::set<std::string> imported{report.imported_keys.begin(), report.imported_keys.end()};
+    const std::set<std::string> dropped_default{
+        report.dropped_default_keys.begin(), report.dropped_default_keys.end()
+    };
+    std::set<std::string> reported;
+    for (const Biz::LegacyImportIssue& issue : report.issues) {
+        reported.insert(issue.key);
+        if (issue.kind == Biz::LegacyImportIssue::Kind::Check) {
+            CHECK(imported.count(issue.key) == 1);
+        } else {
+            CAPTURE(issue.key);
+            CHECK(imported.count(issue.key) == 0);
+        }
+    }
+    for (const std::string& key : keys) {
+        CAPTURE(key);
+        CHECK(imported.count(key) + reported.count(key) + dropped_default.count(key) >= 1);
+        CHECK(imported.count(key) + dropped_default.count(key) <= 1);
+        CHECK(reported.count(key) + dropped_default.count(key) <= 1);
+    }
+    // Nothing is accounted for that was not in the file.
+    const std::set<std::string> file_keys{keys.begin(), keys.end()};
+    for (const std::string& key : imported)
+        CHECK(file_keys.count(key) == 1);
 }
 
 std::string describe(const Biz::LegacyImportReport& report)
@@ -353,17 +431,18 @@ TEST_CASE("Legacy import accounts for every key", "[config][legacy_import]")
 {
     // Every key read from the file is imported, reported or dropped with its default value.
     const std::string fixture{GENERATE(
-        std::string{"legacy_2_9_7_mk4s_full.ini"}, std::string{"legacy_2_9_7_sl1s_full.ini"}
+        std::string{"legacy_2_9_7_mk4s_full.ini"},
+        std::string{"legacy_2_9_7_sl1s_full.ini"},
+        std::string{"legacy_2_9_7_fff_defaults.ini"},
+        std::string{"legacy_2_9_7_sla_defaults.ini"}
     )};
     CAPTURE(fixture);
     const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(fixture_path(fixture))};
-    std::set<std::string> accounted{
-        imported.report.dropped_default_keys.begin(), imported.report.dropped_default_keys.end()
-    };
-    for (const Biz::LegacyImportIssue& issue : imported.report.issues)
-        accounted.insert(issue.key);
-    // A key is never both reported and dropped as default.
-    CHECK(accounted.size() == imported.report.issues.size() + imported.report.dropped_default_keys.size());
+    const std::vector<std::string> keys{keys_of(read_lines(fixture))};
+    REQUIRE(keys.size() > 100);
+    check_accounting(imported.report, keys);
+    // Most keys are imported as they are.
+    CHECK(imported.report.imported_keys.size() > keys.size() / 2);
 }
 
 TEST_CASE("Legacy import survives any broken value", "[config][legacy_import]")
@@ -385,7 +464,17 @@ TEST_CASE("Legacy import survives any broken value", "[config][legacy_import]")
         mutated[i] = key + " = " + broken;
         CAPTURE(fixture, key, broken);
         const TempIni ini{join_lines(mutated)};
-        CHECK_NOTHROW(Biz::import_legacy_config_file(ini.path()));
+        std::optional<Biz::LegacyConfigImport> imported;
+        CHECK_NOTHROW(imported.emplace(Biz::import_legacy_config_file(ini.path())));
+        if (!imported)
+            continue;
+        check_accounting(imported->report, keys_of(mutated));
+        // A number that cannot be read is reported, never imported (as 0).
+        const std::string original{lines[i].substr(separator + 3)};
+        if (broken == "x?y" && looks_numeric(original) && string_options_with_numbers().count(key) == 0) {
+            const Biz::LegacyImportIssue* issue{find_issue(imported->report, key)};
+            CHECK(issue != nullptr);
+        }
     }
 }
 
@@ -396,6 +485,115 @@ TEST_CASE("Legacy duplicate key is rejected as by PrusaSlicer 2.9.7", "[config][
     lines.push_back("perimeters = 5");
     const TempIni ini{join_lines(lines)};
     CHECK_THROWS(Biz::import_legacy_config_file(ini.path()));
+}
+
+TEST_CASE("Legacy number list that cannot be read keeps the default", "[config][legacy_import]")
+{
+    // A list of one number per extruder: before, "x?y" was read as 0 (no retraction).
+    const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{"retract_length", "x?y"}})};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "retract_length")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Invalid);
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    // The default of PrusaSlicer 2.9.7.
+    CHECK(fdm.print.items.opt("retract_length").get<double>() == Catch::Approx(2.0));
+}
+
+TEST_CASE("Legacy nil of an option that cannot be nil is reported", "[config][legacy_import]")
+{
+    const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{"perimeters", "nil"}, {"layer_height", "0.15"}})};
+    std::optional<Biz::LegacyConfigImport> imported;
+    REQUIRE_NOTHROW(imported.emplace(Biz::import_legacy_config_file(ini.path())));
+    const Biz::LegacyImportIssue* issue{find_issue(imported->report, "perimeters")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Invalid);
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported->config)};
+    CHECK(fdm.print.items.opt("perimeters").get<int>() == 3);
+    CHECK(fdm.print.items.opt("layer_height").get<double>() == Catch::Approx(0.15));
+}
+
+TEST_CASE("Legacy vertical shell thickness of another slicer is reported", "[config][legacy_import]")
+{
+    const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{"ensure_vertical_shell_thickness", "enabledd"}})};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "ensure_vertical_shell_thickness")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Invalid);
+    CHECK(issue->new_value == "partial");
+}
+
+TEST_CASE("Legacy brim separation follows the elephant foot compensation", "[config][legacy_import]")
+{
+    // A configuration from before brim_separation: the brim was separated by the elephant foot
+    // compensation.
+    std::vector<std::string> lines;
+    for (const std::string& line : read_lines("legacy_2_9_7_mk4s_full.ini"))
+        if (!line.starts_with("brim_separation =") && !line.starts_with("elefant_foot_compensation ="))
+            lines.push_back(line);
+    lines.push_back("elefant_foot_compensation = 0.2");
+    const TempIni ini{join_lines(lines)};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    CHECK(fdm.print.items.opt("brim_separation").get<double>() == Catch::Approx(0.2));
+}
+
+TEST_CASE("Legacy custom G-code using a removed placeholder is reported", "[config][legacy_import]")
+{
+    const TempIni ini{fixture_with(
+        "legacy_2_9_7_mk4s_full.ini",
+        {{"start_gcode", "G28 ; wipe_into_infill\\nM117 {filament_load_time[0]} [filament_unload_time]"},
+         {"end_gcode", "M84 ; no placeholder of a removed option: [layer_z] {wipe}"}}
+    )};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "start_gcode")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Check);
+    CHECK(issue->reason.find("filament_load_time") != std::string::npos);
+    CHECK(issue->reason.find("filament_unload_time") != std::string::npos);
+    // A name in the G-code around the placeholders is not one.
+    CHECK(issue->reason.find("wipe_into_infill") == std::string::npos);
+    CHECK(find_issue(imported.report, "end_gcode") == nullptr);
+    const std::vector<std::string>& imported_keys{imported.report.imported_keys};
+    CHECK(std::ranges::find(imported_keys, "start_gcode") != imported_keys.end());
+}
+
+TEST_CASE("Configuration block of PrusaSlicer 3.0 G-code is not migrated from 2.x", "[config][legacy_import]")
+{
+    // PrusaSlicer 3.0 writes its configuration in the 2.x format into the G-code.
+    Domain::ConfigPack config{Biz::load_config_from_legacy_file(fixture_path("legacy_2_9_7_mk4s_full.ini"))};
+    auto& fdm{std::get<Domain::ConfigPackFDM>(config)};
+    fdm.printer.items.opt("filament_change_time").set(12.0);
+    fdm.print.items.opt("first_layer_infill_speed").set(Domain::FloatOrPercentage{20.0});
+    fdm.print.items.opt("first_layer_solid_infill_speed").set(Domain::FloatOrPercentage{30.0});
+    const std::string block{Biz::serialize_as_legacy_config(config, Test::create_dummy_hw_config(1, 0.4))};
+
+    // Told apart by the version, or by the keys PrusaSlicer 2.x did not have.
+    const std::string version{GENERATE(std::string{"3.0.0-alpha1"}, std::string{"2.9.7"})};
+    CAPTURE(version);
+    std::string gcode{"; generated by PrusaSlicer " + version + " on 2026-12-01 at 10:00:00 UTC\n"};
+    gcode += "G28\n\n; prusaslicer_config = begin\n";
+    std::istringstream lines{block};
+    for (std::string line; std::getline(lines, line);)
+        if (!line.empty())
+            gcode += (line.starts_with(";") ? "" : "; ") + line + "\n";
+    gcode += "; prusaslicer_config = end\n";
+
+    const boost::filesystem::path path{
+        fs::temp_directory_path() / fs::unique_path("legacy-%%%%-%%%%.gcode")
+    };
+    {
+        boost::nowide::ofstream file(path.string(), std::ios::binary);
+        file << gcode;
+    }
+    const Domain::ConfigPack loaded{Biz::load_config_from_legacy_file(path.string())};
+    boost::system::error_code ec;
+    fs::remove(path, ec);
+    const auto& loaded_fdm{std::get<Domain::ConfigPackFDM>(loaded)};
+    CHECK(loaded_fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(12.0));
+    CHECK(loaded_fdm.print.items.opt("first_layer_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(20.0));
+    CHECK(loaded_fdm.print.items.opt("first_layer_solid_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(30.0));
 }
 
 TEST_CASE("Legacy import report sample", "[.legacy_import_report]")

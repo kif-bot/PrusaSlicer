@@ -4,12 +4,14 @@
 #include "Legacy/PrintConfig.hpp"
 #include "Slic3r/Semver.hpp"
 
+#include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/format.hpp>
 #include <boost/nowide/fstream.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <memory>
 #include <set>
@@ -228,6 +230,63 @@ std::string format_seconds(double value)
     return (boost::format("%1%") % value).str();
 }
 
+bool is_known_enum_value(const std::string& key, const std::string& value)
+{
+    const Slic3rLegacy::ConfigOptionDef* def{Slic3rLegacy::print_config_def.get(key)};
+    if (def == nullptr || !def->enum_def)
+        return false;
+    const auto& values{def->enum_def->values()};
+    return std::ranges::find(values, value) != values.end();
+}
+
+// The options holding a template of the placeholder parser.
+bool is_template_key(const std::string& key)
+{
+    return boost::ends_with(key, "_gcode") || key == "output_filename_format";
+}
+
+// The names a template uses that are options of PrusaSlicer 2.9.7 without a PrusaSlicer 3.0
+// option (filament_load_time, ...). Names are read inside [...] and {...} only, the G-code
+// around them is not parsed.
+std::set<std::string> unavailable_placeholders(const std::string& key, const std::string& value)
+{
+    std::set<std::string> result;
+    if (!is_template_key(key))
+        return result;
+    static const std::set<std::string> available{[] {
+        std::set<std::string> keys;
+        for (const Domain::PrinterTechnology technology :
+             {Domain::PrinterTechnology::FFF, Domain::PrinterTechnology::SLA}) {
+            const std::vector<std::string>& converted{legacy_config_keys(technology)};
+            keys.insert(converted.begin(), converted.end());
+        }
+        return keys;
+    }()};
+    int depth{0};
+    std::string name;
+    auto finish_name = [&] {
+        if (!name.empty() && available.count(name) == 0
+            && (Slic3rLegacy::print_config_def.has(name) || unknown_2_9_7_defaults().count(name) > 0))
+            result.insert(name);
+        name.clear();
+    };
+    for (const char c : value) {
+        if (c == '[' || c == '{') {
+            finish_name();
+            ++depth;
+        } else if (c == ']' || c == '}') {
+            finish_name();
+            depth = std::max(depth - 1, 0);
+        } else if (depth > 0 && (std::isalnum(static_cast<unsigned char>(c)) || c == '_')) {
+            name += c;
+        } else {
+            finish_name();
+        }
+    }
+    finish_name();
+    return result;
+}
+
 } // namespace
 
 std::string to_string(LegacyImportIssue::Kind kind)
@@ -236,6 +295,7 @@ std::string to_string(LegacyImportIssue::Kind kind)
     case Kind::Approximated: return "approximated";
     case Kind::Dropped: return "not imported";
     case Kind::Invalid: return "invalid value";
+    case Kind::Check: return "check";
     }
     return {};
 }
@@ -271,8 +331,7 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
     }
     if (recorder.composite_failed()) {
         // The thumbnails are the only conversion of the whole config that can fail.
-        if (cfg.has("thumbnails"))
-            add_issue(Kind::Invalid, "thumbnails", cfg.opt_string("thumbnails"), "The value cannot be read, the default is used.");
+        recorder.on_invalid("thumbnails", {});
         cfg.erase("thumbnails");
         Slic3rLegacy::PrintConfigDef::handle_legacy_composite(cfg);
     }
@@ -288,7 +347,8 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
         std::vector<std::string> missing;
         for (const std::string& key : legacy_config_keys(is_sla ? Domain::PrinterTechnology::SLA : Domain::PrinterTechnology::FFF))
         {
-            if (cfg.has(key) || keys_new_in_3_0().count(key) > 0)
+            // brim_separation: the migration derives a missing one from elefant_foot_compensation.
+            if (cfg.has(key) || keys_new_in_3_0().count(key) > 0 || key == "brim_separation")
                 continue;
             // A missing override (filament_retract_length, ...) is not set, not the default value.
             const Slic3rLegacy::ConfigOptionDef* def{Slic3rLegacy::print_config_def.get(key)};
@@ -311,7 +371,15 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
         && recorder.value("avoid_crossing_perimeters_max_detour").find('%') != std::string::npos
     };
 
-    Slic3rLegacy::handle_legacy_project_loaded(cfg, read_generator_version(filename));
+    // PrusaSlicer 3.0 writes a configuration in this format into its G-code. Its values have the
+    // 3.0 meaning already, and it has keys that PrusaSlicer 2.x did not have.
+    const boost::optional<Semver> generator_version{read_generator_version(filename)};
+    const bool written_by_3_0{
+        (generator_version && generator_version->maj() >= 3)
+        || std::ranges::any_of(recorder.keys(), [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; })
+    };
+    if (!written_by_3_0)
+        Slic3rLegacy::handle_legacy_project_loaded(cfg, generator_version);
 
     std::set<std::string> consumed;
     LegacyConfigImport result{.config = convert_dynamic_print_config_to_new(cfg, &consumed)};
@@ -359,11 +427,19 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             }
             continue;
         }
+        if (key == "ensure_vertical_shell_thickness" && !is_known_enum_value(key, value)
+            && value != "0" && value != "1") {
+            // handle_legacy() replaces a value of another slicer with "partial".
+            add_issue(Kind::Invalid, key, value, "Unknown value, partial is used.", key, "partial");
+            continue;
+        }
         if (key == "support_material_auto" && !cfg.has("support_material_auto")) {
             // Merged into support_material by the migration.
+            report.imported_keys.push_back(key);
             continue;
         }
         if (is_metadata_key(key)) {
+            report.imported_keys.push_back(key);
             continue;
         }
         if (unknown_2_9_7_defaults().count(key) > 0) {
@@ -384,6 +460,13 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             continue;
         }
         if (consumed.count(legacy_key) > 0) {
+            report.imported_keys.push_back(key);
+            if (const std::set<std::string> names{unavailable_placeholders(legacy_key, value)}; !names.empty())
+                add_issue(
+                    Kind::Check, key, value,
+                    "Imported, but it uses " + boost::algorithm::join(names, ", ")
+                        + ", which PrusaSlicer 3.0 does not have: the G-code export fails until it is edited."
+                );
             continue;
         }
         if (is_legacy_default(legacy_key, legacy_value)) {
