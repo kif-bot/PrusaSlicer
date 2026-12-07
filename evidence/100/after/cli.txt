@@ -7,7 +7,7 @@ files in out/: print.gcode
 
 $ prusa-slicer <MK3 profiles> --complete-objects --merge --dont-arrange --export-gcode -o out/print.gcode --fail-on-sequential-collision left.stl right.stl
 Warning: Extruder will crash into left.stl while printing right.stl.
-Nothing was exported because of the sequential collision (--fail-on-sequential-collision).
+Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).
 exit code: 3
 files in out/: 
 
@@ -34,5 +34,5 @@ $ prusa-slicer --help | grep -A3 -- --fail-on-sequential-collision
           --fail-on-sequential-collision 
                               With sequential printing (complete_objects), export nothing and 
                               exit with code 3 when the extruder would hit an already printed 
-                              object. By default, the collision is only reported as a warning. 
+                              object, or when this cannot be checked. By default, it is only 
 

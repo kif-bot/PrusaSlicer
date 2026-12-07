@@ -18,14 +18,22 @@ keep the positions of their STL files):
 
 ## Before
 `before/cli.txt`: the base of the PR (master with the solver build of S1, which
-changes no behaviour). Every print is exported without any message, and the
+changes no behaviour; run before the rebase on master 0c6aaad790, which changes
+nothing of this). Every print is exported without any message, and the
 option does not exist (CLI11 validation error, exit code 109).
 
 ## After
-`after/cli.txt`: the PR head. The two colliding prints report
+`after/cli.txt`: the PR head d260138cc6 (on S2 fbfa491abe, S1 bc3d40432d, master
+0c6aaad790). The two colliding prints report
 `Warning: Extruder will crash into <first> while printing <second>.` and are
 exported with exit code 0; with `--fail-on-sequential-collision` nothing is
-exported and the exit code is 3. The prints without collision are exported
+exported and the exit code is 3 ("Nothing was exported because of the
+sequential printing check"). The prints without collision are exported
 without a warning.
 
-`after/ctest.txt`: the full ctest of the PR head, 19 of 19 passed.
+`after/ctest.txt`: the full ctest of the PR head in a fresh build directory, 19 of
+19 passed.
+
+The multi-bed cases (a collision on the second bed: `Warning: Bed 2: ...`; with
+the option neither bed is exported) are covered by `CLISequentialTests` in the
+same ctest run.
