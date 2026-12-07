@@ -1,13 +1,14 @@
 # The files written by commit_legacy_preset_import() of the plan in import-report.txt, into an empty
 # temporary data directory. <user config> is the configuration folder of the user, <user presets>
 # the folder of the user presets.
+# Code: 1d5fa08754a5886c0c2c25aa3f999ca17fcd0394 (PR #622 after review round 4)
 
 === <user config>/printer_configs.json
 {
     "version": 1,
     "printer_configs": [
         {
-            "config_id": "12614458-9f2b-48ea-8927-7613223cfe27",
+            "config_id": "42d5ba58-79ec-49f3-8789-81731e122742",
             "printer_id": "MK3S",
             "vendor_id": "PrusaResearch",
             "repo_id": "prusa-research-fff",
@@ -71,7 +72,7 @@
             "thumbnail": "MK3_thumbnail.svg"
         },
         {
-            "config_id": "1240c984-459e-433f-8d55-c5176c5249b9",
+            "config_id": "b3f3294d-c6e5-4de9-a06d-b4e23dbdba55",
             "printer_id": "MK4S",
             "vendor_id": "PrusaResearch",
             "repo_id": "prusa-research-fff",
@@ -135,7 +136,7 @@
             "thumbnail": "MK4S_thumbnail.svg"
         },
         {
-            "config_id": "8e965672-940e-4312-8f3a-b8db35197894",
+            "config_id": "9f96e4a5-cadb-4d0c-89b8-d4520d9c5886",
             "printer_id": "sl1s",
             "vendor_id": "PrusaResearchSLA",
             "repo_id": "prusa-research-sla",
@@ -172,10 +173,10 @@
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/filament-My Edge.yaml
 kind: filament
-id: 06b6071c-e82f-4c00-b587-8a15e4760875
+id: 426222cb-36e3-4fa3-92bf-ede828894ebe
 variants:
   - condition: ((((((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
-    id: 389c2e83-9010-42ce-a163-d6d9535ef54a
+    id: 2851fb6d-7b6d-4ba7-a23c-3d701b628380
     name: My Edge
     unconditional_inherits:
       - t9vhk8akQY+WPb/WGscTog
@@ -256,10 +257,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/filament-My MK4S PLA.yaml
 kind: filament
-id: b4444ea6-7284-4318-82b8-f8f18537e4e5
+id: d3623858-1bb5-483f-b0e3-33e627b44463
 variants:
   - condition: (((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not tool.nozzle_high_flow) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/))
-    id: 79d6dd74-3222-4b9f-a399-07c0177e14fb
+    id: 890d8a5c-ce02-46e2-ab0a-2e5271140028
     name: My MK4S PLA
     unconditional_inherits:
       - jhtBeIpTQ7ynJJnVL2mFzQ
@@ -274,10 +275,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/filament-My PLA.yaml
 kind: filament
-id: 6d7450b8-5e8a-4e5d-829c-63a61731ff12
+id: 194a0538-5720-44d9-b447-04e21940ac5b
 variants:
   - condition: (((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not tool.nozzle_high_flow) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/))
-    id: 602fe286-bfb8-4c9a-b09e-ad20bf8281f1
+    id: 39ba6587-d686-457d-95ce-548b644240ad
     name: My PLA
     unconditional_inherits:
       - jhtBeIpTQ7ynJJnVL2mFzQ
@@ -294,10 +295,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/filament-My Prusament.yaml
 kind: filament
-id: 1c48671c-04c5-4985-9d95-c795dc232616
+id: dfd6d88a-3d83-4fc7-a6a1-eb28dafe6086
 variants:
   - condition: ((((((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
-    id: 19599813-5236-4d82-9c15-6e80df0dc718
+    id: 4d35b9b0-2506-4e4a-b77f-c99353d58793
     name: My Prusament
     unconditional_inherits:
       - t9vhk8akQY+WPb/WGscTog
@@ -313,10 +314,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/filament-My nGen.yaml
 kind: filament
-id: ccaf5495-baa6-490d-8e9e-bc28f287458b
+id: 260125ec-a4ee-46b7-8e6c-3d7af64b5f02
 variants:
   - condition: (((((((((((((((((printer.base_model =~ /(MK3|MK2)/) and (sheet.type != "cold")) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI)/)) and not ((printer.supports_mmu2s or printer.supports_mmu3_8bit) and not feeder.single_mode)) and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "XL")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
-    id: e3c816ed-4b2b-4cca-83e1-97ea4fbdee9b
+    id: c3b93ff8-24c6-4506-96a8-96906e1f1d6c
     name: My nGen
     unconditional_inherits:
       - gbak3hp2QdKQ2PSbHgLTsA
@@ -332,10 +333,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/print-My Quality.yaml
 kind: print
-id: 25a3c5dc-4ada-4e8f-a922-189165142be1
+id: ec8d466a-b357-40b6-a460-4c8c746b8ebf
 variants:
   - condition: ((printer.base_model == "MK3") and (tool.nozzle_diameter == 0.4))
-    id: 48931c97-4977-459e-9ee2-406dc3d7907b
+    id: 4c766348-21e2-42c1-a780-e80852b7642a
     name: My Quality
     unconditional_inherits:
       - vN5rOC5MQZuXvbQpWgYLmQ
@@ -347,10 +348,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/print-My Speed.yaml
 kind: print
-id: 0c3d4f75-fd43-4789-ba4f-1508e7544ac6
+id: a1ff9a76-dde1-4aa5-b91b-4d283d112667
 variants:
   - condition: ((((tool.nozzle_diameter == 0.4) and (printer.base_model == "MK4")) and (printer.model =~ /(MK4S|MK3.9S)/)) and not tool.nozzle_high_flow)
-    id: 3f679c5f-4c72-4482-b81b-e8841cf319f6
+    id: bc8d5d19-6b57-469d-b902-8dfc9f850036
     name: My Speed
     unconditional_inherits:
       - 2YZI/rBnTv+CYYW2XgUzsA
@@ -365,10 +366,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/printer-My MK3S.yaml
 kind: printer
-id: 663a6409-96e4-482e-83d9-5976961c1855
+id: 2ddce117-1f9e-4b53-b745-5aadff1ba14a
 variants:
   - condition: (((((tool.nozzle_diameter == 0.4) and (printer.base_model == "MK3")) and (printer.model == "MK3S")) and not (feeder.base_model == "MMU2")) and not (feeder.base_model == "MMU3"))
-    id: 35f11a68-6957-4811-a1f6-e5f5ad6abb2a
+    id: 931be194-4457-4686-b4b5-21bba540a3bf
     name: My MK3S
     unconditional_inherits:
       - HyXD2z5/T6yMV4ae1jqjOQ
@@ -382,10 +383,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/printer-My MK4S.yaml
 kind: printer
-id: 0017f8a3-8238-4500-a1e3-f8a6b15cb27f
+id: 4f84f7fb-740e-4874-a3ef-02e45dcea96f
 variants:
   - condition: ((((tool.nozzle_diameter == 0.4) and (printer.model == "MK4S")) and (printer.base_model == "MK4")) and not ((feeder.base_model == "MMU3") and not feeder.single_mode))
-    id: 381e4f7e-e315-4aca-914d-67dc16531cc4
+    id: 19ce8ad9-c78a-4eb7-8c3f-697004d53f36
     name: My MK4S
     unconditional_inherits:
       - TDsUrDxOQlCYG6xiqVozSQ
@@ -404,10 +405,10 @@ variants:
 
 === <user presets>/user/prusa-research-fff/PrusaResearch/tool-My MK3S.yaml
 kind: tool_print
-id: 252e74aa-d9da-4579-aa34-24d020365f42
+id: 0baf3df6-8a78-47fc-9e6d-8042199710ec
 variants:
   - condition: (printer.base_model == "MK3")
-    id: 89105d6f-4a95-4211-95de-0015bfb26016
+    id: bde88585-fb96-43bc-9c84-f5bac544f108
     name: My MK3S
     unconditional_inherits:
       - wcyd8JrsT5qtfRIHPkYS8g
@@ -419,10 +420,10 @@ variants:
 
 === <user presets>/user/prusa-research-sla/PrusaResearchSLA/material-My Orange.yaml
 kind: sla_material
-id: cb0b458a-ede7-49f2-a3e0-8b583be0174f
+id: adaec97a-a580-4607-a56b-e49b0bb1c9db
 variants:
   - condition: ((printer.model == "SL1S") and (print.layer_height == 0.05))
-    id: d527461b-5c4a-477c-a454-097a91262b6b
+    id: 5c1424b8-e149-488a-acc3-978b2b689289
     name: My Orange
     unconditional_inherits:
       - bCyNRWgERv6SXi+/Kh3buw
@@ -434,10 +435,10 @@ variants:
 
 === <user presets>/user/prusa-research-sla/PrusaResearchSLA/sla-print-My Normal.yaml
 kind: sla_print
-id: a61ae328-35ce-46e5-a224-0e0ee5d7dcdf
+id: 1e7541cf-2068-4e4e-b796-ff9c2eb68bd0
 variants:
   - condition: (printer.model == "SL1S")
-    id: b9ad3073-9ef7-4977-a8fc-1cfd2794b7c0
+    id: 510787ed-c92a-48c0-8441-53643c7b41cb
     name: My Normal
     unconditional_inherits:
       - zL255WhoTUaFYT/BWPALjQ
@@ -449,10 +450,10 @@ variants:
 
 === <user presets>/user/prusa-research-sla/PrusaResearchSLA/sla-printer-My SL1S.yaml
 kind: sla_printer
-id: eec7d84f-287b-4351-93ea-78e949eedb09
+id: 41ac2e5f-8a97-47e4-8fd7-6104c5df26b4
 variants:
   - condition: (printer.model == "SL1S")
-    id: 33e61302-ed3a-4aa4-a8c4-d6e59f98870a
+    id: b7c86abf-ad87-40dc-be53-773d3fbd07ac
     name: My SL1S
     unconditional_inherits:
       - sl1s

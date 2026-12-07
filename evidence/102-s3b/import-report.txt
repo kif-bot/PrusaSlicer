@@ -1,10 +1,10 @@
 # PrusaSlicer 3.0 import of PrusaSlicer 2.x presets (E08 S3b, #102): plan report
-# Code: b3b6c3c825a1648a561df17a6d407ab99a6a878b (PR #622 after review round 2; the commit only adds a comment to the code that ran).
+# Code: 1d5fa08754a5886c0c2c25aa3f999ca17fcd0394 (PR #622 after review round 4)
 # Input: the fixture data directory src/slic3r-shared/test/data/legacy_2_9_7_datadir/ with its vendor
 # profiles (vendor/*.ini), imported into the PrusaSlicer 3.0 presets of the test resources.
 # Output of format_legacy_preset_import_report() for the plan.
 
-src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Ender Print.ini: print "My Ender Print": skipped. Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import or the installed ones.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Ender Print.ini: print "My Ender Print": skipped. Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0, and of the printers of this import it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My Ender-3", "Creality Ender-3 (0.4 mm nozzle)".
 src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Fine Quality.ini: print "My Fine Quality": skipped. In PrusaSlicer 2.x it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My MK3S 0.9".
 src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Own Print.ini: print "My Own Print": skipped. It does not inherit a system preset. Only presets based on a system preset of PrusaSlicer 3.0 are imported.
 src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Quality.ini: print "My Quality": imported as "My Quality", based on "0.15mm QUALITY @MK3 0.4". Its parent "0.15mm QUALITY @MK3" is "0.15mm QUALITY @MK3 0.4" in PrusaSlicer 3.0, for the printer "My MK3S".

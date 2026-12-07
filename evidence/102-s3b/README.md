@@ -1,6 +1,6 @@
 # #102 (engine): import of 2.x printers and of presets whose parent 3.0 renamed (E08 slice S3b)
 
-Head: `b3b6c3c825a1648a561df17a6d407ab99a6a878b` (PR #622, after review round 2), on master `8315820ba0` (S3a, #604, merged).
+Head: `1d5fa08754a5886c0c2c25aa3f999ca17fcd0394` (PR #622, after review round 4), on master `8315820ba0` (S3a, #604, merged).
 
 Before (master, `evidence/102/`): only presets whose parent 3.0 offers under the same name were imported
 (print 141 of 519, filament 9 of 5761, SLA print 6 of 6, SLA material 0 of 478 of the 2.9.7 system
@@ -28,6 +28,7 @@ After:
 - `inputs/`: `make_corpus.py` (writes the corpus bundle from the 2.9.7 profiles) and `CorpusTest.inc`
   (hidden Catch2 cases appended to `LegacyPresetImporterTests.cpp` for these runs, not part of the PR).
 
-Tests on the head: `[legacy_preset_import]` 43 cases (753 assertions), `[config]`, `[legacy_import]`,
+Tests on the head: `[legacy_preset_import]` 48 cases (792 assertions), `[config]`, `[legacy_import]`,
 `[preset]` and the CLI `[legacy_config]` cases pass. The whole `ctest` (20 test executables) passed on
-the previous head `a0df336217`; the run on this head is recorded in the PR.
+the previous head `662b9ffcc0`, which differs only in the handling of user presets named like system
+presets and a reason text; the run on this head is recorded in the PR.
