@@ -1,0 +1,62 @@
+Matching test cases:
+  Legacy single extruder retraction is imported
+      [config][legacy_import]
+  Legacy first layer infill speed is the solid infill speed
+      [config][legacy_import]
+  Legacy single extruder filament overrides are not enabled
+      [config][legacy_import]
+  Legacy invalid value does not abort the import
+      [config][legacy_import]
+  Legacy invalid value keeps the default
+      [config][legacy_import]
+  Legacy unknown enum value is reported
+      [config][legacy_import]
+  Legacy unknown keys are reported
+      [config][legacy_import]
+  Legacy max detour in percent is imported as no limit
+      [config][legacy_import]
+  Legacy max detour in mm is imported as it is
+      [config][legacy_import]
+  Legacy filament load and unload time become the filament change time
+      [config][legacy_import]
+  Legacy support material pair is imported as support mode
+      [config][legacy_import]
+  Legacy post-processing scripts are reported
+      [config][legacy_import]
+  Legacy print host password is not copied to the report
+      [config][legacy_import]
+  Legacy defaults are imported without issues
+      [config][legacy_import]
+  Legacy system preset configuration is accounted for
+      [config][legacy_import]
+  Legacy import accounts for every key
+      [config][legacy_import]
+  Legacy G-code configuration block is imported
+      [config][legacy_import]
+  Legacy import survives any broken value
+      [config][legacy_import]
+  Legacy duplicate key is rejected as by PrusaSlicer 2.9.7
+      [config][legacy_import]
+  Legacy number list that cannot be read keeps the default
+      [config][legacy_import]
+  Legacy nil of an option that cannot be nil is reported
+      [config][legacy_import]
+  Legacy vertical shell thickness of another slicer is reported
+      [config][legacy_import]
+  Legacy brim separation follows the elephant foot compensation
+      [config][legacy_import]
+  Legacy custom G-code using a removed placeholder is reported
+      [config][legacy_import]
+  Configuration block of PrusaSlicer 3.0 G-code is not migrated from 2.x
+      [config][legacy_import]
+  Legacy single extruder configuration survives the configuration block of G-
+  code
+      [config][legacy_import]
+26 matching test cases
+
+Filters: [config]
+Randomness seeded to: 1104275848
+===============================================================================
+All tests passed (2398164 assertions in 39 test cases)
+
+EXIT=0

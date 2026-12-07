@@ -1,0 +1,105 @@
+Filters: "Legacy single extruder configuration survives the configuration block of G-code"
+Randomness seeded to: 845012907
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Legacy single extruder configuration survives the configuration block of G-code
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:601
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:646: FAILED:
+  CHECK( written.at("retract_length") == (fixture == "legacy_2_9_7_mk4s_e2e.ini" ? "0.77" : "0.7") )
+with expansion:
+  "2" == "0.7"
+with messages:
+  fixture := "legacy_2_9_7_mk4s_full.ini"
+  deretract_speed: 25 -> 0
+  max_layer_height: 0.3 -> 0
+  retract_before_travel: 1.5 -> 2
+  retract_before_wipe: 80% -> 0%
+  retract_layer_change: 1 -> 0
+  retract_length: 0.7 -> 2
+  retract_length_toolchange: 0 -> 10
+  retract_lift: 0.2 -> 0
+  retract_lift_below: 219 -> 0
+  retract_speed: 35 -> 40
+  travel_max_lift: 1.5 -> 0
+  travel_ramping_lift: 1 -> 0
+  travel_slope: 1 -> 0
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:647: FAILED:
+  CHECK( differences.empty() )
+with expansion:
+  false
+with messages:
+  fixture := "legacy_2_9_7_mk4s_full.ini"
+  deretract_speed: 25 -> 0
+  max_layer_height: 0.3 -> 0
+  retract_before_travel: 1.5 -> 2
+  retract_before_wipe: 80% -> 0%
+  retract_layer_change: 1 -> 0
+  retract_length: 0.7 -> 2
+  retract_length_toolchange: 0 -> 10
+  retract_lift: 0.2 -> 0
+  retract_lift_below: 219 -> 0
+  retract_speed: 35 -> 40
+  travel_max_lift: 1.5 -> 0
+  travel_ramping_lift: 1 -> 0
+  travel_slope: 1 -> 0
+
+-------------------------------------------------------------------------------
+Legacy single extruder configuration survives the configuration block of G-code
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:601
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:646: FAILED:
+  CHECK( written.at("retract_length") == (fixture == "legacy_2_9_7_mk4s_e2e.ini" ? "0.77" : "0.7") )
+with expansion:
+  "2" == "0.77"
+with messages:
+  fixture := "legacy_2_9_7_mk4s_e2e.ini"
+  deretract_speed: 25 -> 0
+  max_layer_height: 0.28 -> 0
+  min_layer_height: 0.08 -> 0.07
+  retract_before_travel: 1.5 -> 2
+  retract_before_wipe: 80% -> 0%
+  retract_layer_change: 1 -> 0
+  retract_length: 0.77 -> 2
+  retract_length_toolchange: 0 -> 10
+  retract_lift: 0.2 -> 0
+  retract_lift_below: 219 -> 0
+  travel_max_lift: 1.5 -> 0
+  travel_ramping_lift: 1 -> 0
+  travel_slope: 1 -> 0
+  wipe: 1 -> 0
+
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:647: FAILED:
+  CHECK( differences.empty() )
+with expansion:
+  false
+with messages:
+  fixture := "legacy_2_9_7_mk4s_e2e.ini"
+  deretract_speed: 25 -> 0
+  max_layer_height: 0.28 -> 0
+  min_layer_height: 0.08 -> 0.07
+  retract_before_travel: 1.5 -> 2
+  retract_before_wipe: 80% -> 0%
+  retract_layer_change: 1 -> 0
+  retract_length: 0.77 -> 2
+  retract_length_toolchange: 0 -> 10
+  retract_lift: 0.2 -> 0
+  retract_lift_below: 219 -> 0
+  travel_max_lift: 1.5 -> 0
+  travel_ramping_lift: 1 -> 0
+  travel_slope: 1 -> 0
+  wipe: 1 -> 0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 2 passed | 4 failed
+
