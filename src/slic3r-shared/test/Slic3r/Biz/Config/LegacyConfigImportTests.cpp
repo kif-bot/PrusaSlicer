@@ -608,7 +608,9 @@ TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and rep
         std::tuple<std::string, std::string, std::string>{"retract_length", "0.77mm", "0.77"},
         std::tuple<std::string, std::string, std::string>{"retract_length", "1,", "1"},
         std::tuple<std::string, std::string, std::string>{"layer_height", "0.15 mm", "0.15"},
-        std::tuple<std::string, std::string, std::string>{"perimeters", "4.5", "4"}
+        std::tuple<std::string, std::string, std::string>{"perimeters", "4.5", "4"},
+        // Moved to first_layer_solid_infill_speed by the migration: the value read is reported.
+        std::tuple<std::string, std::string, std::string>{"first_layer_infill_speed", "37 mm/s", "37"}
     );
     CAPTURE(key, value);
     const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{key, value}})};
@@ -620,7 +622,9 @@ TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and rep
     CHECK(issue->original_value == value);
     CHECK(issue->new_value == read);
     const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
-    if (key == "perimeters")
+    if (key == "first_layer_infill_speed")
+        CHECK(fdm.print.items.opt("first_layer_solid_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(37.0));
+    else if (key == "perimeters")
         CHECK(fdm.print.items.opt(key).get<int>() == std::stoi(read));
     else
         CHECK(fdm.print.items.opt(key).get<double>() == Catch::Approx(std::stod(read)));
@@ -631,7 +635,9 @@ TEST_CASE("Legacy removed placeholder in the legacy index syntax is reported", "
     const TempIni ini{fixture_with(
         "legacy_2_9_7_mk4s_full.ini",
         {{"start_gcode", "M117 [filament_load_time_0]"},
-         {"end_gcode", "M117 {\"filament_load_time\"} [layer_num]"}}
+         {"end_gcode", "M117 {\"filament_load_time\"} [layer_num]"},
+         // A local variable, not the legacy index syntax.
+         {"before_layer_gcode", "{local filament_load_time_0 = 5}M117 {filament_load_time_0}"}}
     )};
     const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
     INFO(describe(imported.report));
@@ -639,8 +645,9 @@ TEST_CASE("Legacy removed placeholder in the legacy index syntax is reported", "
     REQUIRE(issue != nullptr);
     CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Check);
     CHECK(issue->reason.find("filament_load_time") != std::string::npos);
-    // A string literal is not a placeholder.
+    // A string literal and a local variable are not placeholders.
     CHECK(find_issue(imported.report, "end_gcode") == nullptr);
+    CHECK(find_issue(imported.report, "before_layer_gcode") == nullptr);
 }
 
 TEST_CASE("Legacy preset descriptions are not imported", "[config][legacy_import]")

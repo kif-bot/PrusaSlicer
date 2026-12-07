@@ -315,6 +315,8 @@ std::set<std::string> unavailable_placeholders(const std::string& key, const std
     };
     static const std::regex indexed{R"(^(.+)_[0-9]+$)"};
     int depth{0};
+    // The depth of {...} expressions; [option_index] is legacy syntax outside of them only.
+    int brace_depth{0};
     // Inside a string literal of a {...} expression, which is not a name.
     bool in_string{false};
     std::string name;
@@ -323,7 +325,7 @@ std::set<std::string> unavailable_placeholders(const std::string& key, const std
         if (name.empty() || available.count(name) > 0) {
         } else if (unavailable(name)) {
             result.insert(name);
-        } else if (std::regex_match(name, match, indexed) && unavailable(match[1].str())) {
+        } else if (brace_depth == 0 && std::regex_match(name, match, indexed) && unavailable(match[1].str())) {
             // The legacy syntax [option_index] for an element of a vector option.
             result.insert(match[1].str());
         }
@@ -336,15 +338,19 @@ std::set<std::string> unavailable_placeholders(const std::string& key, const std
                 ++i;
             else if (c == '"')
                 in_string = false;
-        } else if (c == '"' && depth > 0) {
+        } else if (c == '"' && brace_depth > 0) {
             finish_name();
             in_string = true;
         } else if (c == '[' || c == '{') {
             finish_name();
             ++depth;
+            if (c == '{')
+                ++brace_depth;
         } else if (c == ']' || c == '}') {
             finish_name();
             depth = std::max(depth - 1, 0);
+            if (c == '}')
+                brace_depth = std::max(brace_depth - 1, 0);
         } else if (depth > 0 && (std::isalnum(static_cast<unsigned char>(c)) || c == '_')) {
             name += c;
         } else {
@@ -447,6 +453,18 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
         (generator_version && generator_version->maj() >= 3)
         || std::ranges::any_of(recorder.keys(), [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; })
     };
+    // A number with extra text, with the value the legacy parser read (as PrusaSlicer 2.9.7 did),
+    // before the migration below changes it.
+    std::map<std::string, std::string> inexact_numbers;
+    for (const std::string& key : recorder.keys()) {
+        std::string legacy_key{key};
+        std::string legacy_value{recorder.value(key)};
+        Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
+        if (!legacy_key.empty() && !recorder.invalid(key) && cfg.has(legacy_key)
+            && !is_exact_number_value(cfg.option(legacy_key)->type(), legacy_value))
+            inexact_numbers[legacy_key] = cfg.opt_serialize(legacy_key);
+    }
+
     if (!written_by_3_0)
         Slic3rLegacy::handle_legacy_project_loaded(cfg, generator_version);
 
@@ -532,9 +550,9 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             );
             continue;
         }
-        if (consumed.count(legacy_key) > 0 && cfg.has(legacy_key)
-            && !is_exact_number_value(cfg.option(legacy_key)->type(), legacy_value)) {
-            const std::string read_value{cfg.opt_serialize(legacy_key)};
+        if (const auto inexact = inexact_numbers.find(legacy_key);
+            consumed.count(legacy_key) > 0 && inexact != inexact_numbers.end()) {
+            const std::string& read_value{inexact->second};
             add_issue(
                 Kind::Approximated, key, value,
                 "Not a number as written by PrusaSlicer 2.x. Read as " + read_value
