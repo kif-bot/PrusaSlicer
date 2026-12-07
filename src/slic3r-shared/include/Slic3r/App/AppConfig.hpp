@@ -139,7 +139,11 @@ public:
      *
      * When another instance saved the file since this one loaded or saved it, only the settings
      * this instance changed since then are written over the file; the other instance's changes
-     * stay.
+     * stay. Reading the file, merging and writing both files is done under a lock on the file
+     * name + ".lock" (see Biz::Utils::FileLock), so that two instances which save at the same
+     * time do not lose each other's changes. When another instance holds the lock for longer than
+     * a short wait, nothing is written and the settings stay unsaved for the next save; when the
+     * file cannot be locked at all, it is written without the lock.
      * @return false when the settings file could not be written (it keeps its previous content then)
      * or saving is disabled, see AppConfigLoadReport::saving_disabled.
      */

@@ -13,6 +13,7 @@
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/Biz/Network/ServerTrustStore.hpp"
 #include "Slic3r/Biz/Utils/AtomicFile.hpp"
+#include "Slic3r/Biz/Utils/FileLock.hpp"
 
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Log.hpp"
@@ -757,9 +758,21 @@ bool is_settings_document(const nlohmann::ordered_json& json)
 /** @brief How long save_if_changed() waits after a failed save before it tries again. */
 constexpr std::chrono::seconds retry_delay_after_failed_save{10};
 
+/**
+ * @brief How long a save waits while another instance saves the settings. Its save takes
+ * milliseconds; a longer wait means that it hangs, and the save is tried again later.
+ */
+constexpr std::chrono::milliseconds save_lock_timeout{500};
+
 boost::filesystem::path backup_path(const boost::filesystem::path& path)
 {
     return path.string() + ".bak";
+}
+
+/** @brief The file which the instances lock while one of them saves the settings @p path. */
+boost::filesystem::path lock_path(const boost::filesystem::path& path)
+{
+    return path.string() + ".lock";
 }
 
 /**
@@ -1182,6 +1195,28 @@ bool AppConfig::write(const std::string& content) const
         SPDLOG_ERROR("The settings file {} may not be written.", m_filename);
         m_retry_after = std::chrono::steady_clock::now() + retry_delay_after_failed_save;
         return false;
+    }
+    // Another instance may save the same file. Reading it, merging and writing the backup and the
+    // file are one step for all instances: otherwise both could read the old file, and the second
+    // replacement would lose the change of the first one.
+    const tl::expected<Biz::Utils::FileLock, std::error_code> lock =
+        Biz::Utils::FileLock::acquire(lock_path(path), save_lock_timeout);
+    if (!lock && lock.error() == std::errc::timed_out) {
+        // Not written without the lock: when the other instance goes on, its replacement could
+        // lose this change. The change stays unsaved, and the next save tries again.
+        SPDLOG_WARN(
+            "The settings file {} is not saved now: another instance is saving it.",
+            m_filename
+        );
+        return false;
+    }
+    if (!lock) {
+        // A file system without locks, say: saved as without the lock rather than not at all.
+        SPDLOG_WARN(
+            "The settings file {} is saved without a lock: {}",
+            m_filename,
+            lock.error().message()
+        );
     }
     bool all_written         = true;
     const std::string merged = merge_with_file(content, all_written);

@@ -1767,6 +1767,7 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/App/AppConfigTests.cpp
             test/Slic3r/App/AppConfigPersistenceTests.cpp
+            test/Slic3r/App/AppConfigConcurrentSaveTests.cpp
             test/Slic3r/App/AppServicesTests.cpp
             test/Slic3r/Biz/Utils/AtomicFileTests.cpp
             test/Slic3r/Biz/Utils/FileLockTests.cpp
