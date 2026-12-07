@@ -1,8 +1,8 @@
 # E12: Text tool crashes
 
 Builds: Linux, Release.
-- Before: commit 2391a863a5 "Text tool: Add tests of text updates during edits". This is master dc7f7dacea plus the new tests, and the cache clear is moved behind `TextPresetManager::clear_glyph_cache()` without a change of behaviour.
-- After: head 6c90b8f188 of `epic/12-text-tool`.
+- Before: commit b101423c98 "Text tool: Add tests of text updates during edits". This is master dc7f7dacea plus the new tests, and the cache clear is moved behind `TextPresetManager::clear_glyph_cache()` without a change of behaviour.
+- After: head 9e309cfb01 of `epic/12-text-tool`.
 
 Every `ASSERT` of the emboss code is enforced in release builds, so a failed one closes the application.
 
@@ -10,11 +10,12 @@ Every `ASSERT` of the emboss code is enforced in release builds, so a failed one
 
 | Test | Before | After |
 |---|---|---|
-| Clearing the glyph cache keeps the glyphs of a running text job (#118) | FAILED, `0 == 4`: the job's glyphs were removed while it used them | passed |
-| Text using the surface is updated when no other part of the object has a surface (#119) | aborted at `EmbossJob.cpp:335 ASSERT(!sources.empty())` | passed |
+| Clearing the glyph cache keeps the glyphs of a running text job | FAILED, `0 == 4`: the job's glyphs were removed while it used them | passed |
+| Text using the surface is updated when no other part of the object has a surface | aborted at `EmbossJob.cpp:335 ASSERT(!sources.empty())` | passed |
 
-- `before-slic3r-shared-tests-emboss.txt`: output before the fixes (2391a863a5).
-- `after-slic3r-shared-tests-emboss.txt`: output on the head (6c90b8f188).
+- `before-slic3r-shared-tests-emboss.txt`: output before the fixes (b101423c98).
+- `after-slic3r-shared-tests-emboss.txt`: output on the head (9e309cfb01).
+- `after-without-disable-use-surface.txt`: the head with the `disable_use_surface()` call removed. The "no surface" test fails at the stored `use_surface`, so the test covers that line.
 - `after-ctest.txt`: full ctest on the head, 20/20 passed.
 
 ## Application under Xvfb
@@ -23,8 +24,9 @@ A 2.x project was built with a text part that uses the surface and has only a mo
 
 ## Issues
 
-- #118 (fixed, `needs-print-test`): the glyph cache race and "use surface" without a surface are both fixed. The race depends on timing. The test reproduces its effect deterministically, but the crash was not observed in the application.
+- #118 (stays open, `needs-print-test`): the glyph cache race and "use surface" without a surface are fixed, and the tests show both. The reported project toggles "Use surface" and "Per glyph" on a text modifier above a printable ring. That update still runs the surface cut, which is not tested here, and the crash was also confirmed on a 3.0 alpha. So the issue stays open for a retest.
 - #119 (stays open, `needs-print-test`): the abort for a text whose only other volumes are modifiers is reproduced by the unit test and fixed. The reported workflow edits a text modifier above a printable die and crashed inside CGAL corefinement (GMP). That path is not reproduced, and this change does not address it.
 - #120 (stays open, `needs-print-test`): the report edits the height and depth of a text on a cylinder, which has a printable surface. Neither fix is shown to cover that path.
-- #121 and #122 (stay open, `needs-print-test`): both crashed in GMP during the surface cut (CGAL corefinement) on macOS. Neither fix covers that path, and it cannot be reproduced on Linux.
+- #121 (stays open, `needs-print-test`): a GMP crash on macOS after a text modifier was moved. The reported stack is truncated, so the caller is unconfirmed. The surface cut is plausible, because the drag can start a surface update.
+- #122 (stays open, `needs-print-test`): a GMP crash inside CGAL corefinement during the surface cut on macOS. Neither fix covers that path, and it cannot be reproduced on Linux.
 - #605 (filed): in 3.0, job threads run with the default stack size, which is 512 KB on macOS. 2.x used 4 MB stacks for its workers because of CGAL. This is a risk for the corefinement crashes above, but not a proven cause: #122 also crashed in 2.9.6, which had 4 MB stacks.

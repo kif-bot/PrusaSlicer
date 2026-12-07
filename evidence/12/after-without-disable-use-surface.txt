@@ -1,0 +1,23 @@
+Filters: [Emboss]
+Randomness seeded to: 1303053091
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Text using the surface is updated when no other part of the object has a
+surface
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/TextToolTests.cpp:163
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/TextToolTests.cpp:226: FAILED:
+  CHECK_FALSE( updated.emboss_shape->projection.use_surface )
+with expansion:
+  !true
+
+===============================================================================
+test cases:  2 |  1 passed | 1 failed
+assertions: 11 | 10 passed | 1 failed
+
