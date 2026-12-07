@@ -17,3 +17,11 @@ The 3 test cases added by the PR pass, among them "Sample frame with thin walls"
 All tests passed (3 assertions in 1 test case)
 
 The 8 aborts are filed as #612. "Disable visualization" checks that the build has NDEBUG.
+
+At PR head 35aa36918c7e334f59e3c16918da72cae6fcc0e3, with assertions enabled:
+$ sla_print_tests [SupportIsland]
+Filters: [SupportIsland]
+Randomness seeded to: 3243553620
+===============================================================================
+All tests passed (17 assertions in 6 test cases)
+

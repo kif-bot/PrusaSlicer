@@ -1,8 +1,8 @@
-$ sla_print_tests [SupportIsland]   (PR head 8a4c1bf158d1d9c774a37419524793c73e54cc83)
+$ sla_print_tests [SupportIsland]   (PR head 35aa36918c7e334f59e3c16918da72cae6fcc0e3)
 Filters: [SupportIsland]
-Randomness seeded to: 2649921554
+Randomness seeded to: 2844430185
 ===============================================================================
-All tests passed (15 assertions in 5 test cases)
+All tests passed (17 assertions in 6 test cases)
 
 
-The tag covers the frame test and the two tests of the duplicit points added by the PR.
+The tag covers the frame test and the three tests of the duplicit points added by the PR.

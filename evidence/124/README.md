@@ -5,7 +5,7 @@ Fixed by the commit "Fix #16353: SLA: Automatic support points never finish on t
 
 Revisions:
 - before: PR base `b7a9c25f569d238c44d0737c726dd26ec70a1978`. The unit test run adds only the test of the PR.
-- after: PR head `8a4c1bf158d1d9c774a37419524793c73e54cc83`.
+- after: PR head `35aa36918c7e334f59e3c16918da72cae6fcc0e3`.
 
 ## Reproducer
 
@@ -15,7 +15,7 @@ Revisions:
    - before: both runs are killed after 300 s (`before/cli-wing.txt`, `before/cli-failing.txt`).
      The busy thread is in `std::sort` inlined from `move_duplicit_positions()`, under
      `align_samples()` and `uniform_support_island()` in the support points step.
-   - after: both archives are written, in 7 s and 2 s (`after/cli-*.txt`).
+   - after: both archives are written, in 5 s and 2 s (`after/cli-*.txt`).
 2. Unit test added by the PR, `sla_print_tests "Sample frame with thin walls"`: a synthetic
    rectangular frame with thin walls and thick ends.
    - before: killed after 300 s (`before/unit-tests.txt`).
