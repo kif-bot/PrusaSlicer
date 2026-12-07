@@ -111,6 +111,13 @@ struct UpdateVolumeParams
 */
 bool start_update_volume(UpdateVolumeParams&& data, const Domain::ModelVolume& volume);
 
+/**
+@brief Whether another printable part of the object gives a surface the text can use
+@param text_volume Embossed volume
+@return False when the object has no other model part, e.g. the text and modifiers only
+*/
+bool has_surface(const Domain::ModelVolume& text_volume);
+
 ProjectTransform create_projection(const Domain::EmbossShape& es, bool is_outside);
 const Domain::ModelInstance* get_selected_instance(const Domain::ElementRefs& elms, const Domain::Project& project);
 const Domain::ModelInstance* get_selected_instance(const Biz::ProjectInteractor& project_interactor);
