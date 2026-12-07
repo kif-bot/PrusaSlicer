@@ -93,8 +93,7 @@ PluginSystem::PluginSystem(
 ) :
     m_plugin_paths(plugin_paths),
     m_project_interactor(project_interactor),
-    m_font_manager(font_manager),
-    m_fav_fonts(font_manager.create_favorit())
+    m_font_manager(font_manager)
 {
     m_marketplace_client.add_listener<IMarketplaceClientListener>(this);
 }
@@ -201,12 +200,22 @@ void PluginSystem::uninstall_bundle(const std::string& bundle_id, const std::str
 
 Yoga::Passthrough<PluginDialog>& PluginSystem::init_dialog()
 {
-    m_dialog = std::make_unique<PluginDialog>([this](const auto& meta, const auto& params)
-    {
-        m_current_plugin_data = std::make_optional<PluginData>(meta, params);
-        finalize_run();
-    }, m_font_manager.get_fonts(), m_fav_fonts.front().path);
+    m_dialog = std::make_unique<PluginDialog>(
+        [this](const auto& meta, const auto& params)
+        {
+            m_current_plugin_data = std::make_optional<PluginData>(meta, params);
+            finalize_run();
+        },
+        [this]() { return std::make_pair(m_font_manager.get_fonts(), fav_fonts().front().path); }
+    );
     return m_dialog;
+}
+
+const Domain::FontList& PluginSystem::fav_fonts()
+{
+    if (!m_fav_fonts.has_value())
+        m_fav_fonts = m_font_manager.create_favorit();
+    return *m_fav_fonts;
 }
 
 void PluginSystem::on_download_error(const std::string& plugin_id, const std::string& message)
@@ -278,7 +287,11 @@ void PluginSystem::finalize_run()
 {
     ASSERT(m_current_plugin_data.has_value());
 
-    ProjectApi project_api(m_project_interactor, m_font_manager, m_fav_fonts);
+    ProjectApi project_api(
+        m_project_interactor,
+        m_font_manager,
+        [this]() -> const Domain::FontList& { return fav_fonts(); }
+    );
     Biz::Lua::LuaEngine lua;
     lua.open_registry([&project_api](auto& lua) { project_api.register_api(lua); });
     PackageRegistry package_registry;

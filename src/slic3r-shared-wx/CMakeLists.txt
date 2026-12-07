@@ -190,3 +190,29 @@ endif()
 
 # Doxygen
 add_target_to_doxygen(slic3r-shared-wx)
+
+# The tests use fontconfig to provide the fonts shipped in the resources and need GTK.
+if (SLIC3R_BUILD_TESTS AND UNIX AND NOT APPLE)
+    add_executable(slic3r-shared-wx-tests
+            test/main.cpp
+            test/Slic3r/Biz/WX/FontManagerTests.cpp
+    )
+
+    target_include_directories(slic3r-shared-wx-tests PRIVATE test src)
+    target_link_libraries(slic3r-shared-wx-tests PRIVATE slic3r-shared-wx Catch2::Catch2)
+    file(TO_NATIVE_PATH "${SLIC3R_RESOURCES_DIR}" TEST_RESOURCES_DIR)
+    target_compile_definitions(slic3r-shared-wx-tests PRIVATE TEST_RESOURCES_DIR=R"\(${TEST_RESOURCES_DIR}\)")
+
+    # The GUI toolkit needs a display, use a virtual one when available (xvfb-run needs xauth).
+    find_program(XVFB_RUN xvfb-run)
+    find_program(XAUTH xauth)
+    if (XVFB_RUN AND XAUTH)
+        set(SHARED_WX_TESTS_LAUNCHER ${XVFB_RUN} -a)
+    endif ()
+    add_test(NAME slic3r-shared-wx-tests
+            COMMAND ${SHARED_WX_TESTS_LAUNCHER} $<TARGET_FILE:slic3r-shared-wx-tests> ${CATCH_ALL_ARGS}
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    # Without a display the tests report that they were skipped (see test/main.cpp).
+    set_tests_properties(slic3r-shared-wx-tests PROPERTIES SKIP_RETURN_CODE 4)
+endif ()

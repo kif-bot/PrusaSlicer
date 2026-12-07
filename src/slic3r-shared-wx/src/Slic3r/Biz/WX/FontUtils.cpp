@@ -159,6 +159,8 @@ std::vector<wxString> validate_fonts(
     bad_.reserve(bad.size() + 1); // one more for new installed font
     std::vector<wxString> good;
     good.reserve(facenames.size());
+    // The result replaces the previous list, it must stay aligned with good.
+    valid.clear();
     valid.reserve(facenames.size());
 
     std::sort(facenames.begin(), facenames.end());
@@ -438,8 +440,9 @@ namespace {
 
     void end_creation_font_ids()
     {
+        // The next extension (after a font change) creates a new device context.
         ::DeleteDC(g_hdc);
-        g_buffer.clear();
+        g_hdc = NULL;
     }
 
     // Copied from Emboss.hpp
