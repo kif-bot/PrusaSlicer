@@ -1,4 +1,2 @@
-Randomness seeded to: 3805250945
-===============================================================================
+Filters: ~[Slow] ~[NotWorking]
 All tests passed (1216 assertions in 25 test cases)
-
