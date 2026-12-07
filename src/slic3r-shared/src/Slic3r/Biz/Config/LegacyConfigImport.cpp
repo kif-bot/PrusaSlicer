@@ -5,7 +5,9 @@
 #include "Slic3r/Semver.hpp"
 
 #include <boost/algorithm/string/join.hpp>
+#include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/format.hpp>
 #include <boost/nowide/fstream.hpp>
@@ -14,6 +16,7 @@
 #include <cctype>
 #include <map>
 #include <memory>
+#include <regex>
 #include <set>
 #include <unordered_map>
 
@@ -103,9 +106,26 @@ const std::set<std::string>& keys_new_in_3_0()
     return keys;
 }
 
-// Keys describing presets and their selection, not values of the configuration. They are used for
-// the preset metadata or are meaningless for a configuration (compatibility conditions).
+// Keys describing presets and their selection that are kept in the preset metadata
+// (LegacyPresetMetadata): the printer model, the extruders and the names of the presets.
 bool is_metadata_key(const std::string& key)
+{
+    static const std::set<std::string> keys{
+        "filament_settings_id",
+        "nozzle_diameter",
+        "nozzle_high_flow",
+        "print_settings_id",
+        "printer_model",
+        "printer_settings_id",
+        "sla_material_settings_id",
+        "sla_print_settings_id",
+    };
+    return keys.count(key) > 0;
+}
+
+// Keys describing the presets of PrusaSlicer 2.x (their compatibility, inheritance and the presets
+// selected with them), not values of the configuration. They are not imported.
+bool is_preset_key(const std::string& key)
 {
     static const std::set<std::string> keys{
         "compatible_printers",
@@ -116,19 +136,46 @@ bool is_metadata_key(const std::string& key)
         "default_print_profile",
         "default_sla_material_profile",
         "default_sla_print_profile",
-        "filament_settings_id",
         "inherits",
         "material_uuid",
-        "nozzle_diameter",
-        "nozzle_high_flow",
         "physical_printer_settings_id",
-        "print_settings_id",
-        "printer_model",
-        "printer_settings_id",
-        "sla_material_settings_id",
-        "sla_print_settings_id",
     };
     return keys.count(key) > 0;
+}
+
+// A number, or a list of numbers, written exactly as PrusaSlicer 2.x writes it. The legacy parser
+// reads a number from the start of each value and ignores the rest, as PrusaSlicer 2.9.7 did
+// ("0.77mm" is 0.77, "1," is one value).
+bool is_exact_number_value(Slic3rLegacy::ConfigOptionType type, const std::string& value)
+{
+    static const std::string number{R"(\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*)"};
+    static const std::regex integer_re{R"(\s*[-+]?\d+\s*)"};
+    static const std::regex float_re{number};
+    static const std::regex percent_re{number + "%?\\s*"};
+    static const std::regex point_re{number + "x" + number};
+    const std::regex* element{nullptr};
+    switch (type) {
+    case Slic3rLegacy::coInt:
+    case Slic3rLegacy::coInts: element = &integer_re; break;
+    case Slic3rLegacy::coFloat:
+    case Slic3rLegacy::coFloats: element = &float_re; break;
+    case Slic3rLegacy::coPercent:
+    case Slic3rLegacy::coPercents:
+    case Slic3rLegacy::coFloatOrPercent:
+    case Slic3rLegacy::coFloatsOrPercents: element = &percent_re; break;
+    case Slic3rLegacy::coPoints: element = &point_re; break;
+    default: return true;
+    }
+    if (value.empty() && (type & Slic3rLegacy::coVectorType) != 0)
+        return true;
+    std::vector<std::string> elements;
+    if ((type & Slic3rLegacy::coVectorType) != 0)
+        boost::split(elements, value, boost::is_any_of(","));
+    else
+        elements.push_back(value);
+    return std::ranges::all_of(elements, [element](const std::string& item) {
+        return boost::trim_copy(item) == "nil" || std::regex_match(item, *element);
+    });
 }
 
 bool is_secret_key(const std::string& key)
@@ -262,16 +309,37 @@ std::set<std::string> unavailable_placeholders(const std::string& key, const std
         }
         return keys;
     }()};
+    auto unavailable = [](const std::string& name) {
+        return available.count(name) == 0
+            && (Slic3rLegacy::print_config_def.has(name) || unknown_2_9_7_defaults().count(name) > 0);
+    };
+    static const std::regex indexed{R"(^(.+)_[0-9]+$)"};
     int depth{0};
+    // Inside a string literal of a {...} expression, which is not a name.
+    bool in_string{false};
     std::string name;
     auto finish_name = [&] {
-        if (!name.empty() && available.count(name) == 0
-            && (Slic3rLegacy::print_config_def.has(name) || unknown_2_9_7_defaults().count(name) > 0))
+        std::smatch match;
+        if (name.empty() || available.count(name) > 0) {
+        } else if (unavailable(name)) {
             result.insert(name);
+        } else if (std::regex_match(name, match, indexed) && unavailable(match[1].str())) {
+            // The legacy syntax [option_index] for an element of a vector option.
+            result.insert(match[1].str());
+        }
         name.clear();
     };
-    for (const char c : value) {
-        if (c == '[' || c == '{') {
+    for (std::size_t i{0}; i < value.size(); ++i) {
+        const char c{value[i]};
+        if (in_string) {
+            if (c == '\\')
+                ++i;
+            else if (c == '"')
+                in_string = false;
+        } else if (c == '"' && depth > 0) {
+            finish_name();
+            in_string = true;
+        } else if (c == '[' || c == '{') {
             finish_name();
             ++depth;
         } else if (c == ']' || c == '}') {
@@ -348,7 +416,8 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
         for (const std::string& key : legacy_config_keys(is_sla ? Domain::PrinterTechnology::SLA : Domain::PrinterTechnology::FFF))
         {
             // brim_separation: the migration derives a missing one from elefant_foot_compensation.
-            if (cfg.has(key) || keys_new_in_3_0().count(key) > 0 || key == "brim_separation")
+            if (cfg.has(key) || keys_new_in_3_0().count(key) > 0
+                || (key == "brim_separation" && !recorder.invalid(key)))
                 continue;
             // A missing override (filament_retract_length, ...) is not set, not the default value.
             const Slic3rLegacy::ConfigOptionDef* def{Slic3rLegacy::print_config_def.get(key)};
@@ -442,6 +511,10 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             report.imported_keys.push_back(key);
             continue;
         }
+        if (is_preset_key(key)) {
+            report.preset_keys.push_back(key);
+            continue;
+        }
         if (unknown_2_9_7_defaults().count(key) > 0) {
             // An option of PrusaSlicer 2.9.7 the legacy parser does not have.
             if (is_legacy_default(key, value))
@@ -459,9 +532,25 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename)
             );
             continue;
         }
+        if (consumed.count(legacy_key) > 0 && cfg.has(legacy_key)
+            && !is_exact_number_value(cfg.option(legacy_key)->type(), legacy_value)) {
+            const std::string read_value{cfg.opt_serialize(legacy_key)};
+            add_issue(
+                Kind::Approximated, key, value,
+                "Not a number as written by PrusaSlicer 2.x. Read as " + read_value
+                    + ", as PrusaSlicer 2.9.7 did.",
+                legacy_key, read_value
+            );
+            continue;
+        }
         if (consumed.count(legacy_key) > 0) {
             report.imported_keys.push_back(key);
-            if (const std::set<std::string> names{unavailable_placeholders(legacy_key, value)}; !names.empty())
+            if (const std::set<std::string> names{unavailable_placeholders(
+                    legacy_key,
+                    cfg.has(legacy_key) && cfg.option(legacy_key)->type() == Slic3rLegacy::coString
+                        ? cfg.opt_string(legacy_key)
+                        : value
+                )}; !names.empty())
                 add_issue(
                     Kind::Check, key, value,
                     "Imported, but it uses " + boost::algorithm::join(names, ", ")

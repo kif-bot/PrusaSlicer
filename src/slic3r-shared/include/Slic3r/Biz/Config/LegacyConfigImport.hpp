@@ -46,6 +46,10 @@ struct LegacyImportReport
     // Keys that were not imported, but whose value is the default of PrusaSlicer 2.9.7, so no
     // choice of the user is lost. They are not listed as issues.
     std::vector<std::string> dropped_default_keys;
+    // Keys describing the presets of PrusaSlicer 2.x, not values of the configuration: their
+    // compatibility (compatible_printers_condition, ...), inheritance and the presets selected
+    // with them (default_print_profile, ...). They are not imported and not listed as issues.
+    std::vector<std::string> preset_keys;
 };
 
 struct LegacyConfigImport
@@ -59,7 +63,7 @@ struct LegacyConfigImport
 // configuration block of a G-code / binary G-code file.
 // Every key of the file is either imported as it was (report.imported_keys), or listed in the
 // report issues, or, when it has the default value of PrusaSlicer 2.9.7, in
-// report.dropped_default_keys. A value that cannot be read does not stop the import. A file
+// report.dropped_default_keys, or, when it describes a preset, in report.preset_keys. A value that cannot be read does not stop the import. A file
 // written by PrusaSlicer 3.0 (the configuration block of its G-code) is not migrated from 2.x.
 // Throws when the file cannot be read or has no printer technology.
 LegacyConfigImport import_legacy_config_file(const std::string& filename);

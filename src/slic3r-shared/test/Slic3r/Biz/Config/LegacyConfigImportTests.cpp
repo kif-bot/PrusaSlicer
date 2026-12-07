@@ -10,6 +10,7 @@
 #include <regex>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
@@ -152,9 +153,14 @@ std::vector<std::string> keys_of(const std::vector<std::string>& lines)
 void check_accounting(const Biz::LegacyImportReport& report, const std::vector<std::string>& keys)
 {
     const std::set<std::string> imported{report.imported_keys.begin(), report.imported_keys.end()};
-    const std::set<std::string> dropped_default{
+    std::set<std::string> dropped_default{
         report.dropped_default_keys.begin(), report.dropped_default_keys.end()
     };
+    // A key describing a preset is not imported, as a default is not.
+    for (const std::string& key : report.preset_keys) {
+        CAPTURE(key);
+        CHECK(dropped_default.insert(key).second);
+    }
     std::set<std::string> reported;
     for (const Biz::LegacyImportIssue& issue : report.issues) {
         reported.insert(issue.key);
@@ -593,6 +599,90 @@ TEST_CASE("Legacy custom G-code using a removed placeholder is reported", "[conf
     CHECK(find_issue(imported.report, "end_gcode") == nullptr);
     const std::vector<std::string>& imported_keys{imported.report.imported_keys};
     CHECK(std::ranges::find(imported_keys, "start_gcode") != imported_keys.end());
+}
+
+TEST_CASE("Legacy number with extra text is read as by PrusaSlicer 2.9.7 and reported", "[config][legacy_import]")
+{
+    // PrusaSlicer 2.9.7 read the number at the start of each value and ignored the rest.
+    const auto [key, value, read] = GENERATE(
+        std::tuple<std::string, std::string, std::string>{"retract_length", "0.77mm", "0.77"},
+        std::tuple<std::string, std::string, std::string>{"retract_length", "1,", "1"},
+        std::tuple<std::string, std::string, std::string>{"layer_height", "0.15 mm", "0.15"},
+        std::tuple<std::string, std::string, std::string>{"perimeters", "4.5", "4"}
+    );
+    CAPTURE(key, value);
+    const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{key, value}})};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, key)};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Approximated);
+    CHECK(issue->original_value == value);
+    CHECK(issue->new_value == read);
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    if (key == "perimeters")
+        CHECK(fdm.print.items.opt(key).get<int>() == std::stoi(read));
+    else
+        CHECK(fdm.print.items.opt(key).get<double>() == Catch::Approx(std::stod(read)));
+}
+
+TEST_CASE("Legacy removed placeholder in the legacy index syntax is reported", "[config][legacy_import]")
+{
+    const TempIni ini{fixture_with(
+        "legacy_2_9_7_mk4s_full.ini",
+        {{"start_gcode", "M117 [filament_load_time_0]"},
+         {"end_gcode", "M117 {\"filament_load_time\"} [layer_num]"}}
+    )};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "start_gcode")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Check);
+    CHECK(issue->reason.find("filament_load_time") != std::string::npos);
+    // A string literal is not a placeholder.
+    CHECK(find_issue(imported.report, "end_gcode") == nullptr);
+}
+
+TEST_CASE("Legacy preset descriptions are not imported", "[config][legacy_import]")
+{
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(fixture_path("legacy_2_9_7_mk4s_full.ini"))};
+    const std::vector<std::string>& preset_keys{imported.report.preset_keys};
+    const std::vector<std::string>& imported_keys{imported.report.imported_keys};
+    for (const std::string key : {"compatible_printers_condition", "default_filament_profile", "default_print_profile"}) {
+        CAPTURE(key);
+        CHECK(std::ranges::find(preset_keys, key) != preset_keys.end());
+        CHECK(std::ranges::find(imported_keys, key) == imported_keys.end());
+    }
+    // The keys kept in the preset metadata are imported.
+    CHECK(std::ranges::find(imported_keys, "printer_model") != imported_keys.end());
+    CHECK(imported.metadata.printer_model == "MK4S");
+}
+
+TEST_CASE("Legacy invalid brim separation keeps the default", "[config][legacy_import]")
+{
+    // Only a missing brim separation follows the elephant foot compensation.
+    const TempIni ini{fixture_with(
+        "legacy_2_9_7_mk4s_full.ini", {{"brim_separation", "thin"}, {"elefant_foot_compensation", "0.2"}}
+    )};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "brim_separation")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Invalid);
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    CHECK(fdm.print.items.opt("brim_separation").get<double>() == 0.0);
+}
+
+TEST_CASE("Configuration block keeps the print value of a tool without an override", "[config][legacy_import]")
+{
+    Domain::ConfigPack config{Biz::load_config_from_legacy_file(fixture_path("legacy_2_9_7_mk4s_full.ini"))};
+    auto& fdm{std::get<Domain::ConfigPackFDM>(config)};
+    fdm.tool.push_back(fdm.tool.front());
+    fdm.filament.push_back(fdm.filament.front());
+    fdm.print.items.opt("retract_length").set(0.7);
+    fdm.tool.front().overrides.set("retract_length", 1.2);
+    const std::string block{Biz::serialize_as_legacy_config(config, Test::create_dummy_hw_config(2, 0.4))};
+    CHECK(block.find("\nretract_length = 1.2,0.7\n") != std::string::npos);
 }
 
 TEST_CASE("Configuration block of PrusaSlicer 3.0 G-code is not migrated from 2.x", "[config][legacy_import]")

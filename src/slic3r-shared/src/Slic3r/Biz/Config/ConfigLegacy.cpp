@@ -444,40 +444,47 @@ static bool convert_new_to_old(const Domain::ConfigItem& item, Slic3rLegacy::Con
     }
     else if (opt->is_vector() && filament_id != -1) {
         if (opt->type() == Slic3rLegacy::coBools && item.holds_alternative<bool>()) {
-            static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->values[filament_id] = is_nil
                 ? static_cast<Slic3rLegacy::ConfigOptionBools*>(opt)->nil_value()
                 : item.get<bool>();
         }
         else if (opt->type() == Slic3rLegacy::coInts && item.holds_alternative<int>()) {
-            static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id] = item.get<int>();
         }
         else if (opt->type() == Slic3rLegacy::coInts && item.holds_alternative<std::optional<int>>()) {
-            static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
             const auto& idle = item.get<std::optional<int>>();
             static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id] = idle
                 ? *idle
                 : static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->nil_value();
         }
         else if (opt->type() == Slic3rLegacy::coFloats && item.holds_alternative<double>()) {
-            static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->values[filament_id] = is_nil
                 ? static_cast<Slic3rLegacy::ConfigOptionFloats*>(opt)->nil_value()
                 : item.get<double>();
         }
         else if (opt->type() == Slic3rLegacy::coStrings && item.holds_alternative<std::string>()) {
-            static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionStrings*>(opt)->values[filament_id] = item.get<std::string>();
         }
         else if (opt->type() == Slic3rLegacy::coPercents && item.holds_alternative<Percentage>()) {
-            static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->values[filament_id] = is_nil
                 ? static_cast<Slic3rLegacy::ConfigOptionPercents*>(opt)->nil_value()
                 : item.get<Domain::Percentage>().value;
         }
         else if (opt->type() == Slic3rLegacy::coFloatsOrPercents && item.holds_alternative<FloatOrPercentage>()) {
-            static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values.resize(filament_id + 1);
             if (is_nil) {
                 static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->values[filament_id] = static_cast<Slic3rLegacy::ConfigOptionFloatsOrPercents*>(opt)->nil_value();
             }
@@ -491,11 +498,13 @@ static bool convert_new_to_old(const Domain::ConfigItem& item, Slic3rLegacy::Con
             }
         }
         else if (opt->type() == Slic3rLegacy::coPoints && item.holds_alternative<Domain::Vec2d>()) {
-            static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionPoints*>(opt)->values[filament_id] = Slic3rLegacy::Vec2d(item.get<Domain::Vec2d>());
         }
         else if (opt->type() == Slic3rLegacy::coEnums && item.holds_alternative<EnumWrapper>()) {
-            static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
+            if (static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.size() <= std::size_t(filament_id))
+                static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values.resize(filament_id + 1);
             static_cast<Slic3rLegacy::ConfigOptionInts*>(opt)->values[filament_id] = item.get<EnumWrapper>().value();
         }
         else {
