@@ -3,8 +3,10 @@
 #include "Slic3r/Biz/WX/FontManager.hpp"
 
 #include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <ctime>
 #include <set>
 #include <string>
@@ -126,4 +128,68 @@ TEST_CASE("Font list of unchanged fonts is read from the cache", "[FontManager]"
     FontManager manager(data_dir.path().string(), [&enumerated]() { return to_array(enumerated); });
     CHECK(manager.get_fonts() == first_run);
     CHECK(boost::filesystem::last_write_time(cache_path) == written_long_ago);
+}
+
+TEST_CASE(
+    "Font list is validated again when a style is installed into a listed family",
+    "[FontManager]"
+)
+{
+    const TempDataDir data_dir;
+    const boost::filesystem::path cache_path = data_dir.path() / "fonts.cereal";
+    const auto enumerate                     = []() { return to_array(INTER_AND_NOTO); };
+    {
+        FontManager
+            manager(data_dir.path().string(), enumerate, []() { return "Inter Regular\n"; });
+        manager.get_fonts();
+    }
+    const std::time_t written_long_ago = 1000000000;
+    boost::filesystem::last_write_time(cache_path, written_long_ago);
+
+    // The next run lists the same families, one of them with a new style.
+    FontManager manager(
+        data_dir.path().string(),
+        enumerate,
+        []() { return "Inter Bold\nInter Regular\n"; }
+    );
+    CHECK(contains_family(manager.get_fonts(), "Inter"));
+    CHECK(boost::filesystem::last_write_time(cache_path) != written_long_ago);
+}
+
+TEST_CASE("Font set signature lists the installed font files", "[FontManager]")
+{
+    // The fonts of the test configuration are the fonts shipped in the resources (see main.cpp).
+    const std::string signature = FontManager::os_font_set_signature();
+    CHECK(signature.find("NotoSans-Regular.ttf") != std::string::npos);
+    CHECK(signature.find("NotoSans-Bold.ttf") != std::string::npos);
+}
+
+TEST_CASE("Font list cache of an older version is validated again", "[FontManager]")
+{
+    const TempDataDir data_dir;
+    const boost::filesystem::path cache_path = data_dir.path() / "fonts.cereal";
+    {
+        // The binary archive starts with the version of the stored class.
+        const std::uint32_t version_1 = 1;
+        boost::nowide::ofstream file(cache_path, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(&version_1), sizeof(version_1));
+    }
+    REQUIRE(boost::filesystem::file_size(cache_path) == sizeof(std::uint32_t));
+
+    SECTION("with installed fonts")
+    {
+        FontManager manager(data_dir.path().string(), []() { return to_array(INTER_AND_NOTO); });
+        CHECK(contains_family(manager.get_fonts(), "Noto Sans"));
+    }
+    SECTION("without installed fonts")
+    {
+        FontManager manager(
+            data_dir.path().string(),
+            []() { return wxArrayString(); },
+            []() { return ""; }
+        );
+        CHECK(manager.get_fonts().empty());
+    }
+    // The cache is written again in the current version.
+    CHECK(boost::filesystem::file_size(cache_path) > sizeof(std::uint32_t));
 }
