@@ -1,5 +1,5 @@
 Filters: "CLI --arrange with complete_objects arranges for sequential printing"
-Randomness seeded to: 3333674386
+Randomness seeded to: 3714649122
 Warning: Extruder will crash into tall.stl while printing short.stl.
 Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).
 
@@ -10,10 +10,10 @@ Run with -? for options
 -------------------------------------------------------------------------------
 CLI --arrange with complete_objects arranges for sequential printing
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:380
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:445
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:405: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:470: FAILED:
   REQUIRE( App::CLI::run(params) == 0 )
 with expansion:
   3 == 0
