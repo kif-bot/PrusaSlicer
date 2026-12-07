@@ -267,9 +267,13 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
             const Domain::Vec3d bed_offset{
                 config_container.bed_instances().front()->transformation.get_offset()
             };
+            const Domain::Vec2d offset{Biz::Algorithms::Point::to_2d(bed_offset)};
+            const Domain::BoundingBox2d& contour = config_container.bed().contour_aabb();
+            const Domain::BoundingBox2d bed_area{contour.min + offset, contour.max + offset};
             FileLoadingLogic::place_geometry_on_bed(
                 added_project.model(),
-                config_container.bed().center() + Biz::Algorithms::Point::to_2d(bed_offset)
+                config_container.bed().center() + offset,
+                &bed_area
             );
         }
         m_scene_interactor.bed_selection().select_one(

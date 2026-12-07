@@ -1329,7 +1329,11 @@ void forget_source_paths(ImportedFileData& file_data)
 }
 } // namespace
 
-void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center)
+void place_geometry_on_bed(
+    Domain::Model& model,
+    const Domain::Vec2d& bed_center,
+    const Domain::BoundingBox2d* bed_area
+)
 {
     for (Domain::ModelObject* object : model.objects) {
         if (object->instances.empty()) {
@@ -1339,6 +1343,9 @@ void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center
     }
 
     // The printable geometry is centred, a reference body which is not built may be far away.
+    // A file laid out for the bed keeps its layout, e.g. a plate of a wider printer.
+    constexpr double on_bed_tolerance = 1e-3;
+    bool printable_on_bed             = false;
     BoundingBox3d box;
     BoundingBox3d printable_box;
     for (const Domain::ModelObject* object : model.objects) {
@@ -1348,6 +1355,13 @@ void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center
             box = Algorithms::BoundingBox::merge(box, instance_box);
             if (instance->printable) {
                 printable_box = Algorithms::BoundingBox::merge(printable_box, instance_box);
+                printable_on_bed = printable_on_bed
+                    || (bed_area != nullptr
+                        && bed_area->defined
+                        && instance_box.min.x() >= bed_area->min.x() - on_bed_tolerance
+                        && instance_box.min.y() >= bed_area->min.y() - on_bed_tolerance
+                        && instance_box.max.x() <= bed_area->max.x() + on_bed_tolerance
+                        && instance_box.max.y() <= bed_area->max.y() + on_bed_tolerance);
             }
         }
     }
@@ -1359,7 +1373,9 @@ void place_geometry_on_bed(Domain::Model& model, const Domain::Vec2d& bed_center
     }
 
     const Vec3d box_center = Algorithms::BoundingBox::center(box);
-    const Vec3d shift{bed_center.x() - box_center.x(), bed_center.y() - box_center.y(), 0.};
+    const Vec3d shift      = printable_on_bed ?
+             Vec3d::Zero() :
+             Vec3d{bed_center.x() - box_center.x(), bed_center.y() - box_center.y(), 0.};
     for (Domain::ModelObject* object : model.objects) {
         for (Domain::ModelInstance* instance : object->instances) {
             instance->set_offset(instance->get_offset() + shift);

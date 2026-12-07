@@ -3079,7 +3079,8 @@ TEST_CASE(
     }
 
     const fs::path output_path = temp_dir.path() / "stack.stl";
-    App::InitParams params     = make_params(resolved_profile_sets().front());
+    // Without profiles, so that the file loads as a project.
+    App::InitParams params;
     params.input.input_files.push_back(input_path.string());
     params.action.export_stl       = true;
     params.transform.dont_arrange  = true;
@@ -3090,7 +3091,10 @@ TEST_CASE(
     const auto mesh = Biz::load_stl(output_path.string());
     REQUIRE(mesh.has_value());
     const Domain::BoundingBox3d box = mesh->bounding_box();
-    // The cubes stay stacked, nothing is moved onto the bed.
+    // The cubes stay stacked where the file has them, nothing is moved onto the bed.
+    CHECK(box.min.x() == Catch::Approx(10.).margin(1e-3));
+    CHECK(box.min.y() == Catch::Approx(10.).margin(1e-3));
+    CHECK(box.max.x() == Catch::Approx(30.).margin(1e-3));
     CHECK(box.min.z() == Catch::Approx(0.).margin(1e-3));
     CHECK(box.max.z() == Catch::Approx(40.).margin(1e-3));
 }
