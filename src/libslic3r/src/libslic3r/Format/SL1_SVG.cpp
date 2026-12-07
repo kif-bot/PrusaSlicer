@@ -97,34 +97,64 @@ void transform(ExPolygon &ep, const sla::RasterBase::Trafo &tr, const BoundingBo
     }
 }
 
-// Append the svg string representation of a Polygon to the input 'buf'
-void append_svg(std::string &buf, const Polygon &poly)
+// Append the svg path data of a closed Polygon to the input 'buf'. A polygon which collapsed to
+// fewer than three distinct points by rounding onto the output grid has no area and is skipped:
+// its path data would be invalid ("l" without coordinates), and a viewer stops drawing a path at
+// the first error, which would skip the following holes. Returns false when skipped.
+bool append_svg_path_data(std::string& buf, const Polygon& poly)
 {
     if (poly.points.empty())
-        return;
+        return false;
 
     Point c = poly.points.front();
 
     char intbuf[coord_t_bufsize];
 
-    buf += "<path d=\"M "sv;
-    buf += decimal_from(c.x(), intbuf);
-    buf += " "sv;
-    buf += decimal_from(c.y(), intbuf);
-    buf += " l "sv;
-
-    for (const Point &p : poly) {
+    std::string moves;
+    size_t count_of_moves = 0;
+    for (const Point& p : poly) {
         Point d = p - c;
         if (d.x() == 0 && d.y() == 0)
             continue;
-        buf += " "sv;
-        buf += decimal_from(d.x(), intbuf);
-        buf += " "sv;
-        buf += decimal_from(d.y(), intbuf);
+        moves += " "sv;
+        moves += decimal_from(d.x(), intbuf);
+        moves += " "sv;
+        moves += decimal_from(d.y(), intbuf);
         c = p;
+        ++count_of_moves;
     }
-    buf += " z\""sv; // mark path as closed
-    buf += " />\n"sv;
+    if (count_of_moves < 2)
+        return false;
+
+    const Point& start = poly.points.front();
+    buf += "M "sv;
+    buf += decimal_from(start.x(), intbuf);
+    buf += " "sv;
+    buf += decimal_from(start.y(), intbuf);
+    buf += " l "sv;
+    buf += moves;
+    buf += " z"sv; // mark path as closed
+    return true;
+}
+
+// Append the svg string representation of an ExPolygon to the input 'buf'. The contour and the
+// holes are subpaths of one path, so the holes are cut out of the filled contour.
+void append_svg(std::string& buf, const ExPolygon& expoly)
+{
+    std::string data;
+    if (!append_svg_path_data(data, expoly.contour))
+        return;
+
+    for (const Polygon& hole : expoly.holes) {
+        std::string hole_data;
+        if (append_svg_path_data(hole_data, hole)) {
+            data += " "sv;
+            data += hole_data;
+        }
+    }
+    buf += "<path d=\""sv;
+    buf += data;
+    buf += "\" />\n"sv;
 }
 
 // A fake raster from SVG
@@ -154,15 +184,18 @@ public:
         std::string w  = coord2str(coord_t(m_res.width_px));
         std::string h  = coord2str(coord_t(m_res.height_px));
 
-        // Notice the header also defines the fill-rule as nonzero which should
-        // generate correct results for our ExPolygons.
+        // The header defines the fill-rule as evenodd, so the holes of an ExPolygon,
+        // which are subpaths of its path, are not filled whatever their orientation.
+        // The background is black as on the printer display, so the white slices are
+        // visible in viewers which apply CSS, such as web browsers. It is not a shape, so it
+        // does not change the geometry for tools which read the paths.
 
         // Add svg header.
         m_svg =
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
             "<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.0//EN\" \"http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd\">\n"
             "<svg height=\"" + hf + "mm" + "\" width=\"" + wf + "mm" + "\" viewBox=\"0 0 " + w + " " + h +
-            "\" style=\"fill: white; stroke: none; fill-rule: nonzero\" "
+            "\" style=\"fill: white; stroke: none; fill-rule: evenodd; background-color: black\" "
             "xmlns=\"http://www.w3.org/2000/svg\" xmlns:svg=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n";
     }
 
@@ -185,9 +218,7 @@ public:
                 for (auto &p : h)
                     p = Point{static_cast<coord_t>(std::round(p.x() * m_sc.x())), static_cast<coord_t>(std::round(p.y() * m_sc.y()))};
 
-            append_svg(m_svg, cpoly.contour);
-            for (auto &h : cpoly.holes)
-                append_svg(m_svg, h);
+            append_svg(m_svg, cpoly);
         }
     }
 

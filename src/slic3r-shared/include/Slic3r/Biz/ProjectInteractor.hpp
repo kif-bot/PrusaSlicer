@@ -731,6 +731,16 @@ public:
 
     void set_dialog_provider(IMessageDialogProvider* dialog_provider);
 
+    /**
+     * @brief Whether the objects of a loaded 3MF without configuration are placed on the bed, see
+     * FileLoadingLogic::place_geometry_on_bed(). On by default; the command line keeps them where
+     * the file has them and places them by its own options.
+     */
+    void set_places_geometry_on_bed(bool places)
+    {
+        m_places_geometry_on_bed = places;
+    }
+
     /*
      * @brief Sets callback to mainframe to bring application forward.
      */
@@ -900,6 +910,7 @@ private:
 
     ObservableProjectList m_project_list;
     IMessageDialogProvider* m_dialog_provider{ nullptr };
+    bool m_places_geometry_on_bed{true};
     std::unique_ptr<IUndoProvider> m_undo_provider;
     size_t m_file_load_job_counter{0};
     /// Projects which files are read into, once per running job.

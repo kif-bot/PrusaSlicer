@@ -11,6 +11,7 @@
 #include "Slic3r/App/PresetUpdater/PresetUpdaterCLI.hpp"
 #include "Slic3r/App/Lua/PluginCliOps.hpp"
 #include "Slic3r/Biz/Algorithms/Model.hpp"
+#include "Slic3r/Biz/ArrangeInteractor.hpp"
 #include "Slic3r/Biz/Config/ConfigSerialize.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
@@ -1324,7 +1325,9 @@ report_sequential_collisions(CLIRuntime& runtime, const std::vector<ProjectExpor
 static int perform_slicing_exports(
     CLIRuntime& runtime,
     const InitParams& init_params,
-    const std::vector<SelectionId>& project_ids
+    const std::vector<SelectionId>& project_ids,
+    const std::vector<SelectionId>& arranged_project_ids,
+    const std::map<SelectionId, CheckedSequentialArranges>& checked_arranges
 )
 {
     const ActionParams& action               = init_params.action;
@@ -1342,7 +1345,28 @@ static int perform_slicing_exports(
         // honored when printing (they will be only centered, unless --dont-arrange
         // is supplied).
         if (!transform.dont_arrange.has_value() || !transform.dont_arrange.value()) {
-            arrange_and_wait(runtime, project_id, transform.arrange_rotations.value_or(false));
+            const bool allow_rotations{transform.arrange_rotations.value_or(false)};
+            if (const auto checked = checked_arranges.find(project_id);
+                checked != checked_arranges.end())
+            {
+                // The final arrange was checked before anything was written: apply its result
+                // instead of solving again, which could fail now. Nothing changed the model since,
+                // so the result applies as checked.
+                if (!apply_checked_arrange_and_wait(
+                        runtime,
+                        project_id,
+                        allow_rotations,
+                        checked->second
+                    ))
+                {
+                    return exit_code_sequential_arrange_failed;
+                }
+            } else if (std::ranges::find(arranged_project_ids, project_id)
+                           == arranged_project_ids.end()
+                       && !arrange_and_wait(runtime, project_id, allow_rotations))
+            {
+                return exit_code_sequential_arrange_failed;
+            }
             if (transform.center.has_value()) {
                 center_selected_project_beds_around_point(runtime, transform.center.value());
             }
@@ -1542,6 +1566,55 @@ int process_actions(
         return EXIT_FAILURE;
     }
 
+    // A failed arrange for sequential printing fails the run without any output
+    // (exit_code_sequential_arrange_failed), whatever the actions. So for the projects that
+    // arrange sequentially, the final arrange runs here, after all transforms and before anything
+    // is written: for the slicing (the arrange before slicing) and for --merge and --duplicate,
+    // whose own arrange came before the other transforms and did not decide. Nothing arranges
+    // with --dont-arrange (given, or implied by a loaded 3MF).
+    //
+    // An explicit placement (--center, --align-xy, --duplicate-grid) wins for the model exports:
+    // they keep the layout of the transforms, as without the sequential arrange. The final arrange
+    // then only checks that the arrange succeeds, changing nothing, and keeps its result. The
+    // slicing applies that result after the model exports, where it arranged before, without
+    // solving again: the solver has a timeout, so a second solve could fail after the model
+    // exports.
+    const TransformParams& transform = init_params.transform;
+    const bool slicing               = action.slice || action.export_gcode || action.export_sla;
+    const bool explicit_placement    = has_explicit_placement(transform);
+    std::vector<SelectionId> arranged_project_ids;
+    std::map<SelectionId, CheckedSequentialArranges> checked_arranges;
+    if (!transform.dont_arrange.value_or(false)
+        && (slicing || transform.merge.value_or(false) || transform.duplicate.has_value()))
+    {
+        Biz::ProjectInteractor& project_interactor = runtime.project_interactor();
+        const SelectionId selected_project_id      = project_interactor.selected_project_id();
+        const bool allow_rotations                 = transform.arrange_rotations.value_or(false);
+        for (const SelectionId project_id : project_ids) {
+            if (!arranges_sequentially(runtime, project_id)) {
+                continue;
+            }
+            project_interactor.select_project(project_id);
+            if (explicit_placement) {
+                std::optional<CheckedSequentialArranges> checked{
+                    check_sequential_arrange_and_wait(runtime, project_id, allow_rotations)
+                };
+                if (!checked) {
+                    return exit_code_sequential_arrange_failed;
+                }
+                checked_arranges.emplace(project_id, std::move(*checked));
+                continue;
+            }
+            if (!arrange_and_wait(runtime, project_id, allow_rotations)) {
+                return exit_code_sequential_arrange_failed;
+            }
+            arranged_project_ids.push_back(project_id);
+        }
+        if (!project_ids.empty()) {
+            project_interactor.select_project(selected_project_id);
+        }
+    }
+
     if (action.model_info) {
         if (!perform_model_info(runtime, project_ids)) {
             return EXIT_FAILURE;
@@ -1627,7 +1700,13 @@ int process_actions(
             return EXIT_FAILURE;
         }
 
-        if (const int exit_code = perform_slicing_exports(runtime, init_params, project_ids);
+        if (const int exit_code = perform_slicing_exports(
+                runtime,
+                init_params,
+                project_ids,
+                arranged_project_ids,
+                checked_arranges
+            );
             exit_code != EXIT_SUCCESS)
         {
             return exit_code;

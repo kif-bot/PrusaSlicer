@@ -296,6 +296,6 @@ end
     REQUIRE(object_count() == 0);
     run("com.test.fonts.font");
     CHECK(font_manager.font_listings > 0);
-    // The script ran to its end: the embossed text is in the project.
+    // The script ran to its end: the object it adds is in the project.
     CHECK(object_count() == 1);
 }

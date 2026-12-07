@@ -522,4 +522,46 @@ std::string to_display_string(Biz::Slicing::ProgressInfo info)
     }
     return _u8L("Unknown progress");
 }
+
+std::string to_display_string(Biz::SequentialArrangeError error)
+{
+    using Biz::SequentialArrangeError;
+
+    switch (error) {
+    case SequentialArrangeError::InstancesOnOtherBeds:
+        return _u8L(
+            "Sequential arrange for a single bed is only allowed when all instances of the "
+            "affected objects are on the same bed."
+        );
+    case SequentialArrangeError::ScattersObject:
+        return _u8L(
+            "The result of the single-bed arrange would scatter instances of a single object "
+            "between several beds, possibly affecting order of printing of the non-selected beds. "
+            "Consider using global arrange across all beds."
+        );
+    case SequentialArrangeError::ObjectTooLarge:
+        return _u8L("One of the objects is too large to fit the bed.");
+    case SequentialArrangeError::OutsideBed:
+        return _u8L(
+            "The arrange for sequential print cannot place the objects inside the shape of this "
+            "bed."
+        );
+    case SequentialArrangeError::OtherPrinterOrder:
+        return _u8L(
+            "The arrange would change the print order of objects that are also on the beds of "
+            "another printer."
+        );
+    case SequentialArrangeError::Failed:
+        return _u8L("The arrange for sequential print failed.");
+    }
+    return _u8L("The arrange for sequential print failed.");
+}
+
+std::string sequential_arrange_kept_other_printers_text()
+{
+    return _u8L(
+        "Some objects also have instances on the beds of another printer. Only the instances on "
+        "the beds of this printer were arranged."
+    );
+}
 } // namespace Slic3r::App

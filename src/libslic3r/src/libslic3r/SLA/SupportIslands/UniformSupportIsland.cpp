@@ -1,6 +1,7 @@
 #include "UniformSupportIsland.hpp"
 
 #include <cmath>
+#include <numeric>
 #include <optional>
 #include <vector>
 #include <cassert>
@@ -362,45 +363,131 @@ bool is_points_in_distance(const Point & p,
 }
 #endif // NDEBUG
 
-void move_duplicit_positions(SupportIslandPoints &supports, const Points &prev_position) {
-    // remove duplicit points when exist
-    Points aligned = to_points(supports);
-    std::vector<size_t> sorted(aligned.size());
-    std::iota(sorted.begin(), sorted.end(), 0);
-    auto cmp_index = [&aligned](size_t a_index, size_t b_index) {
-        // sort by x and than by y
-        const Point &a = aligned[a_index];
-        const Point &b = aligned[b_index];
-        return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y());
-    };
-    std::sort(sorted.begin(), sorted.end(), cmp_index);
-
-    auto get_duplicit_index = [](const std::vector<size_t> &sorted, const Points& aligned) {
-        const Point *prev_p = &aligned[sorted.front()];
-        for (size_t i = 1; i < sorted.size(); ++i){
-            if (const Point &p = aligned[sorted[i]]; *prev_p == p) {
-                return sorted[i];
-            } else {
-                prev_p = &p;
-            }
+/// Sort indices of the support points by their position, first by x and then by y. Points at one
+/// position keep the order of their indices, so the same point of a duplicit pair is moved first.
+void sort_by_position(std::vector<size_t>& indices, const Points& points)
+{
+    std::sort(
+        indices.begin(),
+        indices.end(),
+        [&points](size_t a_index, size_t b_index)
+        {
+            const Point& a = points[a_index];
+            const Point& b = points[b_index];
+            return a.x() < b.x()
+                || (a.x() == b.x() && a.y() < b.y())
+                || (a == b && a_index < b_index);
         }
-        return sorted.size();
+    );
+}
+
+/// Indices of all support points sorted by their position
+std::vector<size_t> sort_by_position(const Points& points)
+{
+    std::vector<size_t> sorted(points.size());
+    std::iota(sorted.begin(), sorted.end(), 0);
+    sort_by_position(sorted, points);
+    return sorted;
+}
+
+/// Erase the support points marked as removed and keep the order of the others.
+void erase_removed(SupportIslandPoints& supports, const std::vector<bool>& is_removed)
+{
+    SupportIslandPoints kept;
+    kept.reserve(supports.size());
+    for (size_t i = 0; i < supports.size(); ++i)
+        if (!is_removed[i])
+            kept.push_back(std::move(supports[i]));
+    supports = std::move(kept);
+}
+
+/// Of two support points at one position, the point to remove: keep the point which can not
+/// move, it may be a permanent support point.
+size_t select_to_remove(const SupportIslandPoints& supports, size_t first, size_t second)
+{
+    return supports[second]->can_move() ? second : first;
+}
+} // namespace
+
+namespace Slic3r::sla {
+
+void remove_duplicit_positions(SupportIslandPoints& supports)
+{
+    const Points points              = to_points(supports);
+    const std::vector<size_t> sorted = sort_by_position(points);
+    std::vector<bool> is_removed(supports.size(), false);
+    // index of the kept point at the position of the current point
+    size_t kept = sorted.empty() ? 0 : sorted.front();
+    for (size_t i = 1; i < sorted.size(); ++i) {
+        const size_t index = sorted[i];
+        if (points[index] != points[kept]) {
+            kept = index;
+            continue;
+        }
+        const size_t remove_index = select_to_remove(supports, kept, index);
+        is_removed[remove_index]  = true;
+        if (remove_index == kept)
+            kept = index;
+    }
+    erase_removed(supports, is_removed);
+}
+
+void move_duplicit_positions(SupportIslandPoints& supports, const Points& prev_position)
+{
+    assert(supports.size() == prev_position.size());
+    Points aligned             = to_points(supports);
+    std::vector<size_t> sorted = sort_by_position(aligned);
+
+    // Position in sorted of the second point of the first pair of duplicit points
+    auto get_duplicit_position = [&aligned, &sorted]() -> std::optional<size_t>
+    {
+        for (size_t i = 1; i < sorted.size(); ++i)
+            if (aligned[sorted[i - 1]] == aligned[sorted[i]])
+                return i;
+        return std::nullopt;
     };
 
-    do {
-        size_t duplicit_index = get_duplicit_index(sorted, aligned);
-        if (duplicit_index >= sorted.size())
-            return; // without duplicit points
+    // The count of moves of one point is limited, because a point aligned along the Voronoi graph
+    // does not have to get closer to its previous position with each move.
+    std::vector<size_t> count_of_moves(supports.size(), 0);
+    // Returns false and keeps the point when it can not move.
+    auto move_to_half_of_last_move = [&](size_t index)
+    {
+        if (count_of_moves[index] >= max_count_of_duplicit_moves)
+            return false;
+        Point new_pos = prev_position[index] / 2 + aligned[index] / 2;
+        if (supports[index]->move(new_pos) == 0)
+            return false;
+        ++count_of_moves[index];
+        aligned[index] = supports[index]->point; // update aligned position
+        // IMPROVE: Resort duplicit index use std::rotate
+        // Only the points which are not removed are sorted
+        sort_by_position(sorted, aligned);
+        return true;
+    };
 
-        // divide last move to half
-        Point new_pos = prev_position[duplicit_index] / 2 + aligned[duplicit_index] / 2;
-        [[maybe_unused]] coord_t move_distance = supports[duplicit_index]->move(new_pos);
-        assert(move_distance > 0); // It must move
-        aligned[duplicit_index] = supports[duplicit_index]->point; // update aligned position
-        // IMPROVE: Resort duplicit index use std::rotate 
-        std::sort(sorted.begin(), sorted.end(), cmp_index);
-    } while (true); // end when no duplicit index 
+    std::vector<bool> is_removed(supports.size(), false);
+    while (std::optional<size_t> duplicit_position = get_duplicit_position()) {
+        const size_t second = sorted[*duplicit_position];
+        const size_t first  = sorted[*duplicit_position - 1];
+        if (move_to_half_of_last_move(second) || move_to_half_of_last_move(first))
+            continue; // a moved point may still be duplicit with another one, search again
+
+        // Neither point moved, so both are still at one position, e.g. both were sampled at the
+        // same position, so the previous position is the duplicit position too. The remaining
+        // point supports the same place.
+        const size_t remove_index = select_to_remove(supports, first, second);
+        is_removed[remove_index]  = true;
+        sorted.erase(
+            sorted.begin() + (remove_index == second ? *duplicit_position : *duplicit_position - 1)
+        );
+    }
+    erase_removed(supports, is_removed);
 }
+
+} // namespace Slic3r::sla
+
+namespace {
 
 /// <summary>
 /// once align
@@ -530,12 +617,11 @@ coord_t align_once(
 
 void align_samples(SupportIslandPoints &samples, const ExPolygon &island, const SampleConfig & config)
 {
-    if (samples.size() == 1)
-        return; // Do not align one support
-
     // Can't create voronoi for duplicit points
-    // Fix previous algo to not produce duplicit points
-    assert(!has_duplicate_points(to_points(samples)));
+    // IMPROVE: Fix previous algo to not produce duplicit points
+    remove_duplicit_positions(samples);
+    if (samples.size() <= 1)
+        return; // Do not align one support
 
     bool exist_moveable = false;
     for (const auto &sample : samples) {
@@ -550,7 +636,10 @@ void align_samples(SupportIslandPoints &samples, const ExPolygon &island, const 
     size_t count_iteration = config.count_iteration; // copy
     coord_t max_move        = 0;
     while (--count_iteration > 1) {
-        max_move = align_once(samples, island, config);        
+        // Aligning removes the support points which can not be moved apart
+        if (samples.size() <= 1)
+            break;
+        max_move = align_once(samples, island, config);
         if (max_move < config.minimal_move) break;
     }
 
@@ -565,7 +654,6 @@ void align_samples(SupportIslandPoints &samples, const ExPolygon &island, const 
             << " iteration and finish with precision " << unscale(max_move,0)[0] <<
             " mm" << std::endl;
 #endif // SLA_SAMPLE_ISLAND_UTILS_STORE_ALIGNED_TO_SVG_PATH
-    
 }
 
 void align_samples_with_permanent(

@@ -68,7 +68,9 @@ struct EjectNotificationData
 enum class ArrangeEventType {
     None,
     ElementsNotArranged,
-    FatalError
+    FatalError,
+    SequentialArrangeFailed,
+    SequentialArrangeKeptOtherPrinters
 };
 
 struct UserAccountLoginNotificationData {};

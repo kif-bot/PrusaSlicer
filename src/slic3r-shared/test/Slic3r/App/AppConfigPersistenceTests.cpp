@@ -481,6 +481,37 @@ TEST_CASE("Sections and members of another version are kept", "[AppConfig][Persi
 }
 
 TEST_CASE(
+    "Printer favorites of a version without their configurations are kept as they are",
+    "[AppConfig][Persistence]"
+)
+{
+    TemporaryDataDir data_dir;
+    nlohmann::ordered_json json;
+    json[settings_name]           = {{"show_splash_screen", false}};
+    json["app_settings_advanced"] = {{"printer_favorite_presets", {"printer-a"}}};
+    write_file(data_dir.settings_file(), json.dump(2));
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        CHECK(app_config->app_settings_advanced().printer_favorite_config_id("printer-a").empty());
+        app_config->app_settings_advanced().toggle_printer_favorite_preset("printer-b", "config-b");
+        REQUIRE(app_config->save());
+    }
+    const nlohmann::ordered_json saved =
+        nlohmann::ordered_json::parse(read_file(data_dir.settings_file()));
+    const nlohmann::ordered_json& advanced = saved["app_settings_advanced"];
+    CHECK(
+        advanced["printer_favorite_presets"] == nlohmann::ordered_json({"printer-a", "printer-b"})
+    );
+    CHECK(
+        advanced["printer_favorite_config_ids"] == nlohmann::ordered_json{{"printer-b", "config-b"}}
+    );
+
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config();
+    CHECK(restarted->app_settings_advanced().printer_favorite_config_id("printer-a").empty());
+    CHECK(restarted->app_settings_advanced().printer_favorite_config_id("printer-b") == "config-b");
+}
+
+TEST_CASE(
     "An advanced setting which cannot be read does not reset the others",
     "[AppConfig][Persistence]"
 )

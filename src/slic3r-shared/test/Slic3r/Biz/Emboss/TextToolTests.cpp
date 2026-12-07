@@ -1,0 +1,374 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
+#include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+#include "Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp"
+#include "Slic3r/Biz/Emboss/Emboss.hpp"
+#include "Slic3r/Biz/Emboss/EmbossJob.hpp"
+#include "Slic3r/Biz/Emboss/IFontManager.hpp"
+#include "Slic3r/Biz/Emboss/TextPresetManager.hpp"
+#include "Slic3r/Biz/Emboss/TextLines.hpp"
+#include "Slic3r/Biz/Emboss/TextShapeProvider.hpp"
+#include "Slic3r/Biz/Algorithms/Model.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
+#include "Slic3r/Biz/Platform/PlatformServices.hpp"
+#include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/SecretStoreDummy.hpp"
+#include "Slic3r/Biz/Slicing/TestUtils.hpp"
+#include "Slic3r/Directories.hpp"
+#include "Slic3r/Domain/Model.hpp"
+#include "Slic3r/Domain/ModelVolume.hpp"
+#include "Slic3r/TestUtils/TestData.hpp"
+#include "Slic3r/TestUtils/TestTempDir.hpp"
+
+#include <chrono>
+#include <memory>
+#include <numbers>
+#include <string>
+#include <thread>
+#include <algorithm>
+#include <vector>
+
+using namespace Slic3r;
+using Biz::Platform::PlatformServices;
+
+namespace {
+// Fonts shipped in the resources, opened as files: the tests do not depend on the installed fonts.
+class FileFontManager : public Biz::Emboss::IFontManager
+{
+public:
+    const Domain::FontList& get_fonts() override
+    {
+        return m_fonts;
+    }
+
+    std::unique_ptr<const Domain::FontFile> open(const Domain::FontDescriptor& descriptor) override
+    {
+        return Biz::Emboss::create_font_file(descriptor.path.c_str());
+    }
+
+    Descriptor get_current_descriptor(const Domain::FontDescriptor& descriptor) override
+    {
+        return descriptor;
+    }
+
+    Domain::FontDescriptor::Type get_current_type() const override
+    {
+        return Domain::FontDescriptor::Type::file_path;
+    }
+
+    Domain::FontList create_favorit() override
+    {
+        return m_fonts;
+    }
+
+private:
+    Domain::FontList m_fonts{Domain::FontDescriptor{
+        .name = "Noto Sans",
+        .path = std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSans-Regular.ttf",
+        .type = Domain::FontDescriptor::Type::file_path
+    }};
+};
+
+struct TextToolFixture
+{
+    TextToolFixture() : m_previous_data_dir(Slic3r::data_dir())
+    {
+        using namespace Slic3r::Biz;
+        PlatformServices::instance().set_secret_store(std::make_unique<SecretStoreDummy>());
+        PlatformServices::instance().set_app_instance_message_handler(
+            AppInstance::create_app_instance_message_handler(dispatcher)
+        );
+        PlatformServices::instance().set_job_manager(
+            std::make_unique<Platform::JobManager::JobManager>(dispatcher)
+        );
+        Slic3r::set_data_dir((temp.path() / "data").string());
+
+        project_interactor =
+            std::make_unique<ProjectInteractor>(workbench, dispatcher, thumbnail_image_generator);
+        project_interactor->preset_interactor().load_preset_bundle(
+            Preset::IO::BundlePaths::make_test_runtime(Tests::get_datadir())
+        );
+        project_interactor->new_project();
+        preset_manager = std::make_unique<Emboss::TextPresetManager>(
+            font_manager,
+            (temp.path() / "text_presets.cereal").string(),
+            *project_interactor
+        );
+        preset_manager->init();
+    }
+
+    ~TextToolFixture()
+    {
+        preset_manager.reset();
+        // Queue must be clear before ProjectInteractor can be destroyed.
+        dispatcher.close();
+        project_interactor.reset();
+        PlatformServices::instance().set_app_instance_message_handler(nullptr);
+        PlatformServices::instance().set_job_manager(nullptr);
+        Slic3r::set_data_dir(m_previous_data_dir);
+    }
+
+    Domain::Project& selected_project()
+    {
+        return workbench.project(project_interactor->selected_project_id());
+    }
+
+    // Runs the main thread until the emboss job is finished.
+    void wait_for_emboss_job()
+    {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+        while (std::chrono::steady_clock::now() < deadline) {
+            const bool dispatched = dispatcher.dispatch_enqueued();
+            if (!dispatched && !PlatformServices::instance().job_manager().has_job("EmbossJob"))
+                return;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        FAIL("The emboss job did not finish.");
+    }
+
+    Tests::TestTempDir temp;
+    App::Platform::StdMainThreadDispatcher dispatcher;
+    App::Plater::ThumbnailImageGenerator thumbnail_image_generator;
+    Domain::Workbench workbench;
+    std::unique_ptr<Biz::ProjectInteractor> project_interactor;
+    FileFontManager font_manager;
+    std::unique_ptr<Biz::Emboss::TextPresetManager> preset_manager;
+    // Issues reported by the jobs. A job reports them through the dispatcher, which is drained when
+    // the fixture is destroyed.
+    std::vector<Biz::Emboss::JobIssue> issues;
+
+private:
+    std::string m_previous_data_dir;
+};
+} // namespace
+
+TEST_CASE_METHOD(
+    TextToolFixture,
+    "Clearing the glyph cache keeps the glyphs of a running text job",
+    "[Emboss]"
+)
+{
+    // A text job copies the font with its glyph cache and fills the cache in its thread.
+    Biz::Emboss::FontFileWithCache job_font = preset_manager->get_font_file_with_cache();
+    REQUIRE(job_font.has_value());
+    Biz::Emboss::text2vshapes(job_font, L"Text", preset_manager->get_font_prop());
+    const size_t job_glyphs = job_font.cache->size();
+    REQUIRE(job_glyphs > 0);
+
+    // A change of e.g. the char gap clears the cache in the main thread while the job runs.
+    preset_manager->clear_glyph_cache();
+
+    CHECK(job_font.cache->size() == job_glyphs);
+    CHECK(preset_manager->get_font_file_with_cache().cache->empty());
+}
+
+TEST_CASE_METHOD(
+    TextToolFixture,
+    "Text using the surface is updated when no other part of the object has a surface",
+    "[Emboss]"
+)
+{
+    selected_project().model()  = Slic3r::Test::generate_cubes(1, 1);
+    Domain::ModelObject& object = *selected_project().model().objects.front();
+    Domain::ModelVolume& text   = *object.volumes.front();
+    const size_t cube_triangles = text.mesh().its.indices.size();
+    // A modifier is not printed, so the text has no surface to be projected on.
+    Biz::Algorithms::ModelObject::add_volume(
+        &object,
+        Domain::TriangleMesh(text.mesh()),
+        Domain::ModelVolumeType::PARAMETER_MODIFIER
+    );
+    // A part without triangles has no surface either, but the text is not the only part any more.
+    Biz::Algorithms::ModelObject::
+        add_volume(&object, Domain::TriangleMesh(), Domain::ModelVolumeType::MODEL_PART);
+
+    const Domain::TextConfiguration
+        text_config{.style = preset_manager->get_preset().emboss_style, .text = "A"};
+    const Domain::EmbossProjection projection{.depth = 1., .use_surface = true};
+    text.text_configuration = text_config;
+
+    Biz::Emboss::UpdateVolumeParams params{
+        .base =
+            Biz::Emboss::BaseData{
+                .tri_mesh =
+                    Biz::Emboss::TriMeshBaseData{
+                        .shape_provider = std::make_unique<Biz::Emboss::TextShapeProvider>(
+                            text_config,
+                            projection,
+                            Biz::Emboss::TextLines{},
+                            preset_manager->get_font_file_with_cache()
+                        ),
+                        .is_outside = true
+                    },
+                .project_interactor = *project_interactor,
+                .project_id         = project_interactor->selected_project_id(),
+                .volume_name        = "A",
+                .issue_fn = [this](Biz::Emboss::JobIssue issue) { issues.push_back(issue); }
+            },
+        .volume_id   = text.id(),
+        .instance_id = object.instances.front()->id()
+    };
+    REQUIRE(Biz::Emboss::start_update_volume(std::move(params), text));
+    wait_for_emboss_job();
+
+    // The text is created without the surface.
+    const Domain::ModelVolumePtrs& volumes = selected_project().model().objects.front()->volumes;
+    const auto updated_it                  = std::find_if(
+        volumes.begin(),
+        volumes.end(),
+        [](const Domain::ModelVolume* volume) { return volume->is_text(); }
+    );
+    REQUIRE(updated_it != volumes.end());
+    const Domain::ModelVolume& updated = **updated_it;
+    CHECK(updated.is_model_part());
+    CHECK(issues.empty());
+    CHECK(updated.mesh().its.indices.size() != cube_triangles);
+    // The stored text does not use the surface any more.
+    REQUIRE(updated.emboss_shape.has_value());
+    CHECK_FALSE(updated.emboss_shape->projection.use_surface);
+}
+
+namespace {
+// A text volume facing +x at the given position of the object.
+Domain::Transform3d text_transformation(const Domain::Vec3d& position)
+{
+    Domain::Transform3d result = Domain::Transform3d::Identity();
+    result.translate(position);
+    result.rotate(Eigen::AngleAxisd(std::numbers::pi / 2, Domain::Vec3d::UnitY()));
+    return result;
+}
+
+struct SurfaceTextFixture : TextToolFixture
+{
+    // An object with the printable part and a text volume of the given type.
+    void create_object(
+        Domain::TriangleMesh&& part,
+        const Domain::Transform3d& text_tr,
+        Domain::ModelVolumeType type
+    )
+    {
+        Domain::Model& model = selected_project().model();
+        model                = Domain::Model{};
+        Domain::ModelObject* object =
+            Biz::Algorithms::Model::add_object(&model, "Object", "", std::move(part));
+        object->add_instance();
+        Domain::ModelVolume* text = Biz::Algorithms::ModelObject::
+            add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(1, 1, 1), type);
+        text->set_transformation(text_tr);
+        text->text_configuration = Domain::
+            TextConfiguration{.style = preset_manager->get_preset().emboss_style, .text = "Text"};
+    }
+
+    // The text volume; an update replaces it.
+    Domain::ModelVolume& text_volume()
+    {
+        Domain::ModelObject& object = *selected_project().model().objects.front();
+        const auto it               = std::find_if(
+            object.volumes.begin(),
+            object.volumes.end(),
+            [](const Domain::ModelVolume* v) { return v->is_text(); }
+        );
+        REQUIRE(it != object.volumes.end());
+        return **it;
+    }
+
+    // Updates the text as the text tool does after a change of its settings.
+    void update_text(const Domain::FontProp& prop, double depth, bool use_surface)
+    {
+        Domain::ModelVolume& text = text_volume();
+        Domain::TextConfiguration
+            config{.style = preset_manager->get_preset().emboss_style, .text = "Text"};
+        config.style.prop = prop;
+        const Domain::EmbossProjection projection{.depth = depth, .use_surface = use_surface};
+        Biz::Emboss::FontFileWithCache font = preset_manager->get_font_file_with_cache();
+        Biz::Emboss::TextLines lines;
+        if (prop.per_glyph)
+            lines = Biz::Emboss::create_text_lines(
+                text.get_matrix(),
+                Biz::Emboss::prepare_volumes_to_slice(text),
+                *font.font_file,
+                prop,
+                1
+            );
+        Biz::Emboss::UpdateVolumeParams params{
+            .base =
+                Biz::Emboss::BaseData{
+                    .tri_mesh =
+                        Biz::Emboss::TriMeshBaseData{
+                            .shape_provider = std::make_unique<
+                                Biz::Emboss::
+                                    TextShapeProvider>(config, projection, std::move(lines), font),
+                            .is_outside = text.is_model_part()
+                        },
+                    .project_interactor = *project_interactor,
+                    .project_id         = project_interactor->selected_project_id(),
+                    .volume_name        = "Text",
+                    .issue_fn = [this](Biz::Emboss::JobIssue issue) { issues.push_back(issue); }
+                },
+            .volume_id   = text.id(),
+            .instance_id = selected_project().model().objects.front()->instances.front()->id()
+        };
+        REQUIRE(Biz::Emboss::start_update_volume(std::move(params), text));
+        wait_for_emboss_job();
+
+        CHECK(issues.empty());
+        const Domain::ModelVolume& updated = text_volume();
+        CHECK_FALSE(updated.mesh().its.indices.empty());
+        REQUIRE(updated.emboss_shape.has_value());
+        CHECK(updated.emboss_shape->projection.use_surface == use_surface);
+        CHECK(updated.emboss_shape->projection.depth == depth);
+        REQUIRE(updated.text_configuration.has_value());
+        CHECK(updated.text_configuration->style.prop.size_in_mm == prop.size_in_mm);
+        CHECK(updated.text_configuration->style.prop.per_glyph == prop.per_glyph);
+    }
+};
+} // namespace
+
+// Reported workflow of #118: a text modifier above a ring, "Use surface" and "Per glyph" toggled.
+TEST_CASE_METHOD(
+    SurfaceTextFixture,
+    "Text modifier above a ring is updated while its projection is toggled",
+    "[Emboss]"
+)
+{
+    // A ring of about 260 000 triangles, the text at its outer side.
+    create_object(
+        Biz::Algorithms::TriangleMesh::make_torus(20., 5.),
+        text_transformation({25., 0., 0.}),
+        Domain::ModelVolumeType::PARAMETER_MODIFIER
+    );
+    Domain::FontProp prop = preset_manager->get_font_prop();
+    prop.size_in_mm       = 5.f;
+
+    update_text(prop, 2., true);
+    prop.per_glyph = true;
+    update_text(prop, 2., true);
+    update_text(prop, 2., false);
+    update_text(prop, 2., true);
+    prop.per_glyph = false;
+    update_text(prop, 2., true);
+}
+
+// Reported workflow of #120: the height and the depth of a text on a cylinder are edited.
+TEST_CASE_METHOD(
+    SurfaceTextFixture,
+    "Text on a cylinder is updated while its height and depth are edited",
+    "[Emboss]"
+)
+{
+    create_object(
+        Biz::Algorithms::TriangleMesh::make_cylinder(10., 20.),
+        text_transformation({10., 0., 10.}),
+        Domain::ModelVolumeType::MODEL_PART
+    );
+    Domain::FontProp prop = preset_manager->get_font_prop();
+
+    for (const float height : {5.f, 8.f, 12.f}) {
+        prop.size_in_mm = height;
+        for (const double depth : {1., 3., 6.})
+            update_text(prop, depth, true);
+    }
+}

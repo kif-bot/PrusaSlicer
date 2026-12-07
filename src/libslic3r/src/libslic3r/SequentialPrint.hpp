@@ -7,9 +7,11 @@
 #include <vector>
 
 #include "libseqarrange/seq_interface.hpp"
+#include "libslic3r/SequentialArrange.hpp"
 
 namespace Slic3r::Domain {
 class Model;
+class ModelInstance;
 } // namespace Slic3r::Domain
 
 namespace Slic3r {
@@ -35,6 +37,17 @@ Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& c
  */
 std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
     const Domain::Model& model,
+    const Sequential::PrinterGeometry& printer_geometry
+);
+
+/**
+ * @brief @p instances as objects for the sequential printing solver, in the same order.
+ *
+ * Unprintable instances are skipped. An instance is glued to the next one when both belong to the
+ * same ModelObject, so the instances of an object should be next to each other in @p instances.
+ */
+std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
+    const std::vector<const Domain::ModelInstance*>& instances,
     const Sequential::PrinterGeometry& printer_geometry
 );
 

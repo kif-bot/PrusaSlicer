@@ -99,13 +99,6 @@ void calc_from_surface(
         distance_exp.has_value() ? std::optional<float>{*distance_exp} : std::optional<float>{};
 }
 
-void clear_font_cache(Biz::Emboss::TextPresetManager& preset_manager)
-{
-    Biz::Emboss::FontFileWithCache& ff_with_cache = preset_manager.get_font_file_with_cache();
-    if (ff_with_cache.has_value()) {
-        ff_with_cache.cache->clear();
-    }
-};
 } // namespace
 
 struct TextGizmo::ProjectContext : public ::ProjectContext
@@ -225,7 +218,7 @@ TextGizmo::TextGizmo(
     auto set_optional = [this](std::optional<int>& val_opt, double new_value, double scale)
     {
         if (set_opt(val_opt, new_value, scale)) {
-            clear_font_cache(m_preset_manager);
+            m_preset_manager.clear_glyph_cache();
             update_volume();
         }
     };
@@ -248,7 +241,7 @@ TextGizmo::TextGizmo(
     auto set_optional_f = [this](std::optional<float>& val_opt, double new_value, double scale)
     {
         if (set_opt(val_opt, new_value, scale)) {
-            clear_font_cache(m_preset_manager);
+            m_preset_manager.clear_glyph_cache();
             update_volume();
         }
     };
@@ -694,7 +687,7 @@ void activate_preset(
     dialog.set_depth(depth, depth_default);
 
     // advanced
-    dialog.set_enable_use_surface(is_part);
+    dialog.set_enable_use_surface(is_part && Biz::Emboss::has_surface(volume));
     dialog.set_use_surface(ep.use_surface, ep_.use_surface);
 
     dialog.set_enable_per_glyph(is_part);
@@ -867,6 +860,9 @@ void TextGizmo::update_from_selected_elements(
             preset.emboss_style.prop.per_glyph = false;
         if (volume.emboss_shape->projection.use_surface)
             preset.projection.use_surface = false;
+    } else if (preset.projection.use_surface && !Biz::Emboss::has_surface(volume)) {
+        // The other parts were deleted or turned into modifiers.
+        preset.projection.use_surface = false;
     }
 
     auto preset_it = std::find_if(
@@ -880,7 +876,7 @@ void TextGizmo::update_from_selected_elements(
         // unknown preset inside volume, create temporary one
         m_preset_manager.load_preset(preset);
     } else {
-        m_preset_manager.load_preset(presets.begin() - preset_it);
+        m_preset_manager.load_preset(static_cast<size_t>(preset_it - presets.begin()));
         m_preset_manager.get_preset() = preset;
     }
 

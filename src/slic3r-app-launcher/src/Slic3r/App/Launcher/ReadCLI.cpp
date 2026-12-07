@@ -386,7 +386,14 @@ void add_transform_options(CLI::App& app, App::InitParams& params)
     app.add_flag(
         "--dont-arrange",
         params.transform.dont_arrange,
-        "Do not rearrange the given models before merging and keep their original XY coordinates."
+        "Do not rearrange the given models before merging and keep their original XY coordinates. "
+        "With sequential printing (complete_objects), the arrange places and orders the models so "
+        "that the extruder does not hit an already printed one. It runs after all other "
+        "transformations, before anything is written; when it fails, e.g. for a model too large "
+        "for the bed, nothing is written and the exit code is 4. With --center, --align-xy or "
+        "--duplicate-grid, the exported models keep their placement and only the G-code is "
+        "arranged. With --dont-arrange, nothing is arranged for sequential printing and "
+        "--duplicate uses the ordinary arrange."
     );
 
     app.add_option("--duplicate", params.transform.duplicate, "Multiply copies by this factor.")
@@ -605,8 +612,9 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
         params.misc.fail_on_sequential_collision,
         "With sequential printing (complete_objects), export nothing and exit with code 3 when "
         "the extruder would hit an already printed object, or when this cannot be checked. By "
-        "default, it is only reported as a warning. Cannot be combined with --save, --export-stl, "
-        "--export-obj, --export-3mf or --export-config-schema."
+        "default, it is only reported as a warning. A failed arrange for sequential printing "
+        "always exits with code 4, see --dont-arrange. Cannot be combined with --save, "
+        "--export-stl, --export-obj, --export-3mf or --export-config-schema."
     );
 
     app.add_flag(

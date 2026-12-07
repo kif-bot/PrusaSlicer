@@ -10,8 +10,12 @@
 
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
+#include "Slic3r/Log.hpp"
+#include "libslic3r/SequentialArrange.hpp"
 #include "libslic3r/TriangleMeshSlicer.hpp" // project_mesh
+#include <map>
 #include <ranges>
+#include <set>
 
 namespace Slic3r::Biz {
 
@@ -733,6 +737,31 @@ ElementRefs get_not_arranged(const ArrangeLocalResult& result, bool add_unpacked
     return not_arranged;
 }
 
+SequentialArrangeResult arrange_sequential_job(
+    StopToken stop_token,
+    ProgressTracker progress_tracker,
+    const std::vector<Sequential::ObjectToPrint> objects,
+    const Sequential::PrinterGeometry printer_geometry,
+    const SequentialArrangeOptions options
+)
+{
+    int reported_percent{-1};
+    return sequential_arrange(
+        objects,
+        printer_geometry,
+        options,
+        [&](const int percent)
+        {
+            // The progress must not go back.
+            if (percent > reported_percent) {
+                reported_percent = percent;
+                progress_tracker.set(Domain::Percentage{static_cast<double>(percent)});
+            }
+        },
+        [&]() { return stop_token.stop_requested(); }
+    );
+}
+
 } // namespace
 
 void ArrangeInteractor::arrange(
@@ -818,6 +847,552 @@ void ArrangeInteractor::arrange(
                 }
             })
         .start();
+}
+
+bool ArrangeInteractor::
+    is_sequential(const SelectionId project_id, const std::size_t config_container_id) const
+{
+    const Project* project{m_workbench.find_project_by_id(project_id)};
+    if (project == nullptr) {
+        return false;
+    }
+    const ConfigContainer* config_container{project->find_config_container(config_container_id)};
+    if (config_container == nullptr) {
+        return false;
+    }
+    const ConfigPack config{config_container->build_print_config()};
+    const ConfigPackFDM* fdm_config{std::get_if<ConfigPackFDM>(&config)};
+    return fdm_config != nullptr && fdm_config->print.items.opt("complete_objects").get<bool>();
+}
+
+namespace {
+
+// The printer whose beds are arranged: the one to add beds to, or the printer of all @p beds.
+// Nothing for the beds of several printers.
+std::optional<std::size_t> printer_of_beds(
+    const std::vector<BedToArrange>& beds,
+    const std::optional<std::size_t> config_container_to_add_beds
+)
+{
+    if (config_container_to_add_beds || beds.empty()) {
+        return config_container_to_add_beds;
+    }
+    const std::size_t config_container_id{beds.front().ref.config_container_id};
+    if (std::ranges::any_of(
+            beds,
+            [&](const BedToArrange& bed)
+            { return bed.ref.config_container_id != config_container_id; }
+        ))
+    {
+        return std::nullopt;
+    }
+    return config_container_id;
+}
+
+} // namespace
+
+void ArrangeInteractor::arrange_beds(
+    const SelectionId project_id,
+    const std::vector<BedToArrange>& beds,
+    const std::optional<std::size_t> config_container_to_add_beds,
+    const ConstModelInstanceList& extra,
+    const Settings& settings,
+    std::function<void(bool applied)> on_finished,
+    const std::string& job_name
+)
+{
+    const std::optional<std::size_t> config_container_id{
+        printer_of_beds(beds, config_container_to_add_beds)
+    };
+
+    if (!config_container_id || !is_sequential(project_id, *config_container_id)) {
+        arrange(
+            project_id,
+            beds,
+            config_container_to_add_beds,
+            extra,
+            settings,
+            [on_finished = std::move(on_finished)]()
+            {
+                if (on_finished) {
+                    on_finished(true);
+                }
+            },
+            job_name
+        );
+        return;
+    }
+
+    ConstModelInstanceList instances{extra};
+    for (const BedToArrange& bed : beds) {
+        instances.insert(instances.end(), bed.arrangeable.begin(), bed.arrangeable.end());
+    }
+    arrange_sequential(
+        project_id,
+        *config_container_id,
+        beds,
+        config_container_to_add_beds.has_value(),
+        instances,
+        settings,
+        [this, on_finished = std::move(on_finished)](
+            const std::optional<CheckedSequentialArrange>& checked
+        )
+        {
+            const bool applied{checked && apply_checked_sequential_arrange(*checked)};
+            if (on_finished) {
+                on_finished(applied);
+            }
+        },
+        job_name
+    );
+}
+
+void ArrangeInteractor::check_sequential_arrange(
+    const SelectionId project_id,
+    const std::vector<BedToArrange>& beds,
+    const std::optional<std::size_t> config_container_to_add_beds,
+    const ConstModelInstanceList& extra,
+    const Settings& settings,
+    std::function<void(const std::optional<CheckedSequentialArrange>& checked)> on_finished,
+    const std::string& job_name
+)
+{
+    const std::optional<std::size_t> config_container_id{
+        printer_of_beds(beds, config_container_to_add_beds)
+    };
+
+    if (!config_container_id || !is_sequential(project_id, *config_container_id)) {
+        // Nothing to check, and nothing to apply.
+        if (on_finished) {
+            on_finished(CheckedSequentialArrange{.project_id = project_id});
+        }
+        return;
+    }
+
+    ConstModelInstanceList instances{extra};
+    for (const BedToArrange& bed : beds) {
+        instances.insert(instances.end(), bed.arrangeable.begin(), bed.arrangeable.end());
+    }
+    arrange_sequential(
+        project_id,
+        *config_container_id,
+        beds,
+        config_container_to_add_beds.has_value(),
+        instances,
+        settings,
+        std::move(on_finished),
+        job_name
+    );
+}
+
+namespace {
+
+// The instances on the beds of the printers other than @p config_container_id.
+std::set<const ModelInstance*>
+instances_of_other_printers(const Project& project, const std::size_t config_container_id)
+{
+    std::set<const ModelInstance*> result;
+    for (const auto& config_container : project.config_containers()) {
+        if (config_container->id().id == config_container_id) {
+            continue;
+        }
+        for (const auto& bed_instance : config_container->bed_instances()) {
+            result
+                .insert(bed_instance->model_instances.begin(), bed_instance->model_instances.end());
+        }
+    }
+    return result;
+}
+
+} // namespace
+
+void ArrangeInteractor::arrange_sequential(
+    const SelectionId project_id,
+    const std::size_t config_container_id,
+    const std::vector<BedToArrange>& beds,
+    const bool all_beds,
+    const ConstModelInstanceList& instances,
+    const Settings& settings,
+    std::function<void(const std::optional<CheckedSequentialArrange>& checked)> on_solved,
+    const std::string& job_name
+)
+{
+    const Project& project{m_workbench.project(project_id)};
+    const ConfigContainer& config_container{
+        *ASSERT_VAL(project.find_config_container(config_container_id))
+    };
+
+    std::vector<BedToArrange> sorted_beds{beds};
+    std::ranges::sort(
+        sorted_beds,
+        [](const BedToArrange& a, const BedToArrange& b) { return a.index < b.index; }
+    );
+    std::vector<BedRef> target_beds;
+    for (const BedToArrange& bed : sorted_beds) {
+        target_beds.push_back(bed.ref);
+    }
+
+    // Only the beds of this printer are arranged: instances on the beds of other printers stay
+    // where they are, also when their object is arranged here.
+    const std::set<const ModelInstance*> other_printers{
+        instances_of_other_printers(project, config_container_id)
+    };
+    const bool kept_other_printers{std::ranges::any_of(
+        instances,
+        [&](const ModelInstance* instance)
+        {
+            return std::ranges::any_of(
+                instance->get_object()->instances,
+                [&](const ModelInstance* sibling) { return other_printers.contains(sibling); }
+            );
+        }
+    )};
+
+    if (!all_beds) {
+        // The print order is the order of the objects in the model, shared by all beds. Arranging
+        // only some beds may change it for an object on the other beds too.
+        std::set<const ModelInstance*> on_target_beds;
+        for (const BedRef& bed_ref : target_beds) {
+            if (const BedInstance*
+                    bed_instance{project.find_bed_instance_by_id(bed_ref.instance_id)})
+            {
+                on_target_beds.insert(
+                    bed_instance->model_instances.begin(),
+                    bed_instance->model_instances.end()
+                );
+            }
+        }
+        for (const ModelInstance* instance : instances) {
+            for (const ModelInstance* sibling : instance->get_object()->instances) {
+                if (!on_target_beds.contains(sibling) && !other_printers.contains(sibling)) {
+                    notify_sequential_arrange_failed(
+                        project_id,
+                        SequentialArrangeError::InstancesOnOtherBeds
+                    );
+                    if (on_solved) {
+                        on_solved(std::nullopt);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    const ConfigPack config{config_container.build_print_config()};
+    Sequential::PrinterGeometry printer_geometry{
+        sequential_printer_geometry(std::get<ConfigPackFDM>(config))
+    };
+    // The convex hulls are computed here, the job must not read the model.
+    std::vector<Sequential::ObjectToPrint> objects{
+        sequential_arrange_input(instances, printer_geometry)
+    };
+    SequentialArrangeOptions options{
+        .allow_rotations = settings.allow_rotations,
+        // The arrange keeps the offset from each object.
+        .spacing = 2.
+            * Algorithms::Scaling::unscaled(static_cast<Domain::coord_t>(settings.scaled_offset)),
+        .bed_margin  = settings.unscaled_bed_offset,
+        .bed_contour = config_container.bed().contour()
+    };
+
+    PlatformServices::instance()
+        .job_manager()
+        .create_job(
+            job_name,
+            arrange_sequential_job,
+            std::move(objects),
+            std::move(printer_geometry),
+            std::move(options)
+        )
+        .set_project_id(project_id)
+        .on_result(
+            [this,
+             project_id,
+             config_container_id,
+             target_beds,
+             all_beds,
+             kept_other_printers,
+             on_solved](const SequentialArrangeResult& result)
+            {
+                std::optional<CheckedSequentialArrange> checked;
+                // The scene changes the selected project only. When another project was selected
+                // meanwhile, the result is dropped.
+                if (m_workbench.find_project_by_id(project_id) == nullptr
+                    || m_scene_interactor.selected_project_id() != project_id)
+                {
+                    SPDLOG_INFO(
+                        "The sequential arrange of a project that is no longer selected "
+                        "is dropped."
+                    );
+                } else {
+                    switch (result.status) {
+                    case SequentialArrangeStatus::Done:
+                        // The refusals after the solver, without any change yet.
+                        if (apply_sequential_arrange_result(
+                                project_id,
+                                config_container_id,
+                                target_beds,
+                                all_beds,
+                                result,
+                                false
+                            ))
+                        {
+                            checked = CheckedSequentialArrange{
+                                .project_id          = project_id,
+                                .config_container_id = config_container_id,
+                                .target_beds         = target_beds,
+                                .all_beds            = all_beds,
+                                .kept_other_printers = kept_other_printers,
+                                .result = std::make_shared<const SequentialArrangeResult>(result)
+                            };
+                        }
+                        break;
+                    case SequentialArrangeStatus::Canceled:
+                        break;
+                    case SequentialArrangeStatus::ObjectTooLarge:
+                        notify_sequential_arrange_failed(
+                            project_id,
+                            SequentialArrangeError::ObjectTooLarge
+                        );
+                        break;
+                    case SequentialArrangeStatus::OutsideBed:
+                        notify_sequential_arrange_failed(
+                            project_id,
+                            SequentialArrangeError::OutsideBed
+                        );
+                        break;
+                    case SequentialArrangeStatus::Failed:
+                        notify_sequential_arrange_failed(
+                            project_id,
+                            SequentialArrangeError::Failed
+                        );
+                        break;
+                    }
+                }
+                if (on_solved) {
+                    on_solved(checked);
+                }
+            }
+        )
+        .start();
+}
+
+bool ArrangeInteractor::apply_checked_sequential_arrange(const CheckedSequentialArrange& checked)
+{
+    // Nothing to apply, or the scene changes the selected project only.
+    if (!checked.result
+        || m_workbench.find_project_by_id(checked.project_id) == nullptr
+        || m_scene_interactor.selected_project_id() != checked.project_id)
+    {
+        return false;
+    }
+    // The refusals run again, on the same result: they hold unless the scene changed meanwhile.
+    const bool applied{apply_sequential_arrange_result(
+        checked.project_id,
+        checked.config_container_id,
+        checked.target_beds,
+        checked.all_beds,
+        *checked.result,
+        true
+    )};
+    if (applied && checked.kept_other_printers) {
+        invoke_listeners<IArrangeEventsListener>(
+            [&](auto* listener)
+            { listener->on_sequential_arrange_kept_other_printers(checked.project_id); }
+        );
+    }
+    return applied;
+}
+
+bool ArrangeInteractor::apply_sequential_arrange_result(
+    const SelectionId project_id,
+    const std::size_t config_container_id,
+    const std::vector<BedRef>& target_beds,
+    const bool all_beds,
+    const SequentialArrangeResult& result,
+    const bool apply
+)
+{
+    const Project& project{m_workbench.project(project_id)};
+    const ConfigContainer* config_container{project.find_config_container(config_container_id)};
+    if (config_container == nullptr) {
+        return false;
+    }
+    // Nothing to place (no printable instance): nothing changes, so no undo snapshot either.
+    // That is no failure.
+    if (result.placements.empty()) {
+        return !apply;
+    }
+
+    // The objects in print order, and the beds of the instances of each object.
+    std::vector<std::size_t> object_order;
+    std::map<std::size_t, std::set<std::size_t>> object_beds;
+    for (const SequentialArrangePlacement& placement : result.placements) {
+        const ModelInstance* instance{project.find_instance_by_id(placement.instance_id)};
+        if (instance == nullptr) {
+            return false;
+        }
+        const std::size_t object_id{instance->get_object()->id().id};
+        if (std::ranges::find(object_order, object_id) == object_order.end()) {
+            object_order.push_back(object_id);
+        }
+        object_beds[object_id].insert(placement.bed);
+    }
+
+    if (!all_beds && config_container->bed_instances().size() > target_beds.size()) {
+        // An object on several beds would have one print order for all of them, which was
+        // computed for the arranged beds only (as in 2.9.7).
+        for (const auto& [object_id, beds] : object_beds) {
+            if (beds.size() > 1) {
+                notify_sequential_arrange_failed(
+                    project_id,
+                    SequentialArrangeError::ScattersObject
+                );
+                return false;
+            }
+        }
+    }
+
+    // The new order of the model: the arranged objects take their own places in print order.
+    std::vector<std::size_t> order_before;
+    for (const Domain::ModelObject* object : project.model().objects) {
+        order_before.push_back(object->id().id);
+    }
+    std::vector<std::size_t> order_after{order_before};
+    {
+        auto next{object_order.begin()};
+        for (std::size_t& object_id : order_after) {
+            if (std::ranges::find(object_order, object_id) != object_order.end()) {
+                object_id = *next++;
+            }
+        }
+    }
+    // The order is shared by the printers: the objects printed on a bed of another sequential
+    // printer must keep their order there. Unprintable instances are not printed, and the
+    // collision check of the slicing skips them too.
+    for (const auto& other : project.config_containers()) {
+        if (other->id().id == config_container_id || !is_sequential(project_id, other->id().id)) {
+            continue;
+        }
+        for (const auto& bed_instance : other->bed_instances()) {
+            std::set<std::size_t> on_bed;
+            for (const ModelInstance* instance : bed_instance->model_instances) {
+                if (instance->printable) {
+                    on_bed.insert(instance->get_object()->id().id);
+                }
+            }
+            const auto on_this_bed{[&](const std::size_t id) { return on_bed.contains(id); }};
+            if (!std::ranges::equal(
+                    order_before | std::views::filter(on_this_bed),
+                    order_after | std::views::filter(on_this_bed)
+                ))
+            {
+                notify_sequential_arrange_failed(
+                    project_id,
+                    SequentialArrangeError::OtherPrinterOrder
+                );
+                return false;
+            }
+        }
+    }
+
+    // Every refusal is checked above: from here on, the result changes the scene.
+    if (!apply) {
+        return true;
+    }
+
+    // Unprintable instances on the beds that get arranged instances move to new beds, as in
+    // 2.9.7, keeping their position on the bed.
+    std::vector<std::pair<BedRef, ConstModelInstanceList>> unprintable_per_bed;
+    for (std::size_t bed{}; bed < std::min(result.bed_count, target_beds.size()); ++bed) {
+        const BedInstance* bed_instance{
+            project.find_bed_instance_by_id(target_beds[bed].instance_id)
+        };
+        if (bed_instance == nullptr) {
+            continue;
+        }
+        ConstModelInstanceList unprintable;
+        for (const ModelInstance* instance : bed_instance->model_instances) {
+            if (!instance->printable) {
+                unprintable.push_back(instance);
+            }
+        }
+        if (!unprintable.empty()) {
+            unprintable_per_bed.emplace_back(target_beds[bed], std::move(unprintable));
+        }
+    }
+
+    // The arranged beds, then new beds for what does not fit. Adding a bed may move the other
+    // beds, so their positions are read once all beds exist.
+    const auto add_bed{
+        [&]()
+        {
+            const BedInstance& bed_instance{
+                m_scene_interactor.add_bed_instance(config_container_id)
+            };
+            return BedRef{config_container_id, bed_instance.id().id};
+        }
+    };
+    std::vector<BedRef> result_beds;
+    for (std::size_t bed{}; bed < result.bed_count; ++bed) {
+        const bool exists{
+            bed < target_beds.size()
+            && project.find_bed_instance_by_id(target_beds[bed].instance_id) != nullptr
+        };
+        result_beds.push_back(exists ? target_beds[bed] : add_bed());
+    }
+    std::vector<BedRef> unprintable_beds;
+    for (std::size_t i{}; i < unprintable_per_bed.size(); ++i) {
+        unprintable_beds.push_back(add_bed());
+    }
+    const auto bed_offset{
+        [&](const BedRef& bed_ref)
+        {
+            const BedInstance* bed_instance{project.find_bed_instance_by_id(bed_ref.instance_id)};
+            return to_2d(Transformation{ASSERT_VAL(bed_instance)->transformation}.get_offset());
+        }
+    };
+
+    Trafos trafos;
+    for (const SequentialArrangePlacement& placement : result.placements) {
+        const ModelInstance* instance{project.find_instance_by_id(placement.instance_id)};
+        trafos.push_back(
+            Trafo{
+                .instance_ref = ElementRef{instance->get_object()->id().id, instance->id().id, 0},
+                .absolute_offset = placement.position + bed_offset(result_beds[placement.bed]),
+                .rotation_delta  = placement.rotation
+            }
+        );
+    }
+    for (std::size_t i{}; i < unprintable_per_bed.size(); ++i) {
+        const auto& [old_bed, unprintable]{unprintable_per_bed[i]};
+        const Vec2d shift{bed_offset(unprintable_beds[i]) - bed_offset(old_bed)};
+        for (const ModelInstance* instance : unprintable) {
+            trafos.push_back(
+                Trafo{
+                    .instance_ref =
+                        ElementRef{instance->get_object()->id().id, instance->id().id, 0},
+                    .absolute_offset = to_2d(instance->get_offset()) + shift,
+                    .rotation_delta  = 0.
+                }
+            );
+        }
+    }
+
+    m_scene_interactor.transform_instances(trafos);
+    // G-code prints the objects in the order of the model.
+    m_scene_interactor.reorder_objects(object_order);
+    return true;
+}
+
+void ArrangeInteractor::notify_sequential_arrange_failed(
+    const SelectionId project_id,
+    const SequentialArrangeError error
+)
+{
+    invoke_listeners<IArrangeEventsListener>(
+        [&](auto* listener) { listener->on_sequential_arrange_failed(project_id, error); }
+    );
 }
 
 void ArrangeInteractor::arrange_added_instances(

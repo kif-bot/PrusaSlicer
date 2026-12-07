@@ -21,9 +21,15 @@ bool has_full_config_from_profiles(const InitParams& init_params);
 constexpr int exit_code_sequential_collision{3};
 
 /**
+ * @brief Exit code of a run whose arrange for sequential printing (complete_objects) failed, e.g.
+ * for an object too large for the bed. Nothing is exported then.
+ */
+constexpr int exit_code_sequential_arrange_failed{4};
+
+/**
  * @brief Runs the actions of the command line.
- * @return The exit code of the process: EXIT_SUCCESS, EXIT_FAILURE or
- * exit_code_sequential_collision.
+ * @return The exit code of the process: EXIT_SUCCESS, EXIT_FAILURE,
+ * exit_code_sequential_collision or exit_code_sequential_arrange_failed.
  */
 int process_actions(
     CLIRuntime& runtime,

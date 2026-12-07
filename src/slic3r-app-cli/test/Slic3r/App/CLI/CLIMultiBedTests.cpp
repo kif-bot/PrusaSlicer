@@ -1,13 +1,19 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "CLITestUtils.hpp"
 
 #include "Slic3r/App/CLI/CLIApp.hpp"
+#include "Slic3r/App/CLI/CLIRuntime.hpp"
+#include "Slic3r/App/CLI/LoadPrintData.hpp"
+#include "Slic3r/App/CLI/ProcessTransform.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
+#include "Slic3r/Biz/Format/STL.hpp"
 #include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
@@ -2829,4 +2835,266 @@ TEST_CASE("CLI names the printer of a project as loaded before --load", "[cli][t
         std::get<Domain::ConfigPackFDM>(config_pack).print.items.opt("layer_height").get<double>()
         == 0.15
     );
+}
+
+TEST_CASE("CLI arranges an object on no bed for the selected printer only", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path two_bed_path =
+        write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+    const fs::path two_printer_path =
+        write_two_printer_project(two_bed_path, temp_dir.path() / "two_printers.3mf", true);
+
+    // The second printer gets a bed twice as large, and the project an object on no bed that is
+    // too wide for the bed of the first printer but fits the bed of the second one.
+    Project project = load_project(two_printer_path);
+    REQUIRE(project.config_containers().size() == 2);
+    const Domain::BoundingBox2d first_bed = project.config_containers()[0]->bed().contour_aabb();
+    const Vec2d first_bed_size            = first_bed.max - first_bed.min;
+    {
+        Domain::ConfigContainer& second_printer = *project.config_containers()[1];
+        Domain::Preset::SelectedPreset& preset  = second_printer.mutable_selected_preset();
+        Domain::ConfigPack config               = preset.config();
+        Domain::ConfigPackFDM& fdm              = std::get<Domain::ConfigPackFDM>(config);
+        fdm.printer.items.opt("bed_shape")
+            .set(
+                std::vector<Vec2d>{
+                    {0., 0.},
+                    {2. * first_bed_size.x(), 0.},
+                    2. * first_bed_size,
+                    {0., 2. * first_bed_size.y()}
+                }
+            );
+        preset = Domain::Preset::SelectedPreset::make(preset.metadata(), config);
+    }
+    Domain::ModelObject* wide = project.model().add_object();
+    wide->name                = "wide";
+    Biz::Algorithms::ModelObject::add_volume(
+        wide,
+        Domain::TriangleMesh{
+            Biz::Algorithms::TriangleMesh::its_make_cube(1.3 * first_bed_size.x(), 20., 5.)
+        }
+    );
+    Biz::Algorithms::ModelObject::ensure_on_bed(*wide);
+    wide->add_instance()->set_offset(
+        Vec3d{-10. * first_bed_size.x(), -10. * first_bed_size.y(), 0.}
+    );
+    const fs::path project_path = temp_dir.path() / "unplaced.3mf";
+    store_3mf(project_path.string(), project);
+
+    // The CLI never arranges a loaded 3MF project (it implies --dont-arrange), so the arrange of
+    // the slicing runs on the project as loaded.
+    App::InitParams params;
+    params.input.input_files.push_back(project_path.string());
+    params.transform.dont_arrange = true;
+    App::CLI::CLIRuntime runtime{params};
+    runtime.load_standard_preset_bundle();
+    std::vector<Domain::SelectionId> project_ids;
+    REQUIRE(App::CLI::load_print_data(runtime, project_ids, params));
+    REQUIRE(project_ids.size() == 1);
+    runtime.project_interactor().select_project(project_ids.front());
+    const Project& arranged = runtime.project_interactor().project(project_ids.front());
+    REQUIRE(arranged.config_containers().size() == 2);
+    const Domain::ConfigContainer& second_printer = *arranged.config_containers()[1];
+    REQUIRE(second_printer.bed().contour_aabb().max.x() > first_bed.max.x());
+    const auto found = std::ranges::find_if(
+        arranged.model().objects,
+        [](const Domain::ModelObject* object) { return object->name == "wide"; }
+    );
+    REQUIRE(found != arranged.model().objects.end());
+    const Domain::ModelInstance* wide_instance = (*found)->instances.front();
+    REQUIRE(
+        std::ranges::find(arranged.unplaced_model_instances(), wide_instance)
+        != arranged.unplaced_model_instances().end()
+    );
+
+    REQUIRE(App::CLI::arrange_and_wait(runtime, project_ids.front(), false));
+
+    // The arrange of the selected printer cannot place it and leaves it alone; the second
+    // printer does not get it.
+    for (const auto& bed_instance : second_printer.bed_instances()) {
+        CHECK(
+            std::ranges::find(bed_instance->model_instances, wide_instance)
+            == bed_instance->model_instances.end()
+        );
+    }
+}
+
+TEST_CASE(
+    "CLI --duplicate of a loaded project arranges only the selected printer",
+    "[cli][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path two_bed_path =
+        write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+    const fs::path two_printer_path =
+        write_two_printer_project(two_bed_path, temp_dir.path() / "two_printers.3mf", true);
+
+    // Small objects, the one of the second printer near a corner of its bed, away from where the
+    // arrange would put it.
+    Project project = load_project(two_printer_path);
+    REQUIRE(project.config_containers().size() == 2);
+    const std::vector<Domain::ModelObject*> objects = objects_along_x(project);
+    REQUIRE(objects.size() == 2);
+    for (Domain::ModelObject* object : objects) {
+        Domain::Transformation transformation = object->instances.front()->get_transformation();
+        transformation.set_scaling_factor(Vec3d{0.2, 0.2, 1.});
+        object->instances.front()->set_transformation(transformation);
+    }
+    const Domain::BoundingBox2d second_bed = world_bed_bounding_box(project, 1, 0);
+    move_instance_center(
+        *objects[1]->instances.front(),
+        second_bed.min + (second_bed.max - second_bed.min) * 0.2
+    );
+    const std::string second_name = objects[1]->name;
+    const fs::path project_path   = temp_dir.path() / "small.3mf";
+    store_3mf(project_path.string(), project);
+
+    const Project loaded = load_project(project_path);
+    REQUIRE(loaded.config_containers().size() == 2);
+    const std::size_t second_beds = loaded.config_containers()[1]->bed_instances().size();
+    const auto loaded_second      = std::ranges::find_if(
+        loaded.model().objects,
+        [&](const Domain::ModelObject* object) { return object->name == second_name; }
+    );
+    REQUIRE(loaded_second != loaded.model().objects.end());
+    // The beds of the printers are laid out again on loading, so the placement is compared on the
+    // bed.
+    const Vec3d second_offset = (*loaded_second)->instances.front()->get_offset()
+        - loaded.config_containers()[1]->bed_instances().front()->transformation.get_offset();
+
+    // A loaded 3MF implies --dont-arrange: --duplicate keeps the arrange of the selected printer.
+    const fs::path duplicated_path = temp_dir.path() / "duplicated.3mf";
+    App::InitParams params;
+    params.input.input_files.push_back(project_path.string());
+    params.transform.duplicate = 2;
+    params.action.export_3mf   = true;
+    params.misc.output         = duplicated_path.string();
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+
+    const Project duplicated = load_project(duplicated_path);
+    REQUIRE(duplicated.config_containers().size() == 2);
+    CHECK(duplicated.config_containers()[1]->bed_instances().size() == second_beds);
+    const auto found = std::ranges::find_if(
+        duplicated.model().objects,
+        [&](const Domain::ModelObject* object) { return object->name == second_name; }
+    );
+    REQUIRE(found != duplicated.model().objects.end());
+    REQUIRE((*found)->instances.size() == 2);
+    CHECK((*found)->instances.front()->get_offset().isApprox(
+        second_offset
+            + duplicated.config_containers()[1]
+                  ->bed_instances()
+                  .front()
+                  ->transformation.get_offset(),
+        1e-3
+    ));
+}
+
+TEST_CASE(
+    "CLI keeps the place of the objects of a 3MF without configuration when told so",
+    "[cli][timeout]"
+)
+{
+    // Two stacked 20 mm cubes of a CAD export, the upper one at 20 mm.
+    const ScopedTempDir temp_dir;
+    const fs::path input_path = temp_dir.path() / "stack.3mf";
+    {
+        std::string objects;
+        for (int i = 0; i < 2; ++i) {
+            const double z0 = 20. * i;
+            const double z1 = z0 + 20.;
+            std::string vertices;
+            for (int v = 0; v < 8; ++v) {
+                vertices += "<vertex x=\""
+                    + std::to_string((v & 1) ? 30. : 10.)
+                    + "\" y=\""
+                    + std::to_string((v & 2) ? 30. : 10.)
+                    + "\" z=\""
+                    + std::to_string((v & 4) ? z1 : z0)
+                    + "\"/>";
+            }
+            static constexpr int faces[12][3] = {
+                {0, 2, 3},
+                {0, 3, 1},
+                {4, 5, 7},
+                {4, 7, 6},
+                {0, 1, 5},
+                {0, 5, 4},
+                {2, 6, 7},
+                {2, 7, 3},
+                {0, 4, 6},
+                {0, 6, 2},
+                {1, 3, 7},
+                {1, 7, 5},
+            };
+            std::string triangles;
+            for (const auto& face : faces) {
+                triangles += "<triangle v1=\""
+                    + std::to_string(face[0])
+                    + "\" v2=\""
+                    + std::to_string(face[1])
+                    + "\" v3=\""
+                    + std::to_string(face[2])
+                    + "\"/>";
+            }
+            objects += "<object id=\""
+                + std::to_string(i + 1)
+                + "\" type=\"model\"><mesh><vertices>"
+                + vertices
+                + "</vertices><triangles>"
+                + triangles
+                + "</triangles></mesh></object>";
+        }
+        const std::string model =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\" "
+            "unit=\"millimeter\"><resources>"
+            + objects
+            + "</resources><build><item objectid=\"1\"/><item objectid=\"2\"/></build></model>";
+        const std::string content_types =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+            "<Default Extension=\"rels\" "
+            "ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+            "<Default Extension=\"model\" "
+            "ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>";
+        const std::string rels =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            "<Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" "
+            "Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>";
+        using Biz::Algorithms::ZipArchive;
+        ZipArchive archive = ZipArchive::open(input_path.string(), ZipArchive::Mode::Write);
+        REQUIRE(archive.is_open());
+        for (const auto& [name, content] :
+             {std::pair{std::string{"[Content_Types].xml"}, content_types},
+              std::pair{std::string{"_rels/.rels"}, rels},
+              std::pair{std::string{"3D/3dmodel.model"}, model}})
+        {
+            REQUIRE(archive.add_entry(name, content.data(), content.size()));
+        }
+        REQUIRE(archive.close());
+    }
+
+    const fs::path output_path = temp_dir.path() / "stack.stl";
+    // Without profiles, so that the file loads as a project.
+    App::InitParams params;
+    params.input.input_files.push_back(input_path.string());
+    params.action.export_stl       = true;
+    params.transform.dont_arrange  = true;
+    params.transform.ensure_on_bed = false;
+    params.misc.output             = output_path.string();
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+
+    const auto mesh = Biz::load_stl(output_path.string());
+    REQUIRE(mesh.has_value());
+    const Domain::BoundingBox3d box = mesh->bounding_box();
+    // The cubes stay stacked where the file has them, nothing is moved onto the bed.
+    CHECK(box.min.x() == Catch::Approx(10.).margin(1e-3));
+    CHECK(box.min.y() == Catch::Approx(10.).margin(1e-3));
+    CHECK(box.max.x() == Catch::Approx(30.).margin(1e-3));
+    CHECK(box.min.z() == Catch::Approx(0.).margin(1e-3));
+    CHECK(box.max.z() == Catch::Approx(40.).margin(1e-3));
 }

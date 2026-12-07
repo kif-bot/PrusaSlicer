@@ -332,9 +332,19 @@ bool start_update_volume(UpdateVolumeParams&& data, const Domain::ModelVolume& v
 
     // Model to cut surface from.
     ModelSources sources = create_volume_sources(volume);
-    ASSERT(!sources.empty()); // volume can't be the only one part
+    if (sources.empty()) {
+        // No other printable part, e.g. the text and modifiers only: emboss without the surface,
+        // and store that the volume does not use it.
+        data.base.tri_mesh.shape_provider->disable_use_surface();
+        return queue_job(std::make_unique<UpdateJob>(std::move(data)));
+    }
     UpdateSurfaceVolumeData surface_data{std::move(data), {volume.get_matrix(), std::move(sources)}};
     return queue_job(std::make_unique<UpdateSurfaceVolumeJob>(std::move(surface_data)));
+}
+
+bool has_surface(const Domain::ModelVolume& text_volume)
+{
+    return !create_volume_sources(text_volume).empty();
 }
 
 ProjectTransform create_projection(const Domain::EmbossShape& es, bool is_outside) {

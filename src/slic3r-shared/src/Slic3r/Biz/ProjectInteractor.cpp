@@ -242,7 +242,9 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
         }
         m_physical_printer_interactor.load_physical_printers_from_3mf(project_id);
 
-        if (added_project.config_containers().empty()) {
+        // A 3MF without configuration, its geometry is placed on the bed of the default printer.
+        const bool geometry_only{added_project.config_containers().empty()};
+        if (geometry_only) {
             added_project.config_containers().emplace_back(std::make_unique<ConfigContainer>());
             ConfigContainer* config_container = added_project.config_containers().back().get();
             m_preset_interactor.initialize_config_container_with_default(*config_container);
@@ -261,6 +263,19 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
 
         // Ensure bed selection is valid for the config container.
         const ConfigContainer& config_container{*added_project.config_containers().front()};
+        if (geometry_only && m_places_geometry_on_bed) {
+            const Domain::Vec3d bed_offset{
+                config_container.bed_instances().front()->transformation.get_offset()
+            };
+            const Domain::Vec2d offset{Biz::Algorithms::Point::to_2d(bed_offset)};
+            const Domain::BoundingBox2d& contour = config_container.bed().contour_aabb();
+            const Domain::BoundingBox2d bed_area{contour.min + offset, contour.max + offset};
+            FileLoadingLogic::place_geometry_on_bed(
+                added_project.model(),
+                config_container.bed().center() + offset,
+                &bed_area
+            );
+        }
         m_scene_interactor.bed_selection().select_one(
             {config_container.id().id, config_container.bed_instances().front()->id().id},
             Scene::CameraActionOnBedSelection::CenterOnBed
@@ -400,7 +415,8 @@ std::vector<FileLoadingLogic::ImportedFileData> read_files_job(
     const std::vector<boost::filesystem::path>& paths,
     int tool_count,
     IMessageDialogProvider* dialog_provider,
-    const SharedStepImportSettings& step_settings
+    const SharedStepImportSettings& step_settings,
+    bool as_new_objects
 )
 {
     std::optional<MainThreadDialogProvider> job_dialog_provider{
@@ -415,7 +431,8 @@ std::vector<FileLoadingLogic::ImportedFileData> read_files_job(
         tool_count,
         job_dialog_provider ? &*job_dialog_provider : nullptr,
         step_settings->has_value() ? &step_settings->value() : nullptr,
-        report_progress
+        report_progress,
+        as_new_objects
     )};
     report_progress(
         FileOpen::FileLoadStage::AddingToScene,
@@ -1644,7 +1661,10 @@ void ProjectInteractor::start_file_read_job(
         .job_manager()
         .create_job(
             next_file_load_job_name(kind),
-            [tool_count, dialog_provider = m_dialog_provider, step_settings](
+            [tool_count,
+             dialog_provider = m_dialog_provider,
+             step_settings,
+             as_new_objects = kind == "models"](
                 Biz::JThread::StopToken stop_token,
                 Platform::IMainThreadDispatcher& dispatcher,
                 Platform::JobManager::ProgressTracker progress_tracker,
@@ -1658,7 +1678,8 @@ void ProjectInteractor::start_file_read_job(
                     paths,
                     tool_count,
                     dialog_provider,
-                    step_settings
+                    step_settings,
+                    as_new_objects
                 );
             },
             std::move(paths)

@@ -66,6 +66,12 @@ public:
         return m_shape.projection;
     }
 
+    // The volume is embossed without the surface, e.g. when its object has no surface to project on.
+    void disable_use_surface()
+    {
+        m_shape.projection.use_surface = false;
+    }
+
 protected:
     Domain::EmbossShape m_shape;
 

@@ -2,6 +2,7 @@
 #include <set>
 #include <string>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "Slic3r/Domain/Config.hpp"
@@ -47,6 +48,12 @@ Domain::ConfigPack convert_dynamic_print_config_to_new(
 );
 // The keys of a legacy FFF / SLA configuration that the conversion reads (without the overrides).
 const std::vector<std::string>& legacy_config_keys(Domain::PrinterTechnology technology);
+// The overrides of a legacy FFF filament / SLA material: each legacy key with the option of
+// PrusaSlicer 3.0 it overrides (filament_retract_length -> retract_length).
+std::vector<std::pair<std::string, std::string>> legacy_override_keys(Domain::PrinterTechnology technology);
+// The extrusion widths that the conversion of a legacy config makes absolute when in percent (of
+// the layer height, of the first layer height for first_layer_extrusion_width).
+const std::vector<std::string>& legacy_extrusion_width_keys();
 LegacyPresetMetadata extract_legacy_preset_metadata(Slic3rLegacy::DynamicPrintConfig& cfg);
 void fill_config_box_from_legacy(const Slic3rLegacy::DynamicPrintConfig& cfg, Domain::ConfigBox& box);
 

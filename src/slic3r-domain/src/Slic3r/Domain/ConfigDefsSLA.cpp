@@ -815,7 +815,9 @@ void sla_config_init_fn(ConfigDefinitions& defs)
     def->option_group = ConfigItemDef::OptionGroup::Printer_General_Output;
     def->category = ConfigItemDef::Category::Printer_General;
     def->gui_type = ConfigItemDef::GUIType::textfield;
-    def->tooltip = L("Minimum resolution in nanometers");
+    def->tooltip = L(
+        "Target spacing, in millimeters, of the coordinate grid that the layer paths "
+        "of the SL1SVG archive are rounded to.");
     def->units = {L("mm")};
     def->min = 0.000001f;
     def->init_fn = init_with(0.001);
