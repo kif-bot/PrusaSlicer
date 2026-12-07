@@ -97,48 +97,63 @@ void transform(ExPolygon &ep, const sla::RasterBase::Trafo &tr, const BoundingBo
     }
 }
 
-// Append the svg path data of a closed Polygon to the input 'buf'
-void append_svg_path_data(std::string& buf, const Polygon& poly)
+// Append the svg path data of a closed Polygon to the input 'buf'. A polygon which collapsed to
+// fewer than three distinct points by rounding onto the output grid has no area and is skipped:
+// its path data would be invalid ("l" without coordinates), and a viewer stops drawing a path at
+// the first error, which would skip the following holes. Returns false when skipped.
+bool append_svg_path_data(std::string& buf, const Polygon& poly)
 {
     if (poly.points.empty())
-        return;
+        return false;
 
     Point c = poly.points.front();
 
     char intbuf[coord_t_bufsize];
 
-    buf += "M "sv;
-    buf += decimal_from(c.x(), intbuf);
-    buf += " "sv;
-    buf += decimal_from(c.y(), intbuf);
-    buf += " l "sv;
-
-    for (const Point &p : poly) {
+    std::string moves;
+    size_t count_of_moves = 0;
+    for (const Point& p : poly) {
         Point d = p - c;
         if (d.x() == 0 && d.y() == 0)
             continue;
-        buf += " "sv;
-        buf += decimal_from(d.x(), intbuf);
-        buf += " "sv;
-        buf += decimal_from(d.y(), intbuf);
+        moves += " "sv;
+        moves += decimal_from(d.x(), intbuf);
+        moves += " "sv;
+        moves += decimal_from(d.y(), intbuf);
         c = p;
+        ++count_of_moves;
     }
+    if (count_of_moves < 2)
+        return false;
+
+    const Point& start = poly.points.front();
+    buf += "M "sv;
+    buf += decimal_from(start.x(), intbuf);
+    buf += " "sv;
+    buf += decimal_from(start.y(), intbuf);
+    buf += " l "sv;
+    buf += moves;
     buf += " z"sv; // mark path as closed
+    return true;
 }
 
 // Append the svg string representation of an ExPolygon to the input 'buf'. The contour and the
 // holes are subpaths of one path, so the holes are cut out of the filled contour.
 void append_svg(std::string& buf, const ExPolygon& expoly)
 {
-    if (expoly.contour.points.empty())
+    std::string data;
+    if (!append_svg_path_data(data, expoly.contour))
         return;
 
-    buf += "<path d=\""sv;
-    append_svg_path_data(buf, expoly.contour);
     for (const Polygon& hole : expoly.holes) {
-        buf += " "sv;
-        append_svg_path_data(buf, hole);
+        std::string hole_data;
+        if (append_svg_path_data(hole_data, hole)) {
+            data += " "sv;
+            data += hole_data;
+        }
     }
+    buf += "<path d=\""sv;
+    buf += data;
     buf += "\" />\n"sv;
 }
 
@@ -172,7 +187,8 @@ public:
         // The header defines the fill-rule as evenodd, so the holes of an ExPolygon,
         // which are subpaths of its path, are not filled whatever their orientation.
         // The background is black as on the printer display, so the white slices are
-        // visible in an SVG viewer. It is not a shape, so it does not change the geometry.
+        // visible in viewers which apply CSS, such as web browsers. It is not a shape, so it
+        // does not change the geometry for tools which read the paths.
 
         // Add svg header.
         m_svg =
