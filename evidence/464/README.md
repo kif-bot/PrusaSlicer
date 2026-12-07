@@ -2,7 +2,7 @@
 
 No GUI is involved. The evidence is test output and a comparison of the G-code corpus.
 
-The head is `713a92f8a6`, on base `10fe2e8e5f`. Its commits:
+The head is `ced8ad9fb8`, on base `10fe2e8e5f`. Its commits:
 
 - `f4d9e5388c` libpgcode: Add a modal state scanner of the G-code
 - `0c4dc851bb` Lua: Run a script with a chunk name
@@ -25,6 +25,15 @@ Round 2 added:
 - `af7b38f90f` Lua: Discover the post-processors with the limits of the pipeline
 - `713a92f8a6` Slicing: Test bed undo and plugin changes through the project interactor
 
+Round 2 of the review added:
+
+- `bd1da35ba4` libpgcode: Keep a bare parameter apart from the word after it
+- `913b47ffd7` Lua: Count each layer change in the layer statistics
+- `fef45b64ad` Lua: Poll the limits after the final work of a post-processor run
+- `d50712d4cf` Lua: Document the read-only views of the post-processor API
+- `3d354a7a42` Crypto: Reject a stream without a buffer
+- `ced8ad9fb8` Lua: Keep the bundles that fail at discovery and bound the discovery
+
 ## Before (base `10fe2e8e5f`)
 
 `before/compile-errors.txt` comes from copying the new and changed test files of this PR onto the base, together with the `test/data/post-processors` plugins and the test list entries, then building only the four test objects. None of them compile, because the API under test does not exist on the base:
@@ -32,9 +41,9 @@ Round 2 added:
 - `ModalState.hpp` is missing for `ModalStateTests.cpp`.
 - `GCodePostProcessorRunner.hpp` is missing for `GCodePostProcessorTests.cpp`, `PostProcessTests.cpp` and `test_line_context.cpp`.
 
-## After (head `713a92f8a6`)
+## After (head `ced8ad9fb8`)
 
-- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 39 test cases and 1298 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
+- `after/slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, 43 test cases and 1431 assertions, with the list of the cases and every assertion (`-s`). Runner and API tests:
   - real plugins from `test/data/post-processors`, loaded through the plugin registry and the production resolver;
   - plan errors and warnings: not installed, an API 2 bundle not loaded, an invalid entry at its index, the printer condition, another major version, the parameters, the order of the errors;
   - identity with the contexts;
@@ -63,7 +72,15 @@ Round 2 added:
     - cancellation during a native call;
     - discovery with a top-level `require`;
     - discovery with limits: an endless top-level loop and a memory bomb fail their bundle with the time and the memory limit, looping metamethods of `info` and of the globals are not run, and the scan goes on;
-    - an empty member of a bundle.
+    - an empty member of a bundle;
+  - since round 2 of the review:
+    - bare axis words kept apart by `line:with` (`G28 X Y` without X gives `G28 Y`), with G28 and G92 cases;
+    - layer count, heights and times that agree for sequential objects;
+    - the `type()` of `ctx`, `ctx.objects` (tables) and of the read-only views (userdata, D24);
+    - the `gcode` module at discovery, in a required module and at the top level;
+    - bundles that fail at discovery listed with their reason (time limit, memory limit, metadata over 4096 values), ignored by the resolver, and uninstallable;
+    - a bundle with post-processors whose snapshot fails, without discovery from the disk;
+    - a bundle with post-processors and project plugins: the project plugins keep their discovery, a post-processor must pass the limited one.
 
   End-to-end tests through the slicing interactor with the production resolver and runner:
   - a plugin pause appears in `custom_gcode_per_print_z`;
@@ -75,10 +92,11 @@ Round 2 added:
   - with the real project interactor and undo store, a plate is post-processed as plate 2, as plate 1 after bed 1 is deleted, as plate 2 after the undo and as plate 1 after the redo;
   - with two open projects, a plugin removed while project B is selected leaves project A's plate invalid, and project A cannot export its old result.
 - `after/fff-lua-identity-corpus.txt`: `fff_print_tests` with a Lua post-processor that keeps every line, run on the 12 corpus jobs. The G-code is byte-identical to the export without a plan, the line contexts are kept, and there is no post-processor warning.
+- `after/fff-lua-layer-statistics.txt`: `fff_print_tests` with a Lua post-processor that reports `ctx.stats.layer_count`, `#ctx.stats.layer_z` and `#ctx.stats.layer_times` on the 12 corpus jobs; the three agree on every job.
 - `after/corpus-lua-identity-sha256.txt`: per corpus job, the SHA-256 of the normalized G-code without a plan and with the Lua identity plan. All 12 are identical.
-- `after/libpgcode-ModalState.txt`: `libpgcode-tests "[ModalState]"`, 6 test cases and 240 assertions. They cover the words of a line, agreement with the parameters of `GCodeReader` and their text ranges, the modal state (including G90 keeping E relative after M83), the move kinds, and random access through the checkpoint index.
+- `after/libpgcode-ModalState.txt`: `libpgcode-tests "[ModalState]"`, 6 test cases and 398 assertions. They cover the words of a line, agreement with the parameters of `GCodeReader` (values and presence, bare axes of G28 and G92 included) and their text ranges, the modal state (including G90 keeping E relative after M83), the move kinds, and random access through the checkpoint index.
 - `after/slic3r-shared-PostProcessHook.txt`: the existing `[PostProcessHook]` tests of the slicing interactor. They now use the inherited entry of an installed test plugin.
 - `after/slic3r-biz-lua.txt`: `slic3r-biz-lua-tests`, 52 test cases and 754 assertions. They include the guarded host functions under the memory limit, errors raised from them, and text-only chunks.
-- `after/slic3r-biz-crypto.txt`: `slic3r-biz-crypto-tests`, 5 test cases and 42 assertions. They include a file streamed whole at sizes around the buffer size, an empty file among them, and an unreadable file.
-- `after/ctest-full.txt`: full ctest at the head `713a92f8a6`, 18 of 18 passed.
-- `after/ctest-merge-master.txt`: full ctest on the merge of the head with master `7e09135f96`, which changes `ProjectInteractor` and the slic3r-shared `CMakeLists.txt`: 18 of 18 passed.
+- `after/slic3r-biz-crypto.txt`: `slic3r-biz-crypto-tests`, 6 test cases and 45 assertions. They include a file streamed whole at sizes around the buffer size, an empty file among them, an unreadable file, and a zero buffer size rejected before the file is opened.
+- `after/ctest-full.txt`: full ctest at the head `ced8ad9fb8`, 18 of 18 passed.
+- `after/ctest-merge-master.txt`: full ctest on the merge of the head `ced8ad9fb8` with master `7e09135f96` (merge commit `b19083609e`), which changes `ProjectInteractor` and the slic3r-shared `CMakeLists.txt`: 18 of 18 passed.

@@ -4,16 +4,18 @@ All available test cases:
       [crypto]
   A file that cannot be read fails the stream
       [crypto]
+  A stream without a buffer fails before it opens the file
+      [crypto]
   Checksum tests
       [crypto]
   Sign Tests
       [crypto]
   Hash Tests
       [crypto]
-5 test cases
+6 test cases
 
 $ slic3r-biz-crypto-tests
-Randomness seeded to: 4196699729
+Randomness seeded to: 3224561608
 ===============================================================================
-All tests passed (42 assertions in 5 test cases)
+All tests passed (45 assertions in 6 test cases)
 
