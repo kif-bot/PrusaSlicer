@@ -54,7 +54,28 @@ set(SLIC3R_PLATFORM_FILES
     src/Slic3r/App/Platform/CommandExecutionNotifier.cpp
     include/Slic3r/Biz/Platform/IAppInstanceMessageHandler.hpp
     include/Slic3r/Biz/Platform/IAppInstanceMessageContentListener.hpp
+    include/Slic3r/App/Platform/OffscreenGLContext.hpp
+    src/Slic3r/App/Platform/OffscreenGLContext.cpp
+    src/Slic3r/App/Platform/NativeGLContext.hpp
 )
+
+# The native API of the offscreen OpenGL context.
+if (EMSCRIPTEN)
+    list(APPEND SLIC3R_PLATFORM_FILES src/Slic3r/App/Platform/NativeGLContextUnsupported.cpp)
+elseif (WIN32)
+    list(APPEND SLIC3R_PLATFORM_FILES src/Slic3r/App/Platform/NativeGLContextWGL.cpp)
+elseif (APPLE)
+    list(APPEND SLIC3R_PLATFORM_FILES src/Slic3r/App/Platform/NativeGLContextCGL.cpp)
+else ()
+    # libEGL is loaded at run time, only its headers are needed to build.
+    find_path(SLIC3R_PLATFORM_EGL_INCLUDE_DIR EGL/egl.h HINTS ${OPENGL_EGL_INCLUDE_DIR})
+    if (SLIC3R_PLATFORM_EGL_INCLUDE_DIR)
+        list(APPEND SLIC3R_PLATFORM_FILES src/Slic3r/App/Platform/NativeGLContextEGL.cpp)
+    else ()
+        message(WARNING "EGL headers not found: the command line application will not render thumbnails.")
+        list(APPEND SLIC3R_PLATFORM_FILES src/Slic3r/App/Platform/NativeGLContextUnsupported.cpp)
+    endif ()
+endif ()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	list(APPEND SLIC3R_PLATFORM_FILES
@@ -67,6 +88,10 @@ add_library(slic3r-platform STATIC ${SLIC3R_PLATFORM_FILES})
 
 target_include_directories(slic3r-platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(slic3r-platform PUBLIC slic3r-render slic3r-jthread)
+if (SLIC3R_PLATFORM_EGL_INCLUDE_DIR)
+    target_include_directories(slic3r-platform PRIVATE ${SLIC3R_PLATFORM_EGL_INCLUDE_DIR})
+    target_link_libraries(slic3r-platform PRIVATE ${CMAKE_DL_LIBS})
+endif ()
 
 
 # Doxygen
@@ -77,6 +102,7 @@ if(SLIC3R_BUILD_TESTS)
     set(SLIC3R_PLATFORM_TEST_FILES
         test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
         test/Slic3r/Biz/Platform/ListenerListTests.cpp
+        test/Slic3r/App/Platform/OffscreenGLContextTests.cpp
     )
     if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
         list(APPEND SLIC3R_PLATFORM_TEST_FILES
@@ -87,8 +113,27 @@ if(SLIC3R_BUILD_TESTS)
     target_include_directories(slic3r-platform-tests PRIVATE test src)
     target_link_libraries(slic3r-platform-tests PRIVATE slic3r-platform Catch2::Catch2WithMain)
 
+    # The offscreen context tests compile the shaders of the render layer.
+    set(PLATFORM_TEST_RESOURCES_DIR ${CMAKE_SOURCE_DIR}/resources)
+    file(TO_NATIVE_PATH "${PLATFORM_TEST_RESOURCES_DIR}" PLATFORM_TEST_RESOURCES_DIR)
+    target_compile_definitions(slic3r-platform-tests PRIVATE PLATFORM_TEST_RESOURCES_DIR=R"\(${PLATFORM_TEST_RESOURCES_DIR}\)")
+
     add_test(NAME slic3r-platform-tests
         COMMAND slic3r-platform-tests ${CATCH_ALL_ARGS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+
+    if (SLIC3R_PLATFORM_EGL_INCLUDE_DIR)
+        # The offscreen context without an OpenGL driver: libglvnd finds no EGL driver in an empty
+        # vendor directory.
+        set(SLIC3R_PLATFORM_NO_EGL_VENDORS_DIR ${CMAKE_CURRENT_BINARY_DIR}/no-egl-vendors)
+        file(MAKE_DIRECTORY ${SLIC3R_PLATFORM_NO_EGL_VENDORS_DIR})
+        add_test(NAME slic3r-platform-tests-no-gl-driver
+            COMMAND slic3r-platform-tests "[OffscreenGLContextNoDriver]" ${CATCH_ALL_ARGS}
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        )
+        set_tests_properties(slic3r-platform-tests-no-gl-driver PROPERTIES
+            ENVIRONMENT "__EGL_VENDOR_LIBRARY_DIRS=${SLIC3R_PLATFORM_NO_EGL_VENDORS_DIR};__EGL_VENDOR_LIBRARY_FILENAMES="
+        )
+    endif ()
 endif()
