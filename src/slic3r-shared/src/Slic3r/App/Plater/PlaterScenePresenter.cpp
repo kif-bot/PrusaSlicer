@@ -4,6 +4,7 @@
 #include "Slic3r/App/Plater/PlaterSceneLayer.hpp"
 #include "Slic3r/App/Plater/ThumbnailRenderer.hpp"
 #include "Slic3r/App/Plater/RibbonMeshGenerator.hpp"
+#include "Slic3r/App/Plater/SequentialClearance.hpp"
 #include "Slic3r/App/Render/Device.hpp"
 #include "Slic3r/App/Render/FramebufferManager.hpp"
 #include "Slic3r/App/Render/GeometryBuilder.hpp"
@@ -20,6 +21,7 @@
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/Color.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
+#include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/IColorsChangedListener.hpp"
 #include "Slic3r/Biz/Scene/BedGeometry.hpp"
 #include "Slic3r/Biz/Scene/BedTracking.hpp"
@@ -327,7 +329,86 @@ void PlaterScenePresenter::render_imgui(const Render::ScreenInfo& screen_info)
         render_imgui_debug_bed_error(project_context().bed_error());
 #endif // ENABLE_DEBUG_BED_ERROR
         scene().render_imgui(screen_info);
+        render_sequential_print_numbers(screen_info);
     }
+}
+
+void PlaterScenePresenter::render_sequential_print_numbers(const Render::ScreenInfo& screen_info)
+{
+    const SequentialPrintNumbers::Numbers& numbers =
+        project_context().sequential_print_numbers().numbers(
+            m_workbench.project(m_selected_project_id)
+        );
+    if (numbers.empty())
+        return;
+
+    // The nodes of the instances, children of the scene root.
+    std::unordered_map<std::size_t, const Scene::Node*> instance_nodes;
+    for (const auto& child : scene().root().children()) {
+        const SceneNodeTag* tag = child->tag_of_type<SceneNodeTag>();
+        if (tag != nullptr && tag->volume_id == 0 && tag->instance_id != 0 && !tag->is_wipe_tower())
+            instance_nodes.emplace(tag->instance_id, child.get());
+    }
+
+    const Scene::Camera& camera = scene().camera();
+    // Behind the panels of the user interface, over the 3D scene, as the labels of 2.9.7.
+    ImDrawList* draw_list = ImGui::GetBackgroundDrawList();
+    const ImVec2 padding{4.0f, 2.0f};
+    for (const auto& [instance, number] : numbers) {
+        const auto node_it = instance_nodes.find(instance->id().id);
+        if (node_it == instance_nodes.end())
+            continue;
+
+        // The center of the model parts of the instance, as 2.9.7 placed the label.
+        Eigen::AlignedBox3f box;
+        for (const auto& volume_node : node_it->second->children()) {
+            const SceneNodeTag* tag = volume_node->tag_of_type<SceneNodeTag>();
+            if (tag != nullptr
+                && tag->volume_type == ModelVolumeType::MODEL_PART
+                && volume_node->has_raycast_component())
+                box.extend(volume_node->raycast_component()->world_bounding_box(
+                    volume_node->world_transform().matrix()
+                ));
+        }
+        if (box.isEmpty())
+            continue;
+
+        const Vec3d center = box.center().cast<double>();
+        const Vec3d ndc    = camera.project_to_ndc(center);
+        if (std::abs(ndc.x()) > 1.0 || std::abs(ndc.y()) > 1.0 || std::abs(ndc.z()) > 1.0)
+            continue;
+
+        const Domain::Vec2d screen = camera.project_to_screen_space(center);
+        const ImVec2 position{
+            screen_info.physical_to_imgui_x(float(screen.x())),
+            screen_info.physical_to_imgui_y(float(screen.y()))
+        };
+        // TRN Sequential print order of an object on the bed, as in 2.9.7: "Seq.#: 1".
+        const std::string text = Biz::_u8L("Seq.") + "#: " + std::to_string(number);
+        const ImVec2 text_size = ImGui::CalcTextSize(text.c_str());
+        const ImVec2 min{
+            position.x - 0.5f * text_size.x - padding.x,
+            position.y - 0.5f * text_size.y - padding.y
+        };
+        const ImVec2 max{
+            position.x + 0.5f * text_size.x + padding.x,
+            position.y + 0.5f * text_size.y + padding.y
+        };
+        draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGuiCol_WindowBg));
+        draw_list->AddRect(min, max, IM_COL32(191, 191, 191, 255), 0.0f, 0, 1.5f);
+        draw_list->AddText(
+            {min.x + padding.x, min.y + padding.y},
+            ImGui::GetColorU32(ImGuiCol_Text),
+            text.c_str()
+        );
+    }
+}
+
+void PlaterScenePresenter::reset_sequential_clearance(const Domain::SelectionId project_id)
+{
+    const auto it = m_projects.find(project_id);
+    if (it != m_projects.end())
+        it->second.sequential_clearance_contours().reset(it->second.scene());
 }
 
 void PlaterScenePresenter::on_hover_changed(const HoverData& hover_data)
@@ -387,6 +468,8 @@ void PlaterScenePresenter::on_preset_value_changed(
     Scene::ScenePresenterBase<PlaterScenePresenterProjectContext>::on_preset_value_changed(
         project_id, config_container_id, item
     );
+    // The clearance depends on the printer and on complete_objects, also during a move.
+    reset_sequential_clearance(project_id);
 
     const constexpr std::array<std::string_view, 4>
         extruder_keys{"extruder", "perimeter_extruder", "infill_extruder", "solid_infill_extruder"};
@@ -733,11 +816,27 @@ void PlaterScenePresenter::update_volume_materials()
     );
 }
 
+void PlaterScenePresenter::on_preset_selection_changed(
+    const Domain::SelectionId project_id,
+    const Domain::SelectionId config_container_id,
+    const Biz::Preset::PresetItemType type
+)
+{
+    Scene::ScenePresenterBase<PlaterScenePresenterProjectContext>::
+        on_preset_selection_changed(project_id, config_container_id, type);
+    reset_sequential_clearance(project_id);
+}
+
 void PlaterScenePresenter::on_selected_project_changed(size_t index)
 {
     if (index == Domain::INVALID_ID) {
         return;
     }
+
+    // A move in the project being left does not go on in it; its outlines must not stay in its
+    // scene for its return.
+    if (m_selected_project_id != Domain::INVALID_ID && m_selected_project_id != index)
+        reset_sequential_clearance(m_selected_project_id);
 
     m_selected_project_id = index;
     if (m_projects.count(m_selected_project_id) == 0) {
@@ -1354,6 +1453,9 @@ void PlaterScenePresenter::on_instance_removed(Domain::SelectionId project_id, c
     clear_orphan_volumes_from_managers(project_id);
     invoke_bed_visually_changed(project_id);
     project_context().sinking_contours().update_scene(m_device, m_workbench.project(project_id), scene(), instances);
+    if (const auto it = m_projects.find(project_id); it != m_projects.end())
+        it->second.sequential_clearance_contours()
+            .prune(m_workbench.project(project_id), it->second.scene());
 }
 
 void PlaterScenePresenter::on_instance_transformed(Domain::SelectionId project_id, const Domain::ElementRefs& elements,
@@ -1396,6 +1498,16 @@ void PlaterScenePresenter::on_instance_transformed(Domain::SelectionId project_i
     auto& sinking_contours = project_context().sinking_contours();
     sinking_contours.update_scene(m_device, proj, scn, elements);
     sinking_contours.set_selection(elements);
+
+    // The outlines belong to the scene of the moved project, which may not be the selected one
+    // any more when a move ends after a switch.
+    if (const auto it = m_projects.find(project_id); it != m_projects.end()) {
+        auto& clearance_contours = it->second.sequential_clearance_contours();
+        if (state == Biz::Scene::TransformState::InProgress && project_id == m_selected_project_id)
+            clearance_contours.update_scene(m_device, proj, it->second.scene(), elements);
+        else
+            clearance_contours.clear_scene(it->second.scene());
+    }
 }
 
 void PlaterScenePresenter::on_volume_added(Domain::SelectionId project_id, const Domain::ElementRefs& volumes,
