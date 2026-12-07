@@ -20,7 +20,7 @@ exit=0
 == Writing a file whose written data cannot replace it is no write error
 Filters: "Writing a file whose written data cannot replace it is no write error"
 RNG seed: 1635988936
-src/slic3r-shared/test/Slic3r/Biz/Yaml/YamlTests.cpp:492: failed: explicitly with 1 message: 'A serialization error: Cannot write file /tmp/catch2_test_3ab96f71-379f-4d31-8e0e-5aac23437afd/preset.yaml: Permission denied'
+src/slic3r-shared/test/Slic3r/Biz/Yaml/YamlTests.cpp:492: failed: explicitly with 1 message: 'A serialization error: Cannot write file <test folder>/preset.yaml: Permission denied'
 test cases: 1 | 1 failed
 assertions: 1 | 1 failed
 

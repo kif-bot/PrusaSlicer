@@ -1,10 +1,28 @@
 # #509: User state files written atomically (PR #636)
 
-Linux, Release. The writers are library code without a user interface of their own, so the reproducers are unit tests. A write which fails part way is produced with a file size limit (`RLIMIT_FSIZE`, the write fails with `EFBIG` after the bytes up to the limit, as on a full disk), see `Tests::ScopedFileSizeLimit`. A rename which fails is produced with `Tests::ScopedRenameFailure` (Linux only: the test program's `rename()` fails for targets with a given suffix). Binary file contents in the output are shown with `.` for NUL bytes and `?` for other non-printable bytes; absolute paths are removed.
+Linux, Release. The writers are library code without a user interface of their own, so the reproducers are unit tests. A write which fails part way is produced with a file size limit (`RLIMIT_FSIZE`, the write fails with `EFBIG` after the bytes up to the limit, as on a full disk), see `Tests::ScopedFileSizeLimit`. A rename which fails is produced with `Tests::ScopedRenameFailure` (Linux only: the test program's `rename()` fails for targets with a given suffix; since round 2 only in the folder of the test). Binary file contents in the output are shown with `.` for NUL bytes and `?` for other non-printable bytes; absolute paths are removed (a temporary test folder is shown as `<test folder>`).
+
+## Round 2 (review round 2), tested revisions
+
+- Previous head `4222aa9f97` with the round 2 test files; its code unchanged.
+- Head `a321b90866` on the tested base `cf68f5fb14`, the commit pushed to the PR.
+
+Runner: `round2/newtests509r2.sh` (each test case on its own, `--reporter compact`, with a 120 s limit).
+
+| test | `4222aa9f97` | `a321b90866` |
+|---|---|---|
+| A named pipe nobody reads fails at once and stays a pipe (both functions, on another thread; released by a reader after 5 s if it waits) | fails: both functions still wait for a reader after 5 s | passes: `ENXIO` at once, the writer not called, the pipe stays |
+| A named pipe is written through and stays a pipe (a reader waiting) | passes | passes |
+| Writing a file whose written data cannot replace it is no write error (the rename injection now limited to the test file) | passes | passes |
+| A preset which cannot be saved stays as it was (the rename injection now limited to the preset folder) | passes | passes |
+
+On `a321b90866`: `slic3r-shared-tests "[CopyFile],[AtomicFile],[yaml],[preset_updater],[Emboss]"` passes (5079 assertions in 166 test cases), and the full `ctest` passes (20/20 suites).
+
+Outputs: `round2/new-tests-previous-head.txt`, `round2/new-tests-head.txt`, `round2/focused-head.txt`, `round2/ctest-head.txt`.
 
 ## Round 1 (review round 1), tested revisions
 
-- Base: `cf68f5fb14` (current master) with the round 1 test files and the test helper.
+- Base: the tested base `cf68f5fb14` with the round 1 test files and the test helper.
 - Previous head: `e8f9bb3f14` with the same test files; its code unchanged.
 - Head: `4222aa9f97` on `cf68f5fb14`, the commit pushed to the PR.
 
@@ -28,7 +46,7 @@ Outputs: `round1/new-tests-base.txt`, `round1/new-tests-previous-head.txt`, `rou
 ## Round 0, tested revisions
 
 - Before: fork master `f4235160ee` plus the new test files (they do not change the application).
-- After: `e8f9bb3f14` built on `f4235160ee`, before the rebase onto `cf68f5fb14`. That rebase changed only `SLAObjectRequestTests.cpp`. The full-suite run below is of that build, not of a later head; the current head is covered by round 1.
+- After: the pre-rebase patch on `f4235160ee` (the PR's commits before they were rebased onto `cf68f5fb14`, which made them `77071d9a26`..`e8f9bb3f14`). That rebase changed only `SLAObjectRequestTests.cpp`. The full-suite run below is of that build, not of a later head; later heads are covered by rounds 1 and 2.
 
 Command (both builds):
 

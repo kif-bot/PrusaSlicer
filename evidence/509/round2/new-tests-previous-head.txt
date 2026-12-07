@@ -1,0 +1,31 @@
+== A named pipe nobody reads fails at once and stays a pipe
+Filters: "A named pipe nobody reads fails at once and stays a pipe"
+RNG seed: 578540985
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:241: failed: returned for: false with 1 message: 'with the content'
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:241: failed: returned for: false with 1 message: 'with a function'
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+
+
+exit=42
+== A named pipe is written through and stays a pipe
+Filters: "A named pipe is written through and stays a pipe"
+RNG seed: 2722851109
+All tests passed (12 assertions in 1 test case)
+
+
+exit=0
+== Writing a file whose written data cannot replace it is no write error
+Filters: "Writing a file whose written data cannot replace it is no write error"
+RNG seed: 1519323654
+All tests passed (4 assertions in 1 test case)
+
+
+exit=0
+== A preset which cannot be saved stays as it was
+Filters: "A preset which cannot be saved stays as it was"
+RNG seed: 3214715485
+All tests passed (69 assertions in 1 test case)
+
+
+exit=0

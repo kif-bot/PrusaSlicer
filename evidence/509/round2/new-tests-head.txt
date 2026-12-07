@@ -1,0 +1,28 @@
+== A named pipe nobody reads fails at once and stays a pipe
+Filters: "A named pipe nobody reads fails at once and stays a pipe"
+RNG seed: 1962057705
+All tests passed (12 assertions in 1 test case)
+
+
+exit=0
+== A named pipe is written through and stays a pipe
+Filters: "A named pipe is written through and stays a pipe"
+RNG seed: 2858771617
+All tests passed (12 assertions in 1 test case)
+
+
+exit=0
+== Writing a file whose written data cannot replace it is no write error
+Filters: "Writing a file whose written data cannot replace it is no write error"
+RNG seed: 1225746925
+All tests passed (4 assertions in 1 test case)
+
+
+exit=0
+== A preset which cannot be saved stays as it was
+Filters: "A preset which cannot be saved stays as it was"
+RNG seed: 3451693176
+All tests passed (69 assertions in 1 test case)
+
+
+exit=0
