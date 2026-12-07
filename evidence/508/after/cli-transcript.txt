@@ -24,11 +24,22 @@ Slicing result exported to out/print.gcode
 exit code: 0
   out/print.gcode: ; filament_type = PLA
 
+# An empty list in brackets is followed by the input file and an option.
+$ prusa-slicer --export-gcode -o out/print.gcode <MK3 printer and print profiles> --material-profile [] cube.stl --gcode-comments
+Error while loading config from profiles: 
+Material profile '' wasn't found.
+exit code: 1
+
+$ prusa-slicer --export-gcode -o out/print.gcode <MK3 printer and print profiles> --material-profile [Prusament PLA @MK2.5_MK3 0.4, ] cube.stl
+Slicing result exported to out/print.gcode
+exit code: 0
+  out/print.gcode: ; filament_type = PLA
+
 $ prusa-slicer --help | grep -A6 -- '--material-profile'
           --material-profile [PRINTER:]ABCD[,...] 
                               Name(s) of the material preset(s) used for slicing 
                               (comma-separated). Could be filaments or sla_material preset 
                               name(s) depending on printer technology. The option takes one 
-                              argument, give several profiles separated by commas, e.g. 
-                              "Prusament PLA,Prusament PETG"; the following arguments are input 
-                              files. When the objects of a project are on the beds of several 
+                              argument, several profiles are separated by commas; the following 
+                              arguments are input files. When the objects of a project are on 
+                              the beds of several printers, give the printer as <printer 

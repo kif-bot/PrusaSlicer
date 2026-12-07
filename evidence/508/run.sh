@@ -34,6 +34,9 @@ echo "# The forms that worked before still work."
 run cube.stl --material-profile "Prusament PLA @MK2.5_MK3 0.4"
 run --material-profile="Prusament PLA @MK2.5_MK3 0.4" cube.stl
 run --material-profile "[Prusament PLA @MK2.5_MK3 0.4]" cube.stl
+echo "# An empty list in brackets is followed by the input file and an option."
+run --material-profile "[]" cube.stl --gcode-comments
+run --material-profile "[Prusament PLA @MK2.5_MK3 0.4, ]" cube.stl
 echo "\$ prusa-slicer --help | grep -A6 -- '--material-profile'"
 "$BIN" --help 2>&1 | grep -A6 -- '--material-profile' | head -7
 rm -rf "$WORK"

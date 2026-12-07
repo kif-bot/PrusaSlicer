@@ -21,6 +21,16 @@ $ prusa-slicer --export-gcode -o out/print.gcode <MK3 printer and print profiles
 Cannot slice empty projects.
 exit code: 1
 
+# An empty list in brackets is followed by the input file and an option.
+$ prusa-slicer --export-gcode -o out/print.gcode <MK3 printer and print profiles> --material-profile [] cube.stl --gcode-comments
+Error while loading config from profiles: 
+Material profile 'cube.stl' wasn't found.
+exit code: 1
+
+$ prusa-slicer --export-gcode -o out/print.gcode <MK3 printer and print profiles> --material-profile [Prusament PLA @MK2.5_MK3 0.4, ] cube.stl
+Cannot slice empty projects.
+exit code: 1
+
 $ prusa-slicer --help | grep -A6 -- '--material-profile'
           --material-profile [PRINTER:]ABCD[,...] 
                               Name(s) of the material preset(s) used for slicing 

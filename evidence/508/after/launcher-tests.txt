@@ -1,4 +1,4 @@
-Randomness seeded to: 1437519107
+Randomness seeded to: 1851867386
 --bed: Expected N or <printer name>:N with a 1-based bed number N, got '0'
 Run with --help for more information.
 --support-material: Invalid value 'off', accepted values are: none, enforcers_only, everywhere
@@ -48,26 +48,25 @@ Input:
                               Name(s) of the material preset(s) used for slicing 
                               (comma-separated). Could be filaments or sla_material preset 
                               name(s) depending on printer technology. The option takes one 
-                              argument, give several profiles separated by commas, e.g. 
-                              "Prusament PLA,Prusament PETG"; the following arguments are input 
-                              files. When the objects of a project are on the beds of several 
-                              printers, give the printer as <printer name>:<profile> and repeat 
-                              the option for every printer. The printer name is given as for 
-                              --bed and ends at the first colon, a printer preset name 
-                              containing a colon is given by the name used in the output file 
-                              names. A value starting with a colon names no printer, the 
-                              profile follows the colon. 
+                              argument, several profiles are separated by commas; the following 
+                              arguments are input files. When the objects of a project are on 
+                              the beds of several printers, give the printer as <printer 
+                              name>:<profile> and repeat the option for every printer. The 
+                              printer name is given as for --bed and ends at the first colon, a 
+                              printer preset name containing a colon is given by the name used 
+                              in the output file names. A value starting with a colon names no 
+                              printer, the profile follows the colon. 
           --tool-print-profile [PRINTER:]ABCD[,...] 
                               Name(s) of the tool print preset(s) used for slicing 
-                              (comma-separated). The option takes one argument, give several 
-                              profiles separated by commas, e.g. "Prusament PLA,Prusament 
-                              PETG"; the following arguments are input files. When the objects 
-                              of a project are on the beds of several printers, give the 
-                              printer as <printer name>:<profile> and repeat the option for 
-                              every printer. The printer name is given as for --bed and ends at 
-                              the first colon, a printer preset name containing a colon is 
-                              given by the name used in the output file names. A value starting 
-                              with a colon names no printer, the profile follows the colon. 
+                              (comma-separated). The option takes one argument, several 
+                              profiles are separated by commas; the following arguments are 
+                              input files. When the objects of a project are on the beds of 
+                              several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon. 
           --print-profile [PRINTER:]ABCD 
                               Name of the print preset used for slicing. When the objects of a 
                               project are on the beds of several printers, give the printer as 
@@ -272,26 +271,25 @@ Input:
                               Name(s) of the material preset(s) used for slicing 
                               (comma-separated). Could be filaments or sla_material preset 
                               name(s) depending on printer technology. The option takes one 
-                              argument, give several profiles separated by commas, e.g. 
-                              "Prusament PLA,Prusament PETG"; the following arguments are input 
-                              files. When the objects of a project are on the beds of several 
-                              printers, give the printer as <printer name>:<profile> and repeat 
-                              the option for every printer. The printer name is given as for 
-                              --bed and ends at the first colon, a printer preset name 
-                              containing a colon is given by the name used in the output file 
-                              names. A value starting with a colon names no printer, the 
-                              profile follows the colon. 
+                              argument, several profiles are separated by commas; the following 
+                              arguments are input files. When the objects of a project are on 
+                              the beds of several printers, give the printer as <printer 
+                              name>:<profile> and repeat the option for every printer. The 
+                              printer name is given as for --bed and ends at the first colon, a 
+                              printer preset name containing a colon is given by the name used 
+                              in the output file names. A value starting with a colon names no 
+                              printer, the profile follows the colon. 
           --tool-print-profile [PRINTER:]ABCD[,...] 
                               Name(s) of the tool print preset(s) used for slicing 
-                              (comma-separated). The option takes one argument, give several 
-                              profiles separated by commas, e.g. "Prusament PLA,Prusament 
-                              PETG"; the following arguments are input files. When the objects 
-                              of a project are on the beds of several printers, give the 
-                              printer as <printer name>:<profile> and repeat the option for 
-                              every printer. The printer name is given as for --bed and ends at 
-                              the first colon, a printer preset name containing a colon is 
-                              given by the name used in the output file names. A value starting 
-                              with a colon names no printer, the profile follows the colon. 
+                              (comma-separated). The option takes one argument, several 
+                              profiles are separated by commas; the following arguments are 
+                              input files. When the objects of a project are on the beds of 
+                              several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon. 
           --print-profile [PRINTER:]ABCD 
                               Name of the print preset used for slicing. When the objects of a 
                               project are on the beds of several printers, give the printer as 
@@ -498,26 +496,25 @@ Input:
                               Name(s) of the material preset(s) used for slicing 
                               (comma-separated). Could be filaments or sla_material preset 
                               name(s) depending on printer technology. The option takes one 
-                              argument, give several profiles separated by commas, e.g. 
-                              "Prusament PLA,Prusament PETG"; the following arguments are input 
-                              files. When the objects of a project are on the beds of several 
-                              printers, give the printer as <printer name>:<profile> and repeat 
-                              the option for every printer. The printer name is given as for 
-                              --bed and ends at the first colon, a printer preset name 
-                              containing a colon is given by the name used in the output file 
-                              names. A value starting with a colon names no printer, the 
-                              profile follows the colon. 
+                              argument, several profiles are separated by commas; the following 
+                              arguments are input files. When the objects of a project are on 
+                              the beds of several printers, give the printer as <printer 
+                              name>:<profile> and repeat the option for every printer. The 
+                              printer name is given as for --bed and ends at the first colon, a 
+                              printer preset name containing a colon is given by the name used 
+                              in the output file names. A value starting with a colon names no 
+                              printer, the profile follows the colon. 
           --tool-print-profile [PRINTER:]ABCD[,...] 
                               Name(s) of the tool print preset(s) used for slicing 
-                              (comma-separated). The option takes one argument, give several 
-                              profiles separated by commas, e.g. "Prusament PLA,Prusament 
-                              PETG"; the following arguments are input files. When the objects 
-                              of a project are on the beds of several printers, give the 
-                              printer as <printer name>:<profile> and repeat the option for 
-                              every printer. The printer name is given as for --bed and ends at 
-                              the first colon, a printer preset name containing a colon is 
-                              given by the name used in the output file names. A value starting 
-                              with a colon names no printer, the profile follows the colon. 
+                              (comma-separated). The option takes one argument, several 
+                              profiles are separated by commas; the following arguments are 
+                              input files. When the objects of a project are on the beds of 
+                              several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon. 
           --print-profile [PRINTER:]ABCD 
                               Name of the print preset used for slicing. When the objects of a 
                               project are on the beds of several printers, give the printer as 
@@ -722,26 +719,25 @@ Input:
                               Name(s) of the material preset(s) used for slicing 
                               (comma-separated). Could be filaments or sla_material preset 
                               name(s) depending on printer technology. The option takes one 
-                              argument, give several profiles separated by commas, e.g. 
-                              "Prusament PLA,Prusament PETG"; the following arguments are input 
-                              files. When the objects of a project are on the beds of several 
-                              printers, give the printer as <printer name>:<profile> and repeat 
-                              the option for every printer. The printer name is given as for 
-                              --bed and ends at the first colon, a printer preset name 
-                              containing a colon is given by the name used in the output file 
-                              names. A value starting with a colon names no printer, the 
-                              profile follows the colon. 
+                              argument, several profiles are separated by commas; the following 
+                              arguments are input files. When the objects of a project are on 
+                              the beds of several printers, give the printer as <printer 
+                              name>:<profile> and repeat the option for every printer. The 
+                              printer name is given as for --bed and ends at the first colon, a 
+                              printer preset name containing a colon is given by the name used 
+                              in the output file names. A value starting with a colon names no 
+                              printer, the profile follows the colon. 
           --tool-print-profile [PRINTER:]ABCD[,...] 
                               Name(s) of the tool print preset(s) used for slicing 
-                              (comma-separated). The option takes one argument, give several 
-                              profiles separated by commas, e.g. "Prusament PLA,Prusament 
-                              PETG"; the following arguments are input files. When the objects 
-                              of a project are on the beds of several printers, give the 
-                              printer as <printer name>:<profile> and repeat the option for 
-                              every printer. The printer name is given as for --bed and ends at 
-                              the first colon, a printer preset name containing a colon is 
-                              given by the name used in the output file names. A value starting 
-                              with a colon names no printer, the profile follows the colon. 
+                              (comma-separated). The option takes one argument, several 
+                              profiles are separated by commas; the following arguments are 
+                              input files. When the objects of a project are on the beds of 
+                              several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon. 
           --print-profile [PRINTER:]ABCD 
                               Name of the print preset used for slicing. When the objects of a 
                               project are on the beds of several printers, give the printer as 
@@ -946,26 +942,25 @@ Input:
                               Name(s) of the material preset(s) used for slicing 
                               (comma-separated). Could be filaments or sla_material preset 
                               name(s) depending on printer technology. The option takes one 
-                              argument, give several profiles separated by commas, e.g. 
-                              "Prusament PLA,Prusament PETG"; the following arguments are input 
-                              files. When the objects of a project are on the beds of several 
-                              printers, give the printer as <printer name>:<profile> and repeat 
-                              the option for every printer. The printer name is given as for 
-                              --bed and ends at the first colon, a printer preset name 
-                              containing a colon is given by the name used in the output file 
-                              names. A value starting with a colon names no printer, the 
-                              profile follows the colon. 
+                              argument, several profiles are separated by commas; the following 
+                              arguments are input files. When the objects of a project are on 
+                              the beds of several printers, give the printer as <printer 
+                              name>:<profile> and repeat the option for every printer. The 
+                              printer name is given as for --bed and ends at the first colon, a 
+                              printer preset name containing a colon is given by the name used 
+                              in the output file names. A value starting with a colon names no 
+                              printer, the profile follows the colon. 
           --tool-print-profile [PRINTER:]ABCD[,...] 
                               Name(s) of the tool print preset(s) used for slicing 
-                              (comma-separated). The option takes one argument, give several 
-                              profiles separated by commas, e.g. "Prusament PLA,Prusament 
-                              PETG"; the following arguments are input files. When the objects 
-                              of a project are on the beds of several printers, give the 
-                              printer as <printer name>:<profile> and repeat the option for 
-                              every printer. The printer name is given as for --bed and ends at 
-                              the first colon, a printer preset name containing a colon is 
-                              given by the name used in the output file names. A value starting 
-                              with a colon names no printer, the profile follows the colon. 
+                              (comma-separated). The option takes one argument, several 
+                              profiles are separated by commas; the following arguments are 
+                              input files. When the objects of a project are on the beds of 
+                              several printers, give the printer as <printer name>:<profile> 
+                              and repeat the option for every printer. The printer name is 
+                              given as for --bed and ends at the first colon, a printer preset 
+                              name containing a colon is given by the name used in the output 
+                              file names. A value starting with a colon names no printer, the 
+                              profile follows the colon. 
           --print-profile [PRINTER:]ABCD 
                               Name of the print preset used for slicing. When the objects of a 
                               project are on the beds of several printers, give the printer as 
@@ -1052,4 +1047,137 @@ Other options:
                               name used in the output file names instead. By default, every bed 
                               holding an object is sliced. With a single bed given, --output is 
                               used as it is. 
-          --datadir ABCD  ✗ [Errno 11] write could not complete without blocking
+          --datadir ABCD      Load and store settings at the given directory. This is useful 
+                              for maintaining different profiles or including configurations 
+                              from a network storage. 
+          --delete-after-load Delete files after loading. 
+          --ignore-nonexistent-config 
+                              Do not fail if a file supplied to --load does not exist. 
+          --loglevel N:INT in [0 - 5] 
+                              Sets logging sensitivity. 0:critical, 1:error, 2:warning, 3:info, 
+                              4:debug, 5:trace. For example, --loglevel=2 logs critical, error 
+                              and warning messages. Default at startup: 1 on the command line, 
+                              3 in the desktop app (5 in debug builds). Overrides the 
+                              SLIC3R_LOGLEVEL environment variable. 
+          --opengl-aa         Automatically select the highest number of samples for OpenGL 
+                              antialiasing. 
+          --opengl-compatibility 
+                              Enable OpenGL compatibility profile 
+          --opengl-debug      Activate OpenGL debug output on graphic cards which support it 
+                              (OpenGL 4.3 or higher) 
+          --opengl-version ABCD 
+                              Select a specific version of OpenGL 
+  -o,     --output ABCD       The file where the output will be written (if not specified, it 
+                              will be based on the input file). When several beds are sliced, 
+                              one file per bed is written and the bed number is appended to the 
+                              file name, e.g. out_bed2.gcode. When the objects are on the beds 
+                              of several printers, the printer name is appended too, e.g. 
+                              out_MK4_bed2.gcode. A file name made from the output filename 
+                              format (when --output is a directory or not given) gets no bed 
+                              number when the format uses [bed_number] and no printer name when 
+                              it uses [printer_name]. 
+          --single-instance, --no-single-instance{false}, --single-instance-on-url 
+                              If enabled, the command line arguments are sent to an existing 
+                              instance of GUI PrusaSlicer, or an existing PrusaSlicer window is 
+                              activated. Overrides the "single_instance" configuration value 
+                              from application preferences. 
+          --sw-renderer       Render with a software renderer. The bundled MESA software 
+                              renderer is loaded instead of the default OpenGL driver. 
+          --webdev            Enable webdev tools in webview components. 
+          --threads N:INT in [1 - 32] 
+                              Sets the maximum number of threads the slicing process will use. 
+                              If not defined, it will be decided automatically. 
+[Option Group: Preset Updater]
+  
+  [At most 1 of the following options are allowed] 
+  
+  
+OPTIONS:
+  -h,     --help              Show this help message and exit. 
+
+Actions:
+          --preset-update     Preset Updater performs all available reconfigurations. This 
+                              action includes downloading possible update files from servers 
+                              for all currently selected sources. After this action all 
+                              profiles should be up-to-date. 
+          --preset-update-list 
+                              Preset Updater performs check of reconfigurations and prints 
+                              result in json format. This includes downloading possible update 
+                              files from servers for all currently selected sources. 
+          --preset-update-add-local ABCD 
+                              Adds local source to Preset Updater sources. The source is 
+                              specified by a path to a zip file. 
+          --preset-update-remove-local ABCD 
+                              Removes local source from Preset Updater by UUID. 
+          --preset-update-sources 
+                              Lists all sources of Preset Updater in json format. 
+          --preset-update-select-source ABCD 
+                              Selects or unselects Preset Updater Source by given UUID. If 
+                              source is selected, automatically unselects other sources with 
+                              same id. 
+          --preset-update-cleanup 
+                              Deletes all files previously staged for update by 
+                              preset-update-list. 
+
+
+SUBCOMMANDS:
+  plugin                      Plugin tools 
+
+
+Print options are processed in the following order: 
+1) Config keys from the command line, for example --fill-pattern=stars 
+(highest priority, overwrites everything below) 
+2) Config files loaded with --load 
+3) Config values loaded from 3mf files 
+
+Run --help-fff / --help-sla to see the full listing of print options. 
+
+Note: In a project with several printers, a profile or configuration option 
+is given for one printer as <printer name>:<value>, e.g. --layer-height 
+"MK4:0.2", repeated for every printer. The printer name is given as for 
+--bed and ends at the first colon; a printer preset name containing a colon 
+is given by the name used in the output file names. A value without a 
+printer name is for the only printer holding objects, or for the selected 
+printer when no printer holds objects; it is an error when objects are on 
+the beds of several printers. A value starting with a colon names no 
+printer, the value is the text after the colon, e.g. --start-gcode 
+":M117 MK4: ready". A flag takes the printer as 
+--<flag>=<printer name>:<true|false>. 
+--output-filename-format is used for every printer and takes no printer name. 
+
+
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:0'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ':1'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ' '
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got ''
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:-1'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:4294967296'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'Bench'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got '010'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got 'MK4:010'
+Run with --help for more information.
+--bed: Expected N or <printer name>:N with a 1-based bed number N, got '0x10'
+Run with --help for more information.
+===============================================================================
+All tests passed (589 assertions in 32 test cases)
+

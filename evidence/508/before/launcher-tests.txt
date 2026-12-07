@@ -1,4 +1,4 @@
-Randomness seeded to: 3165228374
+Randomness seeded to: 2630426732
 --bed: Expected N or <printer name>:N with a 1-based bed number N, got '0'
 Run with --help for more information.
 --support-material: Invalid value 'off', accepted values are: none, enforcers_only, everywhere
@@ -1167,27 +1167,51 @@ Run with -? for options
 Profile options keep one value per occurrence
   A list option takes one argument, the following arguments are input files
 -------------------------------------------------------------------------------
-<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:881
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:881
 ...............................................................................
 
-<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:896: FAILED:
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:896: FAILED:
   CHECK( params.input.material_profile_presets == Values{"MK4:Prusament PLA,Prusament PETG", "Generic PLA"} )
 with expansion:
   { "MK4:Prusament PLA,Prusament PETG", "Generic PLA,model.stl" }
   ==
   { "MK4:Prusament PLA,Prusament PETG", "Generic PLA" }
 
-<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:900: FAILED:
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:900: FAILED:
   CHECK( params.input.tool_profile_presets == Values{"T0"} )
 with expansion:
   { "T0,project.3mf" } == { "T0" }
 
-<source>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:901: FAILED:
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:901: FAILED:
   CHECK( params.input.input_files == Values{"project.3mf", "model.stl"} )
 with expansion:
   {  } == { "project.3mf", "model.stl" }
 
+-------------------------------------------------------------------------------
+Profile options keep one value per occurrence
+  An empty list in brackets takes no further argument
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:904
+...............................................................................
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:910: FAILED:
+  CHECK( params.input.material_profile_presets == Values{""} )
+with expansion:
+  { "--tool-print-profile=[],model.stl" }
+  ==
+  { "" }
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:911: FAILED:
+  CHECK( params.input.tool_profile_presets == Values{""} )
+with expansion:
+  {  } == { "" }
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:912: FAILED:
+  CHECK( params.input.input_files == Values{"model.stl"} )
+with expansion:
+  {  } == { "model.stl" }
+
 ===============================================================================
 test cases:  32 |  31 passed | 1 failed
-assertions: 584 | 581 passed | 3 failed
+assertions: 589 | 583 passed | 6 failed
 
