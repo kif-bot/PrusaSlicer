@@ -4,6 +4,7 @@
 #include "PresetUpdaterUtils.hpp"
 #include "Slic3r/Biz/Network/IHttp.hpp"
 #include "Slic3r/Biz/Network/ServiceConfig.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/Biz/Utils/CopyFile.hpp"
 #include "Slic3r/Directories.hpp"
 
@@ -17,6 +18,8 @@
 #include <boost/uuid/uuid_io.hpp>
 #include "nlohmann/json.hpp"
 #include <fmt/format.h>
+
+#include <stdexcept>
 
 namespace fs = boost::filesystem;
 
@@ -367,15 +370,38 @@ void PresetUpdaterRepositoryDatabase::save_app_manifest_json(PresetUpdaterProces
         }
     }
 
-    std::string path = get_stored_manifest_path().string();
-    boost::nowide::ofstream file(path);
-    if (file.is_open()) {
-        file << json.dump();
-        file.close();
-    } else {
+    // Replaced atomically, so that a failed write keeps the stored sources and their selection.
+    const fs::path path       = get_stored_manifest_path();
+    const std::string content = json.dump();
+    std::string failure;
+    try {
+        const std::error_code error = Utils::write_file_atomically_with(
+            path,
+            [&content](const fs::path& file_path)
+            {
+                boost::nowide::ofstream file(file_path.string(), std::ios::binary);
+                file << content;
+                file.close();
+                if (file.fail()) {
+                    throw std::runtime_error("The file could not be written");
+                }
+            }
+        );
+        if (error) {
+            failure = error.message();
+        }
+    } catch (const std::exception& e) {
+        failure = e.what();
+    }
+    if (!failure.empty()) {
         process_status->set_error(
-            fmt::format("Failed to open Repository Source Manifest for writing at {}.", path)
-        , PresetUpdaterReason::ManifestUnusable);
+            fmt::format(
+                "Failed to write Repository Source Manifest at {}: {}.",
+                path.string(),
+                failure
+            ),
+            PresetUpdaterReason::ManifestUnusable
+        );
     }
 }
 

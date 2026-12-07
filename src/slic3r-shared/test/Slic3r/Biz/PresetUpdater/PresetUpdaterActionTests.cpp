@@ -2,6 +2,7 @@
 
 #include "Slic3r/Biz/PresetUpdater/PresetUpdaterProcessStatus.hpp"
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -78,6 +79,38 @@ TEST_CASE("PresetUpdater lists sources and persists selection", "[preset_updater
     CHECK(manifest.find("\"selected\":false") != std::string::npos);
     CHECK(manifest.find(uuid) != std::string::npos);
 }
+
+#ifndef _WIN32
+TEST_CASE("PresetUpdater keeps the stored sources when they cannot be written", "[preset_updater]")
+{
+    Fixture fx;
+    fx.put_server("100");
+
+    CaptureListener listener(fx.interactor());
+
+    fx.interactor().list_repositories(true);
+    REQUIRE(fx.wait(listener));
+    REQUIRE(listener.repos().size() == 1);
+    const auto info              = listener.repos().front();
+    const fs::path manifest_path = fx.shared_runtime_path / "RepositoryManifest.json";
+    const std::string previous   = read_file(manifest_path);
+    REQUIRE(previous.find("\"selected\":true") != std::string::npos);
+
+    PresetUpdater::SharedPresetUpdaterRepositoryInfoVector desired;
+    desired.push_back(PresetUpdater::SharedPresetUpdaterRepositoryInfo{info.descriptor, false});
+    listener.reset();
+    bool finished = false;
+    {
+        // Writing the stored sources fails part way, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(previous.size() / 2);
+        fx.interactor().apply_repository_selection(desired);
+        finished = fx.wait(listener);
+    }
+    REQUIRE(finished);
+    CHECK(listener.got_error());
+    CHECK(read_file(manifest_path) == previous);
+}
+#endif
 
 TEST_CASE("PresetUpdater refreshes sources from the server", "[preset_updater]")
 {
