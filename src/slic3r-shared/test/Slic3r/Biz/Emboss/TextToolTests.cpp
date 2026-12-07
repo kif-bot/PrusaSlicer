@@ -23,11 +23,14 @@
 #include "Slic3r/TestUtils/TestData.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 
+#include <boost/filesystem.hpp>
+
 #include <chrono>
 #include <memory>
 #include <numbers>
 #include <string>
 #include <thread>
+#include <utility>
 #include <algorithm>
 #include <vector>
 
@@ -144,6 +147,38 @@ private:
     std::string m_previous_data_dir;
 };
 } // namespace
+
+TEST_CASE_METHOD(
+    TextToolFixture,
+    "A font which does not open keeps the open font of the text",
+    "[Emboss]"
+)
+{
+    // A font file of a project, which is moved away while the text tool is open.
+    const Tests::TestTempDir dir;
+    const boost::filesystem::path moved = dir.path() / "Moved.ttf";
+    boost::filesystem::copy_file(
+        std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSans-Regular.ttf", moved
+    );
+    const Domain::FontDescriptor project_font{
+        .name = "Moved", .path = moved.string(), .type = Domain::FontDescriptor::Type::file_path
+    };
+    REQUIRE(preset_manager->set_font_if_opens(project_font));
+    boost::filesystem::remove(moved);
+
+    const Domain::FontDescriptor missing{
+        .name = "Missing",
+        .path = (dir.path() / "Missing.ttf").string(),
+        .type = Domain::FontDescriptor::Type::file_path
+    };
+    CHECK_FALSE(preset_manager->set_font_if_opens(missing));
+
+    CHECK(preset_manager->get_preset().emboss_style.descriptor.path == project_font.path);
+    REQUIRE(preset_manager->open_font());
+    // The text is still embossed with the font in memory.
+    Biz::Emboss::FontFileWithCache font = preset_manager->get_font_file_with_cache();
+    CHECK_FALSE(Biz::Emboss::text2vshapes(font, L"Text", preset_manager->get_font_prop()).empty());
+}
 
 TEST_CASE_METHOD(
     TextToolFixture,
@@ -371,4 +406,145 @@ TEST_CASE_METHOD(
         for (const double depth : {1., 3., 6.})
             update_text(prop, depth, true);
     }
+}
+
+TEST_CASE_METHOD(
+    TextToolFixture,
+    "A text keeps the face of its font collection after a change of the font",
+    "[Emboss]"
+)
+{
+    // The second face (Korean) of a font collection, e.g. a text of a project made with 2.x.
+    const Domain::FontDescriptor collection{
+        .name = "Noto Sans CJK",
+        .path = std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSansCJK-Regular.ttc",
+        .type = Domain::FontDescriptor::Type::file_path
+    };
+    preset_manager->get_font_prop().collection_number = 1;
+    REQUIRE(preset_manager->set_font_if_opens(collection));
+    REQUIRE(preset_manager->get_font_file_with_cache().font_file->infos.size() > 1);
+
+    // Letters whose shapes differ between the faces of the collection.
+    const std::wstring text = L"\u8FD4\u9AA8";
+    // The points of the shape of the text.
+    const auto shape_points = [this, &text](const Domain::FontProp& prop)
+    {
+        Biz::Emboss::FontFileWithCache font = preset_manager->get_font_file_with_cache();
+        // The glyph cache does not know the face, so each face gets its own.
+        font.cache = std::make_shared<Biz::Emboss::Glyphs>();
+        std::vector<std::pair<long long, long long>> points;
+        const auto add = [&points](const Domain::Polygon& polygon)
+        {
+            for (const Domain::Point& point : polygon.points)
+                points.emplace_back(point.x(), point.y());
+        };
+        for (const Domain::ExPolygonsWithId& shape : Biz::Emboss::text2vshapes(font, text, prop))
+            for (const Domain::ExPolygon& expoly : shape.expoly) {
+                add(expoly.contour);
+                for (const Domain::Polygon& hole : expoly.holes)
+                    add(hole);
+            }
+        return points;
+    };
+    const auto second_face           = shape_points(preset_manager->get_font_prop());
+    Domain::FontProp first_face_prop = preset_manager->get_font_prop();
+    first_face_prop.collection_number.reset();
+    REQUIRE_FALSE(second_face.empty());
+    REQUIRE(shape_points(first_face_prop) != second_face);
+
+    SECTION("a font which does not open")
+    {
+        const Tests::TestTempDir dir;
+        CHECK_FALSE(preset_manager->set_font_if_opens(
+            Domain::FontDescriptor{
+                .name = "Missing",
+                .path = (dir.path() / "Missing.ttf").string(),
+                .type = Domain::FontDescriptor::Type::file_path
+            }
+        ));
+    }
+    SECTION("a font with one face, then the font collection again (Revert)")
+    {
+        REQUIRE(preset_manager->set_font_if_opens(
+            Domain::FontDescriptor{
+                .name = "Noto Sans",
+                .path = std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSans-Regular.ttf",
+                .type = Domain::FontDescriptor::Type::file_path
+            }
+        ));
+        // The font with one face embosses with its face.
+        Biz::Emboss::FontFileWithCache font = preset_manager->get_font_file_with_cache();
+        CHECK_FALSE(
+            Biz::Emboss::text2vshapes(font, L"Text", preset_manager->get_font_prop()).empty()
+        );
+        REQUIRE(preset_manager->set_font_if_opens(collection));
+    }
+    CHECK(preset_manager->get_font_prop().collection_number == 1u);
+    CHECK(shape_points(preset_manager->get_font_prop()) == second_face);
+}
+
+TEST_CASE_METHOD(
+    TextToolFixture,
+    "Texts with the same font and different glyph settings keep their glyphs",
+    "[Emboss]"
+)
+{
+    // Two texts of a project with the same font file, which differ in a setting of the glyphs.
+    const Domain::FontDescriptor collection{
+        .name = "Noto Sans CJK",
+        .path = std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSansCJK-Regular.ttc",
+        .type = Domain::FontDescriptor::Type::file_path
+    };
+    REQUIRE(preset_manager->set_font_if_opens(collection));
+    Biz::Emboss::TextPresetManager::Preset first_text = preset_manager->get_preset();
+    first_text.emboss_style.prop.collection_number.reset();
+    first_text.emboss_style.prop.skew.reset();
+    Biz::Emboss::TextPresetManager::Preset second_text = first_text;
+    // Letters whose shapes differ between the faces of the collection.
+    std::wstring text = L"\u8FD4\u9AA8";
+    SECTION("another face of the font collection (e.g. Japanese and Korean)")
+    {
+        second_text.emboss_style.prop.collection_number = 1;
+    }
+    SECTION("another skew")
+    {
+        second_text.emboss_style.prop.skew = 0.5f;
+        text                               = L"T";
+    }
+
+    // The shapes of the text of the active preset with the glyph cache of the preset manager.
+    const auto emboss = [this, &text]()
+    {
+        Biz::Emboss::FontFileWithCache font = preset_manager->get_font_file_with_cache();
+        return Biz::Emboss::text2vshapes(font, text, preset_manager->get_font_prop());
+    };
+    const auto points = [](const Domain::ExPolygonsWithIds& shapes)
+    {
+        std::vector<std::pair<long long, long long>> result;
+        for (const Domain::ExPolygonsWithId& shape : shapes)
+            for (const Domain::ExPolygon& expoly : shape.expoly)
+                for (const Domain::Point& point : expoly.contour.points)
+                    result.emplace_back(point.x(), point.y());
+        return result;
+    };
+
+    // The text tool loads a text by its preset, as for a selection of the text.
+    preset_manager->get_preset() = first_text;
+    const auto first_shapes      = points(emboss());
+    preset_manager->get_preset() = second_text;
+    const auto second_shapes     = points(emboss());
+    REQUIRE_FALSE(first_shapes.empty());
+    CHECK(second_shapes != first_shapes);
+
+    // The shapes of the second text, from a cache of their own.
+    Biz::Emboss::FontFileWithCache own_cache = preset_manager->get_font_file_with_cache();
+    own_cache.cache                          = std::make_shared<Biz::Emboss::Glyphs>();
+    CHECK(
+        points(Biz::Emboss::text2vshapes(own_cache, text, preset_manager->get_font_prop()))
+        == second_shapes
+    );
+
+    // The first text again.
+    preset_manager->get_preset() = first_text;
+    CHECK(points(emboss()) == first_shapes);
 }

@@ -19,6 +19,16 @@ bool load_styles_obj(const std::string& path, PresetsObj& data);
 using Presets = Biz::Emboss::TextPresetManager::Presets;
 void make_unique_name(const Presets& presets, std::string& name);
 Presets create_default_styles(Biz::Emboss::IFontManager&);
+
+// The properties which change the cached glyph of a letter (see Emboss.cpp get_glyph()).
+bool same_glyphs(const Slic3r::Domain::FontProp& a, const Slic3r::Domain::FontProp& b)
+{
+    return a.collection_number == b.collection_number
+        && a.size_in_mm == b.size_in_mm
+        && a.boldness == b.boldness
+        && a.char_gap == b.char_gap
+        && a.skew == b.skew;
+}
 } // namespace
 
 namespace Slic3r::Biz::Emboss {
@@ -325,11 +335,18 @@ FontFileWithCache& TextPresetManager::get_font_file_with_cache()
     PresetCache& cache = m_proj_preset_cache.selected();
     FontFileWithCache& ff = cache.font_file;
     const Domain::FontDescriptor& fd = cache.preset.emboss_style.descriptor;
+    const Domain::FontProp& prop     = cache.preset.emboss_style.prop;
     if (ff.has_value() && (ff.descriptor.path == fd.path)) {
+        // A running job keeps the glyphs of the previous properties.
+        if (!cache.glyph_prop.has_value() || !same_glyphs(*cache.glyph_prop, prop)) {
+            ff.cache         = std::make_shared<Glyphs>();
+            cache.glyph_prop = prop;
+        }
         return ff; // use cache
     }
     // create new cache
-    ff = FontFileWithCache(fd, m_font_manager.open(fd));
+    ff               = FontFileWithCache(fd, m_font_manager.open(fd));
+    cache.glyph_prop = prop;
     return ff;
 }
 
@@ -353,6 +370,18 @@ void TextPresetManager::set_font(const Domain::FontDescriptor& font_descriptor)
     } else {
         cache_descriptor.path = font_descriptor.path;
     }
+}
+
+bool TextPresetManager::set_font_if_opens(const Domain::FontDescriptor& font_descriptor)
+{
+    std::unique_ptr<const Domain::FontFile> font = m_font_manager.open(font_descriptor);
+    if (font == nullptr)
+        return false;
+    set_font(font_descriptor);
+    PresetCache& cache = m_proj_preset_cache.selected();
+    cache.font_file    = FontFileWithCache(cache.preset.emboss_style.descriptor, std::move(font));
+    cache.glyph_prop   = cache.preset.emboss_style.prop;
+    return true;
 }
 
 const TextPresetManager::Presets& TextPresetManager::get_presets() const

@@ -1,5 +1,9 @@
 #pragma once
 
+#include <cstddef>
+#include <optional>
+#include <string>
+
 #include "Slic3r/App/Plater/GizmoWindow.hpp"
 #include "Slic3r/App/Yoga/ToggleButton.hpp"
 #include "Slic3r/App/Yoga/ComboBox.hpp"
@@ -92,7 +96,24 @@ public:
     void set_editor(const std::string& text);
     void set_presets(const std::vector<std::string>& presets, int selected_preset_id);
     void set_fonts(const Domain::FontList& fonts);
-    void set_font(const Domain::FontDescriptor& font, bool set_as_default);
+    /**
+     * @brief Selects the font of the text.
+     * @param font Font of the text.
+     * @param set_as_default Mark the font as the value to revert to.
+     * @param is_loaded The font is open, so the text can be edited with it even when it is not one of
+     * the fonts of set_fonts(), e.g. a font file or a font of a project made on another system.
+     */
+    void set_font(const Domain::FontDescriptor& font, bool set_as_default, bool is_loaded = false);
+    /**
+     * @brief Selects the font of the text, with an other font to revert to.
+     * A font to revert to which is not one of the fonts of set_fonts(), e.g. a font file, stays in
+     * the list while the font of the text is one of them.
+     */
+    void set_font(
+        const Domain::FontDescriptor& font,
+        const Domain::FontDescriptor& default_font,
+        bool is_loaded
+    );
     void set_text_height(double height_in_mm, double default_height_in_mm);
     void set_depth(double depth_in_mm, double default_depth_in_mm);
 
@@ -140,6 +161,31 @@ private:
     Yoga::ComboBox* m_font{nullptr};
     // current OS enumerated fonts with styles(italic/bold) sorted alphanumericaly
     Domain::FontList m_fonts;
+    // Font of the text which is not one of m_fonts. It is the first item of the font combo box.
+    std::optional<Domain::FontDescriptor> m_unlisted_font;
+
+    // Index of the font combo box item of a font of m_fonts.
+    int font_item_index(size_t font_index) const;
+    // Font of the font combo box item.
+    const Domain::FontDescriptor* font_of_item(int item_index) const;
+    void set_font_items();
+    bool font_is_unlisted(const Domain::FontDescriptor& font) const;
+
+    // Styles of a font family, indices of m_fonts.
+    struct FontFamily
+    {
+        std::string name;
+        size_t begin{0};
+        size_t font{0}; // the font itself
+        size_t end{0};
+    };
+    // Family of the font, none when the font is not one of m_fonts.
+    std::optional<FontFamily> font_family(const Domain::FontDescriptor& font) const;
+
+    // Font to revert to, kept as a descriptor because the items of the combo boxes change.
+    std::optional<Domain::FontDescriptor> m_default_font;
+    // Points the revert buttons of the font and the style to m_default_font.
+    void update_font_defaults(const std::optional<FontFamily>& family);
     Yoga::ComboBox* m_style{nullptr};
 
     Yoga::InputTextWithSpin* m_height{nullptr};
