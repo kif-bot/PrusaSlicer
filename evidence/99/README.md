@@ -29,10 +29,9 @@ and 1216 assertions passed.
 
 ## S4: arrange for sequential printing
 
-Branch `epic/7-s4-seq-arrange` head 6f62f64020 (review round 2), on master
-b7a9c25f56 (S1, S2 and S3 merged). Release builds with tests. The head build
-directory was fresh in round 1; round 2 changed no build file and was built
-incrementally in it.
+Branch `epic/7-s4-seq-arrange` head 16dcd80d53 (review round 2), on master
+dc7f7dacea (S1, S2 and S3 merged). Release builds with tests, the head in a fresh
+build directory.
 
 The CLI transcript is `s4-transcript.sh`, run with the launcher binary of the
 build. It uses the CORE One profiles, `--complete-objects` and the default arrange
@@ -43,7 +42,7 @@ of the CLI. The inputs are:
 - a 290 x 5 x 2 mm bar, longer than both sides of the 250 x 220 mm bed. It fits
   only turned diagonally.
 
-- Before (master b7a9c25f56): `before/s4-cli.txt`.
+- Before (master dc7f7dacea): `before/s4-cli.txt`.
   - The arrange packs the boxes and keeps the order, so the tall box is printed
     first. The collision check warns "Extruder will crash into tall.stl while
     printing low.stl". With `--fail-on-sequential-collision` nothing is exported
@@ -52,7 +51,7 @@ of the CLI. The inputs are:
     `--arrange-rotations`. With `--save`, the configuration is still written
     (to the `-o` path, `print.gcode`).
   - The bar and the low box scaled to half are exported.
-- After (head 6f62f64020): `after/s4-cli.txt`.
+- After (head 16dcd80d53): `after/s4-cli.txt`.
   - Neither box run warns, the G-code is exported (exit code 0), and the low box
     is printed first.
   - Without `--arrange-rotations`, the sequential arrange fails with
@@ -93,4 +92,4 @@ Tests:
     sequential arrange;
   - "CLI arranges an object on no bed for the selected printer only" in
     slic3r-app-cli-tests: passed (13 assertions).
-- `after/s4-ctest.txt`: the full ctest of the head (`ctest -j12`), 19 of 19 passed.
+- `after/s4-ctest.txt`: the full ctest of the head (`ctest -j12`), 20 of 20 passed.
