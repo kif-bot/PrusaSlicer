@@ -217,6 +217,17 @@ const std::vector<std::string>& legacy_config_keys(Domain::PrinterTechnology tec
     return technology == Domain::PrinterTechnology::SLA ? sla_keys : fdm_keys;
 }
 
+std::vector<std::pair<std::string, std::string>> legacy_override_keys(Domain::PrinterTechnology technology)
+{
+    const LegacyKeysAndOverrides legacy{
+        technology == Domain::PrinterTechnology::SLA ? legacy_sla_data() : legacy_fdm_data()
+    };
+    std::vector<std::pair<std::string, std::string>> keys;
+    for (const std::string& key : legacy.overrides)
+        keys.emplace_back(key, key.substr(legacy.override_prefix.size()));
+    return keys;
+}
+
 // Returns false when the new enum has no value of that name.
 static bool convert_enum(const Slic3rLegacy::ConfigOption* co, Domain::ConfigItem& item)
 {
