@@ -1,0 +1,39 @@
+Filters: [GeometryOnly3mf]
+Randomness seeded to: 1733958511
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A 3MF without configuration keeps a rotated object below a round bed on it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:776
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:803: FAILED:
+  CHECK( min.x() == Catch::Approx(25.).margin(1e-3) )
+with expansion:
+  -187.4999999955282135 == Approx( 25.0 )
+
+-------------------------------------------------------------------------------
+A 3MF without configuration is not centred when its wider base would then leave
+a round bed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:808
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:839: FAILED:
+  CHECK( min_corner(*model.objects[0]).x() == Catch::Approx(80.).margin(1e-3) )
+with expansion:
+  87.0 == Approx( 80.0 )
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:841: FAILED:
+  CHECK( min_corner(*model.objects[1]).x() == Catch::Approx(-104.).margin(1e-6) )
+with expansion:
+  -97.0 == Approx( -104.0 )
+
+===============================================================================
+test cases:  15 |  13 passed | 2 failed
+assertions: 209 | 206 passed | 3 failed
+

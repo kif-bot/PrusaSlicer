@@ -1,0 +1,5 @@
+Filters: [GeometryOnly3mf]
+Randomness seeded to: 1787425674
+===============================================================================
+All tests passed (209 assertions in 15 test cases)
+

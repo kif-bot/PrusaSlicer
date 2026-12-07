@@ -34,3 +34,12 @@ centred, as 2.9.7 did.
   centred in Y too; the failures with `overhang := -1.0` come from it, corrected before the after
   run); `review/r2-after.txt`: all 13 placement cases pass (master `033a2c37e3`
   with the PR, full ctest 20/20).
+- Round 3: the anchor (a printable instance on the bed) was decided with the bed contour before the
+  objects were put on the bed, and the centred placement was checked before it too. A rotated
+  object below a round bed lost its anchor and was moved off the bed; a tapered object whose wider
+  base reaches the bed only once it is raised passed the check and ended colliding. The fix keeps
+  the anchor of master (an instance in the bounding box of the bed), tries the centring for real
+  (moved and put on the bed) and keeps it only when bed tracking's collision data of every printable
+  instance is inside the bed; otherwise the offsets are restored. `review/r3-before.txt`: the round 2
+  head fails both new cases; `review/r3-after.txt`: all 15 placement cases pass; slic3r-shared
+  suite passes (the rest of ctest passed on the same build before the test-only correction).
