@@ -447,17 +447,38 @@ bool may_give_group(const gid_t group)
 #endif
 
 /**
+ * @brief Whether @p error of creating a new file says that the folder allows no new files, or is
+ * on a read-only volume.
+ */
+bool is_folder_without_new_files(const std::error_code& error)
+{
+    return error == std::errc::permission_denied
+        || error == std::errc::operation_not_permitted
+        || error == std::errc::read_only_file_system;
+}
+
+bool is_existing_regular_file(const boost::filesystem::path& path)
+{
+    boost::system::error_code error;
+    return boost::filesystem::is_regular_file(path, error);
+}
+
+/**
  * @brief Whether the file @p path must be written in place, because a new file renamed over it
  * would change who may access it or which names it has. Told before any file is created, so that
  * such a file is written as before also in a folder which allows no new files.
  *
  * POSIX: @p path belongs to another user (only the superuser may give a file to another user), or
- * to a group the process cannot give a file to, or has other names (hard links). macOS: the folder
- * gives new files access by an inherited entry of its access control list, which the private mode
- * of a new file does not restrict, so the content would be readable in the new file before it gets
- * the access control list of @p path. Windows: @p path is encrypted or has other names.
+ * to a group the process cannot give a file to, or has other names (hard links). Windows: @p path
+ * is encrypted or has other names. macOS, for ContentSecrecy::Secret only: the folder gives new
+ * files access by an inherited entry of its access control list, or that cannot be told. Such an
+ * entry is not restricted by the private mode of a new file, so others could open the new file
+ * before it gets the access control list of @p path, and read the content once it is written.
  */
-bool must_write_in_place(const boost::filesystem::path& path)
+bool must_write_in_place(
+    const boost::filesystem::path& path,
+    [[maybe_unused]] const ContentSecrecy secrecy
+)
 {
 #ifdef _WIN32
     const std::wstring wide_path = boost::nowide::widen(path.string());
@@ -477,7 +498,7 @@ bool must_write_in_place(const boost::filesystem::path& path)
         return true;
     }
 #ifdef __APPLE__
-    if (folder_gives_new_files_access(path.parent_path())) {
+    if (secrecy == ContentSecrecy::Secret && folder_gives_new_files_access(path.parent_path())) {
         return true;
     }
 #endif
@@ -731,7 +752,8 @@ std::error_code write_file_atomically(const boost::filesystem::path& path, std::
 
 std::error_code write_file_atomically_with(
     const boost::filesystem::path& path,
-    const std::function<void(const boost::filesystem::path& temporary)>& write
+    const std::function<void(const boost::filesystem::path& temporary)>& write,
+    const ContentSecrecy secrecy
 )
 {
     boost::filesystem::path target;
@@ -743,7 +765,7 @@ std::error_code write_file_atomically_with(
         return error;
     }
 
-    if (must_write_in_place(target)) {
+    if (must_write_in_place(target, secrecy)) {
         // In place, as before: a failure may leave a partly written file.
         write(target);
         flush_in_place(target);
@@ -760,7 +782,20 @@ std::error_code write_file_atomically_with(
     boost::filesystem::path temporary;
     std::FILE* file = create_temporary(target, temporary, access);
     if (file == nullptr) {
-        return last_errno();
+        const std::error_code error = last_errno();
+        if (secrecy == ContentSecrecy::Secret
+            && access == NewFileAccess::Private
+            && is_folder_without_new_files(error)
+            && is_existing_regular_file(target))
+        {
+            // The folder allows no new files, but the file may be written (see check_writable()).
+            // Nothing is written yet. In place, as before: a failure may leave a partly written
+            // file.
+            write(target);
+            flush_in_place(target);
+            return {};
+        }
+        return error;
     }
     std::error_code error = keep_access_control_list(file, target);
     if (!error) {

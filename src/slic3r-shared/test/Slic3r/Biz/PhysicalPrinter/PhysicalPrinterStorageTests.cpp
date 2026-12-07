@@ -20,6 +20,7 @@
 
 #ifndef _WIN32
 #include <sys/stat.h>
+#include <unistd.h>
 #endif
 #ifdef __linux__
 #include <sys/xattr.h>
@@ -410,5 +411,41 @@ TEST_CASE_METHOD(
         REQUIRE(::stat(canonical.c_str(), &status) == 0);
         CHECK((status.st_mode & 07777) == (S_IRUSR | S_IWUSR));
     }
+}
+
+TEST_CASE_METHOD(
+    IsolatedStorageFixture,
+    "A printer in a folder which allows no new files is saved in place",
+    "[PhysicalPrinterStorage]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may create files in any folder.");
+    }
+    const fs::path canonical{dir / (UUID + ".json")};
+    write_file(canonical, stored_printer(UUID, "previous.local").dump(2));
+    PhysicalPrinterStorage storage;
+    REQUIRE(storage.all_printers().contains(UUID));
+
+    // A managed profile: the printer file may be edited, but no file may be added to its folder.
+    fs::permissions(dir, fs::owner_read | fs::owner_exe);
+
+    struct RestorePermissions
+    {
+        fs::path dir;
+
+        ~RestorePermissions()
+        {
+            fs::permissions(dir, fs::owner_all);
+        }
+    } restore{dir};
+
+    storage.save_or_create(with_host(storage, "saved.local"));
+
+    CHECK(read_file(canonical) == written(storage, UUID));
+    CHECK(fs::hard_link_count(canonical) == 1);
+    const PhysicalPrinterStorage reloaded;
+    REQUIRE(reloaded.all_printers().contains(UUID));
+    CHECK(reloaded.all_printers().at(UUID).host == "saved.local");
 }
 #endif

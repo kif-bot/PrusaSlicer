@@ -355,6 +355,55 @@ TEST_CASE("A file with more names is written in place and keeps them", "[AtomicF
         CHECK(read_file(link) == "newer");
     }
 }
+
+TEST_CASE("A secret file in a folder which allows no new files is written in place", "[AtomicFile]")
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may create files in any folder.");
+    }
+    TemporaryDir dir;
+    const fs::path file = dir.path() / "printer.json";
+    write_file(file, "old");
+    fs::permissions(dir.path(), fs::owner_read | fs::owner_exe);
+
+    struct RestorePermissions
+    {
+        fs::path dir;
+
+        ~RestorePermissions()
+        {
+            fs::permissions(dir, fs::owner_all);
+        }
+    } restore{dir.path()};
+
+    const auto write_new = [](const fs::path& path) { write_file(path, "new"); };
+
+    SECTION("an ordinary file, such as a project, is not written")
+    {
+        const std::error_code error = write_file_atomically_with(file, write_new);
+        CHECK(error == std::errc::permission_denied);
+        CHECK(read_file(file) == "old");
+    }
+    SECTION("a secret file is written in place, as without an atomic write")
+    {
+        CHECK_FALSE(
+            write_file_atomically_with(file, write_new, Slic3r::Biz::Utils::ContentSecrecy::Secret)
+        );
+        CHECK(read_file(file) == "new");
+    }
+    SECTION("a new secret file is not created")
+    {
+        const fs::path new_file = dir.path() / "other.json";
+        CHECK(write_file_atomically_with(
+            new_file,
+            write_new,
+            Slic3r::Biz::Utils::ContentSecrecy::Secret
+        ));
+        CHECK_FALSE(fs::exists(new_file));
+    }
+    CHECK(entry_count(dir.path()) == 1);
+    CHECK(fs::hard_link_count(file) == 1);
+}
 #endif
 
 #ifdef __linux__
@@ -474,4 +523,9 @@ TEST_CASE("The temporary file of a write is told apart from other files", "[Atom
     CHECK_FALSE(is_temporary_file_name("office.1234-.partial"));
     CHECK_FALSE(is_temporary_file_name("office.-0.partial"));
     CHECK_FALSE(is_temporary_file_name("office1234-0.partial"));
+}
+    ));
+    CHECK(written.filename().string().starts_with(std::string(32, 'p') + "."));
+    CHECK(is_temporary_file_name(written.filename().string()));
+    CHECK_FALSE(is_temporary_file_name(long_file.filename().string()));
 }

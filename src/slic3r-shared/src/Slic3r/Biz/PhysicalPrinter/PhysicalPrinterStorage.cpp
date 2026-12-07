@@ -254,6 +254,8 @@ void PhysicalPrinterStorage::save_one(const std::string& uuid)
     // Replaced atomically, so that a failed or interrupted save keeps the previous file, with
     // the permissions and the access control list of the file, which holds credentials. A file
     // which a rename cannot keep (see write_file_atomically_with()) is written in place as before.
+    // Secret: the credentials are never written into a file others could open from its creation,
+    // and a file in a folder which allows no new files is written in place as before.
     try {
         const std::string content   = printer_to_json(it->second).dump(2);
         const std::error_code error = Utils::write_file_atomically_with(
@@ -269,7 +271,8 @@ void PhysicalPrinterStorage::save_one(const std::string& uuid)
                 if (out.fail()) {
                     throw std::runtime_error("The file cannot be written.");
                 }
-            }
+            },
+            Utils::ContentSecrecy::Secret
         );
         if (error) {
             SPDLOG_ERROR(
