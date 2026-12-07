@@ -28,33 +28,6 @@
   "wait": 2
  },
  {
-  "open_combo": "0.6 HF",
-  "index": 4
- },
- {
-  "key": "Down",
-  "wait": 0.3
- },
- {
-  "key": "Down",
-  "wait": 0.3
- },
- {
-  "key": "Down",
-  "wait": 0.3
- },
- {
-  "key": "Down",
-  "wait": 0.3
- },
- {
-  "key": "Enter",
-  "wait": 1
- },
- {
-  "shot": "w6"
- },
- {
   "click_text": "Save",
   "wait": 2
  },

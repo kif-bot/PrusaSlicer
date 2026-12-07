@@ -1,0 +1,5 @@
+printer_favorite_presets: ['tMm/XedsThCqLydJ9dji3w']
+printer_favorite_config_ids: None
+config 4af784dc-2976-4a06-a5a3-b38d780b15de Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4
+config 4d038471-19e2-4fab-a7cc-2de521dcedf1 Prusa XL 0.4
+config 9b94bb20-f14f-460b-a1e4-e3ed26133110 Prusa XL 2T 0.4, 0.4

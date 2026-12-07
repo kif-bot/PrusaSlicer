@@ -1,7 +1,25 @@
-PR head `5d44e31c14`, clean build, [PresetStatePersistence]:
+Clean Release build of the PR head 963609923b (slic3r-shared-tests).
+
+Filters: [FavoritePrinterConfig]
+Randomness seeded to: 2084467334
+===============================================================================
+All tests passed (64 assertions in 4 test cases)
+
 
 Filters: [PresetStatePersistence]
-Randomness seeded to: 2209006543
+Randomness seeded to: 765299384
 ===============================================================================
-All tests passed (651 assertions in 39 test cases)
+All tests passed (648 assertions in 37 test cases)
+
+
+Filters: "AppSettingsAdvanced:*"
+Randomness seeded to: 2103111132
+===============================================================================
+All tests passed (26 assertions in 7 test cases)
+
+
+Filters: [AppConfig]
+Randomness seeded to: 1388323637
+===============================================================================
+All tests passed (416 assertions in 20 test cases)
 
