@@ -797,10 +797,18 @@ DesktopApp::~DesktopApp()
 {
     m_settings_save_timer.Stop();
     // Here and not only when the settings are destroyed at exit, so that a failure in the
-    // teardown below does not lose them.
-    AppServices::instance().app_config().save_if_changed();
-    if (m_project_interactor) {
-        m_project_interactor->preset_interactor().save_user_preset_state();
+    // teardown below does not lose them. The final attempt: it waits longer for another instance
+    // which saves the same files, as what it does not save is lost.
+    AppServices::instance().save_before_exit();
+    if (m_project_interactor
+        && m_project_interactor->preset_interactor().save_user_preset_state(
+               Biz::Utils::SaveAttempt::Final
+           ) != Biz::Preset::PresetStateSaveResult::Saved)
+    {
+        SPDLOG_ERROR(
+            "The printers and the selected presets changed since the last save are lost: they "
+            "could not be stored before the application closed."
+        );
     }
 
     m_test_mode.reset();

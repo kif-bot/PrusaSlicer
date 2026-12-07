@@ -416,13 +416,6 @@ bool write_state_file(
     return false;
 }
 
-/**
- * @brief How long a save of the printer configurations and the selection waits while another
- * instance stores them. Its save takes milliseconds; a longer wait means that it hangs, and the
- * save is tried again later.
- */
-constexpr std::chrono::milliseconds state_save_lock_timeout{500};
-
 /** @brief Logs @p message for @p path once, while the same @p last_error stays. */
 void
 log_once(const boost::filesystem::path& path, const std::string& message, std::string& last_error)
@@ -1005,7 +998,7 @@ std::optional<IO::StoredPresetSelection> PresetInteractor::selection_to_store() 
     return selection_of(selected);
 }
 
-PresetStateSaveResult PresetInteractor::save_user_preset_state()
+PresetStateSaveResult PresetInteractor::save_user_preset_state(const Utils::SaveAttempt attempt)
 {
     if (!m_bundle_paths.user_printer_configs
         || !m_workbench.has_preset_bundle()
@@ -1072,36 +1065,46 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
         const std::string lock_name = std::string{IO::USER_PRINTER_CONFIGS_FILE_NAME} + ".lock";
         boost::system::error_code create_error;
         boost::filesystem::create_directories(dir, create_error);
-        const tl::expected<Utils::FileLock, std::error_code> lock =
-            Utils::FileLock::acquire(dir / lock_name, state_save_lock_timeout);
+        // A link to a file which several profiles share: the file it points to is locked, read and
+        // replaced, so that the instances of all those profiles lock the same file.
+        boost::filesystem::path configs_path;
+        const std::error_code link_error =
+            Utils::resolve_link(dir / IO::USER_PRINTER_CONFIGS_FILE_NAME, configs_path);
+        const tl::expected<Utils::FileLock, std::error_code> lock = link_error ?
+            tl::expected<Utils::FileLock, std::error_code>{tl::unexpect, link_error} :
+            Utils::FileLock::acquire(
+                configs_path.string() + ".lock",
+                Utils::lock_budget(attempt)
+            );
         // Logged once while the same error stays.
         std::string& lock_error   = m_save_errors[lock_name];
-        const bool busy           = !lock && lock.error() == std::errc::timed_out;
+        const bool unsupported    = !lock && Utils::FileLock::is_unsupported(lock.error());
         const std::string message = lock ? std::string{} :
-            busy                         ? std::string{"another instance is storing them"} :
-                                           lock.error().message();
-        if (message != lock_error && busy) {
-            SPDLOG_WARN(
-                "The printer configurations and the selection are not stored now: {}",
-                message
-            );
-        } else if (message != lock_error) {
-            // A file system without locks, say: stored as without the lock rather than not at all.
+            lock.error() == std::errc::timed_out ? std::string{"another instance is storing them"} :
+                                                   lock.error().message();
+        if (message != lock_error && unsupported) {
+            // Nobody can lock them there: stored as before the lock rather than not at all.
             SPDLOG_WARN(
                 "The printer configurations and the selection are stored without a lock: {}",
                 message
             );
+        } else if (message != lock_error && !lock) {
+            SPDLOG_WARN(
+                "The printer configurations and the selection are not stored now: {}",
+                message
+            );
         }
         lock_error = message;
-        if (busy) {
-            // Not written without the lock: when the other instance goes on, its replacement could
-            // lose this change. What changed stays unstored, and the next call tries again.
+        if (!lock && !unsupported) {
+            // Not written without the lock: when another instance writes meanwhile, one of the two
+            // replacements could lose the change of the other. What changed stays unstored, and
+            // the next call tries again.
             return PresetStateSaveResult::Failed;
         }
 
         if (!changed.empty()) {
-            const boost::filesystem::path path = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
-            std::string& last_error            = m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME];
+            const boost::filesystem::path& path = configs_path;
+            std::string& last_error             = m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME];
             tl::expected<std::string, IO::StoredFileError> content =
                 IO::update_user_printer_configs(path, changed, false);
             if (!content
@@ -1136,7 +1139,6 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
             // for none.
             const Domain::Preset::HwPrinterConfig& hw_config =
                 bundle.printer_configs.at(selection->printer_config.id);
-            const boost::filesystem::path configs_path = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
             const tl::expected<std::optional<std::string>, IO::StoredFileError> stored_config =
                 IO::stored_printer_config_json(configs_path, hw_config.id);
             if (!stored_config) {

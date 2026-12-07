@@ -24,6 +24,7 @@
 #include "Slic3r/Biz/Preset/IMacroOverridesChangedListener.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/UserPresetState.hpp"
+#include "Slic3r/Biz/Utils/FileLock.hpp"
 #include "Slic3r/Biz/ConfigBoxInteractor.hpp"
 #include "Slic3r/Biz/PrintToolConfigBoxInteractor.hpp"
 #include "Slic3r/Biz/OverridableCBIObservableList.hpp"
@@ -302,15 +303,18 @@ public:
      *
      * Reading and writing both files is done under a lock on IO::USER_PRINTER_CONFIGS_FILE_NAME
      * + ".lock" (see Utils::FileLock), so that two instances which store at the same time do not
-     * lose each other's changes. When another instance holds the lock for longer than a short
-     * wait, nothing is written and the result is Failed, so the next call tries again; when the
-     * file cannot be locked at all, the files are written without the lock.
+     * lose each other's changes. When that file is a link, the file it points to is locked, read
+     * and replaced. When another instance holds the lock for longer than Utils::lock_budget() of
+     * @p attempt, or the lock cannot be taken, nothing is written and the result is Failed, so the
+     * next call tries again. Only on a file system without locks (see
+     * Utils::FileLock::is_unsupported()) the files are written without the lock.
      *
      * A selection of presets which exist only in a project (runtime presets) is not stored, as
      * they do not exist after a restart, and neither is a selection whose printer configuration
      * is not in the file as it is now (its write failed, or another instance stored it changed).
      */
-    PresetStateSaveResult save_user_preset_state();
+    PresetStateSaveResult
+    save_user_preset_state(Utils::SaveAttempt attempt = Utils::SaveAttempt::Periodic);
 
     void save_user_preset(
         Domain::Preset::PresetKind kind,

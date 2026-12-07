@@ -10,6 +10,8 @@
 #include "Slic3r/App/Theme.hpp"
 #include "Slic3r/App/Mouse3D/Mouse3DController.hpp"
 #include "Slic3r/Biz/Network/ServerTrustStore.hpp"
+#include "Slic3r/Biz/Utils/FileLock.hpp"
+#include "Slic3r/Log.hpp"
 
 #include <utility>
 
@@ -29,8 +31,15 @@ AppServices::~AppServices() = default;
 
 void AppServices::save_before_exit()
 {
-    if (m_app_config != nullptr) {
-        m_app_config->save_if_changed();
+    // The final attempt: it waits longer for another instance which saves the same file, as what
+    // it does not save is lost.
+    if (m_app_config != nullptr
+        && !m_app_config->save_if_changed(Biz::Utils::SaveAttempt::Final))
+    {
+        SPDLOG_ERROR(
+            "The settings changed since the last save are lost: they could not be written before "
+            "the application closed."
+        );
     }
 }
 

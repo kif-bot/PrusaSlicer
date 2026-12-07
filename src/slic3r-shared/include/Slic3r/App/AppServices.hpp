@@ -40,8 +40,10 @@ public:
 
     /**
      * @brief Saves the settings when they changed since they were loaded or saved
-     * (AppConfig::save_if_changed()). Nothing saves them later: ~AppConfig() does not, as this
-     * object is a static one, destroyed after the definitions the settings are serialized with.
+     * (AppConfig::save_if_changed()), as the final attempt (Biz::Utils::SaveAttempt::Final): it
+     * waits longer for another instance which saves the same file. Logs an error when they stay
+     * unsaved. Nothing saves them later: ~AppConfig() does not, as this object is a static one,
+     * destroyed after the definitions the settings are serialized with.
      *
      * The entry points call it on every way out which ends the process normally: before main()
      * returns, before std::exit(), and when the desktop application exits (wxApp::OnExit(), which

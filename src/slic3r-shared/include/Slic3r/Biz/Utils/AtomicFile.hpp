@@ -9,6 +9,13 @@
 namespace Slic3r::Biz::Utils {
 
 /**
+ * @brief Sets @p target to the file which the link @p path points to, following a chain of links,
+ * as the functions below do before they replace a file. Unlike canonical(), it also resolves a link
+ * to a file which does not exist yet. @p path itself when it is no link.
+ */
+std::error_code resolve_link(const boost::filesystem::path& path, boost::filesystem::path& target);
+
+/**
  * @brief Replaces the content of @p path with @p content, so that @p path holds either its old or
  * its new content in full, even when the application or the system stops during the write.
  *

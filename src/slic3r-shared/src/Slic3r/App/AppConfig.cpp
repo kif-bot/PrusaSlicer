@@ -758,18 +758,15 @@ bool is_settings_document(const nlohmann::ordered_json& json)
 /** @brief How long save_if_changed() waits after a failed save before it tries again. */
 constexpr std::chrono::seconds retry_delay_after_failed_save{10};
 
-/**
- * @brief How long a save waits while another instance saves the settings. Its save takes
- * milliseconds; a longer wait means that it hangs, and the save is tried again later.
- */
-constexpr std::chrono::milliseconds save_lock_timeout{500};
-
 boost::filesystem::path backup_path(const boost::filesystem::path& path)
 {
     return path.string() + ".bak";
 }
 
-/** @brief The file which the instances lock while one of them saves the settings @p path. */
+/**
+ * @brief The file which the instances lock while one of them saves the settings @p path, the file
+ * which a link to the settings points to.
+ */
 boost::filesystem::path lock_path(const boost::filesystem::path& path)
 {
     return path.string() + ".lock";
@@ -1132,10 +1129,14 @@ std::string AppConfig::serialize() const
     return json.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
 }
 
-std::string AppConfig::merge_with_file(const std::string& content, bool& all_written) const
+std::string AppConfig::merge_with_file(
+    const boost::filesystem::path& path,
+    const std::string& content,
+    bool& all_written
+) const
 {
     all_written                                      = true;
-    const std::optional<nlohmann::ordered_json> file = read_json(m_filename);
+    const std::optional<nlohmann::ordered_json> file = read_json(path);
     if (!file || !is_settings_document(*file) || (*file == m_file_json && m_file_matches_memory)) {
         // Nobody else saved since this instance read or wrote all its settings, or the file is gone
         // or no settings file (a damaged file kept as a copy at startup): all settings are written,
@@ -1179,7 +1180,7 @@ std::string AppConfig::merge_with_file(const std::string& content, bool& all_wri
     return merged.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
 }
 
-bool AppConfig::write(const std::string& content) const
+bool AppConfig::write(const std::string& content, const Biz::Utils::SaveAttempt attempt) const
 {
     if (m_load_report.saving_disabled) {
         return false;
@@ -1188,8 +1189,16 @@ bool AppConfig::write(const std::string& content) const
         return true;
     }
     const boost::filesystem::path path{m_filename};
+    // A link to a settings file which several profiles share: the file it points to is locked, read
+    // and replaced, so that the instances of all those profiles lock the same file.
+    boost::filesystem::path target;
+    if (const std::error_code error = Biz::Utils::resolve_link(path, target)) {
+        SPDLOG_ERROR("Unable to follow the link {}: {}", m_filename, error.message());
+        m_retry_after = std::chrono::steady_clock::now() + retry_delay_after_failed_save;
+        return false;
+    }
     boost::system::error_code ignored;
-    if (boost::filesystem::exists(path, ignored) && !may_be_written(path)) {
+    if (boost::filesystem::exists(target, ignored) && !may_be_written(target)) {
         // A read-only settings file is not replaced, see write_file_atomically(). Its backup stays
         // too: after a damaged read-only file, the backup may be the only good copy of the settings.
         SPDLOG_ERROR("The settings file {} may not be written.", m_filename);
@@ -1200,26 +1209,26 @@ bool AppConfig::write(const std::string& content) const
     // file are one step for all instances: otherwise both could read the old file, and the second
     // replacement would lose the change of the first one.
     const tl::expected<Biz::Utils::FileLock, std::error_code> lock =
-        Biz::Utils::FileLock::acquire(lock_path(path), save_lock_timeout);
-    if (!lock && lock.error() == std::errc::timed_out) {
-        // Not written without the lock: when the other instance goes on, its replacement could
-        // lose this change. The change stays unsaved, and the next save tries again.
-        SPDLOG_WARN(
-            "The settings file {} is not saved now: another instance is saving it.",
-            m_filename
-        );
+        Biz::Utils::FileLock::acquire(lock_path(target), Biz::Utils::lock_budget(attempt));
+    const bool unsupported = !lock && Biz::Utils::FileLock::is_unsupported(lock.error());
+    const std::string lock_error = lock ? std::string{} :
+        lock.error() == std::errc::timed_out ? std::string{"another instance is saving it"} :
+                                               lock.error().message();
+    if (lock_error != m_lock_error && unsupported) {
+        // Nobody can lock it there: saved as before the lock rather than not at all.
+        SPDLOG_WARN("The settings file {} is saved without a lock: {}", m_filename, lock_error);
+    } else if (lock_error != m_lock_error && !lock) {
+        SPDLOG_WARN("The settings file {} is not saved now: {}", m_filename, lock_error);
+    }
+    m_lock_error = lock_error;
+    if (!lock && !unsupported) {
+        // Not written without the lock: when another instance writes meanwhile, one of the two
+        // replacements could lose the change of the other. The change stays unsaved, and the next
+        // save tries again.
         return false;
     }
-    if (!lock) {
-        // A file system without locks, say: saved as without the lock rather than not at all.
-        SPDLOG_WARN(
-            "The settings file {} is saved without a lock: {}",
-            m_filename,
-            lock.error().message()
-        );
-    }
     bool all_written         = true;
-    const std::string merged = merge_with_file(content, all_written);
+    const std::string merged = merge_with_file(target, content, all_written);
     // The backup first: when the settings file is replaced, the backup already holds the same
     // content, so one of them is complete also where the rename is not atomic. When the backup
     // cannot be written, the settings file is still written: its replacement is atomic on POSIX
@@ -1237,7 +1246,7 @@ bool AppConfig::write(const std::string& content) const
             m_backup_retry_after = now + retry_delay_after_failed_save;
         }
     }
-    if (const std::error_code error = Biz::Utils::write_file_atomically(path, merged)) {
+    if (const std::error_code error = Biz::Utils::write_file_atomically(target, merged)) {
         SPDLOG_ERROR("Unable to write the settings file {}: {}", m_filename, error.message());
         // Not again at every change: a file which cannot be written (read-only, say) must not
         // slow down the application.
@@ -1255,17 +1264,17 @@ bool AppConfig::write(const std::string& content) const
     return true;
 }
 
-bool AppConfig::save() const
+bool AppConfig::save(const Biz::Utils::SaveAttempt attempt) const
 {
     try {
-        return write(serialize());
+        return write(serialize(), attempt);
     } catch (const std::exception& error) {
         SPDLOG_ERROR("Unable to save the settings: {}", error.what());
         return false;
     }
 }
 
-bool AppConfig::save_if_changed() const
+bool AppConfig::save_if_changed(const Biz::Utils::SaveAttempt attempt) const
 {
     try {
         std::string content = serialize();
@@ -1275,7 +1284,7 @@ bool AppConfig::save_if_changed() const
         if (std::chrono::steady_clock::now() < m_retry_after) {
             return false;
         }
-        return write(content);
+        return write(content, attempt);
     } catch (const std::exception& error) {
         SPDLOG_ERROR("Unable to save the settings: {}", error.what());
         return false;

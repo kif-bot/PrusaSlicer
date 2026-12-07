@@ -722,12 +722,6 @@ BeforeReplace& before_replace()
 
 } // namespace TestHooks
 
-namespace {
-
-/**
- * @brief The file a link at @p path points to, following a chain of links. Unlike canonical(), it
- * also resolves a link to a file which does not exist yet. @p path itself when it is no link.
- */
 std::error_code resolve_link(const boost::filesystem::path& path, boost::filesystem::path& target)
 {
     namespace fs = boost::filesystem;
@@ -745,6 +739,8 @@ std::error_code resolve_link(const boost::filesystem::path& path, boost::filesys
     }
     return std::make_error_code(std::errc::too_many_symbolic_link_levels);
 }
+
+namespace {
 
 /**
  * @brief Whether @p path is a device, a named pipe or a socket, which a renamed file would replace.
