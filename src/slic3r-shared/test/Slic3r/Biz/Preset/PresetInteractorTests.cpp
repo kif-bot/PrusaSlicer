@@ -1388,7 +1388,7 @@ TEST_CASE_METHOD(
             preset_interactor.select_print_preset(*other_print_id, true);
         };
         {
-            const Tests::ScopedRenameFailure rename_failure{".saving", EACCES};
+            const Tests::ScopedRenameFailure rename_failure{preset_dir, ".saving", EACCES};
             CHECK_THROWS(select_other_print());
             CHECK(rename_failure.failed_renames() == 1);
         }

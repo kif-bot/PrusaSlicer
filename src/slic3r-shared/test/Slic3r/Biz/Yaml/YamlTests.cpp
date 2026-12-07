@@ -484,7 +484,7 @@ TEST_CASE("Writing a file whose written data cannot replace it is no write error
     {
         // The data is written aside, but renaming it over the file fails. A caller which goes on
         // after a WriteError (data which could not be written) must not go on after this.
-        const Tests::ScopedRenameFailure rename_failure(".yaml", EACCES);
+        const Tests::ScopedRenameFailure rename_failure(dir.path(), "preset.yaml", EACCES);
         try {
             Slic3r::Biz::Yaml::write_file(0.25, path.string().c_str());
             FAIL("No exception");

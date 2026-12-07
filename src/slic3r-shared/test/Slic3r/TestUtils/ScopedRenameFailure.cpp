@@ -14,7 +14,8 @@ namespace {
 
 struct Failure
 {
-    std::string target_suffix;
+    std::string folder;
+    std::string name_suffix;
     int error{0};
     int count{0};
 };
@@ -29,7 +30,11 @@ extern "C" int rename(const char* from, const char* to) noexcept
 {
     {
         const std::lock_guard lock{g_mutex};
-        if (g_failure && std::string_view{to}.ends_with(g_failure->target_suffix)) {
+        const boost::filesystem::path target{to};
+        if (g_failure
+            && target.parent_path().string() == g_failure->folder
+            && target.filename().string().ends_with(g_failure->name_suffix))
+        {
             ++g_failure->count;
             errno = g_failure->error;
             return -1;
@@ -42,10 +47,14 @@ extern "C" int rename(const char* from, const char* to) noexcept
 
 namespace Tests {
 
-ScopedRenameFailure::ScopedRenameFailure(std::string target_suffix, const int error)
+ScopedRenameFailure::ScopedRenameFailure(
+    const boost::filesystem::path& folder,
+    std::string name_suffix,
+    const int error
+)
 {
     const std::lock_guard lock{g_mutex};
-    g_failure = Failure{std::move(target_suffix), error};
+    g_failure = Failure{folder.string(), std::move(name_suffix), error};
 }
 
 ScopedRenameFailure::~ScopedRenameFailure()

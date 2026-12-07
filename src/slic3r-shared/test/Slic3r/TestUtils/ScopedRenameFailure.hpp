@@ -2,15 +2,17 @@
 
 #ifdef __linux__
 
+#include <boost/filesystem/path.hpp>
+
 #include <string>
 
 namespace Tests {
 
 /**
- * @brief Makes rename() fail with @p error for each target whose name ends with @p target_suffix,
- * for the lifetime of the object, as a file system which refuses the rename would (on Windows, a
- * folder which lets the user create and write files but not delete them). Other renames work as
- * usual.
+ * @brief Makes rename() fail with @p error for each target in the folder @p folder whose file name
+ * ends with @p name_suffix, for the lifetime of the object, as a file system which refuses the
+ * rename would (on Windows, a folder which lets the user create and write files but not delete
+ * them). Other renames, also those of other tests or threads into other folders, work as usual.
  *
  * Linux only: the test program defines rename(), which takes the place of the one of the C
  * library for the whole program and calls it for the other renames.
@@ -18,7 +20,7 @@ namespace Tests {
 class ScopedRenameFailure final
 {
 public:
-    ScopedRenameFailure(std::string target_suffix, int error);
+    ScopedRenameFailure(const boost::filesystem::path& folder, std::string name_suffix, int error);
     ~ScopedRenameFailure();
 
     ScopedRenameFailure(const ScopedRenameFailure&)            = delete;
