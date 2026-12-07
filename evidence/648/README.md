@@ -30,5 +30,7 @@ centred, as 2.9.7 did.
   or for an assembly 0.0008 mm wider than a rectangular bed, centring still moved an object off the
   bed. The fix centres only when every printable instance then lies on the bed, decided with the
   bed contour as bed tracking does. `review/r2-before.txt`: the round 1 head, the round bed and the
-  slightly wider plate fail; `review/r2-after.txt`: all 13 placement cases pass (master `033a2c37e3`
+  slightly wider plate fail (this run had a wrong Y expectation for the narrower plate, which is
+  centred in Y too; the failures with `overhang := -1.0` come from it, corrected before the after
+  run); `review/r2-after.txt`: all 13 placement cases pass (master `033a2c37e3`
   with the PR, full ctest 20/20).
