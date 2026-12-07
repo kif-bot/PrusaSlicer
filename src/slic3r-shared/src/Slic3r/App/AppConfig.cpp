@@ -1208,12 +1208,19 @@ bool AppConfig::write(const std::string& content, const Biz::Utils::SaveAttempt 
     // Another instance may save the same file. Reading it, merging and writing the backup and the
     // file are one step for all instances: otherwise both could read the old file, and the second
     // replacement would lose the change of the first one.
-    const tl::expected<Biz::Utils::FileLock, std::error_code> lock =
-        Biz::Utils::FileLock::acquire(lock_path(target), Biz::Utils::lock_budget(attempt));
+    const boost::filesystem::path lock_file = lock_path(target);
+    Biz::Utils::FileLock::Step failed_step{};
+    const tl::expected<Biz::Utils::FileLock, std::error_code> lock = Biz::Utils::FileLock::acquire(
+        lock_file,
+        Biz::Utils::lock_budget(attempt),
+        &failed_step
+    );
     const bool unsupported = !lock && Biz::Utils::FileLock::is_unsupported(lock.error());
-    const std::string lock_error = lock ? std::string{} :
-        lock.error() == std::errc::timed_out ? std::string{"another instance is saving it"} :
-                                               lock.error().message();
+    // Names the lock file: a lock file which this user may not open (created by another user of
+    // a shared profile, say) keeps every change unsaved until its access is corrected.
+    const std::string lock_error = lock ?
+        std::string{} :
+        Biz::Utils::FileLock::describe_failure(lock_file, lock.error(), failed_step);
     if (lock_error != m_lock_error && unsupported) {
         // Nobody can lock it there: saved as before the lock rather than not at all.
         SPDLOG_WARN("The settings file {} is saved without a lock: {}", m_filename, lock_error);

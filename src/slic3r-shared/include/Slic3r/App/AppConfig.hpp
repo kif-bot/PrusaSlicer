@@ -144,7 +144,8 @@ public:
      * + ".lock" (see Biz::Utils::FileLock), so that two instances which save at the same time do
      * not lose each other's changes. When the settings file is a link (to a file which several
      * profiles share, say), the file it points to is locked, read and replaced; the backup stays
-     * beside the link. When another instance holds the lock for longer than
+     * beside the link. The link is assumed not to change during the save, see
+     * Biz::Utils::resolve_link(). When another instance holds the lock for longer than
      * Biz::Utils::lock_budget() of @p attempt, or the lock cannot be taken, nothing is written and
      * the settings stay unsaved for the next save. Only on a file system without locks (see
      * Biz::Utils::FileLock::is_unsupported()) the files are written without the lock.

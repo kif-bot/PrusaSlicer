@@ -1165,6 +1165,20 @@ TEST_CASE(
         CHECK(read_text(folder.selection_file()) == stored_selection);
     }
 
+#ifndef _WIN32
+    SECTION("No free lock record while another instance holds the lock")
+    {
+        const tl::expected<Slic3r::Biz::Utils::FileLock, std::error_code> other =
+            Slic3r::Biz::Utils::FileLock::
+                acquire(folder.printer_configs_file().string() + ".lock", std::chrono::seconds{0});
+        REQUIRE(other.has_value());
+        const Tests::LockAttemptScope hook{[]() { return Tests::LockError::no_lock_resources; }};
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+#endif
+
     SECTION("A file system without locks: stored without the lock")
     {
         const Tests::LockAttemptScope hook{[]() { return Tests::LockError::unsupported; }};

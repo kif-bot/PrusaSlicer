@@ -1067,21 +1067,24 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state(const Utils::Save
         boost::filesystem::create_directories(dir, create_error);
         // A link to a file which several profiles share: the file it points to is locked, read and
         // replaced, so that the instances of all those profiles lock the same file.
+        const boost::filesystem::path configs_link = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
         boost::filesystem::path configs_path;
-        const std::error_code link_error =
-            Utils::resolve_link(dir / IO::USER_PRINTER_CONFIGS_FILE_NAME, configs_path);
+        const std::error_code link_error        = Utils::resolve_link(configs_link, configs_path);
+        const boost::filesystem::path lock_file = configs_path.string() + ".lock";
+        Utils::FileLock::Step failed_step{};
         const tl::expected<Utils::FileLock, std::error_code> lock = link_error ?
             tl::expected<Utils::FileLock, std::error_code>{tl::unexpect, link_error} :
-            Utils::FileLock::acquire(
-                configs_path.string() + ".lock",
-                Utils::lock_budget(attempt)
-            );
-        // Logged once while the same error stays.
-        std::string& lock_error   = m_save_errors[lock_name];
-        const bool unsupported    = !lock && Utils::FileLock::is_unsupported(lock.error());
-        const std::string message = lock ? std::string{} :
-            lock.error() == std::errc::timed_out ? std::string{"another instance is storing them"} :
-                                                   lock.error().message();
+            Utils::FileLock::acquire(lock_file, Utils::lock_budget(attempt), &failed_step);
+        // Logged once while the same error stays. Names the lock file, see AppConfig::write().
+        std::string& lock_error = m_save_errors[lock_name];
+        const bool unsupported  = !lock && Utils::FileLock::is_unsupported(lock.error());
+        std::string message;
+        if (link_error) {
+            message = "unable to follow the link " + configs_link.string() + ": "
+                + link_error.message();
+        } else if (!lock) {
+            message = Utils::FileLock::describe_failure(lock_file, lock.error(), failed_step);
+        }
         if (message != lock_error && unsupported) {
             // Nobody can lock them there: stored as before the lock rather than not at all.
             SPDLOG_WARN(

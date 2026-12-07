@@ -223,6 +223,19 @@ TEST_CASE(
         CHECK(read_file(file.string() + ".bak") == saved);
     }
 
+#ifndef _WIN32
+    SECTION("No free lock record while another instance holds the lock")
+    {
+        const LockResult other =
+            Slic3r::Biz::Utils::FileLock::acquire(file.string() + ".lock", std::chrono::seconds{0});
+        REQUIRE(other.has_value());
+        const Tests::LockAttemptScope hook{[]() { return Tests::LockError::no_lock_resources; }};
+        CHECK_FALSE(app_config->save_if_changed());
+        CHECK(read_file(file) == saved);
+        CHECK(read_file(file.string() + ".bak") == saved);
+    }
+#endif
+
     SECTION("A file system without locks: saved without the lock")
     {
         const Tests::LockAttemptScope hook{[]() { return Tests::LockError::unsupported; }};
