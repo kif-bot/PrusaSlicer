@@ -61,6 +61,8 @@ struct PostProcessChainSetup
     Domain::SlicingId slicing_id;
     std::string plate_name;
     std::time_t slicing_time{0};
+    // The placeholder parser of the custom G-code, for the post-processors, may be null.
+    const Biz::Parser::PlaceholderParser* placeholder_parser{nullptr};
     // The progress command of the flavor for layer `num` of `count` (GCodeWriter::update_progress()),
     // empty for flavors without one; and the number of layers the generator counted.
     std::function<std::string(unsigned int num, unsigned int count, bool allow_100)>

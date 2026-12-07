@@ -9,6 +9,11 @@ namespace Slic3r::Biz::Crypto {
 
 bool file_stream(const std::string& file_path, const StreamKernel& kernel, size_t buffer_size)
 {
+    // A read into an empty buffer never reaches the end of the file.
+    if (buffer_size == 0) {
+        return false;
+    }
+
     Bytes buf;
 
     auto* fp = boost::nowide::fopen(file_path.c_str(), "rb");
@@ -17,13 +22,17 @@ bool file_stream(const std::string& file_path, const StreamKernel& kernel, size_
     }
     buf.resize(buffer_size);
 
+    // A short read is the end of the file or an error: an empty file and a file whose size is a
+    // multiple of the buffer end with a read of no bytes, which is a success unless the stream
+    // reports an error.
     bool success = true;
-
-    while (!feof(fp)) {
-        if (const auto read = fread(buf.data(), 1, buf.size(), fp); read > 0) {
+    while (true) {
+        const size_t read = fread(buf.data(), 1, buf.size(), fp);
+        if (read > 0) {
             kernel(BytesView{buf.data(), read});
-        } else {
-            success = false;
+        }
+        if (read < buf.size()) {
+            success = ferror(fp) == 0;
             break;
         }
     }

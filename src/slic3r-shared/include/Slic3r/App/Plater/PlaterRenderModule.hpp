@@ -15,6 +15,7 @@
 #include "Slic3r/App/DialogNavigation.hpp"
 #include "Slic3r/App/Lua/PluginSystem.hpp"
 #include "Slic3r/App/Lua/PrintModePlugins.hpp"
+#include "Slic3r/App/Lua/PostProcessPlugins.hpp"
 #include "Slic3r/App/Scene/GizmoManager.hpp"
 #include "Slic3r/App/Scene/ModelGeometryProvider.hpp"
 #include "Slic3r/App/Plater/ContextMenuGizmo.hpp"
@@ -211,6 +212,7 @@ private:
     std::unique_ptr<Biz::Emboss::IFontManager> m_font_manager = nullptr;
     Lua::PluginSystem m_plugin_system;
     Lua::PrintModePlugins m_print_mode_plugins;
+    Lua::PostProcessPlugins m_post_process_plugins;
 
     // main window layout
     std::unique_ptr<PlaterRenderLayout> m_layout;

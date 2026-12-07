@@ -2537,6 +2537,11 @@ void SceneInteractor::remove_bed_instance(const Domain::BedRef& instance, bool a
     auto changes = m_bed_tracking.update_instances_bed_placement(project, updated_instances);
     for (const auto& bed_ref : changes.updated_beds)
         invoke_slicing_input_changed(bed_ref);
+    // A renumbered bed keeps its slicing input, but the plate position is a part of the input of
+    // its G-code post-processors. Each bed is notified once.
+    for (const auto& bed_ref : updated)
+        if (!changes.updated_beds.contains(bed_ref))
+            invoke_slicing_input_changed(bed_ref);
 
     invoke_listeners<ISceneChangedListener>(
         [&](auto* l)

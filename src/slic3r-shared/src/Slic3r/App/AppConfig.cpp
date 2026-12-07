@@ -725,6 +725,17 @@ void appconfig_config_init_fn(Domain::ConfigDefinitions& defs)
     def->location = Domain::AppConfigLocation{};
     def->category = Domain::ConfigItemDef::Category::Hidden;
     def->init_fn  = []() { return Domain::ConfigValue{0}; };
+
+    // Limits of a G-code post-processor run (seconds, MiB). A negative value is the default
+    // (10 minutes, max(1 GiB, 4x the input), 8x the input + 64 MiB), 0 means unlimited.
+    for (const char* key :
+         {"post_process_timeout", "post_process_memory_limit", "post_process_output_limit"})
+    {
+        def           = defs.add(key, typeid(int));
+        def->location = Domain::AppConfigLocation{};
+        def->category = Domain::ConfigItemDef::Category::Hidden;
+        def->init_fn  = []() { return Domain::ConfigValue{-1}; };
+    }
 }
 
 namespace {

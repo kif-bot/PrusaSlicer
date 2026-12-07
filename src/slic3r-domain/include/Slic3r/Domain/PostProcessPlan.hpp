@@ -30,6 +30,9 @@ struct PostProcessPlanEntry
     // Hash of all files of the bundle, it changes with any of them.
     std::string content_hash;
     std::string title;
+    // The file of the post-processor in the bundle, relative to the bundle directory, '/'
+    // separated (a key of bundle_files).
+    std::string script;
     // All parameters of the plugin, the defaults completed.
     PostProcessorParams params;
     // Thumbnail sizes the plugin requests in addition to those of the config.
@@ -66,6 +69,10 @@ struct PostProcessPlan
     std::vector<PostProcessPlanEntry> entries;
     std::vector<PostProcessPlanIssue> errors;
     std::vector<PostProcessPlanIssue> warnings;
+    // The 1-based position of the plate the plan runs for, as the user sees it (`ctx.plate.index`),
+    // 0 if unknown. The slicing sets it for a plan with entries, so a plate that is renumbered
+    // gets a different plan and its post-processed result is replaced.
+    size_t plate_index{0};
 
     /**
      * @brief True if the G-code export runs no post-processor and fails for no issue of the plan.

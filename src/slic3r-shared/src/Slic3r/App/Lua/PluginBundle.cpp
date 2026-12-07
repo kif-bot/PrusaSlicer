@@ -1,10 +1,15 @@
 #include "Slic3r/App/Lua/PluginBundle.hpp"
+
+#include "GCodePostProcessorApi.hpp"
 #include "Slic3r/Biz/Crypto//Checksum.hpp"
+#include "Slic3r/Biz/Crypto/Hash.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
 #include <Slic3r/Assert.hpp>
 #include <Slic3r/Log.hpp>
 
+#include <array>
+#include <cstdint>
 #include <ranges>
 #include <string_view>
 
@@ -26,10 +31,38 @@ using Result = tl::expected<T, std::string>;
 namespace {
 const std::map<PluginApiType, std::string> PLUGIN_API_TYPE_NAMES = {
     {PluginApiType::Project, "project.plugin"},
-    {PluginApiType::PrintMode, "print.print_mode"}
+    {PluginApiType::PrintMode, "print.print_mode"},
+    {PluginApiType::GCodePostProcessor, "gcode.post_processor"}
 };
 }
 
+const Semver& gcode_post_processor_api_version()
+{
+    static const Semver version{1, 0, 0};
+    return version;
+}
+
+std::string bundle_content_hash(const Domain::PostProcessBundleFiles& files)
+{
+    // Each file: its path, a NUL, its size as 8 bytes little endian and its content. The map is
+    // sorted by path.
+    const std::unique_ptr<Biz::Crypto::IHashBuilder> builder{
+        Biz::Crypto::create_hash_builder(HASH_TYPE)
+    };
+    const auto update = [&builder](const std::string_view bytes)
+    { builder->update(Biz::Crypto::as_bytes_view(bytes)); };
+    for (const auto& [path, content] : files) {
+        update(path);
+        update(std::string_view{"\0", 1});
+        std::array<char, 8> size{};
+        for (size_t i = 0; i < size.size(); ++i) {
+            size[i] = static_cast<char>((uint64_t(content.size()) >> (8 * i)) & 0xff);
+        }
+        update(std::string_view{size.data(), size.size()});
+        update(content);
+    }
+    return builder->finalize().hex_string();
+}
 
 std::string to_string(PluginApiType pat)
 {
@@ -340,41 +373,459 @@ PluginInstallResult PluginBundle::uninstall(const std::string& base_dir)
     return {};
 }
 
-PluginBundle::Plugins PluginBundle::load_plugins()
+namespace {
+
+// The most entries (values of fields and of list items) a copy of the metadata of a script may
+// have.
+constexpr std::size_t max_metadata_entries{4096};
+// The most `__index` tables a field of the metadata is looked up in.
+constexpr int max_inheritance_depth{8};
+
+// A field of the metadata (`info`) of a script with a wrong type.
+struct InvalidMetadata : std::runtime_error
 {
+    using std::runtime_error::runtime_error;
+};
+
+/**
+ * @brief Copies the fields of `info` that Plugin::parse_post_processor() reads, without running
+ * Lua code.
+ *
+ * A field is read raw, then, if it is nil, from the `__index` tables of the metatables (a field
+ * inherited from a table, at most max_inheritance_depth of them); an `__index` function is never
+ * called. The copy has no metatables.
+ *
+ * Each field is checked against its type, which is never converted: `id`, `type`, `title`,
+ * `menu` and `condition` are strings; `params` is a table of tables with the strings `name`,
+ * `label`, `type` and `unit`, a string, number or boolean `default` and a table of strings
+ * `allowed_values`; `thumbnails` is a table of tables with the numbers `w` and `h`. A field may
+ * be nil. A value of another type stops the copy with the path of the field and the expected
+ * type (it throws InvalidMetadata).
+ *
+ * Runs in native mode. It counts the values it copies and the tables it looks fields up in, and
+ * polls the limits of the engine for each of them, so a copy over max_metadata_entries or past a
+ * limit stops at once (it throws).
+ */
+class MetadataCopy
+{
+public:
+    explicit MetadataCopy(Biz::Lua::LuaEngine& lua) : m_lua(lua), L(lua.state().lua_state()) {}
+
+    // Pushes the copy of the `info` table at `index`, or nil if it is nil.
+    void push_info(const int index)
+    {
+        if (lua_isnil(L, index)) {
+            lua_pushnil(L);
+            return;
+        }
+        check_type(index, LUA_TTABLE, "info", "a table");
+        const int source{lua_absindex(L, index)};
+        push_table();
+        for (const char* name : {"id", "type", "title", "menu", "condition"}) {
+            copy_field(source, name, "info", &MetadataCopy::push_string);
+        }
+        copy_field(source, "params", "info", &MetadataCopy::push_params);
+        copy_field(source, "thumbnails", "info", &MetadataCopy::push_thumbnails);
+    }
+
+private:
+    // Pushes the copy of the value at `index`; `path` names it in an error.
+    using Push = void (MetadataCopy::*)(int, const std::string& path);
+
+    // Counts one value, stops the copy over the limits.
+    void count()
+    {
+        if (++m_entries > max_metadata_entries) {
+            throw std::runtime_error{
+                fmt::format("its metadata (info) have more than {} values", max_metadata_entries)
+            };
+        }
+        if (m_lua.poll() != Biz::Lua::AbortReason::None) {
+            throw std::runtime_error{"stopped at the limits of the plugin discovery"};
+        }
+    }
+
+    void push_table()
+    {
+        if (lua_checkstack(L, 8) == 0) {
+            throw std::runtime_error{"The Lua stack is full"};
+        }
+        lua_newtable(L);
+    }
+
+    void check_type(const int index, const int type, const std::string& path, const char* expected)
+    {
+        if (lua_type(L, index) != type) {
+            throw InvalidMetadata{fmt::format(
+                "{} must be {}, not a {}",
+                path,
+                expected,
+                lua_typename(L, lua_type(L, index))
+            )};
+        }
+    }
+
+    void push_string(const int index, const std::string& path)
+    {
+        check_type(index, LUA_TSTRING, path, "a string");
+        lua_pushvalue(L, index);
+    }
+
+    void push_number(const int index, const std::string& path)
+    {
+        check_type(index, LUA_TNUMBER, path, "a number");
+        lua_pushvalue(L, index);
+    }
+
+    // A string, a number or a boolean.
+    void push_value(const int index, const std::string& path)
+    {
+        const int type{lua_type(L, index)};
+        if (type != LUA_TSTRING && type != LUA_TNUMBER && type != LUA_TBOOLEAN) {
+            throw InvalidMetadata{fmt::format(
+                "{} must be a string, a number or a boolean, not a {}",
+                path,
+                lua_typename(L, type)
+            )};
+        }
+        lua_pushvalue(L, index);
+    }
+
+    // Pushes source[name]: a raw read, then the `__index` tables of the metatables.
+    void push_field(const int source, const char* name)
+    {
+        if (lua_checkstack(L, 8) == 0) {
+            throw std::runtime_error{"The Lua stack is full"};
+        }
+        lua_pushvalue(L, source); // [t]
+        for (int depth = 0;; ++depth) {
+            lua_pushstring(L, name);
+            lua_rawget(L, -2); // [t, v]
+            if (!lua_isnil(L, -1) || depth == max_inheritance_depth || lua_getmetatable(L, -2) == 0)
+            {
+                break;
+            }
+            // [t, nil, metatable]
+            lua_pushliteral(L, "__index");
+            lua_rawget(L, -2); // [t, nil, metatable, index]
+            if (lua_type(L, -1) != LUA_TTABLE) {
+                lua_pop(L, 2); // [t, nil]
+                break;
+            }
+            count();
+            lua_replace(L, -4); // [index, nil, metatable]
+            lua_pop(L, 2); // [index]
+        }
+        lua_remove(L, -2); // [v]
+    }
+
+    // Copies source[name], if it is not nil, into the table on the top of the stack.
+    void copy_field(const int source, const char* name, const std::string& parent, const Push push)
+    {
+        push_field(source, name);
+        if (!lua_isnil(L, -1)) {
+            count();
+            lua_pushstring(L, name);
+            (this->*push)(-2, parent + "." + name);
+            lua_rawset(L, -4);
+        }
+        lua_pop(L, 1);
+    }
+
+    // Copies the table at `index` (its string and number keys), each item with `push`.
+    void push_list(const int index, const std::string& path, const Push push)
+    {
+        check_type(index, LUA_TTABLE, path, "a table");
+        const int list{lua_absindex(L, index)};
+        push_table();
+        lua_pushnil(L);
+        while (lua_next(L, list) != 0) {
+            const int key_type{lua_type(L, -2)};
+            if (key_type == LUA_TSTRING || key_type == LUA_TNUMBER) {
+                count();
+                const std::string item_path{
+                    key_type == LUA_TNUMBER ?
+                        fmt::format("{}[{}]", path, lua_tonumber(L, -2)) :
+                        fmt::format("{}.{}", path, lua_tostring(L, -2))
+                };
+                lua_pushvalue(L, -2);
+                (this->*push)(-2, item_path);
+                lua_rawset(L, -5);
+            }
+            lua_pop(L, 1);
+        }
+    }
+
+    void push_params(const int index, const std::string& path)
+    {
+        push_list(index, path, &MetadataCopy::push_param);
+    }
+
+    void push_thumbnails(const int index, const std::string& path)
+    {
+        push_list(index, path, &MetadataCopy::push_thumbnail);
+    }
+
+    void push_strings(const int index, const std::string& path)
+    {
+        push_list(index, path, &MetadataCopy::push_string);
+    }
+
+    // An item of `params`.
+    void push_param(const int index, const std::string& path)
+    {
+        check_type(index, LUA_TTABLE, path, "a table");
+        const int source{lua_absindex(L, index)};
+        push_table();
+        for (const char* name : {"name", "label", "type", "unit"}) {
+            copy_field(source, name, path, &MetadataCopy::push_string);
+        }
+        copy_field(source, "default", path, &MetadataCopy::push_value);
+        copy_field(source, "allowed_values", path, &MetadataCopy::push_strings);
+    }
+
+    // An item of `thumbnails`.
+    void push_thumbnail(const int index, const std::string& path)
+    {
+        check_type(index, LUA_TTABLE, path, "a table");
+        const int source{lua_absindex(L, index)};
+        push_table();
+        copy_field(source, "w", path, &MetadataCopy::push_number);
+        copy_field(source, "h", path, &MetadataCopy::push_number);
+    }
+
+    Biz::Lua::LuaEngine& m_lua;
+    lua_State* L;
+    std::size_t m_entries{0};
+};
+
+// Makes the globals that Plugin::parse_post_processor() reads plain: `info` becomes a copy of
+// the fields it reads without metatables (see MetadataCopy), and the global table loses its
+// metatable. Plugin::parse_post_processor() then runs no Lua code.
+void make_metadata_plain(Biz::Lua::LuaEngine& lua)
+{
+    lua_State* L{lua.state().lua_state()};
+    lua.globals().push(L);
+    const int globals{lua_gettop(L)};
+    lua_pushnil(L);
+    lua_setmetatable(L, globals);
+    lua_pushliteral(L, "info");
+    lua_rawget(L, globals);
+    lua_pushliteral(L, "info");
+    MetadataCopy{lua}.push_info(-2);
+    lua_rawset(L, globals);
+    lua_pop(L, 2);
+}
+
+// The type of the plain `info` table of a script, empty if it has none.
+std::string metadata_type(Biz::Lua::LuaEngine& lua)
+{
+    const sol::object info{lua.globals().raw_get<sol::object>("info")};
+    if (info.get_type() != sol::type::table) {
+        return {};
+    }
+    const sol::object type{info.as<sol::table>().raw_get<sol::object>("type")};
+    return type.get_type() == sol::type::string ? type.as<std::string>() : std::string{};
+}
+
+std::string
+discovery_limit_error(const Biz::Lua::AbortReason reason, const PluginDiscoveryLimits& limits)
+{
+    if (reason == Biz::Lua::AbortReason::MemoryLimit) {
+        return fmt::format(
+            "exceeded the memory limit of {} MiB of the plugin discovery",
+            limits.memory / (1024 * 1024)
+        );
+    }
+    return fmt::format(
+        "exceeded the time limit of {} s of the plugin discovery",
+        std::chrono::duration<double>(limits.time).count()
+    );
+}
+
+} // namespace
+
+PluginBundle::Plugins PluginBundle::load_plugins(const PluginDiscoveryLimits& limits)
+{
+    m_load_error.clear();
+    if (m_meta.required_apis.contains(PluginApiType::GCodePostProcessor)) {
+        // Its post-processors are discovered from the bytes that run, never from the disk.
+        if (!m_snapshot) {
+            m_load_error = m_snapshot_error.empty() ?
+                "The files of the bundle are not read" :
+                m_snapshot_error;
+            return {};
+        }
+        return discover_from_snapshot(limits);
+    }
+
     Plugins plugins;
-
-    const auto files = m_content_provider->list_files();
-    for (const auto& f : files) {
+    for (const auto& f : m_content_provider->list_files()) {
         if (f.ends_with(".lua")) {
-            Biz::Lua::LuaEngine lua;
-            auto entry_path = fs::path{m_content_provider->path()} / f;
-            sol::protected_function_result ret;
-            try {
-                ret = lua.run_file(entry_path.string());
-            } catch (std::exception& e) {
-                SPDLOG_ERROR("Failed loading plugin: {}", e.what());
+            if (auto plugin = discover_file(f)) {
+                plugins.emplace_back(std::move(*plugin));
             }
-            if (!ret.valid()) {
-                sol::error err = ret;
-                SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
-            }
-            if (auto result = Plugin::parse(lua, m_meta.id, entry_path.string())) {
-                auto&& plugin = result.value();
-
-                plugins.emplace_back(std::move(plugin));
-            } else {
-                SPDLOG_INFO(
-                    "Parsing metadata of plugin {} unsuccessful: {}\n"
-                    "This may not be an error if the .lua file is not a plugin but shared module.",
-                    entry_path.string(),
-                    result.error()
-                );
-            }
-
         }
     }
     return plugins;
+}
+
+std::optional<Plugin> PluginBundle::discover_file(const std::string& file) const
+{
+    Biz::Lua::LuaEngine lua;
+    auto entry_path = fs::path{m_content_provider->path()} / file;
+    sol::protected_function_result ret;
+    try {
+        ret = lua.run_file(entry_path.string());
+    } catch (std::exception& e) {
+        SPDLOG_ERROR("Failed loading plugin: {}", e.what());
+    }
+    if (!ret.valid()) {
+        sol::error err = ret;
+        SPDLOG_ERROR("Failed loading plugin {}: {}", entry_path.string(), err.what());
+    }
+    if (auto result = Plugin::parse(lua, m_meta.id, entry_path.string())) {
+        return std::move(result.value());
+    } else {
+        SPDLOG_INFO(
+            "Parsing metadata of plugin {} unsuccessful: {}\n"
+            "This may not be an error if the .lua file is not a plugin but shared module.",
+            entry_path.string(),
+            result.error()
+        );
+    }
+    return std::nullopt;
+}
+
+PluginBundle::Plugins PluginBundle::discover_from_snapshot(const PluginDiscoveryLimits& limits)
+{
+    // The entries are the scripts at the top level of the bundle, the modules are in its
+    // subdirectories and run only through `require` inside the run of an entry (see
+    // load_plugins()). Each entry runs once, from the snapshot in the pipeline profile with the
+    // limits of the discovery and the globals of a post-processor run, and its metadata are
+    // copied within the same limits (see MetadataCopy). Any failure there (a Lua or syntax
+    // error, a limit of the engine, a guard of the profile, an exception, metadata too large),
+    // or an entry that is not a valid post-processor, fails the whole bundle. No script runs
+    // again in another state.
+    Plugins plugins;
+    for (const auto& [script, source] : *m_snapshot->files) {
+        if (!script.ends_with(".lua") || script.find('/') != std::string::npos) {
+            continue;
+        }
+        const std::string entry_path{(fs::path{m_path} / script).string()};
+        Biz::Lua::LuaEngine lua{Biz::Lua::LuaEngine::PipelineOptions{
+            .memory_limit = limits.memory,
+            .output_limit = limits.memory,
+            .deadline     = std::chrono::steady_clock::now() + limits.time,
+            .log          = [](std::string_view) {},
+        }};
+        // Destroyed before the engine.
+        PostProcessorDiscoveryApi api{m_snapshot->files, script};
+        std::string error;
+        std::string invalid;
+        try {
+            api.register_api(lua);
+            const Biz::Lua::LuaEngine::LoadResult loaded{lua.load(source, "@" + script)};
+            error =
+                loaded.error.empty() ? lua.call(loaded.function, {}).value_or("") : loaded.error;
+            if (error.empty() && lua.poll() == Biz::Lua::AbortReason::None) {
+                lua.run_native([&lua] { make_metadata_plain(lua); });
+            }
+        } catch (const InvalidMetadata& e) {
+            invalid = e.what();
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        if (const Biz::Lua::AbortReason reason{lua.poll()}; reason != Biz::Lua::AbortReason::None) {
+            m_load_error = fmt::format("{} {}", script, discovery_limit_error(reason, limits));
+            return {};
+        }
+        if (!error.empty()) {
+            // The message without its traceback.
+            m_load_error = fmt::format(
+                "{} failed at the plugin discovery: {}",
+                script,
+                std::string_view{error}.substr(0, error.find('\n'))
+            );
+            return {};
+        }
+        if (!invalid.empty()) {
+            m_load_error = fmt::format("{} is not a valid post-processor: {}", script, invalid);
+            return {};
+        }
+        const std::string type{metadata_type(lua)};
+        if (type.empty()) {
+            m_load_error = fmt::format(
+                "{} declares no post-processor; the modules of a bundle with post-processors are "
+                "in its subdirectories",
+                script
+            );
+            return {};
+        }
+        if (const auto declared = parse_plugin_type(type);
+            declared && *declared != PluginType::GCodePostProcessor)
+        {
+            m_load_error = fmt::format(
+                "{}: a bundle with post-processors cannot contain {}",
+                script,
+                *declared == PluginType::PrintMode ? "print modes" : "project plugins"
+            );
+            return {};
+        }
+        try {
+            if (auto result = Plugin::parse_post_processor(lua, m_meta.id, entry_path)) {
+                plugins.emplace_back(std::move(result.value()));
+            } else {
+                invalid = result.error();
+            }
+        } catch (const std::exception& e) {
+            invalid = e.what();
+        }
+        if (!invalid.empty()) {
+            m_load_error = fmt::format(
+                "{} is not a valid post-processor: {}",
+                script,
+                std::string_view{invalid}.substr(0, invalid.find('\n'))
+            );
+            return {};
+        }
+    }
+    return plugins;
+}
+
+PluginInstallResult PluginBundle::load_snapshot()
+{
+    m_snapshot.reset();
+    try {
+        auto files = std::make_shared<Domain::PostProcessBundleFiles>();
+        for (const std::string& file : m_content_provider->list_files()) {
+            std::optional<std::string> content{m_content_provider->file_as_text(file)};
+            if (!content) {
+                m_snapshot_error = fmt::format("Cannot read file {}", file);
+                return tl::unexpected{m_snapshot_error};
+            }
+            files->insert_or_assign(fs::path{file}.generic_string(), std::move(*content));
+        }
+        std::string hash{bundle_content_hash(*files)};
+        m_snapshot = PluginBundleSnapshot{std::move(files), std::move(hash)};
+    } catch (const std::exception& e) {
+        // E.g. a directory of the bundle that cannot be listed.
+        m_snapshot.reset();
+        m_snapshot_error = fmt::format("Cannot read the files of the bundle: {}", e.what());
+        return tl::unexpected{m_snapshot_error};
+    }
+    m_snapshot_error.clear();
+    return {};
+}
+
+void PluginBundle::fail(std::string error)
+{
+    m_load_error = std::move(error);
+}
+
+void PluginBundle::set_shadowed_by(std::string path)
+{
+    m_shadowed_by = std::move(path);
 }
 
 bool PluginBundle::is_plugin_bundle_dir(const std::string& path)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Slic3r/Biz/Parser/PlaceholderParser.hpp"
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 #include "Slic3r/Domain/Config.hpp"
 #include "Slic3r/Domain/Image.hpp"
@@ -51,6 +52,9 @@ struct PostProcessInput
     std::string plate_name;
     // When the G-code export started, to freeze the time placeholders.
     std::time_t slicing_time{0};
+    // The placeholder parser of the custom G-code of the plate (its config and the variables of
+    // the G-code export), none if not available.
+    const Biz::Parser::PlaceholderParser* placeholder_parser{nullptr};
 };
 
 /**
@@ -80,6 +84,27 @@ struct PostProcessOutput
     std::vector<Biz::Slicing::Warning> warnings;
     std::vector<PostProcessorRunInfo> run_info;
 };
+
+/**
+ * @brief The error of a failed post-processor (ErrorCode::PostProcessor), attributed to the config
+ * list of its entry.
+ */
+Biz::Slicing::Exception post_processor_error(
+    std::string message,
+    std::string plugin_id                              = {},
+    std::optional<Domain::PostProcessorEntryRef> entry = std::nullopt,
+    std::string location                               = {}
+);
+
+/**
+ * @brief A warning of a post-processor (WarningCode::PostProcessor), attributed to the config list
+ * of its entry.
+ */
+Biz::Slicing::Warning post_processor_warning(
+    std::string message,
+    std::string plugin_id,
+    std::optional<Domain::PostProcessorEntryRef> entry
+);
 
 /**
  * @brief Runs the G-code post-processors of a plate, injected into the slicing pipeline through

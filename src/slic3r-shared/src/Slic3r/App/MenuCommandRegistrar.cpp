@@ -2333,7 +2333,9 @@ void MenuCommandRegistrar::register_main_menu_plugin_commands(Lua::PluginSystem&
         plugin_system.plugins()
             | std::views::values
             | std::views::filter(
-                [](const auto& plugin) { return plugin.meta().type != Lua::PluginType::PrintMode; }
+                // Print modes and G-code post-processors have no menu command.
+                [](const auto& plugin)
+                { return plugin.meta().type == Lua::PluginType::ProjectPlugin; }
             ),
         std::back_inserter(entries),
         [](const auto& p) -> std::tuple<std::string, std::vector<std::string>>

@@ -827,6 +827,7 @@ GCodeGenerator::do_export(Print* print, const Biz::Slicing::SerializedConfig& se
         .slicing_id             = print->slicing_id(),
         .plate_name             = print->bed_name(),
         .slicing_time           = export_time,
+        .placeholder_parser     = &m_placeholder_parser_integration.parser,
         .flavor_progress =
             [this](const unsigned int num, const unsigned int count, const bool allow_100)
         { return m_writer.update_progress(num, count, allow_100); },

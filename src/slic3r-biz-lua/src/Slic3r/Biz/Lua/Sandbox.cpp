@@ -759,6 +759,16 @@ Sandbox::allocate(void* user_data, void* block, std::size_t old_size, std::size_
         && new_size > current_size
         && new_size - current_size > limit - std::min(limit, sandbox.m_memory_used))
     {
+        if (sandbox.m_native) {
+            // Host code with C++ objects: a refusal would make Lua raise across them. The
+            // allocation succeeds and the abort is raised when the host code returns to Lua.
+            sandbox.set_abort(AbortReason::MemoryLimit);
+            void* const result = std::realloc(block, new_size);
+            if (result != nullptr) {
+                sandbox.m_memory_used = sandbox.m_memory_used - current_size + new_size;
+            }
+            return result;
+        }
         // Never raise here: Lua calls the allocator from places that cannot handle an error.
         // Lua reacts to the refusal (an emergency collection and a retry of the same request,
         // or its own memory error); the abort is raised later by the count hook, the entry
@@ -789,6 +799,22 @@ Sandbox::allocate(void* user_data, void* block, std::size_t old_size, std::size_
         sandbox.m_memory_used = sandbox.m_memory_used - current_size + new_size;
     }
     return result;
+}
+
+int Sandbox::guarded_call(lua_State* L)
+{
+    Sandbox& sandbox = of(L);
+    raise_if_aborted(L);
+    lua_pushvalue(L, lua_upvalueindex(1));
+    lua_insert(L, 1);
+    const bool previous = sandbox.set_native(true);
+    const int status    = lua_pcall(L, lua_gettop(L) - 1, LUA_MULTRET, 0);
+    sandbox.set_native(previous);
+    if (status != LUA_OK) {
+        return lua_error(L);
+    }
+    raise_if_aborted(L);
+    return lua_gettop(L);
 }
 
 int Sandbox::message_handler(lua_State* L)

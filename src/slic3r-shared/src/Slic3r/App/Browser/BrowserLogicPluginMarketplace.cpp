@@ -95,7 +95,17 @@ std::string BrowserLogicPluginMarketplace::installed_plugins_script(
 {
     nlohmann::json plugins = nlohmann::json::array();
     for (const auto& bundle : bundles) {
-        plugins.push_back({{"id", bundle.id}, {"version", bundle.version}});
+        // One record per id and version; `removable`: uninstalling removes a user copy.
+        nlohmann::json plugin{
+            {"id", bundle.id},
+            {"version", bundle.version},
+            {"removable", bundle.removable},
+        };
+        if (!bundle.load_error.empty()) {
+            // Installed but not loaded, it can still be uninstalled.
+            plugin["loadError"] = bundle.load_error;
+        }
+        plugins.push_back(std::move(plugin));
     }
     nlohmann::json payload;
     payload["plugins"] = std::move(plugins);

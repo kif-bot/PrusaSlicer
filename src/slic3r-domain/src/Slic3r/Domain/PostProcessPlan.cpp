@@ -12,6 +12,7 @@ bool PostProcessPlanEntry::operator==(const PostProcessPlanEntry& other) const
         && bundle_version == other.bundle_version
         && content_hash == other.content_hash
         && title == other.title
+        && script == other.script
         && params == other.params
         && thumbnail_sizes == other.thumbnail_sizes;
 }

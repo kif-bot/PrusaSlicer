@@ -921,3 +921,89 @@ TEST_CASE("Runtime errors near the memory limit are reported", "[lua][sandbox][l
     CHECK(traceback_seen);
     CHECK(memory_abort_seen);
 }
+
+TEST_CASE("Guarded host functions never see a refused allocation", "[lua][sandbox][limits]")
+{
+    LuaEngine::PipelineOptions options;
+    options.memory_limit = 2 * MiB;
+    LuaEngine lua{std::move(options)};
+    bool completed = false;
+    lua.run_native(
+        [&]
+        {
+            lua.globals().raw_set(
+                "allocate",
+                lua.guard(
+                    sol::make_object(
+                        lua.state(),
+                        sol::as_function(
+                            [&lua, &completed]
+                            {
+                                // 4 MiB of Lua strings in native code: over the limit, never refused.
+                                sol::table table = lua.state().create_table();
+                                for (int i = 0; i < 64; ++i) {
+                                    table
+                                        .raw_set(i + 1, std::string(64 * 1024, char('a' + i % 26)));
+                                }
+                                completed = true;
+                                return table;
+                            }
+                        )
+                    )
+                )
+            );
+        }
+    );
+    const LuaEngine::LoadResult loaded = lua.load("local t = allocate() return #t", "@test.lua");
+    REQUIRE(loaded.error.empty());
+    const std::optional<std::string> error = lua.call(loaded.function, {});
+    CHECK(completed);
+    REQUIRE(error);
+    CHECK_THAT(*error, ContainsSubstring("memory"));
+    CHECK(lua.abort_reason() == AbortReason::MemoryLimit);
+}
+
+TEST_CASE("Guarded host functions raise their errors in Lua", "[lua][sandbox]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+    lua.run_native(
+        [&]
+        {
+            lua.globals().raw_set(
+                "fail",
+                lua.guard(
+                    sol::make_object(
+                        lua.state(),
+                        sol::as_function([] { throw LuaException("host failed"); })
+                    )
+                )
+            );
+        }
+    );
+    const LuaEngine::LoadResult loaded =
+        lua.load("local ok, e = pcall(fail) assert(not ok) error(e, 0)", "@test.lua");
+    REQUIRE(loaded.error.empty());
+    const std::optional<std::string> error = lua.call(loaded.function, {});
+    REQUIRE(error);
+    CHECK_THAT(*error, ContainsSubstring("host failed"));
+    CHECK(lua.abort_reason() == AbortReason::None);
+
+    // A C++ exception of native code goes back to the host.
+    CHECK_THROWS_WITH(
+        lua.run_native([] { throw std::runtime_error("native failed"); }),
+        "native failed"
+    );
+}
+
+TEST_CASE("Chunks are loaded as text only", "[lua][sandbox]")
+{
+    LuaEngine lua{LuaEngine::PipelineOptions{}};
+    const LuaEngine::LoadResult binary = lua.load(std::string{"\x1bLua", 4}, "=binary");
+    CHECK_THAT(binary.error, ContainsSubstring("binary"));
+    const LuaEngine::LoadResult syntax = lua.load("return +", "@syntax.lua");
+    CHECK_THAT(syntax.error, ContainsSubstring("syntax.lua:1:"));
+    sol::object result;
+    const LuaEngine::LoadResult loaded = lua.load("return 6 * 7", "@ok.lua");
+    REQUIRE_FALSE(lua.call(loaded.function, {}, &result));
+    CHECK(result.as<int>() == 42);
+}
