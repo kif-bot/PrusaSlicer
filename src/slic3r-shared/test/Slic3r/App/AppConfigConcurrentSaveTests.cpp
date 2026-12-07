@@ -70,9 +70,10 @@ TEST_CASE(
     bool second_saved_in_between = false;
     {
         Tests::BeforeReplaceScope hook{
-            [&](const fs::path& path)
+            file,
+            [&]()
             {
-                if (second_saved_in_between || path.filename() != file.filename()) {
+                if (second_saved_in_between) {
                     return;
                 }
                 second_saved_in_between = true;

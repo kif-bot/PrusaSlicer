@@ -994,11 +994,10 @@ TEST_CASE(
     bool second_stored_in_between = false;
     {
         Tests::BeforeReplaceScope hook{
-            [&](const fs::path& path)
+            folder.printer_configs_file(),
+            [&]()
             {
-                if (second_stored_in_between
-                    || path.filename() != folder.printer_configs_file().filename())
-                {
+                if (second_stored_in_between) {
                     return;
                 }
                 second_stored_in_between = true;

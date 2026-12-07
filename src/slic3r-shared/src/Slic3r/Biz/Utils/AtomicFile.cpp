@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/Utils/AtomicFile.hpp"
 
 #include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
+#include "Slic3r/Biz/Utils/TestHooks.hpp"
 
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/cstdio.hpp>
@@ -12,7 +13,6 @@
 #include <cstdio>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 #ifdef _WIN32
@@ -662,21 +662,20 @@ void remove_temporary(const boost::filesystem::path& temporary)
     }
 }
 
-/** @brief See set_before_replace_hook_for_tests(). */
-std::function<void(const boost::filesystem::path& path)>& before_replace_hook()
-{
-    static std::function<void(const boost::filesystem::path& path)> hook;
-    return hook;
-}
-
 /**
  * @brief Replaces @p to by @p from. Either @p to has the new content afterwards, or it is left as
  * it was: the old file is never removed or moved away first.
  */
 std::error_code replace_file(const boost::filesystem::path& from, const boost::filesystem::path& to)
 {
-    if (before_replace_hook()) {
-        before_replace_hook()(to);
+    if (const TestHooks::BeforeReplace& hook = TestHooks::before_replace();
+        hook.function != nullptr && hook.target != nullptr && *hook.target == to)
+    {
+        try {
+            hook.function(hook.context);
+        } catch (...) {
+            return std::make_error_code(std::errc::operation_canceled);
+        }
     }
 #ifdef _WIN32
     const std::wstring wide_from = boost::nowide::widen(from.string());
@@ -710,6 +709,20 @@ std::error_code replace_file(const boost::filesystem::path& from, const boost::f
     return {};
 #endif
 }
+
+} // namespace
+
+namespace TestHooks {
+
+BeforeReplace& before_replace()
+{
+    constinit thread_local BeforeReplace hook;
+    return hook;
+}
+
+} // namespace TestHooks
+
+namespace {
 
 /**
  * @brief The file a link at @p path points to, following a chain of links. Unlike canonical(), it
@@ -943,13 +956,6 @@ bool is_temporary_file_name(const std::string_view name)
     }
     rest.remove_suffix(1);
     return remove_number() && rest.ends_with('.') && rest.size() - 1 <= max_temporary_name_start;
-}
-
-void set_before_replace_hook_for_tests(
-    std::function<void(const boost::filesystem::path& path)> hook
-)
-{
-    before_replace_hook() = std::move(hook);
 }
 
 } // namespace Slic3r::Biz::Utils

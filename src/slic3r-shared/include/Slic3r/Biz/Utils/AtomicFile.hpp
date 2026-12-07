@@ -101,15 +101,4 @@ std::error_code write_file_atomically_with(
  */
 bool is_temporary_file_name(std::string_view name);
 
-/**
- * @brief For tests only: @p hook is called by write_file_atomically() and
- * write_file_atomically_with() with the file they are about to replace, after its new content is
- * complete and before the replacement, so that a test can run another writer of the file in
- * between. An empty function (the default) removes it. Not synchronized: set it only while no
- * other thread writes files.
- */
-void set_before_replace_hook_for_tests(
-    std::function<void(const boost::filesystem::path& path)> hook
-);
-
 } // namespace Slic3r::Biz::Utils
