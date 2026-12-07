@@ -29,9 +29,11 @@
 #include <nlohmann/json.hpp>
 
 #include <chrono>
+#include <condition_variable>
 #include <functional>
 #include <iomanip>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -51,6 +53,67 @@ inline const std::string k_server_addr   = "http://localhost:8000/";
 
 using ResponseMutator =
     std::function<void(const std::string& url, std::string& body, unsigned& status)>;
+
+/// Holds the worker inside one network request until the test opens the gate, so the test can act
+/// while the job is known to be inside that request, however long the worker takes to get there.
+/// Declare it after the Fixture: it opens on destruction, before the fixture joins the worker.
+class RequestGate
+{
+public:
+    RequestGate() = default;
+    RequestGate(const RequestGate&)            = delete;
+    RequestGate& operator=(const RequestGate&) = delete;
+
+    ~RequestGate() { open(); }
+
+    /// A mutator holding the first request whose URL ends with @p url_suffix (any request when
+    /// empty). It owns the gate state, so it stays valid however the caller orders its locals.
+    ResponseMutator hold_first_request(std::string url_suffix = {}) const
+    {
+        return [state = m_state, url_suffix = std::move(url_suffix)](
+                   const std::string& url, std::string&, unsigned&
+               ) {
+            if (!url.ends_with(url_suffix)) {
+                return;
+            }
+            std::unique_lock lock{state->mutex};
+            if (state->held) {
+                return;
+            }
+            state->held = true;
+            // Bounded, so a test that never opens the gate fails instead of hanging the run.
+            state->changed.wait_for(lock, 60s, [&state]() { return state->open; });
+        };
+    }
+
+    /// Whether the worker is held in the request. Wait for it with Fixture::wait_until_held(),
+    /// which keeps the main thread dispatching: a job queued behind another one starts only after
+    /// the main thread has handled the end of the previous job.
+    [[nodiscard]] bool held() const
+    {
+        const std::lock_guard lock{m_state->mutex};
+        return m_state->held;
+    }
+
+    /// Lets the held request (and every later one) continue.
+    void open() const
+    {
+        const std::lock_guard lock{m_state->mutex};
+        m_state->open = true;
+        m_state->changed.notify_all();
+    }
+
+private:
+    struct State
+    {
+        std::mutex mutex;
+        std::condition_variable changed;
+        bool held{false};
+        bool open{false};
+    };
+
+    std::shared_ptr<State> m_state{std::make_shared<State>()};
+};
 
 /// Copies only the .idx files, keeping the directory layout they sit in.
 inline void copy_index_tree(const fs::path& from, const fs::path& to)
@@ -577,6 +640,12 @@ struct Fixture
     bool wait(CaptureListener& listener, std::chrono::seconds timeout = 20s)
     {
         return pump([&listener]() { return listener.has_result(); }, timeout);
+    }
+
+    /// Pumps the dispatcher until the worker is held in the request of @p gate.
+    [[nodiscard]] bool wait_until_held(const RequestGate& gate, std::chrono::seconds timeout = 20s)
+    {
+        return pump([&gate]() { return gate.held(); }, timeout);
     }
 
     /// Pumps the dispatcher until at least count jobs have reported a terminal state.
