@@ -4,7 +4,6 @@
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
 
 #include <algorithm>
-#include <atomic>
 #include <ctime>
 #include <mutex>
 #include <stdexcept>
@@ -914,26 +913,22 @@ TEST_CASE("PresetUpdater cancels a running operation and stays reusable", "[pres
     Fixture fx;
     fx.put_server("100");
 
-    std::atomic<bool> first_request_seen{false};
-    fx.set_mutator([&first_request_seen](const std::string&, std::string&, unsigned&) {
-        if (!first_request_seen.exchange(true)) {
-            // Hold the worker inside its first network request so the main thread has a
-            // deterministic window to request a stop before the post-sync checkpoint.
-            std::this_thread::sleep_for(500ms);
-        }
-    });
+    // Hold the worker inside its first network request, so the stop is requested before the
+    // post-sync checkpoint.
+    RequestGate gate;
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
     const PresetUpdater::JobId canceled = fx.interactor()
         .sync_indices_and_reconfiguration_check(true, PresetUpdater::VerboseStyle::NoProgress);
-    std::this_thread::sleep_for(100ms);
+    REQUIRE(fx.wait_until_held(gate));
     fx.interactor().on_notification_cancel();
+    CHECK(gate.open());
 
     // on_notification_cancel no longer joins the worker, so the job reports Canceled once it
     // unwinds. It must never produce a payload after being canceled.
     REQUIRE(fx.wait_for_finished(listener, 1));
-    CHECK(first_request_seen.load());
     CHECK(listener.state_of(canceled) == PresetUpdater::JobState::Canceled);
     CHECK_FALSE(listener.has_result());
 
@@ -961,21 +956,19 @@ TEST_CASE("PresetUpdater leaves no staged download behind when an install is can
 
     const auto reconfigurations = *listener.reconfigurations();
 
-    std::atomic<bool> manifest_seen{false};
-    fx.set_mutator([&manifest_seen](const std::string& url, std::string&, unsigned&) {
-        if (url.ends_with("manifest.json") && !manifest_seen.exchange(true)) {
-            std::this_thread::sleep_for(500ms);
-        }
-    });
+    // Hold the install inside its manifest download, so the stop is requested while the
+    // download is staged.
+    RequestGate gate;
+    fx.set_request_hook(gate.hold_first_request("manifest.json"));
 
     listener.reset();
     const PresetUpdater::JobId canceled =
         fx.interactor().perform_reconfigurations(reconfigurations, true);
-    std::this_thread::sleep_for(100ms);
+    REQUIRE(fx.wait_until_held(gate));
     fx.interactor().on_notification_cancel();
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_job(listener, canceled));
-    CHECK(manifest_seen.load());
     CHECK(listener.state_of(canceled) == PresetUpdater::JobState::Canceled);
     CHECK_FALSE(fs::exists(fx.installed_path / k_repo_name / k_vendor_name / "vendor.yaml"));
     CHECK(fs::is_empty(Slic3r::updater_staging_dir()));

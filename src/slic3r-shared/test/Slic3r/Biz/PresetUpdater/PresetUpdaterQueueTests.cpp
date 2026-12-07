@@ -1,13 +1,13 @@
 #include "Slic3r/Biz/PresetUpdater/PresetUpdaterTestFixture.hpp"
 
 #include "Slic3r/Biz/Platform/JobManager/IJobManagerStatusChangedListener.hpp"
+#include "Slic3r/Utils.hpp"
 
 #include <algorithm>
 #include <atomic>
 #include <set>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <vector>
 
 using namespace Slic3r::Biz;
@@ -17,19 +17,6 @@ using namespace std::chrono_literals;
 namespace {
 
 const std::string k_queue_suffix = "queue";
-
-/// Holds the worker inside its first network request, so the test has a deterministic window in
-/// which the first job is running and everything submitted after it is still queued behind it.
-/// The returned mutator owns its state, so it stays valid however the caller orders its locals.
-ResponseMutator slow_first_request(std::chrono::milliseconds hold = 1500ms)
-{
-    auto seen = std::make_shared<std::atomic<bool>>(false);
-    return [seen, hold](const std::string&, std::string&, unsigned&) {
-        if (!seen->exchange(true)) {
-            std::this_thread::sleep_for(hold);
-        }
-    };
-}
 
 /// Throws out of the worker on the first network request only.
 ResponseMutator fail_first_request(const std::string& message)
@@ -125,7 +112,9 @@ TEST_CASE("PresetUpdater queue reports pending jobs while one is running", "[pre
     Fixture fx(k_queue_suffix);
     fx.put_server("100");
 
-    fx.set_mutator(slow_first_request());
+    // Holds the first job running while everything submitted after it is queued behind it.
+    RequestGate gate;
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -133,12 +122,14 @@ TEST_CASE("PresetUpdater queue reports pending jobs while one is running", "[pre
         .sync_indices_and_reconfiguration_check(true, PresetUpdater::VerboseStyle::NoProgress);
     const PresetUpdater::JobId queued_a = fx.interactor().list_repositories(true);
     const PresetUpdater::JobId queued_b = fx.interactor().list_repositories(true);
+    REQUIRE(fx.wait_until_held(gate));
 
     CHECK(fx.interactor().pending_job_count() == 3);
     CHECK(fx.interactor().is_job_pending(running));
     CHECK(fx.interactor().is_job_pending(queued_a));
     CHECK(fx.interactor().is_job_pending(queued_b));
 
+    CHECK(gate.open());
     REQUIRE(fx.wait_for_finished(listener, 3));
     CHECK(fx.interactor().pending_job_count() == 0);
     CHECK_FALSE(fx.interactor().is_job_pending(queued_b));
@@ -149,7 +140,9 @@ TEST_CASE("PresetUpdater cancels the running job and keeps the queue", "[preset_
     Fixture fx(k_queue_suffix);
     fx.put_server("100");
 
-    fx.set_mutator(slow_first_request());
+    // Holds the first job running while everything submitted after it is queued behind it.
+    RequestGate gate;
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -158,7 +151,9 @@ TEST_CASE("PresetUpdater cancels the running job and keeps the queue", "[preset_
     const PresetUpdater::JobId queued_a = fx.interactor().list_repositories(true);
     const PresetUpdater::JobId queued_b = fx.interactor().list_repositories(true);
 
+    REQUIRE(fx.wait_until_held(gate));
     REQUIRE(fx.interactor().cancel_job(running));
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_finished(listener, 3));
 
@@ -175,7 +170,9 @@ TEST_CASE("PresetUpdater drops one queued job without disturbing the rest", "[pr
     Fixture fx(k_queue_suffix);
     fx.put_server("100");
 
-    fx.set_mutator(slow_first_request());
+    // Holds the first job running while everything submitted after it is queued behind it.
+    RequestGate gate;
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -184,8 +181,10 @@ TEST_CASE("PresetUpdater drops one queued job without disturbing the rest", "[pr
     const PresetUpdater::JobId doomed   = fx.interactor().list_repositories(true);
     const PresetUpdater::JobId survivor = fx.interactor().list_repositories(true);
 
+    REQUIRE(fx.wait_until_held(gate));
     REQUIRE(fx.interactor().is_job_pending(doomed));
     REQUIRE(fx.interactor().cancel_job(doomed));
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_finished(listener, 3));
 
@@ -201,7 +200,9 @@ TEST_CASE("PresetUpdater cancel_all_jobs empties the queue", "[preset_updater]")
     Fixture fx(k_queue_suffix);
     fx.put_server("100");
 
-    fx.set_mutator(slow_first_request());
+    // Holds the first job running while everything submitted after it is queued behind it.
+    RequestGate gate;
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -210,7 +211,9 @@ TEST_CASE("PresetUpdater cancel_all_jobs empties the queue", "[preset_updater]")
     const PresetUpdater::JobId queued_a = fx.interactor().list_repositories(true);
     const PresetUpdater::JobId queued_b = fx.interactor().list_repositories(true);
 
+    REQUIRE(fx.wait_until_held(gate));
     fx.interactor().cancel_all_jobs();
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_finished(listener, 3));
 
@@ -267,13 +270,20 @@ TEST_CASE("PresetUpdater runs its work through the app job manager", "[preset_up
 {
     Fixture fx(k_queue_suffix);
     fx.put_server("100");
-    fx.set_mutator(slow_first_request());
+    // Holds the first job running while everything submitted after it is queued behind it.
+    RequestGate gate;
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
     JobStatusRecorder recorder;
 
     Platform::JobManager::JobManager& jobs = Platform::PlatformServices::instance().job_manager();
     jobs.add_listener<Platform::JobManager::IJobManagerStatusChangedListener>(&recorder);
+    // Unregistered before the recorder is destroyed, also when an assertion ends the test early.
+    const Slic3r::ScopeGuard unregister_recorder{
+        [&jobs, &recorder]()
+        { jobs.remove_listener<Platform::JobManager::IJobManagerStatusChangedListener>(&recorder); }
+    };
 
     const PresetUpdater::JobId running = fx.interactor()
         .sync_indices_and_reconfiguration_check(true, PresetUpdater::VerboseStyle::NoProgress);
@@ -286,9 +296,11 @@ TEST_CASE("PresetUpdater runs its work through the app job manager", "[preset_up
 
     // Only the running job is handed to the job manager; the queued one is held back, which is
     // the whole reason this class has a queue of its own.
+    REQUIRE(fx.wait_until_held(gate));
     CHECK(jobs.has_job(running_name));
     CHECK_FALSE(jobs.has_job(queued_name));
 
+    CHECK(gate.open());
     REQUIRE(fx.wait_for_finished(listener, 2));
 
     CHECK(listener.state_of(running) == PresetUpdater::JobState::Succeeded);
@@ -302,16 +314,18 @@ TEST_CASE("PresetUpdater runs its work through the app job manager", "[preset_up
     // Finished jobs remove themselves from the manager.
     CHECK_FALSE(jobs.has_job(running_name));
     CHECK_FALSE(jobs.has_job(queued_name));
-
-    jobs.remove_listener<Platform::JobManager::IJobManagerStatusChangedListener>(&recorder);
 }
 
 TEST_CASE("PresetUpdater shuts down cleanly with work still queued", "[preset_updater]")
 {
+    // Holds the running sync inside its index download until the shutdown asks it to stop, while
+    // everything submitted after it is queued behind it. Declared before the fixture, so that only
+    // the stop request of the shutdown releases it.
+    RequestGate gate;
     {
         Fixture fx(k_queue_suffix);
         fx.put_server("100");
-        fx.set_mutator(slow_first_request());
+        fx.set_request_hook(gate.hold_first_request("vendor_indices.zip"));
 
         CaptureListener listener(fx.interactor());
 
@@ -321,10 +335,12 @@ TEST_CASE("PresetUpdater shuts down cleanly with work still queued", "[preset_up
         fx.interactor().list_repositories(true);
         fx.interactor().list_repositories(true);
 
+        REQUIRE(fx.wait_until_held(gate));
         REQUIRE(fx.interactor().pending_job_count() == 3);
         // Leaving the scope must stop the running job and drop the queue without hanging or
         // asserting. The job body holds the interactor, so destruction has to join it.
     }
 
-    SUCCEED("interactor destroyed with a running job and a non-empty queue");
+    // The sync was still running when the shutdown stopped it.
+    CHECK(gate.released_by_stop());
 }
