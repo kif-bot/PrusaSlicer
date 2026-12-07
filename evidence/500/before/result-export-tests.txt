@@ -1,0 +1,32 @@
+Filters: [ResultExport]
+Randomness seeded to: 3594568076
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Printer names in output file names are safe and unique
+  Later printers of the same name get their position
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:82
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:91: FAILED:
+  CHECK( printer_names(make_project({"Étage", "étage", "ÉTAGE", "Etage"})) == Names{"Étage", "étage_2", "ÉTAGE_3", "Etage"} )
+with expansion:
+  { "Étage", "étage", "ÉTAGE_3", "Etage" }
+  ==
+  { "Étage", "étage_2", "ÉTAGE_3", "Etage" }
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/BedExportTests.cpp:95: FAILED:
+  CHECK( printer_names(make_project({"ΠΡΙΝΤΕΡ", "πρίντερ", "Πριντερ"})) == Names{"ΠΡΙΝΤΕΡ", "πρίντερ", "Πριντερ_3"} )
+with expansion:
+  { "ΠΡΙΝΤΕΡ", "πρίντερ", "Πριντερ" }
+  ==
+  { "ΠΡΙΝΤΕΡ", "πρίντερ", "Πριντερ_3" }
+
+===============================================================================
+test cases:  12 |  11 passed | 1 failed
+assertions: 113 | 111 passed | 2 failed
+

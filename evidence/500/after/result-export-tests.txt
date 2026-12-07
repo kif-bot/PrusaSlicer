@@ -1,0 +1,5 @@
+Filters: [ResultExport]
+Randomness seeded to: 958036711
+===============================================================================
+All tests passed (113 assertions in 12 test cases)
+
