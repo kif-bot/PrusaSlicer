@@ -1,0 +1,37 @@
+Filters: [Emboss]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Clearing the glyph cache keeps the glyphs of a running text job
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/TextToolTests.cpp:139
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/TextToolTests.cpp:155: FAILED:
+  CHECK( job_font.cache->size() == job_glyphs )
+with expansion:
+  0 == 4
+
+Assertion failed at EmbossJob.cpp:335: bool Slic3r::Biz::Emboss::start_update_volume(UpdateVolumeParams&&, const Slic3r::Domain::ModelVolume&):
+    ASSERT(!sources.empty());
+
+Stack trace:
+
+-------------------------------------------------------------------------------
+Text using the surface is updated when no other part of the object has a
+surface
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/TextToolTests.cpp:159
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/TextToolTests.cpp:159: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 2 | 2 failed
+assertions: 5 | 3 passed | 2 failed
+
