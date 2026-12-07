@@ -397,14 +397,13 @@ void TextLinesModel::create_text_lines(unsigned count_lines, const Domain::Trans
                 tag->object_id == el.object_id &&
                 tag->instance_id == el.instance_id;
             });
-    }    
+    }
 
+    // No lines without an open font, e.g. for a text whose font file is missing.
     const auto& ffc = m_preset_manager.get_font_file_with_cache();
-    assert(ffc.has_value());
     if (!ffc.has_value())
         return;
     const auto& ff_ptr = ffc.font_file;
-    assert(ff_ptr != nullptr);
     if (ff_ptr == nullptr)
         return;
     const Domain::FontFile& ff = *ff_ptr;

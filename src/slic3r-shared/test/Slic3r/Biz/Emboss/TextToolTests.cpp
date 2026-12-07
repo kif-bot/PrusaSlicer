@@ -182,6 +182,101 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     TextToolFixture,
+    "A text whose font file is missing keeps its font until another font is selected",
+    "[Emboss]"
+)
+{
+    // The settings of a text of a project whose font file was moved or deleted.
+    const Tests::TestTempDir dir;
+    Biz::Emboss::TextPresetManager::Preset text_preset = preset_manager->get_preset();
+    const Domain::FontDescriptor moved{
+        .name = "Moved",
+        .path = (dir.path() / "Moved.ttf").string(),
+        .type = Domain::FontDescriptor::Type::file_path
+    };
+    text_preset.emboss_style.descriptor      = moved;
+    text_preset.emboss_style.prop.size_in_mm = 7.f;
+    SECTION("The text has a preset name which is not stored")
+    {
+        text_preset.emboss_style.descriptor.name = "Not stored";
+    }
+    SECTION("The text has the name of a stored preset whose font opens")
+    {
+        const Biz::Emboss::TextPresetManager::Preset& stored =
+            preset_manager->get_presets().front();
+        REQUIRE(preset_manager->load_preset(0));
+        REQUIRE(preset_manager->get_stored_preset() != nullptr);
+        text_preset.emboss_style.descriptor.name = stored.emboss_style.descriptor.name;
+    }
+    const Domain::FontDescriptor text_font = text_preset.emboss_style.descriptor;
+
+    CHECK_FALSE(preset_manager->load_text_preset(text_preset));
+    // The text keeps its settings and font, and no stored preset is active.
+    CHECK(preset_manager->get_font_prop().size_in_mm == 7.f);
+    CHECK(preset_manager->get_preset().emboss_style.descriptor == text_font);
+    CHECK(preset_manager->get_stored_preset() == nullptr);
+    // Without an open font no text is embossed, so the mesh of the text is kept.
+    CHECK_FALSE(preset_manager->open_font());
+    CHECK_FALSE(preset_manager->get_font_file_with_cache().has_value());
+
+    // The user selects another font.
+    const Domain::FontDescriptor selected{
+        .name = "Noto Sans",
+        .path = std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSans-Regular.ttf",
+        .type = Domain::FontDescriptor::Type::file_path
+    };
+    REQUIRE(preset_manager->set_font_if_opens(selected));
+    CHECK(preset_manager->get_preset().emboss_style.descriptor.path == selected.path);
+    CHECK(preset_manager->get_font_prop().size_in_mm == 7.f);
+    Biz::Emboss::FontFileWithCache font = preset_manager->get_font_file_with_cache();
+    size_t points                       = 0;
+    for (const Domain::ExPolygonsWithId& shape :
+         Biz::Emboss::text2vshapes(font, L"Text", preset_manager->get_font_prop()))
+        for (const Domain::ExPolygon& expoly : shape.expoly)
+            points += expoly.contour.points.size();
+    CHECK(points > 0);
+}
+
+TEST_CASE_METHOD(
+    TextToolFixture,
+    "A text whose font opens keeps its font when the stored preset of its name does not open",
+    "[Emboss]"
+)
+{
+    // The stored preset of the name of the text uses a font file which was moved.
+    const Tests::TestTempDir dir;
+    REQUIRE(preset_manager->load_preset(0));
+    preset_manager->set_font(
+        Domain::FontDescriptor{
+            .name = "Moved",
+            .path = (dir.path() / "Moved.ttf").string(),
+            .type = Domain::FontDescriptor::Type::file_path
+        }
+    );
+    REQUIRE(preset_manager->store_presets());
+    const std::string stored_name =
+        preset_manager->get_presets().front().emboss_style.descriptor.name;
+    REQUIRE_FALSE(preset_manager->load_preset(0));
+
+    // The text of a project uses a font which opens.
+    const Domain::FontDescriptor text_font{
+        .name = stored_name,
+        .path = std::string(TEST_RESOURCES_DIR) + "/fonts/NotoSans-Regular.ttf",
+        .type = Domain::FontDescriptor::Type::file_path
+    };
+    Biz::Emboss::TextPresetManager::Preset text_preset = preset_manager->get_preset();
+    text_preset.emboss_style.descriptor                = text_font;
+    text_preset.emboss_style.prop.size_in_mm           = 7.f;
+
+    CHECK(preset_manager->load_text_preset(text_preset));
+    CHECK(preset_manager->get_preset().emboss_style.descriptor == text_font);
+    CHECK(preset_manager->get_font_prop().size_in_mm == 7.f);
+    CHECK(preset_manager->get_stored_preset() == nullptr);
+    CHECK(preset_manager->open_font());
+}
+
+TEST_CASE_METHOD(
+    TextToolFixture,
     "Clearing the glyph cache keeps the glyphs of a running text job",
     "[Emboss]"
 )

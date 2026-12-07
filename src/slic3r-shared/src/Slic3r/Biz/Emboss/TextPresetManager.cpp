@@ -384,6 +384,33 @@ bool TextPresetManager::set_font_if_opens(const Domain::FontDescriptor& font_des
     return true;
 }
 
+void TextPresetManager::load_preset_without_font(const Preset& preset)
+{
+    PresetCache& cache = m_proj_preset_cache.selected();
+    cache.preset       = preset; // copy
+    cache.preset_index.reset();
+}
+
+bool TextPresetManager::load_text_preset(const Preset& preset)
+{
+    const std::string& name = preset.emboss_style.descriptor.name;
+    const auto it           = std::find_if(
+        m_data.presets.begin(),
+        m_data.presets.end(),
+        [&name](const Preset& stored) { return stored.emboss_style.descriptor.name == name; }
+    );
+    if (it != m_data.presets.end() && load_preset(static_cast<size_t>(it - m_data.presets.begin())))
+    {
+        m_proj_preset_cache.selected().preset = preset; // the text keeps its settings
+        if (open_font())
+            return true;
+    }
+    // A temporary preset: no stored preset has the name of the text, the font of the stored preset
+    // does not open, or the font of the text does not open.
+    load_preset_without_font(preset);
+    return open_font();
+}
+
 const TextPresetManager::Presets& TextPresetManager::get_presets() const
 {
     return m_data.presets;
@@ -399,6 +426,7 @@ std::vector<std::string> TextPresetManager::get_presets_names() const
 }
 } // namespace Slic3r::Biz::Emboss
 
+#include <algorithm>
 #include <fstream>
 // cache font list by cereal
 #include <cereal/cereal.hpp>

@@ -165,6 +165,12 @@ TextGizmo::TextGizmo(
         }
         if (m_preset_manager.set_font_if_opens(font_descriptor)) {
             m_dialog->set_font(font_descriptor, false, true);
+            if (m_preset_manager.get_font_prop().per_glyph) {
+                // The lines of a text whose font did not open were not created.
+                m_text_lines.create_text_lines(
+                    Biz::Emboss::get_count_lines(m_proj_ctxs->selected().text)
+                );
+            }
             update_volume();
             return;
         }
@@ -811,6 +817,9 @@ bool calc_scales(
         return font_point_to_volume_mm * scale.value_or(1.); // font_point_to_world_mm
     };
 
+    if (!preset_manager.open_font())
+        return exist_change; // no font for the gaps, the dialog locks the text
+
     // TODO: solve first initialization and than recaluculate only when exist change
     volume_scale.char_gap = font_point_to_world(volume_scale.width);
     volume_scale.line_gap = font_point_to_world(volume_scale.height);
@@ -909,22 +918,15 @@ void TextGizmo::update_from_selected_elements(
         preset.projection.use_surface = false;
     }
 
-    auto preset_it = std::find_if(
-        presets.begin(),
-        presets.end(),
-        [&name = fd.name](const Biz::Emboss::TextPresetManager::Preset& preset_)
-        { return preset_.emboss_style.descriptor.name == name; }
-    );
-
-    if (preset_it == presets.end()) {
-        // unknown preset inside volume, create temporary one
-        m_preset_manager.load_preset(preset);
-    } else {
-        m_preset_manager.load_preset(static_cast<size_t>(preset_it - presets.begin()));
-        m_preset_manager.get_preset() = preset;
+    const bool font_opens = m_preset_manager.load_text_preset(preset);
+    if (!font_opens) {
+        // e.g. the font file of a project which was moved or deleted. The text keeps its font and
+        // mesh, the dialog locks the text, and the font selector stays enabled.
+        proj_ctx.warning_tooltip =
+            _u8L("The font could not be loaded.") + "\n" + _u8L("Select a font to edit the text.");
     }
 
-    if (m_preset_manager.get_font_prop().per_glyph) {
+    if (font_opens && m_preset_manager.get_font_prop().per_glyph) {
         unsigned count_lines = Biz::Emboss::get_count_lines(proj_ctx.text);
         m_text_lines.create_text_lines(count_lines); // create current text lines on text change
     } else {
