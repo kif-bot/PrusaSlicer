@@ -1,0 +1,6 @@
+Base: master f4235160ee (Release build, Linux)
+Test: "SLA object request slices the object until the step"
+Load: 16 copies of the test binary in parallel, each with 2 busy-loop CPU hogs, on a 16-CPU allocation.
+Batch 1: 400 runs, passed 399, failed 1
+Batch 2: 400 runs, passed 397, failed 3
+Total:   800 runs, passed 796, failed 4

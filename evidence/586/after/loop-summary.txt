@@ -1,0 +1,6 @@
+Head: fix/586-sla-request-status 5964558d48 (Release build, Linux)
+Test: "SLA object request slices the object until the step"
+Load: 16 copies of the test binary in parallel, each with 2 busy-loop CPU hogs, on a 16-CPU allocation.
+Total:   800 runs, passed 800, failed 0
+
+Full ctest on the head: 100% tests passed, 0 tests failed out of 20

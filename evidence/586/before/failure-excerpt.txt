@@ -1,0 +1,11 @@
+-------------------------------------------------------------------------------
+SLA object request slices the object until the step
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp:81
+src/slic3r-shared/test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp:92: FAILED:
+  CHECK( slicing.get_status(id) == StatusCode::Modified )
+with expansion:
+  Running == Modified
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 9 passed | 1 failed
