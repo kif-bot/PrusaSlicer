@@ -363,15 +363,13 @@ bool is_points_in_distance(const Point & p,
 }
 #endif // NDEBUG
 
-/// Order of the support points by their position, first by x and then by y. Points at one position
-/// keep their order, so the same point of a duplicit pair is always moved first.
-std::vector<size_t> sort_by_position(const Points& points)
+/// Sort indices of the support points by their position, first by x and then by y. Points at one
+/// position keep the order of their indices, so the same point of a duplicit pair is moved first.
+void sort_by_position(std::vector<size_t>& indices, const Points& points)
 {
-    std::vector<size_t> sorted(points.size());
-    std::iota(sorted.begin(), sorted.end(), 0);
     std::sort(
-        sorted.begin(),
-        sorted.end(),
+        indices.begin(),
+        indices.end(),
         [&points](size_t a_index, size_t b_index)
         {
             const Point& a = points[a_index];
@@ -381,6 +379,14 @@ std::vector<size_t> sort_by_position(const Points& points)
                 || (a == b && a_index < b_index);
         }
     );
+}
+
+/// Indices of all support points sorted by their position
+std::vector<size_t> sort_by_position(const Points& points)
+{
+    std::vector<size_t> sorted(points.size());
+    std::iota(sorted.begin(), sorted.end(), 0);
+    sort_by_position(sorted, points);
     return sorted;
 }
 
@@ -455,7 +461,8 @@ void move_duplicit_positions(SupportIslandPoints& supports, const Points& prev_p
         ++count_of_moves[index];
         aligned[index] = supports[index]->point; // update aligned position
         // IMPROVE: Resort duplicit index use std::rotate
-        sorted = sort_by_position(aligned);
+        // Only the points which are not removed are sorted
+        sort_by_position(sorted, aligned);
         return true;
     };
 

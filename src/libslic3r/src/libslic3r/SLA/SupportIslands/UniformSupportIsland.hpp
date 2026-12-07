@@ -42,8 +42,9 @@ constexpr size_t max_count_of_duplicit_moves = 32;
 
 /// <summary>
 /// Move apart support points at one position after aligning: move one of them to the half of its
-/// last move. When neither point can move, or both moved max_count_of_duplicit_moves times, one of
-/// them is removed, keeping the one which can not move.
+/// last move, or the other one when it does not move. Each point moves at most
+/// max_count_of_duplicit_moves times. When neither point of the pair moves, one of them is
+/// removed, keeping the one which can not move.
 /// </summary>
 /// <param name="supports">In/Out aligned support points</param>
 /// <param name="prev_position">Positions of the support points before aligning</param>

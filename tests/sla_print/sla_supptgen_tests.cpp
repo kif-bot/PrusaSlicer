@@ -705,12 +705,13 @@ TEST_CASE("Sample frame with thin walls", "[SupportIsland]")
 }
 
 namespace {
-/// A support point which ignores the destination of a move and moves to the next position of
-/// a script, as a point restricted to the Voronoi graph may do.
+/// A support point which ignores the destination of a move and moves to the position given by
+/// a script, as a point restricted to the Voronoi graph may do. The script may keep the current
+/// position, then the point does not move.
 class ScriptedIslandPoint : public SupportIslandPoint
 {
 public:
-    ScriptedIslandPoint(Point point, std::function<Point(size_t)> script) :
+    ScriptedIslandPoint(Point point, std::function<Point()> script) :
         SupportIslandPoint(point),
         script(std::move(script))
     {}
@@ -722,11 +723,10 @@ public:
 
     coord_t move(const Point&) override
     {
-        return SupportIslandPoint::move(script(count_of_moves++));
+        return SupportIslandPoint::move(script());
     }
 
-    std::function<Point(size_t)> script;
-    size_t count_of_moves = 0;
+    std::function<Point()> script;
 };
 
 /// Positions of support points in their order
@@ -774,13 +774,16 @@ TEST_CASE("Move apart support points at one position", "[SupportIsland]")
         separating_move = std::numeric_limits<size_t>::max();
     }
 
+    // Counted outside of the point, which is destroyed when it is removed
+    size_t count_of_moves = 0;
     SupportIslandPoints points;
     points.push_back(std::make_unique<SupportIslandNoMovePoint>(left));
     points.push_back(
         std::make_unique<ScriptedIslandPoint>(
             left,
-            [&](size_t move)
+            [&]()
             {
+                const size_t move = count_of_moves++;
                 if (move + 1 == separating_move)
                     return middle;
                 return move % 2 == 0 ? right : left;
@@ -788,17 +791,47 @@ TEST_CASE("Move apart support points at one position", "[SupportIsland]")
         )
     );
     points.push_back(std::make_unique<SupportIslandNoMovePoint>(right));
-    const auto* moving = static_cast<const ScriptedIslandPoint*>(points[1].get());
     const Points prev_position{left, right, right};
 
     move_duplicit_positions(points, prev_position);
 
+    CHECK(count_of_moves == max_count_of_duplicit_moves);
     if (separating_move == max_count_of_duplicit_moves) {
-        CHECK(moving->count_of_moves == max_count_of_duplicit_moves);
         CHECK(to_positions(points) == Points{left, middle, right});
     } else {
         // The point which still is at the position of another one after all its moves is removed.
-        CHECK(moving->count_of_moves == max_count_of_duplicit_moves);
         CHECK(to_positions(points) == Points{left, right});
     }
+}
+
+TEST_CASE("Removed support point does not move after another move", "[SupportIsland]")
+{
+    // Two pairs of points at one position. The first pair can not be moved apart, so one of its
+    // points is removed. Then a point of the second pair moves. The removed point must not get
+    // into the search for duplicit points again, where the kept point of the first pair would
+    // move away from its position.
+    const Point left{0, 0};
+    const Point right{scale_(10.), 0};
+    size_t count_of_first_moves = 0;
+
+    SupportIslandPoints points;
+    // Stays on its first move, moves on the next ones
+    points.push_back(
+        std::make_unique<ScriptedIslandPoint>(
+            left,
+            [&]() { return count_of_first_moves++ == 0 ? left : Point{scale_(5.), 0}; }
+        )
+    );
+    // Never moves
+    points.push_back(std::make_unique<ScriptedIslandPoint>(left, [&]() { return left; }));
+    points.push_back(std::make_unique<SupportIslandNoMovePoint>(right));
+    points.push_back(
+        std::make_unique<ScriptedIslandPoint>(right, [&]() { return Point{scale_(15.), 0}; })
+    );
+    const Points prev_position{left, left, right, right};
+
+    move_duplicit_positions(points, prev_position);
+
+    CHECK(count_of_first_moves == 1);
+    CHECK(to_positions(points) == Points{left, right, Point{scale_(15.), 0}});
 }
