@@ -629,3 +629,38 @@ TEST_CASE_METHOD(
     CHECK(centre.x() == Catch::Approx(bed_centre().x()).margin(1e-6));
     CHECK(centre.y() == Catch::Approx(bed_centre().y()).margin(1e-6));
 }
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "A 3MF without configuration wider than the bed keeps the object which lies on the bed",
+    "[FileOpen][GeometryOnly3mf]"
+)
+{
+    // A plate of a wider printer with its origin in the middle: the first cube lies in front of
+    // the left edge of the bed, the second one on the bed. Centred, the plate would not fit.
+    const Slic3r::Domain::ConfigContainer& cc = *selected_project().config_containers().front();
+    const Slic3r::Domain::BoundingBox2d bed   = cc.bed().contour_aabb();
+    const double width                        = bed.max.x() - bed.min.x();
+    const Vec3d beside{bed.min.x() - 0.75 * width, bed.min.y() + 30., 0.};
+    const Vec3d on_bed{bed.min.x() + 0.4 * width, bed.min.y() + 30., 0.};
+    const fs::path file = write_geometry_only_3mf(
+        temp.path() / "wide-centred-origin.3mf",
+        {{beside, Vec3d{20., 20., 20.}}, {on_bed, Vec3d{20., 20., 20.}}}
+    );
+    open(file, false);
+
+    const std::vector<Slic3r::Domain::ModelObject*>& objects = selected_project().model().objects;
+    REQUIRE(objects.size() == 2);
+    const Vec3d bed_offset =
+        selected_project()
+            .config_containers()
+            .front()
+            ->bed_instances()
+            .front()
+            ->transformation.get_offset();
+    const BoundingBox3d box = bounding_box(*objects[1]);
+    CHECK(box.min.x() == Catch::Approx(on_bed.x() + bed_offset.x()).margin(1e-6));
+    CHECK(box.min.y() == Catch::Approx(on_bed.y() + bed_offset.y()).margin(1e-6));
+    // The cube on the bed stays printable, the other one is out of the bed.
+    CHECK(selected_project().unplaced_model_instances().size() == 1);
+}

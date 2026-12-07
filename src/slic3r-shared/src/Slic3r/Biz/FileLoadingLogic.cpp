@@ -1377,10 +1377,16 @@ void place_geometry_on_bed(
     }
     // A plate laid out for a wider bed starts on the bed and may only reach beyond its far
     // edges. An assembly around its origin, e.g. a CAD export, reaches in front of or beside the
-    // bed although a part of it may lie on the bed: it is centred.
+    // bed although a part of it may lie on the bed: it is centred when it fits on the bed. A
+    // printable geometry which does not fit keeps its layout, so that the objects on the bed
+    // stay there.
     const bool layout_for_bed = printable_on_bed
-        && printable_box.min.x() >= bed_area->min.x() - on_bed_tolerance
-        && printable_box.min.y() >= bed_area->min.y() - on_bed_tolerance;
+        && ((printable_box.min.x() >= bed_area->min.x() - on_bed_tolerance
+             && printable_box.min.y() >= bed_area->min.y() - on_bed_tolerance)
+            || printable_box.max.x() - printable_box.min.x()
+                > bed_area->max.x() - bed_area->min.x() + on_bed_tolerance
+            || printable_box.max.y() - printable_box.min.y()
+                > bed_area->max.y() - bed_area->min.y() + on_bed_tolerance);
 
     const Vec3d box_center = Algorithms::BoundingBox::center(box);
     const Vec3d shift      = layout_for_bed ?
