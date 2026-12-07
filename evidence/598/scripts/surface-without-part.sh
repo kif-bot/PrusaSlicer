@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Opens a project whose text uses the surface but has only a modifier next to it, opens the text tool
 # and edits the text. Usage: surface-without-part.sh <out dir>
-BUILD=build-prusaslicer3-u26; OUT=$1
-. evidence-12/gui.sh
+BUILD=${BUILD:-build}; OUT=$1
+. "$(dirname "$0")/gui.sh"
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-python3 -I evidence-12/make_project.py "$OUT/text-with-modifier.3mf" "$(pwd)/resources/fonts/NotoSans-Regular.ttf"
+python3 -I "$(dirname "$0")/make_project.py" "$OUT/text-with-modifier.3mf" "$(pwd)/resources/fonts/NotoSans-Regular.ttf"
 gui_seed_profile
 gui_start "$OUT/text-with-modifier.3mf" || echo "app not ready"
 sleep 8
