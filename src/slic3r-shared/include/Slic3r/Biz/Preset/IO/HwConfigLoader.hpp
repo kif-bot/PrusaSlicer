@@ -25,8 +25,4 @@ private:
 private:
     Domain::Preset::VendorData m_result;
 };
-
-Domain::Preset::HwPrinterConfigs load_vendor_user_configs(const std::string& dir_path, const Domain::Preset::VendorData& vendor_data);
-void save_vendor_user_configs(const Domain::Preset::HwPrinterConfigs& configs, const std::string& dir_path, const Domain::Preset::VendorData& vendor_data);
-
 }

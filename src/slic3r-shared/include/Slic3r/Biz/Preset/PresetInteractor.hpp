@@ -1,6 +1,11 @@
 #pragma once
 
+#include <map>
+#include <optional>
+#include <set>
+#include <string>
 #include <unordered_map>
+#include <vector>
 
 #include <tl/expected.hpp>
 
@@ -16,6 +21,7 @@
 #include "Slic3r/Biz/Preset/IPresetDialogManager.hpp"
 #include "Slic3r/Biz/Preset/IMacroOverridesChangedListener.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
+#include "Slic3r/Biz/Preset/IO/UserPresetState.hpp"
 #include "Slic3r/Biz/ConfigBoxInteractor.hpp"
 #include "Slic3r/Biz/PrintToolConfigBoxInteractor.hpp"
 #include "Slic3r/Biz/OverridableCBIObservableList.hpp"
@@ -108,6 +114,81 @@ struct NewHwConfigPresets
 };
 
 /**
+ * @brief What the start of the application could not restore of the printer configurations and
+ * the selection stored by PresetInteractor::save_user_preset_state(), for the application to tell
+ * the user.
+ */
+struct PresetStateRestoreReport
+{
+    enum class Slot
+    {
+        PrinterConfig,
+        Printer,
+        Print,
+        ToolPrint,
+        Material
+    };
+
+    struct NotRestoredPreset
+    {
+        Slot slot;
+        /** @brief Index of the tool or material slot. */
+        size_t index{0};
+        /** @brief Name of the stored preset (its id when no name was stored). */
+        std::string name;
+    };
+
+    /**
+     * @brief The file of the printer configurations could not be read: why. No configuration of
+     * the file is used.
+     */
+    std::string printer_configs_error;
+    /**
+     * @brief File name of the copy of that file, in the same folder. Empty when no copy could be
+     * made: the file is then not overwritten in this run.
+     */
+    std::string printer_configs_copy;
+    /** @brief Stored printer configurations which are not used in this run, but kept stored. */
+    std::vector<IO::NotLoadedPrinterConfig> not_loaded_printer_configs;
+    /**
+     * @brief The file of the selection could not be read: why. Nothing of it is restored, and it
+     * is copied (like the file of the printer configurations) before it is written again.
+     */
+    std::string selection_error;
+    /**
+     * @brief Stored presets which were not selected: each one which is not available with the
+     * restored printer and the presets restored before it (the default is selected instead), and
+     * each one of a tool or material slot the restored printer does not have. When the printer
+     * configuration is not available, nothing else is restored.
+     */
+    std::vector<NotRestoredPreset> not_restored_presets;
+    /** @brief The stored printer configuration was selected. */
+    bool printer_config_restored{false};
+
+    [[nodiscard]] bool empty() const
+    {
+        return printer_configs_error.empty()
+            && not_loaded_printer_configs.empty()
+            && selection_error.empty()
+            && not_restored_presets.empty();
+    }
+};
+
+/** @brief Result of PresetInteractor::save_user_preset_state(). */
+enum class PresetStateSaveResult
+{
+    /** @brief Everything that changed is stored, or nothing changed. */
+    Saved,
+    /** @brief Something could not be stored (logged). The next call tries again. */
+    Failed,
+    /**
+     * @brief Nothing failed, but a file was written by a newer version: it is not written, so
+     * what changed in it is not stored.
+     */
+    NewerVersion,
+};
+
+/**
  * Manipulates presets associated with config containers.
  */
 class PresetInteractor final :
@@ -131,7 +212,49 @@ public:
 
     PresetInteractor(PresetInteractor&&) = default;
 
+    /**
+     * @brief Loads the preset bundle. With IO::BundlePaths::user_printer_configs, it also reads
+     * the printer configurations stored by save_user_preset_state() (a reload only those which
+     * are not loaded yet), and it never uses the preset bundle cache of debug builds. A vendor
+     * template is instantiated when no usable printer configuration was made from it. The printer
+     * presets of a stored configuration which have no print presets are left out, so that they
+     * cannot be selected.
+     */
     void load_preset_bundle(const IO::BundlePaths& paths);
+
+    /**
+     * @brief Selects the presets stored by save_user_preset_state() in the selected config
+     * container: the stored printer configuration and printer preset with their defaults, as a
+     * new project would have them, then each stored print, tool and material preset which is
+     * available. A slot whose stored preset is not available keeps its default and is reported,
+     * and so is a stored tool or material slot which the printer does not have.
+     * Unsaved changes of presets are not stored, so they are not restored either.
+     *
+     * Call it once, after the first project was created. Only from then on
+     * save_user_preset_state() stores anything, and only what changed from then on, so that an
+     * instance which changes nothing writes nothing.
+     * @return What was not restored, including what the loading of the printer configurations
+     * could not restore.
+     */
+    PresetStateRestoreReport restore_preset_selection();
+
+    /**
+     * @brief After restore_preset_selection(), stores in IO::BundlePaths::user_config_path the
+     * printer configurations which changed or were made since they were last read or stored,
+     * and the selected presets when they changed. Only with IO::BundlePaths::user_printer_configs.
+     *
+     * The file of the printer configurations is read again and only the changed configurations
+     * are written into it, so that the configurations another instance stored meanwhile and the
+     * entries this instance does not use stay. A configuration without a system printer preset
+     * which has print presets is not stored: it would not be used after a restart. A file of a
+     * newer version is never written; a damaged file is copied first.
+     *
+     * A selection of presets which exist only in a project (runtime presets) is not stored, as
+     * they do not exist after a restart, and neither is a selection whose printer configuration
+     * is not in the file as it is now (its write failed, or another instance stored it changed).
+     */
+    PresetStateSaveResult save_user_preset_state();
+
     void save_user_preset(
         Domain::Preset::PresetKind kind,
         size_t slot_index
@@ -1017,6 +1140,40 @@ private:
         const Domain::Preset::Bundle& preset_bundle,
         Domain::Preset::HwPrinterConfig& hw_config
     );
+    /**
+     * @brief Adds the printer configurations stored by save_user_preset_state() which are not
+     * in @p preset_bundle yet. The first load reports in m_printer_configs_load_report what it
+     * cannot use.
+     * @return Ids of the added configurations.
+     */
+    std::set<std::string> load_user_printer_configs(
+        Domain::Preset::Bundle& preset_bundle,
+        const IO::BundlePaths& bundle_paths,
+        bool first_load
+    );
+    /**
+     * @brief Selects the printer configuration and printer preset with the print, tool and
+     * material presets a new project gets for them.
+     */
+    void
+    select_printer_with_defaults(const std::string& hw_config_id, const std::string& printer_id);
+    /**
+     * @brief Remembers the printer configurations @p ids as stored with their current values, so
+     * that save_user_preset_state() writes them only when they change.
+     */
+    void remember_stored_printer_configs(const std::set<std::string>& ids);
+    /**
+     * @brief Makes a copy of the damaged file @p file_name of the folder @p user_config_path,
+     * unless a copy of its current content was made already.
+     * @return Whether the file may be written over.
+     */
+    bool
+    keep_copy_before_overwrite(const std::string& user_config_path, const std::string& file_name);
+    /**
+     * @brief The selection of the selected config container to store, nothing when it cannot be
+     * restored after a restart (presets of a project).
+     */
+    std::optional<IO::StoredPresetSelection> selection_to_store() const;
     std::vector<Domain::Preset::EvaluatedPrinterPreset>
     evaluate_presets_for_hw_config(const Domain::Preset::HwPrinterConfig& hw_config) const;
     /**
@@ -1251,5 +1408,36 @@ private:
     std::optional<SavedPresetsRefresh> m_saved_presets_refresh;
 
     bool m_use_hw_config_short_name{true};
+
+    /** @brief What the first load_preset_bundle() could not restore. */
+    PresetStateRestoreReport m_printer_configs_load_report;
+    /** @brief Ids of the configurations load_preset_bundle() read from the file. */
+    std::set<std::string> m_loaded_config_ids;
+    /**
+     * @brief The JSON of the printer configurations as this instance last read or stored them
+     * (IO::printer_config_json()); a configuration which is not here is not stored yet.
+     */
+    std::map<std::string, std::string> m_stored_config_json;
+    /**
+     * @brief The entry of each printer configuration in the file as this instance last read or
+     * wrote it (IO::stored_printer_config_json()), to see whether another instance changed it.
+     */
+    std::map<std::string, std::string> m_config_json_on_disk;
+
+    struct DamagedFileCopy
+    {
+        /** @brief File name of the copy. */
+        std::string name;
+        /** @brief The content which was copied. */
+        std::string content;
+    };
+
+    /** @brief The copy of each damaged file (by its file name) not written over since. */
+    std::map<std::string, DamagedFileCopy> m_damaged_file_copies;
+    /** @brief The selection as restored or last stored. */
+    std::optional<IO::StoredPresetSelection> m_stored_selection;
+    bool m_preset_state_restored{false};
+    /** @brief Last error of save_user_preset_state() per file, logged once. */
+    std::map<std::string, std::string> m_save_errors;
 };
 } // namespace Slic3r::Biz::Preset
