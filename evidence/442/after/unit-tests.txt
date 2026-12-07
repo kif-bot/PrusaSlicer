@@ -1,9 +1,9 @@
-$ sla_print_tests [SLARasterOutput]   (PR head cfe54c2204182143d28ea318d4737148e4d12d87)
+$ sla_print_tests [SLARasterOutput]   (PR head 3d5d1aa44a0b9eb284c936659bf095adab8dc767)
 Filters: [SLARasterOutput]
-Randomness seeded to: 4037068230
+Randomness seeded to: 3226119200
 ===============================================================================
-All tests passed (32 assertions in 4 test cases)
+All tests passed (35 assertions in 5 test cases)
 
 
 $ sla_print_tests   (PR head, all test cases)
-All tests passed (12137 assertions in 46 test cases)
+All tests passed (12140 assertions in 47 test cases)
