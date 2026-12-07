@@ -47,6 +47,7 @@ public:
     const std::string& shortcut() const;
     void set_shortcut(const std::string& shortcut);
 
+    const std::string& tooltip() const;
     void set_tooltip(const std::string& tooltip);
     void set_tooltip_position(Yoga::Position position);
 

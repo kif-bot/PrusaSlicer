@@ -8,6 +8,7 @@ namespace Slic3r::App::Yoga {
 
 class Text;
 class LayoutButton;
+class Menu;
 class Rectangle;
 class RectangleButton;
 class Separator;
@@ -82,11 +83,18 @@ public:
 
     void render(const Vec2f& pos, const Vec2f& size) override;
 
+    /**
+     * @brief Back to the default position and implicit size, not maximized, not pinned
+     * @note Offered in the context menu of the header
+     */
+    void reset_position_and_size();
+
 protected:
     Item* content() const;
     LayoutButton* close_button() const;
     LayoutButton* maximize_button() const;
     LayoutButton* pin_button() const;
+    Menu* header_menu() const;
     Separator* add_separator();
     LayoutButton* append_tab(const std::string& tab);
     /**
@@ -143,6 +151,7 @@ private:
     LayoutButton* m_maximize_button = nullptr;
     LayoutButton* m_pin_button      = nullptr;
     RectangleButton* m_drag_handle  = nullptr;
+    Menu* m_header_menu             = nullptr;
     Item* m_content              = nullptr;
     Item* m_top_row              = nullptr;
     Item* m_tab_container        = nullptr;

@@ -271,8 +271,9 @@ ColorMixDialog::ColorMixDialog(
     );
 
     set_implicit_size(980_fpx, 660_fpx);
-    this->content_item()->set_min_width(980_fpx);
-    this->content_item()->set_min_height(660_fpx);
+    // Fits the work area of the smallest main window; the preset and editor panes scroll
+    this->content_item()->set_min_width(800_fpx);
+    this->content_item()->set_min_height(480_fpx);
 
     this->content()->set_orientation(Orientation::Vertical);
     this->content()->set_padding(0);

@@ -3,6 +3,8 @@
 
 #include "Slic3r/App/Yoga/Rectangle.hpp"
 #include "Slic3r/App/Yoga/LayoutButton.hpp"
+#include "Slic3r/App/Yoga/Menu.hpp"
+#include "Slic3r/App/Yoga/MenuItem.hpp"
 #include "Slic3r/App/Yoga/RectangleButton.hpp"
 #include "Slic3r/App/Yoga/RootItem.hpp"
 #include "Slic3r/App/Yoga/Separator.hpp"
@@ -83,12 +85,21 @@ Dialog::Dialog(const std::string& name)
     m_drag_handle->set_cursor(ImGuiMouseCursor_ResizeAll);
     m_drag_handle->set_visible(false);
 
+    m_header_menu = m_drag_handle->emplace_back<Menu>("DialogHeaderMenu", Position::Bottom);
+    m_header_menu->append_item(Biz::_u8L("Reset size and position"))->callbacks().action = [this]
+    { reset_position_and_size(); };
+    m_drag_handle->callbacks().secondary_action = [this]
+    {
+        const ImVec2 mouse = ImGui::GetMousePos();
+        m_header_menu->open(Vec2f{mouse.x, mouse.y});
+    };
+
     m_pin_button = buttons_rect->emplace_back<LayoutButton>(std::string{}, Render::Icon::Pin);
     m_pin_button->set_min_width(20_fpx);
     m_pin_button->set_min_height(20_fpx);
     m_pin_button->set_checkable(true);
     m_pin_button->set_visible(false);
-    m_pin_button->set_tooltip(Biz::_u8L("Pin"));
+    m_pin_button->set_tooltip(Biz::_u8L("Remember position and size"));
     m_pin_button->callbacks().action = [this] { set_pinned_internal(m_pin_button->checked()); };
 
     m_maximize_button =
@@ -188,6 +199,11 @@ LayoutButton* Dialog::maximize_button() const
 LayoutButton* Dialog::pin_button() const
 {
     return m_pin_button;
+}
+
+Menu* Dialog::header_menu() const
+{
+    return m_header_menu;
 }
 
 Separator* Dialog::add_separator()
@@ -364,6 +380,9 @@ void Dialog::set_maximized_internal(bool maximized, const DialogGeometry& restor
     m_maximize_button->set_checked(maximized);
     m_maximize_button->set_tooltip(maximized ? Biz::_u8L("Restore") : Biz::_u8L("Maximize"));
     user_geometry_changed();
+    if (!maximized) {
+        detach_at({m_restore_geometry.left, m_restore_geometry.top});
+    }
     update_geometry_controls();
 }
 
@@ -436,7 +455,9 @@ void Dialog::update_pin_state(bool pinned)
 {
     m_pinned = pinned;
     m_pin_button->set_checked(pinned);
-    m_pin_button->set_tooltip(pinned ? Biz::_u8L("Unpin") : Biz::_u8L("Pin"));
+    m_pin_button->set_tooltip(
+        pinned ? Biz::_u8L("Forget position and size") : Biz::_u8L("Remember position and size")
+    );
 }
 
 IDialogGeometryStore* Dialog::geometry_store() const
@@ -514,6 +535,13 @@ void Dialog::render(const Vec2f& pos, const Vec2f& size)
     Popup::render(pos, size);
 }
 
+void Dialog::reset_position_and_size()
+{
+    set_pinned_internal(false);
+    reset_geometry();
+    reattach();
+}
+
 void Dialog::update_geometry_controls()
 {
     const bool movable   = this->movable();
@@ -544,22 +572,23 @@ DialogGeometry Dialog::current_geometry() const
         geometry.maximized      = true;
         return geometry;
     }
+    // Where the user placed it, not where a temporarily smaller viewport shifted it
+    const Vec2f pos      = placed_position();
     const Window* window = content_item();
-    return {window->left(), window->top(), window->width(), window->height(), false};
+    return {pos.x(), pos.y(), window->width(), window->height(), false};
 }
 
 void Dialog::apply_geometry(const DialogGeometry& geometry)
 {
-    detach();
-    if (!m_resizable) {
-        Window* window = content_item();
-        window->set_left(geometry.left);
-        window->set_top(geometry.top);
-    } else if (geometry.maximized) {
+    if (m_resizable && geometry.maximized) {
+        detach();
         set_maximized_internal(true, geometry);
-    } else {
+        return;
+    }
+    if (m_resizable) {
         set_window_geometry(geometry);
     }
+    detach_at({geometry.left, geometry.top});
 }
 
 void Dialog::set_window_geometry(const DialogGeometry& geometry)

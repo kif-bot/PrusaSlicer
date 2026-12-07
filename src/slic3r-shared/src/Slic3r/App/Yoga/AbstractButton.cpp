@@ -186,6 +186,11 @@ void AbstractButton::set_shortcut(const std::string& shortcut)
     }
 }
 
+const std::string& AbstractButton::tooltip() const
+{
+    return m_tooltip->text();
+}
+
 void AbstractButton::set_tooltip(const std::string& tooltip)
 {
     m_tooltip->set_text(tooltip);

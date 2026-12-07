@@ -39,8 +39,8 @@ MaterialSettingsDialog::MaterialSettingsDialog(
 {
     set_resizable(true);
     set_pinnable(true);
-    content_item()->set_min_width(700);
-    content_item()->set_min_height(500);
+    content_item()->set_min_width(700_fpx);
+    content_item()->set_min_height(500_fpx);
 
     m_material_cbi_list.add_listener<Biz::IListObserver<Biz::OverridableConfigBoxInteractor>>(this);
 
