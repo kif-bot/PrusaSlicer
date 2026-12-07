@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/PresetUpdater/PresetUpdaterTestFixture.hpp"
 
 #include "Slic3r/Biz/Platform/JobManager/IJobManagerStatusChangedListener.hpp"
+#include "Slic3r/Utils.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -113,7 +114,7 @@ TEST_CASE("PresetUpdater queue reports pending jobs while one is running", "[pre
 
     // Holds the first job running while everything submitted after it is queued behind it.
     RequestGate gate;
-    fx.set_mutator(gate.hold_first_request());
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -128,7 +129,7 @@ TEST_CASE("PresetUpdater queue reports pending jobs while one is running", "[pre
     CHECK(fx.interactor().is_job_pending(queued_a));
     CHECK(fx.interactor().is_job_pending(queued_b));
 
-    gate.open();
+    CHECK(gate.open());
     REQUIRE(fx.wait_for_finished(listener, 3));
     CHECK(fx.interactor().pending_job_count() == 0);
     CHECK_FALSE(fx.interactor().is_job_pending(queued_b));
@@ -141,7 +142,7 @@ TEST_CASE("PresetUpdater cancels the running job and keeps the queue", "[preset_
 
     // Holds the first job running while everything submitted after it is queued behind it.
     RequestGate gate;
-    fx.set_mutator(gate.hold_first_request());
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -152,7 +153,7 @@ TEST_CASE("PresetUpdater cancels the running job and keeps the queue", "[preset_
 
     REQUIRE(fx.wait_until_held(gate));
     REQUIRE(fx.interactor().cancel_job(running));
-    gate.open();
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_finished(listener, 3));
 
@@ -171,7 +172,7 @@ TEST_CASE("PresetUpdater drops one queued job without disturbing the rest", "[pr
 
     // Holds the first job running while everything submitted after it is queued behind it.
     RequestGate gate;
-    fx.set_mutator(gate.hold_first_request());
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -183,7 +184,7 @@ TEST_CASE("PresetUpdater drops one queued job without disturbing the rest", "[pr
     REQUIRE(fx.wait_until_held(gate));
     REQUIRE(fx.interactor().is_job_pending(doomed));
     REQUIRE(fx.interactor().cancel_job(doomed));
-    gate.open();
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_finished(listener, 3));
 
@@ -201,7 +202,7 @@ TEST_CASE("PresetUpdater cancel_all_jobs empties the queue", "[preset_updater]")
 
     // Holds the first job running while everything submitted after it is queued behind it.
     RequestGate gate;
-    fx.set_mutator(gate.hold_first_request());
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -212,7 +213,7 @@ TEST_CASE("PresetUpdater cancel_all_jobs empties the queue", "[preset_updater]")
 
     REQUIRE(fx.wait_until_held(gate));
     fx.interactor().cancel_all_jobs();
-    gate.open();
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_finished(listener, 3));
 
@@ -271,13 +272,18 @@ TEST_CASE("PresetUpdater runs its work through the app job manager", "[preset_up
     fx.put_server("100");
     // Holds the first job running while everything submitted after it is queued behind it.
     RequestGate gate;
-    fx.set_mutator(gate.hold_first_request());
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
     JobStatusRecorder recorder;
 
     Platform::JobManager::JobManager& jobs = Platform::PlatformServices::instance().job_manager();
     jobs.add_listener<Platform::JobManager::IJobManagerStatusChangedListener>(&recorder);
+    // Unregistered before the recorder is destroyed, also when an assertion ends the test early.
+    const Slic3r::ScopeGuard unregister_recorder{
+        [&jobs, &recorder]()
+        { jobs.remove_listener<Platform::JobManager::IJobManagerStatusChangedListener>(&recorder); }
+    };
 
     const PresetUpdater::JobId running = fx.interactor()
         .sync_indices_and_reconfiguration_check(true, PresetUpdater::VerboseStyle::NoProgress);
@@ -294,7 +300,7 @@ TEST_CASE("PresetUpdater runs its work through the app job manager", "[preset_up
     CHECK(jobs.has_job(running_name));
     CHECK_FALSE(jobs.has_job(queued_name));
 
-    gate.open();
+    CHECK(gate.open());
     REQUIRE(fx.wait_for_finished(listener, 2));
 
     CHECK(listener.state_of(running) == PresetUpdater::JobState::Succeeded);
@@ -308,18 +314,18 @@ TEST_CASE("PresetUpdater runs its work through the app job manager", "[preset_up
     // Finished jobs remove themselves from the manager.
     CHECK_FALSE(jobs.has_job(running_name));
     CHECK_FALSE(jobs.has_job(queued_name));
-
-    jobs.remove_listener<Platform::JobManager::IJobManagerStatusChangedListener>(&recorder);
 }
 
 TEST_CASE("PresetUpdater shuts down cleanly with work still queued", "[preset_updater]")
 {
+    // Holds the running sync inside its index download until the shutdown asks it to stop, while
+    // everything submitted after it is queued behind it. Declared before the fixture, so that only
+    // the stop request of the shutdown releases it.
+    RequestGate gate;
     {
         Fixture fx(k_queue_suffix);
         fx.put_server("100");
-        // Holds the first job running while everything submitted after it is queued behind it.
-        RequestGate gate;
-        fx.set_mutator(gate.hold_first_request());
+        fx.set_request_hook(gate.hold_first_request("vendor_indices.zip"));
 
         CaptureListener listener(fx.interactor());
 
@@ -335,5 +341,6 @@ TEST_CASE("PresetUpdater shuts down cleanly with work still queued", "[preset_up
         // asserting. The job body holds the interactor, so destruction has to join it.
     }
 
-    SUCCEED("interactor destroyed with a running job and a non-empty queue");
+    // The sync was still running when the shutdown stopped it.
+    CHECK(gate.released_by_stop());
 }

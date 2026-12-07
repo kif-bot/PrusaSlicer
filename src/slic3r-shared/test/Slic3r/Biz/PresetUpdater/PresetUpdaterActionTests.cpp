@@ -916,7 +916,7 @@ TEST_CASE("PresetUpdater cancels a running operation and stays reusable", "[pres
     // Hold the worker inside its first network request, so the stop is requested before the
     // post-sync checkpoint.
     RequestGate gate;
-    fx.set_mutator(gate.hold_first_request());
+    fx.set_request_hook(gate.hold_first_request());
 
     CaptureListener listener(fx.interactor());
 
@@ -924,7 +924,7 @@ TEST_CASE("PresetUpdater cancels a running operation and stays reusable", "[pres
         .sync_indices_and_reconfiguration_check(true, PresetUpdater::VerboseStyle::NoProgress);
     REQUIRE(fx.wait_until_held(gate));
     fx.interactor().on_notification_cancel();
-    gate.open();
+    CHECK(gate.open());
 
     // on_notification_cancel no longer joins the worker, so the job reports Canceled once it
     // unwinds. It must never produce a payload after being canceled.
@@ -959,14 +959,14 @@ TEST_CASE("PresetUpdater leaves no staged download behind when an install is can
     // Hold the install inside its manifest download, so the stop is requested while the
     // download is staged.
     RequestGate gate;
-    fx.set_mutator(gate.hold_first_request("manifest.json"));
+    fx.set_request_hook(gate.hold_first_request("manifest.json"));
 
     listener.reset();
     const PresetUpdater::JobId canceled =
         fx.interactor().perform_reconfigurations(reconfigurations, true);
     REQUIRE(fx.wait_until_held(gate));
     fx.interactor().on_notification_cancel();
-    gate.open();
+    CHECK(gate.open());
 
     REQUIRE(fx.wait_for_job(listener, canceled));
     CHECK(listener.state_of(canceled) == PresetUpdater::JobState::Canceled);

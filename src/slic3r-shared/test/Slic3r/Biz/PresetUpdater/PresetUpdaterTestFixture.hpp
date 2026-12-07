@@ -54,63 +54,111 @@ inline const std::string k_server_addr   = "http://localhost:8000/";
 using ResponseMutator =
     std::function<void(const std::string& url, std::string& body, unsigned& status)>;
 
-/// Holds the worker inside one network request until the test opens the gate, so the test can act
-/// while the job is known to be inside that request, however long the worker takes to get there.
-/// Declare it after the Fixture: it opens on destruction, before the fixture joins the worker.
+/// Runs on the worker inside a mocked request, before its response. @p stop_requested reports
+/// whether the job that made the request was asked to stop (through the progress callback of the
+/// request, so only for requests that set one).
+using RequestHook =
+    std::function<void(const std::string& url, const std::function<bool()>& stop_requested)>;
+
+/// Holds the worker inside one network request until the test opens the gate or the job is asked
+/// to stop, so the test can act while the job is known to be inside that request, however long the
+/// worker takes to get there. The gate also opens when it is destroyed.
 class RequestGate
 {
 public:
-    RequestGate() = default;
+    RequestGate()                              = default;
     RequestGate(const RequestGate&)            = delete;
     RequestGate& operator=(const RequestGate&) = delete;
 
-    ~RequestGate() { open(); }
-
-    /// A mutator holding the first request whose URL ends with @p url_suffix (any request when
-    /// empty). It owns the gate state, so it stays valid however the caller orders its locals.
-    ResponseMutator hold_first_request(std::string url_suffix = {}) const
+    ~RequestGate()
     {
-        return [state = m_state, url_suffix = std::move(url_suffix)](
-                   const std::string& url, std::string&, unsigned&
-               ) {
+        open();
+    }
+
+    /// A hook holding the first request whose URL ends with @p url_suffix (any request when
+    /// empty). It owns the gate state, so it stays valid however the caller orders its locals.
+    RequestHook hold_first_request(std::string url_suffix = {}) const
+    {
+        std::shared_ptr<State> state{m_state};
+        return
+            [state, url_suffix](const std::string& url, const std::function<bool()>& stop_requested)
+        {
             if (!url.ends_with(url_suffix)) {
                 return;
             }
             std::unique_lock lock{state->mutex};
-            if (state->held) {
+            if (state->phase != Phase::Waiting) {
                 return;
             }
-            state->held = true;
+            state->phase = Phase::Held;
             // Bounded, so a test that never opens the gate fails instead of hanging the run.
-            state->changed.wait_for(lock, 60s, [&state]() { return state->open; });
+            const auto deadline = std::chrono::steady_clock::now() + 60s;
+            while (state->phase == Phase::Held) {
+                if (stop_requested()) {
+                    state->phase = Phase::Stopped;
+                } else if (std::chrono::steady_clock::now() > deadline) {
+                    state->phase = Phase::Expired;
+                } else {
+                    state->changed.wait_for(lock, 5ms);
+                }
+            }
         };
     }
 
-    /// Whether the worker is held in the request. Wait for it with Fixture::wait_until_held(),
+    /// Whether the worker is held in the request now. Wait for it with Fixture::wait_until_held(),
     /// which keeps the main thread dispatching: a job queued behind another one starts only after
     /// the main thread has handled the end of the previous job.
     [[nodiscard]] bool held() const
     {
-        const std::lock_guard lock{m_state->mutex};
-        return m_state->held;
+        return phase() == Phase::Held;
+    }
+
+    /// Whether the held request was released because its job was asked to stop.
+    [[nodiscard]] bool released_by_stop() const
+    {
+        return phase() == Phase::Stopped;
+    }
+
+    /// Whether the worker left the request because the hold timed out, not because the test let it.
+    [[nodiscard]] bool expired() const
+    {
+        return phase() == Phase::Expired;
     }
 
     /// Lets the held request (and every later one) continue.
-    void open() const
+    /// @return false if the hold had timed out, so the test did not act on a held worker.
+    bool open() const
     {
         const std::lock_guard lock{m_state->mutex};
-        m_state->open = true;
+        if (m_state->phase == Phase::Waiting || m_state->phase == Phase::Held) {
+            m_state->phase = Phase::Opened;
+        }
         m_state->changed.notify_all();
+        return m_state->phase != Phase::Expired;
     }
 
 private:
+    enum class Phase
+    {
+        Waiting,
+        Held,
+        Opened,
+        Stopped,
+        Expired,
+    };
+
     struct State
     {
         std::mutex mutex;
         std::condition_variable changed;
-        bool held{false};
-        bool open{false};
+        Phase phase{Phase::Waiting};
     };
+
+    [[nodiscard]] Phase phase() const
+    {
+        const std::lock_guard lock{m_state->mutex};
+        return m_state->phase;
+    }
 
     std::shared_ptr<State> m_state{std::make_shared<State>()};
 };
@@ -469,6 +517,7 @@ struct Fixture
     fs::path temp_dir_path;
 
     std::shared_ptr<ResponseMutator> mutator_slot = std::make_shared<ResponseMutator>();
+    std::shared_ptr<RequestHook> hook_slot        = std::make_shared<RequestHook>();
 
     std::string prev_resources_dir;
     std::string prev_data_dir;
@@ -536,9 +585,10 @@ struct Fixture
         );
 
         auto slot                     = mutator_slot;
+        auto hook                     = hook_slot;
         const fs::path server_runtime = server_runtime_path;
         Network::MockHttpProvider::get().set_create_fn(
-            [server_runtime, slot](
+            [server_runtime, slot, hook](
                 Network::IHttp::RequestMethod method,
                 const std::string& url,
                 Network::IHttp::RetryFn retryfn
@@ -547,7 +597,10 @@ struct Fixture
                 std::unique_ptr<Network::MockHttp> ret =
                     std::make_unique<Network::MockHttp>(url, retryfn);
                 ret->set_perform_override_fn(
-                    [url, server_runtime, slot](Network::MockHttp* http, const Network::HttpRetryOpt&) {
+                    [url, server_runtime, slot, hook](Network::MockHttp* http, const Network::HttpRetryOpt&) {
+                        if (hook && *hook) {
+                            (*hook)(url, [http]() { return http->invoke_progress(0, 0); });
+                        }
                         std::string aux(url);
                         if (aux.starts_with(k_server_addr)) {
                             aux.replace(0, k_server_addr.length(), "");
@@ -602,6 +655,7 @@ struct Fixture
     }
 
     void set_mutator(ResponseMutator m) { *mutator_slot = std::move(m); }
+    void set_request_hook(RequestHook h) { *hook_slot = std::move(h); }
 
     void put_resources(const std::string& version)
     {
