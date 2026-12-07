@@ -193,3 +193,29 @@ TEST_CASE("Font list cache of an older version is validated again", "[FontManage
     // The cache is written again in the current version.
     CHECK(boost::filesystem::file_size(cache_path) > sizeof(std::uint32_t));
 }
+
+TEST_CASE("Font rejected before is validated again after a font change", "[FontManager]")
+{
+    const TempDataDir data_dir;
+    const boost::filesystem::path cache_path = data_dir.path() / "fonts.cereal";
+    {
+        // Cache of the current version (binary archive) that rejects "Noto Sans", e.g. after its
+        // file failed to open.
+        boost::nowide::ofstream file(cache_path, std::ios::binary);
+        const auto write_size = [&file](std::uint64_t size)
+        { file.write(reinterpret_cast<const char*>(&size), sizeof(size)); };
+        const std::uint32_t version = 2;
+        file.write(reinterpret_cast<const char*>(&version), sizeof(version));
+        write_size(0); // hash of another font set
+        write_size(0); // fonts
+        write_size(0); // valid face names
+        const std::string rejected = "Noto Sans";
+        write_size(1); // rejected face names
+        write_size(rejected.size());
+        file.write(rejected.data(), rejected.size());
+    }
+
+    // The font was repaired: the font set changed, its family name did not.
+    FontManager manager(data_dir.path().string(), []() { return to_array(INTER_AND_NOTO); });
+    CHECK(contains_family(manager.get_fonts(), "Noto Sans"));
+}

@@ -290,6 +290,8 @@ const Domain::FontList& FontManager::get_fonts()
 
     // extend fonts
     m_hash  = hash;
+    // A font rejected before can be repaired or replaced by the change of the installed fonts.
+    m_bad.clear();
     m_valid = validate_fonts(facenames, m_openable, m_bad, encoding);
 
     // extend openable list by style(italic, slant) and weight(bold, heavy, ...)
