@@ -194,6 +194,55 @@ bool check_ScheduledObjectsForSequentialPrintability(const SolverConfiguration  
 }
     
 
+std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const Slic3r::Domain::Polygon& object_polygon
+)
+{
+    if (object_polygon.points.empty()) {
+        return {};
+    }
+
+    ObjectToPrint object_to_print;
+    object_to_print.pgns_at_height.emplace_back(0, object_polygon);
+
+    std::vector<Slic3r::Polygon> convex_level_polygons;
+    std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
+
+    // As check_ScheduledObjectsForSequentialConflict() prepares the objects.
+    prepare_ExtruderPolygons(
+        solver_configuration,
+        printer_geometry,
+        object_to_print,
+        convex_level_polygons,
+        box_level_polygons,
+        extruder_convex_level_polygons,
+        extruder_box_level_polygons,
+        false
+    );
+
+    std::vector<Slic3r::Polygon> unreachable_polygons;
+    prepare_UnreachableZonePolygons(
+        solver_configuration,
+        convex_level_polygons,
+        box_level_polygons,
+        extruder_convex_level_polygons,
+        extruder_box_level_polygons,
+        unreachable_polygons
+    );
+
+    // Back from the coordinates of the check.
+    for (Slic3r::Polygon& polygon : unreachable_polygons) {
+        for (Point& point : polygon.points) {
+            point *= SEQ_SLICER_SCALE_FACTOR;
+        }
+    }
+    return unreachable_polygons;
+}
+
 std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(const SolverConfiguration         &solver_configuration,
 										const PrinterGeometry             &printer_geometry,
 										const std::vector<ObjectToPrint>  &objects_to_print,

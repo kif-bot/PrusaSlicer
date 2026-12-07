@@ -161,6 +161,24 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 										const std::vector<ObjectToPrint>  &objects_to_print,
 										const std::vector<ScheduledPlate> &scheduled_plates);
 
+
+/*
+  The unreachable zone of the nozzle level (height 0) of an object, as
+  check_ScheduledObjectsForSequentialConflict() builds it: the polygon of the
+  object is decimated as there (grown to contain it, a polygon decimated to
+  three vertices replaced by its bounding rectangle) and swept by each
+  extruder polygon of the height 0. An object printed after this one conflicts
+  with it when its decimated polygon overlaps the zone.
+  The zone is in the coordinates of object_polygon (scaled), at the precision
+  of the check (SEQ_SLICER_SCALE_FACTOR); empty for an empty polygon.
+  Throws ObjectTooLargeException when the object does not fit the plate.
+*/
+std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const Slic3r::Domain::Polygon& object_polygon
+);
+
     
 /*----------------------------------------------------------------*/
 /*
