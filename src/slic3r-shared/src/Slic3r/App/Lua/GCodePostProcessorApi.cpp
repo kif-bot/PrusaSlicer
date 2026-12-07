@@ -287,9 +287,14 @@ std::string line_with(LuaLine& line, const sol::table& changes)
 
 // ---- Read-only views of tables --------------------------------------------------------------
 //
-// A context or an object is a userdata whose metatable indexes a private table: a table proxy
-// can be changed with rawset() and its __pairs would have to hand out the private table. These
-// C functions keep no C++ objects.
+// The line contexts (`line.ctx`), the objects (the items of `ctx.objects` and `line.ctx.object`),
+// their bounding boxes and the vectors of those are read-only views (spec E06 7.3, D24): a
+// userdata whose metatable indexes a private table. Indexing, `pairs` and `#` work like on a
+// table, `type()` is "userdata", an assignment raises and `getmetatable` returns false. A view
+// cannot be a table: a table proxy can be changed with rawset() and its __pairs would have to
+// hand out the private table, so a plugin could change a context that other lines share. The
+// `ctx` argument of process() and the `ctx.objects` list are plain tables. These C functions
+// keep no C++ objects.
 
 int read_only_newindex(lua_State* L)
 {

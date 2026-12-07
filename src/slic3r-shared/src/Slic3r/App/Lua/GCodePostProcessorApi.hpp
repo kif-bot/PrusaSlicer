@@ -39,6 +39,11 @@ struct PostProcessorRunSetup
 /**
  * @brief The `gcode.post_processor` Lua API (spec E06, 7) of one run, and what the run produced.
  *
+ * The `ctx` argument of process() and its `ctx.objects` list are tables. The line contexts
+ * (`line.ctx`), the objects, their bounding boxes and vectors are read-only userdata views
+ * (spec E06 7.3, D24): indexing, `pairs` and `#` work like on a table, `type()` is "userdata"
+ * and an assignment raises.
+ *
  * Owns the Lua references it creates, so it must be destroyed before the engine.
  */
 class PostProcessorRun

@@ -1089,6 +1089,14 @@ TEST_CASE("The line contexts are read-only", "[PostProcessor]")
     );
     CHECK(written("gcode:line(7).ctx.layer") == "0");
     CHECK(written("#ctx.objects") == "1");
+    // The types of D24: the ctx argument and its list of objects are tables, the views userdata.
+    CHECK(
+        written(
+            "table.concat({type(ctx), type(ctx.objects), type(gcode:line(7).ctx), "
+            "type(ctx.objects[1]), type(ctx.objects[1].bbox), type(ctx.objects[1].bbox.min)}, ':')"
+        )
+        == "table:table:userdata:userdata:userdata:userdata"
+    );
 }
 
 TEST_CASE("Tables of the plugin are read without their metamethods", "[PostProcessor]")
