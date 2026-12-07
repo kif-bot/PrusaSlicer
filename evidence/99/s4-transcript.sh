@@ -62,4 +62,7 @@ run --scale 0.5 --fail-on-sequential-collision bar.stl low.stl
 echo "# Without slicing: the bar merged with the low box and exported as a 3MF, then the same scaled to half."
 run_export bar.stl low.stl
 run_export --scale 0.5 bar.stl low.stl
+echo "# An explicit placement (--duplicate-grid, --align-xy) is kept in the model export; the arrange still checks the bar."
+run_export --duplicate-grid 2,1 --align-xy 20,20 tall.stl
+run_export --duplicate-grid 2,1 --align-xy 20,20 bar.stl
 rm -rf "$WORK"

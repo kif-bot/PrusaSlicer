@@ -29,9 +29,11 @@ and 1216 assertions passed.
 
 ## S4: arrange for sequential printing
 
-Branch `epic/7-s4-seq-arrange` head ec4399413f (review round 4), on master
-e508c22b29 (S1, S2 and S3 merged). Release builds with tests. Master changed a
-build file since round 3, so the head was built in a fresh build directory.
+Branch `epic/7-s4-seq-arrange` head a2a2c132af (review round 5), on master
+f4235160ee (S1, S2 and S3 merged). Release builds with tests. Master changed
+build files since round 4, so the head was built in a fresh build directory on
+0e9514e731 and incrementally after the last rebases (#621, SLA output; #599,
+favourite printers; no build file). The master runs are on 0e9514e731.
 
 The CLI transcript is `s4-transcript.sh`, run with the launcher binary of the
 build. It uses the CORE One profiles, `--complete-objects` and the default arrange
@@ -42,7 +44,7 @@ of the CLI. The inputs are:
 - a 290 x 5 x 2 mm bar, longer than both sides of the 250 x 220 mm bed. It fits
   only turned diagonally.
 
-- Before (master e508c22b29): `before/s4-cli.txt`.
+- Before (master 0e9514e731): `before/s4-cli.txt`.
   - The arrange packs the boxes and keeps the order, so the tall box is printed
     first. The collision check warns "Extruder will crash into tall.stl while
     printing low.stl". With `--fail-on-sequential-collision` nothing is exported
@@ -53,7 +55,9 @@ of the CLI. The inputs are:
   - The bar and the low box scaled to half are exported.
   - Without slicing, the bar merged with the low box is exported as a 3MF
     (exit code 0), without any message about the bar.
-- After (head ec4399413f): `after/s4-cli.txt`.
+  - With `--duplicate-grid 2,1 --align-xy 20,20`, the tall box and the bar are
+    both exported as a 3MF (exit code 0).
+- After (head a2a2c132af): `after/s4-cli.txt`.
   - Neither box run warns, the G-code is exported (exit code 0), and the low box
     is printed first.
   - Without `--arrange-rotations`, the sequential arrange fails with
@@ -68,13 +72,29 @@ of the CLI. The inputs are:
     exported as a 3MF fails with exit code 4 and writes nothing; scaled to half
     it is exported. The final sequential arrange runs after all transformations
     and before any writer, also without slicing.
+  - With an explicit placement (`--duplicate-grid 2,1 --align-xy 20,20`), the
+    tall box is exported as on master: the arrange only checks. The bar fails
+    the check with exit code 4 and writes nothing.
+
+Explicit placement (`s4-center.sh`, `before/s4-center.txt`,
+`after/s4-center.txt`): the tall and the low box merged, with `--center 50,50
+--export-3mf --export-gcode`. The script prints the build items of the 3MF and
+the object order of the G-code.
+
+- On master and on the head, the 3MF build items are the same (translations
+  (87.5, 40) and (-7.5, 40), centred on (50, 50)): an explicit placement keeps
+  the layout of the transforms for the model exports.
+- The head slices the arranged layout, low box first and tall box last (exit
+  code 0). Master centres its ordinary arrange on (50, 50) for slicing, which
+  pushes the low box partly off the bed: "Some objects are partially outside of
+  the bed", exit code 1, no G-code.
 
 Tests:
 
 - The CLI `[sequential]` tests on master, built with the new test file only
   (`exit_code_sequential_arrange_failed` written as the literal 4, since master
   does not have it): `before/s4-cli-test.txt`, with the temporary paths
-  shortened. Three of the new test cases fail:
+  shortened. Four of the new test cases fail:
   - "CLI --arrange with complete_objects arranges for sequential printing": exit
     code 3 for the collision;
   - "CLI fails when the arrange for sequential printing fails, and rotates on
@@ -85,7 +105,11 @@ Tests:
     exits with 0 and writes its files. The sections with rotations and with `--scale`
     after `--merge` or `--duplicate` pass on master as well;
   - "CLI arranges transformed copies of several objects on several beds for
-    sequential printing": exit code 3 for a collision.
+    sequential printing": exit code 3 for a collision;
+  - "CLI keeps an explicit placement in the model exports with
+    complete_objects": the grid section passes; the bar with the grid exits
+    with 0 and writes the 3MF; the `--center` section exits with 1 (see
+    above), although its 3MF is centred as on the head.
 
   The new "CLI keeps the ordinary arrange of --duplicate with --dont-arrange and
   complete_objects" passes on master: it checks that the base behaviour is kept.
@@ -100,13 +124,13 @@ Tests:
 - On the head:
   - `[SequentialArrange]` in fff_print_tests (with `[SequentialPrint]`): 19 test
     cases passed (410 assertions);
-  - `[SequentialArrange]` in slic3r-shared-tests: 14 test cases passed (377
+  - `[SequentialArrange]` in slic3r-shared-tests: 15 test cases passed (422
     assertions);
-  - `[sequential]` in slic3r-app-cli-tests: 10 test cases passed (166 assertions).
+  - `[sequential]` in slic3r-app-cli-tests: 11 test cases passed (190 assertions).
     This includes the S3 two-bed project test, whose project is now made by the
     sequential arrange;
   - "CLI arranges an object on no bed for the selected printer only" in
     slic3r-app-cli-tests: passed (13 assertions);
   - "CLI --duplicate of a loaded project arranges only the selected printer" in
     slic3r-app-cli-tests: passed (14 assertions).
-- `after/s4-ctest.txt`: the full ctest of the head (`ctest -j12`), 20 of 20 passed.
+- `after/s4-ctest.txt`: the full ctest of the head (`ctest -j8`), 20 of 20 passed.

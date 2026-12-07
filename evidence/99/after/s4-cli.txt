@@ -54,3 +54,14 @@ File exported to out/model.3mf
 exit code: 0
 files in out/: model.3mf 
 
+# An explicit placement (--duplicate-grid, --align-xy) is kept in the model export; the arrange still checks the bar.
+$ prusa-slicer <CORE One profiles> --complete-objects --merge --export-3mf -o out/model.3mf --duplicate-grid 2,1 --align-xy 20,20 tall.stl
+File exported to out/model.3mf
+exit code: 0
+files in out/: model.3mf 
+
+$ prusa-slicer <CORE One profiles> --complete-objects --merge --export-3mf -o out/model.3mf --duplicate-grid 2,1 --align-xy 20,20 bar.stl
+Error: One of the objects is too large to fit the bed.
+exit code: 4
+files in out/: 
+

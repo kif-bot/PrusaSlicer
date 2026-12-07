@@ -1,5 +1,5 @@
 Filters: [sequential]
-Randomness seeded to: 827538701
+Randomness seeded to: 3014261294
 File exported to <temp>/cube.3mf
 Slicing result exported to <temp>/out/print.gcode
 File exported to <temp>/cube.3mf
@@ -46,10 +46,10 @@ Run with -? for options
 -------------------------------------------------------------------------------
 CLI --arrange with complete_objects arranges for sequential printing
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:513
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:515
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:538: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:540: FAILED:
   REQUIRE( App::CLI::run(params) == 0 )
 with expansion:
   3 == 0
@@ -60,15 +60,15 @@ CLI fails when the arrange for sequential printing fails, and rotates on
 request
   Without rotations, the bar is too large: the run fails
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:583
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:585
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:586: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:588: FAILED:
   CHECK( App::CLI::run(params) == 4 )
 with expansion:
   1 == 4
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:588: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:590: FAILED:
   CHECK( errors.text().find("Error: One of the objects is too large") != std::string::npos )
 with expansion:
   18446744073709551615 (0xffffffffffffffff)
@@ -82,10 +82,10 @@ CLI fails when the arrange for sequential printing fails, and rotates on
 request
   The failure is not a collision, also with --fail-on-sequential-collision
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:591
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:593
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:594: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:596: FAILED:
   CHECK( App::CLI::run(params) == 4 )
 with expansion:
   1 == 4
@@ -97,20 +97,20 @@ CLI fails when the arrange for sequential printing fails, and rotates on
 request
   Nothing is written before the arrange fails, also by --save or --export-3mf
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:598
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:600
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:605: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:607: FAILED:
   CHECK( App::CLI::run(params) == 4 )
 with expansion:
   1 == 4
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:606: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:608: FAILED:
   CHECK( list_file_names(output_dir).empty() )
 with expansion:
   false
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:607: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:609: FAILED:
   CHECK( errors.text().find("Error: One of the objects is too large") != std::string::npos )
 with expansion:
   18446744073709551615 (0xffffffffffffffff)
@@ -130,20 +130,20 @@ CLI fails when the arrange for sequential printing fails, and rotates on
 request
   Without slicing, a failed arrange of --merge writes nothing either
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:643
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:645
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:650: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:652: FAILED:
   CHECK( App::CLI::run(params) == 4 )
 with expansion:
   0 == 4
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:651: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:653: FAILED:
   CHECK( list_file_names(output_dir).empty() )
 with expansion:
   false
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:652: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:654: FAILED:
   CHECK( errors.text().find("Error: One of the objects is too large") != std::string::npos )
 with expansion:
   18446744073709551615 (0xffffffffffffffff)
@@ -157,21 +157,23 @@ CLI fails when the arrange for sequential printing fails, and rotates on
 request
   Without slicing, a failed arrange of --duplicate writes nothing either
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:655
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:657
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:662: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:664: FAILED:
   CHECK( App::CLI::run(params) == 4 )
 with expansion:
   0 == 4
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:663: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:665: FAILED:
   CHECK( list_file_names(output_dir).empty() )
 with expansion:
   false
 
 File exported to <temp>/cube.3mf
 File exported to <temp>/out/bar.3mf
+File exported to <temp>/cube.3mf
+File exported to <temp>/out/bar.stl
 File exported to <temp>/cube.3mf
 File exported to <temp>/cube.3mf
 File exported to <temp>/bar.3mf
@@ -182,15 +184,55 @@ Nothing was exported because of the sequential printing check (--fail-on-sequent
 CLI arranges transformed copies of several objects on several beds for
 sequential printing
 -------------------------------------------------------------------------------
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:732
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:747
 ...............................................................................
 
-src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:762: FAILED:
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:777: FAILED:
   REQUIRE( App::CLI::run(params) == 0 )
 with expansion:
   3 == 0
 
+File exported to <temp>/out/tall.3mf
+-------------------------------------------------------------------------------
+CLI keeps an explicit placement in the model exports with complete_objects
+  --center: the 3MF is centered, the G-code is arranged and sliced
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:827
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:838: FAILED:
+  REQUIRE( App::CLI::run(params) == 0 )
+with expansion:
+  1 == 0
+
+File exported to <temp>/out/tall.3mf
+File exported to <temp>/cube.3mf
+File exported to <temp>/out/bar.3mf
+-------------------------------------------------------------------------------
+CLI keeps an explicit placement in the model exports with complete_objects
+  --duplicate-grid and --align-xy: a failed arrange still writes nothing
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:884
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:896: FAILED:
+  CHECK( App::CLI::run(params) == 4 )
+with expansion:
+  0 == 4
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:897: FAILED:
+  CHECK( list_file_names(output_dir).empty() )
+with expansion:
+  false
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:898: FAILED:
+  CHECK( errors.text().find("Error: One of the objects is too large") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
 ===============================================================================
-test cases:  10 |   7 passed |  3 failed
-assertions: 159 | 146 passed | 13 failed
+test cases:  11 |   7 passed |  4 failed
+assertions: 176 | 159 passed | 17 failed
 

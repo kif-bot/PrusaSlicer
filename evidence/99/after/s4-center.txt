@@ -1,0 +1,11 @@
+$ prusa-slicer <CORE One profiles> --complete-objects --merge --center 50,50 --export-3mf --export-gcode --gcode-label-objects octoprint -o out tall.stl low.stl
+File exported to out/tall.3mf
+Slicing result exported to out/tall_0.2mm_PLA_COREONE_2h18m.gcode
+exit code: 0
+files in out/: tall.3mf tall_0.2mm_PLA_COREONE_2h18m.gcode 
+build items of tall.3mf:
+  transform="1 0 0 0 1 0 0 0 1 87.5 40 0"
+  transform="1 0 0 0 1 0 0 0 1 -7.5 40 0"
+objects in G-code order:
+  ; printing object low.stl id:0 copy 0
+  ; printing object tall.stl id:1 copy 0
