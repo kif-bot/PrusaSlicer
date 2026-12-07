@@ -2,7 +2,7 @@
 
 Builds: Linux, Release, application under Xvfb driven by the test server of the application (`--test`).
 - Before: the text tool code of master (commit 853175a7ba, based on master 08e14b500e, which changes job threads, SLA code, legacy preset data and tests, but not the text tool or the font manager).
-- After: commit 82b4c06887 (branch `epic/12-file-font`, based on master 0e9514e731), or an earlier version of the fix where noted.
+- After: commit 75d50ef89b (branch `epic/12-file-font`, based on master 0e9514e731), or an earlier version of the fix where noted. 75d50ef89b differs from 82b4c06887 only in the font Revert target of a text without a stored preset and in tests.
 
 The scripts are in `scripts/`. Run them from the root of the source tree with `BUILD=<build directory>` and an output directory as the argument. `gui.sh` starts the application with a fresh profile, `make_project.py` writes the project.
 
@@ -40,12 +40,22 @@ Result on 82b4c06887 (`reselect-3-font-file-gone-edited.png`): the text tool kee
 
 Result on 82b4c06887 (`moved-2-font-kept-edited.png`): the text tool keeps the open font NORMAL with every setting enabled, and typing " edited" makes the text "Text edited" in the field, in the object list and in the 3D view.
 
+## Text whose preset name is not stored (review round 4)
+
+`scripts/unique-preset-name.sh` loads a project whose text uses a font file and the preset name "Shared preset", which is not one of the stored presets, selects the text and presses T. The active stored preset is MODERN with an installed font.
+
+| | 82b4c06887 (`unique-preset-before.png`) | 75d50ef89b (`unique-preset-after.png`) |
+|---|---|---|
+| Font row | "Shared preset" with a Revert button, which would replace the font of the text with the font of MODERN | "Shared preset" without a Revert button |
+
+Master does not show this button either, because it disables the Font row for this text. The unit test "Text dialog reverts a text without a stored preset to its own font" checks the Revert target in the dialog.
+
 ## A project font file which is already missing (#618, #619)
 
-`scripts/missing-font-file.sh` loads the project with a font file which does not exist, selects the text and presses T. The application exits on master and with the fix alike, before the text tool shows the locked state. This is the pre-existing failed preset load of #619, so the locked state of #618 can not be shown in the application. The unit test "Text dialog locks a text whose font can not be opened" checks that the font selector stays enabled while the other settings are locked, with and without installed fonts.
+`scripts/missing-font-file.sh` loads the project with a font file which does not exist, selects the text and presses T. The application exits on master and with this fix alike, before the text tool shows the locked state. This is the pre-existing failed preset load of #619, which is fixed separately, so the locked state of #618 can not be shown in the application with this branch. The unit test "Text dialog locks a text whose font can not be opened" checks that the font selector stays enabled while the other settings are locked, with installed fonts, after the font was open, and without an installed font.
 
 ## Unit tests
 
-`slic3r-shared-tests "[Emboss]"` passes on 82b4c06887 with 281 assertions in 10 test cases (the surface workflow tests of #613 are included), including the new `TextDialogTests.cpp` and "A font which does not open keeps the open font of the text". The full ctest passes 20/20.
+`slic3r-shared-tests "[Emboss]"` passes on 75d50ef89b with 291 assertions in 11 test cases (the surface workflow tests of #613 are included), including the new `TextDialogTests.cpp` and "A font which does not open keeps the open font of the text". The full ctest passes 20/20.
 
 PNG metadata chunks were removed from the screenshots.

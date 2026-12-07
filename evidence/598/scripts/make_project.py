@@ -1,6 +1,6 @@
 """Writes a 2.x style project: one object with a text part using the surface and a box modifier.
 The object has no other printable part, so the text has no surface to be projected on.
-Usage: make_project.py <out.3mf> <font file>"""
+Usage: make_project.py <out.3mf> <font file> [style name]"""
 import sys, zipfile
 
 def box(x0, y0, z0, x1, y1, z1):
@@ -10,6 +10,7 @@ def box(x0, y0, z0, x1, y1, z1):
     return v, f
 
 out, font = sys.argv[1], sys.argv[2]
+style_name = sys.argv[3] if len(sys.argv) > 3 else 'NORMAL'
 text_v, text_f = box(-10, -2.5, 0, 10, 2.5, 1)        # replaced by the text on the first update
 mod_v, mod_f = box(-15, -15, 0, 15, 15, 10)
 verts = text_v + mod_v
@@ -33,7 +34,7 @@ config = f'''<?xml version="1.0" encoding="UTF-8"?>
    <metadata type="volume" key="volume_type" value="ModelPart"/>
    <metadata type="volume" key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>
    <slic3rpe:shape scale="0.0048828125" depth="1" use_surface="1" transform="1 0 0 0 1 0 0 0 1 0 0 0" />
-   <slic3rpe:text text="Text" style_name="NORMAL" font_descriptor="{font}" font_descriptor_type="file_name" line_height="10" horizontal="center" vertical="middle" />
+   <slic3rpe:text text="Text" style_name="{style_name}" font_descriptor="{font}" font_descriptor_type="file_name" line_height="10" horizontal="center" vertical="middle" />
   </volume>
   <volume firstid="12" lastid="23">
    <metadata type="volume" key="name" value="Modifier"/>
