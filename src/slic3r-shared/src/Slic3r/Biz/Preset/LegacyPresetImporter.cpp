@@ -430,16 +430,28 @@ const Domain::ConfigBox& box_of(const Domain::ConfigPack& pack, LegacyPresetKind
     throw std::runtime_error("It is not a preset of the printer technology of its parent.");
 }
 
-// Applies to `target` the values in which `converted` differs from `converted_base`: the values the
-// 2.x preset sets, converted, with the values a migration derives from them.
-void apply_changes(Domain::ConfigBox& target, const Domain::ConfigBox& converted, const Domain::ConfigBox& converted_base)
+// Applies to `target` the values the 2.x preset sets, converted: the options its keys convert to
+// (`explicit_options`), also where they equal the converted base (a value equal to the base as 2.x
+// expresses it may differ from the parent: an absolute width for a width in percent), and the
+// values in which `converted` differs from `converted_base` (a value a migration derives from
+// another option).
+void apply_changes(
+    Domain::ConfigBox& target,
+    const Domain::ConfigBox& converted,
+    const Domain::ConfigBox& converted_base,
+    const std::set<std::string>& explicit_options
+)
 {
+    std::set<std::string> items{explicit_options};
     for (const std::string& name : converted.items.diff_keys(converted_base.items))
-        if (Domain::ConfigItem* item = target.items.find(name))
+        items.insert(name);
+    for (const std::string& name : items)
+        if (Domain::ConfigItem* item = target.items.find(name); item != nullptr && converted.items.find(name) != nullptr)
             *item = converted.items.opt(name);
     for (const Domain::ConfigItem& item : converted.overrides.all_items()) {
         const std::optional<Domain::ConfigItem> value{converted.overrides.get(item.name())};
-        if (value == converted_base.overrides.get(item.name()) || target.overrides.find(item.name()) == nullptr)
+        if ((value == converted_base.overrides.get(item.name()) && explicit_options.count(item.name()) == 0)
+            || target.overrides.find(item.name()) == nullptr)
             continue;
         if (value.has_value())
             target.overrides.set(item.name(), value->value());
@@ -487,6 +499,35 @@ const std::multimap<std::string, std::string>& migrated_keys()
         {"raft_first_layer_expansion", "support_material_first_layer_expansion"},
     };
     return keys;
+}
+
+// The options of PrusaSlicer 3.0 that the keys of a 2.x preset set, converted: the option of the
+// key (of its current name for an older one), the override of a filament or material key, the
+// options a migration writes from it, and the option an approximated value is imported into.
+std::set<std::string> explicit_options_of(const LegacyImportReport& report, Domain::PrinterTechnology technology)
+{
+    std::set<std::string> result;
+    const auto add_key = [&](const std::string& key) {
+        const std::string name{legacy_key_name(key)};
+        if (name.empty())
+            return;
+        result.insert(name);
+        for (const auto& [legacy_key, override_name] : legacy_override_keys(technology))
+            if (legacy_key == name)
+                result.insert(override_name);
+        const auto [first, last] = migrated_keys().equal_range(name);
+        for (auto it = first; it != last; ++it)
+            result.insert(it->second);
+    };
+    for (const std::string& key : report.imported_keys)
+        add_key(key);
+    for (const LegacyImportIssue& issue : report.issues)
+        if (issue.kind == LegacyImportIssue::Kind::Approximated || issue.kind == LegacyImportIssue::Kind::Check) {
+            add_key(issue.key);
+            if (!issue.new_key.empty())
+                result.insert(issue.new_key);
+        }
+    return result;
 }
 
 bool is_metadata_key(const std::string& key)
@@ -553,6 +594,7 @@ RootPresetNode user_preset(
     const Preset& parent,
     const Domain::ConfigBox& converted,
     const Domain::ConfigBox& converted_base,
+    const std::set<std::string>& explicit_options,
     const std::string& name,
     const IO::OtherPresetValues& other_values
 )
@@ -565,7 +607,7 @@ RootPresetNode user_preset(
     source.root_id                             = generate_uuid();
     source.name                                = name;
     source.user_file.reset();
-    apply_changes(source.config_box(), converted, converted_base);
+    apply_changes(source.config_box(), converted, converted_base, explicit_options);
 
     RootPresetNode result{IO::transform_for_saving(source, &parent, {}, other_values)};
     // An override the parent sets and the 2.x preset does not (nil): a stored value without a value
@@ -630,6 +672,7 @@ ConvertedPreset convert_preset(const LegacyPresetSource& source, const Evaluated
         boost::property_tree::read_ini(input, source_tree);
     }
     report_other_settings(imported.report, converted, source.kind, source_tree);
+    const std::set<std::string> explicit_options{explicit_options_of(imported.report, technology)};
 
     // The values the conditions take from the other presets: they are not changed by the import.
     const Domain::Preset::FeatureValueMap& printer_features{parent.printer->preset.features};
@@ -637,14 +680,14 @@ ConvertedPreset convert_preset(const LegacyPresetSource& source, const Evaluated
     if (parent.material == nullptr) {
         const Biz::Expr::ValueMap values{other_preset_values(*parent.vendor_info, printer_features)};
         result.preset = user_preset(
-            parent.print->preset, converted, converted_base, name, IO::OtherPresetValues{values, values}
+            parent.print->preset, converted, converted_base, explicit_options, name, IO::OtherPresetValues{values, values}
         );
     } else {
         const Biz::Expr::ValueMap values{other_preset_values(
             *parent.vendor_info, printer_features, &parent.print->preset.features, &parent.print->preset.config_box()
         )};
         result.preset = user_preset(
-            *parent.material, converted, converted_base, name, IO::OtherPresetValues{values, values}
+            *parent.material, converted, converted_base, explicit_options, name, IO::OtherPresetValues{values, values}
         );
     }
     return result;

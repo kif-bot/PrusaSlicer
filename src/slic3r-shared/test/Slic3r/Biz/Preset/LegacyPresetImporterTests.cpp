@@ -973,19 +973,24 @@ TEST_CASE("A legacy brim width or type is imported as 2.9 combined them", "[lega
 
 namespace {
 
-// Gives the system print preset of the id an extrusion width in percent (of the nozzle diameter in
+// Gives the system print preset of the id a value (a test bundle), an extrusion width in percent (of the nozzle diameter in
 // PrusaSlicer 3.0); the shipped presets have none.
-void set_percent_width(Bundle& bundle, const std::string& id, double percent)
+void set_value(Bundle& bundle, const std::string& id, const std::string& key, const Slic3r::Domain::Preset::PresetValue& value)
 {
     std::function<bool(Slic3r::Domain::Preset::PresetNode&)> set = [&](Slic3r::Domain::Preset::PresetNode& node) {
         if (node.id == id) {
-            node.values["perimeter_extrusion_width"] = Slic3r::Domain::Percentage{percent};
+            node.values[key] = value;
             return true;
         }
         return std::ranges::any_of(node.variants, set);
     };
     auto& roots = bundle.vendor_bundles.at("PrusaResearch").presets.at(Slic3r::Domain::Preset::PresetKind::FdmPrint);
     REQUIRE(std::ranges::any_of(roots, set));
+}
+
+void set_percent_width(Bundle& bundle, const std::string& id, double percent)
+{
+    set_value(bundle, id, "perimeter_extrusion_width", Slic3r::Domain::Percentage{percent});
 }
 
 } // namespace
@@ -1110,4 +1115,67 @@ TEST_CASE("Legacy preset names that differ in letter case get different names", 
     CHECK(second.outcome == Outcome::Renamed);
     CHECK(second.new_name == "étage (2)");
     CHECK(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 2);
+}
+
+TEST_CASE("A legacy value equal to the base as 2.x expresses it is imported", "[legacy_preset_import]")
+{
+    using Slic3r::Domain::BrimType;
+    const std::string speed_id{"2YZI/rBnTv+CYYW2XgUzsA"};
+    const auto vendor_bundle = [&](const PresetFolders& folders) {
+        Bundle bundle{folders.load()};
+        // No brim, with a dormant width other than the 5 mm the migration gives a brim of width 0.
+        set_value(bundle, speed_id, "brim_width", 10.);
+        // A width in percent of the 0.4 nozzle: 0.5 mm.
+        set_percent_width(bundle, speed_id, 125.);
+        return bundle;
+    };
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(LegacyPresetKind::Print, "My Brim", "inherits = " + speed_parent + "\nbrim_width = 5\n"),
+         source_of(LegacyPresetKind::Print, "My Brim Type", "inherits = " + speed_parent + "\nbrim_type = outer_only\n"),
+         source_of(LegacyPresetKind::Print, "My Width", "inherits = " + speed_parent + "\nperimeter_extrusion_width = 0.5\n")},
+        vendor_bundle(folders)
+    )};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    REQUIRE(plan.presets.size() == 3);
+    CHECK(planned_preset(plan, "My Brim").preset.variants.front().values.contains("brim_type"));
+    CHECK(planned_preset(plan, "My Brim").preset.variants.front().values.contains("brim_width"));
+    // A type alone does not turn the brim on (2.9: width 0): no enabled type is stored.
+    const auto& type_only = planned_preset(plan, "My Brim Type").preset.variants.front();
+    CHECK_FALSE(type_only.values.contains("brim_type"));
+    CHECK_FALSE(type_only.values.contains("brim_width"));
+    CHECK(planned_preset(plan, "My Width").preset.variants.front().values.contains("perimeter_extrusion_width"));
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 3);
+
+    const auto printers = evaluate(vendor_bundle(folders), "PrusaResearch", "mk4s", "0.4");
+    const auto& parent = print_of(printers, speed_parent);
+    CHECK(parent.items.opt("brim_type").get<BrimType>() == BrimType::NoBrim);
+    CHECK(parent.items.opt("brim_width").get<double>() == Catch::Approx(10.));
+    const auto& brim = print_of(printers, "My Brim");
+    CHECK(brim.items.opt("brim_type").get<BrimType>() == BrimType::OuterOnly);
+    CHECK(brim.items.opt("brim_width").get<double>() == Catch::Approx(5.));
+    CHECK(print_of(printers, "My Brim Type").items.opt("brim_type").get<BrimType>() == BrimType::NoBrim);
+    // The absolute width the preset sets, not the parent's percentage (0.75 mm on a 0.6 nozzle).
+    const auto width = print_of(printers, "My Width").items.opt("perimeter_extrusion_width").get<Slic3r::Domain::FloatOrPercentage>();
+    CHECK_FALSE(width.is_percentage());
+    CHECK(width.float_value() == Catch::Approx(0.5));
+}
+
+TEST_CASE("A preset with a key of PrusaSlicer 3.0 only is not imported as a 2.x preset", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    // No generator line: the key decides.
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {LegacyPresetSource{
+            .kind   = LegacyPresetKind::Print,
+            .name   = "My 3.0 Speed",
+            .origin = "My 3.0 Speed.ini",
+            .ini    = "inherits = " + speed_parent + "\nfirst_layer_solid_infill_speed = 90\n",
+        }},
+        folders.load()
+    )};
+    REQUIRE(plan.entries.size() == 1);
+    CHECK(plan.entries.front().outcome == Outcome::Skipped);
+    CHECK(plan.entries.front().reason == "It was written by PrusaSlicer 3.0, not a preset of PrusaSlicer 2.x.");
+    CHECK(plan.presets.empty());
 }
