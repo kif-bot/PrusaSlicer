@@ -10,6 +10,7 @@
 #include <cctype>
 #include <charconv>
 #include <cmath>
+#include <utility>
 
 namespace Slic3r::Biz::libpgcode {
 
@@ -99,39 +100,76 @@ std::string_view gcode_code_part(const std::string_view line)
     return code.substr(0, code.find(';'));
 }
 
-size_t gcode_command_end(const std::string_view code)
+namespace {
+
+// The value of the number word at `pos` and its end, if the whole word is a number.
+std::optional<std::pair<double, size_t>> number_word(const std::string_view code, const size_t pos)
 {
-    return skip_word(code, skip_blanks(code, 0));
+    double value{0.};
+    const char* const first{code.data() + pos};
+    const char* const last{code.data() + code.size()};
+    const auto [number_end, error]{fast_float::from_chars(first, last, value)};
+    if (error != std::errc()
+        || number_end == first
+        || (number_end != last && !is_blank(*number_end)))
+    {
+        return std::nullopt;
+    }
+    return std::pair{value, size_t(number_end - code.data())};
 }
 
-std::optional<GCodeParameter> next_gcode_parameter(const std::string_view code, size_t& pos)
+} // namespace
+
+GCodeParameterReader::GCodeParameterReader(const std::string_view code) :
+    m_code(code),
+    m_command_end(skip_word(code, skip_blanks(code, 0))),
+    m_pos(m_command_end)
+{}
+
+std::optional<GCodeParameter> GCodeParameterReader::next()
 {
     while (true) {
-        pos = skip_blanks(code, pos);
-        if (pos >= code.size())
+        m_pos = skip_blanks(m_code, m_pos);
+        if (m_pos >= m_code.size()) {
             return std::nullopt;
-        const char c{code[pos]};
+        }
+        const bool skip_value{std::exchange(m_skip_value, false)};
+        const char c{m_code[m_pos]};
+        const size_t word_end{skip_word(m_code, m_pos)};
         if (c < 'A' || c > 'Z') {
-            pos = skip_word(code, pos);
+            m_pos = word_end;
             continue;
         }
-        GCodeParameter parameter{.letter = c, .begin = pos};
-        const size_t number{skip_blanks(code, pos + 1)};
-        double value{0.};
-        const char* const first{code.data() + number};
-        const char* const last{code.data() + code.size()};
-        const auto [number_end, error]{fast_float::from_chars(first, last, value)};
-        if (error == std::errc()
-            && number_end != first
-            && (number_end == last || is_blank(*number_end)))
-        {
-            pos = size_t(number_end - code.data());
-            if (std::isfinite(value))
-                parameter.value = value;
-        } else {
-            pos = skip_word(code, number);
+        GCodeParameter parameter{.letter = c, .begin = m_pos, .end = word_end};
+        m_pos = word_end;
+        if (skip_value) {
+            // The reader skipped this word looking for the value of the bare letter before it.
+            return parameter;
         }
-        parameter.end = pos;
+        if (parameter.begin + 1 < word_end) {
+            // The value in the word of the letter.
+            if (const auto number{number_word(m_code, parameter.begin + 1)};
+                number && number->second == word_end && std::isfinite(number->first))
+            {
+                parameter.value = number->first;
+            }
+            return parameter;
+        }
+        // A bare letter: the next word is its value if it is a number, the reader skips it
+        // otherwise.
+        const size_t next_word{skip_blanks(m_code, word_end)};
+        if (next_word >= m_code.size()) {
+            return parameter;
+        }
+        if (const auto number{number_word(m_code, next_word)}) {
+            if (std::isfinite(number->first)) {
+                parameter.value = number->first;
+            }
+            parameter.end = number->second;
+            m_pos         = number->second;
+        } else {
+            m_skip_value = true;
+        }
         return parameter;
     }
 }
@@ -147,9 +185,9 @@ GCodeWords parse_gcode_words(std::string_view line)
         code              = line.substr(0, pos);
     }
     const size_t command_start{skip_blanks(code, 0)};
-    size_t pos{skip_word(code, command_start)};
-    words.command = code.substr(command_start, pos - command_start);
-    while (const std::optional<GCodeParameter> parameter{next_gcode_parameter(code, pos)}) {
+    GCodeParameterReader reader{code};
+    words.command = code.substr(command_start, reader.command_end() - command_start);
+    while (const std::optional<GCodeParameter> parameter{reader.next()}) {
         const int index{parameter->letter - 'A'};
         words.present |= 1u << index;
         if (parameter->value) {

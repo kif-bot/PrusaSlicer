@@ -1119,6 +1119,27 @@ TEST_CASE("Parameters are read with the grammar of the G-code reader", "[PostPro
     CHECK(written("gcode.parse_line('G1 x10').X") == "nil");
 }
 
+TEST_CASE("Bare axis words are kept by the edits of a line", "[PostProcessor]")
+{
+    // G28 homes the axes it names, all of them if it names none.
+    CHECK(written("gcode.parse_line('G28 X Y'):with{X = false}") == "G28 Y");
+    CHECK(written("gcode.parse_line('G28 X Y'):with{Y = false}") == "G28 X");
+    CHECK(written("gcode.parse_line('G28 X Y Z'):with{Y = false}") == "G28 X Z");
+    CHECK(written("gcode.parse_line('G28 X Y'):with{Z = 5}") == "G28 X Y Z5");
+    CHECK(written("gcode.parse_line('G28 X Y ; home'):with{X = 1}") == "G28 X1 Y ; home");
+    CHECK(
+        written(
+            "(function() local l = gcode.parse_line('G28 X Y') return tostring(l:has('X')) .. "
+            "tostring(l:has('Y')) .. tostring(l:has('Z')) .. tostring(l.Y) end)()"
+        )
+        == "truetruefalsenil"
+    );
+    // G92 with bare and valued words.
+    CHECK(written("gcode.parse_line('G92 E0 X Y'):with{E = false}") == "G92 X Y");
+    CHECK(written("gcode.parse_line('G92 X 0 Y'):with{X = false}") == "G92 Y");
+    CHECK(written("gcode.parse_line('G92 X Y Z0.5'):with{Y = false}") == "G92 X Z0.5");
+}
+
 TEST_CASE("The modes of E are those of the analyser", "[PostProcessor]")
 {
     Input input;

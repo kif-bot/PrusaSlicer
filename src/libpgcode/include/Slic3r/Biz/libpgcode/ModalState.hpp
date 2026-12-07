@@ -16,9 +16,9 @@ class LineView;
 /**
  * @brief The words of a G-code line: the command, its parameters and the comment.
  *
- * The grammar is the one of the G-code reader the analyser uses (see next_gcode_parameter()). A
- * parameter is an upper-case letter followed by a number, e.g. `X10.5` or `X 10.5`. A letter
- * without a number (e.g. `G28 X`) is present but has no value. The command is matched without
+ * The grammar is the one of the G-code reader the analyser uses (see GCodeParameterReader). A
+ * parameter is a word starting with an upper-case letter, e.g. `X10.5` or `X 10.5`. A letter
+ * without a number (e.g. `G28 X Y`) is present but has no value. The command is matched without
  * regard to case. The text after the first ';' is the comment. The last value of a letter counts.
  */
 struct GCodeWords
@@ -48,33 +48,51 @@ struct GCodeParameter
 {
     // 'A' to 'Z'.
     char letter{0};
-    // The range of the word in the code: from the letter to the end of the value, or to the end
-    // of the skipped text if it has no value.
+    // The range of the parameter in the code: the word of the letter, and the number word after
+    // a bare letter if it is its value (`X 20`).
     size_t begin{0};
     size_t end{0};
     std::optional<double> value;
 };
 
 /**
- * @brief The position after the command of the code part of a line (the text before the first
- * ';'), where the parameters start.
- */
-size_t gcode_command_end(std::string_view code);
-
-/**
- * @brief The next parameter word of the code part of a line, starting at `pos` (at or after the
- * command end), and the position after it; nothing at the end of the code.
+ * @brief Reads the parameter words of the code part of a line (the text before the first ';'),
+ * after the command.
  *
- * The same grammar as GCodeReader::parse_line_internal(), which the G-code analyser uses:
+ * Presence and values follow the G-code reader that the G-code analyser uses:
  * - words are separated by spaces and tabs;
- * - a word starting with an upper-case letter is a parameter; spaces may separate the letter
- *   from its value (`X 20`);
- * - the value is a number up to the end of the word (no leading '+'); otherwise the parameter
- *   has no value and the rest of the word after the skipped spaces is skipped;
+ * - every word starting with an upper-case letter is a parameter of that letter, as
+ *   GCodeReader::GCodeLine::has() sees it (`G28 X Y` has X and Y);
+ * - the value is a number up to the end of the word (no leading '+'), as
+ *   GCodeReader::parse_line() reads it. A bare letter takes the next word as its value if it is
+ *   a number (`X 20`). Otherwise the reader skips that next word, so a parameter in it has no
+ *   value (`G1 X Y10` has no value of Y);
  * - other words are skipped.
- * Unlike the reader, a value must be finite.
+ * .
+ * Unlike the reader, a value must be finite. Each parameter has its own range, so removing one
+ * keeps the others (`G28 X Y` without X is `G28 Y`).
  */
-std::optional<GCodeParameter> next_gcode_parameter(std::string_view code, size_t& pos);
+class GCodeParameterReader
+{
+public:
+    explicit GCodeParameterReader(std::string_view code);
+
+    /// The next parameter, nothing at the end of the code.
+    std::optional<GCodeParameter> next();
+
+    /// The end of the command, where the parameters start.
+    size_t command_end() const
+    {
+        return m_command_end;
+    }
+
+private:
+    std::string_view m_code;
+    size_t m_command_end{0};
+    size_t m_pos{0};
+    // The reader skips the next word for the value of a bare letter.
+    bool m_skip_value{false};
+};
 
 /**
  * @brief Splits a G-code line (without the line end) into its words.

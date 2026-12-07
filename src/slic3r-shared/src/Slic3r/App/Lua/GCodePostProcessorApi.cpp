@@ -203,7 +203,7 @@ int letter_arg(const sol::object& object)
 }
 
 // The text of a line with the parameters and the comment replaced (line:with{}). The words of
-// the line are found with the grammar of the G-code reader (next_gcode_parameter()); a changed
+// the line are found with the grammar of the G-code reader (GCodeParameterReader); a changed
 // parameter replaces the first word of its letter and removes the others, the other text is
 // kept, words are joined by one space.
 std::string line_with(LuaLine& line, const sol::table& changes)
@@ -247,12 +247,9 @@ std::string line_with(LuaLine& line, const sol::table& changes)
     const auto format_parameter = [](const char letter, const double value)
     { return letter + format_gcode_number(value, gcode_parameter_decimals(letter)); };
     std::map<char, std::optional<double>> remaining{parameters};
-    size_t pos{Biz::libpgcode::gcode_command_end(code)};
+    Biz::libpgcode::GCodeParameterReader reader{code};
     size_t text_start{0};
-    while (const std::optional<Biz::libpgcode::GCodeParameter> parameter{
-        Biz::libpgcode::next_gcode_parameter(code, pos)
-    })
-    {
+    while (const std::optional<Biz::libpgcode::GCodeParameter> parameter{reader.next()}) {
         add_text(code.substr(text_start, parameter->begin - text_start));
         text_start = parameter->end;
         if (!parameters.contains(parameter->letter)) {

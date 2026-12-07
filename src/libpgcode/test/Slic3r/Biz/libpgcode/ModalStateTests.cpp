@@ -24,11 +24,12 @@ TEST_CASE("G-code words are parsed", "[ModalState]")
     CHECK(move.has_comment);
     CHECK(move.comment == " perimeter");
 
+    // Bare letters are present without a value, each in its own word.
     const GCodeWords home{parse_gcode_words("G28 X W")};
     CHECK(home.has('X'));
     CHECK_FALSE(home.get('X'));
-    // As in the reader, a letter without a value skips the next word.
-    CHECK_FALSE(home.has('W'));
+    CHECK(home.has('W'));
+    CHECK_FALSE(home.get('W'));
 
     const GCodeWords comment{parse_gcode_words(";TYPE:Perimeter")};
     CHECK(comment.command.empty());
@@ -65,6 +66,12 @@ TEST_CASE("The parameters agree with the G-code reader of the analyser", "[Modal
         "G1 X+5 Y-5",
         "G1 X5mm Y2",
         "G1 X Y10 Z1",
+        "G28 X Y",
+        "G28 X Y Z",
+        "G28 W",
+        "G92 E0 X",
+        "G92 X Y Z0.5",
+        "G1 X Y Z1 E",
         "G1 X ;comment",
         "G1 X1e1 Y.5 Z-0.",
         "  G0   Z0.2   ",
@@ -93,6 +100,8 @@ TEST_CASE("The parameters agree with the G-code reader of the analyser", "[Modal
                  })
             {
                 CAPTURE(letter);
+                // Presence as GCodeLine::has(char), values as the reader parses them.
+                CHECK(words.has(letter) == gline.has(letter));
                 REQUIRE(words.get(letter).has_value() == gline.has(axis));
                 if (gline.has(axis)) {
                     CHECK(float(*words.get(letter)) == gline.value(axis));
@@ -105,15 +114,29 @@ TEST_CASE("The parameters agree with the G-code reader of the analyser", "[Modal
 
 TEST_CASE("The parameter words have the ranges of their text", "[ModalState]")
 {
+    const auto texts = [](const std::string_view code)
+    {
+        GCodeParameterReader reader{code};
+        std::vector<std::string_view> result;
+        while (const std::optional<GCodeParameter> parameter{reader.next()}) {
+            result.push_back(code.substr(parameter->begin, parameter->end - parameter->begin));
+        }
+        return result;
+    };
     const std::string_view code{gcode_code_part("G1 X 20  Y10 E1 ; comment\n")};
     CHECK(code == "G1 X 20  Y10 E1 ");
-    size_t pos{gcode_command_end(code)};
-    CHECK(pos == 2);
-    std::vector<std::string_view> texts;
-    while (const std::optional<GCodeParameter> parameter{next_gcode_parameter(code, pos)}) {
-        texts.push_back(code.substr(parameter->begin, parameter->end - parameter->begin));
-    }
-    CHECK(texts == std::vector<std::string_view>{"X 20", "Y10", "E1"});
+    CHECK(GCodeParameterReader{code}.command_end() == 2);
+    CHECK(texts(code) == std::vector<std::string_view>{"X 20", "Y10", "E1"});
+    // A bare letter keeps its own word: the next parameter is not a part of it.
+    CHECK(texts("G28 X Y") == std::vector<std::string_view>{"X", "Y"});
+    CHECK(texts("G28 X Y Z") == std::vector<std::string_view>{"X", "Y", "Z"});
+    CHECK(texts("G92 X 0 Y") == std::vector<std::string_view>{"X 0", "Y"});
+    CHECK(texts("G1 X Y10 Z1") == std::vector<std::string_view>{"X", "Y10", "Z1"});
+    const GCodeWords skipped{parse_gcode_words("G1 X Y10 Z1")};
+    CHECK(skipped.has('Y'));
+    // The reader skips the word after a bare letter looking for its value.
+    CHECK_FALSE(skipped.get('Y'));
+    CHECK(skipped.get('Z') == 1.);
 }
 
 TEST_CASE("The modal state follows the modes of the G-code", "[ModalState]")
