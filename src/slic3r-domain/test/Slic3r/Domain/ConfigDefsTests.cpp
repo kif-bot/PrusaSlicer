@@ -61,3 +61,16 @@ TEST_CASE("Material preset colors are hidden", "[ConfigDefs]")
     SECTION("FFF") { check_hidden(get_defs_fdm(), "filament_colour"); }
     SECTION("SLA") { check_hidden(get_defs_sla(), "material_colour"); }
 }
+
+TEST_CASE("SLA output precision tooltip states the unit of the value", "[ConfigDefs]")
+{
+    // The value is a length in millimeters, the tooltip used to say nanometers.
+    const ConfigDefinitions& defs{get_defs_sla()};
+    const auto it{std::ranges::find(defs.defs(), "sla_output_precision", &ConfigItemDef::name)};
+    REQUIRE(it != defs.defs().end());
+    REQUIRE(it->units.size() == 1);
+    CHECK(it->units.front() == "mm");
+    INFO(it->tooltip);
+    CHECK(it->tooltip.find("in millimeters") != std::string::npos);
+    CHECK(it->tooltip.find("nanomet") == std::string::npos);
+}
