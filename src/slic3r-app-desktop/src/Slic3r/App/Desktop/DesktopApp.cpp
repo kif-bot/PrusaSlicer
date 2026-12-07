@@ -856,6 +856,9 @@ void DesktopApp::init_translations()
             wxOK | wxICON_ERROR
         );
 
+        // std::exit() destroys the static objects without returning to main(), see
+        // AppServices::shutdown().
+        AppServices::instance().shutdown();
         std::exit(EXIT_FAILURE);
     } else if (!language.empty() && language != localization().active_language()) {
         // Loading the language dictionary failed.

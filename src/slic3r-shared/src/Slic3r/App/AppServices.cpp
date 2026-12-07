@@ -27,6 +27,18 @@ AppServices::AppServices() :
 
 AppServices::~AppServices() = default;
 
+void AppServices::shutdown()
+{
+    if (m_app_config == nullptr) {
+        return;
+    }
+    m_app_config->save_if_changed();
+    // The 3D mouse controller refers to the settings and listens to their interactor.
+    m_mouse_3d_controller.reset();
+    m_app_config_interactor.reset();
+    m_app_config.reset();
+}
+
 Biz::Network::ServerTrustStore& AppServices::server_trust_store() const
 {
     return *m_server_trust_store;

@@ -38,6 +38,15 @@ public:
     static AppServices& instance();
     ~AppServices();
 
+    /**
+     * @brief Saves the settings when they changed (AppConfig::save_if_changed()) and releases
+     * them, with the services which use them. The entry point calls it before it returns or
+     * exits, so that the settings are neither saved nor used during static destruction, when
+     * the definitions they are serialized with may be destroyed already. Without settings, and
+     * on a further call, it does nothing.
+     */
+    void shutdown();
+
     void set_pop_notification_center(std::unique_ptr<PopNotification::PopNotificationCenter>&& ptr);
     void set_dialog_manager(std::unique_ptr<IDialogManager>&& manager);
     void set_navigator(std::unique_ptr<Navigator>&& navigator);

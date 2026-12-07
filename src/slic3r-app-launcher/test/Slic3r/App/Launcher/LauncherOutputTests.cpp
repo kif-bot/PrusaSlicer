@@ -421,3 +421,26 @@ TEST_CASE("Launcher checks a configuration value before a query", "[launcher]")
     CHECK(twice.err.find("--layer-height: At Most 1 required but received 2") != std::string::npos);
     CHECK_FALSE(fs::exists(models_path));
 }
+
+TEST_CASE("Launcher saves the settings before it exits", "[launcher][settings]")
+{
+    // A new data directory: the settings are written at the first exit.
+    ScopedTempDir home;
+    const fs::path settings = home.path() / "datadir" / "shared_runtime" / "PrusaSlicer.json";
+
+    SECTION("after a successful command")
+    {
+        const fs::path cube         = write_cube_stl(home.path());
+        const LauncherOutput output = run_launcher(home.path(), {"--info", cube.string()});
+        CHECK(output.exit_code == 0);
+        CHECK(nlohmann::json::parse(read_file(settings), nullptr, false).is_object());
+    }
+
+    SECTION("after a command which fails")
+    {
+        const LauncherOutput output =
+            run_launcher(home.path(), {"--info", (home.path() / "missing.stl").string()});
+        CHECK(output.exit_code != 0);
+        CHECK(nlohmann::json::parse(read_file(settings), nullptr, false).is_object());
+    }
+}

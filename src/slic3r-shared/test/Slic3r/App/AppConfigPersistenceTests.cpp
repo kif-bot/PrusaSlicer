@@ -403,6 +403,26 @@ TEST_CASE(
     CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
 }
 
+TEST_CASE(
+    "Destroying the settings does not save them, their owner saves them before",
+    "[AppConfig][Persistence]"
+)
+{
+    // The settings of the application belong to a static object. Saving them from its destructor
+    // runs during static destruction, when the definitions serialize() reads may be destroyed.
+    TemporaryDataDir data_dir;
+    {
+        std::unique_ptr<AppConfig> first_start = AppConfig::create_app_config();
+        REQUIRE(first_start->save());
+    }
+    const std::string saved = read_file(data_dir.settings_file());
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        app_config->set<bool>("show_splash_screen", false);
+    }
+    CHECK(read_file(data_dir.settings_file()) == saved);
+}
+
 TEST_CASE("Two instances keep each other's changes", "[AppConfig][Persistence]")
 {
     TemporaryDataDir data_dir;
