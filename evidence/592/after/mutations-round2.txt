@@ -2,12 +2,14 @@ Mutation check of review round 2 on the sources of the PR head 86d4ebb035
 (`reproducer/mutate-r3.py`): each part of the round-2 change is reverted on its own, the tests are
 rebuilt and [PresetStatePersistence] is run. R0 is the previous head 963609923b as a whole.
 
-R0 to R3 and R5 each make at least one test case fail. R4 and R6 make none, and cannot in the
-application either:
-- R4: the selection read at the start is the first project's selection, so filling the printer
-  presets of that project already records its printer configuration as used. The step for the
-  selection read at the start only matters for a project that was never active, and is kept as the
-  coordinator's resolution order has it.
+R0 to R3 and R5 each make at least one test case fail. R4 and R6 make none:
+- R4: in the tested starts the saved printer configuration is usable at the start, so the first
+  project gets it, and filling its printer presets already records it as used. The rank for the
+  selection read at the start matters when the saved configuration is not usable at the start
+  and becomes usable later in the session, for example when the updater restores a missing
+  vendor while another printer is selected: then a new project from a project with a printer
+  configuration of its own can get it before the name order. No test covers that case. The rank
+  is kept.
 - R6: a printer configuration of a project only is never one of the candidates (they are the
   configurations of the bundle), so recording it changes no result. The exclusion is kept so that
   the uses list only configurations another project can select.

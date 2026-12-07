@@ -62,8 +62,10 @@ Screenshots: before [configured](before/1-configured.png), [start](before/s1-sta
 - mutations, round 1 (`after/mutations.txt`): each part of the change reverted on its own makes
   at least one test case fail.
 - mutations, round 2 (`after/mutations-round2.txt`): the previous head and each part of the
-  round-2 change reverted on its own make a test case fail, except two mutations that change no
-  result (explained there).
+  round-2 change reverted on its own make a test case fail, except two mutations that the tests do
+  not detect (explained there): the rank of the selection read at the start, which matters only
+  when the saved configuration becomes usable later in the session (not tested), and the
+  exclusion of printer configurations of a project only, which changes no result.
 - Full test suite on a clean build of the PR head: all suites pass (`after/ctest-summary.txt`).
 
 ## Run it
