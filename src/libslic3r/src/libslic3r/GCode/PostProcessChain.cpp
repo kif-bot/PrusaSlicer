@@ -20,18 +20,11 @@
 
 namespace Slic3r::GCode {
 
-namespace {
-
-using Biz::libpgcode::EditingItem;
-using Biz::libpgcode::EditingType;
-using Biz::libpgcode::LineView;
-using Biz::libpgcode::ProcessorResult;
-
 Biz::Slicing::Exception post_processor_error(
     std::string message,
-    std::string plugin_id                              = {},
-    std::optional<Domain::PostProcessorEntryRef> entry = std::nullopt,
-    std::string location                               = {}
+    std::string plugin_id,
+    std::optional<Domain::PostProcessorEntryRef> entry,
+    std::string location
 )
 {
     std::vector<std::string> item_keys;
@@ -70,6 +63,13 @@ Biz::Slicing::Warning post_processor_warning(
         },
     };
 }
+
+namespace {
+
+using Biz::libpgcode::EditingItem;
+using Biz::libpgcode::EditingType;
+using Biz::libpgcode::LineView;
+using Biz::libpgcode::ProcessorResult;
 
 // The entry a failure of the output belongs to: the only entry of the plan. The hook output does
 // not tell which post-processor of a longer chain wrote a line.
@@ -636,14 +636,15 @@ run_post_process_chain(ProcessorResult&& generated, const PostProcessChainSetup&
     PostProcessOutput output;
     {
         const PostProcessInput input{
-            .body         = sections.body,
-            .config       = setup.config,
-            .stats        = before.print_statistics,
-            .layer_times  = layer_times(before),
-            .thumbnails   = setup.thumbnails,
-            .slicing_id   = setup.slicing_id,
-            .plate_name   = setup.plate_name,
-            .slicing_time = setup.slicing_time,
+            .body               = sections.body,
+            .config             = setup.config,
+            .stats              = before.print_statistics,
+            .layer_times        = layer_times(before),
+            .thumbnails         = setup.thumbnails,
+            .slicing_id         = setup.slicing_id,
+            .plate_name         = setup.plate_name,
+            .slicing_time       = setup.slicing_time,
+            .placeholder_parser = setup.placeholder_parser,
         };
         setup.progress(0.f, Biz::Slicing::ProgressInfo::PostProcessingGCode, {});
         output = run_hook(setup, input);
