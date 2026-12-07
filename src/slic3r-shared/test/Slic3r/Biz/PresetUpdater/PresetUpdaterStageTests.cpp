@@ -642,6 +642,10 @@ TEST_CASE("PresetUpdater stage updates", "[preset_updater]")
         ));  
     }
 
+    // The job may still be ending after it delivered its result. Stop and join it before its
+    // directories are removed, as the Fixture of the other preset updater tests does.
+    project_interactor_wrapper.project_interactor.preset_updater_interactor().shutdown();
+
     // cleanup
     fs::remove_all(resources_repo_path);
     fs::remove_all(data_dir);
