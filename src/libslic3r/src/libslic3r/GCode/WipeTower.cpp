@@ -1,4 +1,5 @@
 #include "libslic3r/GCode/WipeTower.hpp"
+#include "libslic3r/GCode/GCodeWriter.hpp"
 
 #include <LocalesUtils.hpp>
 #include <boost/algorithm/string/predicate.hpp>
@@ -102,23 +103,6 @@ public:
         m_current_pos.y() -= shift-m_y_shift;
         m_y_shift = shift;
         return (*this);
-    }
-
-    WipeTowerWriter& disable_linear_advance()
-    {
-        if (m_gcode_flavor == GCodeFlavor::gcfPrusaFirmwareBuddy) {
-            m_gcode += "M572 S0\n";
-        } else if (m_gcode_flavor == GCodeFlavor::gcfRepRapSprinter
-                   || m_gcode_flavor == GCodeFlavor::gcfRepRapFirmware)
-        {
-            m_gcode += (std::string("M572 D") + std::to_string(m_current_tool) + " S0\n");
-        } else if (m_gcode_flavor == GCodeFlavor::gcfKlipper) {
-            m_gcode += "SET_PRESSURE_ADVANCE ADVANCE=0\n";
-        } else {
-            m_gcode += "M900 K0\n";
-        }
-
-        return *this;
     }
 
     WipeTowerWriter& switch_filament_monitoring(bool enable) {
@@ -657,6 +641,7 @@ WipeTower::WipeTower(
     ),
     m_no_sparse_layers(config.get<bool>("wipe_tower_no_sparse_layers")),
     m_gcode_flavor(config.get<GCodeFlavor>("gcode_flavor")),
+    m_vendor_id(config.hw_config().vendor_id),
     m_current_tool(initial_tool),
     wipe_volumes(wiping_matrix),
     m_extra_flow(float(config.get<Domain::Percentage>("wipe_tower_extra_flow").get_abs_value(1.0))),
@@ -730,6 +715,11 @@ WipeTower::WipeTower(
 }
 
 
+
+std::string WipeTower::pressure_advance_off_gcode() const
+{
+    return GCodeWriter::set_pressure_advance(m_gcode_flavor, m_vendor_id, 0.);
+}
 
 void WipeTower::set_extruder(size_t idx, const PrintConfigView& config)
 {
@@ -1049,7 +1039,7 @@ void WipeTower::toolchange_Unload(
     if (do_ramming) {
         writer.travel(ramming_start_pos); // move to starting position
         if (!m_enable_pressure_advance_during_ramming)
-            writer.disable_linear_advance();
+            writer.append(pressure_advance_off_gcode());
         if (ramming_temperature_delta != 0)
             writer.set_extruder_temp(old_temperature + ramming_temperature_delta);
     }
@@ -1159,7 +1149,7 @@ void WipeTower::toolchange_Unload(
         float speed_inc = (final_speed - initial_speed) / (2.f * number_of_cooling_moves - 1.f);
 
         if (m_enable_pressure_advance_during_ramming)
-            writer.disable_linear_advance();
+            writer.append(pressure_advance_off_gcode());
 
         // The feed rate of the ramming turns, the current one is the feed rate of the retraction.
         writer.suppress_preview().travel(writer.x(), writer.y() + y_step, 7200);

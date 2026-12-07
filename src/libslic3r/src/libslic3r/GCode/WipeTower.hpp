@@ -136,6 +136,9 @@ public:
         Domain::Vec2f ru;  // right upper
     };
 
+    // Command switching pressure advance of the current tool off, empty if the firmware has none.
+    std::string pressure_advance_off_gcode() const;
+
     // Construct ToolChangeResult from current state of WipeTower and WipeTowerWriter.
     // WipeTowerWriter is moved from !
     ToolChangeResult construct_tcr(WipeTowerWriter& writer,
@@ -321,6 +324,7 @@ private:
     bool            m_set_extruder_trimpot      = false;
     bool            m_adhesion                  = true;
     Domain::GCodeFlavor     m_gcode_flavor;
+    std::string             m_vendor_id;
 
     // Bed properties
     enum {
