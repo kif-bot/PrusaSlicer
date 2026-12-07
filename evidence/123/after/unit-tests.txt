@@ -1,0 +1,11 @@
+$ slic3r-biz-cgal-algorithms-tests [MeshBoolean]   (PR head)
+Filters: [MeshBoolean]
+===============================================================================
+All tests passed (9 assertions in 2 test cases)
+
+
+$ sla_print_tests [Hollowing]
+Filters: [Hollowing]
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+

@@ -1,0 +1,11 @@
+$ slic3r-app-launcher pawn.3mf --export-sla --printer-profile "SL1S SPEED" --print-profile "0.05 Normal @SL1S" --material-profile "Prusament Resin Model Prusa Orange @SL1S 0.05" --hollowing-enable
+(project attached to prusa3d/PrusaSlicer#16243, master 314066ee11)
+=== fatal signal 11
+RESULT pawn: exit=139 after 4s, outputs: 
+
+Stack of the crashing thread (symbolized, innermost first):
+  CGAL::Polygon_mesh_processing::volume_connected_components<CGAL::Surface_mesh<...>>
+  Slic3r::csg::check_csgmesh_booleans<...>  (parallel check of each CSG part)
+  Slic3r::SLAPrint::Steps::generate_preview(SLAPrintObject&, SLAPrintObjectStep)
+  Slic3r::SLAPrint::Steps::hollow_model(SLAPrintObject&)
+  Slic3r::SLAPrint::process()

@@ -1,0 +1,48 @@
+$ slic3r-biz-cgal-algorithms-tests [MeshBoolean]   (master 314066ee11 + new tests)
+Filters: [MeshBoolean]
+Randomness seeded to: 1828086333
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-cgal-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CGAL mesh of a closed mesh with unreferenced vertices bounds a volume
+-------------------------------------------------------------------------------
+src/slic3r-biz-cgal-algorithms/test/Slic3r/Biz/CGAL/Algorithms/MeshBooleanTests.cpp:36
+...............................................................................
+
+src/slic3r-biz-cgal-algorithms/test/Slic3r/Biz/CGAL/Algorithms/MeshBooleanTests.cpp:36: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGSEGV - Segmentation violation signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 5 | 4 passed | 1 failed
+
+exit=139
+
+$ sla_print_tests [Hollowing]
+Filters: [Hollowing]
+Randomness seeded to: 1408591565
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sla_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Hollowing an object with unreferenced vertices
+-------------------------------------------------------------------------------
+tests/sla_print/sla_print_pipeline_tests.cpp:99
+...............................................................................
+
+tests/sla_print/sla_print_pipeline_tests.cpp:99: FAILED:
+due to a fatal error condition:
+  SIGSEGV - Segmentation violation signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit=139
