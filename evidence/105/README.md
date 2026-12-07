@@ -1,7 +1,7 @@
 # #105, #101 (CLI): --load of 2.x configurations (E08 slice 2)
 
-Before: fork master `0c6aaad790` (the base of the stack). After: `5dfee6e6371898047c83d04650523923ff1181ae` (PR #593, stacked on #581 at
-`53f08515ca`).
+Before: fork master `0c6aaad790` (the base of the stack). After: `5eeef64d3d574ba191e04d3b16484de579f7098a` (PR #593, rebased onto master
+`314066ee11` after #581 merged; the review rounds ran on the stacked heads up to `5dfee6e637`).
 
 ## CLI executable
 
@@ -39,5 +39,5 @@ of `164cf6e925`: a lowercase `printer_technology = fff` followed by the stock MK
 refused as a different technology, and an MK4S configuration with two filament names aborts on an
 assertion. Both pass on the fix.
 
-On `5dfee6e6371898047c83d04650523923ff1181ae`: all 55 `[config]` cases, the 7 `[legacy_config]` cases and the whole `ctest` (18 test
+On `5eeef64d3d574ba191e04d3b16484de579f7098a`: all 55 `[config]` cases, the 7 `[legacy_config]` cases and the whole `ctest` (19 test
 executables) pass.
