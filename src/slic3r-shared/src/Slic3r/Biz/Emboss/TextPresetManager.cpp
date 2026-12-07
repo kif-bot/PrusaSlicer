@@ -333,6 +333,13 @@ FontFileWithCache& TextPresetManager::get_font_file_with_cache()
     return ff;
 }
 
+void TextPresetManager::clear_glyph_cache()
+{
+    FontFileWithCache& ff_with_cache = get_font_file_with_cache();
+    if (ff_with_cache.has_value())
+        ff_with_cache.cache->clear();
+}
+
 void TextPresetManager::set_font(const Domain::FontDescriptor& font_descriptor)
 {
     PresetCache& cache = m_proj_preset_cache.selected();

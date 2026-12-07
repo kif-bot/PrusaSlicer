@@ -111,6 +111,11 @@ public:
 
     FontFileWithCache& get_font_file_with_cache();
 
+    /**
+     * @brief Forget the glyph shapes of the current font, e.g. after a change of the char gap.
+     */
+    void clear_glyph_cache();
+
     bool has_collections() const
     {
         const FontFileWithCache& ff = m_proj_preset_cache.selected().font_file;
