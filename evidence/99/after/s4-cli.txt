@@ -28,3 +28,18 @@ files in out/: print.gcode
 objects in G-code order (from the '; printing object' labels):
   ; printing object bar.stl id:0 copy 0
 
+# The bar with --save: nothing may be written when the arrange fails (--save writes to the -o path).
+$ prusa-slicer <CORE One profiles> --complete-objects --gcode-label-objects octoprint --merge --export-gcode -o out/print.gcode --save out/config.json bar.stl
+Error: One of the objects is too large to fit the bed.
+exit code: 4
+files in out/: 
+
+# The bar and the low box merged, then scaled to half: the arrange before slicing sees the scaled bar.
+$ prusa-slicer <CORE One profiles> --complete-objects --gcode-label-objects octoprint --merge --export-gcode -o out/print.gcode --scale 0.5 --fail-on-sequential-collision bar.stl low.stl
+Slicing result exported to out/print.gcode
+exit code: 0
+files in out/: print.gcode 
+objects in G-code order (from the '; printing object' labels):
+  ; printing object bar.stl id:0 copy 0
+  ; printing object low.stl id:1 copy 0
+

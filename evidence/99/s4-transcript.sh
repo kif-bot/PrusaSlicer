@@ -45,4 +45,8 @@ run --fail-on-sequential-collision tall.stl low.stl
 echo "# A bar longer than the bed, without and with --arrange-rotations."
 run bar.stl
 run --arrange-rotations --fail-on-sequential-collision bar.stl
+echo "# The bar with --save: nothing may be written when the arrange fails (--save writes to the -o path)."
+run --save out/config.json bar.stl
+echo "# The bar and the low box merged, then scaled to half: the arrange before slicing sees the scaled bar."
+run --scale 0.5 --fail-on-sequential-collision bar.stl low.stl
 rm -rf "$WORK"
