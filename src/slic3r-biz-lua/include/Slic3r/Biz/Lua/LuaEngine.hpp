@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <lua.hpp>
 #include <sol/sol.hpp>
@@ -64,7 +65,9 @@ enum class AbortReason
  * best-effort.
  *
  * Host code calls Lua through protected calls only (an unprotected Lua error, including a
- * memory error at the heap limit, would end in the panic handler). In the pipeline profile,
+ * memory error at the heap limit, would end in the panic handler; in the pipeline profile the
+ * panic handler reports the error and lets Lua abort, it never throws through the C frames of
+ * Lua). In the pipeline profile,
  * run_script() and run_file() use a message handler that is safe at the memory limit and with
  * hooks disabled; other protected calls through sol2 use the same handler by default, but a
  * plugin can replace that default (it is a global variable), so later host calls into plugin
@@ -152,6 +155,66 @@ public:
      * engine without the pipeline profile.
      */
     void throw_if_aborted();
+
+    /**
+     * @brief Polls cancellation and deadline without raising (from host code), and returns the
+     * abort reason. AbortReason::None for an engine without the pipeline profile.
+     */
+    AbortReason poll();
+
+    // ---- Host code with C++ objects in the pipeline profile ---------------------------------
+    //
+    // Lua is built as C, so a Lua error raised while C++ objects are alive skips their
+    // destructors. In native mode (the functions below) the memory limit never refuses an
+    // allocation; an allocation over it records the memory limit abort, which is raised once the
+    // host code has returned to Lua. Native code must also index the tables of a plugin with raw
+    // access only (no metamethods), and call plugin functions through call() only.
+
+    /**
+     * @brief The global table as a plain table reference, for raw access (sol2's global_table
+     * does not support raw_get / raw_set).
+     */
+    sol::table globals();
+
+    /**
+     * @brief A host function that Lua code can call safely.
+     *
+     * Returns a C closure that calls `function` (typically a sol2 binding) in a protected call in
+     * native mode. A pending abort is raised before and after the call, and the error of the
+     * function is raised again from the closure, which has no C++ objects. Pipeline profile only.
+     */
+    sol::object guard(const sol::object& function);
+
+    /**
+     * @brief Runs host code that creates Lua values (e.g. the set-up of an API) inside a
+     * protected call, in native mode. Rethrows the C++ exception of `body`; throws LuaException
+     * if Lua raised.
+     */
+    void run_native(const std::function<void()>& body);
+
+    /**
+     * @brief Calls a Lua function in a protected call with the message handler; the limits are
+     * enforced while it runs (also when called from native code). Returns the error message with
+     * its traceback, or nothing; the first result is stored in `result` if given.
+     */
+    std::optional<std::string> call(
+        const sol::object& function,
+        const std::vector<sol::object>& args,
+        sol::object* result = nullptr
+    );
+
+    /// A loaded chunk, or the error message of its syntax error.
+    struct LoadResult
+    {
+        sol::object function;
+        std::string error;
+    };
+
+    /**
+     * @brief Compiles a text chunk (binary chunks are refused) with the memory limit enforced.
+     * `chunk_name` is as in run_script(). Does not run it.
+     */
+    LoadResult load(const std::string& source, const std::string& chunk_name);
 
 private:
     /// Loads a chunk of the pipeline profile; throws sol::error on a syntax error.

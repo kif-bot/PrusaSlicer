@@ -17,6 +17,11 @@ namespace Slic3r::Biz::Lua {
  *
  * Lua is built as C: the C functions of the profile raise errors with lua_error only, and they
  * never keep C++ objects with non-trivial destructors alive across a call that can raise.
+ *
+ * Host code with C++ objects (sol2 bindings, the set-up of an API) runs in native mode (see
+ * LuaEngine::guard() and LuaEngine::run_native()): the memory limit does not refuse its
+ * allocations, an allocation over the limit records the memory limit abort instead, which is
+ * raised when the host code has returned to Lua.
  */
 class Sandbox
 {
@@ -55,6 +60,18 @@ public:
     /// at the memory limit and with hooks disabled (no Lua code, no C++ objects).
     static int message_handler(lua_State* L);
 
+    /// Sets native mode (see the class comment) and returns the previous mode.
+    bool set_native(bool native)
+    {
+        const bool previous = m_native;
+        m_native            = native;
+        return previous;
+    }
+
+    /// C closure of LuaEngine::guard(): calls upvalue 1 in a protected call in native mode, then
+    /// raises its error or a pending abort from this frame, which has no C++ objects.
+    static int guarded_call(lua_State* L);
+
     /// Raises the abort error if the run was already aborted (cheap, for function entries).
     static void raise_if_aborted(lua_State* L);
     /// Polls and raises the abort error if the run is aborted (for long loops).
@@ -88,6 +105,7 @@ private:
     lua_State* m_state{nullptr};
     std::size_t m_memory_used{0};
     bool m_memory_limit_armed{false};
+    bool m_native{false};
     Refusal m_refusal;
     bool m_poll_requested{false};
     AbortReason m_abort{AbortReason::None};

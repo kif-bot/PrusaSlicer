@@ -6,6 +6,9 @@
 #include <boost/nowide/fstream.hpp>
 #include <fmt/format.h>
 
+#include <cstdio>
+#include <exception>
+
 namespace Slic3r::Biz::Lua {
 
 namespace {
@@ -38,6 +41,44 @@ void open_common_sandbox(sol::state& state)
         return orig_getmetatable(target);
     };
 }
+
+/// Panic handler of the pipeline profile. An unprotected error is a bug of the host: report it
+/// and return, so Lua aborts. Throwing (as sol2's handler does) would unwind through C frames.
+int pipeline_panic(lua_State* L)
+{
+    const char* message = lua_tostring(L, -1);
+    std::fprintf(
+        stderr,
+        "Unprotected Lua error in the pipeline profile: %s\n",
+        message != nullptr ? message : "(error object is not a string)"
+    );
+    std::fflush(stderr);
+    return 0;
+}
+
+struct NativeBody
+{
+    const std::function<void()>* body;
+    std::exception_ptr error;
+};
+
+int run_native_body(lua_State* L)
+{
+    NativeBody& native = *static_cast<NativeBody*>(lua_touserdata(L, 1));
+    try {
+        (*native.body)();
+    } catch (...) {
+        native.error = std::current_exception();
+    }
+    return 0;
+}
+
+std::string error_text(lua_State* L)
+{
+    const char* message = lua_tostring(L, -1);
+    return message != nullptr ? message : "(error object is not a string)";
+}
+
 } // namespace
 
 LuaEngine::LuaEngine()
@@ -47,7 +88,7 @@ LuaEngine::LuaEngine()
 
 LuaEngine::LuaEngine(PipelineOptions options) :
     m_sandbox(std::make_unique<Sandbox>(std::move(options))),
-    m_state(sol::default_at_panic, &Sandbox::allocate, m_sandbox.get())
+    m_state(&pipeline_panic, &Sandbox::allocate, m_sandbox.get())
 {
     open_common_sandbox(m_state);
     lua_State* L = m_state.lua_state();
@@ -162,6 +203,146 @@ void LuaEngine::set_path_resolver(FilePathResolveFn&& resolver)
 AbortReason LuaEngine::abort_reason() const
 {
     return m_sandbox ? m_sandbox->abort_reason() : AbortReason::None;
+}
+
+AbortReason LuaEngine::poll()
+{
+    return m_sandbox ? m_sandbox->poll(m_state.lua_state()) : AbortReason::None;
+}
+
+namespace {
+
+/// Native mode for a scope (RAII is fine: Lua errors never cross these scopes, the calls inside
+/// are protected).
+class NativeScope
+{
+public:
+    NativeScope(Sandbox* sandbox, const bool native) :
+        m_sandbox(sandbox),
+        m_previous(sandbox != nullptr && sandbox->set_native(native))
+    {}
+
+    ~NativeScope()
+    {
+        if (m_sandbox != nullptr) {
+            m_sandbox->set_native(m_previous);
+        }
+    }
+
+    NativeScope(const NativeScope&)            = delete;
+    NativeScope& operator=(const NativeScope&) = delete;
+
+private:
+    Sandbox* m_sandbox;
+    bool m_previous;
+};
+
+} // namespace
+
+sol::table LuaEngine::globals()
+{
+    lua_State* L = m_state.lua_state();
+    const NativeScope native(m_sandbox.get(), true);
+    if (lua_checkstack(L, 1) == 0) {
+        throw LuaException("The Lua stack is full");
+    }
+    lua_pushglobaltable(L);
+    sol::table table(L, -1);
+    lua_pop(L, 1);
+    return table;
+}
+
+sol::object LuaEngine::guard(const sol::object& function)
+{
+    if (!m_sandbox) {
+        throw LuaException("guard() needs the pipeline profile");
+    }
+    lua_State* L = m_state.lua_state();
+    const NativeScope native(m_sandbox.get(), true);
+    if (lua_checkstack(L, 1) == 0) {
+        throw LuaException("The Lua stack is full");
+    }
+    function.push(L);
+    lua_pushcclosure(L, &Sandbox::guarded_call, 1);
+    sol::object guarded(L, -1);
+    lua_pop(L, 1);
+    return guarded;
+}
+
+void LuaEngine::run_native(const std::function<void()>& body)
+{
+    lua_State* L = m_state.lua_state();
+    NativeBody native{&body, nullptr};
+    int status = LUA_OK;
+    {
+        const NativeScope scope(m_sandbox.get(), true);
+        if (lua_checkstack(L, 2) == 0) {
+            throw LuaException("The Lua stack is full");
+        }
+        lua_pushcfunction(L, &run_native_body);
+        lua_pushlightuserdata(L, &native);
+        status = lua_pcall(L, 1, 0, 0);
+        if (status != LUA_OK) {
+            const std::string message = error_text(L);
+            lua_pop(L, 1);
+            throw LuaException(message);
+        }
+    }
+    if (native.error) {
+        std::rethrow_exception(native.error);
+    }
+}
+
+std::optional<std::string> LuaEngine::
+    call(const sol::object& function, const std::vector<sol::object>& args, sol::object* result)
+{
+    lua_State* L = m_state.lua_state();
+    const NativeScope native(m_sandbox.get(), true);
+    if (lua_checkstack(L, int(args.size()) + 2) == 0) {
+        return std::string{"stack overflow"};
+    }
+    const int base = lua_gettop(L);
+    lua_pushcfunction(L, &Sandbox::message_handler);
+    function.push(L);
+    for (const sol::object& arg : args) {
+        arg.push(L);
+    }
+    int status = LUA_OK;
+    {
+        const NativeScope enforced(m_sandbox.get(), false);
+        status = lua_pcall(L, int(args.size()), result != nullptr ? 1 : 0, base + 1);
+    }
+    std::optional<std::string> error;
+    if (status != LUA_OK) {
+        error = error_text(L);
+    } else if (result != nullptr) {
+        *result = sol::object(L, -1);
+    }
+    lua_settop(L, base);
+    return error;
+}
+
+LuaEngine::LoadResult LuaEngine::load(const std::string& source, const std::string& chunk_name)
+{
+    lua_State* L = m_state.lua_state();
+    const NativeScope native(m_sandbox.get(), true);
+    if (lua_checkstack(L, 1) == 0) {
+        return {sol::object{}, "stack overflow"};
+    }
+    int status = LUA_OK;
+    {
+        // lua_load is a protected call.
+        const NativeScope enforced(m_sandbox.get(), false);
+        status = luaL_loadbufferx(L, source.data(), source.size(), chunk_name.c_str(), "t");
+    }
+    LoadResult result;
+    if (status == LUA_OK) {
+        result.function = sol::object(L, -1);
+    } else {
+        result.error = error_text(L);
+    }
+    lua_pop(L, 1);
+    return result;
 }
 
 void LuaEngine::throw_if_aborted()
