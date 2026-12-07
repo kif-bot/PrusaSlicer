@@ -1501,7 +1501,7 @@ void WelcomeDialog::finalize(const std::vector<PrinterToAdd>& printers)
 
     AppSettingsAdvanced& app_settings_advanced{
         AppServices::instance().app_config().app_settings_advanced()};
-    app_settings_advanced.printer_favorite_presets.clear();
+    app_settings_advanced.clear_printer_favorite_presets();
 
     ASSERT(!printer_configs.empty());
     ASSERT(printer_preset_item_ids.size() == printer_configs.size());

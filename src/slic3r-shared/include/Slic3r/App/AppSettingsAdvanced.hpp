@@ -13,14 +13,31 @@ namespace Slic3r::App {
 
 struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
 {
-    // This should be set of pairs, but due to hw_printer_config_id being unique each run, we are only storing id
-    // using PrinterFavoritePresets  = std::set<std::pair<std::string, std::string>>;
-    using PrinterFavoritePresets  = std::set<std::string>;
+    /** @brief Ids of the favorite printer presets. */
+    using PrinterFavoritePresets = std::set<std::string>;
+    /**
+     * @brief Id of the printer configuration each favorite printer preset (by its id) was made a
+     * favorite in. A separate member, so that versions which do not know it still read the
+     * favorites; a favorite which one of them made has none.
+     */
+    using PrinterFavoriteConfigIds = std::map<std::string, std::string>;
     using MaterialFavoritePresets = std::set<std::string>;
     using RecentProjects          = std::vector<std::string>;
     using PinnedDialogs           = std::map<std::string, Yoga::DialogGeometry>;
 
+    /**
+     * @brief Makes the printer preset @p id a favorite, in the printer configuration
+     * @p hw_config_id (none when empty), or no longer a favorite. Other favorites are kept as
+     * they are.
+     */
     void toggle_printer_favorite_preset(const std::string& id, const std::string& hw_config_id);
+    /** @brief No printer preset is a favorite any more. */
+    void clear_printer_favorite_presets();
+    /**
+     * @brief Id of the printer configuration the favorite printer preset @p id was made a
+     * favorite in, empty when it is not known.
+     */
+    std::string printer_favorite_config_id(const std::string& id) const;
     void toggle_material_favorite_preset(const std::string& id);
     void push_recent_project(const std::string& recent_project);
 
@@ -33,6 +50,7 @@ struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
     void remove_dialog_geometry(const std::string& name) override;
 
     PrinterFavoritePresets printer_favorite_presets;
+    PrinterFavoriteConfigIds printer_favorite_config_ids;
     MaterialFavoritePresets material_favorite_presets;
     RecentProjects recent_projects;
     PinnedDialogs pinned_dialogs;

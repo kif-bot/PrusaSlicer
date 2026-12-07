@@ -839,10 +839,10 @@ PresetStateRestoreReport PresetInteractor::restore_preset_selection()
 }
 
 void PresetInteractor::keep_last_selection_for_new_projects(
-    std::function<std::string()> favorite_printer_preset_id
+    std::function<FavoritePrinter()> favorite_printer
 )
 {
-    m_favorite_printer_preset_id = std::move(favorite_printer_preset_id);
+    m_favorite_printer = std::move(favorite_printer);
 }
 
 std::optional<IO::StoredPresetSelection> PresetInteractor::selection_for_new_project() const
@@ -851,7 +851,7 @@ std::optional<IO::StoredPresetSelection> PresetInteractor::selection_for_new_pro
     if (!m_preset_state_restored && m_workbench.projects().empty()) {
         return m_selection_at_start;
     }
-    if (!m_favorite_printer_preset_id) {
+    if (!m_favorite_printer) {
         return std::nullopt;
     }
     const Domain::Project* project = m_workbench.find_project_by_id(m_selected_project_id);
@@ -896,21 +896,27 @@ void PresetInteractor::initialize_config_container_of_new_project(
 
 std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_printer_preset() const
 {
-    if (!m_favorite_printer_preset_id) {
+    if (!m_favorite_printer) {
         return std::nullopt;
     }
-    const std::string favorite_id = (*m_favorite_printer_preset_id)();
-    if (favorite_id.empty()) {
+    const FavoritePrinter favorite = (*m_favorite_printer)();
+    if (favorite.printer_preset_id.empty()) {
         return std::nullopt;
     }
-    // Favorites do not name the printer configuration. Of those which have this printer preset:
-    // the one used last, then the first one in the list of printer configurations.
+    // Of the printer configurations which have this printer preset: the one it was made a
+    // favorite in, then the one used last, then the first one in the list of printer
+    // configurations.
     const Domain::Preset::Bundle& bundle         = m_workbench.preset_bundle();
     const std::string& last_used                 = last_used_printer_config_id();
     const Domain::Preset::HwPrinterConfig* first = nullptr;
     int first_rank                               = 0;
-    const auto rank                              = [&last_used](const std::string& hw_config_id)
-    { return !last_used.empty() && hw_config_id == last_used ? 1 : 2; };
+    const auto rank = [&favorite, &last_used](const std::string& hw_config_id)
+    {
+        if (!favorite.hw_config_id.empty() && hw_config_id == favorite.hw_config_id) {
+            return 0;
+        }
+        return !last_used.empty() && hw_config_id == last_used ? 1 : 2;
+    };
     const auto name = [this](const Domain::Preset::HwPrinterConfig& config) -> const std::string&
     { return m_use_hw_config_short_name ? config.short_name : config.name; };
     for (const auto& [hw_config_id, presets] : bundle.evaluated_presets) {
@@ -918,8 +924,8 @@ std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_pr
         if (config == bundle.printer_configs.end()
             || std::ranges::none_of(
                 presets,
-                [&favorite_id](const Domain::Preset::EvaluatedPrinterPreset& epp)
-                { return epp.preset.id == favorite_id && is_printable(epp); }
+                [&favorite](const Domain::Preset::EvaluatedPrinterPreset& epp)
+                { return epp.preset.id == favorite.printer_preset_id && is_printable(epp); }
             ))
         {
             continue;
@@ -936,7 +942,7 @@ std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_pr
     if (first == nullptr) {
         return std::nullopt;
     }
-    return std::pair{first->id, favorite_id};
+    return std::pair{first->id, favorite.printer_preset_id};
 }
 
 const std::string& PresetInteractor::last_used_printer_config_id() const

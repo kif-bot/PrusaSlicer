@@ -114,6 +114,15 @@ struct NewHwConfigPresets
     Domain::Preset::EvaluatedPrinterPresets evaluated_presets;
 };
 
+/** @brief A favorite printer, see PresetInteractor::keep_last_selection_for_new_projects(). */
+struct FavoritePrinter
+{
+    /** @brief Id of the printer preset, none when empty. */
+    std::string printer_preset_id;
+    /** @brief Id of the printer configuration it was made a favorite in, empty when not known. */
+    std::string hw_config_id;
+};
+
 /**
  * @brief What the start of the application could not restore of the printer configurations and
  * the selection stored by PresetInteractor::save_user_preset_state(), for the application to tell
@@ -253,14 +262,14 @@ public:
      * application wants it: those of the selected config container of the active project, or of
      * the last project when it is closed, as they are saved (without unsaved changes), each one
      * as the first project gets the stored ones. Without a last selection (the first project, or
-     * a printer configuration of a project only), it starts with the printer preset whose id
-     * @p favorite_printer_preset_id gives, otherwise with the default printer. Of the printer
-     * configurations which have it: the one used last (see last_used_printer_config_id()),
-     * otherwise the first one in the list of printer configurations. Without this call, every
-     * new project starts with the default printer (the command line application).
+     * a printer configuration of a project only), it starts with the favorite printer which
+     * @p favorite_printer gives, otherwise with the default printer. Of the printer
+     * configurations which have its printer preset: the one it was made a favorite in, otherwise
+     * the one used last (see last_used_printer_config_id()), otherwise the first one in the list
+     * of printer configurations. Without this call, every new project starts with the default
+     * printer (the command line application).
      */
-    void
-    keep_last_selection_for_new_projects(std::function<std::string()> favorite_printer_preset_id);
+    void keep_last_selection_for_new_projects(std::function<FavoritePrinter()> favorite_printer);
     /**
      * @brief The selection a new project gets, see keep_last_selection_for_new_projects(): that of
      * the selected config container of the active project. ProjectInteractor takes it before it
@@ -1516,7 +1525,7 @@ private:
     /** @brief The error of read_preset_selection(), empty without one. */
     std::string m_selection_read_error;
     /** @brief Set by keep_last_selection_for_new_projects(). */
-    std::optional<std::function<std::string()>> m_favorite_printer_preset_id;
+    std::optional<std::function<FavoritePrinter()>> m_favorite_printer;
     /** @brief See last_used_printer_config_id(). */
     std::string m_last_used_printer_config_id;
     bool m_preset_state_restored{false};
