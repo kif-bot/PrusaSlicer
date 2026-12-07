@@ -1,0 +1,10 @@
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Ender Print.ini: print "My Ender Print": skipped. Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Own Print.ini: print "My Own Print": skipped. It does not inherit a system preset. Only presets based on a system preset of PrusaSlicer 3.0 are imported.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Speed.ini: print "My Speed": imported as "My Speed", based on "0.20mm SPEED @MK4S 0.4".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+    approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My PLA.ini: filament "My PLA": imported as "My PLA", based on "Prusament PLA @MK4S 0.4".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/sla_print/My Normal.ini: sla_print "My Normal": imported as "My Normal", based on "0.05 Normal @SL1S".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=="SL1S"
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My MK4S.ini: printer "My MK4S": skipped. Printer presets are not imported yet.
