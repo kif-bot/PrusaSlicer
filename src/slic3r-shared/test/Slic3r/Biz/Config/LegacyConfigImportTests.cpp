@@ -883,6 +883,35 @@ TEST_CASE("Legacy value broken by a later file is reported", "[config][legacy_im
     CHECK(fill_pattern->original_value == "hexagonal");
 }
 
+TEST_CASE("Legacy thumbnails replaced by a later file are not reported", "[config][legacy_import]")
+{
+    const TempIni first{fixture_with("legacy_2_9_7_mk4s_full.ini", {{"thumbnails", "16x16/XYZ"}})};
+    const TempIni second{"thumbnails = 32x32/PNG\n"};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_files({first.path(), second.path()})};
+    INFO(describe(imported.report));
+    CHECK(find_issue(imported.report, "thumbnails") == nullptr);
+    const std::vector<std::string>& imported_keys{imported.report.imported_keys};
+    CHECK(std::ranges::find(imported_keys, "thumbnails") != imported_keys.end());
+}
+
+TEST_CASE("Legacy configurations of different printer technologies are not loaded together", "[config][legacy_import]")
+{
+    // As PrusaSlicer 2.9.7. A file without a printer technology is loaded with any.
+    CHECK_THROWS(Biz::import_legacy_config_files(
+        {fixture_path("legacy_2_9_7_sl1s_full.ini"), fixture_path("legacy_2_9_7_mk4s_full.ini")}
+    ));
+    const TempIni print{"layer_height = 0.1\n"};
+    CHECK_NOTHROW(Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), print.path()}));
+}
+
+TEST_CASE("Legacy configurations of PrusaSlicer 2.x and 3.0 are not loaded together", "[config][legacy_import]")
+{
+    // filament_change_time is new in PrusaSlicer 3.0: the file is not migrated from 2.x.
+    const TempIni written_by_3_0{"filament_change_time = 12\n"};
+    CHECK_THROWS(Biz::import_legacy_config_files({written_by_3_0.path(), fixture_path("legacy_2_9_7_mk4s_full.ini")}));
+    CHECK_THROWS(Biz::import_legacy_config_files({fixture_path("legacy_2_9_7_mk4s_full.ini"), written_by_3_0.path()}));
+}
+
 TEST_CASE("Legacy configuration is told apart from the JSON configuration", "[config][legacy_import]")
 {
     CHECK(Biz::is_legacy_config_file(fixture_path("legacy_2_9_7_mk4s_full.ini")));

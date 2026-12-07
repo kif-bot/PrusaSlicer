@@ -125,6 +125,14 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
 
         while (hw_config.tool_count > hw_config.tools.size())
             hw_config.tools.emplace_back(hw_config.tools.front());
+        // The configuration describes fewer extruders than the printer has (e.g. a nozzle
+        // diameter of one extruder for a printer with two).
+        if (legacy_preset.tools.size() < hw_config.tools.size()) {
+            return tl::unexpected{
+                "The configuration has " + std::to_string(legacy_preset.tools.size())
+                + " extruder(s), the printer model has " + std::to_string(hw_config.tools.size()) + "."
+            };
+        }
         for (size_t i = 0; i < hw_config.tools.size(); ++i) {
             auto& tool = hw_config.tools.at(i);
             const auto& legacy_tool = legacy_preset.tools.at(i);

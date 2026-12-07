@@ -44,6 +44,8 @@ public:
     void on_ignored(const std::string& key, const std::string&) override { m_ignored.insert(key); }
     void on_invalid(const std::string& key, const std::string&) override { m_invalid.insert(key); }
     void on_composite_failed(const std::string&) override { m_composite_failed = true; }
+    // The conversion of the whole config runs after each file: only its last run counts.
+    void reset_composite_failed() { m_composite_failed = false; }
 
     // The keys in the order of their first occurrence, with their last value.
     const std::vector<std::string>& keys() const { return m_keys; }
@@ -415,11 +417,46 @@ LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& fi
     // again.
     std::map<std::string, std::string> substituted;
     boost::optional<Semver> generator_version;
+    // The first file naming its printer technology, and the technology.
+    std::string technology_file;
+    std::string technology;
+    // A file written by PrusaSlicer 3.0 (the configuration block of its G-code) and one by 2.x.
+    std::string file_3_0;
+    std::string file_2_x;
     for (const std::string& filename : filenames) {
         const std::size_t first_read{recorder.reads().size()};
+        recorder.reset_composite_failed();
         const Slic3rLegacy::ConfigSubstitutions substitutions{
             cfg.load(filename, Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Enable, &recorder)
         };
+        // As PrusaSlicer 2.9.7, configurations of different printer technologies are not combined.
+        // A file without a printer technology (a print or filament INI) is combined with any.
+        const std::vector<std::string> file_reads(recorder.reads().begin() + first_read, recorder.reads().end());
+        if (std::ranges::find(file_reads, "printer_technology") != file_reads.end()) {
+            const std::string& file_technology{recorder.value("printer_technology")};
+            if (technology_file.empty()) {
+                technology_file = filename;
+                technology      = file_technology;
+            } else if (file_technology != technology) {
+                throw std::runtime_error(
+                    filename + " is a configuration of an " + file_technology + " printer, " + technology_file
+                    + " of an " + technology + " printer: they cannot be loaded together."
+                );
+            }
+        }
+        // A configuration written by PrusaSlicer 3.0 is not migrated from 2.x, one by 2.x is: they
+        // cannot be combined.
+        const boost::optional<Semver> file_version{read_generator_version(filename)};
+        const bool file_written_by_3_0{
+            (file_version && file_version->maj() >= 3)
+            || std::ranges::any_of(file_reads, [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; })
+        };
+        (file_written_by_3_0 ? file_3_0 : file_2_x) = filename;
+        if (!file_3_0.empty() && !file_2_x.empty())
+            throw std::runtime_error(
+                file_3_0 + " was written by PrusaSlicer 3.0, " + file_2_x
+                + " by PrusaSlicer 2.x: they cannot be loaded together."
+            );
         for (std::size_t i{first_read}; i < recorder.reads().size(); ++i) {
             std::string legacy_key{recorder.reads()[i]};
             std::string legacy_value;
@@ -431,9 +468,8 @@ LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& fi
                 substituted[substitution.opt_def->opt_key] =
                     substitution.new_value ? substitution.new_value->serialize() : std::string{};
         // The migration of the oldest file is used: it converts more.
-        if (const boost::optional<Semver> version{read_generator_version(filename)};
-            version && (!generator_version || *version < *generator_version))
-            generator_version = version;
+        if (file_version && (!generator_version || *file_version < *generator_version))
+            generator_version = file_version;
     }
 
     LegacyImportReport report;

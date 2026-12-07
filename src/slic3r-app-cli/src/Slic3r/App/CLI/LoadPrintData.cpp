@@ -126,13 +126,16 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
             << std::flush;
     }
 
-    tl::expected<PresetAndConfig, std::string> preset_and_config{
-        Biz::Preset::IO::make_legacy_preset_and_config(
+    tl::expected<PresetAndConfig, std::string> preset_and_config{tl::unexpected{std::string{}}};
+    try {
+        preset_and_config = Biz::Preset::IO::make_legacy_preset_and_config(
             imported->metadata,
             imported->config,
             runtime.preset_bundle()
-        )
-    };
+        );
+    } catch (const std::exception& exception) {
+        preset_and_config = tl::unexpected{std::string{exception.what()}};
+    }
     if (!preset_and_config.has_value()) {
         boost::nowide::cerr
             << "Cannot use the PrusaSlicer 2.x configuration for the printer model \""
