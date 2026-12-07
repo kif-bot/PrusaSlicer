@@ -97,9 +97,10 @@ bool is_written_by_prusaslicer_3(const std::string& ini);
 // A value of a legacy key as the report shows it: a secret is "(set)".
 std::string legacy_displayed_value(const std::string& key, const std::string& value);
 
-// The name of a key of PrusaSlicer < 3.0.0 as PrusaSlicer 2.9.7 reads it (an older name is renamed,
-// e.g. randomize_start is seam_position). Empty for a removed option.
-std::string legacy_key_name(const std::string& key);
+// The name of a key of PrusaSlicer < 3.0.0 as PrusaSlicer 2.9.7 reads it with the value (an older
+// name is renamed, e.g. randomize_start = 1 is seam_position, skirt_height = -1 is draft_shield).
+// Empty for a removed option.
+std::string legacy_key_name(const std::string& key, const std::string& value = {});
 
 // Is the file a configuration of PrusaSlicer < 3.0.0 (INI, G-code, binary G-code), not the JSON
 // configuration of PrusaSlicer 3.0 (--save)? Decided by the content, not the file name.

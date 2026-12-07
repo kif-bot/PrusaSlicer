@@ -501,17 +501,32 @@ const std::multimap<std::string, std::string>& migrated_keys()
     return keys;
 }
 
+// The keys of PrusaSlicer 2.x whose value the migration moves to another option
+// (LegacyMigration.cpp, handle_legacy_project_loaded()): the 3.0 option of the same name has
+// another meaning (first_layer_infill_speed is the sparse infill speed in 3.0, the solid one in
+// 2.9) and is cleared. A key of `migrated_keys()` not listed keeps its value in its own option too
+// (brim_width, which also decides brim_type; the raft values, copied to the supports).
+bool is_moved_by_migration(const std::string& legacy_key)
+{
+    return legacy_key == "first_layer_infill_speed";
+}
+
 // The options of PrusaSlicer 3.0 that the keys of a 2.x preset set, converted: the option of the
 // key (of its current name for an older one), the override of a filament or material key, the
 // options a migration writes from it, and the option an approximated value is imported into.
-std::set<std::string> explicit_options_of(const LegacyImportReport& report, Domain::PrinterTechnology technology)
+std::set<std::string> explicit_options_of(
+    const LegacyImportReport& report, Domain::PrinterTechnology technology, const boost::property_tree::ptree& source
+)
 {
     std::set<std::string> result;
+    // The option of the key (as the legacy parser reads the key with its value: skirt_height = -1
+    // is draft_shield), its override, and the options a migration writes from it.
     const auto add_key = [&](const std::string& key) {
-        const std::string name{legacy_key_name(key)};
+        const std::string name{legacy_key_name(key, source.get<std::string>(key, std::string{}))};
         if (name.empty())
             return;
-        result.insert(name);
+        if (!is_moved_by_migration(name))
+            result.insert(name);
         for (const auto& [legacy_key, override_name] : legacy_override_keys(technology))
             if (legacy_key == name)
                 result.insert(override_name);
@@ -521,12 +536,16 @@ std::set<std::string> explicit_options_of(const LegacyImportReport& report, Doma
     };
     for (const std::string& key : report.imported_keys)
         add_key(key);
-    for (const LegacyImportIssue& issue : report.issues)
-        if (issue.kind == LegacyImportIssue::Kind::Approximated || issue.kind == LegacyImportIssue::Kind::Check) {
+    for (const LegacyImportIssue& issue : report.issues) {
+        if (issue.kind != LegacyImportIssue::Kind::Approximated && issue.kind != LegacyImportIssue::Kind::Check)
+            continue;
+        // An approximated value imported into another option (first_layer_infill_speed = 40mm is
+        // first_layer_solid_infill_speed): only that option is set.
+        if (!issue.new_key.empty() && issue.new_key != legacy_key_name(issue.key, source.get<std::string>(issue.key, std::string{})))
+            result.insert(issue.new_key);
+        else
             add_key(issue.key);
-            if (!issue.new_key.empty())
-                result.insert(issue.new_key);
-        }
+    }
     return result;
 }
 
@@ -672,7 +691,7 @@ ConvertedPreset convert_preset(const LegacyPresetSource& source, const Evaluated
         boost::property_tree::read_ini(input, source_tree);
     }
     report_other_settings(imported.report, converted, source.kind, source_tree);
-    const std::set<std::string> explicit_options{explicit_options_of(imported.report, technology)};
+    const std::set<std::string> explicit_options{explicit_options_of(imported.report, technology, source_tree)};
 
     // The values the conditions take from the other presets: they are not changed by the import.
     const Domain::Preset::FeatureValueMap& printer_features{parent.printer->preset.features};

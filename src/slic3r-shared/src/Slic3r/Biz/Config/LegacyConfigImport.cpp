@@ -845,10 +845,10 @@ std::string legacy_displayed_value(const std::string& key, const std::string& va
     return displayed_value(key, value);
 }
 
-std::string legacy_key_name(const std::string& key)
+std::string legacy_key_name(const std::string& key, const std::string& legacy_value)
 {
     std::string legacy_key{key};
-    std::string value;
+    std::string value{legacy_value};
     Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, value);
     return legacy_key;
 }

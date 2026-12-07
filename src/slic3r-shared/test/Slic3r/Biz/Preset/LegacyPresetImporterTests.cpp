@@ -1179,3 +1179,54 @@ TEST_CASE("A preset with a key of PrusaSlicer 3.0 only is not imported as a 2.x 
     CHECK(plan.entries.front().reason == "It was written by PrusaSlicer 3.0, not a preset of PrusaSlicer 2.x.");
     CHECK(plan.presets.empty());
 }
+
+TEST_CASE("A legacy value the migration moves to another option sets only that option", "[legacy_preset_import]")
+{
+    const std::string speed_id{"2YZI/rBnTv+CYYW2XgUzsA"};
+    const auto vendor_bundle = [&](const PresetFolders& folders) {
+        Bundle bundle{folders.load()};
+        set_value(bundle, speed_id, "first_layer_speed", 30.);
+        set_value(bundle, speed_id, "first_layer_infill_speed", 40.);
+        set_value(bundle, speed_id, "first_layer_solid_infill_speed", 50.);
+        return bundle;
+    };
+    const PresetFolders folders;
+    // 2.9: first_layer_infill_speed is the speed of the solid infill of the first layer, also with
+    // trailing text (read as 40, approximated).
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(LegacyPresetKind::Print, "My First Layer", "inherits = " + speed_parent + "\nfirst_layer_infill_speed = 40\n"),
+         source_of(LegacyPresetKind::Print, "My First Layer mm", "inherits = " + speed_parent + "\nfirst_layer_infill_speed = 40mm\n"),
+         // 2.x: a skirt as tall as the object is the draft shield.
+         source_of(LegacyPresetKind::Print, "My Shield", "inherits = " + speed_parent + "\nskirt_height = -1\n")},
+        vendor_bundle(folders)
+    )};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    REQUIRE(plan.presets.size() == 3);
+    for (const std::string name : {"My First Layer", "My First Layer mm"}) {
+        CAPTURE(name);
+        const auto& node = planned_preset(plan, name).preset.variants.front();
+        CHECK(node.values.contains("first_layer_solid_infill_speed"));
+        CHECK_FALSE(node.values.contains("first_layer_infill_speed"));
+    }
+    const auto& shield = planned_preset(plan, "My Shield").preset.variants.front();
+    CHECK(shield.values.contains("draft_shield"));
+    CHECK_FALSE(shield.values.contains("skirt_height"));
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 3);
+
+    const auto printers = evaluate(vendor_bundle(folders), "PrusaResearch", "mk4s", "0.4");
+    const auto speed = [&](const std::string& name, const std::string& key) {
+        return print_of(printers, name).items.opt(key).get<Slic3r::Domain::FloatOrPercentage>().float_value();
+    };
+    CHECK(speed(speed_parent, "first_layer_solid_infill_speed") == Catch::Approx(50.));
+    for (const std::string name : {"My First Layer", "My First Layer mm"}) {
+        CAPTURE(name);
+        CHECK(speed(name, "first_layer_solid_infill_speed") == Catch::Approx(40.));
+        CHECK(speed(name, "first_layer_infill_speed") == Catch::Approx(40.));
+        CHECK(speed(name, "first_layer_speed") == Catch::Approx(30.));
+    }
+    using Slic3r::Domain::DraftShield;
+    CHECK(print_of(printers, speed_parent).items.opt("draft_shield").get<DraftShield>() == DraftShield::dsDisabled);
+    CHECK(print_of(printers, "My Shield").items.opt("draft_shield").get<DraftShield>() == DraftShield::dsEnabled);
+    CHECK(print_of(printers, "My Shield").items.opt("skirt_height").get<int>()
+          == print_of(printers, speed_parent).items.opt("skirt_height").get<int>());
+}
