@@ -217,7 +217,7 @@ std::vector<InstalledBundle> installed_bundles(const PluginRegistry& registry)
             .version      = meta.version.to_string(),
             .is_protected = bundle.is_protected(),
             .load_error   = bundle.load_error(),
-            .removable    = !bundle.is_protected(),
+            .removable    = PluginRegistry::is_removable(bundle),
         };
         const auto same = std::ranges::find_if(
             result,

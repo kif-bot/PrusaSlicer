@@ -23,6 +23,7 @@
 #include <atomic>
 #include <chrono>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -1730,6 +1731,83 @@ TEST_CASE("Uninstalling removes the user copy behind a healthy bundled one", "[P
         REQUIRE(registry.plugin_bundles().size() == 1);
         REQUIRE(App::Lua::installed_bundles(registry).size() == 1);
         CHECK_FALSE(App::Lua::installed_bundles(registry).front().removable);
+        CHECK_FALSE(registry.uninstall("org.test.dup", "1.0.0").has_value());
+        CHECK(fs::exists(bundled));
+    }
+    set_data_dir(previous_data_dir);
+    boost::system::error_code ec;
+    fs::remove_all(root, ec);
+}
+
+TEST_CASE("Uninstall and the installed list agree on what can be removed", "[PostProcessor]")
+{
+    const std::string previous_data_dir{data_dir()};
+    const fs::path root{
+        fs::temp_directory_path() / fs::unique_path("post-processor-data-%%%%-%%%%-%%%%")
+    };
+    set_data_dir((root / "data").string());
+    const auto bundle = [](const fs::path& dir, const std::string& id)
+    {
+        write_manifest(dir, id);
+        write_file(
+            dir / "main.lua",
+            "info = {id = 'main', type = 'gcode.post_processor'}\n"
+            "function process(gcode, ctx) end\n"
+        );
+    };
+    // A bundled copy, and a user copy with the same id and version extracted by hand into a
+    // directory with a version suffix.
+    const fs::path bundled{root / "resources" / "org.test.dup"};
+    bundle(bundled, "org.test.dup");
+    const fs::path user{root / "data" / "lua" / "org.test.dup-1.0.0"};
+    bundle(user, "org.test.dup");
+    // A copy outside the user installation root, e.g. from a plugin directory of the command
+    // line: not shipped, but uninstall refuses it.
+    const fs::path outside{root / "elsewhere" / "org.test.outside"};
+    bundle(outside, "org.test.outside");
+    const auto scan = [&](App::Lua::PluginRegistry& registry)
+    {
+        registry.scan((root / "resources").string(), true);
+        registry.scan((root / "data" / "lua").string(), false);
+        registry.scan((root / "elsewhere").string(), false);
+    };
+    const auto record = [](const App::Lua::PluginRegistry& registry, const std::string& id)
+    {
+        std::optional<App::Lua::InstalledBundle> found;
+        int count{0};
+        for (const App::Lua::InstalledBundle& installed : App::Lua::installed_bundles(registry)) {
+            if (installed.id == id) {
+                found = installed;
+                ++count;
+            }
+        }
+        return count == 1 ? found : std::nullopt;
+    };
+    {
+        App::Lua::PluginRegistry registry;
+        scan(registry);
+        const auto dup{record(registry, "org.test.dup")};
+        REQUIRE(dup);
+        CHECK(dup->removable);
+        const auto refused{record(registry, "org.test.outside")};
+        REQUIRE(refused);
+        CHECK_FALSE(refused->removable);
+        CHECK_FALSE(refused->is_protected);
+
+        CHECK(registry.uninstall("org.test.dup", "1.0.0").has_value());
+        CHECK_FALSE(fs::exists(user));
+        CHECK(fs::exists(bundled));
+
+        CHECK_FALSE(registry.uninstall("org.test.outside", "1.0.0").has_value());
+        CHECK(fs::exists(outside));
+    }
+    {
+        // Only the bundled copy is left: not removable, and uninstall refuses it.
+        App::Lua::PluginRegistry registry;
+        scan(registry);
+        const auto dup{record(registry, "org.test.dup")};
+        REQUIRE(dup);
+        CHECK_FALSE(dup->removable);
         CHECK_FALSE(registry.uninstall("org.test.dup", "1.0.0").has_value());
         CHECK(fs::exists(bundled));
     }

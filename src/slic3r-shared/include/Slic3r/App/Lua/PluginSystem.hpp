@@ -29,8 +29,8 @@ struct InstalledBundle
     bool is_protected;
     // Why that copy failed to load (it has no plugins), empty if it loaded.
     std::string load_error;
-    // A copy of this id and version is in the user installation path, so uninstalling removes
-    // it (PluginRegistry::uninstall()); the shipped copy, if any, stays.
+    // A copy of this id and version can be uninstalled (PluginRegistry::is_removable(), the rule
+    // of PluginRegistry::uninstall()); uninstalling removes it, the shipped copy, if any, stays.
     bool removable{false};
 };
 
@@ -39,7 +39,7 @@ struct InstalledBundle
  * PluginSystem::installed_bundles(): one record per bundle id and version, in the order of the
  * scan. When several copies have the same id and version (a shipped copy and a user copy, one
  * of them failed or shadowed), the record describes the copy that loaded, or else the user copy,
- * or else the first one, and is removable if any copy is not shipped.
+ * or else the first one, and is removable if any copy is PluginRegistry::is_removable().
  */
 std::vector<InstalledBundle> installed_bundles(const PluginRegistry& registry);
 

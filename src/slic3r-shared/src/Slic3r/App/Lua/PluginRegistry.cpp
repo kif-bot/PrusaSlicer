@@ -26,6 +26,12 @@ fs::path get_bundle_base_path(const std::string& bundle_id)
     return fs::path{data_dir()} / "lua" / bundle_id;
 }
 
+// The directory the user installs bundles into.
+fs::path user_installation_root()
+{
+    return fs::path{data_dir()} / "lua";
+}
+
 // Drops the G-code post-processors of a bundle which does not require a compatible version of
 // their API, and reads the files of a bundle with post-processors into memory: they run from
 // this snapshot.
@@ -346,18 +352,14 @@ PluginRegistry::uninstall(const std::string& bundle_id, const std::string& versi
         ver = ver_result.value();
     }
 
-    // The copy in the user installation path, whether it loaded or failed: a bundled copy with
-    // the same id and version (listed first) is never the one the user uninstalls.
-    const fs::path user_dir{get_bundle_base_path(bundle_id)};
+    // The removable copy, whether it loaded, failed or is shadowed: a bundled copy with the same
+    // id and version (listed first) is never the one the user uninstalls.
     const auto matches = [&](const PluginBundle& b)
     { return b.meta().id == bundle_id && b.meta().version == ver; };
-    auto bundle_it = std::ranges::find_if(
-        m_bundles,
-        [&](const PluginBundle& b)
-        { return matches(b) && !b.is_protected() && is_path_in_sandbox(user_dir, b.path()); }
-    );
+    auto bundle_it = std::ranges::
+        find_if(m_bundles, [&](const PluginBundle& b) { return matches(b) && is_removable(b); });
     if (bundle_it == m_bundles.end()) {
-        // A bundled copy only: its uninstall reports that it cannot be uninstalled.
+        // No removable copy: the uninstall of a copy reports why it cannot be uninstalled.
         bundle_it = std::ranges::find_if(m_bundles, matches);
     }
     if (bundle_it == m_bundles.end()) {
@@ -368,9 +370,38 @@ PluginRegistry::uninstall(const std::string& bundle_id, const std::string& versi
             version
         )};
     }
+    if (!is_removable(*bundle_it) && !bundle_it->is_protected()) {
+        return tl::unexpected{fmt::format(
+            // TRN First {} is a plugin bundle identifier, the second {} is version
+            fmt::runtime(
+                Biz::_u8L(
+                    "Plugin uninstall failed: Bundle '{}@{}' is not in the plugin installation directory"
+                )
+            ),
+            bundle_id,
+            version
+        )};
+    }
 
-    auto base_dir = get_bundle_base_path(bundle_it->meta().id);
-    return bundle_it->uninstall(base_dir.string());
+    return bundle_it->uninstall(user_installation_root().string());
+}
+
+bool PluginRegistry::is_removable(const PluginBundle& bundle)
+{
+    if (bundle.is_protected()) {
+        return false;
+    }
+    boost::system::error_code ec;
+    const fs::path root{fs::weakly_canonical(user_installation_root(), ec)};
+    if (ec) {
+        return false;
+    }
+    const fs::path path{fs::weakly_canonical(bundle.path(), ec)};
+    if (ec) {
+        return false;
+    }
+    const fs::path relative{path.lexically_relative(root)};
+    return !relative.empty() && relative != "." && *relative.begin() != "..";
 }
 
 } // namespace Slic3r::App::Lua
