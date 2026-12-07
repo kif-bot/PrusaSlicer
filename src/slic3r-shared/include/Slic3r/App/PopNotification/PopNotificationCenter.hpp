@@ -104,6 +104,12 @@ public:
         Domain::SelectionId project_id
     ) override;
 
+    void on_sequential_arrange_failed(
+        Domain::SelectionId project_id,
+        Biz::SequentialArrangeError error
+    ) override;
+    void on_sequential_arrange_kept_other_printers(Domain::SelectionId project_id) override;
+
     PopNotificationObservableList& observable_list() {return m_notification_list;}
     Biz::ObservableListSortFilter<PopNotificationData>& source_list() { return m_list_sort_filter; }
 

@@ -603,7 +603,24 @@ public:
      */
     void transform_selection(const Transform& relative_transform, bool place_on_bed = false);
 
+    /**
+     * @brief The project the scene works on.
+     */
+    Domain::SelectionId selected_project_id() const
+    {
+        return m_selected_project_id;
+    }
+
     void transform_instances(const std::vector<Arrange::InstanceTransform2D>& transformations);
+
+    /**
+     * @brief Changes the order of objects of the selected project, which is their print order in
+     *        sequential printing.
+     *
+     * The objects with ids @p object_ids take the places of these objects in the model, in the
+     * order of @p object_ids. The other objects keep their places. Unknown ids are ignored.
+     */
+    void reorder_objects(const std::vector<std::size_t>& object_ids);
 
     /**
      * @brief Finalize or cancel selection transform.

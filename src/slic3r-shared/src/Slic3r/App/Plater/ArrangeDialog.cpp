@@ -290,13 +290,20 @@ ArrangeDialog::ArrangeDialog(
 }
 
 void ArrangeDialog::update_segments_visibility() {
-    if (m_bed_segments && !m_auxiliary_travel_anchor) {
+    if (m_bed_segments && !m_auxiliary_travel_anchor && !m_sequential) {
         m_bed_segments_section->set_visible(true);
         m_bed_segments_separator->set_visible(true);
     } else {
         m_bed_segments_section->set_visible(false);
         m_bed_segments_separator->set_visible(false);
     }
+}
+
+void ArrangeDialog::set_sequential(const bool sequential)
+{
+    m_sequential = sequential;
+    m_geometry_handling->set_visible(!sequential);
+    update_segments_visibility();
 }
 
 void ArrangeDialog::set_bed_segments(const std::optional<Domain::BedSegments>& bed_segments)

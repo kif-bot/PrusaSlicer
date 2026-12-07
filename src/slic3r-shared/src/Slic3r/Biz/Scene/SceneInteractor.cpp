@@ -3177,6 +3177,46 @@ void SceneInteractor::transform_instances(const std::vector<Arrange::InstanceTra
     );
 }
 
+void SceneInteractor::reorder_objects(const std::vector<std::size_t>& object_ids)
+{
+    Project& project{m_projects.find(m_selected_project_id)->second.project};
+    Domain::ModelObjectPtrs& objects{project.model().objects};
+
+    std::vector<Domain::ModelObject*> reordered;
+    for (const std::size_t object_id : object_ids) {
+        const auto it{std::ranges::find_if(
+            objects,
+            [object_id](const Domain::ModelObject* object) { return object->id().id == object_id; }
+        )};
+        if (it != objects.end() && std::ranges::find(reordered, *it) == reordered.end()) {
+            reordered.push_back(*it);
+        }
+    }
+
+    bool changed{false};
+    auto next{reordered.begin()};
+    for (Domain::ModelObject*& object : objects) {
+        if (std::ranges::find(reordered, object) != reordered.end()) {
+            changed = changed || object != *next;
+            object  = *next++;
+        }
+    }
+    if (!changed) {
+        return;
+    }
+
+    invoke_listeners<ISceneChangedListener>(
+        [&](ISceneChangedListener* l) { l->on_model_reloaded(m_selected_project_id); }
+    );
+    for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
+         project.config_containers())
+    {
+        for (const auto& bed_instance : config_container->bed_instances()) {
+            invoke_slicing_input_changed(BedRef{config_container->id().id, bed_instance->id().id});
+        }
+    }
+}
+
 static WipeTowerCollisionData get_wipe_tower_collision_data(
     const WipeTowerGeometry& wipe_tower_geometry,
     const BedInstance& bed_instance
