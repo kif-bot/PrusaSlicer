@@ -178,6 +178,8 @@ CLIRuntime::CLIRuntime(const InitParams& init_params) :
         platform_services.main_thread_dispatcher(),
         m_thumbnail_image_generator
     );
+    // The geometry of a 3MF is placed by --ensure-on-bed, --center and the arrange.
+    m_project_interactor->set_places_geometry_on_bed(false);
 }
 
 CLIRuntime::~CLIRuntime()

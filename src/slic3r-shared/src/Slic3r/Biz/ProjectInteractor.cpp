@@ -263,7 +263,7 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
 
         // Ensure bed selection is valid for the config container.
         const ConfigContainer& config_container{*added_project.config_containers().front()};
-        if (geometry_only) {
+        if (geometry_only && m_places_geometry_on_bed) {
             const Domain::Vec3d bed_offset{
                 config_container.bed_instances().front()->transformation.get_offset()
             };
