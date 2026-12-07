@@ -337,6 +337,23 @@ TEST_CASE("A file with more names is written in place and keeps them", "[AtomicF
         CHECK_FALSE(error);
         CHECK(read_file(link) == "newer");
     }
+
+    SECTION("in a folder which allows no new files")
+    {
+        if (::geteuid() == 0) {
+            SKIP("The superuser may create files in any folder.");
+        }
+        fs::permissions(dir.path(), fs::owner_read | fs::owner_exe);
+        const std::error_code error = write_file_atomically_with(
+            file,
+            [](const fs::path& path) { write_file(path, "newer"); }
+        );
+        fs::permissions(dir.path(), fs::owner_all);
+        // Written in place, as without an atomic write.
+        CHECK_FALSE(error);
+        CHECK(read_file(file) == "newer");
+        CHECK(read_file(link) == "newer");
+    }
 }
 #endif
 

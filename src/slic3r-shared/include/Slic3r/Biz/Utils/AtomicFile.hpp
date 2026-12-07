@@ -48,11 +48,15 @@ write_file_atomically(const boost::filesystem::path& path, std::string_view cont
  *
  * Only when a rename cannot keep who may access the file, or its other names, @p write writes
  * the file itself in place, as a writer without this function would, and a failure may leave a
- * partly written file. POSIX: the file belongs to another user, or to a group the process cannot
- * give a file to, or has hard links. Windows: the file is encrypted, has hard links, or its owner
- * or access control list is not the one a new file of its folder gets (another owner, entries of
- * its own), or they cannot be read; a volume without access control lists (FAT32) is always
- * written atomically.
+ * partly written file. These cases are told before any file is created, so they are written also
+ * in a folder which allows no new files. POSIX: the file belongs to another user, or to a group the
+ * process cannot give a file to, or has hard links. macOS: also when the access control list of
+ * the folder gives new files access (an inherited allow entry), or cannot be read, since such an
+ * entry would let others open the temporary file before it gets the access rights of the file.
+ * Windows: the file is encrypted, has hard links, or its owner or access control list is not the
+ * one a new file of its folder gets (another owner, entries of its own), or they cannot be read, or
+ * the folder encrypts new files and the file is not encrypted; a volume without access control
+ * lists (FAT32) is always written atomically.
  *
  * @param write Writes the content into the file at the path it gets, an empty temporary file, or
  * in the case above @p path itself (to be truncated). Reports a failure by throwing: the exception
