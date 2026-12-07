@@ -1,4 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
+
+#include <functional>
+#include <limits>
 #include <test_utils.hpp>
 
 #include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
@@ -699,4 +702,103 @@ TEST_CASE("Sample frame with thin walls", "[SupportIsland]")
         positions.push_back(point->point);
     std::sort(positions.begin(), positions.end());
     CHECK(std::adjacent_find(positions.begin(), positions.end()) == positions.end());
+}
+
+namespace {
+/// A support point which ignores the destination of a move and moves to the next position of
+/// a script, as a point restricted to the Voronoi graph may do.
+class ScriptedIslandPoint : public SupportIslandPoint
+{
+public:
+    ScriptedIslandPoint(Point point, std::function<Point(size_t)> script) :
+        SupportIslandPoint(point),
+        script(std::move(script))
+    {}
+
+    bool can_move() const override
+    {
+        return true;
+    }
+
+    coord_t move(const Point&) override
+    {
+        return SupportIslandPoint::move(script(count_of_moves++));
+    }
+
+    std::function<Point(size_t)> script;
+    size_t count_of_moves = 0;
+};
+
+/// Positions of support points in their order
+Points to_positions(const SupportIslandPoints& points)
+{
+    Points positions;
+    for (const SupportIslandPointPtr& point : points)
+        positions.push_back(point->point);
+    return positions;
+}
+} // namespace
+
+TEST_CASE("Remove support points at one position", "[SupportIsland]")
+{
+    SupportIslandPoints points;
+    points.push_back(std::make_unique<SupportIslandInnerPoint>(Point{0, 0}, nullptr));
+    points.push_back(std::make_unique<SupportIslandNoMovePoint>(Point{0, 0}));
+    points.push_back(std::make_unique<SupportIslandInnerPoint>(Point{3, 3}, nullptr));
+    points.push_back(std::make_unique<SupportIslandInnerPoint>(Point{1, 1}, nullptr));
+    points.push_back(std::make_unique<SupportIslandInnerPoint>(Point{3, 3}, nullptr));
+    const SupportIslandPoint* fixed = points[1].get();
+
+    remove_duplicit_positions(points);
+
+    // The point which can not move is kept, the others keep their order.
+    CHECK(to_positions(points) == Points{{0, 0}, {3, 3}, {1, 1}});
+    CHECK(points.front().get() == fixed);
+}
+
+TEST_CASE("Move apart support points at one position", "[SupportIsland]")
+{
+    // A point which can not move at (0, 0) and another one at (10, 0). The point between them
+    // was aligned onto the first one, and each of its moves ends on one of them, until
+    // the move given by the section.
+    const Point left{0, 0};
+    const Point right{scale_(10.), 0};
+    const Point middle{scale_(5.), 0};
+    size_t separating_move = 0;
+    SECTION("separated by the last allowed move")
+    {
+        separating_move = max_count_of_duplicit_moves;
+    }
+    SECTION("never separated")
+    {
+        separating_move = std::numeric_limits<size_t>::max();
+    }
+
+    SupportIslandPoints points;
+    points.push_back(std::make_unique<SupportIslandNoMovePoint>(left));
+    points.push_back(
+        std::make_unique<ScriptedIslandPoint>(
+            left,
+            [&](size_t move)
+            {
+                if (move + 1 == separating_move)
+                    return middle;
+                return move % 2 == 0 ? right : left;
+            }
+        )
+    );
+    points.push_back(std::make_unique<SupportIslandNoMovePoint>(right));
+    const auto* moving = static_cast<const ScriptedIslandPoint*>(points[1].get());
+    const Points prev_position{left, right, right};
+
+    move_duplicit_positions(points, prev_position);
+
+    if (separating_move == max_count_of_duplicit_moves) {
+        CHECK(moving->count_of_moves == max_count_of_duplicit_moves);
+        CHECK(to_positions(points) == Points{left, middle, right});
+    } else {
+        // The point which still is at the position of another one after all its moves is removed.
+        CHECK(moving->count_of_moves == max_count_of_duplicit_moves);
+        CHECK(to_positions(points) == Points{left, right});
+    }
 }
