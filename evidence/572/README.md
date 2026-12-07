@@ -77,3 +77,9 @@ The whole `ctest` (18 test executables) passes on `be2a5a2a47`.
 ## Review round 5 fix
 
 Head `a0fbffcc15`: `brim_type = no_brim` with `brim_width = 3 mm` is reported as the width 3 (test "Legacy brim width with extra text is reported as the width"); only a width of 0 is reported as `brim_type`. All 46 `[config]` cases pass on the head; the whole `ctest` (18 test executables) passed with the source of the head before its last test-only change.
+
+## Review round 6 fix and final state
+
+Head `53f08515ca`: a brim width is reported as `brim_type` when the migration turns the brim off (width <= 0, parsed before the migration, only when the migration runs): `-1 mm` → `brim_type = no_brim`; `0 mm` in a configuration written by PrusaSlicer 3.0 → the width 0. Review round 7: ready.
+
+On `53f08515ca`: all 47 `[config]` cases and the whole `ctest` (18 test executables, Linux, Release) pass.
