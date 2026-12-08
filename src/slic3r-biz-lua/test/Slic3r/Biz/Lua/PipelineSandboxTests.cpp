@@ -1007,3 +1007,38 @@ TEST_CASE("Chunks are loaded as text only", "[lua][sandbox]")
     REQUIRE_FALSE(lua.call(loaded.function, {}, &result));
     CHECK(result.as<int>() == 42);
 }
+
+TEST_CASE("Host functions reserve memory before they allocate it", "[lua][sandbox][limits]")
+{
+    LuaEngine::PipelineOptions options;
+    options.memory_limit = 8 * MiB;
+    LuaEngine lua{std::move(options)};
+    // Fits next to the Lua heap.
+    CHECK_NOTHROW(lua.reserve_memory(MiB));
+    CHECK(lua.abort_reason() == AbortReason::None);
+    // Does not fit: the run is aborted like by an allocation over the limit.
+    CHECK_THROWS_WITH(lua.reserve_memory(8 * MiB), ContainsSubstring("memory"));
+    CHECK(lua.abort_reason() == AbortReason::MemoryLimit);
+    CHECK_THROWS_AS(lua.throw_if_aborted(), LuaException);
+
+    LuaEngine unlimited{LuaEngine::PipelineOptions{}};
+    CHECK_NOTHROW(unlimited.reserve_memory(std::uint64_t{1} << 50));
+    CHECK(unlimited.abort_reason() == AbortReason::None);
+}
+
+TEST_CASE("Host functions check their results against the output limit", "[lua][sandbox][limits]")
+{
+    LuaEngine::PipelineOptions options;
+    options.output_limit = MiB;
+    LuaEngine lua{std::move(options)};
+    CHECK_NOTHROW(lua.check_output_size(MiB, "image.encode"));
+    CHECK_THROWS_WITH(
+        lua.check_output_size(MiB + 1, "image.encode"),
+        ContainsSubstring("image.encode") && ContainsSubstring("exceeds the output limit")
+    );
+    // Not an abort: the plugin may catch it.
+    CHECK(lua.abort_reason() == AbortReason::None);
+
+    LuaEngine unlimited{LuaEngine::PipelineOptions{}};
+    CHECK_NOTHROW(unlimited.check_output_size(std::uint64_t{1} << 50, "x"));
+}

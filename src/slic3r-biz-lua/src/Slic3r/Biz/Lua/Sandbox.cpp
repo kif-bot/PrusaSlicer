@@ -958,6 +958,16 @@ AbortReason Sandbox::poll(lua_State* /* L */)
     return m_abort;
 }
 
+bool Sandbox::reserve(std::uint64_t bytes)
+{
+    const std::size_t limit = m_options.memory_limit;
+    if (limit == 0 || bytes <= limit - std::min(limit, m_memory_used)) {
+        return true;
+    }
+    set_abort(AbortReason::MemoryLimit);
+    return false;
+}
+
 int Sandbox::raise_abort(lua_State* L, AbortReason reason)
 {
     return luaL_error(L, "%s", abort_message(reason));
