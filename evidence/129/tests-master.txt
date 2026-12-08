@@ -1,0 +1,33 @@
+### t129-master-A pri.txt
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+### t129-master-The l.txt
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:460
+...............................................................................
+
+tests/fff_print/test_multi.cpp:466: FAILED:
+  CHECK( retracted_at_end(gcode) == Approx(10.) )
+with expansion:
+  1.0 == Approx( 10.0 )
+
+-------------------------------------------------------------------------------
+The last tool of a multi-tool printer ends retracted as a parked tool
+  Only the first tool prints
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:468
+...............................................................................
+
+tests/fff_print/test_multi.cpp:473: FAILED:
+  CHECK( retracted_at_end(gcode) == Approx(10.) )
+with expansion:
+  1.0 == Approx( 10.0 )
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
