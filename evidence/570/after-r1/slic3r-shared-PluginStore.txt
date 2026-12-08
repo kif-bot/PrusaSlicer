@@ -1,0 +1,6 @@
+Filters: [PluginStore]
+Randomness seeded to: 3293582532
+===============================================================================
+All tests passed (98 assertions in 5 test cases)
+
+EXIT=0
