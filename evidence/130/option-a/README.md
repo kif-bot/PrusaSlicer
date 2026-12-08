@@ -43,9 +43,10 @@ and MK4 print profiles. `vasecount.py` counts the retractions inside the spiral 
 | bottle, `vase-fw` (minimum travel 0) | 1246 | 1246 |
 | cube, `vase-len` / `vase-fw` (minimum travel 0) | 176 / 174 | 176 / 174 |
 
-With a minimum travel of 0, every move needs a retraction, and the start of a vase layer is never
-exactly where the layer below ended (the cube's loop ends 0.9 mm short of its start, as the loop is
-clipped). So these G-codes are identical on master and the head. That is the rule of option A, the
+With a minimum travel of 0, every move needs a retraction, even one of zero length: the check is
+`travel.length() < retract_before_travel`, which is never true for 0. So every vase layer change
+retracts, wherever the layer starts (in the cube, about 0.9 mm from where the layer below ended).
+These G-codes are identical on master and the head. That is the rule of option A, the
 same as for a layer change with *Retract on layer change* off.
 
 `corpus-summary.txt` and `corpus.diff` (`compare.sh` of `evidence/129`, run in this directory):
