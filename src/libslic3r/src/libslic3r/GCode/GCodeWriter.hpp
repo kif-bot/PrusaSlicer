@@ -154,7 +154,7 @@ public:
         unsigned int reprap_drive = 0
     );
     // Sets the pressure advance of the active extruder, zero included. Emits nothing for a negative
-    // value.
+    // value, nor for a zero on a RepRapFirmware printer whose tools have drives of their own.
     std::string set_pressure_advance(double pressure_advance, std::string_view vendor_id) const;
     std::string emit_automatic_pressure_advance_calibration() const;
 

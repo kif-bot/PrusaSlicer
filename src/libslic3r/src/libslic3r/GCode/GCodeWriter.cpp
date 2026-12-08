@@ -717,6 +717,13 @@ std::string GCodeWriter::set_pressure_advance(
     if (pressure_advance < 0.) {
         return "";
     }
+    // RepRapFirmware: the command names drive 0 for every tool. On a printer whose tools have
+    // drives of their own, an explicit zero would switch off the pressure advance of the tool on
+    // drive 0, which the firmware configuration may set. Only a positive value is set there.
+    if (pressure_advance == 0. && this->config.gcode_flavor == gcfRepRapFirmware
+        && this->multiple_extruders && !this->config.single_extruder_multi_material) {
+        return "";
+    }
 
     return set_pressure_advance(this->config.gcode_flavor, vendor_id, pressure_advance);
 }

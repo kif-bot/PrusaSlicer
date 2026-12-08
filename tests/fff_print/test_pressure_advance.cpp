@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <optional>
 #include <regex>
@@ -330,11 +331,55 @@ TEST_CASE(
     for (const PressureAdvanceLine& command : trace.commands) {
         CAPTURE(command.line, command.active_tool, command.at_tool_select);
         REQUIRE(command.drive.has_value());
+        // Drive 0 keeps the value of the firmware configuration: nothing switches it off.
+        CHECK(!(*command.drive == 0 && command.value == 0.));
         // The unload of the second tool switches off its own drive only.
         if (!command.at_tool_select) {
             CHECK(*command.drive == 1);
         }
     }
+    // The second tool is unloaded with its drive switched off.
+    CHECK(
+        std::any_of(
+            trace.commands.begin(),
+            trace.commands.end(),
+            [](const PressureAdvanceLine& l) { return l.line == "M572 D1 S0"; }
+        )
+    );
+}
+
+TEST_CASE(
+    "A RepRapFirmware tool with a drive of its own sets no pressure advance of zero on drive 0",
+    "[PressureAdvance]"
+)
+{
+    // Two tools with their own drives, without ramming, so that the wipe tower emits nothing. The
+    // first filament's pressure advance is set in the firmware configuration on drive 0, the
+    // second one's is enabled with a value of zero.
+    TestConfig config{
+        two_tool_wipe_tower_config(GCodeFlavor::gcfRepRapFirmware, PressureAdvance::Enabled)
+    };
+    config.filament[0].items.opt("pressure_advance").set(PressureAdvance::Disabled);
+    for (size_t i = 0; i < 2; ++i) {
+        config.filament[i].items.opt("filament_multitool_ramming").set(false);
+    }
+    config.filament[1].items.opt("pressure_advance_value").set(0.);
+    const std::string gcode{slice_cube(config)};
+
+    // The print goes from the first tool to the second and back.
+    std::istringstream stream{gcode};
+    std::string line;
+    std::vector<int> tools;
+    while (std::getline(stream, line)) {
+        if (line.size() >= 2 && line[0] == 'T' && std::isdigit(static_cast<unsigned char>(line[1]))) {
+            tools.push_back(line[1] - '0');
+        }
+    }
+    REQUIRE(std::count(tools.begin(), tools.end(), 1) > 0);
+    REQUIRE(std::count(tools.begin(), tools.end(), 0) > 1);
+
+    // The slicer names drive 0 for every tool, so it sets no zero there.
+    CHECK(trace_pressure_advance(gcode).commands.empty());
 }
 
 TEST_CASE("An enabled pressure advance of zero is set explicitly", "[PressureAdvance][WipeTower]")
@@ -345,6 +390,11 @@ TEST_CASE("An enabled pressure advance of zero is set explicitly", "[PressureAdv
             two_tool_wipe_tower_config(c.flavor, PressureAdvance::Enabled, c.vendor_id)
         };
         config.filament[0].items.opt("pressure_advance_value").set(0.);
+        // RepRapFirmware sets a zero only on drive 0 of a single extruder multi-material printer,
+        // see the test above.
+        if (c.flavor == GCodeFlavor::gcfRepRapFirmware) {
+            config.printer.items.opt("single_extruder_multi_material").set(true);
+        }
         const PressureAdvanceTrace trace{trace_pressure_advance(slice_cube(config), c)};
 
         // The tool select sets the zero, not only the wipe tower.
