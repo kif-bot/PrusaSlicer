@@ -715,7 +715,7 @@ std::string GCodeWriter::set_pressure_advance(
     const std::string_view vendor_id
 ) const
 {
-    if (pressure_advance <= 0.) {
+    if (pressure_advance < 0.) {
         return "";
     }
 

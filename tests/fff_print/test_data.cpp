@@ -340,10 +340,15 @@ void init_print(
         }
     }
 
-    const auto& hw_config = config_in.hw_config;
+    update_print(print, model, config);
+}
+
+void update_print(Slic3r::Print& print, Domain::Model& model, const TestConfig& config)
+{
+    const auto& hw_config = config.hw_config;
     Domain::Preset::SelectedPresetMetadata preset_metadata =
         create_dummy_selected_preset_metadata(hw_config);
-    auto gcode_metadata = Slicing::build_gcode_metadata({}, preset_metadata, config_in);
+    auto gcode_metadata = Slicing::build_gcode_metadata({}, preset_metadata, config);
 
     Domain::Bed model_bed;
     Domain::BedInstance bed_instance{model_bed};
@@ -357,7 +362,7 @@ void init_print(
         config,
         bed_instance,
         preset_metadata,
-        Slicing::build_metadata_serializer(gcode_metadata, preset_metadata, config_in),
+        Slicing::build_metadata_serializer(gcode_metadata, preset_metadata, config),
         Domain::PostProcessPlan{}
     )};
     ASSERT(!std::holds_alternative<Biz::Slicing::ApplyStatus::InvalidData>(result.status));

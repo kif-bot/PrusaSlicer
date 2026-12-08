@@ -1,5 +1,6 @@
 #include "libslic3r/GCode/WipeTower.hpp"
 #include "libslic3r/GCode/GCodeWriter.hpp"
+#include "Slic3r/Domain/ConfigDefsFDM.hpp"
 
 #include <LocalesUtils.hpp>
 #include <boost/algorithm/string/predicate.hpp>
@@ -718,6 +719,11 @@ WipeTower::WipeTower(
 
 std::string WipeTower::pressure_advance_off_gcode() const
 {
+    // The pressure advance of a filament which the slicer does not manage, e.g. one set in the
+    // firmware configuration, is left alone. A managed one is set again when the tool is selected.
+    if (!m_filpar[m_current_tool].manages_pressure_advance) {
+        return "";
+    }
     return GCodeWriter::set_pressure_advance(m_gcode_flavor, m_vendor_id, 0.);
 }
 
@@ -731,6 +737,9 @@ void WipeTower::set_extruder(size_t idx, const PrintConfigView& config)
     m_filpar[idx].temperature = config.get<std::vector<int>>("temperature").at(idx);
     m_filpar[idx].first_layer_temperature = config.get<std::vector<int>>("first_layer_temperature").at(idx);
     m_filpar[idx].filament_minimal_purge_on_wipe_tower = config.get<std::vector<double>>("filament_minimal_purge_on_wipe_tower").at(idx);
+    m_filpar[idx].manages_pressure_advance =
+        config.get<std::vector<Domain::PressureAdvance>>("pressure_advance").at(idx)
+        != Domain::PressureAdvance::Disabled;
 
     // If this is a single extruder MM printer, we will use all the SE-specific config values.
     // Otherwise, the defaults will be used to turn off the SE stuff.

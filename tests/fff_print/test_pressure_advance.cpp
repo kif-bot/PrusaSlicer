@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <map>
 #include <optional>
 #include <regex>
@@ -58,6 +59,9 @@ struct PressureAdvanceLine
     // The extruder drive the command names, if it names one (RepRapFirmware M572 D).
     std::optional<int> drive;
     double value;
+    // Emitted at a tool select, before the tool extrudes; otherwise by the wipe tower, which
+    // switches pressure advance off for the ramming after the tool extruded.
+    bool at_tool_select;
 };
 
 struct PressureAdvanceTrace
@@ -79,12 +83,15 @@ trace_pressure_advance(const std::string& gcode, const bool shared_drive = false
     static const std::regex m572_re{R"(^M572 S([0-9.]+)\s*$)"};
     static const std::regex m900_re{R"(^M900 K([0-9.]+)\s*$)"};
     static const std::regex extrusion_re{R"(^G1 .*E([0-9.]+).*)"};
+    // Any pressure advance command, of any flavour.
+    static const std::regex any_command_re{R"(^(SET_PRESSURE_ADVANCE|M572|M900)\b.*)"};
 
     PressureAdvanceTrace trace;
     std::map<int, double> state;
     int active_tool{0};
     bool in_wipe_tower{false};
     bool wipe_tower_type{false};
+    bool extruded_since_tool_select{false};
 
     std::istringstream stream{gcode};
     std::string line;
@@ -99,23 +106,31 @@ trace_pressure_advance(const std::string& gcode, const bool shared_drive = false
             in_wipe_tower = false;
         } else if (std::regex_match(line, match, tool_re)) {
             active_tool = std::stoi(match[1]);
+            extruded_since_tool_select = false;
         } else if (std::regex_match(line, match, m572_drive_re)) {
             const int drive{std::stoi(match[1])};
             const double value{std::stod(match[2])};
-            trace.commands.push_back({line, active_tool, drive, value});
+            trace.commands.push_back(
+                {line, active_tool, drive, value, !extruded_since_tool_select}
+            );
             state[drive] = value;
         } else if (std::regex_match(line, match, klipper_re)
                    || std::regex_match(line, match, m572_re)
                    || std::regex_match(line, match, m900_re))
         {
             const double value{std::stod(match[1])};
-            trace.commands.push_back({line, active_tool, std::nullopt, value});
+            trace.commands.push_back(
+                {line, active_tool, std::nullopt, value, !extruded_since_tool_select}
+            );
             state[shared_drive ? 0 : active_tool] = value;
-        } else if (!in_wipe_tower
-                   && !wipe_tower_type
-                   && std::regex_match(line, match, extrusion_re)
-                   && std::stod(match[1]) > 0.)
-        {
+        } else if (std::regex_match(line, any_command_re)) {
+            // A pressure advance command of a form this trace does not know.
+            FAIL_CHECK("Unknown pressure advance command: " << line);
+        } else if (std::regex_match(line, match, extrusion_re) && std::stod(match[1]) > 0.) {
+            extruded_since_tool_select = true;
+            if (in_wipe_tower || wipe_tower_type) {
+                continue;
+            }
             const auto it{state.find(shared_drive ? 0 : active_tool)};
             trace.object_extrusions.emplace_back(
                 active_tool,
@@ -228,5 +243,190 @@ TEST_CASE(
         CAPTURE(tool);
         REQUIRE(value.has_value());
         CHECK(*value == pressure_advance_values.at(tool));
+    }
+}
+
+namespace {
+
+struct FlavorCase
+{
+    GCodeFlavor flavor;
+    std::string vendor_id;
+};
+
+const std::vector<FlavorCase> flavors_with_pressure_advance{
+    {GCodeFlavor::gcfKlipper, ""},
+    {GCodeFlavor::gcfMarlinFirmware, ""},
+    {GCodeFlavor::gcfMarlinFirmware, "PrusaResearch"},
+    {GCodeFlavor::gcfMarlinLegacy, ""},
+    {GCodeFlavor::gcfPrusaFirmwareBuddy, ""},
+    {GCodeFlavor::gcfRepRapFirmware, ""},
+};
+
+// The slicer sets the pressure advance of every RepRapFirmware tool on drive 0.
+PressureAdvanceTrace trace_pressure_advance(const std::string& gcode, const FlavorCase& c)
+{
+    return trace_pressure_advance(gcode, c.flavor == GCodeFlavor::gcfRepRapFirmware);
+}
+
+} // namespace
+
+TEST_CASE(
+    "The wipe tower leaves a pressure advance which the slicer does not manage alone",
+    "[PressureAdvance][WipeTower]"
+)
+{
+    for (const FlavorCase& c : flavors_with_pressure_advance) {
+        CAPTURE(static_cast<int>(c.flavor), c.vendor_id);
+
+        // Pressure advance disabled for both filaments, e.g. set in the firmware configuration:
+        // no command at all.
+        const std::string disabled{
+            slice_cube(two_tool_wipe_tower_config(c.flavor, PressureAdvance::Disabled, c.vendor_id))
+        };
+        CHECK(trace_pressure_advance(disabled, c).commands.empty());
+
+        // Disabled only for the first filament: no command while the first tool is active, the
+        // second one gets its value and is switched off for its ramming.
+        TestConfig config{
+            two_tool_wipe_tower_config(c.flavor, PressureAdvance::Enabled, c.vendor_id)
+        };
+        config.filament[0].items.opt("pressure_advance").set(PressureAdvance::Disabled);
+        const PressureAdvanceTrace mixed{trace_pressure_advance(slice_cube(config), c)};
+        REQUIRE(!mixed.commands.empty());
+        for (const PressureAdvanceLine& command : mixed.commands) {
+            CAPTURE(command.line);
+            CHECK(command.active_tool == 1);
+        }
+        for (const auto& [tool, value] : mixed.object_extrusions) {
+            CAPTURE(tool);
+            if (tool == 1) {
+                REQUIRE(value.has_value());
+                CHECK(*value == pressure_advance_values.at(1));
+            }
+        }
+    }
+}
+
+TEST_CASE("An enabled pressure advance of zero is set explicitly", "[PressureAdvance][WipeTower]")
+{
+    for (const FlavorCase& c : flavors_with_pressure_advance) {
+        CAPTURE(static_cast<int>(c.flavor), c.vendor_id);
+        TestConfig config{
+            two_tool_wipe_tower_config(c.flavor, PressureAdvance::Enabled, c.vendor_id)
+        };
+        config.filament[0].items.opt("pressure_advance_value").set(0.);
+        const PressureAdvanceTrace trace{trace_pressure_advance(slice_cube(config), c)};
+
+        // The tool select sets the zero, not only the wipe tower.
+        CHECK(
+            std::any_of(
+                trace.commands.begin(),
+                trace.commands.end(),
+                [](const PressureAdvanceLine& l)
+                { return l.at_tool_select && l.active_tool == 0 && l.value == 0.; }
+            )
+        );
+
+        // Every object extrusion runs with the pressure advance of its filament, zero included,
+        // from the first layer on.
+        REQUIRE(!trace.object_extrusions.empty());
+        for (const auto& [tool, value] : trace.object_extrusions) {
+            CAPTURE(tool);
+            REQUIRE(value.has_value());
+            CHECK(*value == (tool == 0 ? 0. : pressure_advance_values.at(1)));
+        }
+    }
+}
+
+TEST_CASE(
+    "Automatic pressure advance calibration follows the value set at a tool select",
+    "[PressureAdvance][WipeTower]"
+)
+{
+    const std::string gcode{slice_cube(two_tool_wipe_tower_config(
+        GCodeFlavor::gcfPrusaFirmwareBuddy,
+        PressureAdvance::AutomaticCalibration
+    ))};
+    const PressureAdvanceTrace trace{trace_pressure_advance(gcode)};
+
+    // The wipe tower switches the managed pressure advance off for ramming, the tool select sets
+    // it again.
+    CHECK(
+        std::any_of(
+            trace.commands.begin(),
+            trace.commands.end(),
+            [](const PressureAdvanceLine& l) { return !l.at_tool_select && l.value == 0.; }
+        )
+    );
+    REQUIRE(!trace.object_extrusions.empty());
+    for (const auto& [tool, value] : trace.object_extrusions) {
+        CAPTURE(tool);
+        REQUIRE(value.has_value());
+        CHECK(*value == pressure_advance_values.at(tool));
+    }
+
+    // Every value set by the tool select is followed by the calibration command.
+    std::istringstream stream{gcode};
+    std::string line;
+    std::string previous;
+    int calibrations{0};
+    while (std::getline(stream, line)) {
+        if (line == "M573 R") {
+            ++calibrations;
+            CHECK(std::regex_match(previous, std::regex{R"(^M572 S0\.0[57]\s*$)"}));
+        }
+        previous = line;
+    }
+    const auto tool_selects = std::count_if(
+        trace.commands.begin(),
+        trace.commands.end(),
+        [](const PressureAdvanceLine& l) { return l.at_tool_select; }
+    );
+    CHECK(calibrations == tool_selects);
+}
+
+TEST_CASE(
+    "A changed pressure advance mode or vendor reaches the wipe tower when the print is sliced again",
+    "[PressureAdvance][WipeTower]"
+)
+{
+    TestConfig config{
+        two_tool_wipe_tower_config(GCodeFlavor::gcfMarlinFirmware, PressureAdvance::Enabled)
+    };
+    Print print;
+    Domain::Model model;
+    Test::init_print({TestMesh::cube_20x20x20}, print, model, config);
+    const PressureAdvanceTrace enabled{trace_pressure_advance(Test::gcode(print))};
+    REQUIRE(
+        std::any_of(
+            enabled.commands.begin(),
+            enabled.commands.end(),
+            [](const PressureAdvanceLine& l) { return !l.at_tool_select && l.line == "M900 K0"; }
+        )
+    );
+
+    SECTION("The pressure advance of a filament becomes disabled")
+    {
+        config.filament[0].items.opt("pressure_advance").set(PressureAdvance::Disabled);
+        Test::update_print(print, model, config);
+        const PressureAdvanceTrace trace{trace_pressure_advance(Test::gcode(print))};
+        REQUIRE(!trace.commands.empty());
+        for (const PressureAdvanceLine& command : trace.commands) {
+            CAPTURE(command.line, command.at_tool_select);
+            CHECK(command.active_tool == 1);
+        }
+    }
+
+    SECTION("The printer vendor changes the command")
+    {
+        config.hw_config.vendor_id = "PrusaResearch";
+        Test::update_print(print, model, config);
+        const PressureAdvanceTrace trace{trace_pressure_advance(Test::gcode(print))};
+        REQUIRE(!trace.commands.empty());
+        for (const PressureAdvanceLine& command : trace.commands) {
+            CAPTURE(command.line, command.at_tool_select);
+            CHECK(std::regex_match(command.line, std::regex{R"(^M572 S.*)"}));
+        }
     }
 }

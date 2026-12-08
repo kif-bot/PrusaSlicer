@@ -149,7 +149,7 @@ public:
         std::string_view vendor_id,
         double pressure_advance
     );
-    // Sets a positive pressure advance of the active extruder, emits nothing for zero or a negative
+    // Sets the pressure advance of the active extruder, zero included. Emits nothing for a negative
     // value.
     std::string set_pressure_advance(double pressure_advance, std::string_view vendor_id) const;
     std::string emit_automatic_pressure_advance_calibration() const;

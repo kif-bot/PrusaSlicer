@@ -270,6 +270,8 @@ public:
 		float               filament_minimal_purge_on_wipe_tower = 0.f;
         int                 ramming_temperature_delta = 0;
         float               ramming_initial_delay = 0.0;
+        // The slicer sets the pressure advance of the filament (it is not disabled).
+        bool manages_pressure_advance = false;
     };
 
 private:
