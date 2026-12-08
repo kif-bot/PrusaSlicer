@@ -249,61 +249,93 @@ SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side",
 SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridging]")
 {
     // A 28 x 8 mm roof on two posts at its ends, with a 20 mm gap between them. Rails at least as
-    // high as the posts run along both long sides of the roof, 0.25 mm away from it, possibly joined
-    // to the roof and to a post at one end: they do not carry the roof along the gap, the bridge is
-    // to run from post to post.
-    Test::TestConfig config;
-    config.print.items.opt("layer_height").set(0.2);
-    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
-    config.print.items.opt("skirts").set(0);
-    config.print.items.opt("bridge_angle").set(0.);
-    config.print.items.opt("thick_bridges").set(false);
-
-    const double clearance = 0.25, rail = 3., length = 28., width = 8.;
-    const double roof_y = rail + clearance, total_y = 2. * (rail + clearance) + width;
-    const auto check =
-        [&](double rail_height, bool joined, int perimeters, double solid_infill_width)
+    // high as the posts run along both long sides of the roof, a narrow slot away from it, possibly
+    // joined to the roof and to a post at one end: they do not carry the roof along the gap, the
+    // bridge is to run from post to post.
+    struct Case
     {
-        config.print.items.opt("perimeters").set(perimeters);
+        double clearance;
+        double rail_height;
+        bool joined;
+        int perimeters;
+        double nozzle;
+        double solid_infill_width;
+    };
+
+    const auto check = [](const Case& c)
+    {
+        Test::TestConfig config{1, c.nozzle};
+        config.print.items.opt("layer_height").set(0.2);
+        config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("bridge_angle").set(0.);
+        config.print.items.opt("thick_bridges").set(false);
+        config.print.items.opt("perimeters").set(c.perimeters);
         config.print.items.opt("solid_infill_extrusion_width")
-            .set(Domain::FloatOrPercentage{solid_infill_width});
+            .set(Domain::FloatOrPercentage{c.solid_infill_width});
+
+        const double rail = 3., length = 28., width = 8.;
+        const double roof_y = rail + c.clearance, total_y = 2. * (rail + c.clearance) + width;
         std::vector<std::pair<Vec3d, Vec3d>> boxes{
             {{0., 0., 0.}, {length, total_y, 2.}},
             {{0., roof_y, 2.}, {4., width, 4.}},
             {{length - 4., roof_y, 2.}, {4., width, 4.}},
-            {{0., 0., 2.}, {length, rail, rail_height}},
-            {{0., total_y - rail, 2.}, {length, rail, rail_height}},
+            {{0., 0., 2.}, {length, rail, c.rail_height}},
+            {{0., total_y - rail, 2.}, {length, rail, c.rail_height}},
             {{0., roof_y, 6.}, {length, width, 4.}},
         };
-        if (joined) {
-            // Webs filling the gaps at the left end, joining the rails to the post and the roof.
-            boxes.push_back({{0., rail, 2.}, {4., clearance, rail_height}});
-            boxes.push_back({{0., roof_y + width, 2.}, {4., clearance, rail_height}});
+        if (c.joined) {
+            // Webs filling the slots at the left end, joining the rails to the post and the roof.
+            boxes.push_back({{0., rail, 2.}, {4., c.clearance, c.rail_height}});
+            boxes.push_back({{0., roof_y + width, 2.}, {4., c.clearance, c.rail_height}});
         }
-        const Domain::TriangleMesh mesh = boxes_mesh(boxes);
         const std::map<double, DirectionHistogram> bridges =
-            extrusion_directions(Test::slice({mesh}, config), "Bridge infill");
+            extrusion_directions(Test::slice({boxes_mesh(boxes)}, config), "Bridge infill");
         const auto it_roof = bridges.lower_bound(6. - EPSILON);
         REQUIRE(it_roof != bridges.end());
         const int direction = dominant_direction(it_roof->second);
-        INFO("roof bridge " << direction << " deg at z " << it_roof->first);
+        INFO(
+            "slot "
+            << c.clearance
+            << " mm, rails "
+            << c.rail_height
+            << " mm"
+            << (c.joined ? " joined" : "")
+            << ", "
+            << c.perimeters
+            << " perimeters, nozzle "
+            << c.nozzle
+            << ", solid infill "
+            << c.solid_infill_width
+            << " mm: roof bridge "
+            << direction
+            << " deg at z "
+            << it_roof->first
+        );
         CHECK(direction_difference(direction, 0) <= 10);
     };
     WHEN("the rails end below the roof")
     {
-        check(4., false, 0, 0.45);
-        check(4., false, 2, 0.45);
+        check({0.25, 4., false, 0, 0.4, 0.45});
+        check({0.25, 4., false, 2, 0.4, 0.45});
     }
     WHEN("the rails continue up along the roof")
     {
-        check(8., false, 0, 0.45);
-        check(8., false, 1, 0.8);
-        check(8., false, 2, 0.45);
+        check({0.25, 8., false, 0, 0.4, 0.45});
+        check({0.25, 8., false, 1, 0.4, 0.8});
+        check({0.25, 8., false, 2, 0.4, 0.45});
     }
     WHEN("the rails continue up along the roof, joined to it at one end")
     {
-        check(8., true, 0, 0.45);
-        check(8., true, 1, 0.8);
-        check(8., true, 2, 0.45);
+        check({0.25, 8., true, 0, 0.4, 0.45});
+        check({0.25, 8., true, 1, 0.4, 0.8});
+        check({0.25, 8., true, 2, 0.4, 0.45});
+    }
+    WHEN("the slots are 0.2 mm wide and the bridge flow 0.9 mm wide")
+    {
+        check({0.2, 8., false, 0, 0.8, 0.9});
+        check({0.2, 8., true, 0, 0.8, 0.9});
+        check({0.2, 8., false, 1, 0.8, 0.9});
+        check({0.2, 8., true, 1, 0.8, 0.9});
     }
 }

@@ -518,9 +518,9 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
 
     // Bridge edges closer than one bridge extrusion spacing to the supported part of the layer
     // below border the perimeters resting on that layer, thus they are anchored. The support of this
-    // layer is grown towards the edges through the material of this layer only, in steps narrower
-    // than a printable gap, so it does not reach across a gap to a bridge beside it, even if the two
-    // are joined elsewhere.
+    // layer is grown towards the edges through the material of this layer only, in steps of at most
+    // 0.05 mm, so it does not reach across a gap to a bridge beside it, even if the two are joined
+    // elsewhere. Narrower gaps do not survive slicing with the default slice_closing_radius.
     Polygons anchoring_area;
     if (lower_layer != nullptr && m_fill_surfaces.has(stBottomBridge)) {
         const float anchor_margin = float(this->bridging_flow(frSolidInfill).scaled_spacing());
@@ -529,7 +529,7 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
         anchoring_area            = lower_layer_covered != nullptr ?
                        intersection(this->layer()->lslices, *lower_layer_covered) :
                        intersection(this->layer()->lslices, lower_layer->lslices);
-        const int growth_steps    = 4;
+        const int growth_steps = std::max(4, int(std::ceil(anchor_margin / scaled<float>(0.05))));
         for (int step = 0; step < growth_steps && !anchoring_area.empty(); ++step)
             anchoring_area =
                 intersection(expand(anchoring_area, anchor_margin / growth_steps), layer_area);
