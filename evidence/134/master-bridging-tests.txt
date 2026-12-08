@@ -1,0 +1,53 @@
+Filters: [Bridging]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Bridge over a cavity enclosed by the perimeters spans the short side
+      Given: cavity along the X axis
+       Then: the first layer of the ceiling bridges along the Y axis
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:252
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:259: FAILED:
+  CHECK( direction_difference(direction, 90) <= 10 )
+with expansion:
+  90 <= 10
+with message:
+  ceiling bridge 0 deg at z 8.3
+
+-------------------------------------------------------------------------------
+Scenario: Bridge over gyroid infill crosses its waves
+       When: the fill angle is 0 degrees
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:300
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:297: FAILED:
+  CHECK( direction_difference(wave_direction, bridge_direction) >= 75 )
+with expansion:
+  60 >= 75
+with message:
+  gyroid waves 136 deg, bridge 76 deg
+
+-------------------------------------------------------------------------------
+Scenario: Bridge over gyroid infill crosses its waves
+       When: the fill angle is 45 degrees
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:304
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:297: FAILED:
+  CHECK( direction_difference(wave_direction, bridge_direction) >= 75 )
+with expansion:
+  48 >= 75
+with message:
+  gyroid waves 0 deg, bridge 48 deg
+
+===============================================================================
+test cases:  4 |  2 passed | 2 failed
+assertions: 24 | 21 passed | 3 failed
+

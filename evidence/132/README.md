@@ -1,0 +1,66 @@
+# #132: Bridge over a cavity runs along its long side
+
+## Result
+Reproduced on master `9aad4e85e6` and fixed for cavities whose walls are thinner than the
+perimeters. 2.9.7 behaves like master (`prusa3d/PrusaSlicer#10533` was reported against 2.6).
+
+The direction of an external bridge is chosen by `detect_bridging_direction` across the floating
+edges of the bridge (`merge_bridges` in `LayerRegion.cpp`). An edge counted as anchored only where
+the bridge expands into the shells. Where the walls of a cavity are thinner than the perimeters,
+the perimeters of the ceiling reach over the cavity and its bridge borders them directly, with
+nothing to expand into. All of its edges were floating and the direction came out of the edge
+lengths alone: over an elongated cavity, along it.
+
+With the fix, an edge within one bridge extrusion spacing of the supported part of the layer below
+(`lower_layer_covered`, or the lower slices) is anchored too. A bridge with all edges anchored gets
+the minor principal axis of its area, which is the short side.
+
+## Reproducer
+`tests/fff_print/test_bridges.cpp`, "Bridge over a cavity enclosed by the perimeters spans the
+short side": a closed box with a 40 x 10 mm cavity whose 0.6 mm walls are thinner than the two
+perimeters. On master the first layer of the ceiling is bridged at 0 degrees, along the cavity,
+and the check fails (`master-bridging-tests.txt`, which also has the two failures of the test of
+#134 and #137); with the fix it passes, as do the other `[Bridging]` tests. Full ctest of this
+commit: 22 of 22 suites pass.
+
+A scan over wall widths 0.4, 0.5, 0.6, 0.7, 0.8, 0.9 and 1.2 mm and cavity widths 5, 10 and 20 mm
+(40 mm long, two perimeters): master bridges the ceiling at 0 degrees, along the cavity, for every
+wall below 0.9 mm, and at 90 degrees from 0.9 mm up, where a strip of shell over the wall is left
+for the bridge to expand into. With the fix it is 90 degrees for all of them.
+
+## G-code corpus
+`../e15-corpus/` lists the models (`models.md`, attachments of the upstream reports of the E15,
+E16 and E17 issues) and the tools. `tools/corpus.sh` slices each model with its own 3MF
+configuration, or with the XL set it names when that fails. `tools/judge.py base.gcode head.gcode`
+prints each layer where the bridge infill changes: the dominant direction, `span` (the
+length-weighted mean length of the bridge segments, a measure of how far the bridge lines reach)
+and, for orientation, the dominant direction of the sparse infill below. `tools/sheet.py` renders
+the changed layers, base left and head right, with the bridge infill in blue.
+
+Base: master `9aad4e85e6`. Head: this commit. `changed-layers.txt` is the full list. One model
+(`i151-pi3b-hextop`) is left out: its 3MF and STL had the same output name, so the recorded runs
+hold whichever finished last.
+
+Every changed layer, explained:
+- `i132-2.5.2_main` and `i132-2.6.0_main`, z 20.2 (the model of the report): the stadium shaped
+  ceiling is bridged across its 35 mm side instead of diagonally; span 35.7 -> 25.1. Sheet 1.
+- `i142-Overhang_Flower`, z 0.4–8.0 (38 layers): the thin arcs along the petals were bridged along
+  the arc (span about 4 mm); they are now bridged across it (span 1 mm). At z 1.2 the pads between
+  the petals turn too, at similar spans. Sheet 1.
+- `i145-cubocalibrao` z 0.8: span 7.5 -> 5.7, across the region. Sheet 2.
+- `i146-bugreport-stand-*` z 83.8–85.0: small ceilings of about 2 x 2 mm, span 1.9 -> 1.4.
+- `i152-SBVbasePRINT` z 7.5: the lens shaped pads around the ring are bridged across; span
+  36.1 -> 10.8. Sheet 2.
+- `i156-BridgingInThinAir` z 4.1: small region, span 3.0 -> 1.1. Sheet 2.
+- `i160-ClamptopRamped` z 49.16: small region, span 2.2 -> 1.9. Sheet 3.
+- Neutral, the same span either way: `i139-threadedcap60-1.5` z 2.4 (a disc), `i150-PolyPearl_Tower`
+  z 4.0, 15.2, 41.0, 47.8 (mirror images of the same span). Sheets 1 and 3.
+
+No layer gets a longer bridge span except `i150` z 15.2 (4.7 -> 4.9, a different diagonal of the
+same region).
+
+## Not fixed here
+`i132-calicat` z 25 (`sheets/calicat-unchanged.png`): the cross shaped ceiling of two crossing
+channels is one bridge region and gets one direction, so one channel is bridged along its 130 mm.
+A single direction cannot span both arms; it needs the region split per arm. This is a different
+root cause and stays open in #132.

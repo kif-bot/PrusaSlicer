@@ -1,0 +1,63 @@
+i132-2.5.2_main:   z= 20.20 len  7037/ 7046  base  25d x33 span  35.7  -> head  90d x82 span  25.1  tv=0.94  infill below 172d
+i132-2.6.0_main:   z= 20.20 len  7037/ 7046  base  25d x33 span  35.7  -> head  90d x82 span  25.1  tv=0.94  infill below 172d
+i139-threadedcap60-1.5:   z=  2.40 len  9919/ 9919  base  75d span  58.1  -> head  94d span  58.1  tv=0.99
+i142-Overhang_Flower:   z=  0.40 len    17/   20  base 126d span   3.4  -> head  34d span   1.1  tv=0.89
+i142-Overhang_Flower:   z=  0.60 len    17/   22  base 123d span   3.4  -> head  34d span   1.1  tv=0.90
+i142-Overhang_Flower:   z=  0.80 len    20/   22  base 126d span   3.4  -> head  34d span   1.1  tv=0.91
+i142-Overhang_Flower:   z=  1.00 len    20/   22  base 126d span   3.5  -> head  33d span   1.1  tv=0.90
+i142-Overhang_Flower:   z=  1.20 len   923/  922  base  26d x71 span   5.8  -> head 154d x19 span   5.2  tv=0.38  infill below 135d
+i142-Overhang_Flower:   z=  1.40 len    24/   24  base 125d x10 span   3.7  -> head  34d x79 span   1.1  tv=0.90  infill below 135d
+i142-Overhang_Flower:   z=  1.60 len    22/   25  base 125d x10 span   3.7  -> head  34d x79 span   1.1  tv=0.92  infill below 135d
+i142-Overhang_Flower:   z=  1.80 len    22/   25  base 125d x80 span   3.8  -> head  34d x11 span   1.1  tv=0.92  infill below 45d
+i142-Overhang_Flower:   z=  2.00 len    22/   27  base 125d x80 span   3.8  -> head  34d x11 span   1.0  tv=0.89  infill below 45d
+i142-Overhang_Flower:   z=  2.20 len    23/   27  base 125d x10 span   3.9  -> head  34d x79 span   1.1  tv=0.89  infill below 135d
+i142-Overhang_Flower:   z=  2.40 len    22/   27  base 129d x84 span   4.1  -> head  34d x11 span   1.1  tv=0.87  infill below 45d
+i142-Overhang_Flower:   z=  2.60 len    23/   29  base 129d x84 span   4.2  -> head  34d x11 span   1.0  tv=0.87  infill below 45d
+i142-Overhang_Flower:   z=  2.80 len    23/   29  base 129d x84 span   4.4  -> head  34d x11 span   1.1  tv=0.90  infill below 45d
+i142-Overhang_Flower:   z=  3.00 len    23/   30  base 125d x80 span   3.6  -> head  34d x11 span   1.1  tv=0.89  infill below 45d
+i142-Overhang_Flower:   z=  3.20 len    23/   30  base 125d x10 span   3.7  -> head  34d x79 span   1.1  tv=0.89  infill below 135d
+i142-Overhang_Flower:   z=  3.40 len    28/   32  base 125d x80 span   3.9  -> head  34d x11 span   1.0  tv=0.86  infill below 45d
+i142-Overhang_Flower:   z=  3.60 len    28/   32  base 125d x10 span   4.0  -> head  34d x79 span   1.0  tv=0.85  infill below 135d
+i142-Overhang_Flower:   z=  3.80 len    29/   34  base 125d x10 span   4.1  -> head  34d x79 span   1.0  tv=0.87  infill below 135d
+i142-Overhang_Flower:   z=  4.00 len    31/   34  base 125d x10 span   4.1  -> head  34d x79 span   1.0  tv=0.86  infill below 135d
+i142-Overhang_Flower:   z=  4.20 len    31/   34  base 125d x80 span   4.1  -> head  34d x11 span   1.0  tv=0.86  infill below 45d
+i142-Overhang_Flower:   z=  4.40 len    32/   36  base 125d x80 span   4.2  -> head  34d x11 span   1.0  tv=0.90  infill below 45d
+i142-Overhang_Flower:   z=  4.60 len    31/   36  base 125d x80 span   4.4  -> head  34d x11 span   1.0  tv=0.88  infill below 45d
+i142-Overhang_Flower:   z=  4.80 len    35/   38  base 125d x10 span   4.5  -> head  34d x79 span   1.0  tv=0.89  infill below 135d
+i142-Overhang_Flower:   z=  5.00 len    36/   38  base 125d x10 span   4.6  -> head  34d x79 span   1.0  tv=0.89  infill below 135d
+i142-Overhang_Flower:   z=  5.20 len    36/   38  base 125d x80 span   4.6  -> head  34d x11 span   1.0  tv=0.90  infill below 45d
+i142-Overhang_Flower:   z=  5.40 len    37/   39  base 125d x80 span   4.7  -> head  34d x11 span   1.1  tv=0.88  infill below 45d
+i142-Overhang_Flower:   z=  5.60 len    36/   42  base 125d x80 span   4.7  -> head  34d x11 span   1.0  tv=0.89  infill below 45d
+i142-Overhang_Flower:   z=  5.80 len    32/   42  base 125d x80 span   3.9  -> head  34d x11 span   1.0  tv=0.87  infill below 45d
+i142-Overhang_Flower:   z=  6.00 len    31/   43  base 127d x 8 span   4.8  -> head  34d x79 span   1.0  tv=0.87  infill below 135d
+i142-Overhang_Flower:   z=  6.20 len    31/   44  base 127d x82 span   4.9  -> head  34d x11 span   1.0  tv=0.86  infill below 45d
+i142-Overhang_Flower:   z=  6.40 len    32/   44  base 124d x11 span   4.1  -> head  34d x79 span   1.0  tv=0.85  infill below 135d
+i142-Overhang_Flower:   z=  6.60 len    37/   45  base 125d x10 span   4.3  -> head  34d x79 span   1.0  tv=0.89  infill below 135d
+i142-Overhang_Flower:   z=  6.80 len    36/   45  base 128d x 7 span   4.4  -> head  34d x79 span   1.0  tv=0.86  infill below 135d
+i142-Overhang_Flower:   z=  7.00 len    36/   46  base 128d x83 span   4.5  -> head  34d x11 span   1.0  tv=0.85  infill below 45d
+i142-Overhang_Flower:   z=  7.40 len    39/   47  base 125d x10 span   4.7  -> head  34d x79 span   1.0  tv=0.83  infill below 135d
+i142-Overhang_Flower:   z=  7.60 len    39/   48  base 125d x10 span   4.8  -> head  34d x79 span   1.0  tv=0.84  infill below 135d
+i142-Overhang_Flower:   z=  7.80 len    38/   49  base 128d x 7 span   4.7  -> head  34d x79 span   1.0  tv=0.86  infill below 135d
+i142-Overhang_Flower:   z=  8.00 len    39/   50  base 121d x14 span   4.6  -> head  34d x79 span   1.0  tv=0.85  infill below 135d
+i145-cubocalibrao:   z=  0.80 len   254/  254  base 103d span   7.5  -> head   0d span   5.7  tv=0.94
+i146-bugreport-stand-orca:   z= 83.80 len    26/   26  base  13d x58 span   1.9  -> head  90d x45 span   1.0  tv=0.95  infill below 135d
+i146-bugreport-stand-orca:   z= 84.00 len    36/   33  base   5d x40 span   1.8  -> head  90d x45 span   1.4  tv=0.91  infill below 45d
+i146-bugreport-stand-orca:   z= 84.20 len    36/   33  base   5d x40 span   1.8  -> head  90d x45 span   1.4  tv=0.89  infill below 45d
+i146-bugreport-stand-orca:   z= 84.40 len    36/   33  base   5d x40 span   1.8  -> head  90d x45 span   1.4  tv=0.89  infill below 45d
+i146-bugreport-stand-orca:   z= 84.60 len    35/   33  base   7d x38 span   1.9  -> head  89d x44 span   1.4  tv=0.89  infill below 45d
+i146-bugreport-stand-orca:   z= 84.80 len    33/   33  base 172d x53 span   1.9  -> head  89d x44 span   1.4  tv=0.88  infill below 45d
+i146-bugreport-stand-orca:   z= 85.00 len    35/   30  base   8d x37 span   2.1  -> head  90d x45 span   1.3  tv=0.84  infill below 45d
+i146-bugreport-stand-prusa:   z= 83.80 len    26/   27  base  13d x58 span   2.1  -> head  90d x45 span   1.1  tv=0.99  infill below 135d
+i146-bugreport-stand-prusa:   z= 84.00 len    35/   37  base   5d x40 span   1.9  -> head  90d x45 span   1.3  tv=0.91  infill below 45d
+i146-bugreport-stand-prusa:   z= 84.20 len    35/   35  base   5d x40 span   1.9  -> head  90d x45 span   1.4  tv=0.91  infill below 45d
+i146-bugreport-stand-prusa:   z= 84.40 len    35/   35  base   5d x40 span   1.9  -> head  90d x45 span   1.4  tv=0.91  infill below 45d
+i146-bugreport-stand-prusa:   z= 84.60 len    34/   32  base   7d x38 span   2.0  -> head 101d x56 span   1.6  tv=0.98  infill below 45d
+i146-bugreport-stand-prusa:   z= 84.80 len    32/   32  base 172d x37 span   2.0  -> head 101d x34 span   1.6  tv=1.00  infill below 135d
+i146-bugreport-stand-prusa:   z= 85.00 len    35/   29  base 172d x53 span   2.2  -> head  90d x45 span   1.4  tv=0.94  infill below 45d
+i150-PolyPearl_Tower:   z=  4.00 len   246/  248  base 106d x 3 span   6.9  -> head  74d x35 span   6.9  tv=0.91  infill below 109d
+i150-PolyPearl_Tower:   z= 15.20 len    82/   87  base  75d x60 span   4.7  -> head 111d x24 span   4.9  tv=0.95  infill below 135d
+i150-PolyPearl_Tower:   z= 41.00 len    29/   29  base  15d x60 span   2.9  -> head 135d x 0 span   2.9  tv=0.78  infill below 135d
+i150-PolyPearl_Tower:   z= 47.80 len    29/   29  base  51d x84 span   2.9  -> head 171d x36 span   2.9  tv=0.78  infill below 135d
+i152-SBVbasePRINT:   z=  7.50 len 11077/11155  base  31d x76 span  36.1  -> head 121d x14 span  10.8  tv=0.96  infill below 135d
+i156-BridgingInThinAir:   z=  4.10 len    96/   95  base  90d x90 span   3.0  -> head  69d x69 span   1.1  tv=0.73  infill below 0d
+i160-ClamptopRamped:   z= 49.16 len    34/   34  base  83d x38 span   2.2  -> head  59d x14 span   1.9  tv=0.83  infill below 45d
