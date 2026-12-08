@@ -58,8 +58,9 @@ std::optional<Domain::GCodeThumbnailsFormat> detect_image_format(std::string_vie
  * otherwise recover from with a warning, and a wrong checksum of any PNG chunk) is an error,
  * except bytes after the end of the compressed image data of a PNG, which the PNG specification
  * says to ignore. The metadata of a PNG (its ancillary chunks except the transparency) is skipped
- * without being decompressed. The result does not depend on the platform: no gamma or color management is
- * applied, 16-bit channels are reduced to 8 bits, and JPG uses the exact integer DCT.
+ * without being decompressed. The result does not depend on the platform: no gamma or color
+ * management is applied, 16-bit channels are reduced to 8 bits, and JPG uses the exact integer
+ * DCT.
  */
 DecodeResult decode_image(std::string_view data, const DecodeLimits& limits);
 

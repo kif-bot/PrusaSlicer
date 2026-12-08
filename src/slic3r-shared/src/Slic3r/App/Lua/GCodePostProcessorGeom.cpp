@@ -373,8 +373,10 @@ void register_geom_module(LuaEngine& engine)
             }
             // A miter reaches at most the miter limit times the offset from its corner: refused
             // when that could leave the range of the scaled coordinates. A positive offset grows
-            // the outer contours, a negative one the holes (shrinking an outer contour keeps its
-            // miters inside it).
+            // the outer contours, a negative one the holes. Shrinking an area without holes is not
+            // checked: Clipper puts miters on the reflex corners of a shrinking contour, which can
+            // reach beyond it (with offsets above about 380 mm next to the coordinate limit), but
+            // they are cut away and no wrong result of it is known.
             const bool has_holes{std::ranges::any_of(
                 area,
                 [](const Domain::ExPolygon& expolygon) { return !expolygon.holes.empty(); }

@@ -406,6 +406,24 @@ TEST_CASE("ctx.store keeps values between exports", "[PostProcessor]")
             REQUIRE_FALSE(run_on_export(setting.plan, other.path, counting).canceled);
         }
         REQUIRE(polls > 0);
+        // A failing run stops before the check after the last entry point: one poll fewer. Without
+        // that check, the last poll would be the one after on_export(), and this test would not
+        // notice its removal.
+        int failed_polls{0};
+        {
+            const ScriptPlugin failing{
+                on_export_plugin("ctx.store:set('count', 100)\nctx.fail('no')")
+            };
+            StoreDirectory other;
+            Export counting;
+            counting.is_canceled = [&failed_polls]
+            {
+                ++failed_polls;
+                return false;
+            };
+            REQUIRE(run_on_export(failing.plan, other.path, counting).error);
+        }
+        REQUIRE(polls == failed_polls + 1);
         int calls{0};
         Export options;
         options.is_canceled = [&calls, polls] { return ++calls >= polls; };
