@@ -2,11 +2,12 @@
 
 Epic #7, slice S5 (#98 and the UI part of #99), PR #651.
 
-- Current: branch `epic/7-s5-gui-parity` head 02773f15e6 (review round 1
-  fixes), on master d927ac68dd. The `after/` and `compare-*.png` files were
-  made on 9198264100, the same commits on master eecc40906c; the files of the
-  branch are identical on both heads (the master commits in between import
-  presets and edit texts).
+- Current: branch `epic/7-s5-gui-parity` head 56bd8d1d61 (review round 2
+  fixes), on master 033a2c37e3. The `after/` and `compare-*.png` files were
+  made on 9198264100 (round 1, on master eecc40906c). Round 2 changes the
+  decimation of the solver only where it used to never end, and the master
+  commits in between do not touch the plater scene, so the screenshots are
+  unchanged.
 - Before: master 3d56913680 (`before/`). The master commits since then do not
   touch the plater scene, the arrange dialog or sequential printing.
 - Round 0 (head 271559ef43) had the same screenshots except for the details
@@ -51,13 +52,17 @@ each object, which grows it by about 0.5 % and replaces a hull decimated to
 three vertices by its bounding rectangle, and works in steps of 0.1 mm. For
 these boxes this is not visible at screen scale.
 
-What the outline promises, and what the tests check: the check reports a
-nozzle-level conflict exactly when the moved object, as the check decimates
-it, overlaps the outline. For a moved object whose hull is a box or has four
-or more vertices, its decimated hull is its hull grown by about 0.5 %; a moved
-triangle counts as its bounding rectangle. The outline is a guide at the nozzle
-level only: the higher slices of the gantry, which apply to taller objects, are
-not drawn.
+What the outline promises, and what the tests check: the forward and the
+reversed outlines are nozzle-level guides. The check reports a nozzle-level
+conflict when the moved object, as the check decimates it, overlaps the
+outline, and none when it does not; the tests verify this for every probe
+outside a band of 0.3 mm around the outline. Within that band they need not
+agree to the bit: the check works in solver steps of 0.1 mm (truncated
+integers), and it does not turn the nozzle slice for the reversed outline but
+reflects the test. For a moved object whose hull is a box or has four or more
+vertices, its decimated hull is its hull grown by about 0.5 %; a moved
+triangle counts as its bounding rectangle. The higher slices of the gantry,
+which apply to taller objects, are not drawn.
 
 ## 3. Clearance outline while B (printed last) is dragged: `compare-4-drag-last-object.png`
 
@@ -93,19 +98,39 @@ Changes after the first review, shown by the current files:
   outlines of deleted instances are dropped on deletion; the numbers are
   cached per project.
 
+## Round 2
+
+- The decimation of the solver (shared by the check, the arrange and the
+  outline) always ends now. It used to grow the decimated hull about the
+  center of its bounding box until it contained the original hull, without a
+  bound; for a hull with a vertex just off a kept diagonal edge through that
+  center, such as 0,0 60,0 100,25 100,100 50,50.1 (mm), it never did, and the
+  check and the arrange hung (before this PR as well), and so did a drag next
+  to such an object. The growth is bounded, with the convex hull of the
+  original as the fallback (tests below).
+- The outlines are described as nozzle-level guides, verified outside a band
+  of 0.3 mm (section 2), instead of agreeing exactly.
+
 ## Tests
 
-On the head build 02773f15e6 (Release, `prusaslicer3-u26`, fresh build
-directory):
+On the head build 56bd8d1d61 (Release, `prusaslicer3-u26`, the round 1 build
+directory, which was configured fresh, built again):
 
-- `fff_print_tests "[SequentialPrint]"`: all tests passed, 3185 assertions in
-  13 test cases. They include the triangular plate of the review (printed
-  first at 100, 100 with legs of 60 mm, a 5 mm square printed after it at X and
-  Y 160..165: in conflict and inside the outline), and probes along 16 rays
-  from a triangle and from an asymmetric pentagon, for later and for earlier
-  objects: a 5 mm square conflicts exactly when it overlaps the outline, for
-  every probe more than 0.3 mm from the boundary, with probes on both sides of
-  the boundary on every ray, at most 1.6 mm apart.
+- `libseqarrange_tests "exclude:[NotWorking]" "exclude:[Slow]"`: all tests
+  passed, 1228 assertions in 26 test cases. They include the hull above,
+  decimated without and with extra safety: the decimation ends and contains
+  every vertex of the hull.
+- `fff_print_tests "[SequentialPrint]"`: all tests passed, 3195 assertions in
+  14 test cases. They include the hull above: its forward and reversed
+  outlines contain it, the check of it with a small square at its dropped
+  vertex ends in a conflict, and the sequential arrange of the two ends. They
+  include the triangular plate of the review (printed first at 100, 100 with
+  legs of 60 mm, a 5 mm square printed after it at X and Y 160..165: in
+  conflict and inside the outline), and probes along 16 rays from a triangle
+  and from an asymmetric pentagon, for later and for earlier objects: a 5 mm
+  square conflicts when it overlaps the outline and does not when it does not,
+  for every probe more than 0.3 mm from the boundary, with probes on both
+  sides of the boundary on every ray, at most 1.6 mm apart.
 - `slic3r-shared-tests "[SequentialClearance]"`: all tests passed, 239
   assertions in 5 test cases.
 - Full `ctest -j12`: 20 of 20 passed, see `ctest.txt`.
