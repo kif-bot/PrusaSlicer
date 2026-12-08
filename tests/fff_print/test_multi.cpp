@@ -1,8 +1,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
+#include <cctype>
+#include <map>
 #include <numeric>
+#include <set>
 #include <sstream>
+#include <string_view>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
@@ -421,36 +427,92 @@ TEST_CASE(
 
 namespace {
 
-// The length the last tool is retracted by at the end of the G-code (relative E).
-double retracted_at_end(const std::string& gcode)
+constexpr std::string_view end_marker{"; END OF THE PRINT"};
+
+// The state of the tools where the custom end G-code starts.
+struct EndState
 {
-    double retracted{0.};
+    // The length each tool is retracted by.
+    std::map<int, double> retracted;
+    // The tools that extruded while moving.
+    std::set<int> printed;
+    int last_tool{0};
+    // The E position the custom end G-code starts from.
+    double e_at_end{0.};
+};
+
+EndState end_state(const std::string& gcode, const bool relative_e)
+{
+    EndState state;
+    int tool{0};
+    bool at_end{false};
     GCodeReader parser;
-    parser.set_use_relative_e_distances(true);
+    parser.set_use_relative_e_distances(relative_e);
     parser.parse_buffer(
         gcode,
         [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
         {
+            if (at_end) {
+                return;
+            }
+            if (boost::starts_with(line.raw(), end_marker)) {
+                state.last_tool = tool;
+                state.e_at_end  = self.e();
+                at_end          = true;
+                return;
+            }
+            const std::string_view cmd{line.cmd()};
+            if (cmd.size() > 1
+                && cmd.front() == 'T'
+                && std::all_of(
+                    cmd.begin() + 1,
+                    cmd.end(),
+                    [](const char c) { return std::isdigit(c); }
+                ))
+            {
+                tool = std::stoi(std::string{cmd.substr(1)});
+                return;
+            }
+            if (!line.cmd_is("G1")) {
+                return;
+            }
             const double dE{line.dist_E(self)};
+            double& retracted{state.retracted[tool]};
             if (dE < 0.) {
                 retracted -= dE;
             } else if (dE > 0.) {
                 retracted = std::max(0., retracted - dE);
+                if (line.has_x() || line.has_y()) {
+                    state.printed.insert(tool);
+                }
             }
         }
     );
-    return retracted;
+    REQUIRE(at_end);
+    return state;
 }
 
-TestConfig end_retraction_config(const size_t tools)
+// No custom G-code retracts before the end marker, the travel retraction is 1 mm and the parking
+// retraction 10 mm.
+TestConfig end_retraction_config(const int tools)
 {
     TestConfig config{tools};
     config.printer.items.opt("use_relative_e_distances").set(true);
+    config.printer.items.opt("end_gcode").set(std::string{end_marker} + "\nG1 E-2 F2400\nM84");
+    for (auto& filament_settings : config.filament) {
+        filament_settings.items.opt("end_filament_gcode").set("");
+    }
     config.print.items.opt("wipe_tower").set(false);
     config.print.items.opt("skirts").set(0);
     config.print.items.opt("retract_length").set(1.);
     config.print.items.opt("retract_length_toolchange").set(10.);
     return config;
+}
+
+void print_with_both_tools(TestConfig& config)
+{
+    config.print.items.opt("infill_extruder").set(2);
+    config.print.items.opt("solid_infill_extruder").set(2);
 }
 
 } // namespace
@@ -460,17 +522,46 @@ TEST_CASE("The last tool of a multi-tool printer ends retracted as a parked tool
     SECTION("Both tools print")
     {
         TestConfig config{end_retraction_config(2)};
-        config.print.items.opt("infill_extruder").set(2);
-        config.print.items.opt("solid_infill_extruder").set(2);
-        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
-        CHECK(retracted_at_end(gcode) == Approx(10.));
+        print_with_both_tools(config);
+        const EndState state{end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), true)};
+        CHECK(state.printed == std::set<int>{0, 1});
+        CHECK(state.retracted.at(state.last_tool) == Approx(10.));
     }
     SECTION("Only the first tool prints")
     {
-        const std::string gcode{
-            Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(2))
+        const EndState state{
+            end_state(Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(2)), true)
         };
-        CHECK(retracted_at_end(gcode) == Approx(10.));
+        CHECK(state.printed == std::set<int>{0});
+        CHECK(state.last_tool == 0);
+        CHECK(state.retracted.at(0) == Approx(10.));
+    }
+    SECTION("The filaments set different parking retractions")
+    {
+        // The parking retraction of each filament, longer and shorter than the travel retraction.
+        const std::vector<double> parking{
+            GENERATE(std::vector<double>{10., 3.}, std::vector<double>{0.5, 0.})
+        };
+        TestConfig config{end_retraction_config(2)};
+        print_with_both_tools(config);
+        for (size_t i = 0; i < parking.size(); ++i) {
+            config.filament.at(i).overrides.set("retract_length_toolchange", parking[i]);
+        }
+        const EndState state{end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), true)};
+        INFO("last tool: " << state.last_tool);
+        CHECK(state.printed == std::set<int>{0, 1});
+        CHECK(state.retracted.at(state.last_tool) == Approx(parking.at(state.last_tool)));
+    }
+    SECTION("The end G-code starts from E0 with absolute E")
+    {
+        TestConfig config{end_retraction_config(2)};
+        config.printer.items.opt("use_relative_e_distances").set(false);
+        print_with_both_tools(config);
+        const EndState state{
+            end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), false)
+        };
+        CHECK(state.retracted.at(state.last_tool) == Approx(10.));
+        CHECK(state.e_at_end == Approx(0.));
     }
 }
 
@@ -478,16 +569,16 @@ TEST_CASE("A printer with one extruder ends with the normal retraction", "[Multi
 {
     SECTION("One tool")
     {
-        const std::string gcode{
-            Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(1))
+        const EndState state{
+            end_state(Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(1)), true)
         };
-        CHECK(retracted_at_end(gcode) == Approx(1.));
+        CHECK(state.retracted.at(0) == Approx(1.));
     }
     SECTION("A single extruder for several materials")
     {
         TestConfig config{end_retraction_config(2)};
         config.printer.items.opt("single_extruder_multi_material").set(true);
-        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
-        CHECK(retracted_at_end(gcode) == Approx(1.));
+        const EndState state{end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), true)};
+        CHECK(state.retracted.at(state.last_tool) == Approx(1.));
     }
 }

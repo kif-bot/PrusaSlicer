@@ -1679,13 +1679,13 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
     }
 
     // Write end commands to file.
-    file.write(this->retract_and_wipe(retract_speed, travel_speed));
     // On a printer with several tools, the last tool ends retracted as the parked ones, by its
     // retraction when the tool is disabled. The tools of the printer count, not those of the job.
-    if (m_writer.extruder() != nullptr && print.config().hw_config().tool_count > 1
-        && !print.config().get<bool>("single_extruder_multi_material")) {
-        file.write(m_writer.retract_for_toolchange());
-    }
+    const bool park_last_tool{
+        print.config().hw_config().tool_count > 1
+        && !print.config().get<bool>("single_extruder_multi_material")
+    };
+    file.write(this->retract_and_wipe(retract_speed, travel_speed, park_last_tool));
     file.write(m_writer.set_fan(0));
 
     // adds tag for processor
