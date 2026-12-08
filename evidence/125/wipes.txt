@@ -1,0 +1,23 @@
+# master 9aad4e85e6
+acp126-nowipe-avoid.gcode retractions=54 wiped=0 without_wipe=54 travels=3061
+acp126-profile.gcode retractions=54 wiped=52 without_wipe=2 travels=174
+acp126-wipe-avoid.gcode retractions=54 wiped=49 without_wipe=5 travels=2877
+acp126-wipe-noavoid.gcode retractions=54 wiped=52 without_wipe=2 travels=174
+cube-nowipe-avoid.gcode retractions=291 wiped=0 without_wipe=291 travels=568
+cube-profile.gcode retractions=292 wiped=290 without_wipe=2 travels=468
+cube-wipe-avoid.gcode retractions=292 wiped=197 without_wipe=95 travels=468
+cube-wipe-noavoid.gcode retractions=292 wiped=290 without_wipe=2 travels=468
+holder128.gcode retractions=2777 wiped=2776 without_wipe=1 travels=3443
+holder128-wipe-avoid.gcode retractions=2777 wiped=2506 without_wipe=271 travels=34540
+
+# head 6f4bce8349
+acp126-nowipe-avoid.gcode retractions=54 wiped=0 without_wipe=54 travels=3061
+acp126-profile.gcode retractions=54 wiped=52 without_wipe=2 travels=174
+acp126-wipe-avoid.gcode retractions=54 wiped=52 without_wipe=2 travels=2881
+acp126-wipe-noavoid.gcode retractions=54 wiped=52 without_wipe=2 travels=174
+cube-nowipe-avoid.gcode retractions=291 wiped=0 without_wipe=291 travels=568
+cube-profile.gcode retractions=292 wiped=290 without_wipe=2 travels=468
+cube-wipe-avoid.gcode retractions=292 wiped=290 without_wipe=2 travels=468
+cube-wipe-noavoid.gcode retractions=292 wiped=290 without_wipe=2 travels=468
+holder128.gcode retractions=2777 wiped=2776 without_wipe=1 travels=3443
+holder128-wipe-avoid.gcode retractions=2777 wiped=2776 without_wipe=1 travels=34625

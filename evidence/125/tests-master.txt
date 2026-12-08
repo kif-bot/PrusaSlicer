@@ -1,0 +1,27 @@
+Filters: "Avoid crossing perimeters does not drop the wipe of a retraction"
+Randomness seeded to: 2997722548
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Avoid crossing perimeters does not drop the wipe of a retraction
+-------------------------------------------------------------------------------
+tests/fff_print/test_avoid_crossing_perimeters.cpp:62
+...............................................................................
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:83: FAILED:
+  CHECK( avoiding.without_wipe == straight.without_wipe )
+with expansion:
+  64 == 1
+with messages:
+  straight.count := 196
+  straight.without_wipe := 1
+  avoiding.count := 196
+  avoiding.without_wipe := 64
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
