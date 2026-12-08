@@ -134,8 +134,13 @@ Changes after the first review, shown by the current files:
 ## Round 4
 
 - A hull whose growth never ends still grew up to the coordinate bound of
-  round 3 before its fallback; for a plate of 240 mm on the CORE One L, its
-  zone with the nozzle slice then overflowed the 32-bit Clipper. The growth
+  round 3 before its fallback. The round 4 review reported that, for a plate
+  of 240 mm on the CORE One L, a zone built from such a near-limit polygon with
+  the nozzle slice would leave the range of the 32-bit Clipper. On the round 3
+  path the unsuccessful growth is replaced by the convex hull of the input
+  before the zone is built, so the fixture of that plate shows the bounded
+  outline and the end of the check and the arrange (see Round 5), not a
+  near-limit polygon reaching Clipper. The growth
   now also stops when it would go more than 10 % of the larger side of the
   object (at least 10 mm) beyond its bounding box, and takes the same
   fallback. Over 4000 random convex hulls of 1 to 300 mm the growth went a
