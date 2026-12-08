@@ -10,6 +10,7 @@
 #include <boost/filesystem/path.hpp>
 
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfig.hpp"
 #include "Slic3r/Domain/Preset/Bundle.hpp"
 #include "Slic3r/Domain/Preset/PresetTree.hpp"
 
@@ -176,10 +177,23 @@ struct LegacyPresetImportPlan
         Domain::Preset::HwPrinterConfig hw_config;
     };
 
+    // A physical printer to create (without its uuid, given when it is written).
+    struct PhysicalPrinter
+    {
+        std::size_t entry{0};
+        // Its printer configuration (hw_config) is that of the printer it is for: a configuration
+        // of the user, or of the plan.
+        ::Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig printer;
+        // The printer configuration of the plan (an index of `printer_configs`) it is for; it is
+        // not written when that configuration cannot be.
+        std::optional<std::size_t> printer_config;
+    };
+
     // One per source, in the order of the sources.
     std::vector<LegacyPresetImportEntry> entries;
     std::vector<Preset> presets;
     std::vector<PrinterConfig> printer_configs;
+    std::vector<PhysicalPrinter> physical_printers;
 };
 
 struct LegacyPresetImportResult
@@ -190,6 +204,8 @@ struct LegacyPresetImportResult
     std::vector<std::string> files;
     // The file of the printer configurations of the user, when printer configurations were added.
     std::string printer_configs_file;
+    // The physical printer files written.
+    std::vector<std::string> physical_printer_files;
 };
 
 // Plans the import of the presets of `sources` as user presets of PrusaSlicer 3.0, into `bundle`,
@@ -224,22 +240,38 @@ struct LegacyPresetImportResult
 // the values the 2.x preset sets (converted on top of the configuration of the parent, see
 // import_legacy_config_ini()) and saves it under the 2.x name: it inherits the parent, applies where
 // a preset saved from it applies, and stores the values that differ from it. A name taken by a
-// preset of the same kind (or by a preset imported before it) gets a number: "My preset (2)".
-// Physical printers are not imported. Nothing is selected.
+// preset of the same kind (or by a preset imported before it) gets a number: "My preset (2)". A
+// user preset of the name of a system preset of the vendor profiles is not imported: PrusaSlicer
+// 2.x ignores its file.
+//
+// A physical printer becomes a physical printer of PrusaSlicer 3.0 for the printer configuration of
+// the first printer it lists (preset_names, preset_name) that PrusaSlicer 3.0 can create: an
+// imported printer, or a system printer of `system_presets` (its configuration is added when the
+// user does not have it). Its print host, credentials included, is stored with it as PrusaSlicer
+// 3.0 stores it; the report shows a secret as "(set)". A secret PrusaSlicer 2.x keeps in the
+// password store of the system ("stored") is not in its file and is not imported. A Prusa Connect
+// printer is not imported (PrusaSlicer 3.0 has the printers of the Prusa Account). A name of a
+// physical printer of `physical_printer_names` (those of the user) or of one imported before gets a
+// number. Nothing is selected.
 LegacyPresetImportPlan plan_legacy_preset_import(
     const std::vector<LegacyPresetSource>& sources,
     const Domain::Preset::Bundle& bundle,
-    const LegacySystemPresets& system_presets = {}
+    const LegacySystemPresets& system_presets = {},
+    const std::vector<std::string>& physical_printer_names = {}
 );
 
 // Writes the user presets of the plan into the user preset folders of `paths`, and adds its printer
 // configurations to the printer configurations of the user (user_config_path), keeping the others.
 // A preset file is never replaced, not even one created meanwhile by another program: a preset
 // whose file exists is Failed. When the printer configurations cannot be written, the presets for
-// them (LegacyPresetImportPlan::Preset::printer_config) are not written and are Failed. Nothing is
+// them (LegacyPresetImportPlan::Preset::printer_config) are not written and are Failed, nor the
+// physical printers for them. A physical printer is written as PhysicalPrinterStorage stores it, a
+// new file in `physical_printer_dir` (PhysicalPrinterStorage::default_dir() when empty). Nothing is
 // loaded into a bundle or selected.
 LegacyPresetImportResult commit_legacy_preset_import(
-    const LegacyPresetImportPlan& plan, const IO::BundlePaths& paths
+    const LegacyPresetImportPlan& plan,
+    const IO::BundlePaths& paths,
+    const boost::filesystem::path& physical_printer_dir = {}
 );
 
 // How publish_new_file() gives a file its name, in the order it tries them.

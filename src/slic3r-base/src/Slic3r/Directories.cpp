@@ -10,7 +10,9 @@
 #include <boost/nowide/convert.hpp>
 #include "Slic3r/Assert.hpp"
 
+#include <algorithm>
 #include <ctime>
+#include <optional>
 #include <fstream>
 #include <limits>
 #include <regex>
@@ -267,6 +269,57 @@ std::string get_default_datadir()
     const std::string config_dir = get_platform_data_dir();
     std::string data_dir = (boost::filesystem::path(config_dir) / versioned_datadir_name()).make_preferred().string();
     return data_dir;
+}
+
+namespace {
+// Whether a folder is a data directory of PrusaSlicer 2.x with presets: a preset folder of it has an
+// INI file.
+bool has_legacy_presets(const fs::path& dir)
+{
+    for (const char* folder : {"print", "filament", "printer", "sla_print", "sla_material", "physical_printer"}) {
+        boost::system::error_code ec;
+        fs::directory_iterator it{dir / folder, ec};
+        for (; !ec && it != fs::directory_iterator{}; it.increment(ec)) {
+            boost::system::error_code file_ec;
+            const std::string extension{it->path().extension().string()};
+            if (extension.size() == 4 && (extension[1] == 'i' || extension[1] == 'I')
+                && (extension[2] == 'n' || extension[2] == 'N') && (extension[3] == 'i' || extension[3] == 'I')
+                && fs::is_regular_file(it->path(), file_ec))
+                return true;
+        }
+    }
+    return false;
+}
+} // namespace
+
+std::vector<boost::filesystem::path> legacy_datadir_candidates(
+    const std::vector<boost::filesystem::path>& config_roots, const boost::filesystem::path& flatpak_datadir
+)
+{
+    std::vector<fs::path> candidates;
+    for (const fs::path& root : config_roots) {
+        if (root.empty())
+            continue;
+        for (const char* name : {"PrusaSlicer", "PrusaSlicer-beta", "PrusaSlicer-alpha"})
+            candidates.push_back((root / name).make_preferred());
+    }
+    if (!flatpak_datadir.empty())
+        candidates.push_back(fs::path{flatpak_datadir}.make_preferred());
+    std::vector<fs::path> result;
+    for (const fs::path& dir : candidates)
+        if (has_legacy_presets(dir) && std::find(result.begin(), result.end(), dir) == result.end())
+            result.push_back(dir);
+    return result;
+}
+
+std::vector<boost::filesystem::path> legacy_datadir_candidates()
+{
+    fs::path flatpak_datadir;
+#if defined(__linux__)
+    if (const std::optional<fs::path> home{get_home_dir("")})
+        flatpak_datadir = *home / ".var" / "app" / "com.prusa3d.PrusaSlicer" / "config" / "PrusaSlicer";
+#endif
+    return legacy_datadir_candidates({fs::path{get_platform_data_dir()}}, flatpak_datadir);
 }
 
 #if defined(_WIN32)

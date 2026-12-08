@@ -2,6 +2,8 @@
 
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfig.hpp"
 
+#include <boost/filesystem/path.hpp>
+
 #include <map>
 #include <set>
 #include <string>
@@ -22,8 +24,14 @@ struct StoredPrinterLoadFailure
 class PhysicalPrinterStorage
 {
 public:
+    /// The printers of default_dir().
     PhysicalPrinterStorage();
+    /// The printers of @p dir instead (an import into another data directory, tests).
+    explicit PhysicalPrinterStorage(boost::filesystem::path dir);
     ~PhysicalPrinterStorage();
+
+    /// {data_dir}/physical_printer, of the data directory when it was first asked for.
+    static boost::filesystem::path default_dir();
 
     void remove_one(const std::string& uuid);
 
@@ -60,6 +68,7 @@ private:
     );
 
 private:
+    boost::filesystem::path m_dir;
     UuidPrinterMap m_map;
     std::vector<StoredPrinterLoadFailure> m_load_failures;
     /// Printers whose file is taken by a file which could not be moved aside.

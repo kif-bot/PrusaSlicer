@@ -4,6 +4,8 @@
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Biz/Config/Legacy/PrintConfig.hpp"
 #include "Slic3r/Biz/Parser/PlaceholderParser.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterJson.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 #include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
@@ -29,6 +31,7 @@
 #include <boost/property_tree/ptree.hpp>
 
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 #include <tbb/blocked_range.h>
 #include <tbb/parallel_for.h>
 
@@ -2142,11 +2145,14 @@ public:
     ImportPlanner(
         const std::vector<LegacyPresetSource>& sources,
         const Domain::Preset::Bundle& bundle,
-        const LegacySystemPresets& system_presets
+        const LegacySystemPresets& system_presets,
+        const std::vector<std::string>& physical_printer_names
     )
         : m_sources{sources}, m_bundle{bundle}, m_system{system_presets}, m_parents{bundle}
     {
         m_plan.entries.resize(sources.size());
+        for (const std::string& name : physical_printer_names)
+            m_physical_printer_names.insert(lower(name));
     }
 
     LegacyPresetImportPlan plan()
@@ -2468,7 +2474,7 @@ private:
         case LegacyPresetKind::NotAPreset:
             skip(entry, "Not a preset: it describes the vendor profiles or the selected presets of PrusaSlicer 2.x.");
             return;
-        case LegacyPresetKind::PhysicalPrinter: skip(entry, "Physical printers are not imported yet."); return;
+        case LegacyPresetKind::PhysicalPrinter: plan_physical_printer(index); return;
         default: break;
         }
         if (has_system_name(index))
@@ -2571,6 +2577,247 @@ private:
         entry.parent_name = parent->material != nullptr ? parent->material->name : parent->print->preset.name;
         reserve_name(parent->vendor_id, kind, name);
         add_preset(index, name, std::move(converted.preset), parent->vendor_id, printer_config);
+    }
+
+    // A printer configuration for a physical printer: of the user, or of the plan.
+    struct LinkedConfig
+    {
+        Domain::Preset::HwPrinterConfig hw_config;
+        std::optional<std::size_t> planned;
+        // How it is found, for the report.
+        std::string reason;
+    };
+
+    // The printer configuration of a printer a physical printer lists, by its 2.x name: of a printer
+    // of the import (an imported one, or an installed system printer), or of a system printer of the
+    // vendor profiles. Its configuration is added to the plan for `entry` when neither the user nor
+    // the plan has it. Nothing when PrusaSlicer 3.0 cannot create it; `why_not` says why.
+    std::optional<LinkedConfig> linked_config(const std::string& name, std::size_t entry, std::string& why_not)
+    {
+        // A user printer of the name of a system printer has no values: PrusaSlicer 2.x uses the
+        // system printer.
+        TargetPrinter* target{nullptr};
+        for (TargetPrinter& t : m_targets)
+            if (t.name == name && !t.values.empty()) {
+                target = &t;
+                break;
+            }
+        if (target == nullptr) {
+            if (const LegacySystemPresets::Preset* preset = m_system.find(LegacyPresetKind::Printer, name)) {
+                auto [it, added] = m_system_printers.try_emplace(preset->name);
+                if (added) {
+                    it->second = TargetPrinter{.name = preset->name, .vendor = preset->vendor, .values = preset->values};
+                    make_hw_config(it->second);
+                    if (it->second.hw_config.has_value())
+                        for (const auto& [id, hw_config] : m_bundle.printer_configs)
+                            if (hw_config.vendor_id == it->second.hw_config->vendor_id
+                                && hw_config.has_same_values(*it->second.hw_config)) {
+                                it->second.hw_config = hw_config;
+                                break;
+                            }
+                }
+                target = &it->second;
+            }
+        }
+        if (target == nullptr) {
+            why_not = "\"" + name + "\": the import has no printer of the name"
+                + std::string{m_system.empty() ? " (a config bundle has no system printers)." : "."};
+            return std::nullopt;
+        }
+        if (!target->hw_config.has_value()) {
+            why_not = "\"" + name + "\": " + target->why_not;
+            return std::nullopt;
+        }
+        const Domain::Preset::HwPrinterConfig& hw_config{*target->hw_config};
+        // A printer configuration of the plan, by the entry it is added for.
+        const auto of_plan = [this](const LegacyPresetImportPlan::PrinterConfig& planned) {
+            const LegacyPresetImportEntry& added_for{m_plan.entries.at(planned.entry)};
+            return "Its printer configuration is \"" + planned.hw_config.name + "\" "
+                + (added_for.kind == LegacyPresetKind::Printer
+                       ? "of the printer \"" + added_for.name + "\" of the import."
+                       : "added for the physical printer \"" + added_for.name + "\".");
+        };
+        if (target->planned_config.has_value()) {
+            const auto& planned = m_plan.printer_configs.at(*target->planned_config);
+            return LinkedConfig{planned.hw_config, target->planned_config, of_plan(planned)};
+        }
+        if (m_bundle.printer_configs.contains(hw_config.id))
+            return LinkedConfig{hw_config, std::nullopt,
+                "Its printer configuration \"" + hw_config.name + "\" of the printer \"" + name + "\" exists already."};
+        const auto planned = std::ranges::find_if(m_plan.printer_configs, [&hw_config](const auto& config) {
+            return config.hw_config.id == hw_config.id
+                || (config.hw_config.vendor_id == hw_config.vendor_id && config.hw_config.has_same_values(hw_config));
+        });
+        if (planned != m_plan.printer_configs.end()) {
+            target->planned_config = static_cast<std::size_t>(planned - m_plan.printer_configs.begin());
+            return LinkedConfig{planned->hw_config, target->planned_config, of_plan(*planned)};
+        }
+        m_plan.printer_configs.push_back(LegacyPresetImportPlan::PrinterConfig{entry, hw_config});
+        target->planned_config = m_plan.printer_configs.size() - 1;
+        return LinkedConfig{hw_config, target->planned_config,
+            "The printer configuration \"" + hw_config.name + "\" of the system printer \"" + name + "\" is added for it."};
+    }
+
+    // A physical printer of PrusaSlicer 2.x as a physical printer of PrusaSlicer 3.0, for the first
+    // printer it lists that PrusaSlicer 3.0 can create.
+    void plan_physical_printer(std::size_t index)
+    {
+        const LegacyPresetSource& source{m_sources[index]};
+        LegacyPresetImportEntry& entry{m_plan.entries[index]};
+        boost::property_tree::ptree tree;
+        if (!read(index, tree))
+            return;
+        const std::map<std::string, std::string> values{values_of(tree)};
+
+        // The values as PrusaSlicer 2.x reads them.
+        Slic3rLegacy::DynamicPrintConfig config;
+        LegacyImportReport& report{entry.values};
+        static const std::set<std::string> host_keys{
+            "host_type", "print_host", "printhost_apikey", "printhost_cafile", "printhost_port",
+            "printhost_authorization_type", "printhost_user", "printhost_password", "printhost_ssl_ignore_revoke",
+        };
+        for (const auto& [key, value] : values) {
+            if (key == "preset_name" || key == "preset_names" || key == "printer_technology") {
+                report.preset_keys.push_back(key);
+                continue;
+            }
+            if (!host_keys.contains(key)) {
+                report.issues.push_back(LegacyImportIssue{
+                    LegacyImportIssue::Kind::Dropped, key, legacy_displayed_value(key, value), {}, {},
+                    "Not a setting of a physical printer of PrusaSlicer 2.9."
+                });
+                continue;
+            }
+            Slic3rLegacy::ConfigSubstitutionContext substitutions{Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Enable};
+            try {
+                config.set_deserialize(key, value, substitutions);
+                if (substitutions.substitutions.empty())
+                    continue;
+            } catch (const std::exception&) {
+            }
+            config.erase(key);
+            report.issues.push_back(LegacyImportIssue{
+                LegacyImportIssue::Kind::Invalid, key, legacy_displayed_value(key, value), {}, {},
+                "The value cannot be read, the default of PrusaSlicer 3.0 is used."
+            });
+        }
+        const auto text = [&config](const char* key) {
+            return config.has(key) ? config.opt_string(key) : std::string{};
+        };
+        const auto serialized = [&config](const char* key) {
+            return config.has(key) ? config.option(key)->serialize() : std::string{};
+        };
+
+        const std::string host_type{config.has("host_type") ? serialized("host_type") : std::string{"prusalink"}};
+        if (host_type == "prusaconnect" || host_type == "prusaconnectnew") {
+            skip(entry, "A Prusa Connect printer: PrusaSlicer 3.0 has the printers of the Prusa Account, it is not imported.");
+            return;
+        }
+
+        // Its printers: preset_names, or preset_name of an older PrusaSlicer.
+        std::vector<std::string> printers{split_names(value_of(values, "preset_names"))};
+        if (printers.empty() && !value_of(values, "preset_name").empty())
+            printers.push_back(value_of(values, "preset_name"));
+        if (printers.empty()) {
+            skip(entry, "It is for no printer.");
+            return;
+        }
+        std::optional<LinkedConfig> linked;
+        std::vector<std::string> not_creatable;
+        std::size_t chosen{0};
+        for (; chosen < printers.size() && !linked.has_value(); ++chosen) {
+            std::string why_not;
+            linked = linked_config(printers[chosen], index, why_not);
+            if (!linked.has_value())
+                not_creatable.push_back(why_not);
+        }
+        if (!linked.has_value()) {
+            skip(
+                entry,
+                (printers.size() == 1 ? "Its printer is not imported: " : "None of its printers is imported: ")
+                    + boost::join(not_creatable, " ")
+            );
+            return;
+        }
+        const Domain::Preset::HwPrinterConfig& hw_config{linked->hw_config};
+
+        using namespace Slic3r::Biz::PhysicalPrinter;
+        PrinterUpload upload;
+        static const std::map<std::string, Domain::PrintHostType> host_types{
+            {"prusalink", Domain::PrusaLink}, {"octoprint", Domain::OctoPrint}, {"moonraker", Domain::Moonraker},
+            {"duet", Domain::Duet}, {"flashair", Domain::FlashAir}, {"astrobox", Domain::AstroBox},
+            {"repetier", Domain::Repetier}, {"mks", Domain::MKS},
+        };
+        const auto type = host_types.find(host_type);
+        if (type == host_types.end()) {
+            skip(entry, "PrusaSlicer 3.0 has no print host of the type \"" + host_type + "\".");
+            return;
+        }
+        // PrusaSlicer 2.x sends to an SLA printer of the type "octoprint" as to an SL1.
+        upload.type = type->second == Domain::OctoPrint && hw_config.technology == Domain::PrinterTechnology::SLA
+            ? Domain::SL1Host
+            : type->second;
+        upload.auth_type = serialized("printhost_authorization_type") == "user" ? Domain::PrintHostAuthType::Digest
+                                                                               : Domain::PrintHostAuthType::ApiKey;
+        upload.ca_file = text("printhost_cafile");
+        upload.port = text("printhost_port");
+        upload.username = text("printhost_user");
+        upload.ssl_revoke_best_effort = config.has("printhost_ssl_ignore_revoke") && config.opt_bool("printhost_ssl_ignore_revoke");
+        // A secret in the password store of the system is "stored" in the file.
+        const auto secret = [&](const char* key) {
+            std::string value{text(key)};
+            if (value != "stored")
+                return value;
+            report.issues.push_back(LegacyImportIssue{
+                LegacyImportIssue::Kind::Dropped, key, legacy_displayed_value(key, value), {}, {},
+                "PrusaSlicer 2.x keeps it in the password store of the system, not in its file: enter it in "
+                "PrusaSlicer 3.0."
+            });
+            return std::string{};
+        };
+        upload.api_key = secret("printhost_apikey");
+        upload.password = secret("printhost_password");
+
+        PhysicalPrinterConfig printer;
+        printer.payload = upload;
+        printer.host = text("print_host");
+        printer.hw_config = hw_config;
+
+        // Its name, numbered when a physical printer of the user or of the import has it.
+        std::vector<std::string> reasons;
+        std::string name{source.name};
+        for (int number{2}; m_physical_printer_names.contains(lower(name)); ++number)
+            name = fmt::format("{} ({})", source.name, number);
+        if (name != source.name)
+            reasons.push_back("A physical printer named \"" + source.name + "\" exists already.");
+        m_physical_printer_names.insert(lower(name));
+        printer.name = name;
+
+        reasons.push_back(linked->reason);
+        if (!not_creatable.empty())
+            reasons.push_back("The printers it lists before are not imported: " + boost::join(not_creatable, " "));
+        if (chosen < printers.size())
+            reasons.push_back(
+                "It was for the printers " + quoted_names({printers.begin() + chosen, printers.end()})
+                + " too: a physical printer of PrusaSlicer 3.0 is for one printer configuration."
+            );
+        std::vector<std::string> host;
+        for (const char* key : {"host_type", "print_host", "printhost_port", "printhost_authorization_type", "printhost_user",
+                                "printhost_password", "printhost_apikey", "printhost_cafile"})
+            if (const auto it = values.find(key); it != values.end() && !it->second.empty()) {
+                host.push_back(std::string{key} + " = " + legacy_displayed_value(key, it->second));
+                report.imported_keys.push_back(key);
+            }
+        if (config.has("printhost_ssl_ignore_revoke"))
+            report.imported_keys.push_back("printhost_ssl_ignore_revoke");
+        if (!host.empty())
+            reasons.push_back("Its print host: " + boost::join(host, ", ") + ".");
+
+        entry.outcome = name == source.name ? Outcome::Imported : Outcome::Renamed;
+        entry.new_name = name;
+        entry.parent_name = hw_config.name;
+        entry.reason = boost::join(reasons, " ");
+        m_plan.physical_printers.push_back(LegacyPresetImportPlan::PhysicalPrinter{index, std::move(printer), linked->planned});
     }
 
     // The printers of the import (indices of m_targets) a 2.x preset applies to in PrusaSlicer 2.x.
@@ -2794,6 +3041,11 @@ private:
     std::vector<TargetPrinter> m_targets;
     // The target of each printer source, in the order of the printer sources.
     std::vector<std::size_t> m_printer_targets;
+    // System printers of the vendor profiles that are not printers of the import, by name, as a
+    // physical printer lists them.
+    std::map<std::string, TargetPrinter> m_system_printers;
+    // The names (lower case) of the physical printers of the user and of those planned so far.
+    std::set<std::string> m_physical_printer_names;
     // The names (lower case) of the presets planned so far, by vendor and kind.
     std::map<std::pair<std::string, PresetKind>, std::set<std::string>> m_planned_names;
 };
@@ -2803,10 +3055,11 @@ private:
 LegacyPresetImportPlan plan_legacy_preset_import(
     const std::vector<LegacyPresetSource>& sources,
     const Domain::Preset::Bundle& bundle,
-    const LegacySystemPresets& system_presets
+    const LegacySystemPresets& system_presets,
+    const std::vector<std::string>& physical_printer_names
 )
 {
-    return ImportPlanner{sources, bundle, system_presets}.plan();
+    return ImportPlanner{sources, bundle, system_presets, physical_printer_names}.plan();
 }
 
 namespace {
@@ -2901,7 +3154,7 @@ void publish_new_file(const fs::path& staged, const fs::path& target, PublishMet
 }
 
 LegacyPresetImportResult commit_legacy_preset_import(
-    const LegacyPresetImportPlan& plan, const IO::BundlePaths& paths
+    const LegacyPresetImportPlan& plan, const IO::BundlePaths& paths, const fs::path& physical_printer_dir
 )
 {
     LegacyPresetImportResult result{.entries = plan.entries};
@@ -2992,6 +3245,59 @@ LegacyPresetImportResult commit_legacy_preset_import(
             result.files.push_back(path.string());
         } catch (const std::exception& e) {
             fail(std::string{"The preset cannot be saved: "} + e.what());
+        }
+    }
+    // The physical printers, as PhysicalPrinterStorage stores them: "<uuid>.json".
+    const fs::path printers_dir{
+        physical_printer_dir.empty() ? PhysicalPrinter::PhysicalPrinterStorage::default_dir() : physical_printer_dir
+    };
+    for (const LegacyPresetImportPlan::PhysicalPrinter& planned : plan.physical_printers) {
+        LegacyPresetImportEntry& entry{result.entries.at(planned.entry)};
+        if (entry.outcome == Outcome::Failed)
+            continue; // The printer configuration it added cannot be saved.
+        const auto fail = [&entry](std::string reason) {
+            entry.outcome = Outcome::Failed;
+            entry.reason  = std::move(reason);
+        };
+        if (planned.printer_config.has_value() && !printer_configs_error.empty()) {
+            fail(
+                "The printer configuration \"" + plan.printer_configs.at(*planned.printer_config).hw_config.name
+                + "\" it is for cannot be saved: " + printer_configs_error
+            );
+            continue;
+        }
+        PhysicalPrinter::PhysicalPrinterConfig printer{planned.printer};
+        printer.uuid = generate_uuid();
+        const fs::path path{printers_dir / (printer.uuid + ".json")};
+        const fs::path staged{printers_dir / fmt::format(".{}.saving", generate_uuid())};
+        try {
+            boost::system::error_code ec;
+            fs::create_directories(printers_dir, ec);
+            if (ec)
+                throw std::runtime_error("Cannot create " + printers_dir.string() + ": " + ec.message());
+            const std::string json{PhysicalPrinter::printer_to_json(printer).dump(2)};
+            {
+                boost::nowide::ofstream out(staged.string(), std::ios::binary);
+                out << json;
+                out.close();
+                if (!out)
+                    throw std::runtime_error("Cannot write " + staged.string());
+            }
+            // It reads back as PhysicalPrinterStorage loads it.
+            {
+                boost::nowide::ifstream in(staged.string(), std::ios::binary);
+                nlohmann::ordered_json read;
+                in >> read;
+                const auto loaded{PhysicalPrinter::printer_from_json(read)};
+                if (!loaded || loaded->uuid != printer.uuid)
+                    throw std::runtime_error("Cannot read back " + staged.string());
+            }
+            publish_new_file(staged, path);
+            result.physical_printer_files.push_back(path.string());
+        } catch (const std::exception& e) {
+            boost::system::error_code ec;
+            fs::remove(staged, ec);
+            fail(std::string{"The physical printer cannot be saved: "} + e.what());
         }
     }
     return result;

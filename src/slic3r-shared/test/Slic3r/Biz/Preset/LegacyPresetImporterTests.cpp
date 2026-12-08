@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 #include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
@@ -67,6 +68,8 @@ void write_file(const fs::path& path, const std::string& text)
 struct PresetFolders
 {
     const fs::path temp{fs::temp_directory_path() / fs::unique_path()};
+    // The folder of the physical printers, as PhysicalPrinterStorage has it in a data directory.
+    const fs::path physical_printers{temp / "physical_printer"};
     // The configuration folder of the user (the printer configurations) is a temporary one too.
     const IO::BundlePaths paths{[this] {
         IO::BundlePaths result{IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})};
@@ -204,6 +207,8 @@ TEST_CASE("Legacy presets of a data directory are read by kind and name", "[lega
             {LegacyPresetKind::Printer, "My MK3S"},
             {LegacyPresetKind::Printer, "My MK4S"},
             {LegacyPresetKind::Printer, "My SL1S"},
+            {LegacyPresetKind::PhysicalPrinter, "My Ender-3 OctoPi"},
+            {LegacyPresetKind::PhysicalPrinter, "My MK3S Link"},
         }
     );
     CHECK_THROWS(Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir_missing")));
@@ -217,9 +222,11 @@ TEST_CASE("Legacy presets of a data directory are planned as user presets", "[le
         Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir")), bundle
     )};
     INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
-    REQUIRE(plan.entries.size() == 17);
+    REQUIRE(plan.entries.size() == 19);
     // 8 presets, 3 printers (one with a tool print preset); see the tests of printers below.
     CHECK(plan.presets.size() == 12);
+    // A physical printer; see the tests of physical printers below.
+    CHECK(plan.physical_printers.size() == 1);
 
     const auto& speed = entry_of(plan.entries, LegacyPresetKind::Print, "My Speed");
     CHECK(speed.outcome == Outcome::Imported);
@@ -313,7 +320,7 @@ TEST_CASE("Imported legacy presets apply where their parents apply", "[legacy_pr
         const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
             Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir")), folders.load()
         )};
-        const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+        const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
         INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
         CHECK(result.files.size() == 12);
         CHECK(fs::exists(folders.user_preset("PrusaResearch", "prusa-research-fff", "print-My Speed.yaml")));
@@ -376,7 +383,7 @@ TEST_CASE("Importing legacy presets again renames them", "[legacy_preset_import]
     const PresetFolders folders;
     const auto sources = Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir"));
     Slic3r::Biz::Preset::commit_legacy_preset_import(
-        Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load()), folders.paths
+        Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load()), folders.paths, folders.physical_printers
     );
     const fs::path first{folders.user_preset("PrusaResearch", "prusa-research-fff", "print-My Speed.yaml")};
     const std::string first_text{read_file(first)};
@@ -388,7 +395,7 @@ TEST_CASE("Importing legacy presets again renames them", "[legacy_preset_import]
     CHECK(speed.reason == "A preset named \"My Speed\" exists already.");
     CHECK(entry_of(plan.entries, LegacyPresetKind::Filament, "My PLA").new_name == "My PLA (2)");
 
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     CHECK(result.files.size() == 12);
     CHECK(read_file(first) == first_text);
     CHECK(fs::exists(folders.user_preset("PrusaResearch", "prusa-research-fff", "print-My Speed (2).yaml")));
@@ -428,7 +435,7 @@ TEST_CASE("A legacy preset file is never replaced", "[legacy_preset_import]")
     const fs::path existing{folders.user_preset("PrusaResearch", "prusa-research-fff", "print-My Speed.yaml")};
     write_file(existing, "kind: print\n");
 
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     const auto& speed = entry_of(result.entries, LegacyPresetKind::Print, "My Speed");
     CHECK(speed.outcome == Outcome::Failed);
     CHECK(speed.reason == "The preset file " + existing.string() + " exists already.");
@@ -512,9 +519,25 @@ TEST_CASE("Legacy presets of a config bundle are planned as user presets", "[leg
     CHECK(entry_of(plan.entries, LegacyPresetKind::Filament, "My PLA").outcome == Outcome::Imported);
     CHECK(entry_of(plan.entries, LegacyPresetKind::SlaPrint, "My Normal").outcome == Outcome::Imported);
     CHECK(entry_of(plan.entries, LegacyPresetKind::Print, "My Ender Print").outcome == Outcome::Skipped);
+    // The physical printer for the printer of the bundle, with the password of the bundle (PrusaSlicer
+    // 2.x exports it from the password store of the system).
     const auto& physical = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My MK4S Link");
-    CHECK(physical.outcome == Outcome::Skipped);
-    CHECK(physical.reason == "Physical printers are not imported yet.");
+    CHECK(physical.outcome == Outcome::Imported);
+    CHECK(physical.parent_name == "My MK4S");
+    CHECK(
+        physical.reason
+        == "Its printer configuration is \"My MK4S\" of the printer \"My MK4S\" of the import. Its print host: host_type = "
+           "prusalink, print_host = 192.168.0.10, printhost_authorization_type = user, printhost_user = maker, "
+           "printhost_password = (set)."
+    );
+    REQUIRE(plan.physical_printers.size() == 1);
+    const auto& link = plan.physical_printers.front().printer;
+    const auto& upload = std::get<Slic3r::Biz::PhysicalPrinter::PrinterUpload>(link.payload);
+    CHECK(upload.auth_type == Slic3r::Domain::PrintHostAuthType::Digest);
+    CHECK(upload.username == "maker");
+    CHECK(upload.password == "Pw4-Link-9q");
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    CHECK(report.find("Pw4-Link-9q") == std::string::npos);
     const auto& presets = entry_of(plan.entries, LegacyPresetKind::NotAPreset, "presets");
     CHECK(presets.outcome == Outcome::Skipped);
     CHECK(presets.origin == bundle_file + " [presets]");
@@ -623,7 +646,7 @@ TEST_CASE("A legacy preset name becomes a valid preset and file name", "[legacy_
     CHECK(reserved.outcome == Outcome::Skipped);
     CHECK(reserved.reason == "Its name cannot be the name of a preset of PrusaSlicer 3.0.");
 
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     REQUIRE(result.files.size() == 3);
     const fs::path folder{folders.paths.user_preset_dir_path("PrusaResearch", "prusa-research-fff")};
     for (const std::string& file : result.files)
@@ -721,7 +744,7 @@ TEST_CASE("A legacy preset is converted on top of the values of its parent", "[l
     CHECK(node.values.contains("perimeter_extrusion_width"));
     CHECK(node.values.contains("support_material"));
     CHECK_FALSE(node.values.contains("layer_height"));
-    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 1);
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers).files.size() == 1);
 
     const auto printers = evaluate(folders.load(), "PrusaResearch", "mk4s", "0.4");
     const auto* parent = find_print(printers, "0.20mm SPEED @MK4S 0.4");
@@ -777,7 +800,7 @@ TEST_CASE("A legacy preset value that cannot be read keeps the value of the pare
     CHECK_FALSE(speed_node.values.contains("first_layer_solid_infill_speed"));
     CHECK(speed_node.values.contains("perimeters"));
 
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     REQUIRE(result.files.size() == 2);
     const Bundle saved{folders.load()};
     const auto printers = evaluate(saved, "PrusaResearch", "mk4s", "0.4");
@@ -853,7 +876,7 @@ TEST_CASE("A legacy preset inherits its parent as evaluated where the user selec
            "models: it has no parent to inherit."
     );
     const auto& planned = single_preset(plan);
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     REQUIRE(result.files.size() == 1);
 
     const Bundle saved{folders.load()};
@@ -917,7 +940,7 @@ TEST_CASE("A long legacy preset name is shortened to a file name when numbered",
         source_of(LegacyPresetKind::Print, name, "inherits = 0.20mm SPEED @MK4S 0.4\nperimeters = 4\n")
     };
     const auto first = Slic3r::Biz::Preset::commit_legacy_preset_import(
-        Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load()), folders.paths
+        Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load()), folders.paths, folders.physical_printers
     );
     REQUIRE(first.files.size() == 1);
     CHECK(first.entries.front().new_name == name);
@@ -928,7 +951,7 @@ TEST_CASE("A long legacy preset name is shortened to a file name when numbered",
     CHECK(entry.outcome == Outcome::Renamed);
     CHECK(entry.new_name == name.substr(0, name.size() - 4) + " (2)");
     CHECK(entry.reason.find("too long") != std::string::npos);
-    const auto second = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto second = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     REQUIRE(second.files.size() == 1);
     CHECK(fs::path{second.files.front()}.filename().string().size() == 255);
 }
@@ -984,7 +1007,7 @@ TEST_CASE("A legacy brim width or type is imported as 2.9 combined them", "[lega
     CHECK_FALSE(no_brim.values.contains("brim_type"));
     CHECK_FALSE(no_brim.values.contains("brim_width"));
     CHECK_FALSE(planned_preset(plan, "My Brim Type").preset.variants.front().values.contains("brim_type"));
-    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 3);
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers).files.size() == 3);
 
     const auto printers = evaluate(folders.load(), "PrusaResearch", "mk4s", "0.4");
     // The parent has no brim: 2.9 had an outer brim of width 0.
@@ -1035,7 +1058,7 @@ TEST_CASE("An omitted legacy extrusion width keeps the width of the parent", "[l
     const auto& node = single_preset(plan).preset.variants.front();
     CHECK(node.values.contains("layer_height"));
     CHECK_FALSE(node.values.contains("perimeter_extrusion_width"));
-    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 1);
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers).files.size() == 1);
 
     Bundle saved{folders.load()};
     set_percent_width(saved, "2YZI/rBnTv+CYYW2XgUzsA", 150.);
@@ -1066,7 +1089,7 @@ TEST_CASE("A legacy enum value the parser rewrites keeps the value of the parent
     CHECK(issue->new_key.empty());
     CHECK(issue->new_value.empty());
     CHECK_FALSE(single_preset(plan).preset.variants.front().values.contains("ensure_vertical_shell_thickness"));
-    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 1);
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers).files.size() == 1);
 
     const auto printers = evaluate(folders.load(), "PrusaResearch", "mk4s", "0.4");
     const auto parent = print_of(printers, speed_parent).items.opt("ensure_vertical_shell_thickness").get<EnsureVerticalShellThickness>();
@@ -1141,7 +1164,7 @@ TEST_CASE("Legacy preset names that differ in letter case get different names", 
     const auto& second = entry_of(plan.entries, LegacyPresetKind::Print, "étage");
     CHECK(second.outcome == Outcome::Renamed);
     CHECK(second.new_name == "étage (2)");
-    CHECK(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 2);
+    CHECK(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers).files.size() == 2);
 }
 
 TEST_CASE("A legacy value equal to the base as 2.x expresses it is imported", "[legacy_preset_import]")
@@ -1175,7 +1198,7 @@ TEST_CASE("A legacy value equal to the base as 2.x expresses it is imported", "[
     CHECK_FALSE(type_only.values.contains("brim_type"));
     CHECK_FALSE(type_only.values.contains("brim_width"));
     CHECK(planned_preset(plan, "My Width").preset.variants.front().values.contains("perimeter_extrusion_width"));
-    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 4);
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers).files.size() == 4);
 
     const auto printers = evaluate(vendor_bundle(folders), "PrusaResearch", "mk4s", "0.4");
     const auto& parent = print_of(printers, speed_parent);
@@ -1245,7 +1268,7 @@ TEST_CASE("A legacy value the migration moves to another option sets only that o
     const auto& shield = planned_preset(plan, "My Shield").preset.variants.front();
     CHECK(shield.values.contains("draft_shield"));
     CHECK_FALSE(shield.values.contains("skirt_height"));
-    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths).files.size() == 3);
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers).files.size() == 3);
 
     const auto printers = evaluate(vendor_bundle(folders), "PrusaResearch", "mk4s", "0.4");
     const auto speed = [&](const std::string& name, const std::string& key) {
@@ -1410,7 +1433,7 @@ TEST_CASE("Legacy printers are imported as printer configurations and printer pr
     REQUIRE(tool != plan.presets.end());
     CHECK(tool->preset.variants.front().values.contains("retract_length"));
 
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
     CHECK(entry_of(result.entries, LegacyPresetKind::Printer, "My MK3S").outcome == Outcome::Imported);
     CHECK(result.printer_configs_file == (fs::path{folders.paths.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME).string());
@@ -1632,7 +1655,7 @@ TEST_CASE("A legacy parent of another name in PrusaSlicer 3.0 is found for the i
     // The presets of the same name in 3.0 are found as before.
     CHECK(entry_of(plan.entries, LegacyPresetKind::Print, "My Speed").parent_match == ParentMatch::SameName);
 
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     const auto configs = written_printer_configs(folders);
     const Bundle bundle{folders.load()};
     const auto mk3s = evaluate_config(bundle, config_named(configs, "My MK3S"));
@@ -1779,7 +1802,7 @@ TEST_CASE("The presets for a printer configuration that cannot be saved are not 
     const fs::path configs_file{fs::path{folders.paths.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME};
     const std::string newer{"{\"version\": 1000, \"printer_configs\": []}"};
     write_file(configs_file, newer);
-    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
     CHECK(read_file(configs_file) == newer);
     CHECK(result.printer_configs_file.empty());
@@ -1888,7 +1911,7 @@ TEST_CASE("A legacy MMU printer inheriting its extruders reports the value it us
     );
     CHECK(std::ranges::find(entry.values.imported_keys, "retract_length") == entry.values.imported_keys.end());
 
-    Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     const auto configs = written_printer_configs(folders);
     const Bundle bundle{folders.load()};
     const auto printers = evaluate_config(bundle, config_named(configs, "My MK4S MMU3"));
@@ -1938,7 +1961,7 @@ TEST_CASE("A legacy MMU printer with fewer values than extruders reports the val
     );
 
     // The tool print preset has the value reported, after a restart too.
-    Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     const auto configs = written_printer_configs(folders);
     const Bundle bundle{folders.load()};
     const auto printers = evaluate_config(bundle, config_named(configs, "My MK4S MMU3"));
@@ -2160,7 +2183,7 @@ TEST_CASE("The parent of another name is found for the first printer a legacy pr
     CHECK(wide.reason.find("where PrusaSlicer 3.0 has another parent for it: it is imported for \"My MK3S 0.6\" only.")
           != std::string::npos);
 
-    Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths);
+    Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
     const auto configs = written_printer_configs(folders);
     const Bundle bundle{folders.load()};
     const auto mk3s_06 = evaluate_config(bundle, config_named(configs, "My MK3S 0.6"));
@@ -2203,4 +2226,356 @@ TEST_CASE("Without legacy vendor profiles a printer without a preset of the name
               "the printer suffix."
           ) != std::string::npos);
     CHECK(structural.reason.find("another parent") == std::string::npos);
+}
+
+// Physical printers: legacy_2_9_7_datadir/physical_printer has one for the imported printer "My MK3S"
+// with an API key, one for "My Ender-3", which PrusaSlicer 3.0 cannot create.
+
+namespace {
+
+using Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig;
+using Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage;
+using Slic3r::Biz::PhysicalPrinter::PrinterUpload;
+
+const std::string mk3s_api_key{"Xk7pQ2mVr9TzLw4n"};
+
+const PhysicalPrinterConfig& stored_printer(const PhysicalPrinterStorage& storage, const std::string& name)
+{
+    const auto it = std::ranges::find_if(storage.all_printers(), [&](const auto& item) { return item.second.name == name; });
+    REQUIRE(it != storage.all_printers().end());
+    return it->second;
+}
+
+std::vector<std::string> stored_names(const fs::path& dir)
+{
+    std::vector<std::string> names;
+    const PhysicalPrinterStorage storage{dir};
+    for (const auto& [uuid, printer] : storage.all_printers())
+        names.push_back(printer.name);
+    return names;
+}
+
+} // namespace
+
+TEST_CASE("Legacy physical printers are imported for the printer configurations of their printers", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{plan_data_dir(folders.load())};
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    INFO(report);
+
+    const auto& link = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My MK3S Link");
+    CHECK(link.outcome == Outcome::Imported);
+    CHECK(link.new_name == "My MK3S Link");
+    CHECK(link.parent_name == "My MK3S");
+    CHECK(
+        link.reason
+        == "Its printer configuration is \"My MK3S\" of the printer \"My MK3S\" of the import. Its print host: host_type = "
+           "prusalink, print_host = 192.168.0.21, printhost_authorization_type = key, printhost_apikey = (set)."
+    );
+    CHECK(link.values.issues.empty());
+    const auto& octopi = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My Ender-3 OctoPi");
+    CHECK(octopi.outcome == Outcome::Skipped);
+    CHECK(
+        octopi.reason
+        == "Its printer is not imported: \"My Ender-3\": PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 "
+           "has no printer model \"ENDER3\"."
+    );
+    // The report never shows a secret.
+    CHECK(report.find(mk3s_api_key) == std::string::npos);
+    CHECK(report.find("5B1F0C3A9E7D4C2B8A6F1E0D3C9B7A54") == std::string::npos);
+    CHECK(
+        report.find("physical_printer/My MK3S Link.ini: physical_printer \"My MK3S Link\": imported as \"My MK3S Link\"")
+        != std::string::npos
+    );
+
+    // For the printer configuration of the imported printer, which is written before it.
+    REQUIRE(plan.physical_printers.size() == 1);
+    const auto& planned = plan.physical_printers.front();
+    CHECK(plan.entries.at(planned.entry).name == "My MK3S Link");
+    REQUIRE(planned.printer_config.has_value());
+    const auto& config = plan.printer_configs.at(*planned.printer_config).hw_config;
+    CHECK(config.name == "My MK3S");
+    REQUIRE(planned.printer.hw_config.has_value());
+    CHECK(planned.printer.hw_config->id == config.id);
+    CHECK(planned.printer.uuid.empty());
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
+    CHECK(entry_of(result.entries, LegacyPresetKind::PhysicalPrinter, "My MK3S Link").outcome == Outcome::Imported);
+    REQUIRE(result.physical_printer_files.size() == 1);
+    const fs::path file{result.physical_printer_files.front()};
+    CHECK(file.parent_path() == folders.physical_printers);
+    // Nothing is selected.
+    CHECK_FALSE(fs::exists(fs::path{folders.paths.user_config_path} / IO::PRESET_SELECTION_FILE_NAME));
+
+    // As PrusaSlicer 3.0 loads it.
+    const PhysicalPrinterStorage storage{folders.physical_printers};
+    CHECK(storage.load_failures().empty());
+    REQUIRE(storage.all_printers().size() == 1);
+    const PhysicalPrinterConfig& printer{stored_printer(storage, "My MK3S Link")};
+    CHECK(file.filename().string() == printer.uuid + ".json");
+    CHECK(printer.host == "192.168.0.21");
+    CHECK_FALSE(printer.is_runtime);
+    REQUIRE(printer.hw_config.has_value());
+    const auto configs = written_printer_configs(folders);
+    const auto& written = config_named(configs, "My MK3S");
+    CHECK(printer.hw_config->id == written.id);
+    CHECK(printer.hw_config->name == "My MK3S");
+    CHECK(printer.hw_config->has_same_values(written));
+    REQUIRE(std::holds_alternative<PrinterUpload>(printer.payload));
+    const auto& upload = std::get<PrinterUpload>(printer.payload);
+    CHECK(upload.type == Slic3r::Domain::PrusaLink);
+    CHECK(upload.auth_type == Slic3r::Domain::PrintHostAuthType::ApiKey);
+    CHECK(upload.username.empty());
+    CHECK(upload.password.empty());
+    CHECK(upload.ca_file.empty());
+    CHECK(upload.port.empty());
+    CHECK_FALSE(upload.ssl_revoke_best_effort);
+    // The credentials are stored as PrusaSlicer 3.0 stores them: in the file of the physical printer.
+    CHECK(upload.api_key == mk3s_api_key);
+    CHECK(read_file(file).find("\"physical_printer_api_key\": \"" + mk3s_api_key + "\"") != std::string::npos);
+}
+
+TEST_CASE("A legacy physical printer of the name of a physical printer of the user is numbered", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const auto sources = Slic3r::Biz::Preset::read_legacy_data_dir(fixture("legacy_2_9_7_datadir"));
+    REQUIRE(Slic3r::Biz::Preset::commit_legacy_preset_import(
+                Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load(), system_presets()), folders.paths,
+                folders.physical_printers
+    )
+                .physical_printer_files.size()
+            == 1);
+
+    // Again, with the physical printers of the user, in another letter case too.
+    std::vector<std::string> names{stored_names(folders.physical_printers)};
+    CHECK(names == std::vector<std::string>{"My MK3S Link"});
+    names.push_back("my mk3s link (2)");
+    const LegacyPresetImportPlan plan{
+        Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load(), system_presets(), names)
+    };
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    const auto& link = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My MK3S Link");
+    CHECK(link.outcome == Outcome::Renamed);
+    CHECK(link.new_name == "My MK3S Link (3)");
+    // The printer configuration the import adds again for its printer.
+    CHECK(link.reason.starts_with(
+        "A physical printer named \"My MK3S Link\" exists already. Its printer configuration is \"My MK3S\" of the "
+        "printer \"My MK3S\" of the import."
+    ));
+    REQUIRE(plan.physical_printers.size() == 1);
+    CHECK(plan.physical_printers.front().printer_config.has_value());
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
+    CHECK(result.physical_printer_files.size() == 1);
+    names = stored_names(folders.physical_printers);
+    std::ranges::sort(names);
+    CHECK(names == std::vector<std::string>{"My MK3S Link", "My MK3S Link (3)"});
+
+    // Two physical printers of one name in an import.
+    const std::string ini{read_file(fixture("legacy_2_9_7_datadir/physical_printer/My MK3S Link.ini"))};
+    auto twice = sources;
+    twice.push_back(LegacyPresetSource{
+        .kind = LegacyPresetKind::PhysicalPrinter, .name = "my mk3s link", .origin = "my mk3s link.ini", .ini = ini
+    });
+    const LegacyPresetImportPlan twice_plan{
+        Slic3r::Biz::Preset::plan_legacy_preset_import(twice, folders.load(), system_presets())
+    };
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(twice_plan.entries));
+    CHECK(entry_of(twice_plan.entries, LegacyPresetKind::PhysicalPrinter, "My MK3S Link").new_name == "My MK3S Link");
+    CHECK(entry_of(twice_plan.entries, LegacyPresetKind::PhysicalPrinter, "my mk3s link").new_name == "my mk3s link (2)");
+}
+
+TEST_CASE("A legacy physical printer for a printer configuration that cannot be saved is not saved", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const LegacyPresetImportPlan plan{plan_data_dir(folders.load())};
+    REQUIRE(entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My MK3S Link").outcome == Outcome::Imported);
+    const fs::path configs_file{fs::path{folders.paths.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME};
+    write_file(configs_file, "{\"version\": 1000, \"printer_configs\": []}");
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
+    const auto& link = entry_of(result.entries, LegacyPresetKind::PhysicalPrinter, "My MK3S Link");
+    CHECK(link.outcome == Outcome::Failed);
+    CHECK(
+        link.reason
+        == "The printer configuration \"My MK3S\" it is for cannot be saved: the file " + configs_file.string()
+            + " was written by a newer version of PrusaSlicer."
+    );
+    CHECK(result.physical_printer_files.empty());
+    CHECK(stored_names(folders.physical_printers).empty());
+}
+
+TEST_CASE("A legacy physical printer is imported for a system printer of the vendor profiles", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const std::vector<LegacyPresetSource> sources{
+        // A digest password in the password store of the system.
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "MK4S Digest",
+            "host_type = prusalink\n"
+            "preset_name = Original Prusa MK4S 0.4 nozzle\n"
+            "preset_names = \"Original Prusa MK4S 0.4 nozzle\"\n"
+            "print_host = 192.168.0.30\n"
+            "printer_technology = FFF\n"
+            "printhost_apikey = \n"
+            "printhost_authorization_type = user\n"
+            "printhost_cafile = \n"
+            "printhost_password = stored\n"
+            "printhost_port = \n"
+            "printhost_ssl_ignore_revoke = 1\n"
+            "printhost_user = maker\n"
+        ),
+        // For printers 3.0 cannot create first.
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "Workshop",
+            "host_type = octoprint\n"
+            "preset_name = Creality Ender-3 (0.4 mm nozzle)\n"
+            "preset_names = \"Creality Ender-3 (0.4 mm nozzle)\";\"My Missing\";\"Original Prusa MK4S 0.4 nozzle\";"
+            "\"Original Prusa i3 MK3S & MK3S+\"\n"
+            "print_host = https://workshop.local\n"
+            "printer_technology = FFF\n"
+            "printhost_apikey = 0D1E2F3A4B5C6D7E\n"
+            "printhost_authorization_type = key\n"
+            "printhost_cafile = \n"
+            "printhost_password = \n"
+            "printhost_port = 8443\n"
+            "printhost_ssl_ignore_revoke = 0\n"
+            "printhost_user = \n"
+        ),
+        // OctoPrint for an SLA printer is the SL1 host of PrusaSlicer 2.x.
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "SL1S OctoPrint",
+            "host_type = octoprint\n"
+            "preset_name = Original Prusa SL1S SPEED\n"
+            "preset_names = \"Original Prusa SL1S SPEED\"\n"
+            "print_host = 192.168.0.40\n"
+            "printer_technology = SLA\n"
+            "printhost_apikey = 9C8B7A6F5E4D3C2B\n"
+            "printhost_authorization_type = key\n"
+        ),
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "Connect",
+            "host_type = prusaconnect\n"
+            "preset_name = Original Prusa MK4S 0.4 nozzle\n"
+            "preset_names = \"Original Prusa MK4S 0.4 nozzle\"\n"
+            "print_host = https://connect.prusa3d.com\n"
+            "printer_technology = FFF\n"
+        ),
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "Unknown Host",
+            "host_type = elsewhere\n"
+            "preset_names = \"Original Prusa MK4S 0.4 nozzle\"\n"
+            "print_host = 192.168.0.50\n"
+            "unknown_key = 1\n"
+        ),
+        source_of(LegacyPresetKind::PhysicalPrinter, "Nothing", "host_type = prusalink\nprint_host = 192.168.0.60\n"),
+    };
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load(), system_presets())};
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    INFO(report);
+    REQUIRE(plan.printer_configs.size() == 2);
+    const std::string mk4s_config{plan.printer_configs[0].hw_config.name};
+
+    const auto& digest = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "MK4S Digest");
+    CHECK(digest.outcome == Outcome::Imported);
+    CHECK(
+        digest.reason
+        == "The printer configuration \"" + mk4s_config
+            + "\" of the system printer \"Original Prusa MK4S 0.4 nozzle\" is added for it. Its print host: host_type = "
+              "prusalink, print_host = 192.168.0.30, printhost_authorization_type = user, printhost_user = maker, "
+              "printhost_password = (set)."
+    );
+    const Slic3r::Biz::LegacyImportIssue* password{find_issue(digest, "printhost_password")};
+    REQUIRE(password != nullptr);
+    CHECK(password->kind == Slic3r::Biz::LegacyImportIssue::Kind::Dropped);
+    CHECK(password->original_value == "(set)");
+
+    const auto& workshop = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Workshop");
+    CHECK(workshop.outcome == Outcome::Imported);
+    CHECK(
+        workshop.reason
+        == "Its printer configuration is \"" + mk4s_config
+            + "\" added for the physical printer \"MK4S Digest\". The printers it lists before are not imported: "
+              "\"Creality Ender-3 (0.4 mm nozzle)\": PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no "
+              "printer model \"ENDER3\". \"My Missing\": the import has no printer of the name. It was for the printers "
+              "\"Original Prusa i3 MK3S & MK3S+\" too: a physical printer of PrusaSlicer 3.0 is for one printer "
+              "configuration. Its print host: host_type = octoprint, print_host = https://workshop.local, printhost_port = "
+              "8443, printhost_authorization_type = key, printhost_apikey = (set)."
+    );
+    CHECK(entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "SL1S OctoPrint").outcome == Outcome::Imported);
+    const auto& connect = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Connect");
+    CHECK(connect.outcome == Outcome::Skipped);
+    CHECK(
+        connect.reason
+        == "A Prusa Connect printer: PrusaSlicer 3.0 has the printers of the Prusa Account, it is not imported."
+    );
+    const auto& unknown = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Unknown Host");
+    CHECK(unknown.outcome == Outcome::Imported);
+    const Slic3r::Biz::LegacyImportIssue* host_type{find_issue(unknown, "host_type")};
+    REQUIRE(host_type != nullptr);
+    CHECK(host_type->kind == Slic3r::Biz::LegacyImportIssue::Kind::Invalid);
+    const Slic3r::Biz::LegacyImportIssue* unknown_key{find_issue(unknown, "unknown_key")};
+    REQUIRE(unknown_key != nullptr);
+    CHECK(unknown_key->kind == Slic3r::Biz::LegacyImportIssue::Kind::Dropped);
+    const auto& nothing = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Nothing");
+    CHECK(nothing.outcome == Outcome::Skipped);
+    CHECK(nothing.reason == "It is for no printer.");
+    CHECK(report.find("0D1E2F3A4B5C6D7E") == std::string::npos);
+    CHECK(report.find("9C8B7A6F5E4D3C2B") == std::string::npos);
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
+    CHECK(result.physical_printer_files.size() == 4);
+    const PhysicalPrinterStorage storage{folders.physical_printers};
+    REQUIRE(storage.all_printers().size() == 4);
+    const auto configs = written_printer_configs(folders);
+    REQUIRE(configs.size() == 2);
+
+    const auto& digest_printer = stored_printer(storage, "MK4S Digest");
+    const auto& digest_upload = std::get<PrinterUpload>(digest_printer.payload);
+    CHECK(digest_upload.auth_type == Slic3r::Domain::PrintHostAuthType::Digest);
+    CHECK(digest_upload.username == "maker");
+    // Not the word "stored": the password has to be entered again.
+    CHECK(digest_upload.password.empty());
+    CHECK(digest_upload.ssl_revoke_best_effort);
+    REQUIRE(digest_printer.hw_config.has_value());
+    CHECK(digest_printer.hw_config->id == config_named(configs, mk4s_config).id);
+
+    const auto& workshop_printer = stored_printer(storage, "Workshop");
+    const auto& workshop_upload = std::get<PrinterUpload>(workshop_printer.payload);
+    CHECK(workshop_upload.type == Slic3r::Domain::OctoPrint);
+    CHECK(workshop_upload.api_key == "0D1E2F3A4B5C6D7E");
+    CHECK(workshop_upload.port == "8443");
+    CHECK(workshop_printer.host == "https://workshop.local");
+    REQUIRE(workshop_printer.hw_config.has_value());
+    CHECK(workshop_printer.hw_config->id == digest_printer.hw_config->id);
+
+    const auto& sl1s_printer = stored_printer(storage, "SL1S OctoPrint");
+    CHECK(std::get<PrinterUpload>(sl1s_printer.payload).type == Slic3r::Domain::SL1Host);
+    REQUIRE(sl1s_printer.hw_config.has_value());
+    CHECK(sl1s_printer.hw_config->id == plan.printer_configs[1].hw_config.id);
+    CHECK(std::get<PrinterUpload>(stored_printer(storage, "Unknown Host").payload).type == Slic3r::Domain::PrusaLink);
+
+    // Again: the printer configuration of the system printer exists now (the application has the
+    // printer configurations of the user in its bundle).
+    std::vector<std::string> names;
+    for (const auto& [uuid, printer] : storage.all_printers())
+        names.push_back(printer.name);
+    Bundle bundle{folders.load()};
+    for (const auto& config : configs)
+        bundle.printer_configs.emplace(config.id, config);
+    const LegacyPresetImportPlan again{
+        Slic3r::Biz::Preset::plan_legacy_preset_import({sources[0]}, bundle, system_presets(), names)
+    };
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(again.entries));
+    CHECK(again.printer_configs.empty());
+    REQUIRE(again.physical_printers.size() == 1);
+    CHECK_FALSE(again.physical_printers.front().printer_config.has_value());
+    CHECK(again.physical_printers.front().printer.hw_config->id == digest_printer.hw_config->id);
+    CHECK(again.entries.front().new_name == "MK4S Digest (2)");
+    CHECK(again.entries.front().reason.starts_with(
+        "A physical printer named \"MK4S Digest\" exists already. Its printer configuration \"" + mk4s_config
+        + "\" of the printer \"Original Prusa MK4S 0.4 nozzle\" exists already."
+    ));
 }
