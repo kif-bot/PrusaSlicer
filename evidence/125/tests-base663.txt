@@ -1,0 +1,36 @@
+The #663 head fa53a91300 (the #125 files of fa53a91300) with the tests of the head:
+===============================================================================
+All tests passed (197 assertions in 1 test case)
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Avoid crossing perimeters does not drop the wipe of a retraction
+-------------------------------------------------------------------------------
+tests/fff_print/test_avoid_crossing_perimeters.cpp:65
+...............................................................................
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:87: FAILED:
+  CHECK( avoiding.without_wipe == straight.without_wipe )
+with expansion:
+  64 == 1
+with messages:
+  straight.count := 196
+  straight.without_wipe := 1
+  avoiding.count := 196
+  avoiding.without_wipe := 64
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
+
+Summary lines, per test case:
+Filters: "A wipe inside the object with avoid crossing perimeters de-retracts the extra length"
+All tests passed (197 assertions in 1 test case)
+Filters: "Avoid crossing perimeters does not drop the wipe of a retraction"
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed

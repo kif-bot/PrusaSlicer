@@ -1,0 +1,68 @@
+The head with the #127 files (Extruder, GCodeWriter, Wipe, GCode.cpp) of the round 1 head 6f4bce8349, i.e. without the #127 fix:
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A wipe inside the object with avoid crossing perimeters de-retracts the extra
+length
+-------------------------------------------------------------------------------
+tests/fff_print/test_avoid_crossing_perimeters.cpp:91
+...............................................................................
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:122: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  0.800000012f
+  ==
+  Approx( 1.00000019073486324 )
+with message:
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:122: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  0.800000012f
+  ==
+  Approx( 1.00000019073486324 )
+with message:
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:122: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  0.800000012f
+  ==
+  Approx( 1.00000114440917964 )
+with message:
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:122: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  0.800000012f
+  ==
+  Approx( 0.99999923706054683 )
+with message:
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:122: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+  0.800000012f
+  ==
+  Approx( 0.99999923706054683 )
+with message:
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_avoid_crossing_perimeters.cpp:122: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + 0.2).margin(1e-5) )
+with expansion:
+
+Summary lines, per test case:
+Filters: "A wipe inside the object with avoid crossing perimeters de-retracts the extra length"
+test cases:   1 |   1 failed
+assertions: 197 | 3 passed | 194 failed
+Filters: "Avoid crossing perimeters does not drop the wipe of a retraction"
+All tests passed (4 assertions in 1 test case)
