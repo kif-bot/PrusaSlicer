@@ -456,6 +456,12 @@ post_processor_output_name(const std::string_view name, const std::string_view e
     if (name.empty()) {
         throw std::invalid_argument("The output name is empty");
     }
+    // Checked first, before anything is copied: with the extension the name only gets longer.
+    if (name.size() > max_size) {
+        throw std::invalid_argument(
+            fmt::format("The output name is longer than {} bytes", max_size)
+        );
+    }
     if (!is_valid_utf8(name)) {
         throw std::invalid_argument("The output name is not valid UTF-8");
     }

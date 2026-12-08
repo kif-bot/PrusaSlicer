@@ -372,9 +372,16 @@ void register_geom_module(LuaEngine& engine)
                 return io.polygons(Biz::Algorithms::ExPolygon::to_polygons(area));
             }
             // A miter reaches at most the miter limit times the offset from its corner: refused
-            // when that could leave the range of the scaled coordinates.
+            // when that could leave the range of the scaled coordinates. A positive offset grows
+            // the outer contours, a negative one the holes (shrinking an outer contour keeps its
+            // miters inside it).
+            const bool has_holes{std::ranges::any_of(
+                area,
+                [](const Domain::ExPolygon& expolygon) { return !expolygon.holes.empty(); }
+            )};
+            const double growth{delta > 0. || has_holes ? std::abs(delta) : 0.};
             const double reach{
-                max_abs_coordinate(polygons) + std::max(delta, 0.) * ClipperUtils::DefaultMiterLimit
+                max_abs_coordinate(polygons) + growth * ClipperUtils::DefaultMiterLimit
             };
             if (reach > GEOM_OFFSET_REACH) {
                 throw LuaException{fmt::format(

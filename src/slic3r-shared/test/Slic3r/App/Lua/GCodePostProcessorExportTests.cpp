@@ -228,6 +228,8 @@ TEST_CASE("info:set_output_name() rejects unsafe names", "[PostProcessor]")
     CHECK_THAT(rejected("'nul'"), ContainsSubstring("reserved device name"));
     CHECK_THAT(rejected("'COM1.gcode'"), ContainsSubstring("reserved device name"));
     CHECK_THAT(rejected("string.rep('x', 250)"), ContainsSubstring("longer than 255 bytes"));
+    // A huge name is refused before it is copied.
+    CHECK_THAT(rejected("string.rep('x', 64 << 20)"), ContainsSubstring("longer than 255 bytes"));
     CHECK_THAT(rejected("42"), ContainsSubstring("must be a string"));
 }
 
@@ -384,6 +386,34 @@ TEST_CASE("ctx.store keeps values between exports", "[PostProcessor]")
         Export options;
         options.is_canceled = [&calls] { return ++calls > 3; };
         REQUIRE(run_on_export(looping.plan, store.path, options).canceled);
+        CHECK(run_on_export(counter.plan, store.path).output_name == "part_004.gcode");
+    }
+    SECTION("a cancellation after the last entry point changes nothing")
+    {
+        // The entry point does not read the store, so it runs the same in any store. Counted in
+        // a run that is not canceled, the last poll of the cancellation is the check after the
+        // last entry point, right before the commit.
+        const ScriptPlugin setting{on_export_plugin("ctx.store:set('count', 100)")};
+        int polls{0};
+        {
+            StoreDirectory other;
+            Export counting;
+            counting.is_canceled = [&polls]
+            {
+                ++polls;
+                return false;
+            };
+            REQUIRE_FALSE(run_on_export(setting.plan, other.path, counting).canceled);
+        }
+        REQUIRE(polls > 0);
+        int calls{0};
+        Export options;
+        options.is_canceled = [&calls, polls] { return ++calls >= polls; };
+        const GCodeExportHookResult result{run_on_export(setting.plan, store.path, options)};
+        CHECK(result.canceled);
+        CHECK_FALSE(result.error);
+        // Canceled by the last poll only: the entry point ran to its end.
+        CHECK(calls == polls);
         CHECK(run_on_export(counter.plan, store.path).output_name == "part_004.gcode");
     }
 }

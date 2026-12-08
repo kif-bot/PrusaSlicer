@@ -133,6 +133,38 @@ TEST_CASE("geom.offset() keeps its result in the coordinate range", "[PostProces
         ),
         ContainsSubstring("leaves the coordinate range of 1000 mm")
     );
+    // A negative offset grows the holes: the miter of the hole's corner at x = 999 could leave the
+    // range (it returned a wrong area without an error).
+    CHECK_THAT(
+        eval_error(
+            "local outer = {{x = -1000, y = -1000}, {x = 1000, y = -1000}, {x = 1000, y = 1000},"
+            " {x = -1000, y = 1000}}\n"
+            "local hole = {{x = 940, y = -30}, {x = 940, y = 30}, {x = 999, y = 0}}\n"
+            "geom.offset({outer, hole}, -900)"
+        ),
+        ContainsSubstring("could leave the coordinate range of 1000 mm")
+    );
+    // Shrinking an area without holes keeps its miters inside it.
+    CHECK(
+        eval(
+            SQUARES
+            + "local big = {{x = -1000, y = -1000}, {x = 1000, y = -1000}, {x = 1000, y = 1000},"
+              " {x = -1000, y = 1000}}\n"
+              "return box(geom.offset({big}, -400))"
+        )
+        == "1 -600,-600 600,600"
+    );
+    // The same shape with a hole at a tenth of the size is computed: the hole grows to the edge.
+    CHECK(
+        eval(
+            SQUARES
+            + "local outer = {{x = -100, y = -100}, {x = 100, y = -100}, {x = 100, y = 100},"
+              " {x = -100, y = 100}}\n"
+              "local hole = {{x = 94, y = -3}, {x = 94, y = 3}, {x = 99.9, y = 0}}\n"
+              "return box(geom.offset({outer, hole}, -90))"
+        )
+        == "1 -10,-10 4,10"
+    );
     // A large offset of a small polygon near the origin is fine.
     CHECK(eval(SQUARES + "return box(geom.offset({a}, 300))") == "1 -300,-300 310,310");
 }
