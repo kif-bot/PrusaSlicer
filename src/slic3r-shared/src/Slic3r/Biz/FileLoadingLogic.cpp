@@ -34,6 +34,7 @@
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <set>
 #include <fmt/format.h>
 
@@ -1333,7 +1334,8 @@ void forget_source_paths(ImportedFileData& file_data)
 void place_geometry_on_bed(
     Domain::Model& model,
     const Domain::Vec2d& bed_center,
-    const Domain::BoundingBox2d* bed_area
+    const Domain::Bed* bed,
+    const Domain::BedInstance* bed_instance
 )
 {
     // Their placement is not given by the file, e.g. a multi-part object made of its objects.
@@ -1346,10 +1348,23 @@ void place_geometry_on_bed(
         }
     }
 
-    // The printable geometry is centred, a reference body which is not built may be far away.
-    // A file laid out for the bed keeps its layout, e.g. a plate of a wider printer.
+    const bool with_bed = bed != nullptr && bed_instance != nullptr;
+
+    // A file laid out for the bed keeps its layout, e.g. a plate of a wider printer: a printable
+    // instance lies in the bounding box of the bed.
     constexpr double on_bed_tolerance = 1e-3;
-    bool printable_on_bed             = false;
+    Domain::BoundingBox2d bed_area;
+    if (with_bed) {
+        const Domain::Vec2d bed_offset =
+            Algorithms::Point::to_2d(bed_instance->transformation.get_offset());
+        bed_area = Domain::BoundingBox2d{
+            bed->contour_aabb().min + bed_offset,
+            bed->contour_aabb().max + bed_offset
+        };
+    }
+    bool laid_out_for_bed = false;
+
+    // The printable geometry is centred, a reference body which is not built may be far away.
     BoundingBox3d box;
     BoundingBox3d printable_box;
     for (const Domain::ModelObject* object : model.objects) {
@@ -1359,13 +1374,12 @@ void place_geometry_on_bed(
             box = Algorithms::BoundingBox::merge(box, instance_box);
             if (instance->printable) {
                 printable_box = Algorithms::BoundingBox::merge(printable_box, instance_box);
-                printable_on_bed = printable_on_bed
-                    || (bed_area != nullptr
-                        && bed_area->defined
-                        && instance_box.min.x() >= bed_area->min.x() - on_bed_tolerance
-                        && instance_box.min.y() >= bed_area->min.y() - on_bed_tolerance
-                        && instance_box.max.x() <= bed_area->max.x() + on_bed_tolerance
-                        && instance_box.max.y() <= bed_area->max.y() + on_bed_tolerance);
+                laid_out_for_bed = laid_out_for_bed
+                    || (with_bed
+                        && instance_box.min.x() >= bed_area.min.x() - on_bed_tolerance
+                        && instance_box.min.y() >= bed_area.min.y() - on_bed_tolerance
+                        && instance_box.max.x() <= bed_area.max.x() + on_bed_tolerance
+                        && instance_box.max.y() <= bed_area.max.y() + on_bed_tolerance);
             }
         }
     }
@@ -1375,26 +1389,98 @@ void place_geometry_on_bed(
     if (!box.defined) {
         return;
     }
-
     const Vec3d box_center = Algorithms::BoundingBox::center(box);
-    const Vec3d shift      = printable_on_bed ?
-             Vec3d::Zero() :
-             Vec3d{bed_center.x() - box_center.x(), bed_center.y() - box_center.y(), 0.};
-    for (Domain::ModelObject* object : model.objects) {
-        for (Domain::ModelInstance* instance : object->instances) {
-            instance->set_offset(instance->get_offset() + shift);
+    const Vec3d centring{bed_center.x() - box_center.x(), bed_center.y() - box_center.y(), 0.};
+
+    // Moves the objects and puts them on the bed. An object partly below the bed stays sinking
+    // when the file is opened on a bed.
+    const auto place = [&](const Vec3d& shift) {
+        for (Domain::ModelObject* object : model.objects) {
+            for (Domain::ModelInstance* instance : object->instances) {
+                instance->set_offset(instance->get_offset() + shift);
+            }
+            object->invalidate_bounding_box();
+            if (with_bed
+                && !new_instances.contains(object)
+                && object->min_z() < 0.
+                && object->max_z() > 0.)
+            {
+                continue;
+            }
+            Algorithms::ModelObject::ensure_on_bed(*object);
         }
-        object->invalidate_bounding_box();
-        // An object partly below the bed stays sinking when the file is kept where it is.
-        if (bed_area != nullptr
-            && !new_instances.contains(object)
-            && object->min_z() < 0.
-            && object->max_z() > 0.)
-        {
-            continue;
-        }
-        Algorithms::ModelObject::ensure_on_bed(*object);
+    };
+
+    if (!with_bed) {
+        place(centring);
+        return;
     }
+
+    if (!laid_out_for_bed) {
+        place(centring);
+        return;
+    }
+
+    // Such a plate may only reach beyond the far edges of the bed. An assembly around its origin,
+    // e.g. a CAD export, reaches in front of or beside the bed although a part of it may lie on
+    // the bed. It is centred when every printable instance then lies on the bed, as bed tracking
+    // decides it once the objects are on the bed. Otherwise the file keeps its layout, so that the
+    // objects on the bed stay there.
+    const bool reaches_near_edges = printable_box.min.x() < bed_area.min.x() - on_bed_tolerance
+        || printable_box.min.y() < bed_area.min.y() - on_bed_tolerance;
+    if (reaches_near_edges) {
+        std::vector<Vec3d> offsets;
+        for (const Domain::ModelObject* object : model.objects) {
+            for (const Domain::ModelInstance* instance : object->instances) {
+                offsets.push_back(instance->get_offset());
+            }
+        }
+        place(centring);
+
+        const AABBMesh bed_mesh             = Algorithms::Bed::bed_contour_as_aabb_mesh(*bed);
+        const Domain::Polygon bed_contour   = Algorithms::Polygon::scaled(bed->contour());
+        const Algorithms::Bed::BedInstanceCollisionData bed_data{
+            *bed_instance, &bed_mesh, &bed_contour
+        };
+        // Stops at the first instance which does not lie on the bed.
+        const auto all_on_bed = [&]()
+        {
+            for (const Domain::ModelObject* object : model.objects) {
+                for (const Domain::ModelInstance* instance : object->instances) {
+                    if (!instance->printable) {
+                        continue;
+                    }
+                    // The collision data of bed tracking.
+                    const Algorithms::Bed::ObjectCollisionData collision{
+                        Algorithms::ModelObject::
+                            instance_bounding_box(*object, *instance, Domain::SINKING_Z_THRESHOLD),
+                        Algorithms::Point::unscaled(
+                            Algorithms::ModelObject::convex_hull_2d(*object, instance->get_matrix())
+                                .points
+                        )
+                    };
+                    if (Algorithms::Bed::contains_3d(bed_data, collision)
+                        != Algorithms::Bed::BedContainmentState::Inside)
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        };
+        if (all_on_bed()) {
+            return;
+        }
+
+        auto offset = offsets.begin();
+        for (Domain::ModelObject* object : model.objects) {
+            for (Domain::ModelInstance* instance : object->instances) {
+                instance->set_offset(*offset++);
+            }
+            object->invalidate_bounding_box();
+        }
+    }
+    place(Vec3d::Zero());
 }
 
 ImportToSceneResult add_imported_files_to_scene(
