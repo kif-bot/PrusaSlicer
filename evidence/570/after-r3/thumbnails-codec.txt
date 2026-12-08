@@ -1,0 +1,7 @@
+D-Bus property CPUAccounting is deprecated, ignoring assignment: CPUAccounting=yes
+Filters: [ThumbnailCodec]
+Randomness seeded to: 2250175203
+===============================================================================
+All tests passed (1297 assertions in 13 test cases)
+
+EXIT=0

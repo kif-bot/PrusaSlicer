@@ -1,0 +1,25 @@
+D-Bus property CPUAccounting is deprecated, ignoring assignment: CPUAccounting=yes
+Filters: "ctx.store keeps values between exports"
+Randomness seeded to: 3297154774
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+ctx.store keeps values between exports
+  a cancellation after the last entry point changes nothing
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp:391
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp:426: FAILED:
+  REQUIRE( polls == failed_polls + 1 )
+with expansion:
+  5 == 6
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 28 | 27 passed | 1 failed
+
+EXIT=42

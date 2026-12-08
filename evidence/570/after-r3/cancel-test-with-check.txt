@@ -1,0 +1,7 @@
+D-Bus property CPUAccounting is deprecated, ignoring assignment: CPUAccounting=yes
+Filters: "ctx.store keeps values between exports"
+Randomness seeded to: 1863961005
+===============================================================================
+All tests passed (24 assertions in 1 test case)
+
+EXIT=0

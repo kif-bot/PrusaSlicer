@@ -1,0 +1,7 @@
+D-Bus property CPUAccounting is deprecated, ignoring assignment: CPUAccounting=yes
+Filters: [PostProcessor] ~[slicing]
+Randomness seeded to: 3418034865
+===============================================================================
+All tests passed (2667 assertions in 70 test cases)
+
+EXIT=0

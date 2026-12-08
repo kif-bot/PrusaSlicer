@@ -106,3 +106,12 @@ After (Release build of the head):
   test cases and 2661 assertions passed, among them the negative offset with a
   hole, the cancellation after the last `on_export` entry point and the name of
   64 MiB.
+
+## after-r3 (head a0ad019bf1)
+
+- `cancel-test-without-check.txt`: the section "a cancellation after the last entry point changes
+  nothing" with the cancellation check before the commit of the store removed from the runner: it
+  fails at `polls == failed_polls + 1` (5 == 6).
+- `cancel-test-with-check.txt`: the same section at the head: passes.
+- `slic3r-shared-PostProcessor.txt`, `thumbnails-codec.txt`: the affected suites: pass.
+- `ctest-head.txt`: the full ctest at the head: 22/22.
