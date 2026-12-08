@@ -49,6 +49,12 @@ std::unique_ptr<CompressedImageBuffer> compress_thumbnail(
     Domain::GCodeThumbnailsFormat format
 );
 
+/**
+ * @brief The JPG encoder of compress_thumbnail() with a quality 1..100 (85 there).
+ */
+std::unique_ptr<CompressedImageBuffer>
+compress_thumbnail_jpg(const Domain::Image& thumbnail, int quality = 85);
+
 struct RequestParsingResult {
     Domain::Sizes sizes;
     std::vector<Domain::GCodeThumbnailsFormat> formats;

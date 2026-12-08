@@ -238,6 +238,7 @@ set(SLIC3R_SOURCES
     src/libslic3r/GCode/SpiralVase.cpp
     src/libslic3r/GCode/SpiralVase.hpp
     src/libslic3r/GCode/Thumbnails.cpp
+    src/libslic3r/GCode/ThumbnailCodec.cpp
     src/libslic3r/GCode/ToolOrdering.cpp
     src/libslic3r/GCode/Travels.cpp
     src/libslic3r/GCode/Travels.hpp
@@ -418,6 +419,7 @@ set(SLIC3R_PUBLIC_HEADERS
     include/libslic3r/ExtruderCandidates.hpp
     include/libslic3r/FDMResultPayload.hpp
     include/libslic3r/GCode/PostProcessHook.hpp
+    include/libslic3r/GCode/ThumbnailCodec.hpp
     include/libslic3r/GeneratedSupportPoints.hpp
     include/libslic3r/IPrint.hpp
     include/libslic3r/InitPrint.hpp

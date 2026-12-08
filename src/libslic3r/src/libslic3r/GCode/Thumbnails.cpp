@@ -55,7 +55,7 @@ std::unique_ptr<CompressedImageBuffer> compress_thumbnail_png(const Domain::Imag
     return out;
 }
 
-std::unique_ptr<CompressedImageBuffer> compress_thumbnail_jpg(const Domain::Image& thumbnail)
+std::unique_ptr<CompressedImageBuffer> compress_thumbnail_jpg(const Domain::Image& thumbnail, const int quality)
 {
     // This might be useless, but the C api takes non const ptrs, so better be safe.
     std::vector<unsigned char> rgba_pixels(thumbnail.pixels);
@@ -84,7 +84,7 @@ std::unique_ptr<CompressedImageBuffer> compress_thumbnail_jpg(const Domain::Imag
     info.in_color_space   = JCS_EXT_RGBA;
 
     jpeg_set_defaults(&info);
-    jpeg_set_quality(&info, 85, TRUE);
+    jpeg_set_quality(&info, quality, TRUE);
     jpeg_start_compress(&info, TRUE);
 
     jpeg_write_scanlines(&info, rows_ptrs.data(), thumbnail.height());
@@ -93,10 +93,15 @@ std::unique_ptr<CompressedImageBuffer> compress_thumbnail_jpg(const Domain::Imag
 
     // FIXME -> Add error checking
 
+    // jpeg_mem_dest() moves the output into a buffer of its own when it does not fit into the
+    // given one (e.g. for a small image, whose JPG headers are larger than its pixels).
     auto out  = std::make_unique<CompressedJPG>();
     out->data = malloc(compressed_data_size);
     out->size = size_t(compressed_data_size);
-    ::memcpy(out->data, (const void*) compressed_data.data(), out->size);
+    ::memcpy(out->data, (const void*) compressed_data_ptr, out->size);
+    if (compressed_data_ptr != compressed_data.data()) {
+        free(compressed_data_ptr);
+    }
     return out;
 }
 
