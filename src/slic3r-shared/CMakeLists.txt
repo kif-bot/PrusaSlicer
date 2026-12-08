@@ -1052,6 +1052,9 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/ResultExport/ResultExportInteractor.hpp
         include/Slic3r/Biz/ResultExport/IResultExportBinarizeListener.hpp
         include/Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp
+        include/Slic3r/Biz/ResultExport/IGCodeExportHook.hpp
+        include/Slic3r/Biz/ResultExport/PluginStore.hpp
+        src/Slic3r/Biz/ResultExport/PluginStore.cpp
         include/Slic3r/Biz/ResultExport/ResultExportDataFinalizer.hpp
         include/Slic3r/Biz/ResultExport/SLA/SL1.hpp
         include/Slic3r/Biz/ResultExport/SLA/Zipper.hpp
@@ -1436,6 +1439,10 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Lua/GCodePostProcessorRunner.cpp
         src/Slic3r/App/Lua/GCodePostProcessorApi.hpp
         src/Slic3r/App/Lua/GCodePostProcessorApi.cpp
+        src/Slic3r/App/Lua/GCodePostProcessorGeom.cpp
+        src/Slic3r/App/Lua/GCodePostProcessorImage.cpp
+        src/Slic3r/App/Lua/GCodePostProcessorModules.hpp
+        src/Slic3r/App/Lua/LuaArguments.hpp
         include/Slic3r/App/Lua/ConfigValueToLua.hpp
         src/Slic3r/App/Lua/ConfigValueToLua.cpp
         include/Slic3r/App/Lua/PluginDialog.hpp
@@ -1782,6 +1789,8 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
             test/Slic3r/App/Lua/PluginTypesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorTests.cpp
+            test/Slic3r/App/Lua/GCodePostProcessorModulesTests.cpp
+            test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp
             test/Slic3r/App/Lua/PluginSystemFontsTests.cpp
 
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
@@ -1839,6 +1848,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ExportGcodeTests.cpp
             test/Slic3r/Biz/ResultExport/BedExportTests.cpp
             test/Slic3r/Biz/ResultExport/CaseFoldingTests.cpp
+            test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectTests.cpp

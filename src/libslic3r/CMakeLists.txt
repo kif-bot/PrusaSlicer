@@ -248,6 +248,7 @@ set(SLIC3R_SOURCES
     src/libslic3r/GCode/WipeTowerIntegration.cpp
     src/libslic3r/GCode/WipeTowerIntegration.hpp
     src/libslic3r/Geometry.hpp
+    src/libslic3r/Geometry/ArcFit.cpp
     src/libslic3r/Geometry/ArcWelder.cpp
     src/libslic3r/Geometry/ArcWelder.hpp
     src/libslic3r/Geometry/Bicubic.hpp
@@ -420,6 +421,7 @@ set(SLIC3R_PUBLIC_HEADERS
     include/libslic3r/FDMResultPayload.hpp
     include/libslic3r/GCode/PostProcessHook.hpp
     include/libslic3r/GCode/ThumbnailCodec.hpp
+    include/libslic3r/Geometry/ArcFit.hpp
     include/libslic3r/GeneratedSupportPoints.hpp
     include/libslic3r/IPrint.hpp
     include/libslic3r/InitPrint.hpp
