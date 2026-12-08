@@ -1,0 +1,610 @@
+Filters: [.evidence] [.evidence]
+Randomness seeded to: 3046308320
+=== REPORT
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Ender Print.ini: print "My Ender Print": skipped. Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0, and of the printers of this import it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My Ender-3", "Creality Ender-3 (0.4 mm nozzle)".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Fine Quality.ini: print "My Fine Quality": skipped. In PrusaSlicer 2.x it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My MK3S 0.9".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Own Print.ini: print "My Own Print": skipped. It does not inherit a system preset. Only presets based on a system preset of PrusaSlicer 3.0 are imported.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Quality.ini: print "My Quality": imported as "My Quality", based on "0.15mm QUALITY @MK3 0.4". Its parent "0.15mm QUALITY @MK3" is "0.15mm QUALITY @MK3 0.4" in PrusaSlicer 3.0, for the printer "My MK3S".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and printer_notes=~/.*PRINTER_MODEL_MK3.*/ and nozzle_diameter[0]==0.4 and printer_model!="MK3.5MMU3"
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Speed.ini: print "My Speed": imported as "My Speed", based on "0.20mm SPEED @MK4S 0.4".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+    approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My Edge.ini: filament "My Edge": imported as "My Edge", based on "Prusament PLA @MK2.5_MK3 0.4". PrusaSlicer 3.0 has no preset like its parent "E3D Edge" for the printer "My MK3S": it is based on "Prusament PLA @MK2.5_MK3 0.4", the default filament preset of the printer. It applied to the printers "My MK3S 0.9" too, which PrusaSlicer 3.0 cannot create yet. The values it does not set are those of "E3D Edge" in PrusaSlicer 2.x.
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model!="MK2SMM" and printer_notes!~/.*MINI.*/ and printer_notes!~/.*PG.*/ and ! (printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and printer_notes=~/.*PRINTER_MODEL_MK(2.5|3).*/ and single_extruder_multi_material)
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My MK4S PLA.ini: filament "My MK4S PLA": imported as "My MK4S PLA", based on "Prusament PLA @MK4S 0.4". Its parent "Prusament PLA @MK4S" is "Prusament PLA @MK4S 0.4" in PrusaSlicer 3.0, for the printer "My MK4S".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=~/(MK4S|MK4SMMU3|MK3.9S|MK3.9SMMU3)/ and nozzle_diameter[0]!=0.8 and nozzle_diameter[0]!=0.6 and ! nozzle_high_flow[0]
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My PLA.ini: filament "My PLA": imported as "My PLA", based on "Prusament PLA @MK4S 0.4".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My Prusament.ini: filament "My Prusament": imported as "My Prusament", based on "Prusament PLA @MK2.5_MK3 0.4". Its parent "Prusament PLA" is "Prusament PLA @MK2.5_MK3 0.4" in PrusaSlicer 3.0, for the printer "My MK3S". It applied to the printers "My MK3S 0.9" too, which PrusaSlicer 3.0 cannot create yet.
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = nozzle_diameter[0]!=0.8 and printer_notes!~/.*PG.*/ and printer_notes!~/.*MINIIS.*/ and printer_model!="MK3.5" and ! (printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and printer_notes=~/.*PRINTER_MODEL_MK(2.5|3).*/ and single_extruder_multi_material)
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My nGen.ini: filament "My nGen": imported as "My nGen", based on "colorFabb nGen@MK2.5_MK3 0.4". Its parent "ColorFabb nGen @Template" is "colorFabb nGen@MK2.5_MK3 0.4" in PrusaSlicer 3.0, for the printer "My MK3S". It applied to the printers "My Ender-3", "My MK3S 0.9", "Creality Ender-3 (0.4 mm nozzle)" too, which PrusaSlicer 3.0 cannot create yet.
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes!~/.*NO_TEMPLATES.*/ and printer_notes!~/.*PRINTER_VENDOR_TRILAB.*/ and printer_notes!~/.*PRINTER_MODEL_MK4IS.*/ and ! (printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and num_extruders>1)
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/sla_print/My Normal.ini: sla_print "My Normal": imported as "My Normal", based on "0.05 Normal @SL1S".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=="SL1S"
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/sla_material/My Orange.ini: sla_material "My Orange": imported as "My Orange", based on "Prusament Resin Model Prusa Orange @SL1S 0.05". Its parent "Prusament Resin Model Prusa Orange @0.05 SL1S" is "Prusament Resin Model Prusa Orange @SL1S 0.05" in PrusaSlicer 3.0, for the printer "My SL1S" (of the 3 presets of the name there, the one of the most similar printer suffix).
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=="SL1S"; compatible_prints_condition = layer_height == 0.05
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My Ender-3.ini: printer "My Ender-3": skipped. PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model "ENDER3".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My MK3S 0.9.ini: printer "My MK3S 0.9": skipped. PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no nozzle 0.9 mm for the printer model "MK3S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My MK3S.ini: printer "My MK3S": imported as "My MK3S", based on "Original Prusa i3 MK3S & MK3S+". The values of its extruders that differ from the tool print presets of PrusaSlicer 3.0 are imported as the tool print preset "My MK3S". It is added as the printer configuration "My MK3S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My MK4S.ini: printer "My MK4S": imported as "My MK4S", based on "Original Prusa MK4S". It is added as the printer configuration "My MK4S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My SL1S.ini: printer "My SL1S": imported as "My SL1S", based on "Original Prusa SL1S SPEED". It is added as the printer configuration "My SL1S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/physical_printer/My Ender-3 OctoPi.ini: physical_printer "My Ender-3 OctoPi": skipped. Its printer is not imported: "My Ender-3": PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model "ENDER3".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/physical_printer/My MK3S Link.ini: physical_printer "My MK3S Link": imported as "My MK3S Link", based on "My MK3S". Its printer configuration is "My MK3S" of the printer "My MK3S" of the import. Its print host: host_type = prusalink, print_host = 192.168.0.21, printhost_authorization_type = key, printhost_apikey = (set).
+=== END REPORT
+=== RESULT REPORT
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Ender Print.ini: print "My Ender Print": skipped. Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0, and of the printers of this import it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My Ender-3", "Creality Ender-3 (0.4 mm nozzle)".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Fine Quality.ini: print "My Fine Quality": skipped. In PrusaSlicer 2.x it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My MK3S 0.9".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Own Print.ini: print "My Own Print": skipped. It does not inherit a system preset. Only presets based on a system preset of PrusaSlicer 3.0 are imported.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Quality.ini: print "My Quality": imported as "My Quality", based on "0.15mm QUALITY @MK3 0.4". Its parent "0.15mm QUALITY @MK3" is "0.15mm QUALITY @MK3 0.4" in PrusaSlicer 3.0, for the printer "My MK3S".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and printer_notes=~/.*PRINTER_MODEL_MK3.*/ and nozzle_diameter[0]==0.4 and printer_model!="MK3.5MMU3"
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Speed.ini: print "My Speed": imported as "My Speed", based on "0.20mm SPEED @MK4S 0.4".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+    approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My Edge.ini: filament "My Edge": imported as "My Edge", based on "Prusament PLA @MK2.5_MK3 0.4". PrusaSlicer 3.0 has no preset like its parent "E3D Edge" for the printer "My MK3S": it is based on "Prusament PLA @MK2.5_MK3 0.4", the default filament preset of the printer. It applied to the printers "My MK3S 0.9" too, which PrusaSlicer 3.0 cannot create yet. The values it does not set are those of "E3D Edge" in PrusaSlicer 2.x.
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model!="MK2SMM" and printer_notes!~/.*MINI.*/ and printer_notes!~/.*PG.*/ and ! (printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and printer_notes=~/.*PRINTER_MODEL_MK(2.5|3).*/ and single_extruder_multi_material)
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My MK4S PLA.ini: filament "My MK4S PLA": imported as "My MK4S PLA", based on "Prusament PLA @MK4S 0.4". Its parent "Prusament PLA @MK4S" is "Prusament PLA @MK4S 0.4" in PrusaSlicer 3.0, for the printer "My MK4S".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=~/(MK4S|MK4SMMU3|MK3.9S|MK3.9SMMU3)/ and nozzle_diameter[0]!=0.8 and nozzle_diameter[0]!=0.6 and ! nozzle_high_flow[0]
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My PLA.ini: filament "My PLA": imported as "My PLA", based on "Prusament PLA @MK4S 0.4".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My Prusament.ini: filament "My Prusament": imported as "My Prusament", based on "Prusament PLA @MK2.5_MK3 0.4". Its parent "Prusament PLA" is "Prusament PLA @MK2.5_MK3 0.4" in PrusaSlicer 3.0, for the printer "My MK3S". It applied to the printers "My MK3S 0.9" too, which PrusaSlicer 3.0 cannot create yet.
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = nozzle_diameter[0]!=0.8 and printer_notes!~/.*PG.*/ and printer_notes!~/.*MINIIS.*/ and printer_model!="MK3.5" and ! (printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and printer_notes=~/.*PRINTER_MODEL_MK(2.5|3).*/ and single_extruder_multi_material)
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/filament/My nGen.ini: filament "My nGen": imported as "My nGen", based on "colorFabb nGen@MK2.5_MK3 0.4". Its parent "ColorFabb nGen @Template" is "colorFabb nGen@MK2.5_MK3 0.4" in PrusaSlicer 3.0, for the printer "My MK3S". It applied to the printers "My Ender-3", "My MK3S 0.9", "Creality Ender-3 (0.4 mm nozzle)" too, which PrusaSlicer 3.0 cannot create yet.
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes!~/.*NO_TEMPLATES.*/ and printer_notes!~/.*PRINTER_VENDOR_TRILAB.*/ and printer_notes!~/.*PRINTER_MODEL_MK4IS.*/ and ! (printer_notes=~/.*PRINTER_VENDOR_PRUSA3D.*/ and num_extruders>1)
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/sla_print/My Normal.ini: sla_print "My Normal": imported as "My Normal", based on "0.05 Normal @SL1S".
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=="SL1S"
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/sla_material/My Orange.ini: sla_material "My Orange": imported as "My Orange", based on "Prusament Resin Model Prusa Orange @SL1S 0.05". Its parent "Prusament Resin Model Prusa Orange @0.05 SL1S" is "Prusament Resin Model Prusa Orange @SL1S 0.05" in PrusaSlicer 3.0, for the printer "My SL1S" (of the 3 presets of the name there, the one of the most similar printer suffix).
+    Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=="SL1S"; compatible_prints_condition = layer_height == 0.05
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My Ender-3.ini: printer "My Ender-3": skipped. PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model "ENDER3".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My MK3S 0.9.ini: printer "My MK3S 0.9": skipped. PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no nozzle 0.9 mm for the printer model "MK3S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My MK3S.ini: printer "My MK3S": imported as "My MK3S", based on "Original Prusa i3 MK3S & MK3S+". The values of its extruders that differ from the tool print presets of PrusaSlicer 3.0 are imported as the tool print preset "My MK3S". It is added as the printer configuration "My MK3S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My MK4S.ini: printer "My MK4S": imported as "My MK4S", based on "Original Prusa MK4S". It is added as the printer configuration "My MK4S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/printer/My SL1S.ini: printer "My SL1S": imported as "My SL1S", based on "Original Prusa SL1S SPEED". It is added as the printer configuration "My SL1S".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/physical_printer/My Ender-3 OctoPi.ini: physical_printer "My Ender-3 OctoPi": skipped. Its printer is not imported: "My Ender-3": PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model "ENDER3".
+src/slic3r-shared/test/data/legacy_2_9_7_datadir/physical_printer/My MK3S Link.ini: physical_printer "My MK3S Link": imported as "My MK3S Link", based on "My MK3S". Its printer configuration is "My MK3S" of the printer "My MK3S" of the import. Its print host: host_type = prusalink, print_host = 192.168.0.21, printhost_authorization_type = key, printhost_apikey = (set).
+=== END RESULT REPORT
+=== <user config>/printer_configs.json
+{
+    "version": 1,
+    "printer_configs": [
+        {
+            "config_id": "689ba426-360a-4c6a-8575-5cf2007083c2",
+            "printer_id": "MK3S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "My MK3S",
+            "config_short_name": "My MK3S",
+            "technology": "fff",
+            "model": "MK3S",
+            "base_model": "MK3",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": true,
+                "supports_mmu2s": true,
+                "supports_high_flow_nozzle": false,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": false,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": false,
+                "supports_mmu_025_nozzle": true,
+                "supports_06_nozzle": true,
+                "input_shaper": false,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": false,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "pei_smooth",
+                "name": "PEI Smooth",
+                "type": "pei_smooth",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk3s",
+            "legacy_printer_model": "MK3S",
+            "bed_model": "mk3_bed.stl",
+            "bed_texture": "mk3.svg",
+            "thumbnail": "MK3_thumbnail.svg"
+        },
+        {
+            "config_id": "e95932ea-55b8-42ad-8cbc-346a558e4231",
+            "printer_id": "MK4S",
+            "vendor_id": "PrusaResearch",
+            "repo_id": "prusa-research-fff",
+            "repo_version": "1.0.22",
+            "config_name": "My MK4S",
+            "config_short_name": "My MK4S",
+            "technology": "fff",
+            "model": "MK4S",
+            "base_model": "MK4",
+            "tool_count": 1,
+            "features": {
+                "supports_non_high_flow_nozzle": true,
+                "supports_mmu_08_nozzle": false,
+                "supports_mmu_05_nozzle": false,
+                "supports_mmu_03_nozzle": false,
+                "supports_tool_preheating": false,
+                "supports_mmu_06_nozzle": true,
+                "supports_mmu3_8bit": false,
+                "supports_mmu2s": false,
+                "supports_high_flow_nozzle": true,
+                "auxiliary_travel_anchor_x": -1.0,
+                "auxiliary_travel_anchor_y": -1.0,
+                "bed_segments_x": 1.0,
+                "supports_mmu3_32bit": true,
+                "bed_segments_y": 1.0,
+                "supports_05_nozzle": true,
+                "supports_mmu_025_nozzle": false,
+                "supports_06_nozzle": true,
+                "input_shaper": true,
+                "multi_extruder": false,
+                "planetary_gearbox": true,
+                "supports_mmu_04_nozzle": true,
+                "supports_025_nozzle": true,
+                "supports_04_nozzle": true,
+                "supports_03_nozzle": true,
+                "supports_08_nozzle": true
+            },
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "0.4",
+                    "name": "0.4",
+                    "features": {
+                        "nozzle_high_flow": false,
+                        "nozzle_diameter": 0.4
+                    }
+                }
+            },
+            "sheet": {
+                "id": "satin",
+                "name": "Satin",
+                "type": "satin",
+                "features": {
+                    "cold": false
+                }
+            },
+            "template_id": "mk4s",
+            "legacy_printer_model": "MK4S",
+            "bed_model": "mk4_bed.stl",
+            "bed_texture": "mk4s.svg",
+            "thumbnail": "MK4S_thumbnail.svg"
+        },
+        {
+            "config_id": "7d0d21b7-797c-49d2-8a8e-841f3c04ca1e",
+            "printer_id": "sl1s",
+            "vendor_id": "PrusaResearchSLA",
+            "repo_id": "prusa-research-sla",
+            "repo_version": "1.0.1",
+            "config_name": "My SL1S",
+            "config_short_name": "My SL1S",
+            "technology": "sla",
+            "model": "SL1S",
+            "base_model": "SL1",
+            "tool_count": 1,
+            "features": {},
+            "tools": {
+                "0": {
+                    "type": "print_head",
+                    "id": "sla_default",
+                    "name": "SLA default",
+                    "features": {}
+                }
+            },
+            "sheet": {
+                "id": "",
+                "name": "",
+                "type": "",
+                "features": {}
+            },
+            "template_id": "sl1s",
+            "legacy_printer_model": "SL1S",
+            "bed_model": "sl1s_bed.stl",
+            "bed_texture": "sl1s.svg",
+            "thumbnail": "SL1S_thumbnail.svg"
+        }
+    ]
+}
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My Edge.yaml
+kind: filament
+id: 3e8c3310-6036-4a50-a06b-e5935a833546
+variants:
+  - condition: ((((((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
+    id: 261527b3-64a4-4e5f-8d41-16144471e875
+    name: My Edge
+    unconditional_inherits:
+      - t9vhk8akQY+WPb/WGscTog
+    values:
+      bed_temperature: 90
+      bridge_fan_speed: 50
+      cooling_perimeter_transition_distance: 0
+      deretract_speed: 0
+      disable_fan_first_layers: 3
+      fan_below_layer_time: 20
+      filament_colour: '#FF8000'
+      filament_cooling_final_speed: 3.4
+      filament_cooling_initial_speed: 2.2
+      filament_cooling_moves: 4
+      filament_cost: 56.9
+      filament_density: 1.26
+      filament_loading_speed: 28
+      filament_loading_speed_start: 3
+      filament_max_volumetric_speed: 8
+      filament_ramming_parameters: 120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0| 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6
+      filament_spool_weight: 0
+      filament_type: EDGE
+      filament_unloading_speed: 90
+      filament_vendor: E3D
+      first_layer_bed_temperature: 85
+      first_layer_temperature: 240
+      full_fan_speed_layer: 5
+      max_fan_speed: 50
+      min_fan_speed: 30
+      pressure_advance: disabled
+      pressure_advance_value: 0
+      retract_before_travel: 2
+      retract_before_wipe: 0%
+      retract_layer_change: false
+      retract_length: 1
+      retract_length_toolchange: 10
+      retract_lift: 0.2
+      retract_lift_above: 0
+      retract_lift_below: 0
+      retract_restart_extra: 0
+      retract_restart_extra_toolchange: 0
+      retract_speed: 40
+      seam_gap_distance: 15%
+      slowdown_below_layer_time: 15
+      start_filament_gcode: '{if printer_notes!~/.*(MK3.5|MINIIS).*/}
+
+        M900 K{if printer_notes=~/.*PRINTER_MODEL_MINI.*/ and nozzle_diameter[0]==0.6}0.12{elsif printer_notes=~/.*PRINTER_MODEL_MINI.*/ and nozzle_diameter[0]==0.8}0.06{elsif printer_notes=~/.*PRINTER_MODEL_MINI.*/}0.2{elsif nozzle_diameter[0]==0.8}0.02{elsif nozzle_diameter[0]==0.6}0.04{else}0.08{endif} ; Filament gcode LA 1.5
+
+        {if printer_notes=~/.*PRINTER_MODEL_MINI.*/};{elsif printer_notes=~/.*PRINTER_HAS_BOWDEN.*/}M900 K200{elsif nozzle_diameter[0]==0.6}M900 K24{elsif nozzle_diameter[0]==0.8};{else}M900 K45{endif} ; Filament gcode LA 1.0
+
+        {endif}
+
+
+        {if printer_notes=~/.*MINIIS.*/}
+
+        M572 S{if nozzle_diameter[0]==0.6}0.22{elsif nozzle_diameter[0]==0.8}0.15{elsif nozzle_diameter[0]==0.4}0.36{elsif nozzle_diameter[0]==0.25}1.02{else}0{endif}
+
+        {endif}
+
+
+        {if printer_notes=~/.*MK3.5.*/}
+
+        M572 S{if nozzle_diameter[0]==0.4}0.052{elsif nozzle_diameter[0]==0.5}0.042{elsif nozzle_diameter[0]==0.6}0.025{elsif nozzle_diameter[0]==0.8}0.018{elsif nozzle_diameter[0]==0.25}0.18{elsif nozzle_diameter[0]==0.3}0.1{else}0{endif} ; Filament gcode
+
+        {endif}'
+      temperature: 245
+      travel_lift_before_obstacle: false
+      travel_max_lift: 0
+      travel_ramping_lift: false
+      travel_slope: 0
+      wipe: false
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: t9vhk8akQY+WPb/WGscTog
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My MK4S PLA.yaml
+kind: filament
+id: 0e3da6ae-c077-4711-b399-dee6e1832430
+variants:
+  - condition: (((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not tool.nozzle_high_flow) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/))
+    id: 4b8a43bf-17e4-4044-ada3-17d499c3cd30
+    name: My MK4S PLA
+    unconditional_inherits:
+      - jhtBeIpTQ7ynJJnVL2mFzQ
+    values:
+      temperature: 218
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: jhtBeIpTQ7ynJJnVL2mFzQ
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My PLA.yaml
+kind: filament
+id: 4e86dea7-88cc-44a9-9018-e8b624d16218
+variants:
+  - condition: (((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.model =~ /(MK4S|MK3.9S)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not tool.nozzle_high_flow) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/))
+    id: 9b54f8bb-f5cc-4a6d-b833-ab83ebbc5401
+    name: My PLA
+    unconditional_inherits:
+      - jhtBeIpTQ7ynJJnVL2mFzQ
+    values:
+      first_layer_temperature: 225
+      retract_length: 0.6
+      temperature: 220
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: jhtBeIpTQ7ynJJnVL2mFzQ
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My Prusament.yaml
+kind: filament
+id: c0cefd3e-9632-4fa8-baef-713262d68b41
+variants:
+  - condition: ((((((((((((((sheet.type != "cold") and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI|COREONE_INDX)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
+    id: 6f21ba60-13ee-4fbb-90b7-94708171fc8c
+    name: My Prusament
+    unconditional_inherits:
+      - t9vhk8akQY+WPb/WGscTog
+    values:
+      first_layer_temperature: 220
+      temperature: 212
+    features:
+      $.brand.slug: prusament
+      $.brand.uuid: ae5ff34e-298e-50c9-8f77-92a97fb30b09
+      $.type: PLA
+      based_id: t9vhk8akQY+WPb/WGscTog
+      based_root_id: Prusament PLA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/filament-My nGen.yaml
+kind: filament
+id: bb195355-6816-4894-a538-67bc2c91e089
+variants:
+  - condition: (((((((((((((((((printer.base_model =~ /(MK3|MK2)/) and (sheet.type != "cold")) and (printer.base_model =~ /(COREONE|MK4|MK3.5|MK2|XL|MK3|MK2.5|MINI)/)) and not ((printer.supports_mmu2s or printer.supports_mmu3_8bit) and not feeder.single_mode)) and (tool.nozzle_diameter == 0.4)) and (printer.base_model =~ /(MK3|MK2.5)/)) and not ((printer.base_model =~ /(COREONE|MK4)/) and (feeder.base_model == "MMU3"))) and not (printer.base_model == "COREONE_INDX")) and not (printer.base_model == "XL")) and not (printer.base_model == "COREONE")) and not ((feeder.base_model =~ /.*MMU.*/) and not feeder.single_mode)) and not (printer.model == "XL")) and not (printer.model == "XLP")) and not (printer.model =~ /(MK4|MK3.9)/)) and not (printer.model =~ /(MK4S|MK3.9S)/)) and not (printer.base_model == "MK3.5")) and not (printer.base_model == "MINI"))
+    id: b35ee534-8224-42c9-a2a4-b82d98c75007
+    name: My nGen
+    unconditional_inherits:
+      - gbak3hp2QdKQ2PSbHgLTsA
+    values:
+      filament_vendor: ColorFabb
+      first_layer_temperature: 235
+    features:
+      $.brand.slug: colorfabb
+      $.brand.uuid: 55dde84a-3fa4-51ad-b456-7d95b1a15622
+      $.type: PETG
+      based_id: gbak3hp2QdKQ2PSbHgLTsA
+      based_root_id: colorFabb nGen
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/print-My Quality.yaml
+kind: print
+id: fd71baa2-a0d9-421e-9104-e6e01f0cc8ee
+variants:
+  - condition: ((printer.base_model == "MK3") and (tool.nozzle_diameter == 0.4))
+    id: 232d0350-4b17-41a1-a741-c70a66583e05
+    name: My Quality
+    unconditional_inherits:
+      - vN5rOC5MQZuXvbQpWgYLmQ
+    values:
+      perimeters: 3
+    features:
+      based_id: vN5rOC5MQZuXvbQpWgYLmQ
+      based_root_id: WkyYr/YkQqmhHG72cBWrAw
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/print-My Speed.yaml
+kind: print
+id: ef1fbdcb-9c2c-4758-a277-fc2185d6d4b8
+variants:
+  - condition: ((((tool.nozzle_diameter == 0.4) and (printer.base_model == "MK4")) and (printer.model =~ /(MK4S|MK3.9S)/)) and not tool.nozzle_high_flow)
+    id: df73e9e2-dfb6-48d9-b67a-2a119f8b9626
+    name: My Speed
+    unconditional_inherits:
+      - 2YZI/rBnTv+CYYW2XgUzsA
+    values:
+      fill_density: 25%
+      infill_speed: 180
+      perimeters: 4
+      top_solid_layers: 6
+    features:
+      based_id: 2YZI/rBnTv+CYYW2XgUzsA
+      based_root_id: zGbKiYiTSXWPe28oGuRD+A
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/printer-My MK3S.yaml
+kind: printer
+id: 7f6fc277-15b1-4758-be8f-60a112017bd3
+variants:
+  - condition: (((((tool.nozzle_diameter == 0.4) and (printer.base_model == "MK3")) and (printer.model == "MK3S")) and not (feeder.base_model == "MMU2")) and not (feeder.base_model == "MMU3"))
+    id: a6756c76-cd2b-428f-8122-58a1635e9a1a
+    name: My MK3S
+    unconditional_inherits:
+      - HyXD2z5/T6yMV4ae1jqjOQ
+    values:
+      max_print_height: 200
+      printer_notes: "Don't remove the following keywords! These keywords are used in the \"compatible printer\" condition of the print and filament profiles to link the particular print and filament profiles to this printer profile.\nPRINTER_VENDOR_PRUSA3D\nPRINTER_MODEL_MK3\n"
+      printer_variant: 0.4
+    features:
+      based_id: HyXD2z5/T6yMV4ae1jqjOQ
+      based_root_id: LFISBxvNQ2uvuZ7SOUV8sA
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/printer-My MK4S.yaml
+kind: printer
+id: 928ac557-f539-4959-b0bc-729f605de0d6
+variants:
+  - condition: ((((tool.nozzle_diameter == 0.4) and (printer.model == "MK4S")) and (printer.base_model == "MK4")) and not ((feeder.base_model == "MMU3") and not feeder.single_mode))
+    id: bf1b50cb-bc29-4dce-97dc-025913b957dc
+    name: My MK4S
+    unconditional_inherits:
+      - TDsUrDxOQlCYG6xiqVozSQ
+    values:
+      printer_notes: 'Don''t remove the following keywords! These keywords are used in the "compatible printer" condition of the print and filament profiles to link the particular print and filament profiles to this printer profile.
+
+        PRINTER_MODEL_MK4S
+
+        PG
+
+        NO_TEMPLATES'
+      printer_variant: 0.4
+    features:
+      based_id: TDsUrDxOQlCYG6xiqVozSQ
+      based_root_id: iTdBKPPOQeaxwd5slYDppg
+
+=== <user presets>/user/prusa-research-fff/PrusaResearch/tool-My MK3S.yaml
+kind: tool_print
+id: 63cd4319-d075-4a7e-bda1-d088e8485881
+variants:
+  - condition: (printer.base_model == "MK3")
+    id: c2aedbcd-8997-4802-b972-3fe38d364f8c
+    name: My MK3S
+    unconditional_inherits:
+      - wcyd8JrsT5qtfRIHPkYS8g
+    values:
+      retract_length: 1.2
+    features:
+      based_id: wcyd8JrsT5qtfRIHPkYS8g
+      based_root_id: common MK3
+
+=== <user presets>/user/prusa-research-sla/PrusaResearchSLA/material-My Orange.yaml
+kind: sla_material
+id: 2f7f912b-298e-4ec6-9e21-fa3d7750b6da
+variants:
+  - condition: ((printer.model == "SL1S") and (print.layer_height == 0.05))
+    id: c14cb24a-f43f-4457-83ce-d4eef4b004e2
+    name: My Orange
+    unconditional_inherits:
+      - bCyNRWgERv6SXi+/Kh3buw
+    values:
+      exposure_time: 2.6
+    features:
+      based_id: bCyNRWgERv6SXi+/Kh3buw
+      based_root_id: Prusament Resin Model Prusa Orange
+
+=== <user presets>/user/prusa-research-sla/PrusaResearchSLA/sla-print-My Normal.yaml
+kind: sla_print
+id: edfa9f7a-94e1-4788-8fff-8e95ed68e848
+variants:
+  - condition: (printer.model == "SL1S")
+    id: 7fe25169-e9d5-4a58-919e-182303361b81
+    name: My Normal
+    unconditional_inherits:
+      - zL255WhoTUaFYT/BWPALjQ
+    values:
+      pad_enable: false
+    features:
+      based_id: zL255WhoTUaFYT/BWPALjQ
+      based_root_id: 8jnFV3YHTHib7DMnjRF4wQ
+
+=== <user presets>/user/prusa-research-sla/PrusaResearchSLA/sla-printer-My SL1S.yaml
+kind: sla_printer
+id: 0bf96d59-7565-48bd-92db-5e281e27931c
+variants:
+  - condition: (printer.model == "SL1S")
+    id: e222c72f-45bf-4306-b62e-2dc5d69a9170
+    name: My SL1S
+    unconditional_inherits:
+      - sl1s
+    values:
+      max_exposure_time: 100
+    features:
+      based_id: sl1s
+      based_root_id: sl1s
+
+=== <data dir>/physical_printer/<uuid>.json
+{
+  "physical_printer_user_given_name": "My MK3S Link",
+  "physical_printer_host": "192.168.0.21",
+  "type": "PrinterUpload",
+  "physical_printer_host_type": "prusalink",
+  "physical_printer_authorization_type": "key",
+  "physical_printer_api_key": "(set)",
+  "physical_printer_user": "",
+  "physical_printer_password": "",
+  "physical_printer_port": "",
+  "physical_printer_ca_file": "",
+  "physical_printer_ssl_ignore_revoke": false,
+  "physical_printer_uuid": "<uuid>",
+  "physical_printer_preset_model": "",
+  "physical_printer_preset_base_model": "",
+  "hw_config": {
+    "config_id": "689ba426-360a-4c6a-8575-5cf2007083c2",
+    "printer_id": "MK3S",
+    "vendor_id": "PrusaResearch",
+    "repo_id": "prusa-research-fff",
+    "repo_version": "1.0.22",
+    "config_name": "My MK3S",
+    "config_short_name": "My MK3S",
+    "technology": "fff",
+    "model": "MK3S",
+    "base_model": "MK3",
+    "tool_count": 1,
+    "features": {
+      "supports_non_high_flow_nozzle": true,
+      "supports_mmu_08_nozzle": false,
+      "supports_mmu_05_nozzle": false,
+      "supports_mmu_03_nozzle": false,
+      "supports_tool_preheating": false,
+      "supports_mmu_06_nozzle": true,
+      "supports_mmu3_8bit": true,
+      "supports_mmu2s": true,
+      "supports_high_flow_nozzle": false,
+      "auxiliary_travel_anchor_x": -1.0,
+      "auxiliary_travel_anchor_y": -1.0,
+      "bed_segments_x": 1.0,
+      "supports_mmu3_32bit": false,
+      "bed_segments_y": 1.0,
+      "supports_05_nozzle": false,
+      "supports_mmu_025_nozzle": true,
+      "supports_06_nozzle": true,
+      "input_shaper": false,
+      "multi_extruder": false,
+      "planetary_gearbox": true,
+      "supports_mmu_04_nozzle": true,
+      "supports_025_nozzle": true,
+      "supports_04_nozzle": true,
+      "supports_03_nozzle": false,
+      "supports_08_nozzle": true
+    },
+    "tools": {
+      "0": {
+        "type": "print_head",
+        "id": "0.4",
+        "name": "0.4",
+        "features": {
+          "nozzle_high_flow": false,
+          "nozzle_diameter": 0.4
+        }
+      }
+    },
+    "sheet": {
+      "id": "pei_smooth",
+      "name": "PEI Smooth",
+      "type": "pei_smooth",
+      "features": {
+        "cold": false
+      }
+    },
+    "template_id": "mk3s",
+    "legacy_printer_model": "MK3S",
+    "bed_model": "mk3_bed.stl",
+    "bed_texture": "mk3.svg",
+    "thumbnail": "MK3_thumbnail.svg"
+  }
+}
+=== END FILES
+===============================================================================
+test cases: 1 | 1 passed
+assertions: - none -
+
