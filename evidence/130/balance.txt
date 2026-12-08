@@ -1,0 +1,42 @@
+##### base
+acp126-xl-twotools-extra.gcode: T0 retracted 45.2000 de-retracted 42.4000 (53) net -2.8000
+acp126-xl-wipe0-extra.gcode: T0 retracted 45.2000 de-retracted 42.4000 (53) net -2.8000
+acp126-xl-wipe50-extra.gcode: T0 retracted 45.2000 de-retracted 52.8000 (53) net +7.6000
+acp126-xl.gcode: T0 retracted 45.2000 de-retracted 42.4000 (53) net -2.8000
+bottle130-xl-twotools-extra.gcode: T0 retracted 13237.2000 de-retracted 13260.0000 (1639) net +22.8000, T1 retracted 19759.2000 de-retracted 19763.8000 (9770) net +4.6000
+bottle130-xl-wipe0-extra.gcode: T0 retracted 9105.2000 de-retracted 9105.8000 (11378) net +0.6000
+bottle130-xl-wipe50-extra.gcode: T0 retracted 9105.2000 de-retracted 11377.8000 (11378) net +2272.6000
+bottle130-xl.gcode: T0 retracted 9105.2000 de-retracted 9102.4000 (11378) net -2.8000
+holder128.gcode: T0 retracted 2778.0000 de-retracted 2777.0000 (2777) net -1.0000
+vase-extra-neg.gcode: T0 retracted 1019.2800 de-retracted 1064.1000 (1520) net +44.8200
+vase-extra.gcode: T0 retracted 1019.2800 de-retracted 1519.8000 (1520) net +500.5200
+vase-len.gcode: T0 retracted 1019.2800 de-retracted 1216.0000 (1520) net +196.7200
+vase-wipe0-extra.gcode: T0 retracted 221.2437 de-retracted 1217.2000 (1520) net +995.9563
+##### 130
+acp126-xl-twotools-extra.gcode: T0 retracted 45.2000 de-retracted 42.4000 (53) net -2.8000
+acp126-xl-wipe0-extra.gcode: T0 retracted 45.2000 de-retracted 42.4000 (53) net -2.8000
+acp126-xl-wipe50-extra.gcode: T0 retracted 45.2000 de-retracted 52.8000 (53) net +7.6000
+acp126-xl.gcode: T0 retracted 45.2000 de-retracted 42.4000 (53) net -2.8000
+bottle130-xl-twotools-extra.gcode: T0 retracted 13237.2000 de-retracted 13260.0000 (1639) net +22.8000, T1 retracted 19759.2000 de-retracted 19763.8000 (9770) net +4.6000
+bottle130-xl-wipe0-extra.gcode: T0 retracted 9105.2000 de-retracted 9105.8000 (11378) net +0.6000
+bottle130-xl-wipe50-extra.gcode: T0 retracted 9105.2000 de-retracted 11377.8000 (11378) net +2272.6000
+bottle130-xl.gcode: T0 retracted 9105.2000 de-retracted 9102.4000 (11378) net -2.8000
+holder128.gcode: T0 retracted 2778.0000 de-retracted 2777.0000 (2777) net -1.0000
+vase-extra-neg.gcode: T0 retracted 1218.8000 de-retracted 1064.1000 (1520) net -154.7000
+vase-extra.gcode: T0 retracted 1218.8000 de-retracted 1519.8000 (1520) net +301.0000
+vase-len.gcode: T0 retracted 1218.8000 de-retracted 1216.0000 (1520) net -2.8000
+vase-wipe0-extra.gcode: T0 retracted 1218.8000 de-retracted 1466.4000 (1520) net +247.6000
+##### head
+acp126-xl-twotools-extra.gcode: T0 retracted 45.2000 de-retracted 52.8000 (53) net +7.6000
+acp126-xl-wipe0-extra.gcode: T0 retracted 45.2000 de-retracted 52.8000 (53) net +7.6000
+acp126-xl-wipe50-extra.gcode: T0 retracted 45.2000 de-retracted 52.8000 (53) net +7.6000
+acp126-xl.gcode: T0 retracted 45.2000 de-retracted 42.4000 (53) net -2.8000
+bottle130-xl-twotools-extra.gcode: T0 retracted 13237.2000 de-retracted 13624.1000 (1639) net +386.9000, T1 retracted 19759.2000 de-retracted 21755.0000 (9770) net +1995.8000
+bottle130-xl-wipe0-extra.gcode: T0 retracted 9105.2000 de-retracted 11377.8000 (11378) net +2272.6000
+bottle130-xl-wipe50-extra.gcode: T0 retracted 9105.2000 de-retracted 11377.8000 (11378) net +2272.6000
+bottle130-xl.gcode: T0 retracted 9105.2000 de-retracted 9102.4000 (11378) net -2.8000
+holder128.gcode: T0 retracted 2778.0000 de-retracted 2777.0000 (2777) net -1.0000
+vase-extra-neg.gcode: T0 retracted 1218.8000 de-retracted 1064.1000 (1520) net -154.7000
+vase-extra.gcode: T0 retracted 1218.8000 de-retracted 1519.8000 (1520) net +301.0000
+vase-len.gcode: T0 retracted 1218.8000 de-retracted 1216.0000 (1520) net -2.8000
+vase-wipe0-extra.gcode: T0 retracted 1218.8000 de-retracted 1519.8000 (1520) net +301.0000

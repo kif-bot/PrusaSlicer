@@ -19,3 +19,10 @@ print. `corpus-summary.txt` counts the changed lines; 4 changed lines are the tw
 G-code. Only the runs with 0 % before wipe and an extra length change: their de-retractions after a
 wipe are 0.2 mm longer (`G1 E.8` becomes `G1 E1`, `corpus-acp126-wipe0-extra.diff`), and the `M73`
 progress lines move with the slightly different time estimate.
+
+## Review round 1
+- A negative extra length (the option accepts one) made the export abort with the first version of
+  the fix. The test now also runs with -0.1 mm, which fails on master and passes with the fix.
+- The fix is now stacked on the #130 wipe fix, so that a spiral vase does not over-extrude more.
+- The three-state corpus in `evidence/130` covers a vase with wipe and an extra length, and the
+  per-tool balance at tool changes (`toolchange-balance.txt`).

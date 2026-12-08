@@ -1,0 +1,12 @@
+## base
+bottle130-xl-twotools-extra.gcode T0: retracted 13237.2000, de-retracted after tool change 12443.0000 (622), other 817.0000 (1017), net +22.8000
+bottle130-xl-twotools-extra.gcode T1: retracted 19759.2000, de-retracted after tool change 12444.6000 (621), other 7319.2000 (9149), net +4.6000
+tool change de-retractions: 1086 x G1 E20, 156 x G1 E20.3
+## 130
+bottle130-xl-twotools-extra.gcode T0: retracted 13237.2000, de-retracted after tool change 12443.0000 (622), other 817.0000 (1017), net +22.8000
+bottle130-xl-twotools-extra.gcode T1: retracted 19759.2000, de-retracted after tool change 12444.6000 (621), other 7319.2000 (9149), net +4.6000
+tool change de-retractions: 1086 x G1 E20, 156 x G1 E20.3
+## head
+bottle130-xl-twotools-extra.gcode T0: retracted 13237.2000, de-retracted after tool change 12607.1000 (622), other 1017.0000 (1017), net +386.9000
+bottle130-xl-twotools-extra.gcode T1: retracted 19759.2000, de-retracted after tool change 12606.0000 (621), other 9149.0000 (9149), net +1995.8000
+tool change de-retractions: 1 x G1 E20, 1241 x G1 E20.3
