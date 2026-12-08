@@ -67,10 +67,13 @@ time stamps, ids, `M73` progress lines and thumbnails are filtered out. Only the
 both wipe and avoid crossing perimeters on change. Every other G-code is identical.
 
 `corpus-cube-wipe-avoid.diff` is the diff of the cube. Its changed lines:
-- the added wipes: `;WIPE_START`, the retracting `G1 X Y E-` moves at the wipe speed (`G1 F19200`),
-  `;WIPE_END`. The E-only retraction before the travel (`G1 E-... F2100`) becomes the part left
-  after the wipe;
-- the travels that now start where the wipe ends;
+- the added wipes. The E-only retraction (`G1 E-.8 F2100`) becomes the part before the wipe, 80 % of
+  it (`G1 E-.64 F2100`, the profile retracts 80 % before the wipe), then `;WIPE_START`, the
+  retracting `G1 X Y E-` moves at the wipe speed (`G1 F19200`) that give the other 0.16 mm, and
+  `;WIPE_END`. The total stays 0.8 mm;
+- the travels that now start where the wipe ends. Their lift Z changes with the start position, by
+  the ramp of the lift: e.g. `Z.505` to `Z.506` in the first diff hunk, `Z1.247` to `Z1.273` in the
+  next;
 - feed rates of extrusions that change by 1 mm/min (e.g. `G1 F1261` to `G1 F1262`). The wipes make
   each layer a little longer, so the cooling slowdown to the minimum layer time is a little smaller;
 - the estimated time: 19m 6s to 19m 10s (normal mode).

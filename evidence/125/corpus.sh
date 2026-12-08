@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
 # usage: corpus.sh <build-dir> <out-dir> <input-dir>
 # Slices a cube, the model of #126 and the project of #128 on the XL profile (as the E14 corpus of
-# evidence/127) with wipe and avoid crossing perimeters on and off. Exits non-zero if a slice fails.
+# evidence/127) with wipe and avoid crossing perimeters on and off. The output directory must not
+# exist. Exits non-zero if a slice fails.
 # <input-dir> holds:
-#   acp126.stl     the model attached to #126, converted from its 3MF with evidence/126/tostl.py
-#   holder128.3mf  the project attached to #128, as the reporter attached it
+#   acp126.stl     the model of #126: the attachment "Avoid.Crossing.Perimeter.Project.zip" holds
+#                  "Avoid Crossing Perimeter Project.3mf", converted with
+#                  python3 evidence/126/tostl.py "Avoid Crossing Perimeter Project.3mf" acp126.stl
+#   holder128.3mf  the project of #128: the attachment "holder.3mf.zip" holds "holder.3mf",
+#                  copied unchanged: unzip holder.3mf.zip && cp holder.3mf holder128.3mf
 set -u
-B=$1/src/slic3r-app-launcher/slic3r-app-launcher; OUT=$2; IN=$(cd "$3" && pwd)
-rm -rf "$OUT"; mkdir -p "$OUT"; export HOME=$PWD/$OUT/home; mkdir -p "$HOME"
+[ $# = 3 ] || { echo "usage: $0 <build-dir> <out-dir> <input-dir>" >&2; exit 2; }
+[ -e "$2" ] && { echo "$2 exists, give a new directory" >&2; exit 2; }
+IN=$(realpath "$3") || exit 2
+mkdir -p "$2" || exit 2
+B=$(realpath "$1")/src/slic3r-app-launcher/slic3r-app-launcher; OUT=$(realpath "$2")
+# A fresh profile directory, the user's settings do not change the output.
+export HOME=$OUT/home; mkdir "$HOME"
 python3 - "$OUT/cube.stl" <<'PY'
 import sys
 s=20.0
