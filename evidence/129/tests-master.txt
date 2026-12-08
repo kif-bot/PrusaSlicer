@@ -1,14 +1,20 @@
-### t129-master-A pri.txt
-===============================================================================
-All tests passed (2 assertions in 1 test case)
+== master 9aad4e85e6 with the new tests
+Filters: "The last tool of a multi-tool printer ends retracted as a parked tool"
+Randomness seeded to: 724113553
 
-### t129-master-The l.txt
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
 -------------------------------------------------------------------------------
-tests/fff_print/test_multi.cpp:460
+The last tool of a multi-tool printer ends retracted as a parked tool
+  Both tools print
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:522
 ...............................................................................
 
-tests/fff_print/test_multi.cpp:466: FAILED:
-  CHECK( retracted_at_end(gcode) == Approx(10.) )
+tests/fff_print/test_multi.cpp:528: FAILED:
+  CHECK( state.retracted.at(state.last_tool) == Approx(10.) )
 with expansion:
   1.0 == Approx( 10.0 )
 
@@ -16,18 +22,61 @@ with expansion:
 The last tool of a multi-tool printer ends retracted as a parked tool
   Only the first tool prints
 -------------------------------------------------------------------------------
-tests/fff_print/test_multi.cpp:468
+tests/fff_print/test_multi.cpp:530
 ...............................................................................
 
-tests/fff_print/test_multi.cpp:473: FAILED:
-  CHECK( retracted_at_end(gcode) == Approx(10.) )
+tests/fff_print/test_multi.cpp:537: FAILED:
+  CHECK( state.retracted.at(0) == Approx(10.) )
+with expansion:
+  1.0 == Approx( 10.0 )
+
+-------------------------------------------------------------------------------
+The last tool of a multi-tool printer ends retracted as a parked tool
+  The filaments set different parking retractions
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:539
+...............................................................................
+
+tests/fff_print/test_multi.cpp:553: FAILED:
+  CHECK( state.retracted.at(state.last_tool) == Approx(parking.at(state.last_tool)) )
+with expansion:
+  1.0 == Approx( 3.0 )
+with message:
+  last tool: 1
+
+-------------------------------------------------------------------------------
+The last tool of a multi-tool printer ends retracted as a parked tool
+  The filaments set different parking retractions
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:539
+...............................................................................
+
+tests/fff_print/test_multi.cpp:553: FAILED:
+  CHECK( state.retracted.at(state.last_tool) == Approx(parking.at(state.last_tool)) )
+with expansion:
+  1.0 == Approx( 0.0 )
+with message:
+  last tool: 1
+
+-------------------------------------------------------------------------------
+The last tool of a multi-tool printer ends retracted as a parked tool
+  The end G-code starts from E0 with absolute E
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:555
+...............................................................................
+
+tests/fff_print/test_multi.cpp:563: FAILED:
+  CHECK( state.retracted.at(state.last_tool) == Approx(10.) )
 with expansion:
   1.0 == Approx( 10.0 )
 
 ===============================================================================
-test cases: 1 | 1 failed
-assertions: 2 | 2 failed
+test cases:  1 |  0 passed | 1 failed
+assertions: 16 | 11 passed | 5 failed
 
-test cases: 1 | 1 failed
-assertions: 2 | 2 failed
+
+Filters: "A printer with one extruder ends with the normal retraction"
+Randomness seeded to: 684242649
+===============================================================================
+All tests passed (4 assertions in 1 test case)
 

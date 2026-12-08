@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # usage: corpus.sh <build-dir> <out-dir>
 # Slices a 20 mm cube on the Prusa XL 2T (both tools, the first tool only, with and without a
-# wipe tower) and on the Prusa MK4 (one extruder). Exits non-zero if a slice fails.
+# wipe tower) and on the Prusa MK4 (one extruder). The output directory must not exist. Exits
+# non-zero if a slice fails.
 set -u
-B=$1/src/slic3r-app-launcher/slic3r-app-launcher; OUT=$2
-rm -rf "$OUT"; mkdir -p "$OUT"; export HOME=$PWD/$OUT/home; mkdir -p "$HOME"
+[ $# = 2 ] || { echo "usage: $0 <build-dir> <out-dir>" >&2; exit 2; }
+[ -e "$2" ] && { echo "$2 exists, give a new directory" >&2; exit 2; }
+mkdir -p "$2" || exit 2
+B=$(realpath "$1")/src/slic3r-app-launcher/slic3r-app-launcher; OUT=$(realpath "$2")
+# A fresh profile directory, the user's settings do not change the output.
+export HOME=$OUT/home; mkdir "$HOME"
 python3 - "$OUT/cube.stl" <<'PY'
 import sys
 s=20.0
@@ -27,6 +32,5 @@ run() { local n=$1; shift; "$B" "$@" --export-gcode "$OUT/cube.stl" --output "$O
 run xl2t-both "${XL[@]}" --no-wipe-tower --infill-extruder 2 --solid-infill-extruder 2
 run xl2t-both-tower "${XL[@]}" --wipe-tower --infill-extruder 2 --solid-infill-extruder 2
 run xl2t-first "${XL[@]}" --no-wipe-tower
-run xl2t-first-toolchange20 "${XL[@]}" --no-wipe-tower --retract-length-toolchange 20
 run mk4 "${MK4[@]}"
 exit $FAILED

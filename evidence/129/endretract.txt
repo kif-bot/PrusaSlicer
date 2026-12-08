@@ -1,13 +1,10 @@
 # master 9aad4e85e6
-mk4.gcode last_tool=T0 retracted: T0=0.700
-xl2t-both.gcode last_tool=T0 retracted: T0=0.800 T1=20.000
-xl2t-both-tower.gcode last_tool=T0 retracted: T0=0.800 T1=20.000
-xl2t-first.gcode last_tool=T0 retracted: T0=0.800
-xl2t-first-toolchange20.gcode last_tool=T0 retracted: T0=0.800
-
-# head 3b1d567bec
-mk4.gcode last_tool=T0 retracted: T0=0.700
-xl2t-both.gcode last_tool=T0 retracted: T0=20.000 T1=20.000
-xl2t-both-tower.gcode last_tool=T0 retracted: T0=20.000 T1=20.000
-xl2t-first.gcode last_tool=T0 retracted: T0=20.000
-xl2t-first-toolchange20.gcode last_tool=T0 retracted: T0=20.000
+mk4.gcode last_tool=T0 retracted: T0=0.700 (relative E)
+xl2t-both.gcode last_tool=T0 retracted: T0=0.800 T1=20.000 (relative E)
+xl2t-both-tower.gcode last_tool=T0 retracted: T0=0.800 T1=20.000 (relative E)
+xl2t-first.gcode last_tool=T0 retracted: T0=0.800 (relative E)
+# head
+mk4.gcode last_tool=T0 retracted: T0=0.700 (relative E)
+xl2t-both.gcode last_tool=T0 retracted: T0=20.000 T1=20.000 (relative E)
+xl2t-both-tower.gcode last_tool=T0 retracted: T0=20.000 T1=20.000 (relative E)
+xl2t-first.gcode last_tool=T0 retracted: T0=20.000 (relative E)
