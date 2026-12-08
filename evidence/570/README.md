@@ -81,3 +81,28 @@ After (Release build of the head):
 - `after-r1/slic3r-shared-export-path.txt`: the export through a real
   `ProjectInteractor` ("An export runs the on_export entry points before it
   writes the file"), 1 test case and 41 assertions passed.
+
+## Review round 2
+
+Head 535210ea6f on master 9aad4e85e6 (master did not move since round 1):
+
+- 13e0274861 Thumbnails: Ignore bytes after the compressed image data of a PNG
+- 535210ea6f Post-processors: Refuse negative offsets that grow holes out of range
+
+Before: the review's checks on head 303eeb0371 (a PNG with bytes after its zlib
+stream failed with "IDAT: Extra compressed data"; a square of +-1000 mm with a
+hole offset by -900 mm returned a wrong area without an error).
+
+After (Release build of the head):
+
+- `after-r2/ctest-head.txt`: the full ctest, 22 of 22 passed.
+- `after-r2/thumbnails-codec.txt`: `[ThumbnailCodec]`, 13 test cases and 1297
+  assertions passed.
+- `after-r2/png-trailing-data.txt`: the new test with `-s` (every assertion
+  listed): PNGs padded with 1, 7 and 100 bytes decode to the original pixels;
+  padded image data longer than the header fails with "Too much image data"; a
+  padded IDAT with a wrong checksum fails with a CRC error.
+- `after-r2/slic3r-shared-PostProcessor.txt`: `"[PostProcessor]~[slicing]"`, 70
+  test cases and 2661 assertions passed, among them the negative offset with a
+  hole, the cancellation after the last `on_export` entry point and the name of
+  64 MiB.

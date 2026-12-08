@@ -1,0 +1,258 @@
+Filters: "PNG ignores bytes after the compressed image data"
+Randomness seeded to: 494917793
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+thumbnails_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+PNG ignores bytes after the compressed image data
+-------------------------------------------------------------------------------
+tests/thumbnails/test_thumbnail_codec.cpp:418
+...............................................................................
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+with message:
+  padding of 1 bytes
+
+tests/thumbnails/test_thumbnail_codec.cpp:431: PASSED:
+  REQUIRE( decoded.image )
+with expansion:
+  {?}
+with messages:
+  padding of 1 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:432: PASSED:
+  CHECK( decoded.image->pixels == image.pixels )
+with expansion:
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+  ==
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+with messages:
+  padding of 1 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+with message:
+  padding of 7 bytes
+
+tests/thumbnails/test_thumbnail_codec.cpp:431: PASSED:
+  REQUIRE( decoded.image )
+with expansion:
+  {?}
+with messages:
+  padding of 7 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:432: PASSED:
+  CHECK( decoded.image->pixels == image.pixels )
+with expansion:
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+  ==
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+with messages:
+  padding of 7 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+with message:
+  padding of 100 bytes
+
+tests/thumbnails/test_thumbnail_codec.cpp:431: PASSED:
+  REQUIRE( decoded.image )
+with expansion:
+  {?}
+with messages:
+  padding of 100 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:432: PASSED:
+  CHECK( decoded.image->pixels == image.pixels )
+with expansion:
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+  ==
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+with messages:
+  padding of 100 bytes
+
+
+-------------------------------------------------------------------------------
+PNG ignores bytes after the compressed image data
+  image data longer than the header declares stays an error, also padded
+-------------------------------------------------------------------------------
+tests/thumbnails/test_thumbnail_codec.cpp:435
+...............................................................................
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+
+tests/thumbnails/test_thumbnail_codec.cpp:84: PASSED:
+  REQUIRE( png.substr(12, 4) == "IHDR" )
+with expansion:
+  "IHDR" == "IHDR"
+
+tests/thumbnails/test_thumbnail_codec.cpp:440: PASSED:
+  CHECK_FALSE( decoded.image )
+with expansion:
+  !{?}
+
+tests/thumbnails/test_thumbnail_codec.cpp:441: PASSED:
+  CHECK_THAT( decoded.error, ContainsSubstring("Too much image data") )
+with expansion:
+  "Invalid PNG data: IDAT: Too much image data" contains: "Too much image data"
+
+-------------------------------------------------------------------------------
+PNG ignores bytes after the compressed image data
+-------------------------------------------------------------------------------
+tests/thumbnails/test_thumbnail_codec.cpp:418
+...............................................................................
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+with message:
+  padding of 1 bytes
+
+tests/thumbnails/test_thumbnail_codec.cpp:431: PASSED:
+  REQUIRE( decoded.image )
+with expansion:
+  {?}
+with messages:
+  padding of 1 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:432: PASSED:
+  CHECK( decoded.image->pixels == image.pixels )
+with expansion:
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+  ==
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+with messages:
+  padding of 1 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+with message:
+  padding of 7 bytes
+
+tests/thumbnails/test_thumbnail_codec.cpp:431: PASSED:
+  REQUIRE( decoded.image )
+with expansion:
+  {?}
+with messages:
+  padding of 7 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:432: PASSED:
+  CHECK( decoded.image->pixels == image.pixels )
+with expansion:
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+  ==
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+with messages:
+  padding of 7 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+with message:
+  padding of 100 bytes
+
+tests/thumbnails/test_thumbnail_codec.cpp:431: PASSED:
+  REQUIRE( decoded.image )
+with expansion:
+  {?}
+with messages:
+  padding of 100 bytes
+
+
+tests/thumbnails/test_thumbnail_codec.cpp:432: PASSED:
+  CHECK( decoded.image->pixels == image.pixels )
+with expansion:
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+  ==
+  { 0, 0, 0, '€', 7, 0, 3, 'm', 14, 0, 6, 'm', 21, 0, '\t', 'm', 0, '\r', 3,
+  '€', 7, '\r', 6, 'm', 14, '\r', '\t', 'm', 21, '\r', '\f', 'm', 0, 26, 6,
+  '€', 7, 26, '\t', 'm', 14, 26, '\f', 'm', 21, 26, 15, 'm', 0, ''', '\t', '€',
+  7, ''', '\f', 'm', 14, ''', 15, 'm', 21, ''', 18, 'm' }
+with messages:
+  padding of 100 bytes
+
+
+-------------------------------------------------------------------------------
+PNG ignores bytes after the compressed image data
+  a wrong checksum of the padded image data stays an error
+-------------------------------------------------------------------------------
+tests/thumbnails/test_thumbnail_codec.cpp:443
+...............................................................................
+
+tests/thumbnails/test_thumbnail_codec.cpp:403: PASSED:
+  REQUIRE( png.substr(8 + 25 + 4, 4) == "IDAT" )
+with expansion:
+  "IDAT" == "IDAT"
+
+tests/thumbnails/test_thumbnail_codec.cpp:450: PASSED:
+  CHECK_FALSE( decoded.image )
+with expansion:
+  !{?}
+
+tests/thumbnails/test_thumbnail_codec.cpp:451: PASSED:
+  CHECK_THAT( decoded.error, ContainsSubstring("CRC") )
+with expansion:
+  "Invalid PNG data: IDAT: CRC error" contains: "CRC"
+
+===============================================================================
+All tests passed (25 assertions in 1 test case)
+
+EXIT=0
