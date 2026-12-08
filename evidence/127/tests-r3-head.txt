@@ -1,0 +1,14 @@
+Randomness seeded to: 3327477258
+===============================================================================
+All tests passed (792 assertions in 1 test case)
+
+Filters: "A layer change template which reports a retraction keeps the extra length of a wipe"
+Randomness seeded to: 4045380615
+===============================================================================
+All tests passed (68 assertions in 1 test case)
+
+Filters: "A retraction of the slicer after a template sets the configured extra length\, with or without wipe"
+Randomness seeded to: 2180068771
+===============================================================================
+All tests passed (136 assertions in 1 test case)
+

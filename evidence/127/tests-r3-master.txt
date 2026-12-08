@@ -1,0 +1,48 @@
+Master 9aad4e85e6 sources with the tests of the PR head fa53a91300.
+Summary lines (line numbers of the full Catch2 output):
+
+1:Filters: "The extra length is de-retracted after a wipe"
+3513:test cases:   1 |   0 passed |   1 failed
+3514:assertions: 792 | 404 passed | 388 failed
+3516:Filters: "A layer change template which reports a retraction keeps the extra length of a wipe"
+3531:due to unexpected exception with message:
+3535:test cases: 1 | 1 failed
+3536:assertions: 1 | 1 failed
+3538:Filters: "A retraction of the slicer after a template sets the configured extra length\, with or without wipe"
+4120:test cases:   1 |  0 passed |  1 failed
+4121:assertions: 136 | 73 passed | 63 failed
+
+First failures of each test case:
+
+tests/fff_print/test_retraction.cpp:455: FAILED:
+  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+with expansion:
+  1.0f == Approx( 1.19999999999999996 )
+with messages:
+  restart_extra := 0.20000000000000001
+  retract_before_wipe := 0.0
+  The retracted length and the extra length are de-retracted
+
+tests/fff_print/test_retraction.cpp:455: FAILED:
+
+tests/fff_print/test_retraction.cpp:465: FAILED:
+due to unexpected exception with message:
+  Slicing exception
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+Filters: "A retraction of the slicer after a template sets the configured extra length\, with or without wipe"
+Randomness seeded to: 2608299930
+
+tests/fff_print/test_retraction.cpp:568: FAILED:
+  CHECK( dE == Approx(retracted).margin(1e-5) )
+with expansion:
+  1.29999995231628418
+  ==
+  Approx( 0.9999999925494194 )
+with message:
+  wipe := true
+
+tests/fff_print/test_retraction.cpp:568: FAILED:

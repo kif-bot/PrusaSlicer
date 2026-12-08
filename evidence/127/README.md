@@ -43,6 +43,29 @@ Head `5e60a35b6f` (two commits) on master `9aad4e85e6`, which includes #669 (the
   (388 assertions, e.g. `1.0 == Approx(1.2)`); `127-before.txt` is the earlier run of the
   positive case only.
 
+## Review round 3
+Head `fa53a91300` (three commits) on master `9aad4e85e6`. A fresh build directory, full ctest:
+22/22 suites.
+
+- Finding: after a full wipe, a `before_layer_gcode` template that sets `e_restart_extra` lost
+  its extra priming. This is the contract of `Extruder::retract()`, which the head now follows
+  in every case. A retraction of the slicer after the template sets the configured extra length.
+  Master does the same without a wipe and with a partial wipe, and differs only after a full
+  wipe, which did not retract through `Extruder::retract()`. The third commit keeps the extra
+  length of the slicer when a template reports only a retraction. The new test "A retraction of
+  the slicer after a template sets the configured extra length, with or without wipe" pins that
+  contract.
+- The test outputs of the exact revisions, with the tests of the head in each:
+
+| file | revision | "The extra length is de-retracted after a wipe" | "A layer change template which reports a retraction keeps the extra length of a wipe" | "A retraction of the slicer after a template sets the configured extra length, with or without wipe" |
+|---|---|---|---|---|
+| `tests-r3-head.txt` | head `fa53a91300` | pass (792) | pass (68) | pass (136) |
+| `tests-r3-first.txt` | first commit `9959f1021c` | pass (792) | fails: slicing exception | pass (136) |
+| `tests-r3-master.txt` | master `9aad4e85e6` | 388 of 792 fail | fails: slicing exception | 63 of 136 fail, all with wipe (`1.3 == Approx(1.0)`: the template's 0.3 kept) |
+
+The full Catch2 output of master is about 4100 lines; `tests-r3-master.txt` keeps the summary
+lines and the first failure of each test case.
+
 ### Corpus inputs
 `corpus.sh <build-dir> <out-dir>` reads, next to itself:
 - `acp126.stl` and `bottle130.stl`: the models of #126 and #130, converted from the reporters'

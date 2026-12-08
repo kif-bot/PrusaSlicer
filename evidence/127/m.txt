@@ -1,0 +1,60 @@
+1:Filters: "The extra length is de-retracted after a wipe"
+14:tests/fff_print/test_retraction.cpp:455: FAILED:
+15:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+17:  1.0f == Approx( 1.19999999999999996 )
+23:tests/fff_print/test_retraction.cpp:455: FAILED:
+24:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+26:  1.0f == Approx( 1.19999999999999996 )
+32:tests/fff_print/test_retraction.cpp:455: FAILED:
+33:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+35:  1.0f == Approx( 1.19999999999999996 )
+41:tests/fff_print/test_retraction.cpp:455: FAILED:
+42:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+44:  1.0f == Approx( 1.19999999999999996 )
+50:tests/fff_print/test_retraction.cpp:455: FAILED:
+51:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+53:  1.0f == Approx( 1.19999999999999996 )
+59:tests/fff_print/test_retraction.cpp:455: FAILED:
+60:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+62:  1.0f == Approx( 1.19999999999999996 )
+68:tests/fff_print/test_retraction.cpp:455: FAILED:
+69:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+71:  1.0f == Approx( 1.19999999999999996 )
+77:tests/fff_print/test_retraction.cpp:455: FAILED:
+78:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+80:  1.0f == Approx( 1.19999952316284175 )
+86:tests/fff_print/test_retraction.cpp:455: FAILED:
+87:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+89:  1.0f == Approx( 1.19999999999999996 )
+95:tests/fff_print/test_retraction.cpp:455: FAILED:
+96:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+98:  1.0f == Approx( 1.19999999999999996 )
+104:tests/fff_print/test_retraction.cpp:455: FAILED:
+105:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+107:  1.0f == Approx( 1.19999952316284175 )
+113:tests/fff_print/test_retraction.cpp:455: FAILED:
+114:  CHECK( line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5) )
+116:  1.0f == Approx( 1.19999999999999996 )
+125:  1.0f == Approx( 1.19999999999999996 )
+134:  1.0f == Approx( 1.19999952316284175 )
+143:  1.0f == Approx( 1.19999999999999996 )
+161:  1.0f == Approx( 1.19999952316284175 )
+188:  1.0f == Approx( 1.19999952316284175 )
+215:  1.0f == Approx( 1.19999952316284175 )
+242:  1.0f == Approx( 1.19999952316284175 )
+269:  1.0f == Approx( 1.19999952316284175 )
+296:  1.0f == Approx( 1.19999952316284175 )
+323:  1.0f == Approx( 1.19999952316284175 )
+350:  1.0f == Approx( 1.19999952316284175 )
+377:  1.0f == Approx( 1.19999952316284175 )
+1709:  1.0f == Approx( 1.20000023841857906 )
+1769:  1.0f == Approx( 0.90000000000000002 )
+1778:  1.0f == Approx( 0.90000000000000002 )
+1787:  1.0f == Approx( 0.90000000000000002 )
+1796:  1.0f == Approx( 0.90000000000000002 )
+1805:  1.0f == Approx( 0.90000000000000002 )
+1814:  1.0f == Approx( 0.90000000000000002 )
+1823:  1.0f == Approx( 0.90000000000000002 )
+1832:  1.0f == Approx( 0.89999952316284182 )
+1841:  1.0f == Approx( 0.90000000000000002 )
+1850:  1.0f == Approx( 0.90000000000000002 )

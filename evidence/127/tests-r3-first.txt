@@ -1,0 +1,27 @@
+Randomness seeded to: 3636136530
+===============================================================================
+All tests passed (792 assertions in 1 test case)
+
+Filters: "A layer change template which reports a retraction keeps the extra length of a wipe"
+Randomness seeded to: 3980334741
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+--
+tests/fff_print/test_retraction.cpp:465
+
+tests/fff_print/test_retraction.cpp:465: FAILED:
+due to unexpected exception with message:
+  Slicing exception
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+Filters: "A retraction of the slicer after a template sets the configured extra length\, with or without wipe"
+Randomness seeded to: 1445230777
+===============================================================================
+All tests passed (136 assertions in 1 test case)
+
