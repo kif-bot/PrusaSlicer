@@ -105,7 +105,8 @@ public:
     std::string extrude_to_xy_G2G3IJ(const Domain::Vec2d &point, const Domain::Vec2d &ij, const bool ccw, double dE, const std::string_view comment);
 
     std::string retract(bool before_wipe = false);
-    std::string retract_for_toolchange(bool before_wipe = false);
+    // restart: whether the print restarts the tool, then the extra length on restart is kept for it.
+    std::string retract_for_toolchange(bool before_wipe = false, bool restart = true);
     // The wipe retracts while it moves. As after a retraction, the extra length of the retraction
     // is de-retracted too.
     void retracted_by_wipe(bool toolchange);

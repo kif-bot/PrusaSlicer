@@ -403,11 +403,22 @@ private:
         ExtrusionRole role = ExtrusionRole::None
     );
 
+    enum class Retraction
+    {
+        // Before a travel: the retraction length of the tool.
+        Travel,
+        // Parking the tool at a tool change: its retraction length when the tool is disabled.
+        ToolChange,
+        // Parking the last tool at the end of the print, as at a tool change. The print does not
+        // restart the tool, so no extra length on restart is kept.
+        EndOfPrint,
+    };
+
     std::string retract_and_wipe(
         const std::vector<double>& retract_speed,
         double travel_speed,
-        bool toolchange = false,
-        bool reset_e    = true
+        Retraction retraction = Retraction::Travel,
+        bool reset_e          = true
     );
     std::string     unretract() { return m_writer.unretract(); }
 

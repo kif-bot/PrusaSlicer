@@ -512,13 +512,13 @@ std::string GCodeWriter::retract(bool before_wipe)
     );
 }
 
-std::string GCodeWriter::retract_for_toolchange(bool before_wipe)
+std::string GCodeWriter::retract_for_toolchange(bool before_wipe, bool restart)
 {
     double factor = before_wipe ? m_extruder->retract_before_wipe() : 1.;
     assert(factor >= 0. && factor <= 1. + EPSILON);
     return this->_retract(
         factor * m_extruder->retract_length_toolchange(),
-        m_extruder->retract_restart_extra_toolchange(),
+        restart ? m_extruder->retract_restart_extra_toolchange() : 0.,
         "retract for toolchange"
     );
 }

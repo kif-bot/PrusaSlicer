@@ -552,6 +552,29 @@ TEST_CASE("The last tool of a multi-tool printer ends retracted as a parked tool
         CHECK(state.printed == std::set<int>{0, 1});
         CHECK(state.retracted.at(state.last_tool) == Approx(parking.at(state.last_tool)));
     }
+    SECTION("The last tool keeps no negative extra length on restart")
+    {
+        // The extra length on restart of a tool change may be negative. The last tool is not
+        // restarted, so the end G-code sees no extra length, also when it reports a retraction.
+        TestConfig config{end_retraction_config(2)};
+        for (auto& filament_settings : config.filament) {
+            filament_settings.overrides.set("retract_restart_extra_toolchange", -0.1);
+        }
+        config.printer.items.opt("end_gcode")
+            .set(
+                std::string{end_marker}
+                + "\n; RESTART EXTRA {e_restart_extra[current_extruder]}"
+                + "\n{e_retracted[current_extruder] = e_retracted[current_extruder] + 2}G1 E-2 F2400"
+            );
+        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
+        const EndState state{end_state(gcode, true)};
+        CHECK(state.printed == std::set<int>{0});
+        CHECK(state.retracted.at(0) == Approx(10.));
+        constexpr std::string_view restart_extra_tag{"; RESTART EXTRA "};
+        const size_t tag{gcode.find(restart_extra_tag)};
+        REQUIRE(tag != std::string::npos);
+        CHECK(std::stod(gcode.substr(tag + restart_extra_tag.size())) == Approx(0.));
+    }
     SECTION("The end G-code starts from E0 with absolute E")
     {
         TestConfig config{end_retraction_config(2)};
