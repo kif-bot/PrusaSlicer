@@ -279,6 +279,9 @@ struct LegacyStockPrinter
     std::optional<double> nozzle_diameter;
     bool nozzle_high_flow{false};
     std::size_t tool_count{1};
+    // A multi-material printer used with a single material ("... MMU2S Single"), which PrusaSlicer
+    // 3.0 cannot create.
+    bool single_mode{false};
 };
 
 // The system printers of PrusaSlicer 2.9 that the printer configurations of the vendors of `bundle`
@@ -293,18 +296,21 @@ std::vector<LegacyStockPrinter> legacy_stock_printers(const Domain::Preset::Bund
 // them (LegacyPresetImportPlan::Preset::printer_config) are not written and are Failed, nor the
 // physical printers for them. A physical printer is written as PhysicalPrinterStorage stores it, a
 // new file in `physical_printer_dir` (PhysicalPrinterStorage::default_dir() when empty, looked up
-// only when a physical printer is written), written first into
-// legacy_physical_printer_stage_dir(). Nothing is loaded into a bundle or selected.
+// only when a physical printer is written), written first into a
+// legacy_physical_printer_stage_dir() of its own. Nothing is loaded into a bundle or selected.
 LegacyPresetImportResult commit_legacy_preset_import(
     const LegacyPresetImportPlan& plan,
     const IO::BundlePaths& paths,
     const boost::filesystem::path& physical_printer_dir = {}
 );
 
-// The folder a physical printer file is written into before it gets its name in
-// `physical_printer_dir`: a hidden sibling, on the same file system, which PhysicalPrinterStorage
-// does not load ("physical_printer" -> ".physical_printer.importing").
-boost::filesystem::path legacy_physical_printer_stage_dir(const boost::filesystem::path& physical_printer_dir);
+// The folder an import (`import_id`, a uuid of each commit) writes a physical printer file into
+// before it gets its name in `physical_printer_dir`: a hidden sibling, on the same file system,
+// which PhysicalPrinterStorage does not load ("physical_printer" ->
+// ".physical_printer.importing-<import_id>"). The commit removes it at its end.
+boost::filesystem::path legacy_physical_printer_stage_dir(
+    const boost::filesystem::path& physical_printer_dir, const std::string& import_id
+);
 
 // How publish_new_file() gives a file its name, in the order it tries them.
 enum class PublishMethod {

@@ -291,28 +291,53 @@ struct ConfigSource
     boost::optional<Semver> generator_version;
 };
 
+// The user information of the URL whose authority starts at `from` shown as "(set)": everything
+// before the last "@" before the end of the authority (the first "/", "\\", "?" or "#"). Returns where
+// the authority ends.
+std::size_t hide_userinfo(std::string& value, std::size_t from)
+{
+    std::size_t end{value.find_first_of("/\\?#", from)};
+    if (end == std::string::npos)
+        end = value.size();
+    const std::size_t at{std::string_view{value}.substr(from, end - from).rfind('@')};
+    if (at == std::string_view::npos || at == 0)
+        return end;
+    value.replace(from, at, "(set)");
+    return end - at + 5;
+}
+
+// The start of the authority of a URL at `scheme_end` (the end of "scheme:"), after any number of
+// slashes, as a host client (libcurl) accepts them: "https:///user:password@host" too.
+std::size_t authority_start(const std::string& value, std::size_t scheme_end)
+{
+    std::size_t start{scheme_end};
+    while (start < value.size() && (value[start] == '/' || value[start] == '\\'))
+        ++start;
+    return start;
+}
+
 // A value with the user information of its URLs shown as "(set)": "https://user:password@host/" as
-// "https://(set)@host/". A value of a URL key (a print host) may have no scheme: "user:password@host".
+// "https://(set)@host/". A value of a URL key (a print host) may have no scheme ("user:password@host")
+// or any number of slashes after it. In another value, a URL has "://".
 std::string without_url_userinfo(std::string value, bool url_key)
 {
-    std::size_t from{0};
-    for (bool first{true};; first = false) {
-        std::size_t authority{0};
-        if (const std::size_t scheme = value.find("://", from); scheme != std::string::npos)
-            authority = scheme + 3;
-        else if (!(url_key && first))
+    if (url_key) {
+        // "scheme:" followed by a slash, or no scheme.
+        static const std::regex scheme{R"(^\s*[A-Za-z][A-Za-z0-9+.-]*:(?=[/\\]))"};
+        std::smatch match;
+        const std::size_t start{
+            std::regex_search(value, match, scheme) ? authority_start(value, static_cast<std::size_t>(match.length(0)))
+                                                    : value.find_first_not_of(" \t")
+        };
+        if (start != std::string::npos)
+            hide_userinfo(value, start);
+        return value;
+    }
+    for (std::size_t from{0};;) {
+        const std::size_t scheme{value.find("://", from)};
+        if (scheme == std::string::npos)
             return value;
-        std::size_t end{value.find_first_of("/?#", authority)};
-        if (end == std::string::npos)
-            end = value.size();
-        const std::size_t at{std::string_view{value}.substr(authority, end - authority).rfind('@')};
-        if (at != std::string_view::npos && at > 0) {
-            value.replace(authority, at, "(set)");
-            end = authority + 5 + (end - authority - at);
-        }
-        if (end >= value.size())
-            return value;
-        from = end;
+        from = hide_userinfo(value, authority_start(value, scheme + 1));
     }
 }
 
