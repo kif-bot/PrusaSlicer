@@ -2,9 +2,9 @@
 
 Epic #7, slice S5 (#98 and the UI part of #99), PR #651.
 
-- Current: branch `epic/7-s5-gui-parity` head 02c55eb601 (review round 4
-  fixes), on master 64cbd91744. The `after/` and `compare-*.png` files were
-  made on 9198264100 (round 1, on master eecc40906c). Rounds 2 to 4 change
+- Current: branch `epic/7-s5-gui-parity` head 23cdfc2048 (review round 5
+  fixes), on master 9aad4e85e6. The `after/` and `compare-*.png` files were
+  made on 9198264100 (round 1, on master eecc40906c). Rounds 2 to 5 change
   the decimation of the solver only where it used to never end, to leave the
   coordinate range or to grow more than 10 % beyond the object (not the boxes
   of the screenshots), and the master commits in between do not touch the
@@ -144,17 +144,37 @@ Changes after the first review, shown by the current files:
   center, which grew up to 140 % of their size) now take the fallback, the
   others give the same polygon as before.
 - The check rejects a polygon whose coordinates plus those of an extruder
-  slice would leave the range of Clipper, and the plater then draws no
-  outline; for a plate-sized object on the bundled printers the zones stay
-  within about 800 mm of the instance, against about 1073 mm.
+  slice would leave the range of Clipper; for a plate-sized object on the
+  bundled printers the zones stay within about 800 mm of the instance, against
+  about 1073 mm. Round 5 corrects what the plater then draws.
+
+## Round 5
+
+- One ceiling, `Sequential::SEQ_CLIPPER_MAX_COORDINATE` = 65536 × 16383
+  units (the range test of the bundled Clipper in its 32-bit mode), is used by
+  both the range check of the solver's zones and the plater's fallback; round
+  4 used half the 32-bit range, slightly above it.
+- When the check rejects an object as too large, the plater draws the raw
+  zone (the Minkowski sum of the raw hull and the nozzle slice) instead. It
+  omits the outline only when the raw hull plus the nozzle slice also fails
+  that guard. If only the preprocessed hull is rejected, the plater still
+  draws the raw zone.
+- A new `[SequentialPrint]` case takes a 10 mm square that fits the CORE One
+  bed but lies about 1045 mm from its instance origin: the check throws
+  `ObjectTooLargeException` (which `Print` reports as a warning, not a crash),
+  the arrange ends with `ObjectTooLarge`, and the plater has no outline for it.
+- The plate of 240 mm on the CORE One L shows that the outline is bounded and
+  contains the plate, and that the check and the arrange of it end. It does
+  not show a polygon near the limit reaching Clipper: the growth stops at the
+  relative bound long before that.
 
 ## Tests
 
-On the head build 02c55eb601 (Release, `prusaslicer3-u26`, the round 3 build
-directory on master 64cbd91744, configured fresh, built again):
+On the head build 23cdfc2048 (Release, `prusaslicer3-u26`, a fresh build
+directory on master 9aad4e85e6):
 
 - `libseqarrange_tests "exclude:[NotWorking]" "exclude:[Slow]"`: all tests
-  passed, 19970 assertions in 28 test cases. Besides the cases of rounds 2 and
+  passed, 19973 assertions in 28 test cases. Besides the cases of rounds 2 and
   3 (the hull of round 2 decimated without and with extra safety, the
   coordinate guard, and that hull without its vertex at 50,50.1 ending with
   extra safety in the grown bounding rectangle), they include the guard
@@ -163,8 +183,9 @@ directory on master 64cbd91744, configured fresh, built again):
   (against about 475 with only the coordinate bound), the decimation of the
   hull staying within it, a polygon beyond the coordinate bound taken as its
   convex hull, the range check of the zones, and the comparison of 4000 random
-  convex hulls with the growth without bounds.
-- In a separate build with `-fsanitize=undefined,float-cast-overflow
+  convex hulls with the growth without bounds, and the range check at the
+  ceiling of Clipper (passing at it, failing one unit above).
+- In a separate build (round 4, on head 02c55eb601) with `-fsanitize=undefined,float-cast-overflow
   -fno-sanitize-recover=float-cast-overflow,signed-integer-overflow`: the
   `[Sequential Arrangement Preprocessing]` cases of `libseqarrange_tests`, all
   6 passed (19025 assertions); and each `[SequentialPrint]` case of
@@ -175,8 +196,8 @@ directory on master 64cbd91744, configured fresh, built again):
   AABB tree), outside this change. The only other reports are recoverable
   loads of uninitialized `JoinType`/`EndType` fields in the `PolyNode` copy
   constructor of the bundled Clipper.
-- `fff_print_tests "[SequentialPrint]"`: all tests passed, 3213 assertions in
-  15 test cases. They include the plate of 240 mm on the CORE One L above,
+- `fff_print_tests "[SequentialPrint]"`: all tests passed, 3221 assertions in
+  16 test cases. They include the object far from its origin of round 5, and the plate of 240 mm on the CORE One L above,
   whose outlines contain it and stay within 60 mm of it and whose check and
   arrange end, and the hull of round 2: its forward and reversed outlines
   contain it, the check of it with a small square at its dropped vertex ends
@@ -190,4 +211,4 @@ directory on master 64cbd91744, configured fresh, built again):
   the boundary on every ray, at most 1.6 mm apart.
 - `slic3r-shared-tests "[SequentialClearance]"`: all tests passed, 239
   assertions in 5 test cases.
-- Full `ctest -j16`: 20 of 20 passed, see `ctest.txt`.
+- Full `ctest -j16`: 22 of 22 passed, see `ctest.txt`.
