@@ -1,0 +1,10 @@
+Last lines of the application log of the run before, with the preset name NORMAL (paths shortened):
+
+[22:32:05.908] [info] [FontManager.cpp:289] Changed fontlist detected(prev_hash=0, curr_hash=9626786604149797460).
+[22:32:05.979] [error] [Emboss.cpp:548] Couldn't open <output dir>/fonts/Missing.ttf for reading.
+
+result.txt of the script:
+
+text tool opened:
+after an installed font was selected:
+application not running
