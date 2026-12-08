@@ -1,0 +1,79 @@
+BUILD=0
+GENERATED 252 UNIQUE 252
+MISS Original Prusa i3 MK2S MMU1 Single
+MISS Original Prusa i3 MK2S MMU1 Single 0.6 nozzle
+MISS Original Prusa i3 MK2S MMU1
+MISS Original Prusa i3 MK2S MMU1 0.6 nozzle
+MISS Original Prusa i3 MK2.5 MMU2 Single
+MISS Original Prusa i3 MK2.5 MMU2 Single 0.8 nozzle
+MISS Original Prusa i3 MK2.5 MMU2 Single 0.6 nozzle
+MISS Original Prusa i3 MK2.5 MMU2 Single 0.25 nozzle
+MISS Original Prusa i3 MK2.5 MMU2
+MISS Original Prusa i3 MK2.5S MMU2S Single 0.8 nozzle
+MISS Original Prusa i3 MK2.5 MMU2 0.6 nozzle
+MISS Original Prusa i3 MK2.5 MMU2 0.25 nozzle
+MISS Original Prusa i3 MK3 MMU2 Single
+MISS Original Prusa i3 MK3 MMU2 Single 0.6 nozzle
+MISS Original Prusa i3 MK3 MMU2 Single 0.8 nozzle
+MISS Original Prusa i3 MK3 MMU2 Single 0.25 nozzle
+MISS Original Prusa i3 MK3 MMU2
+MISS Original Prusa i3 MK3S & MK3S+ MMU2S Single 0.8 nozzle
+MISS Original Prusa i3 MK3S & MK3S+ MMU3 Single 0.8 nozzle
+MISS Original Prusa i3 MK3 MMU2 0.6 nozzle
+MISS Original Prusa i3 MK3 MMU2 0.25 nozzle
+MATCHED 198 OF 219
+EXTRA Original Prusa MK3.9 MMU3 HF0.6 nozzle
+EXTRA Original Prusa MK3.9S MMU3 HF0.6 nozzle
+EXTRA Original Prusa MK4 HF0.4 nozzle
+EXTRA Original Prusa MK4 HF0.5 nozzle
+EXTRA Original Prusa MK4 HF0.6 nozzle
+EXTRA Original Prusa MK4 HF0.8 nozzle
+EXTRA Original Prusa MK4 MMU3 HF0.6 nozzle
+EXTRA Original Prusa MK4S MMU3 HF0.6 nozzle
+EXTRA Original Prusa XL - 2T HF0.4 nozzle
+EXTRA Original Prusa XL - 2T HF0.5 nozzle
+EXTRA Original Prusa XL - 2T HF0.6 nozzle
+EXTRA Original Prusa XL - 2T HF0.8 nozzle
+EXTRA Original Prusa XL - 5T HF0.4 nozzle
+EXTRA Original Prusa XL - 5T HF0.5 nozzle
+EXTRA Original Prusa XL - 5T HF0.6 nozzle
+EXTRA Original Prusa XL - 5T HF0.8 nozzle
+EXTRA Original Prusa XL HF0.4 nozzle
+EXTRA Original Prusa XL HF0.5 nozzle
+EXTRA Original Prusa XL HF0.6 nozzle
+EXTRA Original Prusa XL HF0.8 nozzle
+EXTRA Prusa CORE One INDX - 4T HF0.4 nozzle
+EXTRA Prusa CORE One INDX - 8T HF0.4 nozzle
+EXTRA Prusa CORE One L MMU3 HF0.6 nozzle
+EXTRA Prusa CORE One MMU3 HF0.6 nozzle
+EXTRA Prusa XL+ - 2T 0.25 nozzle
+EXTRA Prusa XL+ - 2T 0.3 nozzle
+EXTRA Prusa XL+ - 2T 0.4 nozzle
+EXTRA Prusa XL+ - 2T 0.5 nozzle
+EXTRA Prusa XL+ - 2T 0.6 nozzle
+EXTRA Prusa XL+ - 2T 0.8 nozzle
+EXTRA Prusa XL+ - 2T HF0.4 nozzle
+EXTRA Prusa XL+ - 2T HF0.5 nozzle
+EXTRA Prusa XL+ - 2T HF0.6 nozzle
+EXTRA Prusa XL+ - 2T HF0.8 nozzle
+EXTRA Prusa XL+ - 5T 0.25 nozzle
+EXTRA Prusa XL+ - 5T 0.3 nozzle
+EXTRA Prusa XL+ - 5T 0.4 nozzle
+EXTRA Prusa XL+ - 5T 0.5 nozzle
+EXTRA Prusa XL+ - 5T 0.6 nozzle
+EXTRA Prusa XL+ - 5T 0.8 nozzle
+EXTRA Prusa XL+ - 5T HF0.4 nozzle
+EXTRA Prusa XL+ - 5T HF0.5 nozzle
+EXTRA Prusa XL+ - 5T HF0.6 nozzle
+EXTRA Prusa XL+ - 5T HF0.8 nozzle
+EXTRA Prusa XL+ 0.25 nozzle
+EXTRA Prusa XL+ 0.3 nozzle
+EXTRA Prusa XL+ 0.4 nozzle
+EXTRA Prusa XL+ 0.5 nozzle
+EXTRA Prusa XL+ 0.6 nozzle
+EXTRA Prusa XL+ 0.8 nozzle
+EXTRA Prusa XL+ HF0.4 nozzle
+EXTRA Prusa XL+ HF0.5 nozzle
+EXTRA Prusa XL+ HF0.6 nozzle
+EXTRA Prusa XL+ HF0.8 nozzle
+All tests passed (1 assertion in 1 test case)

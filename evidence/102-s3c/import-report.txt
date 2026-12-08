@@ -1,10 +1,10 @@
 # PrusaSlicer 3.0 import of PrusaSlicer 2.x presets (E08 S3c, #102): plan report
-# Code: d00b78f86cf5ceffcf2318618dcef2dbf23a1660 (PR head; the commit only strips trailing spaces from two fixture files after the run)
+# Code: b014a730e3ffd853f4def6b2a9509748ce8d951b (PR #664 after review round 1)
 # Input: the fixture data directory src/slic3r-shared/test/data/legacy_2_9_7_datadir/ with its vendor
 # profiles (vendor/*.ini) and physical printers (physical_printer/*.ini), imported into the
 # PrusaSlicer 3.0 presets of the test resources.
 # Output of format_legacy_preset_import_report() for the plan. The commit report is the same (every
-# planned file was written). Secrets are shown as "(set)".
+# planned file was written). Secrets, and the user information of a URL, are shown as "(set)".
 
 src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Ender Print.ini: print "My Ender Print": skipped. Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0, and of the printers of this import it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My Ender-3", "Creality Ender-3 (0.4 mm nozzle)".
 src/slic3r-shared/test/data/legacy_2_9_7_datadir/print/My Fine Quality.ini: print "My Fine Quality": skipped. In PrusaSlicer 2.x it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My MK3S 0.9".
