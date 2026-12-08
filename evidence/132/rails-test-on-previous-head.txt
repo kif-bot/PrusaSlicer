@@ -1,0 +1,7 @@
+# [Bridging] tests of 69a2270bc2 (the negative control) built against 449435f419, the previous head of #684
+Scenario: Bridge between posts is not anchored by supports beside it
+       When: there are no perimeters
+tests/fff_print/test_bridges.cpp:279: FAILED:
+  roof bridge 90 deg at z 6.2
+test cases:  4 |  3 passed | 1 failed
+assertions: 22 | 21 passed | 1 failed

@@ -1,8 +1,8 @@
 # #132: Bridge over a cavity runs along its long side
 
 ## Result
-Reproduced on master `9aad4e85e6` and fixed for cavities whose walls are thinner than the
-perimeters. 2.9.7 behaves like master (`prusa3d/PrusaSlicer#10533` was reported against 2.6).
+Reproduced on master `9aad4e85e6` and fixed by #684 (head `69a2270bc2`, commits `449435f419` and
+`69a2270bc2`) for cavities whose walls are thinner than the perimeters. 2.9.7 behaves like master (`prusa3d/PrusaSlicer#10533` was reported against 2.6).
 
 The direction of an external bridge is chosen by `detect_bridging_direction` across the floating
 edges of the bridge (`merge_bridges` in `LayerRegion.cpp`). An edge counted as anchored only where
@@ -11,17 +11,24 @@ the perimeters of the ceiling reach over the cavity and its bridge borders them 
 nothing to expand into. All of its edges were floating and the direction came out of the edge
 lengths alone: over an elongated cavity, along it.
 
-With the fix, an edge within one bridge extrusion spacing of the supported part of the layer below
-(`lower_layer_covered`, or the lower slices) is anchored too. A bridge with all edges anchored gets
-the minor principal axis of its area, which is the short side.
+With the fix, an edge within one bridge extrusion spacing (of the solid infill bridge flow the
+bridge is printed with) of the supported part of the layer below (`lower_layer_covered`, or the
+lower slices) is anchored too. Only the support under the layer itself counts: a support beside
+the bridge, across a gap, does not carry it. A bridge with all edges anchored gets the minor
+principal axis of its area, which is the short side.
 
-## Reproducer
+## Tests
 `tests/fff_print/test_bridges.cpp`, "Bridge over a cavity enclosed by the perimeters spans the
-short side": a closed box with a 40 x 10 mm cavity whose 0.6 mm walls are thinner than the two
+short side", the reproducer: a closed box with a 40 x 10 mm cavity whose 0.6 mm walls are thinner than the two
 perimeters. On master the first layer of the ceiling is bridged at 0 degrees, along the cavity,
 and the check fails (`master-bridging-tests.txt`, which also has the two failures of the test of
-#134 and #137); with the fix it passes, as do the other `[Bridging]` tests. Full ctest of this
-commit: 22 of 22 suites pass.
+#134 and #137); with the fix it passes, as do the other `[Bridging]` tests (`bridging-tests-on-head.txt`).
+
+"Bridge between posts is not anchored by supports beside it", the negative control: a 28 x 8 mm
+roof on two posts at its ends, with rails as high as the posts along both long sides, 0.25 mm away
+from the roof. The bridge must run from post to post. With no perimeters it failed on the first
+revision of this PR (`449435f419`), which bridged towards the rails (`rails-test-on-previous-head.txt`);
+it passes on the head.
 
 A scan over wall widths 0.4, 0.5, 0.6, 0.7, 0.8, 0.9 and 1.2 mm and cavity widths 5, 10 and 20 mm
 (40 mm long, two perimeters): master bridges the ceiling at 0 degrees, along the cavity, for every
@@ -37,7 +44,13 @@ length-weighted mean length of the bridge segments, a measure of how far the bri
 and, for orientation, the dominant direction of the sparse infill below. `tools/sheet.py` renders
 the changed layers, base left and head right, with the bridge infill in blue.
 
-Base: master `9aad4e85e6`. Head: this commit. `changed-layers.txt` is the full list. One model
+Base: master `9aad4e85e6`. Head: `449435f419`; the corpus sliced again with `69a2270bc2` gives the
+same G-code changes (only `i151-pi3b-hextop`, left out below, differs). `changed-layers.txt` is the
+full list of what the judge reports. The judge compares, per layer, the dominant direction of the
+bridge infill and the distribution of its directions; it does not report a layer whose bridges
+keep those within its thresholds (10 degrees, total variation 0.25) even if a small island among
+them changes, and it reads any positive `E` as extrusion. The statements below are about the
+reported layers. One model
 (`i151-pi3b-hextop`) is left out: its 3MF and STL had the same output name, so the recorded runs
 hold whichever finished last.
 
@@ -56,8 +69,8 @@ Every changed layer, explained:
 - Neutral, the same span either way: `i139-threadedcap60-1.5` z 2.4 (a disc), `i150-PolyPearl_Tower`
   z 4.0, 15.2, 41.0, 47.8 (mirror images of the same span). Sheets 1 and 3.
 
-No layer gets a longer bridge span except `i150` z 15.2 (4.7 -> 4.9, a different diagonal of the
-same region).
+Of the reported layers, none gets a longer bridge span except `i150` z 15.2 (4.7 -> 4.9, a
+different diagonal of the same region).
 
 ## Not fixed here
 `i132-calicat` z 25 (`sheets/calicat-unchanged.png`): the cross shaped ceiling of two crossing

@@ -1,0 +1,2 @@
+# [Bridging] tests of f043d46f96 (#685)
+All tests passed (45 assertions in 7 test cases)

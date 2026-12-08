@@ -1,0 +1,24 @@
+# [Bridging] tests of f043d46f96 (#685) built against 69a2270bc2 (#684)
+Scenario: Bridge over gyroid infill crosses its waves
+       When: the fill angle is 0 degrees
+tests/fff_print/test_bridges.cpp:402: FAILED:
+  gyroid waves 136 deg, bridge 76 deg
+Scenario: Bridge over gyroid infill crosses its waves
+       When: the fill angle is 45 degrees
+tests/fff_print/test_bridges.cpp:402: FAILED:
+  gyroid waves 0 deg, bridge 48 deg
+Scenario: Bridge over infill takes the direction from the pattern of the infill
+      Given: gyroid infill below and grid solid layers above
+tests/fff_print/test_bridges.cpp:490: FAILED:
+  gyroid waves 136 deg, bridge 76 deg
+Scenario: Equal bridges over gyroid infill take the same direction
+tests/fff_print/test_bridges.cpp:543: FAILED:
+  gyroid waves 98 deg, bridges 12, 25, 178, 1 deg
+tests/fff_print/test_bridges.cpp:544: FAILED:
+  gyroid waves 98 deg, bridges 12, 25, 178, 1 deg
+tests/fff_print/test_bridges.cpp:543: FAILED:
+  gyroid waves 98 deg, bridges 12, 25, 178, 1 deg
+tests/fff_print/test_bridges.cpp:543: FAILED:
+  gyroid waves 98 deg, bridges 12, 25, 178, 1 deg
+test cases:  7 |  4 passed | 3 failed
+assertions: 45 | 38 passed | 7 failed

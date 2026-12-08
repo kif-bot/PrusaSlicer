@@ -1,0 +1,5 @@
+# [Bridging] tests of 69a2270bc2 (#684)
+Filters: [Bridging]
+Randomness seeded to: 1714984343
+===============================================================================
+All tests passed (22 assertions in 4 test cases)
