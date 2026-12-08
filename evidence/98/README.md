@@ -2,11 +2,12 @@
 
 Epic #7, slice S5 (#98 and the UI part of #99), PR #651.
 
-- Current: branch `epic/7-s5-gui-parity` head 1329e696dc (review round 3
+- Current: branch `epic/7-s5-gui-parity` head 02c55eb601 (review round 4
   fixes), on master 64cbd91744. The `after/` and `compare-*.png` files were
-  made on 9198264100 (round 1, on master eecc40906c). Rounds 2 and 3 change
-  the decimation of the solver only where it used to never end or to leave
-  the coordinate range, and the master commits in between do not touch the
+  made on 9198264100 (round 1, on master eecc40906c). Rounds 2 to 4 change
+  the decimation of the solver only where it used to never end, to leave the
+  coordinate range or to grow more than 10 % beyond the object (not the boxes
+  of the screenshots), and the master commits in between do not touch the
   plater scene, so the screenshots are unchanged.
 - Before: master 3d56913680 (`before/`). The master commits since then do not
   touch the plater scene, the arrange dialog or sequential printing.
@@ -130,38 +131,63 @@ Changes after the first review, shown by the current files:
   for the tested cases, and allows for further growth or a fallback of the
   decimated hull.
 
+## Round 4
+
+- A hull whose growth never ends still grew up to the coordinate bound of
+  round 3 before its fallback; for a plate of 240 mm on the CORE One L, its
+  zone with the nozzle slice then overflowed the 32-bit Clipper. The growth
+  now also stops when it would go more than 10 % of the larger side of the
+  object (at least 10 mm) beyond its bounding box, and takes the same
+  fallback. Over 4000 random convex hulls of 1 to 300 mm the growth went a
+  median of 0.5 % of the size beyond it, 90 % within 2.3 % and 99 % within
+  22 %; 119 of 7778 decimations (1.5 %, thin parts and kept edges near the
+  center, which grew up to 140 % of their size) now take the fallback, the
+  others give the same polygon as before.
+- The check rejects a polygon whose coordinates plus those of an extruder
+  slice would leave the range of Clipper, and the plater then draws no
+  outline; for a plate-sized object on the bundled printers the zones stay
+  within about 800 mm of the instance, against about 1073 mm.
+
 ## Tests
 
-On the head build 1329e696dc (Release, `prusaslicer3-u26`, fresh build
-directory on master 64cbd91744):
+On the head build 02c55eb601 (Release, `prusaslicer3-u26`, the round 3 build
+directory on master 64cbd91744, configured fresh, built again):
 
 - `libseqarrange_tests "exclude:[NotWorking]" "exclude:[Slow]"`: all tests
-  passed, 7294 assertions in 27 test cases. They include the hull above,
-  decimated without and with extra safety, which ends and contains every
-  vertex of the hull; the growth guard within and beyond the bound; the
-  growth of the vertices of that hull which the decimation keeps, where no
-  step leaves the bound and the guard stops it close to the bound, before the
-  step limit; and that hull without its vertex at 50,50.1 with extra safety,
-  which ends with the bounding rectangle of the first result grown by 0.2 mm,
-  strictly containing that result after the solver truncation.
-- The `[Sequential Arrangement Preprocessing]` cases of `libseqarrange_tests`
-  in a separate build with `-fsanitize=undefined,float-cast-overflow
-  -fno-sanitize-recover=float-cast-overflow`: all tests passed, 6349
-  assertions in 5 test cases, with no float-cast overflow. UBSan reported one
-  other finding, outside this change: a copy of an uninitialized `JoinType`
-  in the `PolyNode` copy constructor of the bundled Clipper, reached from
-  `simplify_UnreachableZonePolygons()` by an existing preprocessing test.
-- `fff_print_tests "[SequentialPrint]"`: all tests passed, 3195 assertions in
-  14 test cases. They include the hull above: its forward and reversed
-  outlines contain it, the check of it with a small square at its dropped
-  vertex ends in a conflict, and the sequential arrange of the two ends. They
-  include the triangular plate of the review (printed first at 100, 100 with
-  legs of 60 mm, a 5 mm square printed after it at X and Y 160..165: in
-  conflict and inside the outline), and probes along 16 rays from a triangle
-  and from an asymmetric pentagon, for later and for earlier objects: a 5 mm
-  square conflicts when it overlaps the outline and does not when it does not,
-  for every probe more than 0.3 mm from the boundary, with probes on both
-  sides of the boundary on every ray, at most 1.6 mm apart.
+  passed, 19970 assertions in 28 test cases. Besides the cases of rounds 2 and
+  3 (the hull of round 2 decimated without and with extra safety, the
+  coordinate guard, and that hull without its vertex at 50,50.1 ending with
+  extra safety in the grown bounding rectangle), they include the guard
+  relative to the original polygon (10 mm and 10 %), the growth of the kept
+  vertices of the hull above stopping after 36 steps within that bound
+  (against about 475 with only the coordinate bound), the decimation of the
+  hull staying within it, a polygon beyond the coordinate bound taken as its
+  convex hull, the range check of the zones, and the comparison of 4000 random
+  convex hulls with the growth without bounds.
+- In a separate build with `-fsanitize=undefined,float-cast-overflow
+  -fno-sanitize-recover=float-cast-overflow,signed-integer-overflow`: the
+  `[Sequential Arrangement Preprocessing]` cases of `libseqarrange_tests`, all
+  6 passed (19025 assertions); and each `[SequentialPrint]` case of
+  `fff_print_tests` on its own: 13 of 15 passed with no float-cast or signed
+  overflow, including the hulls of rounds 2 and 4 and the probes. The other
+  two slice a whole print and stop at a signed overflow in the slicer's
+  `PrintObject::bridge_over_infill()` (an integer `AlignedBox` distance in its
+  AABB tree), outside this change. The only other reports are recoverable
+  loads of uninitialized `JoinType`/`EndType` fields in the `PolyNode` copy
+  constructor of the bundled Clipper.
+- `fff_print_tests "[SequentialPrint]"`: all tests passed, 3213 assertions in
+  15 test cases. They include the plate of 240 mm on the CORE One L above,
+  whose outlines contain it and stay within 60 mm of it and whose check and
+  arrange end, and the hull of round 2: its forward and reversed outlines
+  contain it, the check of it with a small square at its dropped vertex ends
+  in a conflict, and the sequential arrange of the two ends. They include the
+  triangular plate of the review (printed first at 100, 100 with legs of 60
+  mm, a 5 mm square printed after it at X and Y 160..165: in conflict and
+  inside the outline), and probes along 16 rays from a triangle and from an
+  asymmetric pentagon, for later and for earlier objects: a 5 mm square
+  conflicts when it overlaps the outline and does not when it does not, for
+  every probe more than 0.3 mm from the boundary, with probes on both sides of
+  the boundary on every ray, at most 1.6 mm apart.
 - `slic3r-shared-tests "[SequentialClearance]"`: all tests passed, 239
   assertions in 5 test cases.
-- Full `ctest -j12`: 20 of 20 passed, see `ctest.txt`.
+- Full `ctest -j16`: 20 of 20 passed, see `ctest.txt`.
