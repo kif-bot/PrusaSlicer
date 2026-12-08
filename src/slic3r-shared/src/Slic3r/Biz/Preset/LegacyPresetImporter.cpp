@@ -1609,6 +1609,11 @@ std::optional<std::string> missing_nozzle(const LegacyPresetMetadata& metadata, 
     return std::nullopt;
 }
 
+// Why a multi-material printer of PrusaSlicer 2.x used with a single material (an "MMU Single"
+// printer: single_extruder_multi_material = 0 on a printer model with a feeder) is not imported:
+// a printer configuration of PrusaSlicer 3.0 has no such mode (feeder.single_mode).
+const std::string mmu_single_mode_reason{"PrusaSlicer 3.0 cannot create the MMU single mode of this printer yet."};
+
 // The printer configuration of PrusaSlicer 3.0 of a printer of PrusaSlicer 2.x, as a 2.x
 // configuration is loaded (load_legacy_preset_metadata()): the printer model of a vendor with the
 // nozzles and the extruders of the printer. Why there is none otherwise.
@@ -1654,6 +1659,9 @@ tl::expected<Domain::Preset::HwPrinterConfig, std::string> legacy_hw_config(
     Domain::Preset::HwPrinterConfig hw_config{std::move(loaded->hw_config)};
     if (!bundle.vendor_bundles.contains(hw_config.vendor_id))
         return tl::unexpected{"PrusaSlicer 3.0 has no printer model \"" + metadata.printer_model + "\"."};
+    if (!hw_config.feeders.empty() && config_values.has("single_extruder_multi_material")
+        && !config_values.opt_bool("single_extruder_multi_material"))
+        return tl::unexpected{mmu_single_mode_reason};
     if (const std::optional<std::string> issue = Slic3r::Biz::Config::get_hw_config_issue(hw_config))
         return tl::unexpected{*issue};
     return hw_config;
@@ -2308,6 +2316,8 @@ private:
         };
         if (hw_config)
             target.hw_config = std::move(*hw_config);
+        else if (hw_config.error() == mmu_single_mode_reason)
+            target.why_not = hw_config.error();
         else
             target.why_not = "PrusaSlicer 3.0 cannot create this printer yet: " + hw_config.error();
     }
@@ -2658,30 +2668,28 @@ private:
                             std::vector<std::string>(stock->tool_count, stock->nozzle_high_flow ? "1" : "0"), ","
                         );
                     }
+                    // A multi-material printer used with a single material ("... MMU2S Single"),
+                    // which legacy_hw_config() does not create.
+                    if (stock->single_mode)
+                        values["single_extruder_multi_material"] = "0";
                     it->second = TargetPrinter{.name = name, .values = std::move(values)};
-                    if (stock->single_mode) {
-                        // A multi-material printer used with a single material: the printer
-                        // configurations of PrusaSlicer 3.0 have no such mode (feeder.single_mode).
-                        it->second.why_not = "PrusaSlicer 3.0 cannot create the MMU single mode of this printer yet.";
-                    } else {
-                        // The printer model of the vendor of the name, also when another vendor has a
-                        // printer model of the same 2.x name.
-                        const auto declares = [&stock](const Domain::Preset::VendorBundle& vendor_bundle) {
-                            return vendor_bundle.vendor_data.find_printer_config_template_by_legacy_printer_model(stock->printer_model)
-                                != nullptr
-                                || vendor_bundle.vendor_data.find_printer_config_def_by_legacy_printer_model(stock->printer_model)
-                                != nullptr;
-                        };
-                        const bool shared{std::ranges::any_of(m_bundle.vendor_bundles, [&](const auto& item) {
-                            return item.first != stock->vendor_id && declares(item.second);
-                        })};
-                        std::optional<Domain::Preset::Bundle> vendor_only;
-                        if (shared) {
-                            vendor_only.emplace();
-                            vendor_only->vendor_bundles.emplace(stock->vendor_id, m_bundle.vendor_bundles.at(stock->vendor_id));
-                        }
-                        make_system_hw_config(it->second, vendor_only.has_value() ? &*vendor_only : nullptr);
+                    // The printer model of the vendor of the name, also when another vendor has a
+                    // printer model of the same 2.x name.
+                    const auto declares = [&stock](const Domain::Preset::VendorBundle& vendor_bundle) {
+                        return vendor_bundle.vendor_data.find_printer_config_template_by_legacy_printer_model(stock->printer_model)
+                            != nullptr
+                            || vendor_bundle.vendor_data.find_printer_config_def_by_legacy_printer_model(stock->printer_model)
+                            != nullptr;
+                    };
+                    const bool shared{std::ranges::any_of(m_bundle.vendor_bundles, [&](const auto& item) {
+                        return item.first != stock->vendor_id && declares(item.second);
+                    })};
+                    std::optional<Domain::Preset::Bundle> vendor_only;
+                    if (shared) {
+                        vendor_only.emplace();
+                        vendor_only->vendor_bundles.emplace(stock->vendor_id, m_bundle.vendor_bundles.at(stock->vendor_id));
                     }
+                    make_system_hw_config(it->second, vendor_only.has_value() ? &*vendor_only : nullptr);
                 }
                 target = &it->second;
                 identified = "Its printer \"" + name + "\" is identified by its name of PrusaSlicer 2.x as the printer model \""
@@ -3396,9 +3404,11 @@ LegacyPresetImportResult commit_legacy_preset_import(
     // application is looked up only when a physical printer is written.
     std::optional<fs::path> printers_dir;
     // The folder of this import for its files before they get their names, removed at the end (also
-    // on an exception): another import has a folder of its own.
+    // on an exception): another import has a folder of its own. Only a folder this import created
+    // is removed.
     struct StageDir
     {
+        // Set once the folder is created.
         fs::path path;
         ~StageDir()
         {
@@ -3430,18 +3440,24 @@ LegacyPresetImportResult commit_legacy_preset_import(
         printer.uuid = generate_uuid();
         const fs::path path{*printers_dir / (printer.uuid + ".json")};
         // Written aside, where PhysicalPrinterStorage does not load it, on the same file system.
-        if (stage.path.empty())
-            stage.path = legacy_physical_printer_stage_dir(*printers_dir, generate_uuid());
-        const fs::path& stage_dir{stage.path};
-        const fs::path staged{stage_dir / (printer.uuid + ".json")};
+        fs::path staged;
         try {
             boost::system::error_code ec;
             fs::create_directories(*printers_dir, ec);
             if (ec)
                 throw std::runtime_error("Cannot create " + printers_dir->string() + ": " + ec.message());
-            fs::create_directories(stage_dir, ec);
-            if (ec)
-                throw std::runtime_error("Cannot create " + stage_dir.string() + ": " + ec.message());
+            // A new folder: one that exists already (of another import) is never used.
+            for (int attempt{0}; stage.path.empty(); ++attempt) {
+                if (attempt == 8)
+                    throw std::runtime_error("Cannot create a new folder beside " + printers_dir->string() + ".");
+                const fs::path stage_dir{legacy_physical_printer_stage_dir(*printers_dir, generate_uuid())};
+                const bool created{fs::create_directory(stage_dir, ec)};
+                if (ec)
+                    throw std::runtime_error("Cannot create " + stage_dir.string() + ": " + ec.message());
+                if (created)
+                    stage.path = stage_dir;
+            }
+            staged = stage.path / (printer.uuid + ".json");
             const std::string json{PhysicalPrinter::printer_to_json(printer).dump(2)};
             {
                 boost::nowide::ofstream out(staged.string(), std::ios::binary);
@@ -3469,7 +3485,8 @@ LegacyPresetImportResult commit_legacy_preset_import(
             result.physical_printer_files.push_back(path.string());
         } catch (const std::exception& e) {
             boost::system::error_code ec;
-            fs::remove(staged, ec);
+            if (!staged.empty())
+                fs::remove(staged, ec);
             fail(std::string{"The physical printer cannot be saved: "} + e.what());
         }
     }

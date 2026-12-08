@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <boost/algorithm/string/replace.hpp>
 #include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
@@ -2620,32 +2621,48 @@ void remove_variants_named(Slic3r::Domain::Preset::PresetNode& node, const std::
 TEST_CASE("The user information of a print host URL of a legacy physical printer is not reported", "[legacy_preset_import]")
 {
     const std::string secret{"Pr0xy-S3cret"};
-    CHECK(Slic3r::Biz::legacy_displayed_value("print_host", "maker:" + secret + "@octopi.local") == "(set)@octopi.local");
+    const auto host = [](const std::string& value) { return Slic3r::Biz::legacy_displayed_value("print_host", value); };
+    // A print host with an "@" is shown from its last "@", whatever the form of the URL (with or
+    // without a scheme, any number of slashes, a backslash in a domain login).
+    CHECK(host("maker:" + secret + "@octopi.local") == "(set)@octopi.local");
+    CHECK(host("https://maker:" + secret + "@octopi.local:8443/api") == "(set)@octopi.local:8443/api");
+    CHECK(host("https://maker:" + secret + "@octopi.local:8443/api?a=b@c") == "(set)@c");
+    CHECK(host("https://OFFICE\\maker:" + secret + "@octopi.local/") == "(set)@octopi.local/");
+    CHECK(host("/maker:" + secret + "@octopi.local") == "(set)@octopi.local");
+    CHECK(host("https:///maker:" + secret + "@octopi.local") == "(set)@octopi.local");
+    CHECK(host("http:maker:" + secret + "@octopi.local") == "(set)@octopi.local");
     CHECK(
-        Slic3r::Biz::legacy_displayed_value("print_host", "https://maker:" + secret + "@octopi.local:8443/api?a=b@c")
-        == "https://(set)@octopi.local:8443/api?a=b@c"
+        Slic3r::Biz::legacy_displayed_value("octoprint_host", "http:////maker:" + secret + "@octopi.local/x@y") == "(set)@y"
     );
-    CHECK(Slic3r::Biz::legacy_displayed_value("print_host", "https://octopi.local/") == "https://octopi.local/");
-    CHECK(Slic3r::Biz::legacy_displayed_value("notes", "see http://maker:" + secret + "@octopi.local") == "see http://(set)@octopi.local");
-    CHECK(Slic3r::Biz::legacy_displayed_value("notes", "maker@octopi.local") == "maker@octopi.local");
-    // Any number of slashes after the scheme, as the host clients (libcurl) accept them.
-    CHECK(Slic3r::Biz::legacy_displayed_value("print_host", "https:///maker:" + secret + "@octopi.local") == "https:///(set)@octopi.local");
-    CHECK(
-        Slic3r::Biz::legacy_displayed_value("octoprint_host", "http:////maker:" + secret + "@octopi.local/x@y")
-        == "http:////(set)@octopi.local/x@y"
-    );
-    CHECK(Slic3r::Biz::legacy_displayed_value("print_host", "http:maker:" + secret + "@octopi.local") == "(set)@octopi.local");
-    CHECK(Slic3r::Biz::legacy_displayed_value("print_host", " maker@octopi.local") == " (set)@octopi.local");
-    CHECK(Slic3r::Biz::legacy_displayed_value("notes", "see https:///maker:" + secret + "@octopi.local") == "see https:///(set)@octopi.local");
+    CHECK(host("https://octopi.local/") == "https://octopi.local/");
+    // Another value: the user information after "://".
+    const auto notes = [](const std::string& value) { return Slic3r::Biz::legacy_displayed_value("notes", value); };
+    CHECK(notes("see http://maker:" + secret + "@octopi.local") == "see http://(set)@octopi.local");
+    CHECK(notes("see https:///maker:" + secret + "@octopi.local and more") == "see https://(set)@octopi.local and more");
+    CHECK(notes("https://OFFICE\\maker:" + secret + "@octopi.local/ or http://octopi.local/") == "https://(set)@octopi.local/ or http://octopi.local/");
+    CHECK(notes("maker@octopi.local") == "maker@octopi.local");
+    CHECK(notes("http://octopi.local/ maker@octopi.local") == "http://octopi.local/ maker@octopi.local");
+    // A file URL is a path.
+    CHECK(Slic3r::Biz::legacy_displayed_value("printhost_cafile", "file:///a@b/c.ini") == "file:///a@b/c.ini");
+    CHECK(notes("see FILE:///a@b/c.ini") == "see FILE:///a@b/c.ini");
 
     const PresetFolders folders;
     const std::string url{"https://maker:" + secret + "@octopi.local:8443/"};
     const std::string extra_slash_url{"https:///maker:" + secret + "@octopi.local:8443/"};
+    const std::string domain_url{"https://OFFICE\\maker:" + secret + "@octopi.local/"};
+    const std::string slash_url{"/maker:" + secret + "@octopi.home"};
     const std::vector<LegacyPresetSource> sources{
         // Behind a reverse proxy with basic authentication, as the tooltip of PrusaSlicer 2.9 suggests.
         mk4s_physical_printer("Proxy", "host_type = octoprint\nprint_host = " + url + "\nprinthost_apikey = 0A1B2C3D4E5F\n"),
         // With an extra slash, which PrusaSlicer 2.9 keeps and libcurl accepts.
         mk4s_physical_printer("Extra Slash", "host_type = octoprint\nprint_host = " + extra_slash_url + "\n"),
+        // An Active Directory login (DOMAIN\user), which libcurl takes as the user name. PrusaSlicer
+        // 2.9 writes the backslash escaped.
+        mk4s_physical_printer(
+            "Domain", "host_type = octoprint\nprint_host = " + boost::replace_all_copy(domain_url, "\\", "\\\\") + "\n"
+        ),
+        // No scheme and a leading slash: PrusaSlicer 2.9 sends to "http://" and the host.
+        mk4s_physical_printer("Leading Slash", "host_type = octoprint\nprint_host = " + slash_url + "\n"),
         // The key of an older PrusaSlicer, not used (the file has print_host too).
         mk4s_physical_printer(
             "Alias", "host_type = octoprint\noctoprint_host = " + extra_slash_url + "\nprint_host = 192.168.0.77\n"
@@ -2657,11 +2674,13 @@ TEST_CASE("The user information of a print host URL of a legacy physical printer
     const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
     INFO(report);
     CHECK(report.find(secret) == std::string::npos);
-    CHECK(report.find("print_host = https://(set)@octopi.local:8443/") != std::string::npos);
-    CHECK(report.find("print_host = https:///(set)@octopi.local:8443/") != std::string::npos);
+    CHECK(report.find("print_host = (set)@octopi.local:8443/") != std::string::npos);
+    CHECK(report.find("print_host = (set)@octopi.local/") != std::string::npos);
+    CHECK(report.find("print_host = (set)@octopi.home") != std::string::npos);
+    CHECK(report.find("OFFICE") == std::string::npos);
     const Slic3r::Biz::LegacyImportIssue* alias{find_issue(entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Alias"), "octoprint_host")};
     REQUIRE(alias != nullptr);
-    CHECK(alias->original_value == "https:///(set)@octopi.local:8443/");
+    CHECK(alias->original_value == "(set)@octopi.local:8443/");
     const Slic3r::Biz::LegacyImportIssue* host_type{find_issue(entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Broken"), "host_type")};
     REQUIRE(host_type != nullptr);
     CHECK(host_type->kind == Slic3r::Biz::LegacyImportIssue::Kind::Invalid);
@@ -2671,13 +2690,16 @@ TEST_CASE("The user information of a print host URL of a legacy physical printer
     const std::string commit_report{Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries)};
     INFO(commit_report);
     CHECK(commit_report.find(secret) == std::string::npos);
-    CHECK(commit_report.find("print_host = https://(set)@octopi.local:8443/") != std::string::npos);
-    CHECK(commit_report.find("print_host = https:///(set)@octopi.local:8443/") != std::string::npos);
+    CHECK(commit_report.find("print_host = (set)@octopi.local:8443/") != std::string::npos);
+    CHECK(commit_report.find("print_host = (set)@octopi.local/") != std::string::npos);
+    CHECK(commit_report.find("OFFICE") == std::string::npos);
     // The physical printer has the URL as it was.
     const PhysicalPrinterStorage storage{folders.physical_printers};
     CHECK(stored_printer(storage, "Proxy").host == url);
     CHECK(stored_printer(storage, "Broken").host == url);
     CHECK(stored_printer(storage, "Extra Slash").host == extra_slash_url);
+    CHECK(stored_printer(storage, "Domain").host == domain_url);
+    CHECK(stored_printer(storage, "Leading Slash").host == slash_url);
 }
 
 TEST_CASE("A physical printer of a system printer in a legacy config bundle is found by its 2.9 name", "[legacy_preset_import]")
@@ -2872,6 +2894,76 @@ TEST_CASE("A legacy physical printer of a system printer gets the printer model 
     REQUIRE(plan.physical_printers.size() == 1);
     REQUIRE(plan.physical_printers.front().printer.hw_config.has_value());
     CHECK(plan.physical_printers.front().printer.hw_config->vendor_id == "PrusaResearch");
+}
+
+TEST_CASE("A legacy MMU printer in its single material mode is not imported", "[legacy_preset_import]")
+{
+    // The data directory of the fixture with the stock printer "Original Prusa i3 MK3S & MK3S+ MMU2S
+    // Single" of the installed vendor profile (single_extruder_multi_material = 0 on the printer model
+    // MK3SMMU2S): a physical printer of it, a user printer inheriting it, a physical printer and a
+    // print preset of the user printer.
+    const PresetFolders folders;
+    const fs::path data_dir{folders.temp / "datadir"};
+    for (const fs::directory_entry& item : fs::recursive_directory_iterator(fixture("legacy_2_9_7_datadir"))) {
+        const fs::path target{data_dir / fs::relative(item.path(), fixture("legacy_2_9_7_datadir"))};
+        if (fs::is_directory(item.path()))
+            fs::create_directories(target);
+        else
+            fs::copy_file(item.path(), target);
+    }
+    const std::string generated{"# generated by PrusaSlicer 2.9.7 on 2026-12-07 at 05:53:14 UTC\n"};
+    const auto physical_printer = [&](const std::string& name, const std::string& printer) {
+        write_file(
+            data_dir / "physical_printer" / (name + ".ini"),
+            generated + "host_type = prusalink\npreset_name = " + printer + "\npreset_names = \"" + printer
+                + "\"\nprint_host = 192.168.0.31\nprinter_technology = FFF\nprinthost_apikey = Mm9Sg1Lk4Qp7Wd2Z\n"
+                  "printhost_authorization_type = key\nprinthost_cafile =\nprinthost_password =\nprinthost_port =\n"
+                  "printhost_ssl_ignore_revoke = 0\nprinthost_user =\n"
+        );
+    };
+    physical_printer("My Single Link", "Original Prusa i3 MK3S & MK3S+ MMU2S Single");
+    physical_printer("My Single Box", "My MK3S Single");
+    write_file(
+        data_dir / "printer" / "My MK3S Single.ini",
+        generated + "inherits = Original Prusa i3 MK3S & MK3S+ MMU2S Single\nmax_print_height = 200\n"
+    );
+    write_file(
+        data_dir / "print" / "My Single Quality.ini",
+        generated + "compatible_printers = \"My MK3S Single\"\ncompatible_printers_condition =\n"
+                    "inherits = 0.15mm QUALITY @MK3\nperimeters = 4\n"
+    );
+
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        Slic3r::Biz::Preset::read_legacy_data_dir(data_dir), folders.load(),
+        Slic3r::Biz::Preset::read_legacy_system_presets(data_dir)
+    )};
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    INFO(report);
+    const std::string reason{"PrusaSlicer 3.0 cannot create the MMU single mode of this printer yet."};
+    // The stock printer, found in the vendor profile.
+    const auto& link = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My Single Link");
+    CHECK(link.outcome == Outcome::Skipped);
+    CHECK(link.reason == "Its printer is not imported: \"Original Prusa i3 MK3S & MK3S+ MMU2S Single\": " + reason);
+    // The user printer and what is for it only.
+    const auto& printer = entry_of(plan.entries, LegacyPresetKind::Printer, "My MK3S Single");
+    CHECK(printer.outcome == Outcome::Skipped);
+    CHECK(printer.reason == reason);
+    const auto& box = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My Single Box");
+    CHECK(box.outcome == Outcome::Skipped);
+    CHECK(box.reason == "Its printer is not imported: \"My MK3S Single\": " + reason);
+    const auto& print = entry_of(plan.entries, LegacyPresetKind::Print, "My Single Quality");
+    CHECK(print.outcome == Outcome::Skipped);
+    CHECK(print.reason.find("\"My MK3S Single\"") != std::string::npos);
+    // No printer configuration with a feeder is planned.
+    for (const auto& config : plan.printer_configs)
+        CHECK(config.hw_config.feeders.empty());
+    for (const auto& planned : plan.physical_printers) {
+        REQUIRE(planned.printer.hw_config.has_value());
+        CHECK(planned.printer.hw_config->feeders.empty());
+    }
+    // The rest of the data directory is imported as without them.
+    CHECK(entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "My MK3S Link").outcome == Outcome::Imported);
+    CHECK(entry_of(plan.entries, LegacyPresetKind::Printer, "My MK3S").outcome == Outcome::Imported);
 }
 
 TEST_CASE("A legacy physical printer file is written where the physical printers are not loaded from", "[legacy_preset_import]")

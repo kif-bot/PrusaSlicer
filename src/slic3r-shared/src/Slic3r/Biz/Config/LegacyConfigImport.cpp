@@ -291,53 +291,46 @@ struct ConfigSource
     boost::optional<Semver> generator_version;
 };
 
-// The user information of the URL whose authority starts at `from` shown as "(set)": everything
-// before the last "@" before the end of the authority (the first "/", "\\", "?" or "#"). Returns where
-// the authority ends.
-std::size_t hide_userinfo(std::string& value, std::size_t from)
+// The keys whose value is a print host: a URL, possibly without a scheme or with any number of
+// slashes after it, as the host clients (libcurl) accept them.
+bool is_host_key(const std::string& key)
 {
-    std::size_t end{value.find_first_of("/\\?#", from)};
-    if (end == std::string::npos)
-        end = value.size();
-    const std::size_t at{std::string_view{value}.substr(from, end - from).rfind('@')};
-    if (at == std::string_view::npos || at == 0)
-        return end;
-    value.replace(from, at, "(set)");
-    return end - at + 5;
+    return key == "print_host" || key == "octoprint_host";
 }
 
-// The start of the authority of a URL at `scheme_end` (the end of "scheme:"), after any number of
-// slashes, as a host client (libcurl) accepts them: "https:///user:password@host" too.
-std::size_t authority_start(const std::string& value, std::size_t scheme_end)
+// A print host with its user information shown as "(set)": everything before the last "@", wherever
+// it is ("https://user:password@host/" is "(set)@host/"). It may hide more than the user information.
+std::string without_host_userinfo(const std::string& value)
 {
-    std::size_t start{scheme_end};
-    while (start < value.size() && (value[start] == '/' || value[start] == '\\'))
-        ++start;
-    return start;
+    const std::size_t at{value.rfind('@')};
+    return at == std::string::npos ? value : "(set)" + value.substr(at);
 }
 
-// A value with the user information of its URLs shown as "(set)": "https://user:password@host/" as
-// "https://(set)@host/". A value of a URL key (a print host) may have no scheme ("user:password@host")
-// or any number of slashes after it. In another value, a URL has "://".
-std::string without_url_userinfo(std::string value, bool url_key)
+// A value with the user information of its URLs shown as "(set)": after each "://", the text before an
+// "@" that comes before the next white space ("https://user:password@host/" is "https://(set)@host/").
+// A file URL is a path, it has no user information.
+std::string without_url_userinfo(std::string value)
 {
-    if (url_key) {
-        // "scheme:" followed by a slash, or no scheme.
-        static const std::regex scheme{R"(^\s*[A-Za-z][A-Za-z0-9+.-]*:(?=[/\\]))"};
-        std::smatch match;
-        const std::size_t start{
-            std::regex_search(value, match, scheme) ? authority_start(value, static_cast<std::size_t>(match.length(0)))
-                                                    : value.find_first_not_of(" \t")
-        };
-        if (start != std::string::npos)
-            hide_userinfo(value, start);
-        return value;
-    }
     for (std::size_t from{0};;) {
-        const std::size_t scheme{value.find("://", from)};
-        if (scheme == std::string::npos)
+        const std::size_t scheme_end{value.find("://", from)};
+        if (scheme_end == std::string::npos)
             return value;
-        from = hide_userinfo(value, authority_start(value, scheme + 1));
+        std::size_t scheme_start{scheme_end};
+        while (scheme_start > 0 && (std::isalnum(static_cast<unsigned char>(value[scheme_start - 1])) != 0
+                                    || std::string_view{"+-."}.find(value[scheme_start - 1]) != std::string_view::npos))
+            --scheme_start;
+        const std::size_t start{scheme_end + 3};
+        std::size_t end{value.find_first_of(" \t\r\n", start)};
+        if (end == std::string::npos)
+            end = value.size();
+        const std::size_t at{std::string_view{value}.substr(start, end - start).rfind('@')};
+        if (boost::algorithm::iequals(value.substr(scheme_start, scheme_end - scheme_start), std::string{"file"})
+            || at == std::string_view::npos) {
+            from = start;
+            continue;
+        }
+        value.replace(start, at, "(set)");
+        from = start + 5;
     }
 }
 
@@ -345,7 +338,7 @@ std::string displayed_value(const std::string& key, const std::string& value)
 {
     if (is_secret_key(key))
         return value.empty() ? std::string{} : std::string{"(set)"};
-    return without_url_userinfo(value, key == "print_host" || key == "octoprint_host");
+    return is_host_key(key) ? without_host_userinfo(value) : without_url_userinfo(value);
 }
 
 std::string format_seconds(double value)
