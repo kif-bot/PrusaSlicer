@@ -1,24 +1,24 @@
-ctest -j12 --output-on-failure in the build directory (head 56bd8d1d61 on master 033a2c37e3, Release, the round 1 build directory built again; master changed no build files)
+ctest -j16 --output-on-failure in the build directory (head 1329e696dc on master 64cbd91744, Release, fresh build directory)
 
- 1/20 Test #16: slic3r-shared-wx-tests .............   Passed    0.29 sec
- 2/20 Test  #9: slic3r-biz-arrange-tests ...........   Passed    0.08 sec
- 3/20 Test #15: slic3r-app-desktop-tests ...........   Passed    0.38 sec
- 4/20 Test  #2: slic3r-domain-tests ................   Passed    0.04 sec
- 5/20 Test  #1: slic3r-base-tests ..................   Passed    0.00 sec
- 6/20 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.01 sec
- 7/20 Test  #6: slic3r-biz-parser-tests ............   Passed    0.01 sec
- 8/20 Test  #7: libpgcode-tests ....................   Passed    0.04 sec
- 9/20 Test #17: thumbnails_tests ...................   Passed    0.01 sec
-10/20 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.21 sec
-11/20 Test #13: slic3r-platform-tests ..............   Passed    2.69 sec
-12/20 Test #18: libslic3r_tests ....................   Passed    3.29 sec
-13/20 Test  #3: slic3r-biz-algorithms-tests ........   Passed    4.81 sec
-14/20 Test #10: slic3r-biz-lua-tests ...............   Passed   10.73 sec
-15/20 Test #12: slic3r-app-launcher-tests ..........   Passed   17.31 sec
-16/20 Test #20: sla_print_tests ....................   Passed   17.42 sec
-17/20 Test  #8: libseqarrange_tests ................   Passed   29.58 sec
-18/20 Test #19: fff_print_tests ....................   Passed  111.50 sec
-19/20 Test #14: slic3r-shared-tests ................   Passed  436.75 sec
-20/20 Test #11: slic3r-app-cli-tests ...............   Passed  501.43 sec
+ 1/20 Test  #1: slic3r-base-tests ..................   Passed    0.13 sec
+ 2/20 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed    0.12 sec
+ 3/20 Test  #6: slic3r-biz-parser-tests ............   Passed    0.11 sec
+ 4/20 Test  #7: libpgcode-tests ....................   Passed    0.10 sec
+ 5/20 Test  #5: slic3r-biz-crypto-tests ............   Passed    0.18 sec
+ 6/20 Test #17: thumbnails_tests ...................   Passed    0.06 sec
+ 7/20 Test  #2: slic3r-domain-tests ................   Passed    0.22 sec
+ 8/20 Test #15: slic3r-app-desktop-tests ...........   Passed    0.38 sec
+ 9/20 Test  #9: slic3r-biz-arrange-tests ...........   Passed    0.46 sec
+10/20 Test #16: slic3r-shared-wx-tests .............   Passed    0.52 sec
+11/20 Test  #3: slic3r-biz-algorithms-tests ........   Passed    4.88 sec
+12/20 Test #18: libslic3r_tests ....................   Passed    5.65 sec
+13/20 Test #13: slic3r-platform-tests ..............   Passed   15.91 sec
+14/20 Test #10: slic3r-biz-lua-tests ...............   Passed   18.47 sec
+15/20 Test #20: sla_print_tests ....................   Passed   32.96 sec
+16/20 Test #12: slic3r-app-launcher-tests ..........   Passed   36.68 sec
+17/20 Test  #8: libseqarrange_tests ................   Passed   46.78 sec
+18/20 Test #19: fff_print_tests ....................   Passed  141.03 sec
+19/20 Test #14: slic3r-shared-tests ................   Passed  391.18 sec
+20/20 Test #11: slic3r-app-cli-tests ...............   Passed  426.79 sec
 100% tests passed, 0 tests failed out of 20
-Total Test time (real) = 501.44 sec
+Total Test time (real) = 426.89 sec

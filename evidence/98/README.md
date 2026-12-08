@@ -2,12 +2,12 @@
 
 Epic #7, slice S5 (#98 and the UI part of #99), PR #651.
 
-- Current: branch `epic/7-s5-gui-parity` head 56bd8d1d61 (review round 2
-  fixes), on master 033a2c37e3. The `after/` and `compare-*.png` files were
-  made on 9198264100 (round 1, on master eecc40906c). Round 2 changes the
-  decimation of the solver only where it used to never end, and the master
-  commits in between do not touch the plater scene, so the screenshots are
-  unchanged.
+- Current: branch `epic/7-s5-gui-parity` head 1329e696dc (review round 3
+  fixes), on master 64cbd91744. The `after/` and `compare-*.png` files were
+  made on 9198264100 (round 1, on master eecc40906c). Rounds 2 and 3 change
+  the decimation of the solver only where it used to never end or to leave
+  the coordinate range, and the master commits in between do not touch the
+  plater scene, so the screenshots are unchanged.
 - Before: master 3d56913680 (`before/`). The master commits since then do not
   touch the plater scene, the arrange dialog or sequential printing.
 - Round 0 (head 271559ef43) had the same screenshots except for the details
@@ -48,21 +48,26 @@ X -33..27, Y -37..19 mm around the nozzle) around the other two objects:
 
 The zone is built by the collision check's own preprocessing
 (`Sequential::calc_NozzleUnreachableZone()`): the check decimates the hull of
-each object, which grows it by about 0.5 % and replaces a hull decimated to
-three vertices by its bounding rectangle, and works in steps of 0.1 mm. For
-these boxes this is not visible at screen scale.
+each object, which grows it (in 0.5 % steps, usually one step) until it
+contains the hull, or falls back to a polygon known to contain it, and
+replaces a hull decimated to three vertices by its bounding rectangle, and it
+works in steps of 0.1 mm. For these boxes this is not visible at screen
+scale.
 
-What the outline promises, and what the tests check: the forward and the
-reversed outlines are nozzle-level guides. The check reports a nozzle-level
-conflict when the moved object, as the check decimates it, overlaps the
-outline, and none when it does not; the tests verify this for every probe
-outside a band of 0.3 mm around the outline. Within that band they need not
-agree to the bit: the check works in solver steps of 0.1 mm (truncated
-integers), and it does not turn the nozzle slice for the reversed outline but
-reflects the test. For a moved object whose hull is a box or has four or more
-vertices, its decimated hull is its hull grown by about 0.5 %; a moved
-triangle counts as its bounding rectangle. The higher slices of the gantry,
-which apply to taller objects, are not drawn.
+What the outline is, and what the tests found: the forward and the reversed
+outlines are nozzle-level guides, not a general promise. For the tested
+cases, a triangle and an asymmetric pentagon as the stationary object and a
+5 mm square as the moved one, probed along 16 rays in both print orders, the
+check reports a nozzle-level conflict when the square overlaps the outline
+and none when it does not, for every probe outside a band of 0.3 mm around
+the outline. Within that band they need not agree to the bit: the check
+works in solver steps of 0.1 mm (truncated integers), and it does not turn
+the nozzle slice for the reversed outline but reflects the test. The check
+sees the moved object as it decimates it: usually its hull grown by a 0.5 %
+step, but grown further, or replaced by a polygon that contains it, when one
+step does not contain the hull, and a triangle as its bounding rectangle.
+The higher slices of the gantry, which apply to taller objects, are not
+drawn.
 
 ## 3. Clearance outline while B (printed last) is dragged: `compare-4-drag-last-object.png`
 
@@ -111,15 +116,41 @@ Changes after the first review, shown by the current files:
 - The outlines are described as nozzle-level guides, verified outside a band
   of 0.3 mm (section 2), instead of agreeing exactly.
 
+## Round 3
+
+- The growth of the decimation scaled 32-bit coordinates in place, so for the
+  hull above it overflowed (at step 750) before the step bound of round 2
+  took effect, and the truncation-safe growth of the arrange did the same for
+  that hull without its vertex at 50,50.1. A guard now computes each step in
+  64-bit and double first and stops the growth before any coordinate passes
+  half the range of the coordinate type less 1 mm (about 1072.7 mm); the loop
+  then takes its fallback (the convex hull, or the bounding rectangle grown by
+  0.2 mm). Steps within the bound give the same polygons as before.
+- Section 2 gives the agreement of the outline and the check as the result
+  for the tested cases, and allows for further growth or a fallback of the
+  decimated hull.
+
 ## Tests
 
-On the head build 56bd8d1d61 (Release, `prusaslicer3-u26`, the round 1 build
-directory, which was configured fresh, built again):
+On the head build 1329e696dc (Release, `prusaslicer3-u26`, fresh build
+directory on master 64cbd91744):
 
 - `libseqarrange_tests "exclude:[NotWorking]" "exclude:[Slow]"`: all tests
-  passed, 1228 assertions in 26 test cases. They include the hull above,
-  decimated without and with extra safety: the decimation ends and contains
-  every vertex of the hull.
+  passed, 7294 assertions in 27 test cases. They include the hull above,
+  decimated without and with extra safety, which ends and contains every
+  vertex of the hull; the growth guard within and beyond the bound; the
+  growth of the vertices of that hull which the decimation keeps, where no
+  step leaves the bound and the guard stops it close to the bound, before the
+  step limit; and that hull without its vertex at 50,50.1 with extra safety,
+  which ends with the bounding rectangle of the first result grown by 0.2 mm,
+  strictly containing that result after the solver truncation.
+- The `[Sequential Arrangement Preprocessing]` cases of `libseqarrange_tests`
+  in a separate build with `-fsanitize=undefined,float-cast-overflow
+  -fno-sanitize-recover=float-cast-overflow`: all tests passed, 6349
+  assertions in 5 test cases, with no float-cast overflow. UBSan reported one
+  other finding, outside this change: a copy of an uninitialized `JoinType`
+  in the `PolyNode` copy constructor of the bundled Clipper, reached from
+  `simplify_UnreachableZonePolygons()` by an existing preprocessing test.
 - `fff_print_tests "[SequentialPrint]"`: all tests passed, 3195 assertions in
   14 test cases. They include the hull above: its forward and reversed
   outlines contain it, the check of it with a small square at its dropped
