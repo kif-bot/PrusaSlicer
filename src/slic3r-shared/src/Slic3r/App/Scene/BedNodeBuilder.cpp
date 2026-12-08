@@ -6,7 +6,11 @@
 #include "Slic3r/App/Scene/NodeVisitor.hpp"
 #include "Slic3r/Biz/Scene/BedGeometry.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
+#include "Slic3r/App/Render/Context.hpp"
+#include "Slic3r/App/Render/Device.hpp"
 #include "Slic3r/App/Render/GeometryBuilder.hpp"
+#include "Slic3r/App/Render/IResourceResolver.hpp"
+#include "Slic3r/App/Render/TextureManager.hpp"
 #include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/Types.hpp"
@@ -49,8 +53,17 @@ static double z_offset(BedElementType type)
     }
 }
 
-static void
-plate_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilder& builder, const Domain::Bed& bed, const BedNodeTag& tag, RenderLayerId layer_id)
+/**
+ * @return Whether the plate is textured.
+ */
+static bool plate_node(
+    Render::Device& device,
+    ScenePresenterProjectContext& ctx,
+    NodeBuilder& builder,
+    const Domain::Bed& bed,
+    const BedNodeTag& tag,
+    RenderLayerId layer_id
+)
 {
     auto& geom_mgr    = ctx.model_geometry_manager();
     auto& trimesh_mgr = ctx.model_triangle_mesh_manager();
@@ -73,7 +86,13 @@ plate_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilde
     );
 
     Render::Material material;
-    const BedElementType type{bed.texture_filename().empty() ? BedElementType::PlateDefault : BedElementType::PlateTextured};
+    // A texture that cannot be loaded, e.g. the custom texture of a profile copied without it,
+    // shows the default plate. The texture is kept loaded for the material.
+    const std::shared_ptr<Render::Texture> texture =
+        BedRenderHelper::texture(bed, device.context().texture_manager());
+    const BedElementType type{
+        texture != nullptr ? BedElementType::PlateTextured : BedElementType::PlateDefault
+    };
     switch (type) {
     case BedElementType::PlateDefault: {
         material = BedMaterials::plate_default_material(device);
@@ -101,6 +120,7 @@ plate_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilde
                 .set_aabb(trimesh->aabb_mesh());
         }
     );
+    return type == BedElementType::PlateTextured;
 }
 
 static void
@@ -183,6 +203,24 @@ print_volume_node(Render::Device& device, ScenePresenterProjectContext& ctx, Nod
     );
 }
 
+/**
+ * @return The bed model to render, empty when it cannot be loaded. Without a resolver of the bed
+ * models (the command line application sets none, as it would change where the beds are placed),
+ * the model is loaded with the resolver of the bed textures, which resolves it as the desktop app.
+ */
+static Domain::TriangleMesh model_to_render(const Domain::Bed& bed)
+{
+    Domain::TriangleMesh mesh = Biz::Scene::BedGeometry::model(bed);
+    if (mesh.empty() && Render::TextureManager::has_resource_resolver()) {
+        mesh = Biz::Scene::BedGeometry::load_model(
+            bed,
+            [](const std::string& path)
+            { return Render::TextureManager::resource_resolver().resolve(path); }
+        );
+    }
+    return mesh;
+}
+
 static void
 model_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilder& builder, const Domain::Bed& bed, const BedNodeTag& tag, RenderLayerId layer_id)
 {
@@ -191,16 +229,19 @@ model_node(Render::Device& device, ScenePresenterProjectContext& ctx, NodeBuilde
     auto& trimesh_mgr = ctx.model_triangle_mesh_manager();
 
     AuxiliaryElementId id{AuxiliaryElementId::Type::BedModel, bed.id().id};
-    const auto& trimesh = trimesh_mgr.get_or_create(
-        id,
-        [&]() -> std::unique_ptr<TriangleMesh>
-        {
-            // copy made intentionally
-            Domain::TriangleMesh mesh = Biz::Scene::BedGeometry::model(bed);
-            ASSERT(!mesh.empty());
-            return std::make_unique<TriangleMesh>(std::move(mesh.its));
+    const TriangleMesh* trimesh = trimesh_mgr.get(id);
+    if (trimesh == nullptr) {
+        // copy made intentionally
+        Domain::TriangleMesh mesh = model_to_render(bed);
+        if (mesh.empty()) {
+            // As for the other users of the bed model, nothing is shown when it cannot be loaded.
+            return;
         }
-    );
+        trimesh = trimesh_mgr.get_or_create(
+            id,
+            [&]() { return std::make_unique<TriangleMesh>(std::move(mesh.its)); }
+        );
+    }
     const auto* geom = geom_mgr.get_or_create(
         id,
         [&]() { return Render::geometry_from_triangle_mesh(device, trimesh->triangles()); }
@@ -352,10 +393,10 @@ void build_bed_node(NodeBuilder& builder, const Domain::BedInstance& instance, c
 
     const Domain::Bed& bed = instance.bed.get();
 
-    plate_node(device, ctx, builder, bed, tag, layer_id);
+    const bool textured = plate_node(device, ctx, builder, bed, tag, layer_id);
     if (!bed.model_filename().empty())
         model_node(device, ctx, builder, bed, tag, layer_id);
-    if (bed.texture_filename().empty())
+    if (!textured)
         grid_node(device, ctx, builder, bed, tag, layer_id);
     contour_node(device, ctx, builder, bed, tag, layer_id);
     print_volume_node(device, ctx, builder, bed, tag, layer_id);

@@ -88,6 +88,14 @@ public:
     void clear_selection_root_children();
 
     void render_scene(Render::CommandBuffer& command_buffer);
+
+    /**
+     * @brief Applies the pending changes of the volume materials, e.g. the extruder colors, which
+     * render_scene() applies first. Call it before rendering the scene without render_scene(), as
+     * the command line application does to render the G-code thumbnails.
+     */
+    void update_volume_materials_if_dirty();
+
     void render_imgui(const Render::ScreenInfo& screen_info);
 
     void set_freeze_selection_center(bool freeze) { m_freeze_selection_center = freeze; }

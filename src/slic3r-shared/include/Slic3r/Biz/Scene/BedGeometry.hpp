@@ -106,6 +106,15 @@ public:
 
     static void set_resolver(Resolver resolver);
 
+    /**
+     * @brief Load the bed model with the given resolver of its filename, without the cache of
+     * model() and without the resolver set by set_resolver().
+     *
+     * @return the geometry of the bed model, empty when it cannot be loaded.
+     */
+    [[nodiscard]] static Domain::TriangleMesh
+    load_model(const Domain::Bed& bed, const Resolver& resolver);
+
 private:
     using ModelCache = Algorithms::LruCache<std::string, Domain::TriangleMesh>;
     static constexpr size_t MAX_CACHE_ITEMS{100};

@@ -40,26 +40,28 @@ using Domain::TriangleMesh;
 
 const TriangleMesh& BedGeometry::model(const Domain::Bed& bed)
 {
-    namespace TriMesh          = Biz::Algorithms::TriangleMesh;
-    return s_model_cache.get(bed.model_filename(), [&bed](const std::string& key) -> auto
-    {
-        std::string model_filename = key;
-        if (s_resolver) {
-            model_filename = s_resolver(model_filename);
+    return s_model_cache.get(
+        bed.model_filename(),
+        [&bed](const std::string&) { return load_model(bed, s_resolver); }
+    );
+}
+
+TriangleMesh BedGeometry::load_model(const Domain::Bed& bed, const Resolver& resolver)
+{
+    std::string model_filename = bed.model_filename();
+    if (resolver) {
+        model_filename = resolver(model_filename);
+    }
+
+    if (!model_filename.empty()) {
+        auto mesh = Biz::load_stl(model_filename);
+        if (mesh) {
+            mesh->translate(Algorithms::Point::to_3d(bed.center(), 0.0).cast<float>());
+            return mesh.value();
         }
-
-        if (!model_filename.empty()) {
-            auto mesh = Biz::load_stl(model_filename);
-            if (mesh) {
-                mesh->translate(Algorithms::Point::to_3d(bed.center(), 0.0).cast<float>());
-                return mesh.value();
-
-        }
-        SPDLOG_ERROR("Unable to load bed model from file: {}", model_filename);}
-        static TriangleMesh null_mesh{};
-        return null_mesh;
-
-    });
+        SPDLOG_ERROR("Unable to load bed model from file: {}", model_filename);
+    }
+    return TriangleMesh{};
 }
 
 Eigen::AlignedBox3d BedGeometry::model_aabb(const Domain::Bed& bed)

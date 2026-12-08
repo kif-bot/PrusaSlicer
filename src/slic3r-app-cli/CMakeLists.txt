@@ -46,6 +46,7 @@ if (SLIC3R_BUILD_TESTS)
             test/Slic3r/App/CLI/CLIMultiBedTests.cpp
             test/Slic3r/App/CLI/CLISequentialTests.cpp
             test/Slic3r/App/CLI/CLISliceTests.cpp
+            test/Slic3r/App/CLI/CLIThumbnailTests.cpp
             test/Slic3r/App/CLI/ConfigOptionSelectionTests.cpp
             test/Slic3r/App/CLI/OutputFileReservationsTests.cpp
             test/Slic3r/App/CLI/ProfilePresetSelectionTests.cpp

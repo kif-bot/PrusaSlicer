@@ -144,6 +144,11 @@ void TextureManager::set_resource_resolver(std::unique_ptr<IResourceResolver> re
     m_resource_resolver = std::move(resource_resolver);
 }
 
+bool TextureManager::has_resource_resolver()
+{
+    return m_resource_resolver != nullptr;
+}
+
 IResourceResolver& TextureManager::resource_resolver()
 {
     ASSERT(m_resource_resolver != nullptr);

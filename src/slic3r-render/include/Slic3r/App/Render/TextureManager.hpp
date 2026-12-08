@@ -66,6 +66,8 @@ public:
 
     static void set_resource_resolver(std::unique_ptr<IResourceResolver> resource_resolver);
     static IResourceResolver& resource_resolver();
+    /** @return Whether a resource resolver was set, see set_resource_resolver(). */
+    static bool has_resource_resolver();
 
 private:
     // We are storing weak pointers, otherwise TextureManager would be counted as a consumer.
