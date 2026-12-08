@@ -57,6 +57,6 @@ The reporter's own G-code (attached to the original report, 2.5.0) had *Retract 
 off, firmware retraction and a minimum travel of 0. It has 392 `G10` in 1250 layers, from the layers
 where the start of the layer moves. Option A does not change that configuration. Whether a vase
 layer should never retract at its layer change, as the spiral vase drops the travel to its start
-anyway, is a separate question (follow-up issue).
+anyway, is a separate question (#690).
 
 Not verified: a print on a printer.
