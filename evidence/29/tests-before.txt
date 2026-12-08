@@ -1,9 +1,9 @@
-test cases:     5 |     0 passed |    5 failed
-assertions: 71064 | 66292 passed | 4772 failed
+test cases:     7 |     1 passed |   6 failed
+assertions: 77339 | 76881 passed | 458 failed
 
 ...............................................................................
 
-tests/fff_print/test_pressure_advance.cpp:176: FAILED:
+tests/fff_print/test_pressure_advance.cpp:194: FAILED:
   CHECK( std::regex_match(command.line, c.command) )
 with expansion:
   false
@@ -13,7 +13,7 @@ with messages:
   command.line := "M900 K0"
   command.active_tool := 1
 
-tests/fff_print/test_pressure_advance.cpp:176: FAILED:
+tests/fff_print/test_pressure_advance.cpp:194: FAILED:
   CHECK( std::regex_match(command.line, c.command) )
 with expansion:
   false
@@ -23,7 +23,7 @@ with messages:
   command.line := "M900 K0"
   command.active_tool := 0
 
-tests/fff_print/test_pressure_advance.cpp:176: FAILED:
+tests/fff_print/test_pressure_advance.cpp:194: FAILED:
   CHECK( std::regex_match(command.line, c.command) )
 with expansion:
   false
@@ -33,7 +33,7 @@ with messages:
   command.line := "M900 K0"
   command.active_tool := 1
 
-tests/fff_print/test_pressure_advance.cpp:176: FAILED:
+tests/fff_print/test_pressure_advance.cpp:194: FAILED:
   CHECK( std::regex_match(command.line, c.command) )
 with expansion:
   false
@@ -43,7 +43,7 @@ with messages:
   command.line := "M900 K0"
   command.active_tool := 0
 
-tests/fff_print/test_pressure_advance.cpp:176: FAILED:
+tests/fff_print/test_pressure_advance.cpp:194: FAILED:
   CHECK( std::regex_match(command.line, c.command) )
 with expansion:
   false
@@ -53,7 +53,7 @@ with messages:
   command.line := "M900 K0"
   command.active_tool := 1
 
-tests/fff_print/test_pressure_advance.cpp:176: FAILED:
+tests/fff_print/test_pressure_advance.cpp:194: FAILED:
   CHECK( std::regex_match(command.line, c.command) )
 with expansion:
   false
@@ -63,6 +63,6 @@ with messages:
   command.line := "M900 K0"
   command.active_tool := 0
 
-tests/fff_print/test_pressure_advance.cpp:176: FAILED:
+tests/fff_print/test_pressure_advance.cpp:194: FAILED:
   CHECK( std::regex_match(command.line, c.command) )
 with expansion:

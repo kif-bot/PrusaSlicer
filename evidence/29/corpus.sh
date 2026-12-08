@@ -18,7 +18,7 @@ with open(sys.argv[1],'w') as o:
             o.write('  endloop\n endfacet\n')
     o.write('endsolid c\n')
 PY
-for fl in ${FLAVOURS:-klipper marlin2 reprapfirmware prusabuddy}; do
+for fl in ${FLAVOURS:-klipper marlin2 marlin reprapfirmware prusabuddy}; do
   for pa in disabled enabled; do
     for ram in ${RAMMING:-no-ramming ramming}; do
       n=$fl-$pa-$ram

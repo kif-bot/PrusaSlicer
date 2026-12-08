@@ -1,5 +1,11 @@
-Filters: [PressureAdvance]
-Randomness seeded to: 4218088891
-===============================================================================
-All tests passed (107428 assertions in 5 test cases)
+Head 827cf48123 (on master 5119c68ae8), [PressureAdvance]:
+All tests passed (113674 assertions in 7 test cases)
 
+Master 5119c68ae8 sources with the new tests, per test case:
+-- The wipe tower switches pressure advance off with the command that sets it: test cases:     1 |     0 passed |   1 failed
+-- The wipe tower emits no pressure advance command for a firmware without one: test cases: 1 | 1 failed
+-- Pressure advance of a single extruder multi-material printer is set on its only drive: test cases:    1 |    0 passed |  1 failed
+-- The wipe tower leaves a pressure advance which the slicer does not manage alone: test cases:     1 |     0 passed |   1 failed
+-- An enabled pressure advance of zero is set explicitly: test cases: 1 | 1 failed
+-- Automatic pressure advance calibration follows the value set at a tool select: All tests passed (6166 assertions in 1 test case)
+-- A changed pressure advance mode or vendor reaches the wipe tower when the print is sliced again: test cases:   1 |   0 passed |   1 failed
