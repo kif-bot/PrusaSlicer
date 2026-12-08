@@ -1,4 +1,4 @@
-# [Bridging] tests and full ctest of c5a6211366 (#685 rebased on #684 017a0af75a)
-All tests passed (77 assertions in 8 test cases)
+# [Bridging] tests and full ctest of 0bff69b1ac (#685 rebased on #684 5ac826c66f)
+All tests passed (85 assertions in 8 test cases)
 100% tests passed, 0 tests failed out of 22
 ctest rc=0

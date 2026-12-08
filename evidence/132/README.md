@@ -1,8 +1,8 @@
 # #132: Bridge over a cavity runs along its long side
 
 ## Result
-Reproduced on master `9aad4e85e6` and fixed by #684 (head `017a0af75a`, commits `449435f419`,
-`69a2270bc2`, `47ef20e3af` and `017a0af75a`) for cavities whose walls are thinner than the perimeters. 2.9.7 behaves like master (`prusa3d/PrusaSlicer#10533` was reported against 2.6).
+Reproduced on master `9aad4e85e6` and fixed by #684 (head `5ac826c66f`, commits `449435f419`,
+`69a2270bc2`, `47ef20e3af`, `017a0af75a` and `5ac826c66f`) for cavities whose walls are thinner than the perimeters. 2.9.7 behaves like master (`prusa3d/PrusaSlicer#10533` was reported against 2.6).
 
 The direction of an external bridge is chosen by `detect_bridging_direction` across the floating
 edges of the bridge (`merge_bridges` in `LayerRegion.cpp`). An edge counted as anchored only where
@@ -14,9 +14,10 @@ lengths alone: over an elongated cavity, along it.
 With the fix, an edge within one bridge extrusion spacing (of the solid infill bridge flow the
 bridge is printed with) of the supported part of the layer below (`lower_layer_covered`, or the
 lower slices) is anchored too. The support under the layer is grown towards the bridge edges
-through the material of the layer only, in four steps each clipped to the slices of the layer: a
-support beside the bridge, across a gap (wider than a quarter of the spacing), does not carry it,
-even when it continues up through the layer or joins the bridge's island elsewhere. A bridge with all edges anchored gets the minor
+through the material of the layer only, in steps of at most 0.05 mm (at least four), each clipped
+to the slices of the layer: a support beside the bridge, across a gap, does not carry it, even when
+it continues up through the layer or joins the bridge's island elsewhere. Gaps narrower than 0.05 mm
+do not survive slicing with the default `slice_closing_radius` (0.049 mm). A bridge with all edges anchored gets the minor
 principal axis of its area, which is the short side.
 
 ## Tests
@@ -29,12 +30,17 @@ and the check fails (`master-bridging-tests.txt`, which also has the two failure
 "Bridge between posts is not anchored by supports beside it", the negative control: a 28 x 8 mm
 roof on two posts at its ends, with rails along both long sides, 0.25 mm away from the roof, either
 as high as the posts, continuing up along the roof, or continuing up and joined to the roof and a
-post at one end; with 0, 1 or 2 perimeters and 0.45 or 0.8 mm solid infill. The bridge must run
+post at one end; with 0, 1 or 2 perimeters and 0.45 or 0.8 mm solid infill. And 0.20 mm away, with
+a 0.8 mm nozzle and 0.9 mm solid infill, separate or joined, with 0 or 1 perimeter. The bridge must run
 from post to post. The rails ending below the roof failed on the
 first revision of this PR (`449435f419`, `rails-test-on-previous-head.txt`), the rails continuing
 up along the roof failed on the second (`69a2270bc2`, `rails-through-test-on-round2-head.txt`),
-the joined rails on the third (`47ef20e3af`, `rails-joined-test-on-round3-head.txt`); all pass on
-the head.
+the joined rails on the third (`47ef20e3af`, `rails-joined-test-on-round3-head.txt`), the 0.20 mm
+slots without perimeters on the fourth (`017a0af75a`, `rails-slot-test-on-round4-head.txt`: its
+four growth steps of 0.21 mm crossed the slot); all pass on the head. A sweep of the rails continuing up
+along the roof over slot widths 0.1, 0.15, 0.2, 0.3 and 0.5 mm, separate or joined, 0–2 perimeters
+and nozzle / solid infill widths 0.4 / 0.45, 0.6 / 0.7 and 0.8 / 0.9 mm (90 cases) gives the same bridge direction on the head as on master, 0 degrees in
+every case.
 
 A scan over wall widths 0.4, 0.5, 0.6, 0.7, 0.8, 0.9 and 1.2 mm and cavity widths 5, 10 and 20 mm
 (40 mm long, two perimeters): master bridges the ceiling at 0 degrees, along the cavity, for every
@@ -51,7 +57,7 @@ and, for orientation, the dominant direction of the sparse infill below. `tools/
 the changed layers, base left and head right, with the bridge infill in blue.
 
 Base: master `9aad4e85e6`. Head: `449435f419`; the corpus sliced again with `69a2270bc2`, `47ef20e3af` and
-`017a0af75a` gives the same bridge changes (only `i151-pi3b-hextop`, left out below, differs). `changed-layers.txt` is the
+`017a0af75a` and `5ac826c66f` gives the same bridge changes (only `i151-pi3b-hextop`, left out below, differs). `changed-layers.txt` is the
 full list of what the judge reports. The judge compares, per layer, the dominant direction of the
 bridge infill and the distribution of its directions; it does not report a layer whose bridges
 keep those within its thresholds (10 degrees, total variation 0.25) even if a small island among

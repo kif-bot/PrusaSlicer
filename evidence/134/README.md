@@ -2,8 +2,9 @@
 
 ## Result
 Reproduced on master `9aad4e85e6` and fixed by #685 (head `8cee9bccd8`, commits `d7ee69419a`,
-`f043d46f96` and `8cee9bccd8`, stacked on #684 at `69a2270bc2`). Rebased onto #684 `017a0af75a` as `ed602194c3`, `e5b025c7a9` and `c5a6211366` (head), the
-same changes; the SHAs below are those before the rebase. 2.9.7 behaves like master: on the model of #137,
+`f043d46f96` and `8cee9bccd8`, stacked on #684 at `69a2270bc2`). Rebased onto #684 `017a0af75a` as `ed602194c3`, `e5b025c7a9` and `c5a6211366`, and onto #684
+`5ac826c66f` as `2ce27012ba`, `29657844f6` and `0bff69b1ac` (head), the same changes; the SHAs below
+are those before the rebases, except where named. 2.9.7 behaves like master: on the model of #137,
 2.9.7 bridges the four identical squares at 177 and 29 degrees.
 
 The first solid layer above sparse infill is printed as a bridge (`bridge_over_infill` in
@@ -45,11 +46,13 @@ Red/green: `bridging-tests-on-684.txt` runs these tests on #684: both cases of t
 fail (60 and 48 degrees from the waves), the reverse height range fails, and the four boxes come out
 at 12, 25, 178 and 1 degrees over waves at 98. The grid-below case passes on #684, which has no
 gyroid estimate; it guards that the estimate is not used over other patterns.
-`bridging-tests-on-head.txt`: all pass on the head `8cee9bccd8`. `master-bridging-tests.txt` is the earlier run
+`bridging-tests-on-head.txt`: all pass on the head `0bff69b1ac`. `master-bridging-tests.txt` is the earlier run
 on master. The test of #137 checks one slice; whether the directions vary between repeated slices
 of the same model (one of the observations of #137) is not verified by the test. Two
 corpus runs of the same code (before and after the rebase) give the four squares of `i137` at 10,
-13, 11, 17 and at 13, 10, 10, 18 degrees: within 3 degrees of each other.
+13, 11, 17 and at 13, 10, 10, 18 degrees: within 3 degrees of each other. The corpus sliced at
+`0bff69b1ac`, judged against #684 at `5ac826c66f`, reports the same layers with the same head
+directions as at `c5a6211366` against `017a0af75a`.
 
 ## G-code corpus
 The corpus and the tools are in `../e15-corpus/` and are described in `../132/README.md`. Base is

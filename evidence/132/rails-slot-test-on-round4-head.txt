@@ -1,0 +1,11 @@
+# [Bridging] tests of 5ac826c66f built against 017a0af75a, the round 4 head of #684
+Scenario: Bridge between posts is not anchored by supports beside it
+       When: the slots are 0.2 mm wide and the bridge flow 0.9 mm wide
+tests/fff_print/test_bridges.cpp:315: FAILED:
+  slot 0.2 mm, rails 8 mm, 0 perimeters, nozzle 0.8, solid infill 0.9 mm: roof
+  bridge 90 deg at z 6.2
+tests/fff_print/test_bridges.cpp:315: FAILED:
+  slot 0.2 mm, rails 8 mm joined, 0 perimeters, nozzle 0.8, solid infill 0.9
+  mm: roof bridge 90 deg at z 6.2
+test cases:  4 |  3 passed | 1 failed
+assertions: 42 | 40 passed | 2 failed
