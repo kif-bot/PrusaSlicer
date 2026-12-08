@@ -1,2 +1,3 @@
-# [Bridging] tests of f043d46f96 (#685)
-All tests passed (45 assertions in 7 test cases)
+# [Bridging] tests of 8cee9bccd8 (#685)
+All tests passed (65 assertions in 8 test cases)
+100% tests passed, 0 tests failed out of 22

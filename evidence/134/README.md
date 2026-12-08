@@ -1,8 +1,8 @@
 # #134 and #137: Bridge over gyroid infill runs along its waves
 
 ## Result
-Reproduced on master `9aad4e85e6` and fixed by #685 (head `f043d46f96`, commits `d7ee69419a` and
-`f043d46f96`, stacked on #684 at `69a2270bc2`). 2.9.7 behaves like master: on the model of #137,
+Reproduced on master `9aad4e85e6` and fixed by #685 (head `8cee9bccd8`, commits `d7ee69419a`,
+`f043d46f96` and `8cee9bccd8`, stacked on #684 at `69a2270bc2`). 2.9.7 behaves like master: on the model of #137,
 2.9.7 bridges the four identical squares at 177 and 29 degrees.
 
 The first solid layer above sparse infill is printed as a bridge (`bridge_over_infill` in
@@ -14,7 +14,9 @@ the densest ±0.1 PI window of votes wins. Over gyroid this fails twice:
 - the gyroid lines zigzag around the direction of the waves, so the votes spread wide and the
   narrow window picks one flank of the zigzag.
 
-With the fix, if the sparse infill below the bridged area is gyroid in every region, the samples
+With the fix, if every region of the layer below with infill reaching the area the anchors are
+taken from is gyroid (so every anchor is a gyroid line; regions with 0 % infill have no lines and
+do not count), the samples
 are taken inside the bridged area on a 2 mm grid and the bridge takes the mean of their votes,
 averaged with doubled angles because the directions are periodic with PI. The contour samples and
 the window are used as before when the area is too narrow for the inner samples, when the votes
@@ -28,23 +30,29 @@ lattice-like phases of `i136` 0.03–0.08), and for all other patterns.
   infill anchors (the infill settings of #134), at fill angles 0 and 45 degrees. The first bridge
   layer must be at least 75 degrees from the mean direction of the infill below it.
 - "Equal bridges over gyroid infill take the same direction" (#137): four equal 20 x 20 mm boxes of
-  one object. The bridge of each box must be within 10 degrees of the others and at least 75
+  one object. The bridge of each box must be within 10 degrees of every other and at least 75
   degrees from the waves.
 - "Bridge over infill takes the direction from the pattern of the infill below": height ranges with
   grid infill below and gyroid solid layers above (the bridge must take the same direction as over
   grid alone) and the reverse (the bridge must cross the gyroid waves).
+- "Bridge over infill ignores the pattern of a region with no infill": grid and rectilinear infill
+  with a 0 % modifier in the middle; a gyroid modifier must give the same bridge as one of the
+  infill pattern. It passes on the code of round 2 too (`bridging-tests-r3-on-r2.txt`): it guards
+  the rule, it did not reproduce a failure.
 
 Red/green: `bridging-tests-on-684.txt` runs these tests on #684: both cases of the first test
 fail (60 and 48 degrees from the waves), the reverse height range fails, and the four boxes come out
 at 12, 25, 178 and 1 degrees over waves at 98. The grid-below case passes on #684, which has no
 gyroid estimate; it guards that the estimate is not used over other patterns.
-`bridging-tests-on-head.txt`: all pass on the head. `master-bridging-tests.txt` is the earlier run
+`bridging-tests-on-head.txt`: all pass on the head `8cee9bccd8`. `master-bridging-tests.txt` is the earlier run
 on master. The test of #137 checks one slice; whether the directions vary between repeated slices
 of the same model (one of the observations of #137) is not verified.
 
 ## G-code corpus
 The corpus and the tools are in `../e15-corpus/` and are described in `../132/README.md`. Base is
-#684 at `69a2270bc2`, head is `f043d46f96`, so every change comes from this PR. `changed-layers.txt`
+#684 at `69a2270bc2`, head is `f043d46f96`, so every change comes from this PR. The corpus sliced
+again at `8cee9bccd8` gives the same bridge changes; the remaining differences of the raw G-code
+between the two runs are the order of a few moves, in models without gyroid. `changed-layers.txt`
 lists every layer the judge reports (see `../132/README.md` for what it does not report). Only
 models whose infill is gyroid change (some gyroid 3MFs carry the pattern in their object settings,
 so the G-code footer shows the default).
