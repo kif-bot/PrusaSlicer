@@ -722,6 +722,49 @@ std::error_code resolve_link(const boost::filesystem::path& path, boost::filesys
     return std::make_error_code(std::errc::too_many_symbolic_link_levels);
 }
 
+/**
+ * @brief Whether @p path is a device, a named pipe or a socket, which a renamed file would replace.
+ * Written in place, as before: the data goes to the device or to the reader of the pipe.
+ */
+bool is_written_through(const boost::filesystem::path& path)
+{
+    namespace fs = boost::filesystem;
+    boost::system::error_code error;
+    const fs::file_type type = fs::status(path, error).type();
+    return type == fs::block_file
+        || type == fs::character_file
+        || type == fs::fifo_file
+        || type == fs::socket_file;
+}
+
+/**
+ * @brief Whether @p path is a folder, which is no file to write, so that it is not replaced.
+ */
+bool is_folder(const boost::filesystem::path& path)
+{
+    boost::system::error_code error;
+    return boost::filesystem::is_directory(path, error);
+}
+
+/**
+ * @brief Writes @p content into the device or named pipe @p path, see is_written_through().
+ */
+std::error_code write_through(const boost::filesystem::path& path, const std::string_view content)
+{
+    std::FILE* file = boost::nowide::fopen(path.string().c_str(), "wb");
+    if (file == nullptr) {
+        return last_errno();
+    }
+    std::error_code error;
+    if (std::fwrite(content.data(), 1, content.size(), file) != content.size()) {
+        error = last_errno();
+    }
+    if (std::fclose(file) != 0 && !error) {
+        error = last_errno();
+    }
+    return error;
+}
+
 } // namespace
 
 std::error_code write_file_atomically(const boost::filesystem::path& path, std::string_view content)
@@ -731,6 +774,16 @@ std::error_code write_file_atomically(const boost::filesystem::path& path, std::
     boost::filesystem::path target;
     if (const std::error_code error = resolve_link(path, target)) {
         return error;
+    }
+    if (is_folder(target)) {
+        return std::make_error_code(std::errc::is_a_directory);
+    }
+    if (is_written_through(target)) {
+        // Fails at once, as before, when nobody reads the named pipe, instead of waiting for a reader.
+        if (const std::error_code error = check_writable(target)) {
+            return error;
+        }
+        return write_through(target, content);
     }
 
     if (const std::error_code error = check_writable(target)) {
@@ -759,6 +812,18 @@ std::error_code write_file_atomically_with(
     boost::filesystem::path target;
     if (const std::error_code error = resolve_link(path, target)) {
         return error;
+    }
+    if (is_folder(target)) {
+        return std::make_error_code(std::errc::is_a_directory);
+    }
+    if (is_written_through(target)) {
+        // Fails at once, as before, when nobody reads the named pipe, instead of waiting for a reader.
+        if (const std::error_code error = check_writable(target)) {
+            return error;
+        }
+        // As before; nothing to flush.
+        write(target);
+        return {};
     }
 
     if (const std::error_code error = check_writable(target)) {

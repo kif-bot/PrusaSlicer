@@ -33,6 +33,11 @@
 #include <utility>
 #include <algorithm>
 #include <vector>
+#include <iterator>
+
+#include <boost/nowide/fstream.hpp>
+
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 
 using namespace Slic3r;
 using Biz::Platform::PlatformServices;
@@ -199,6 +204,32 @@ TEST_CASE_METHOD(
     CHECK(job_font.cache->size() == job_glyphs);
     CHECK(preset_manager->get_font_file_with_cache().cache->empty());
 }
+
+#ifndef _WIN32
+TEST_CASE_METHOD(
+    TextToolFixture,
+    "Text styles which cannot be stored keep the stored file",
+    "[Emboss]"
+)
+{
+    const std::string path = (temp.path() / "text_presets.cereal").string();
+    const auto read_styles = [&path]
+    {
+        boost::nowide::ifstream file(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    };
+    REQUIRE(preset_manager->store_presets(false, false));
+    const std::string previous = read_styles();
+    REQUIRE(previous.size() > 1);
+
+    {
+        // Storing the styles fails part way, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(previous.size() / 2);
+        preset_manager->store_presets(false, false);
+    }
+    CHECK(read_styles() == previous);
+}
+#endif
 
 TEST_CASE_METHOD(
     TextToolFixture,

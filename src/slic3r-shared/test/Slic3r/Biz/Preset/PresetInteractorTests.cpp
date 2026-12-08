@@ -1,3 +1,4 @@
+#include <cerrno>
 #include <fstream>
 #include <optional>
 #include <set>
@@ -14,6 +15,7 @@
 #include <boost/filesystem/path.hpp>
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
+#include "Slic3r/TestUtils/ScopedRenameFailure.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
@@ -1355,6 +1357,54 @@ TEST_CASE_METHOD(
         CHECK(fs::is_regular_file(path));
         CHECK(preset_interactor.selected_printer_preset().print.id == *other_print_id);
     }
+
+#ifdef __linux__
+    SECTION(
+        "saving the changes when another print preset is selected, the file written aside cannot "
+        "be published"
+    )
+    {
+        // The data of the file aside is written, but renaming it from its temporary name fails, as
+        // in a folder which lets the user create and write files but not delete them on Windows.
+        // Unlike data which could not be written, it ends the switch.
+        fs::permissions(preset_dir, dir_permissions);
+        std::optional<std::string> other_print_id;
+        const auto& selected = preset_interactor.selected_printer_preset();
+        for (const auto& [print, is_runtime] :
+             preset_interactor.get_print_presets(selected.hw_config.id, selected.printer.id))
+        {
+            if (print.get().id != saved.print_id && !is_runtime)
+                other_print_id = print.get().id;
+        }
+        REQUIRE(other_print_id.has_value());
+        preset_dialog_manager.operation = Slic3r::Biz::Preset::PresetDiffOperation::Save;
+        preset_dialog_manager.new_name  = "print A";
+        const auto select_other_print   = [&]
+        {
+            REQUIRE(
+                Slic3r::Biz::Preset::PresetSelectionCheck::
+                    can_select_print_preset(preset_interactor, *other_print_id)
+            );
+            preset_interactor.select_print_preset(*other_print_id, true);
+        };
+        {
+            const Tests::ScopedRenameFailure rename_failure{preset_dir, ".saving", EACCES};
+            CHECK_THROWS(select_other_print());
+            CHECK(rename_failure.failed_renames() == 1);
+        }
+        CHECK(preset_dialog_manager.save_errors.empty());
+        CHECK(read_file(path) == saved_file);
+        CHECK(files_in_dir() == saved_files);
+        const SelectedState not_switched{preset_interactor.selected_printer_preset()};
+        CHECK(not_switched.print_id == saved.print_id);
+        CHECK(print_layer_height(not_switched.preset) == 0.13);
+
+        select_other_print();
+        CHECK(preset_dialog_manager.save_errors.empty());
+        CHECK(read_file(path) != saved_file);
+        CHECK(preset_interactor.selected_printer_preset().print.id == *other_print_id);
+    }
+#endif
 }
 
 TEST_CASE_METHOD(

@@ -15,7 +15,9 @@ namespace Slic3r::Biz::Utils {
  * The content is written to a new temporary file `<name>.<pid>-<counter>.partial` in the directory
  * of @p path, flushed to the disk and renamed over @p path. When @p path is a symbolic link, the
  * file it points to is replaced (or created) and the link is kept. A file which exists and may not
- * be written (a read-only file) is not replaced.
+ * be written (a read-only file) is not replaced, nor is a folder. A device, a named pipe or a
+ * socket is written in place, as a writer without this function would: a renamed file would
+ * replace it. A named pipe nobody reads fails at once (ENXIO) instead of waiting for a reader.
  * - POSIX systems: rename() replaces the file atomically. The new file is created private and gets
  *   the permission bits (and, when allowed, the group) of the file it replaces before anything is
  *   written to it. A new file is private.

@@ -2,6 +2,7 @@
 
 #include "Slic3r/Biz/PresetUpdater/PresetUpdaterProcessStatus.hpp"
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 
 #include <algorithm>
 #include <ctime>
@@ -77,6 +78,55 @@ TEST_CASE("PresetUpdater lists sources and persists selection", "[preset_updater
     CHECK(manifest.find("\"selected\":false") != std::string::npos);
     CHECK(manifest.find(uuid) != std::string::npos);
 }
+
+#ifndef _WIN32
+TEST_CASE("PresetUpdater keeps the stored sources when they cannot be written", "[preset_updater]")
+{
+    Fixture fx;
+    fx.put_server("100");
+
+    CaptureListener listener(fx.interactor());
+
+    fx.interactor().list_repositories(true);
+    REQUIRE(fx.wait(listener));
+    REQUIRE(listener.repos().size() == 1);
+    const auto info              = listener.repos().front();
+    const fs::path manifest_path = fx.shared_runtime_path / "RepositoryManifest.json";
+    const std::string previous   = read_file(manifest_path);
+    REQUIRE(previous.find("\"selected\":true") != std::string::npos);
+
+    // Deselecting the source makes the stored sources one byte longer ("false" for "true").
+    std::string deselected = previous;
+    deselected.replace(deselected.find("\"selected\":true"), 15, "\"selected\":false");
+    const auto apply = [&](const bool selected)
+    {
+        PresetUpdater::SharedPresetUpdaterRepositoryInfoVector desired;
+        desired.push_back(
+            PresetUpdater::SharedPresetUpdaterRepositoryInfo{info.descriptor, selected}
+        );
+        listener.reset();
+        fx.interactor().apply_repository_selection(desired);
+        return fx.wait(listener);
+    };
+    {
+        // Writing more than the stored sources have now fails part way, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(previous.size());
+        // Rewriting them as they are fits: the job gets to writing the selection.
+        REQUIRE(apply(true));
+        REQUIRE_FALSE(listener.got_error());
+        REQUIRE(read_file(manifest_path) == previous);
+
+        REQUIRE(apply(false));
+    }
+    CHECK(listener.got_error());
+    CHECK(read_file(manifest_path) == previous);
+
+    // Without the limit the selection is written, one byte longer.
+    REQUIRE(apply(false));
+    CHECK_FALSE(listener.got_error());
+    CHECK(read_file(manifest_path) == deselected);
+}
+#endif
 
 TEST_CASE("PresetUpdater refreshes sources from the server", "[preset_updater]")
 {

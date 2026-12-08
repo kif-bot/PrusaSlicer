@@ -700,7 +700,8 @@ std::error_code rename_file(const std::string& from, const std::string& to)
 #ifdef _WIN32
     return WindowsSupport::rename(from, to);
 #else
-    boost::nowide::remove(to.c_str());
+    // rename() replaces an existing target atomically: the target is not removed first, so that it
+    // is never missing, and a failed rename leaves it as it was.
     // rename() reports failure as -1 and leaves the reason in errno, so the return value itself
     // says nothing. Callers need EXDEV in particular to be distinguishable.
     if (boost::nowide::rename(from.c_str(), to.c_str()) != 0) {

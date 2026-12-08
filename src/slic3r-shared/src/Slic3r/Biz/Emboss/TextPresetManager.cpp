@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/Emboss/TextPresetManager.hpp"
 #include "Slic3r/Biz/CerealUtils.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/App/IDialogManager.hpp"
 #include <Slic3r/App/AppServices.hpp> // singleton for dialog
 #include <fast_float.h>
@@ -400,6 +401,8 @@ std::vector<std::string> TextPresetManager::get_presets_names() const
 } // namespace Slic3r::Biz::Emboss
 
 #include <fstream>
+#include <stdexcept>
+#include <boost/nowide/fstream.hpp>
 // cache font list by cereal
 #include <cereal/cereal.hpp>
 #include <cereal/types/vector.hpp>
@@ -430,14 +433,30 @@ void serialize(Archive& ar, Biz::Emboss::TextPresetManager::PresetsObj& data, co
 namespace {
 void store_styles_obj(const std::string& path, PresetsObj& data)
 {
-    std::ofstream file(path, std::ios::binary);
-    if (!file.is_open()) {
-        SPDLOG_ERROR("Text Preset can't be stored. Failed to open cache file {} for writing.", path);
-        return;
-    }
-    cereal::BinaryOutputArchive archive(file);
+    // Replaced atomically, so that a failed write keeps the stored styles, except for a file
+    // written in place (see write_file_atomically_with(), #566).
     try {
-        archive(data);
+        const std::error_code error = Biz::Utils::write_file_atomically_with(
+            boost::filesystem::path(path),
+            [&data](const boost::filesystem::path& file_path)
+            {
+                boost::nowide::ofstream file(file_path.string(), std::ios::binary);
+                if (!file.is_open()) {
+                    throw std::runtime_error("The file could not be opened for writing");
+                }
+                {
+                    cereal::BinaryOutputArchive archive(file);
+                    archive(data);
+                }
+                file.close();
+                if (file.fail()) {
+                    throw std::runtime_error("The file could not be written");
+                }
+            }
+        );
+        if (error) {
+            SPDLOG_ERROR("Text Preset can't be stored to {}: {}", path, error.message());
+        }
     } catch (const std::exception& ex) {
         SPDLOG_ERROR("Failed to store file - {}: {}", path, ex.what());
     }

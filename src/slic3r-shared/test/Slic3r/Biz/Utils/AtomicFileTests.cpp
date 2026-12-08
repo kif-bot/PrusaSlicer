@@ -5,12 +5,16 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <chrono>
 #include <cstdint>
+#include <future>
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 #ifndef _WIN32
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -165,7 +169,112 @@ TEST_CASE("A read-only file is not replaced", "[AtomicFile]")
     CHECK(entry_count(dir.path()) == 1);
     fs::permissions(file, fs::owner_read | fs::owner_write);
 }
+
+TEST_CASE("A named pipe is written through and stays a pipe", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path pipe = dir.path() / "cache.json";
+    REQUIRE(::mkfifo(pipe.c_str(), 0600) == 0);
+    // A reader is waiting, so that opening the pipe for writing does not block. Nothing is read
+    // before the write, and the data fits into the pipe.
+    const int reader = ::open(pipe.c_str(), O_RDONLY | O_NONBLOCK);
+    REQUIRE(reader != -1);
+
+    SECTION("with the content")
+    {
+        CHECK_FALSE(write_file_atomically(pipe, "data"));
+    }
+    SECTION("with a function")
+    {
+        CHECK_FALSE(
+            write_file_atomically_with(pipe, [](const fs::path& path) { write_file(path, "data"); })
+        );
+    }
+
+    char buffer[16]{};
+    const ssize_t size = ::read(reader, buffer, sizeof(buffer));
+    ::close(reader);
+    CHECK(std::string(buffer, size > 0 ? static_cast<size_t>(size) : 0) == "data");
+    CHECK(fs::status(pipe).type() == fs::fifo_file);
+    CHECK(entry_count(dir.path()) == 1);
+}
+
+TEST_CASE("A named pipe nobody reads fails at once and stays a pipe", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path pipe = dir.path() / "cache.json";
+    REQUIRE(::mkfifo(pipe.c_str(), 0600) == 0);
+    bool called           = false;
+    const auto write_pipe = GENERATE(as<std::string>{}, "with the content", "with a function");
+
+    // Written on another thread, so that a write waiting for a reader is told and released.
+    std::promise<std::error_code> result;
+    std::future<std::error_code> done = result.get_future();
+    std::thread writer(
+        [&]
+        {
+            result.set_value(
+                write_pipe == "with the content" ?
+                    write_file_atomically(pipe, "data") :
+                    write_file_atomically_with(
+                        pipe,
+                        [&called](const fs::path& path)
+                        {
+                            called = true;
+                            write_file(path, "data");
+                        }
+                    )
+            );
+        }
+    );
+    const bool returned = done.wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+    if (!returned) {
+        // A reader lets the waiting write go on, so that the test ends.
+        const int reader = ::open(pipe.c_str(), O_RDONLY | O_NONBLOCK);
+        writer.join();
+        if (reader != -1) {
+            ::close(reader);
+        }
+    } else {
+        writer.join();
+    }
+    INFO(write_pipe);
+    REQUIRE(returned);
+    CHECK(done.get() == std::make_error_code(std::errc::no_such_device_or_address));
+    CHECK_FALSE(called);
+    CHECK(fs::status(pipe).type() == fs::fifo_file);
+    CHECK(entry_count(dir.path()) == 1);
+}
 #endif
+
+TEST_CASE("A folder is not replaced", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path folder = dir.path() / "settings.json";
+    fs::create_directory(folder);
+    bool written = false;
+
+    SECTION("with the content")
+    {
+        CHECK(write_file_atomically(folder, "new"));
+    }
+    SECTION("with a function")
+    {
+        CHECK(write_file_atomically_with(
+            folder,
+            [&written](const fs::path& path)
+            {
+                written = true;
+                write_file(path, "new");
+            }
+        ));
+        CHECK_FALSE(written);
+    }
+
+    CHECK(fs::is_directory(folder));
+    CHECK(fs::is_empty(folder));
+    CHECK(entry_count(dir.path()) == 1);
+}
 
 TEST_CASE("A file written atomically by a function replaces the old one", "[AtomicFile]")
 {

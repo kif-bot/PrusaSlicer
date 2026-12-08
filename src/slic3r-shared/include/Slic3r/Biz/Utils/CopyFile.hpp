@@ -35,6 +35,7 @@ CopyFileResult check_copy(const std::string& origin, const std::string& copy);
 
 /**
  * @brief Safely rename a file even if the target exists.
+ * On POSIX systems, rename() replaces the target atomically; a failure leaves the target as it was.
  * On Windows, the file explorer (or anti-virus or whatever else) often locks the file
  * for a short while, so the file may not be movable. Retry while we see recoverable errors.
  */
