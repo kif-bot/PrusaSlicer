@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
 
 #include <numeric>
 #include <sstream>
@@ -21,6 +22,7 @@
 
 using namespace Slic3r;
 using namespace std::literals;
+using Catch::Approx;
 using Biz::GCodeReader::GCodeReader;
 using Test::TestConfig;
 using Domain::VolumeSettings;
@@ -414,5 +416,78 @@ TEST_CASE(
         REQUIRE(
             tool_change.position_at_tool_change.y() == tool_change.previous_layer_last_extrusion.y()
         );
+    }
+}
+
+namespace {
+
+// The length the last tool is retracted by at the end of the G-code (relative E).
+double retracted_at_end(const std::string& gcode)
+{
+    double retracted{0.};
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(true);
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const double dE{line.dist_E(self)};
+            if (dE < 0.) {
+                retracted -= dE;
+            } else if (dE > 0.) {
+                retracted = std::max(0., retracted - dE);
+            }
+        }
+    );
+    return retracted;
+}
+
+TestConfig end_retraction_config(const size_t tools)
+{
+    TestConfig config{tools};
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("retract_length").set(1.);
+    config.print.items.opt("retract_length_toolchange").set(10.);
+    return config;
+}
+
+} // namespace
+
+TEST_CASE("The last tool of a multi-tool printer ends retracted as a parked tool", "[Multi]")
+{
+    SECTION("Both tools print")
+    {
+        TestConfig config{end_retraction_config(2)};
+        config.print.items.opt("infill_extruder").set(2);
+        config.print.items.opt("solid_infill_extruder").set(2);
+        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
+        CHECK(retracted_at_end(gcode) == Approx(10.));
+    }
+    SECTION("Only the first tool prints")
+    {
+        const std::string gcode{
+            Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(2))
+        };
+        CHECK(retracted_at_end(gcode) == Approx(10.));
+    }
+}
+
+TEST_CASE("A printer with one extruder ends with the normal retraction", "[Multi]")
+{
+    SECTION("One tool")
+    {
+        const std::string gcode{
+            Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(1))
+        };
+        CHECK(retracted_at_end(gcode) == Approx(1.));
+    }
+    SECTION("A single extruder for several materials")
+    {
+        TestConfig config{end_retraction_config(2)};
+        config.printer.items.opt("single_extruder_multi_material").set(true);
+        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
+        CHECK(retracted_at_end(gcode) == Approx(1.));
     }
 }
