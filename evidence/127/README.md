@@ -44,14 +44,14 @@ Head `5e60a35b6f` (two commits) on master `9aad4e85e6`, which includes #669 (the
   positive case only.
 
 ## Review round 3
-Head `fa53a91300` (three commits) on master `9aad4e85e6`. A fresh build directory, full ctest:
+Head `fa53a91300` (two commits) on master `9aad4e85e6`. A fresh build directory, full ctest:
 22/22 suites.
 
 - Finding: after a full wipe, a `before_layer_gcode` template that sets `e_restart_extra` lost
   its extra priming. This is the contract of `Extruder::retract()`, which the head now follows
   in every case. A retraction of the slicer after the template sets the configured extra length.
   Master does the same without a wipe and with a partial wipe, and differs only after a full
-  wipe, which did not retract through `Extruder::retract()`. The third commit keeps the extra
+  wipe, which did not retract through `Extruder::retract()`. The second commit keeps the extra
   length of the slicer when a template reports only a retraction. The new test "A retraction of
   the slicer after a template sets the configured extra length, with or without wipe" pins that
   contract.
