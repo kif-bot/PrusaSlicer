@@ -3,10 +3,11 @@
 
 namespace Slic3r::App::Render {
 
-void initialize_render() {
+std::pair<bool, std::string> initialize_render()
+{
     Context& context = Context::instance();
     context.log_gl_info();
-    context.shader_manager().init();
+    return context.shader_manager().init();
 }
 void shutdown_render() { Context::instance().release_resources(); }
 
