@@ -5,7 +5,7 @@ round 1 was `3b1d567bec`, round 2 `6d399ab117`). The owner chose option A: on a 
 single extruder multi-material printer, the last tool ends the print retracted as the parked tools.
 
 The head ends the print with the retraction and wipe of a tool change
-(`retract_and_wipe(..., toolchange = true)`), the same call as when a tool is parked at a tool
+(`retract_and_wipe(..., Retraction::EndOfPrint)`, the tool-change length and wipe without the restart extra), as when a tool is parked at a tool
 change. So the last tool reaches the parking length of its filament (`retract_length_toolchange`),
 also when that is shorter than the travel retraction. For absolute E, the E reset is the last
 command before the end G-code, which therefore starts at E0 (on the flavours that write the E reset;
