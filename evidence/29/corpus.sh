@@ -22,7 +22,7 @@ for fl in ${FLAVOURS:-klipper marlin2 marlin reprapfirmware prusabuddy}; do
   for pa in disabled enabled; do
     for ram in ${RAMMING:-no-ramming ramming}; do
       n=$fl-$pa-$ram
-      extra="--filament-multitool-ramming 0,0"; [ $ram = ramming ] && extra="--filament-multitool-ramming 1,1"
+      extra="--no-filament-multitool-ramming"; [ $ram = ramming ] && extra="--filament-multitool-ramming"
       $B --printer-profile "Prusa XL 2T 0.4, 0.4" --print-profile 0.20mm --tool-print-profile "0.20mm STRUCTURAL @XL 0.4" --tool-print-profile "0.20mm STRUCTURAL @XL 0.4" --material-profile "Generic PLA@XL 0.4" --material-profile "Generic PLA@XL 0.4" --gcode-flavor $fl --machine-limits-usage time_estimate_only \
          --pressure-advance $pa --pressure-advance-value 0.05 $extra \
          --perimeter-extruder 1 --infill-extruder 2 --solid-infill-extruder 2 --wipe-tower \
