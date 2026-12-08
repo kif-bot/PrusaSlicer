@@ -1350,8 +1350,21 @@ void place_geometry_on_bed(
 
     const bool with_bed = bed != nullptr && bed_instance != nullptr;
 
-    // The printable geometry is centred, a reference body which is not built may be far away.
+    // A file laid out for the bed keeps its layout, e.g. a plate of a wider printer: a printable
+    // instance lies in the bounding box of the bed.
     constexpr double on_bed_tolerance = 1e-3;
+    Domain::BoundingBox2d bed_area;
+    if (with_bed) {
+        const Domain::Vec2d bed_offset =
+            Algorithms::Point::to_2d(bed_instance->transformation.get_offset());
+        bed_area = Domain::BoundingBox2d{
+            bed->contour_aabb().min + bed_offset,
+            bed->contour_aabb().max + bed_offset
+        };
+    }
+    bool laid_out_for_bed = false;
+
+    // The printable geometry is centred, a reference body which is not built may be far away.
     BoundingBox3d box;
     BoundingBox3d printable_box;
     for (const Domain::ModelObject* object : model.objects) {
@@ -1361,6 +1374,12 @@ void place_geometry_on_bed(
             box = Algorithms::BoundingBox::merge(box, instance_box);
             if (instance->printable) {
                 printable_box = Algorithms::BoundingBox::merge(printable_box, instance_box);
+                laid_out_for_bed = laid_out_for_bed
+                    || (with_bed
+                        && instance_box.min.x() >= bed_area.min.x() - on_bed_tolerance
+                        && instance_box.min.y() >= bed_area.min.y() - on_bed_tolerance
+                        && instance_box.max.x() <= bed_area.max.x() + on_bed_tolerance
+                        && instance_box.max.y() <= bed_area.max.y() + on_bed_tolerance);
             }
         }
     }
@@ -1397,26 +1416,6 @@ void place_geometry_on_bed(
         return;
     }
 
-    // A file laid out for the bed keeps its layout, e.g. a plate of a wider printer: a printable
-    // instance lies in the bounding box of the bed.
-    const Domain::Vec2d bed_offset = Algorithms::Point::to_2d(bed_instance->transformation.get_offset());
-    const Domain::BoundingBox2d bed_area{
-        bed->contour_aabb().min + bed_offset,
-        bed->contour_aabb().max + bed_offset
-    };
-    bool laid_out_for_bed = false;
-    for (const Domain::ModelObject* object : model.objects) {
-        for (const Domain::ModelInstance* instance : object->instances) {
-            const BoundingBox3d instance_box =
-                Algorithms::ModelObject::instance_bounding_box(*object, *instance);
-            laid_out_for_bed = laid_out_for_bed
-                || (instance->printable
-                    && instance_box.min.x() >= bed_area.min.x() - on_bed_tolerance
-                    && instance_box.min.y() >= bed_area.min.y() - on_bed_tolerance
-                    && instance_box.max.x() <= bed_area.max.x() + on_bed_tolerance
-                    && instance_box.max.y() <= bed_area.max.y() + on_bed_tolerance);
-        }
-    }
     if (!laid_out_for_bed) {
         place(centring);
         return;
@@ -1443,28 +1442,33 @@ void place_geometry_on_bed(
         const Algorithms::Bed::BedInstanceCollisionData bed_data{
             *bed_instance, &bed_mesh, &bed_contour
         };
-        bool all_on_bed = true;
-        for (const Domain::ModelObject* object : model.objects) {
-            for (const Domain::ModelInstance* instance : object->instances) {
-                if (!instance->printable) {
-                    continue;
+        // Stops at the first instance which does not lie on the bed.
+        const auto all_on_bed = [&]()
+        {
+            for (const Domain::ModelObject* object : model.objects) {
+                for (const Domain::ModelInstance* instance : object->instances) {
+                    if (!instance->printable) {
+                        continue;
+                    }
+                    // The collision data of bed tracking.
+                    const Algorithms::Bed::ObjectCollisionData collision{
+                        Algorithms::ModelObject::
+                            instance_bounding_box(*object, *instance, Domain::SINKING_Z_THRESHOLD),
+                        Algorithms::Point::unscaled(
+                            Algorithms::ModelObject::convex_hull_2d(*object, instance->get_matrix())
+                                .points
+                        )
+                    };
+                    if (Algorithms::Bed::contains_3d(bed_data, collision)
+                        != Algorithms::Bed::BedContainmentState::Inside)
+                    {
+                        return false;
+                    }
                 }
-                // The collision data of bed tracking.
-                const Algorithms::Bed::ObjectCollisionData collision{
-                    Algorithms::ModelObject::instance_bounding_box(
-                        *object, *instance, Domain::SINKING_Z_THRESHOLD
-                    ),
-                    Algorithms::Point::unscaled(
-                        Algorithms::ModelObject::convex_hull_2d(*object, instance->get_matrix())
-                            .points
-                    )
-                };
-                all_on_bed = all_on_bed
-                    && Algorithms::Bed::contains_3d(bed_data, collision)
-                        == Algorithms::Bed::BedContainmentState::Inside;
             }
-        }
-        if (all_on_bed) {
+            return true;
+        };
+        if (all_on_bed()) {
             return;
         }
 
