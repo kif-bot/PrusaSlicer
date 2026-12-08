@@ -281,7 +281,8 @@ std::vector<Bridge> get_grouped_bridges(
 Surfaces merge_bridges(
     std::vector<Bridge>& bridges,
     const std::vector<Algorithm::RegionExpansionEx>& bridge_expansions,
-    const float closing_radius
+    const float closing_radius,
+    const Polygons& anchoring_area
 ) {
     for (auto it = bridge_expansions.begin(); it != bridge_expansions.end(); ) {
         bridges[it->src_id].bridge_expansion_begin = it;
@@ -313,8 +314,15 @@ Surfaces merge_bridges(
             // without safety offset, artifacts are generated (GH #2494)
             // union_safety_offset_ex(acc)
 
+            // A bridge edge is anchored where the bridge expands into the shells or where it
+            // borders the perimeters resting on the layer below. The remaining edges hang in the
+            // air.
+            Polygons anchored = expand(expansions, float(SCALED_EPSILON));
+            append(anchored, anchoring_area);
             for (ExPolygon &bridge_expolygon : merged_bridges) {
-                const Lines lines{Algorithms::Polyline::to_lines(diff_pl(Algorithms::ExPolygon::to_polylines(bridge_expolygon), expand(expansions, float(SCALED_EPSILON))))};
+                const Lines lines{Algorithms::Polyline::to_lines(
+                    diff_pl(Algorithms::ExPolygon::to_polylines(bridge_expolygon), anchored)
+                )};
                 auto [bridging_dir, unsupported_dist] = detect_bridging_direction(lines, Algorithms::ExPolygon::to_polygons(bridge_expolygon));
                 Surface surface{ stBottomBridge, std::move(bridge_expolygon) };
                 surface.bridge_angle = M_PI + std::atan2(bridging_dir.y(), bridging_dir.x());
@@ -373,7 +381,8 @@ ExpansionResult expand_expolygons(
 Surfaces expand_bridges_detect_orientations(
     Surfaces &surfaces,
     std::vector<ExpansionZone>& expansion_zones,
-    const float closing_radius
+    const float closing_radius,
+    const Polygons& anchoring_area
 )
 {
     using namespace Slic3r::Algorithm;
@@ -401,7 +410,9 @@ Surfaces expand_bridges_detect_orientations(
     std::sort(expansion_result.expansions.begin(), expansion_result.expansions.end(), [](auto &l, auto &r) {
         return l.src_id < r.src_id || (l.src_id == r.src_id && l.boundary_id < r.boundary_id);
     });
-    Surfaces out{merge_bridges(bridges, expansion_result.expansions, closing_radius)};
+    Surfaces out{
+        merge_bridges(bridges, expansion_result.expansions, closing_radius, anchoring_area)
+    };
 
     // Clip by the expanded bridges.
     for (ExpansionZone& expansion_zone : expansion_zones)
@@ -505,13 +516,26 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
         ExpansionZone{std::move(top_expolygons), expansion_params_into_solid_infill},
     };
 
+    // Bridge edges closer than one bridge extrusion spacing to the supported part of the layer
+    // below border the perimeters resting on that layer, thus they are anchored.
+    Polygons anchoring_area;
+    if (lower_layer != nullptr && m_fill_surfaces.has(stBottomBridge)) {
+        const float anchor_margin = float(this->bridging_flow(frInfill).scaled_spacing());
+        if (lower_layer_covered != nullptr)
+            anchoring_area = expand(*lower_layer_covered, anchor_margin);
+        else
+            anchoring_area = expand(lower_layer->lslices, anchor_margin);
+    }
+
     SurfaceCollection bridges;
     {
         SPDLOG_TRACE("Processing external surface, detecting bridges. layer {}", this->layer()->print_z);
         const double custom_angle = this->region().config().get<double>("bridge_angle");
         bridges.surfaces = custom_angle > 0 ?
             expand_merge_surfaces(m_fill_surfaces.surfaces, stBottomBridge, expansion_zones, closing_radius, deg2rad(custom_angle)) :
-            expand_bridges_detect_orientations(m_fill_surfaces.surfaces, expansion_zones, closing_radius);
+            expand_bridges_detect_orientations(
+                m_fill_surfaces.surfaces, expansion_zones, closing_radius, anchoring_area
+            );
         SPDLOG_TRACE("Processing external surface, detecting bridges - done");
 #if 0
         {
