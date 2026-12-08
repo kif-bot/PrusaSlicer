@@ -1,0 +1,36 @@
+== master 9aad4e85e6 with the new tests: [SpiralVase]
+Filters: [SpiralVase]
+Randomness seeded to: 2576416944
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A spiral vase layer retracts at its layer change only when the move needs it
+  The spiral of a cube continues in place
+-------------------------------------------------------------------------------
+tests/fff_print/test_shells.cpp:506
+...............................................................................
+
+tests/fff_print/test_shells.cpp:509: FAILED:
+  CHECK( spiral_deretractions(Slic3r::Test::slice({TestMesh::cube_20x20x20}, config)) == 0 )
+with expansion:
+  97 == 0
+
+-------------------------------------------------------------------------------
+A spiral vase layer retracts at its layer change only when the move needs it
+  The seam of a flat pyramid moves by less than the minimum travel
+-------------------------------------------------------------------------------
+tests/fff_print/test_shells.cpp:511
+...............................................................................
+
+tests/fff_print/test_shells.cpp:514: FAILED:
+  CHECK( spiral_deretractions(Slic3r::Test::slice( {Slic3r::Test::mesh(TestMesh::pyramid, Vec3d::Zero(), Vec3d{1., 1., 0.25})}, config )) == 0 )
+with expansion:
+  44 == 0
+
+===============================================================================
+test cases:  2 |  1 passed | 1 failed
+assertions: 40 | 38 passed | 2 failed
+

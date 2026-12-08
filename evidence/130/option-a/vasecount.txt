@@ -1,0 +1,10 @@
+master bottle-vase-fw.gcode layers=1251 retractions_before_spiral=276 retractions_in_spiral=1246 spiral_layers_with_retraction=1246
+master bottle-vase-len.gcode layers=1251 retractions_before_spiral=275 retractions_in_spiral=1246 spiral_layers_with_retraction=1246
+master bottle-vase-len-travel15.gcode layers=1251 retractions_before_spiral=34 retractions_in_spiral=1246 spiral_layers_with_retraction=1246
+master cube-vase-fw.gcode layers=101 retractions_before_spiral=8 retractions_in_spiral=174 spiral_layers_with_retraction=100
+master cube-vase-len.gcode layers=101 retractions_before_spiral=8 retractions_in_spiral=176 spiral_layers_with_retraction=100
+head bottle-vase-fw.gcode layers=1251 retractions_before_spiral=276 retractions_in_spiral=1246 spiral_layers_with_retraction=1246
+head bottle-vase-len.gcode layers=1251 retractions_before_spiral=275 retractions_in_spiral=1246 spiral_layers_with_retraction=1246
+head bottle-vase-len-travel15.gcode layers=1251 retractions_before_spiral=33 retractions_in_spiral=0 spiral_layers_with_retraction=0
+head cube-vase-fw.gcode layers=101 retractions_before_spiral=8 retractions_in_spiral=174 spiral_layers_with_retraction=100
+head cube-vase-len.gcode layers=101 retractions_before_spiral=8 retractions_in_spiral=176 spiral_layers_with_retraction=100
