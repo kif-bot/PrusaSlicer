@@ -72,8 +72,8 @@ public:
     /// raises its error or a pending abort from this frame, which has no C++ objects.
     static int guarded_call(lua_State* L);
 
-    /// True if `bytes` more fit under the memory limit next to the Lua heap; otherwise the run
-    /// is aborted with AbortReason::MemoryLimit.
+    /// True if `bytes` more fit under the memory limit next to the Lua heap, after a full
+    /// collection if needed; otherwise the run is aborted with AbortReason::MemoryLimit.
     bool reserve(std::uint64_t bytes);
 
     /// Raises the abort error if the run was already aborted (cheap, for function entries).

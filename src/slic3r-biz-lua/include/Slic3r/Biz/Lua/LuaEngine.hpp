@@ -166,8 +166,10 @@ public:
      * @brief Checks, before a host function allocates `bytes` (in the Lua heap or for data it
      * keeps while it runs), that they fit under the memory limit next to the Lua heap.
      *
-     * If they do not, the run is aborted with AbortReason::MemoryLimit (sticky, like an
-     * allocation the limit refuses) and LuaException is thrown. Does nothing without the
+     * If they do not, a full collection runs first, as before Lua refuses an allocation. If
+     * they still do not, the run is aborted with AbortReason::MemoryLimit (sticky, like an
+     * allocation the limit refuses) and LuaException is thrown. The objects the caller uses
+     * must be referenced (the collection frees what is not). Does nothing without the
      * pipeline profile or without a memory limit.
      */
     void reserve_memory(std::uint64_t bytes);
