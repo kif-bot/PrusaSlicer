@@ -289,12 +289,13 @@ TEST_CASE("Decoding checks the size before it allocates the pixels", "[Thumbnail
     SECTION("the caller refuses the size")
     {
         std::array<uint32_t, 2> asked{};
+        uint64_t decoder{0};
         DecodeLimits limits{
             .accept_size =
-                [&asked](const uint32_t w, const uint32_t h, const uint64_t decoder_bytes)
+                [&asked, &decoder](const uint32_t w, const uint32_t h, const uint64_t decoder_bytes)
             {
-                asked = {w, h};
-                CHECK(decoder_bytes >= DECODER_HEADER_MEMORY);
+                asked   = {w, h};
+                decoder = decoder_bytes;
                 return false;
             },
         };
@@ -302,8 +303,12 @@ TEST_CASE("Decoding checks the size before it allocates the pixels", "[Thumbnail
         CHECK(result.stopped);
         CHECK_FALSE(result.image);
         CHECK(asked == std::array<uint32_t, 2>{4, 4});
+        CHECK(decoder >= DECODER_HEADER_MEMORY);
         CHECK(decode_image(jpg, limits).stopped);
+        CHECK(decoder >= DECODER_HEADER_MEMORY);
+        // The QOI decoder needs no memory besides the pixels.
         CHECK(decode_image(qoi, limits).stopped);
+        CHECK(decoder == 0);
     }
 
     SECTION("the caller stops the decoding")

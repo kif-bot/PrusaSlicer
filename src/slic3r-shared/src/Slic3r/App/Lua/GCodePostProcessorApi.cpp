@@ -1651,6 +1651,7 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
 
 namespace {
 
+using Biz::ResultExport::PluginStoreTransaction;
 using Biz::ResultExport::PluginStoreValue;
 
 sol::object store_value_to_lua(sol::state_view lua, const std::optional<PluginStoreValue>& value)

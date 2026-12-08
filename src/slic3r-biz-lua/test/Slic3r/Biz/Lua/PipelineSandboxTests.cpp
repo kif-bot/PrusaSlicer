@@ -1042,7 +1042,7 @@ TEST_CASE(
     sol::object result;
     REQUIRE_FALSE(lua.call(loaded.function, {}, &result));
     CHECK(result.as<int>() == 3 << 20);
-    result = sol::lua_nil;
+    result = sol::object{};
     CHECK_NOTHROW(lua.reserve_memory(6 * MiB));
     CHECK(lua.abort_reason() == AbortReason::None);
     // What is referenced still counts.

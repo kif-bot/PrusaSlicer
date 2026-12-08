@@ -425,7 +425,9 @@ TEST_CASE("image.encode() is charged with the buffers of its encoder", "[PostPro
         ContainsSubstring("more memory than the limit of 48 MiB")
     );
     // A small image is encoded.
-    const ScriptPlugin small{"assert(#image.encode(image.new(64, 64), 'png') > 0)"};
+    const ScriptPlugin small{
+        "assert(#image.encode(image.new(64, 64), 'png') > 0)\nctx.output:keep_range(1, gcode:count())"
+    };
     run(small.plan, input, limits);
 }
 
@@ -438,7 +440,8 @@ TEST_CASE("Garbage does not count against the memory of the images", "[PostProce
     const ScriptPlugin plugin{
         "local keep = string.rep('x', 40 << 20)\n"
         "for i = 1, 40 do local img = image.new(2048, 1536) end\n"
-        "assert(#keep == 40 << 20)"
+        "assert(#keep == 40 << 20)\n"
+        "ctx.output:keep_range(1, gcode:count())"
     };
     run(plugin.plan, input, limits);
 }
