@@ -517,14 +517,15 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
     };
 
     // Bridge edges closer than one bridge extrusion spacing to the supported part of the layer
-    // below border the perimeters resting on that layer, thus they are anchored.
+    // below border the perimeters resting on that layer, thus they are anchored. Only the support
+    // under this layer counts, support beside it across a gap carries nothing.
     Polygons anchoring_area;
     if (lower_layer != nullptr && m_fill_surfaces.has(stBottomBridge)) {
-        const float anchor_margin = float(this->bridging_flow(frInfill).scaled_spacing());
-        if (lower_layer_covered != nullptr)
-            anchoring_area = expand(*lower_layer_covered, anchor_margin);
-        else
-            anchoring_area = expand(lower_layer->lslices, anchor_margin);
+        const float anchor_margin = float(this->bridging_flow(frSolidInfill).scaled_spacing());
+        const Polygons support_below = lower_layer_covered != nullptr ?
+            intersection(this->layer()->lslices, *lower_layer_covered) :
+            intersection(this->layer()->lslices, lower_layer->lslices);
+        anchoring_area = expand(support_below, anchor_margin);
     }
 
     SurfaceCollection bridges;

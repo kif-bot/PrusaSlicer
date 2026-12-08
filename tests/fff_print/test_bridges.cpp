@@ -245,3 +245,45 @@ SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side",
         }
     }
 }
+
+SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridging]")
+{
+    // A 28 x 8 mm roof on two posts at its ends, with a 20 mm gap between them. Rails as high as
+    // the posts run along both long sides of the roof, 0.25 mm away from it: they do not carry
+    // the roof, the bridge is to run from post to post.
+    Test::TestConfig config;
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+
+    const double clearance = 0.25, rail = 3., length = 28., width = 8.;
+    const double roof_y = rail + clearance, total_y = 2. * (rail + clearance) + width;
+    const Domain::TriangleMesh mesh = boxes_mesh({
+        {{0., 0., 0.}, {length, total_y, 2.}},
+        {{0., roof_y, 2.}, {4., width, 4.}},
+        {{length - 4., roof_y, 2.}, {4., width, 4.}},
+        {{0., 0., 2.}, {length, rail, 4.}},
+        {{0., total_y - rail, 2.}, {length, rail, 4.}},
+        {{0., roof_y, 6.}, {length, width, 4.}},
+    });
+    const auto check = [&](int perimeters)
+    {
+        config.print.items.opt("perimeters").set(perimeters);
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(Test::slice({mesh}, config), "Bridge infill");
+        const auto it_roof = bridges.lower_bound(6. - EPSILON);
+        REQUIRE(it_roof != bridges.end());
+        const int direction = dominant_direction(it_roof->second);
+        INFO("roof bridge " << direction << " deg at z " << it_roof->first);
+        CHECK(direction_difference(direction, 0) <= 10);
+    };
+    WHEN("there are no perimeters")
+    {
+        check(0);
+    }
+    WHEN("there are two perimeters")
+    {
+        check(2);
+    }
+}
