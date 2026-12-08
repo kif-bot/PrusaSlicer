@@ -1,6 +1,12 @@
-Head e9f80b6a68 (rebased on master 9aad4e85e6), merge-result build, [PressureAdvance]:
-All tests passed (113918 assertions in 8 test cases)
+Head 1b0b20866d (on master 9aad4e85e6), [PressureAdvance]:
+All tests passed (113992 assertions in 9 test cases)
 
+Round 3: the head with GCodeWriter.cpp of the previous head e9f80b6a68, per affected test case:
+-- A RepRapFirmware tool with a drive of its own sets no pressure advance of zero on drive 0: test cases: 1 | 1 failed
+-- The wipe tower switches off only the RepRapFirmware drive of the unloaded tool: All tests passed (177 assertions in 1 test case)
+-- An enabled pressure advance of zero is set explicitly: All tests passed (36576 assertions in 1 test case)
+
+Round 2: head e9f80b6a68, all 8 cases passed (113918 assertions).
 Round 2: the previous head 827cf48123 sources with the new tests, per affected test case:
 -- The wipe tower switches pressure advance off with the command that sets it: test cases:     1 |     0 passed |  1 failed
 -- The wipe tower switches off only the RepRapFirmware drive of the unloaded tool: test cases:   1 |  0 passed |  1 failed

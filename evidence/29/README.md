@@ -1,7 +1,8 @@
 # E29: pressure advance (#263, #264, #265)
 
-Evidence for the pressure advance PR #668 of epic #29, head `e9f80b6a68` on master `9aad4e85e6`
-(round 3). The tests, ctest and corpus are from a fresh build of the head on that master.
+Evidence for the pressure advance PR #668 of epic #29, head `1b0b20866d` on master `9aad4e85e6`
+(round 4). The tests and ctest are from that head. The corpus is from the round 3 head `e9f80b6a68`.
+The round 3 fix changes only a pressure advance of zero, which the corpus does not use (0.05).
 
 - #263, #264: a filament whose pressure advance is set outside the slicer got
   `SET_PRESSURE_ADVANCE ADVANCE=0` (or the command of another flavour) at every tool change.
@@ -16,25 +17,32 @@ The owner decided #264 as follows:
   as the rest of the G-code.
 - Pressure advance is set again at the next tool select.
 - A `disabled` filament gets no pressure advance command.
-- `enabled` with a value of 0 emits an explicit 0.
+- `enabled` with a value of 0 emits an explicit 0. On RepRapFirmware this applies only where drive 0
+  is the drive of the tool (one extruder, or a single extruder multi-material printer), see round 3.
 
 Round 1 of the review changed two things. RepRapFirmware stays on drive 0, because the slicer does
 not know which drive a tool uses (follow-up #670). A change of the pressure advance mode or of the
 printer vendor now slices the wipe tower again. The Klipper `EXTRUDER=` question is #671.
 
-Round 2 of the review found that the wipe tower switched off drive 0 of RepRapFirmware, while the
-tool select of each tool sets drive 0 only on a single extruder multi-material printer. On a
-multi-tool printer the wipe tower again switches off the drive of the unloaded tool (`D<tool>`),
-as on master. Only the command for a filament that the slicer does not manage goes away there.
+Round 2 of the review found that the wipe tower switched off drive 0 for every RepRapFirmware
+tool. The tool select names drive 0 for every tool, on every printer (#670). Drive 0 is the right
+drive only on a single extruder multi-material printer. On a multi-tool printer the wipe tower again switches off the drive of the
+unloaded tool (`D<tool>`), as on master. Only the command for a filament that the slicer does not
+manage goes away there.
+
+Round 3 of the review found the same problem at the tool select. An `enabled` zero switched off
+drive 0 when a tool with a drive of its own was selected, while master emitted nothing for a zero.
+The tool select of such a printer now sets no zero. A positive value goes to drive 0 as before
+(#670).
 
 ## Tests
 
-`tests/fff_print/test_pressure_advance.cpp` has 8 test cases. Most of them run over every flavour
+`tests/fff_print/test_pressure_advance.cpp` has 9 test cases. Most of them run over every flavour
 that has a pressure advance command.
 
 | file | content |
 |---|---|
-| `tests-after.txt` | the head: all 8 cases pass (113918 assertions). The round 2 fix: on the previous head `827cf48123`, the two RepRapFirmware drive checks fail. Round 1: on master `5119c68ae8`, 6 of the then 7 cases fail. The automatic calibration case passes on master; it guards that behaviour |
+| `tests-after.txt` | the head: all 9 cases pass (113992 assertions). The round 3 fix: with the `GCodeWriter.cpp` of `e9f80b6a68`, the new RepRapFirmware zero case fails. The round 2 fix: on the previous head `827cf48123`, the two RepRapFirmware drive checks fail. Round 1: on master `5119c68ae8`, 6 of the then 7 cases fail. The automatic calibration case passes on master; it guards that behaviour |
 | `tests-before.txt` | the first failures on master: the wipe tower of Marlin 2 writes `M900 K0`, a command of another flavour |
 | `ctest-after.txt` | full ctest of the head on master `9aad4e85e6`: 22/22 suites |
 
