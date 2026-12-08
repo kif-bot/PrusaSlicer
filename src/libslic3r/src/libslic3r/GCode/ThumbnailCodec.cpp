@@ -16,6 +16,7 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 
 namespace Slic3r::GCodeThumbnails {
 
@@ -168,9 +169,19 @@ void png_on_error(png_structp png, png_const_charp message)
     png_longjmp(png, 1);
 }
 
+// The one warning that is not an error: bytes after the end of the zlib stream of the image data.
+// The PNG specification (11.2.3) says that a decoder should ignore them. libpng reports them as
+// a benign error with this text, both while the last row is read and at the end of the data, so
+// the text is the only signal; "Too much image data" (image data longer than the header
+// declares) is another message and stays an error. A test pins the text to libpng.
+constexpr std::string_view PNG_TRAILING_ZLIB_DATA{"IDAT: Extra compressed data"};
+
 void png_on_warning(png_structp png, png_const_charp message)
 {
     PngState& state{*static_cast<PngState*>(png_get_error_ptr(png))};
+    if (message != nullptr && std::string_view{message} == PNG_TRAILING_ZLIB_DATA) {
+        return;
+    }
     if (state.warning[0] == '\0') {
         std::snprintf(
             state.warning,
@@ -201,9 +212,10 @@ bool png_read_header(png_structp png, png_infop info, PngHeader& header, const D
     png_set_keep_unknown_chunks(png, PNG_HANDLE_CHUNK_NEVER, nullptr, -1);
     static constexpr png_byte TRNS[]{'t', 'R', 'N', 'S', '\0'};
     png_set_keep_unknown_chunks(png, PNG_HANDLE_CHUNK_AS_DEFAULT, TRNS, 1);
-    // Every wrong checksum and every error that libpng could ignore is an error.
+    // Every wrong checksum is an error. The errors libpng could ignore come as warnings, which
+    // are errors too except PNG_TRAILING_ZLIB_DATA (see png_on_warning()).
     png_set_crc_action(png, PNG_CRC_ERROR_QUIT, PNG_CRC_ERROR_QUIT);
-    png_set_benign_errors(png, 0);
+    png_set_benign_errors(png, 1);
     png_read_info(png, info);
     const int color_type{png_get_color_type(png, info)};
     const int bit_depth{png_get_bit_depth(png, info)};

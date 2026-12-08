@@ -393,6 +393,65 @@ TEST_CASE("PNG with a wrong checksum or too much image data is an error", "[Thum
     }
 }
 
+namespace {
+
+// The PNG with `padding` appended to the zlib stream of its image data (one IDAT chunk), with
+// valid checksums.
+std::string png_with_padded_idat(const std::string& png, const std::string& padding)
+{
+    // Signature (8), IHDR (25), then the IDAT chunk: length, type, data, CRC.
+    REQUIRE(png.substr(8 + 25 + 4, 4) == "IDAT");
+    const uint32_t length{
+        (uint32_t(static_cast<unsigned char>(png[33])) << 24)
+        | (uint32_t(static_cast<unsigned char>(png[34])) << 16)
+        | (uint32_t(static_cast<unsigned char>(png[35])) << 8)
+        | uint32_t(static_cast<unsigned char>(png[36]))
+    };
+    const std::string data{png.substr(8 + 25 + 8, length)};
+    return png.substr(0, 8 + 25)
+        + png_chunk("IDAT", data + padding)
+        + png.substr(8 + 25 + 8 + length + 4);
+}
+
+} // namespace
+
+TEST_CASE("PNG ignores bytes after the compressed image data", "[ThumbnailCodec]")
+{
+    // The PNG specification (11.2.3): a decoder should ignore bytes after the zlib stream. libpng
+    // reports them with a warning whose text the decoder recognizes; this test fails if libpng
+    // changes it.
+    const Domain::Image image{test_image(4, 4)};
+    const std::string png{encode_image(image, GCodeThumbnailsFormat::PNG)};
+    for (const std::string& padding :
+         {std::string(1, '\0'), std::string{"padding"}, std::string(100, 'x')})
+    {
+        INFO("padding of " << padding.size() << " bytes");
+        const DecodeResult decoded{decode(png_with_padded_idat(png, padding))};
+        INFO(decoded.error);
+        REQUIRE(decoded.image);
+        CHECK(decoded.image->pixels == image.pixels);
+    }
+
+    SECTION("image data longer than the header declares stays an error, also padded")
+    {
+        const DecodeResult decoded{
+            decode(png_with_size(png_with_padded_idat(png, "padding"), 4, 2))
+        };
+        CHECK_FALSE(decoded.image);
+        CHECK_THAT(decoded.error, ContainsSubstring("Too much image data"));
+    }
+    SECTION("a wrong checksum of the padded image data stays an error")
+    {
+        std::string corrupt{png_with_padded_idat(png, "padding")};
+        const size_t iend{corrupt.rfind("IEND")};
+        // The last byte of the CRC of the IDAT chunk, right before the IEND chunk.
+        corrupt[iend - 5] = static_cast<char>(corrupt[iend - 5] ^ 1);
+        const DecodeResult decoded{decode(corrupt)};
+        CHECK_FALSE(decoded.image);
+        CHECK_THAT(decoded.error, ContainsSubstring("CRC"));
+    }
+}
+
 TEST_CASE("PNG keeps the transparency of a palette", "[ThumbnailCodec]")
 {
     // 2 x 1 pixels, 8-bit palette: red with alpha 7, opaque green.
