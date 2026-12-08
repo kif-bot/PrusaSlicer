@@ -1,13 +1,14 @@
-== head 6d399ab117: [Multi]
+== head 1e120bdcdf: [Multi]
 Filters: [Multi]
-Randomness seeded to: 2990204423
+Randomness seeded to: 1321978095
 ===============================================================================
-All tests passed (1822 assertions in 16 test cases)
+All tests passed (1827 assertions in 16 test cases)
 
 
 == head: the multi-tool case with -s (every assertion)
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
+  REQUIRE( at_end )
 with expansion:
   CHECK( state.printed == std::set<int>{0, 1} )
 with expansion:
@@ -16,6 +17,7 @@ with expansion:
   10.0 == Approx( 10.0 )
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
+  REQUIRE( at_end )
 with expansion:
   CHECK( state.printed == std::set<int>{0} )
 with expansion:
@@ -27,6 +29,7 @@ with expansion:
   10.0 == Approx( 10.0 )
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
+  REQUIRE( at_end )
 with expansion:
   CHECK( state.printed == std::set<int>{0, 1} )
 with expansion:
@@ -35,6 +38,7 @@ with expansion:
   3.0 == Approx( 3.0 )
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
+  REQUIRE( at_end )
 with expansion:
   CHECK( state.printed == std::set<int>{0, 1} )
 with expansion:
@@ -43,6 +47,23 @@ with expansion:
   0.0 == Approx( 0.0 )
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
+  REQUIRE( at_end )
+with expansion:
+  CHECK( state.printed == std::set<int>{0} )
+with expansion:
+  CHECK( state.retracted.at(0) == Approx(10.) )
+with expansion:
+  10.0 == Approx( 10.0 )
+  REQUIRE( tag != std::string::npos )
+with expansion:
+  109994 (0x1adaa)
+  18446744073709551615 (0xffffffffffffffff)
+  CHECK( std::stod(gcode.substr(tag + restart_extra_tag.size())) == Approx(0.) )
+with expansion:
+  0.0 == Approx( 0.0 )
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+  REQUIRE( at_end )
 with expansion:
   CHECK( state.retracted.at(state.last_tool) == Approx(10.) )
 with expansion:
@@ -50,55 +71,55 @@ with expansion:
   CHECK( state.e_at_end == Approx(0.) )
 with expansion:
   0.0 == Approx( 0.0 )
-All tests passed (16 assertions in 1 test case)
+All tests passed (21 assertions in 1 test case)
 
 == head: ctest
 Test project build-master29
+      Start 21: fff_print_tests
       Start 11: slic3r-app-cli-tests
       Start 16: slic3r-shared-tests
-      Start 21: fff_print_tests
       Start  8: libseqarrange_tests
       Start 12: slic3r-app-launcher-tests
- 1/22 Test #12: slic3r-app-launcher-tests ............   Passed   17.17 sec
+ 1/22 Test #12: slic3r-app-launcher-tests ............   Passed   14.74 sec
       Start 22: sla_print_tests
- 2/22 Test  #8: libseqarrange_tests ..................   Passed   30.77 sec
+ 2/22 Test  #8: libseqarrange_tests ..................   Passed   26.53 sec
       Start 10: slic3r-biz-lua-tests
- 3/22 Test #22: sla_print_tests ......................   Passed   14.23 sec
+ 3/22 Test #22: sla_print_tests ......................   Passed   12.87 sec
       Start  3: slic3r-biz-algorithms-tests
- 4/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    4.48 sec
+ 4/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    4.43 sec
       Start 20: libslic3r_tests
- 5/22 Test #20: libslic3r_tests ......................   Passed    3.22 sec
+ 5/22 Test #20: libslic3r_tests ......................   Passed    2.30 sec
       Start 13: slic3r-platform-tests
- 6/22 Test #13: slic3r-platform-tests ................   Passed    0.49 sec
+ 6/22 Test #10: slic3r-biz-lua-tests .................   Passed    8.94 sec
       Start 17: slic3r-app-desktop-tests
- 7/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.33 sec
+ 7/22 Test #13: slic3r-platform-tests ................   Passed    1.29 sec
       Start 18: slic3r-shared-wx-tests
- 8/22 Test #18: slic3r-shared-wx-tests ...............   Passed    0.33 sec
+ 8/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.27 sec
       Start 14: slic3r-platform-tests-no-shaders
- 9/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.10 sec
+ 9/22 Test #18: slic3r-shared-wx-tests ...............   Passed    0.16 sec
       Start  9: slic3r-biz-arrange-tests
-10/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.07 sec
+10/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.10 sec
       Start  5: slic3r-biz-crypto-tests
-11/22 Test #10: slic3r-biz-lua-tests .................   Passed    9.67 sec
+11/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.06 sec
       Start  2: slic3r-domain-tests
-12/22 Test  #2: slic3r-domain-tests ..................   Passed    0.02 sec
+12/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.06 sec
+13/22 Test  #2: slic3r-domain-tests ..................   Passed    0.05 sec
       Start  6: slic3r-biz-parser-tests
-13/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.00 sec
-      Start  1: slic3r-base-tests
-14/22 Test  #1: slic3r-base-tests ....................   Passed    0.00 sec
-      Start  7: libpgcode-tests
-15/22 Test  #7: libpgcode-tests ......................   Passed    0.00 sec
-      Start 15: slic3r-platform-tests-no-gl-driver
-16/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.00 sec
       Start  4: slic3r-biz-cgal-algorithms-tests
-17/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.00 sec
+14/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.00 sec
+      Start  1: slic3r-base-tests
+15/22 Test  #1: slic3r-base-tests ....................   Passed    0.00 sec
+      Start  7: libpgcode-tests
+16/22 Test  #7: libpgcode-tests ......................   Passed    0.00 sec
+      Start 15: slic3r-platform-tests-no-gl-driver
+17/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.02 sec
       Start 19: thumbnails_tests
 18/22 Test #19: thumbnails_tests .....................   Passed    0.00 sec
-19/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.06 sec
-20/22 Test #21: fff_print_tests ......................   Passed  117.40 sec
-21/22 Test #16: slic3r-shared-tests ..................   Passed  417.26 sec
-22/22 Test #11: slic3r-app-cli-tests .................   Passed  506.04 sec
+19/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.02 sec
+20/22 Test #21: fff_print_tests ......................   Passed  119.35 sec
+21/22 Test #16: slic3r-shared-tests ..................   Passed  401.00 sec
+22/22 Test #11: slic3r-app-cli-tests .................   Passed  499.06 sec
 
 100% tests passed, 0 tests failed out of 22
 
-Total Test time (real) = 506.04 sec
+Total Test time (real) = 499.07 sec

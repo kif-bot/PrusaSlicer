@@ -1,0 +1,23 @@
+== round 2 head 6d399ab117 with the round 3 tests
+Filters: "The last tool of a multi-tool printer ends retracted as a parked tool"
+Randomness seeded to: 1466721850
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The last tool of a multi-tool printer ends retracted as a parked tool
+  The last tool keeps no negative extra length on restart
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:555
+...............................................................................
+
+tests/fff_print/test_multi.cpp:555: FAILED:
+due to unexpected exception with message:
+  Slicing exception
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 17 | 16 passed | 1 failed
+

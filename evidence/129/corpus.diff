@@ -1,4 +1,9 @@
 ### mk4.gcode
+### xl2t-both-tower.gcode
+22259c22259
+< G1 E-.8 F2100
+---
+> G1 E-20 F2100
 ### xl2t-both.gcode
 10679c10679
 < G1 E-.64 F2100
@@ -13,11 +18,6 @@
 < ; estimated printing time (silent mode) = 22m 21s
 ---
 > ; estimated printing time (silent mode) = 22m 22s
-### xl2t-both-tower.gcode
-22259c22259
-< G1 E-.8 F2100
----
-> G1 E-20 F2100
 ### xl2t-first.gcode
 9576c9576
 < G1 E-.64 F2100
