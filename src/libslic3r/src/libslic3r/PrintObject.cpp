@@ -2506,7 +2506,36 @@ void PrintObject::bridge_over_infill()
                 total_fill_area   = closing(total_fill_area, float(SCALED_EPSILON));
                 expansion_area    = closing(expansion_area, float(SCALED_EPSILON));
                 expansion_area    = intersection(expansion_area, deep_infill_area);
-                Polylines anchors = intersection_pl(infill_lines[lidx - 1], shrink(expansion_area, spacing));
+                Polygons anchoring_area = shrink(expansion_area, spacing);
+                Polylines anchors       = intersection_pl(infill_lines[lidx - 1], anchoring_area);
+                // Every anchor is a line of the sparse infill of the layer below, which lies in the sparse
+                // surfaces of a region with a nonzero infill density. The anchors are all gyroid if all
+                // such regions reaching the anchoring area are gyroid.
+                bool anchors_all_gyroid = false;
+                {
+                    bool anchors_other = false;
+                    for (const LayerRegion* lower_region : po->get_layer(lidx - 1)->regions()) {
+                        if (lower_region->region()
+                                .extruder_config_value<
+                                    Domain::Percentage>("fill_density", FlowRole::frInfill)
+                                .value
+                            <= 0)
+                            continue;
+                        Polygons sparse =
+                            to_polygons(lower_region->fill_surfaces().filter_by_type(stInternal));
+                        if (sparse.empty() || intersection(sparse, anchoring_area).empty())
+                            continue;
+                        if (lower_region->region().extruder_config_value<Domain::InfillPattern>(
+                                "fill_pattern",
+                                FlowRole::frInfill
+                            )
+                            == Domain::InfillPattern::ipGyroid)
+                            anchors_all_gyroid = true;
+                        else
+                            anchors_other = true;
+                    }
+                    anchors_all_gyroid = anchors_all_gyroid && !anchors_other;
+                }
                 Polygons internal_unsupported_area = shrink(deep_infill_area, spacing * 4.5);
 
 #ifdef DEBUG_BRIDGE_OVER_INFILL
@@ -2547,25 +2576,6 @@ void PrintObject::bridge_over_infill()
 
                     double bridging_angle = 0;
                     if (!anchors.empty()) {
-                        // The anchors are the infill lines of the whole layer below. They are all gyroid
-                        // if the sparse infill below the bridged area is gyroid in every region.
-                        bool over_gyroid = false;
-                        bool over_other  = false;
-                        for (const LayerRegion* lower_region : po->get_layer(lidx - 1)->regions()) {
-                            Polygons sparse = to_polygons(
-                                lower_region->fill_surfaces().filter_by_type(stInternal)
-                            );
-                            if (sparse.empty() || intersection(sparse, area_to_be_bridge).empty())
-                                continue;
-                            if (lower_region->region().extruder_config_value<Domain::InfillPattern>(
-                                    "fill_pattern",
-                                    FlowRole::frInfill
-                                )
-                                == Domain::InfillPattern::ipGyroid)
-                                over_gyroid = true;
-                            else
-                                over_other = true;
-                        }
                         bridging_angle = determine_bridging_angle(
                             area_to_be_bridge,
                             Algorithms::Polyline::to_lines(anchors),
@@ -2573,7 +2583,7 @@ void PrintObject::bridge_over_infill()
                                 "fill_pattern",
                                 FlowRole::frInfill
                             ),
-                            over_gyroid && !over_other
+                            anchors_all_gyroid
                         );
                     } else {
                         // use expansion boundaries as anchors.

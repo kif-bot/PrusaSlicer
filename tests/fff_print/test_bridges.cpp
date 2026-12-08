@@ -285,6 +285,27 @@ std::string slice_with_layer_range(
     return Test::gcode(print);
 }
 
+// Slices the mesh with a modifier mesh whose volume gets the given overrides.
+std::string slice_with_modifier(
+    Domain::TriangleMesh&& mesh,
+    Domain::TriangleMesh&& modifier,
+    const Test::TestConfig& config,
+    const std::function<void(Domain::VolumeSettings&)>& set_overrides
+)
+{
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "object.stl";
+    Biz::Algorithms::ModelObject::add_volume(object, mesh);
+    Domain::ModelVolume* volume = Biz::Algorithms::ModelObject::
+        add_volume(object, std::move(modifier), Domain::ModelVolumeType::PARAMETER_MODIFIER);
+    set_overrides(volume->volume_settings);
+    object->add_instance();
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    return Test::gcode(print);
+}
+
 } // namespace
 
 SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side", "[Bridging]")
@@ -592,7 +613,67 @@ SCENARIO("Equal bridges over gyroid infill take the same direction", "[Bridging]
         << " deg"
     );
     for (const int direction : directions) {
-        CHECK(direction_difference(direction, directions.front()) <= 10);
+        for (const int other : directions)
+            CHECK(direction_difference(direction, other) <= 10);
         CHECK(direction_difference(direction, wave_direction) >= 75);
+    }
+}
+
+SCENARIO("Bridge over infill ignores the pattern of a region with no infill", "[Bridging]")
+{
+    // Sparse infill with a modifier of 0 % infill in the middle, below the solid top. The modifier
+    // has no infill lines, so its pattern is not to change the bridge, whose anchors all come from
+    // the infill around it.
+    Test::TestConfig config;
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("fill_density").set(Domain::Percentage{15});
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+
+    const auto bridges_with_modifier_pattern = [&config](Domain::InfillPattern pattern)
+    {
+        const std::string gcode = slice_with_modifier(
+            boxes_mesh({{{0., 0., 0.}, {40., 40., 8.}}}),
+            boxes_mesh({{{10., 10., 0.}, {20., 20., 7.05}}}),
+            config,
+            [pattern](Domain::VolumeSettings& settings)
+            {
+                settings.overrides.set("fill_pattern", pattern);
+                settings.overrides.set("fill_density", Domain::Percentage{0});
+            }
+        );
+        return extrusion_directions(gcode, "Bridge infill");
+    };
+    const auto check = [&](Domain::InfillPattern infill_pattern)
+    {
+        config.print.items.opt("fill_pattern").set(infill_pattern);
+        const std::map<double, DirectionHistogram> over_infill =
+            bridges_with_modifier_pattern(infill_pattern);
+        const std::map<double, DirectionHistogram> over_gyroid =
+            bridges_with_modifier_pattern(Domain::InfillPattern::ipGyroid);
+        REQUIRE(!over_infill.empty());
+        REQUIRE(!over_gyroid.empty());
+        const int reference = dominant_direction(over_infill.begin()->second);
+        const int direction = dominant_direction(over_gyroid.begin()->second);
+        INFO(
+            "bridge "
+            << direction
+            << " deg with a gyroid modifier, "
+            << reference
+            << " deg with one of the infill pattern"
+        );
+        CHECK(std::abs(over_gyroid.begin()->first - over_infill.begin()->first) < EPSILON);
+        CHECK(direction_difference(direction, reference) <= 2);
+    };
+    WHEN("the infill is grid")
+    {
+        check(Domain::InfillPattern::ipGrid);
+    }
+    WHEN("the infill is rectilinear")
+    {
+        check(Domain::InfillPattern::ipRectilinear);
     }
 }
