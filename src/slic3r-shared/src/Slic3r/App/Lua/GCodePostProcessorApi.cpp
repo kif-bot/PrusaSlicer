@@ -1661,7 +1661,14 @@ std::optional<PluginStoreValue> store_value_from_lua(const sol::object& value)
     switch (value.get_type()) {
     case sol::type::lua_nil: return std::nullopt;
     case sol::type::boolean: return PluginStoreValue{value.as<bool>()};
-    case sol::type::string: return PluginStoreValue{value.as<std::string>()};
+    case sol::type::string: {
+        // Checked before the copy: a larger string can never fit.
+        const std::string_view text{value.as<std::string_view>()};
+        if (text.size() > PluginStoreTransaction::QUOTA) {
+            throw LuaException{"The store of the plugin bundle would exceed its limit of 64 KiB."};
+        }
+        return PluginStoreValue{std::string{text}};
+    }
     case sol::type::number: {
         lua_State* L{value.lua_state()};
         if (lua_checkstack(L, 1) == 0) {
@@ -1699,7 +1706,11 @@ void register_export_api(
         {
             std::optional<PluginStoreValue> value;
             try {
-                value = setup.store.get(impl.entry.bundle_id, string_arg(key, "The key"));
+                const std::string_view key_view{string_view_arg(key, "The key")};
+                if (key_view.size() > PluginStoreTransaction::MAX_KEY_SIZE) {
+                    return store_value_to_lua(impl.state(), std::nullopt);
+                }
+                value = setup.store.get(impl.entry.bundle_id, std::string{key_view});
             } catch (const LuaException&) {
                 throw;
             } catch (const std::exception& e) {
@@ -1713,7 +1724,14 @@ void register_export_api(
         "set",
         [&impl, &setup](const sol::object&, const sol::object& key, const sol::object& value)
         {
-            const std::string name{string_arg(key, "The key")};
+            const std::string_view key_view{string_view_arg(key, "The key")};
+            if (key_view.size() > PluginStoreTransaction::MAX_KEY_SIZE) {
+                throw LuaException{fmt::format(
+                    "A store key must be a non-empty string of at most {} bytes.",
+                    PluginStoreTransaction::MAX_KEY_SIZE
+                )};
+            }
+            const std::string name{key_view};
             const std::optional<PluginStoreValue> converted{store_value_from_lua(value)};
             try {
                 setup.store.set(impl.entry.bundle_id, name, converted);
@@ -1735,7 +1753,8 @@ void register_export_api(
         "set_output_name",
         [&impl, &setup](const sol::object&, const sol::object& name_object)
         {
-            const std::string name{string_arg(name_object, "The output name")};
+            // Not copied: the checks refuse a long name.
+            const std::string_view name{string_view_arg(name_object, "The output name")};
             try {
                 setup.output_name = post_processor_output_name(name, setup.output_extension);
             } catch (const std::invalid_argument& e) {

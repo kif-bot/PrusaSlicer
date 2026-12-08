@@ -448,6 +448,11 @@ Biz::ResultExport::GCodeExportHookResult GCodePostProcessorRunner::run_on_export
         }
     }
 
+    // A cancellation after the last entry: nothing is stored, as for one during an entry.
+    if (is_canceled && is_canceled()) {
+        result.canceled = true;
+        return result;
+    }
     // The export goes on if a store cannot be written.
     for (std::string& error : store->commit()) {
         SPDLOG_ERROR("{}", error);

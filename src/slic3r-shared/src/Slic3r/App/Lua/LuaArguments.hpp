@@ -31,6 +31,17 @@ inline std::string string_arg(const sol::object& object, const std::string_view 
     return object.as<std::string>();
 }
 
+/**
+ * @brief A string argument without a copy: the view is valid while the object holds the string.
+ */
+inline std::string_view string_view_arg(const sol::object& object, const std::string_view what)
+{
+    if (object.get_type() != sol::type::string) {
+        throw Biz::Lua::LuaException{fmt::format("{} must be a string", what)};
+    }
+    return object.as<std::string_view>();
+}
+
 inline double number_arg(const sol::object& object, const std::string_view what)
 {
     if (object.get_type() != sol::type::number) {

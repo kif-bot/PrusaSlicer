@@ -80,6 +80,54 @@ TEST_CASE("geom.offset(), geom.union(), geom.intersection() and geom.diff()", "[
     CHECK(eval(SQUARES + "return #geom.diff({a}, {a})") == "0");
 }
 
+TEST_CASE("geom.offset() fills its input by the non-zero rule", "[PostProcessor]")
+{
+    const std::string shapes{
+        SQUARES
+        + "local cw = {{x = 0, y = 0}, {x = 0, y = 10}, {x = 10, y = 10}, {x = 10, y = 0}}\n"
+          "local right = {{x = 10, y = 0}, {x = 20, y = 0}, {x = 20, y = 10}, {x = 10, y = 10}}\n"
+          "local outer = {{x = 0, y = 0}, {x = 20, y = 0}, {x = 20, y = 20}, {x = 0, y = 20}}\n"
+          "local hole = {{x = 5, y = 5}, {x = 5, y = 15}, {x = 15, y = 15}, {x = 15, y = 5}}\n"
+          "local b_cw = {b[4], b[3], b[2], b[1]}\n"
+    };
+    // A clockwise ring fills the same area as a counterclockwise one.
+    CHECK(eval(shapes + "return box(geom.offset({cw}, 1))") == "1 -1,-1 11,11");
+    CHECK(eval(shapes + "return box(geom.offset({cw}, -1))") == "1 1,1 9,9");
+    // Rings sharing an edge or overlapping are one area.
+    CHECK(eval(shapes + "return box(geom.offset({a, right}, -1))") == "1 1,1 19,9");
+    CHECK(eval(shapes + "return box(geom.offset({a, b}, -1))") == "1 1,1 14,14");
+    // A hole grows inward.
+    CHECK(
+        eval(shapes
+             + "local r = geom.offset({outer, hole}, 1)\n"
+               "return box(r) .. ' ' .. box({r[1]}) .. ' ' .. box({r[2]})")
+        == "2 -1,-1 21,21 1 -1,-1 21,21 1 6,6 14,14"
+    );
+    // Rings of opposite orientations cancel where they overlap, as in geom.union().
+    CHECK(eval(shapes + "return box(geom.offset({a, b_cw}, 0))") == eval(shapes + "return box(geom.union({a, b_cw}))"));
+    // Without an offset, the area of the input.
+    CHECK(eval(shapes + "return box(geom.offset({cw}, 0))") == "1 0,0 10,10");
+    CHECK(eval(shapes + "return box(geom.offset({a, b}, 0))") == "1 0,0 15,15");
+    CHECK(eval(shapes + "return #geom.offset({}, 0)") == "0");
+}
+
+TEST_CASE("geom.offset() keeps its result in the coordinate range", "[PostProcessor]")
+{
+    // The miter of the sharp corner could reach beyond the integer range of Clipper.
+    CHECK_THAT(
+        eval_error("geom.offset({{{x = 900, y = 0}, {x = 1000, y = 0}, {x = 900, y = 100}}}, 600)"),
+        ContainsSubstring("could leave the coordinate range of 1000 mm")
+    );
+    CHECK_THAT(
+        eval_error("geom.offset({{{x = 990, y = 0}, {x = 1000, y = 0}, {x = 1000, y = 10}, {x = 990, y = 10}}}, 5)"),
+        ContainsSubstring("leaves the coordinate range of 1000 mm")
+    );
+    // A large offset of a small polygon near the origin is fine.
+    CHECK(
+        eval(SQUARES + "return box(geom.offset({a}, 300))") == "1 -300,-300 310,310"
+    );
+}
+
 TEST_CASE("geom.resample()", "[PostProcessor]")
 {
     CHECK(
@@ -308,6 +356,36 @@ TEST_CASE("The images are charged to the memory limit", "[PostProcessor]")
             ContainsSubstring("more memory than the limit of 32 MiB")
         );
     }
+}
+
+TEST_CASE("image.encode() is charged with the buffers of its encoder", "[PostProcessor]")
+{
+    const Input input;
+    GCodePostProcessorLimits limits;
+    limits.memory_limit = 48 * GCodePostProcessorLimits::MIB;
+    // 16 MiB of pixels fit; the PNG encoder may hold four times as much.
+    const ScriptPlugin plugin{"local img = image.new(2048, 2048)\npcall(image.encode, img, 'png')"};
+    CHECK_THAT(
+        run_error(plugin.plan, input, limits).message,
+        ContainsSubstring("more memory than the limit of 48 MiB")
+    );
+    // A small image is encoded.
+    const ScriptPlugin small{"assert(#image.encode(image.new(64, 64), 'png') > 0)"};
+    run(small.plan, input, limits);
+}
+
+TEST_CASE("Garbage does not count against the memory of the images", "[PostProcessor]")
+{
+    const Input input;
+    GCodePostProcessorLimits limits;
+    limits.memory_limit = 96 * GCodePostProcessorLimits::MIB;
+    // 40 MiB stay alive, 40 images of 12 MiB are dropped one after the other.
+    const ScriptPlugin plugin{
+        "local keep = string.rep('x', 40 << 20)\n"
+        "for i = 1, 40 do local img = image.new(2048, 1536) end\n"
+        "assert(#keep == 40 << 20)"
+    };
+    run(plugin.plan, input, limits);
 }
 
 TEST_CASE("The images of ctx.thumbnails()", "[PostProcessor]")

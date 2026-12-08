@@ -374,6 +374,10 @@ TEST_CASE("The limits of ctx.store", "[PostProcessor]")
     CHECK_THAT(warning("ctx.store:set('', 1)"), ContainsSubstring("non-empty string"));
     CHECK_THAT(warning("ctx.store:set('s', '\\xff')"), ContainsSubstring("UTF-8"));
     CHECK_THAT(warning("ctx.store:get(1)"), ContainsSubstring("must be a string"));
+    // Too long keys and values are refused before they are copied.
+    CHECK_THAT(warning("ctx.store:set(string.rep('k', 2000), 1)"), ContainsSubstring("at most 1024 bytes"));
+    CHECK_THAT(warning("ctx.store:set('k', string.rep('x', 64 << 20))"), ContainsSubstring("exceed its limit of 64 KiB"));
+    CHECK_THAT(warning("error(tostring(ctx.store:get(string.rep('k', 2000))))"), EndsWith("nil"));
     // The values that fit stay, the store is still usable.
     CHECK_THAT(warning("ctx.store:set('a', 1)\nerror(tostring(ctx.store:get('a')))"), EndsWith("1"));
 }

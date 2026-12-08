@@ -2,6 +2,7 @@
 #include "LuaArguments.hpp"
 
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
 #include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 #include "libslic3r/Geometry/ArcFit.hpp"
 
@@ -20,6 +21,22 @@ namespace {
 using Biz::Lua::LuaEngine;
 using Biz::Lua::LuaException;
 namespace ClipperUtils = Biz::Algorithms::ClipperUtils;
+
+// The farthest a miter of geom.offset() may reach from the origin in mm, in the range of the
+// 32-bit scaled coordinates of Clipper with a margin.
+constexpr double GEOM_OFFSET_REACH{2 * GEOM_MAX_COORDINATE};
+
+// The largest absolute coordinate of the polygons in mm.
+double max_abs_coordinate(const Domain::Polygons& polygons)
+{
+    double result{0.};
+    for (const Domain::Polygon& polygon : polygons) {
+        for (const Domain::Point& point : polygon.points) {
+            result = std::max({result, std::abs(double(point.x())), std::abs(double(point.y()))});
+        }
+    }
+    return result * Domain::SCALING_FACTOR;
+}
 
 // Points read or written between two polls of cancellation and deadline.
 constexpr size_t POLL_POINTS{4096};
@@ -342,9 +359,32 @@ void register_geom_module(LuaEngine& engine)
                 )};
             }
             engine.throw_if_aborted();
-            return io.polygons(
-                ClipperUtils::offset(polygons, float(delta / Domain::SCALING_FACTOR))
-            );
+            // The input has the non-zero fill rule: its area is resolved first, so neither the
+            // orientation of the rings nor how they split the area changes the result.
+            const Domain::ExPolygons area{ClipperUtils::union_ex(polygons)};
+            engine.throw_if_aborted();
+            if (delta == 0.) {
+                return io.polygons(Biz::Algorithms::ExPolygon::to_polygons(area));
+            }
+            // A miter reaches at most the miter limit times the offset from its corner: refused
+            // when that could leave the range of the scaled coordinates.
+            const double reach{max_abs_coordinate(polygons) + std::max(delta, 0.) * ClipperUtils::DefaultMiterLimit};
+            if (reach > GEOM_OFFSET_REACH) {
+                throw LuaException{fmt::format(
+                    "geom.offset(): the result could leave the coordinate range of {} mm",
+                    GEOM_MAX_COORDINATE
+                )};
+            }
+            const Domain::Polygons result{
+                ClipperUtils::offset(area, float(delta / Domain::SCALING_FACTOR))
+            };
+            if (max_abs_coordinate(result) > GEOM_MAX_COORDINATE) {
+                throw LuaException{fmt::format(
+                    "geom.offset(): the result leaves the coordinate range of {} mm",
+                    GEOM_MAX_COORDINATE
+                )};
+            }
+            return io.polygons(result);
         }
     );
     set_function(

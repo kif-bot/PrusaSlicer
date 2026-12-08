@@ -13,7 +13,7 @@ namespace Slic3r::App::Lua {
 // The largest number of points a function of `geom` reads or produces in one call.
 inline constexpr std::size_t GEOM_MAX_POINTS{std::size_t{1} << 20};
 // The largest absolute coordinate, offset and tolerance of `geom` in mm: the points are scaled to
-// 32-bit integers (1 nm), so results stay in range.
+// 32-bit integers (1 nm). An offset whose result could leave this range is an error.
 inline constexpr double GEOM_MAX_COORDINATE{1000.};
 
 // The largest width and height of an image.
@@ -26,7 +26,8 @@ inline constexpr std::uint64_t IMAGE_MAX_PIXELS{std::uint64_t{1} << 24};
  * profile. Native code (inside LuaEngine::run_native()); the functions are guarded.
  *
  * Points are tables `{x = <mm>, y = <mm>}`, polygons and polylines are arrays of points, scaled
- * to integers for the computations. The Clipper operations and `resample` compute in integers
+ * to integers for the computations. The polygons of an input fill their area by the non-zero rule
+ * (spec D26), also for `offset`. The Clipper operations and `resample` compute in integers
  * (and without multiply-add), so their results do not depend on the platform or the number of
  * threads. `arc_fit` (ArcWelder) fits in floating point: a compiler that contracts multiply-add
  * into FMA may change the last bits of a center or a radius and, in a borderline case, where an

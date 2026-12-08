@@ -308,19 +308,24 @@ sol::object resize(LuaEngine& engine, const sol::object& self, const sol::object
 
 sol::object decode(LuaEngine& engine, const sol::object& data_object)
 {
-    const std::string data{string_arg(data_object, "The image data")};
+    // The string of the plugin, not copied: data_object holds it while it is decoded.
+    const std::string_view data{string_view_arg(data_object, "The image data")};
     if (data.size() > MAX_ENCODED_SIZE) {
         throw LuaException{"The image data is too large"};
     }
+    // What the decoder allocates before it knows the size.
+    engine.reserve_memory(GCodeThumbnails::DECODER_HEADER_MEMORY);
     GCodeThumbnails::DecodeLimits limits{
         .max_side   = IMAGE_MAX_SIDE,
         .max_pixels = IMAGE_MAX_PIXELS,
-        // The decoded pixels and their copy in the image.
+        // The decoded pixels, their copy in the image and the buffers of the decoder.
         .accept_size =
-            [&engine](const uint32_t width, const uint32_t height)
+            [&engine](const uint32_t width, const uint32_t height, const uint64_t decoder_bytes)
         {
             try {
-                engine.reserve_memory(2 * (sizeof(ImageHeader) + pixel_bytes(width, height)));
+                engine.reserve_memory(
+                    2 * (sizeof(ImageHeader) + pixel_bytes(width, height)) + decoder_bytes
+                );
                 return true;
             } catch (const LuaException&) {
                 return false;
@@ -367,23 +372,17 @@ std::string encode(LuaEngine& engine, const sol::object& image_object, const sol
             quality = int(q);
         }
     }
-    const uint64_t bytes{pixel_bytes(image->width, image->height)};
-    // The copy of the pixels for the encoder.
-    engine.reserve_memory(bytes);
-    Domain::Image copy{
-        Domain::PixelFormat::RGBA8,
-        int(image->width),
-        int(image->height),
-        Domain::Image::Data(pixels(image), pixels(image) + bytes)
-    };
+    // The encoder reads the pixels of the image in place: no Lua code runs meanwhile.
+    engine.reserve_memory(GCodeThumbnails::encode_memory_bound(image->width, image->height, *format));
     engine.throw_if_aborted();
     std::string encoded;
     try {
-        encoded = GCodeThumbnails::encode_image(copy, *format, quality);
+        encoded = GCodeThumbnails::encode_image(pixels(image), image->width, image->height, *format, quality);
     } catch (const std::exception& e) {
         throw LuaException{fmt::format("image.encode(): {}", e.what())};
     }
     engine.check_output_size(encoded.size(), "image.encode");
+    // The string of the result.
     engine.reserve_memory(encoded.size());
     return encoded;
 }
