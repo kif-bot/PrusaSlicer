@@ -726,6 +726,14 @@ std::error_code resolve_link(const boost::filesystem::path& path, boost::filesys
 {
     namespace fs = boost::filesystem;
     target       = path;
+    if (const TestHooks::LockAttempt& hook = TestHooks::lock_attempt(); hook.function != nullptr) {
+        if (const int error = hook.function(hook.context, TestHooks::LockOperation::ResolveLink)) {
+            // As the file system reports it below, converted the same way.
+            return static_cast<std::error_code>(
+                boost::system::error_code(error, boost::system::system_category())
+            );
+        }
+    }
     for (int depth = 0; depth < 40; ++depth) {
         boost::system::error_code error;
         if (!fs::is_symlink(target, error)) {
@@ -735,13 +743,15 @@ std::error_code resolve_link(const boost::filesystem::path& path, boost::filesys
                 && error != boost::system::errc::no_such_file_or_directory
                 && error != boost::system::errc::not_a_directory)
             {
-                return std::error_code(error.value(), std::generic_category());
+                // Converted with its category: the same number means another error in another
+                // category, a Windows error code is no errno.
+                return static_cast<std::error_code>(error);
             }
             return {};
         }
         const fs::path link = fs::read_symlink(target, error);
         if (error) {
-            return std::error_code(error.value(), std::generic_category());
+            return static_cast<std::error_code>(error);
         }
         target = link.is_absolute() ? link : target.parent_path() / link;
     }

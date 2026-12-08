@@ -1069,22 +1069,30 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state(const Utils::Save
         // replaced, so that the instances of all those profiles lock the same file.
         const boost::filesystem::path configs_link = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
         boost::filesystem::path configs_path;
-        const std::error_code link_error        = Utils::resolve_link(configs_link, configs_path);
-        const boost::filesystem::path lock_file = configs_path.string() + ".lock";
-        Utils::FileLock::Step failed_step{};
-        const tl::expected<Utils::FileLock, std::error_code> lock = link_error ?
-            tl::expected<Utils::FileLock, std::error_code>{tl::unexpect, link_error} :
-            Utils::FileLock::acquire(lock_file, Utils::lock_budget(attempt), &failed_step);
         // Logged once while the same error stays. Names the lock file, see AppConfig::write().
         std::string& lock_error = m_save_errors[lock_name];
-        const bool unsupported  = !lock && Utils::FileLock::is_unsupported(lock.error());
-        std::string message;
-        if (link_error) {
-            message = "unable to follow the link " + configs_link.string() + ": "
-                + link_error.message();
-        } else if (!lock) {
-            message = Utils::FileLock::describe_failure(lock_file, lock.error(), failed_step);
+        if (const std::error_code link_error = Utils::resolve_link(configs_link, configs_path)) {
+            // Which file to lock is unknown, so nothing is stored, whatever the error.
+            const std::string message = "unable to follow the link " + configs_link.string()
+                + ": " + link_error.message();
+            if (message != lock_error) {
+                SPDLOG_WARN(
+                    "The printer configurations and the selection are not stored now: {}",
+                    message
+                );
+            }
+            lock_error = message;
+            return PresetStateSaveResult::Failed;
         }
+        const boost::filesystem::path lock_file = configs_path.string() + ".lock";
+        Utils::FileLock::Step failed_step{};
+        const tl::expected<Utils::FileLock, std::error_code> lock =
+            Utils::FileLock::acquire(lock_file, Utils::lock_budget(attempt), &failed_step);
+        const bool unsupported =
+            !lock && Utils::FileLock::is_unsupported(lock.error(), failed_step);
+        const std::string message = lock ?
+            std::string{} :
+            Utils::FileLock::describe_failure(lock_file, lock.error(), failed_step);
         if (message != lock_error && unsupported) {
             // Nobody can lock them there: stored as before the lock rather than not at all.
             SPDLOG_WARN(

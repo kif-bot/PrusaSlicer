@@ -10,24 +10,6 @@
 namespace Slic3r::Biz::Utils {
 
 /**
- * @brief An exclusive advisory lock on a lock file, held by the object until it is destroyed.
- *
- * It makes "read a shared file, merge, replace it" one step across the processes which use the
- * same lock file, for example two instances of the application which share a data folder. Only
- * code which takes the lock is held back: the lock does not stop anybody from reading or writing
- * the files it guards. All writers must see the same locks: a network share mounted with locks
- * local to each computer lets two computers hold "the" lock at once.
- *
- * The lock belongs to the open lock file, not to the process or thread, so two FileLock objects
- * on the same file also exclude each other within one process. It is released when the object is
- * destroyed, or by the system when the process ends in any way (a crash, a kill). The file is
- * not passed on to a program the process starts, but a child process made by fork() alone shares
- * it until that child ends too. The lock file itself stays: removing it would let two processes
- * lock two different files of the same name.
- * - POSIX systems (Linux, macOS): flock() on the lock file.
- * - Windows: LockFileEx() on the first byte of the lock file.
- */
-/**
  * @brief Which save of a file which instances share waits for the lock of another instance, see
  * lock_budget().
  */
@@ -51,6 +33,24 @@ constexpr std::chrono::milliseconds lock_budget(const SaveAttempt attempt)
                                            std::chrono::milliseconds{500};
 }
 
+/**
+ * @brief An exclusive advisory lock on a lock file, held by the object until it is destroyed.
+ *
+ * It makes "read a shared file, merge, replace it" one step across the processes which use the
+ * same lock file, for example two instances of the application which share a data folder. Only
+ * code which takes the lock is held back: the lock does not stop anybody from reading or writing
+ * the files it guards. All writers must see the same locks: a network share mounted with locks
+ * local to each computer lets two computers hold "the" lock at once.
+ *
+ * The lock belongs to the open lock file, not to the process or thread, so two FileLock objects
+ * on the same file also exclude each other within one process. It is released when the object is
+ * destroyed, or by the system when the process ends in any way (a crash, a kill). The file is
+ * not passed on to a program the process starts, but a child process made by fork() alone shares
+ * it until that child ends too. The lock file itself stays: removing it would let two processes
+ * lock two different files of the same name.
+ * - POSIX systems (Linux, macOS): flock() on the lock file.
+ * - Windows: LockFileEx() on the first byte of the lock file.
+ */
 class FileLock
 {
 public:
@@ -77,7 +77,7 @@ public:
      * @param failed_step When given, set to the step which failed on a failure, for the log.
      * @return The lock; std::errc::timed_out when another holder kept the lock for the whole
      * @p budget; otherwise the error which opening or locking the file reported, see
-     * is_unsupported().
+     * is_unsupported(). @p failed_step tells which of the two.
      */
     [[nodiscard]] static tl::expected<FileLock, std::error_code> acquire(
         const boost::filesystem::path& path,
@@ -86,13 +86,16 @@ public:
     );
 
     /**
-     * @brief Whether @p error of acquire() says that the file system does not support locks at
-     * all, so that no writer of the files there can lock them: POSIX ENOTSUP, EOPNOTSUPP and
-     * ENOSYS; Windows ERROR_NOT_SUPPORTED and ERROR_INVALID_FUNCTION. Not POSIX ENOLCK: it also
-     * reports a passing lack of resources (no free lock record, an NFS lock service out of
-     * reach) while another writer may hold the lock.
+     * @brief Whether @p error of acquire(), which failed in @p failed_step, says that the file
+     * system does not support locks at all, so that no writer of the files there can lock them:
+     * POSIX ENOTSUP, EOPNOTSUPP and ENOSYS; Windows ERROR_NOT_SUPPORTED and
+     * ERROR_INVALID_FUNCTION.
+     * - Only from Step::Lock: a lock file which cannot be opened says nothing about whether an
+     *   open one could be locked.
+     * - Not POSIX ENOLCK: it also reports a passing lack of resources (no free lock record, an
+     *   NFS lock service out of reach) while another writer may hold the lock.
      */
-    [[nodiscard]] static bool is_unsupported(const std::error_code& error);
+    [[nodiscard]] static bool is_unsupported(const std::error_code& error, Step failed_step);
 
     /**
      * @brief Tells for the log why acquire() of the lock file @p path failed with @p error in

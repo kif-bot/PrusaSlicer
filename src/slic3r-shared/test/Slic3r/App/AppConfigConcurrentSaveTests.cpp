@@ -236,6 +236,17 @@ TEST_CASE(
     }
 #endif
 
+    SECTION("No lock support reported by opening the lock file: not saved")
+    {
+        const Tests::LockAttemptScope hook{
+            []() { return Tests::LockError::unsupported; },
+            Tests::LockAttemptScope::Operation::Open
+        };
+        CHECK_FALSE(app_config->save_if_changed());
+        CHECK(read_file(file) == saved);
+        CHECK(read_file(file.string() + ".bak") == saved);
+    }
+
     SECTION("A file system without locks: saved without the lock")
     {
         const Tests::LockAttemptScope hook{[]() { return Tests::LockError::unsupported; }};

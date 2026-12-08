@@ -306,9 +306,10 @@ public:
      * lose each other's changes. When that file is a link, the file it points to is locked, read
      * and replaced; the link is assumed not to change during the save, see Utils::resolve_link().
      * When another instance holds the lock for longer than Utils::lock_budget() of @p attempt, or
-     * the lock cannot be taken, nothing is written and the result is Failed, so the next call
-     * tries again. Only on a file system without locks (see Utils::FileLock::is_unsupported())
-     * the files are written without the lock.
+     * the link cannot be followed, or the lock cannot be taken, nothing is written and the result
+     * is Failed, so the next call tries again. Only when locking the open lock file reports a file
+     * system without locks (see Utils::FileLock::is_unsupported()) the files are written without
+     * the lock.
      *
      * A selection of presets which exist only in a project (runtime presets) is not stored, as
      * they do not exist after a restart, and neither is a selection whose printer configuration

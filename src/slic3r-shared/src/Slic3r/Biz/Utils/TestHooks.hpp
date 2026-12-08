@@ -26,14 +26,25 @@ struct BeforeReplace
 /** @brief The hook of the calling thread. */
 BeforeReplace& before_replace();
 
+/** @brief An operation on the way to the lock of a shared file, which LockAttempt can make fail. */
+enum class LockOperation
+{
+    /// resolve_link() follows the links of the file which is locked.
+    ResolveLink,
+    /// FileLock::acquire() opens (or creates) the lock file.
+    Open,
+    /// FileLock::acquire() attempts to lock the open file; called before each attempt.
+    Lock,
+};
+
 /**
- * @brief Called by FileLock::acquire() before each attempt to lock the file. A non-zero result is
- * taken as the error of the attempt (errno on POSIX systems, a Windows error code on Windows)
- * instead of attempting; zero lets the attempt go on.
+ * @brief Called before each LockOperation with that operation. A non-zero result is taken as the
+ * error of the operation (errno on POSIX systems, a Windows error code on Windows) instead of
+ * doing it; zero lets the operation go on.
  */
 struct LockAttempt
 {
-    int (*function)(void* context){nullptr};
+    int (*function)(void* context, LockOperation operation){nullptr};
     void* context{nullptr};
 };
 

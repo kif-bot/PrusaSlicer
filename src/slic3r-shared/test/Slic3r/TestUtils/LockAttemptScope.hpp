@@ -34,21 +34,31 @@ constexpr int no_lock_resources = ENOLCK;
 } // namespace LockError
 
 /**
- * @brief Calls @p attempt before each attempt of Slic3r::Biz::Utils::FileLock::acquire() to lock
- * a file on this thread, for the lifetime of the object; see
- * Slic3r::Biz::Utils::TestHooks::LockAttempt. A non-zero result fails the attempt with that error.
+ * @brief Calls @p attempt before each @p operation on the way to a lock on this thread (by
+ * default each attempt of Slic3r::Biz::Utils::FileLock::acquire() to lock the file), for the
+ * lifetime of the object; see Slic3r::Biz::Utils::TestHooks::LockAttempt. A non-zero result
+ * fails the operation with that error. The other operations go on.
  */
 class LockAttemptScope
 {
 public:
-    explicit LockAttemptScope(std::function<int()> attempt) :
+    using Operation = Slic3r::Biz::Utils::TestHooks::LockOperation;
+
+    explicit LockAttemptScope(
+        std::function<int()> attempt,
+        const Operation operation = Operation::Lock
+    ) :
         m_attempt{std::move(attempt)},
+        m_operation{operation},
         m_previous{Slic3r::Biz::Utils::TestHooks::lock_attempt()}
     {
         Slic3r::Biz::Utils::TestHooks::lock_attempt() = {
-            .function = [](void* context)
-            { return (*static_cast<std::function<int()>*>(context))(); },
-            .context  = &m_attempt,
+            .function = [](void* context, const Operation operation)
+            {
+                const LockAttemptScope& scope = *static_cast<const LockAttemptScope*>(context);
+                return operation == scope.m_operation ? scope.m_attempt() : 0;
+            },
+            .context = this,
         };
     }
 
@@ -62,6 +72,7 @@ public:
 
 private:
     std::function<int()> m_attempt;
+    const Operation m_operation;
     const Slic3r::Biz::Utils::TestHooks::LockAttempt m_previous;
 };
 

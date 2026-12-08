@@ -190,6 +190,7 @@ TEST_CASE("A file lock reports a file system without locks", "[FileLock]")
     TemporaryDir dir;
     const fs::path path = dir.path() / "state.json.lock";
     int attempts        = 0;
+    FileLock::Step step = FileLock::Step::Open;
 
     SECTION("No lock support: reported at once")
     {
@@ -199,9 +200,10 @@ TEST_CASE("A file lock reports a file system without locks", "[FileLock]")
                                                return unsupported_error;
                                            }};
         const tl::expected<FileLock, std::error_code> lock =
-            FileLock::acquire(path, std::chrono::seconds{60});
+            FileLock::acquire(path, std::chrono::seconds{60}, &step);
         REQUIRE_FALSE(lock.has_value());
-        CHECK(FileLock::is_unsupported(lock.error()));
+        CHECK(step == FileLock::Step::Lock);
+        CHECK(FileLock::is_unsupported(lock.error(), step));
         CHECK(attempts == 1);
     }
 
@@ -213,9 +215,9 @@ TEST_CASE("A file lock reports a file system without locks", "[FileLock]")
                                                return other_error;
                                            }};
         const tl::expected<FileLock, std::error_code> lock =
-            FileLock::acquire(path, std::chrono::seconds{60});
+            FileLock::acquire(path, std::chrono::seconds{60}, &step);
         REQUIRE_FALSE(lock.has_value());
-        CHECK_FALSE(FileLock::is_unsupported(lock.error()));
+        CHECK_FALSE(FileLock::is_unsupported(lock.error(), step));
         CHECK(lock.error() != std::errc::timed_out);
         CHECK(attempts == 1);
     }
@@ -229,14 +231,36 @@ TEST_CASE("A file lock reports a file system without locks", "[FileLock]")
                                                return Tests::LockError::no_lock_resources;
                                            }};
         const tl::expected<FileLock, std::error_code> lock =
-            FileLock::acquire(path, std::chrono::seconds{60});
+            FileLock::acquire(path, std::chrono::seconds{60}, &step);
         REQUIRE_FALSE(lock.has_value());
-        CHECK_FALSE(FileLock::is_unsupported(lock.error()));
+        CHECK_FALSE(FileLock::is_unsupported(lock.error(), step));
         CHECK(attempts == 1);
     }
 #endif
 
-    CHECK_FALSE(FileLock::is_unsupported(std::make_error_code(std::errc::timed_out)));
+    SECTION("No lock support reported by opening the lock file: not missing lock support")
+    {
+        // Opening tells nothing about whether an open lock file could be locked.
+        const Tests::LockAttemptScope hook{
+            [&]()
+            {
+                ++attempts;
+                return unsupported_error;
+            },
+            Tests::LockAttemptScope::Operation::Open
+        };
+        const tl::expected<FileLock, std::error_code> lock =
+            FileLock::acquire(path, std::chrono::seconds{60}, &step);
+        REQUIRE_FALSE(lock.has_value());
+        CHECK(step == FileLock::Step::Open);
+        CHECK_FALSE(FileLock::is_unsupported(lock.error(), step));
+        CHECK(attempts == 1);
+    }
+
+    CHECK_FALSE(FileLock::is_unsupported(
+        std::make_error_code(std::errc::timed_out),
+        FileLock::Step::Lock
+    ));
     // Without the hook, the file system of the test has locks.
     CHECK(try_lock(path).has_value());
 }

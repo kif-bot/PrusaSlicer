@@ -47,11 +47,11 @@ void report_step(FileLock::Step* const failed_step, const FileLock::Step step)
     }
 }
 
-/** @brief The error the test hook reports for the next attempt, 0 to attempt. */
-int test_hook_error()
+/** @brief The error the test hook reports for @p operation, 0 to go on. */
+int test_hook_error(const TestHooks::LockOperation operation)
 {
     const TestHooks::LockAttempt& hook = TestHooks::lock_attempt();
-    return hook.function != nullptr ? hook.function(hook.context) : 0;
+    return hook.function != nullptr ? hook.function(hook.context, operation) : 0;
 }
 
 } // namespace
@@ -75,6 +75,10 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
 )
 {
     const auto deadline = std::chrono::steady_clock::now() + budget;
+    if (const int error = test_hook_error(TestHooks::LockOperation::Open)) {
+        report_step(failed_step, Step::Open);
+        return tl::unexpected(std::error_code(error, std::system_category()));
+    }
     // Shared for everything, so that the lock file never stands in the way of another holder.
     const HANDLE handle = ::CreateFileW(
         boost::nowide::widen(path.string()).c_str(),
@@ -92,7 +96,7 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
         );
     }
     for (;;) {
-        DWORD error = static_cast<DWORD>(test_hook_error());
+        DWORD error = static_cast<DWORD>(test_hook_error(TestHooks::LockOperation::Lock));
         if (error == 0) {
             OVERLAPPED overlapped{};
             if (::LockFileEx(
@@ -120,9 +124,10 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
     }
 }
 
-bool FileLock::is_unsupported(const std::error_code& error)
+bool FileLock::is_unsupported(const std::error_code& error, const Step failed_step)
 {
-    return error.category() == std::system_category()
+    return failed_step == Step::Lock
+        && error.category() == std::system_category()
         && (error.value() == ERROR_NOT_SUPPORTED || error.value() == ERROR_INVALID_FUNCTION);
 }
 
@@ -152,6 +157,10 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
 )
 {
     const auto deadline = std::chrono::steady_clock::now() + budget;
+    if (const int error = test_hook_error(TestHooks::LockOperation::Open)) {
+        report_step(failed_step, Step::Open);
+        return tl::unexpected(std::error_code(error, std::generic_category()));
+    }
     // For reading and writing: on NFS, Linux emulates flock() with a byte-range lock, which needs
     // a file open for writing. Not inherited by a program the process starts.
     const int descriptor = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
@@ -160,7 +169,7 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
         return tl::unexpected(std::error_code(errno, std::generic_category()));
     }
     for (;;) {
-        int error = test_hook_error();
+        int error = test_hook_error(TestHooks::LockOperation::Lock);
         if (error == 0) {
             if (::flock(descriptor, LOCK_EX | LOCK_NB) == 0) {
                 return FileLock{descriptor};
@@ -184,9 +193,10 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
     }
 }
 
-bool FileLock::is_unsupported(const std::error_code& error)
+bool FileLock::is_unsupported(const std::error_code& error, const Step failed_step)
 {
-    return error.category() == std::generic_category()
+    return failed_step == Step::Lock
+        && error.category() == std::generic_category()
         && (error.value() == ENOTSUP || error.value() == EOPNOTSUPP || error.value() == ENOSYS);
 }
 

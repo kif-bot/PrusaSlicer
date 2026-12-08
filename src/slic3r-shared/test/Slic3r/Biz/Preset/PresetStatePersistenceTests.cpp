@@ -1179,6 +1179,31 @@ TEST_CASE(
     }
 #endif
 
+    SECTION("No lock support reported by opening the lock file: not stored")
+    {
+        const Tests::LockAttemptScope hook{
+            []() { return Tests::LockError::unsupported; },
+            Tests::LockAttemptScope::Operation::Open
+        };
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+
+    SECTION("No lock support reported by following the link: not stored")
+    {
+        // The file to lock is unknown, whatever the error. Only the first check fails: the write
+        // itself, which follows the link again, would succeed.
+        bool first_check = true;
+        const Tests::LockAttemptScope hook{
+            [&]() { return std::exchange(first_check, false) ? Tests::LockError::unsupported : 0; },
+            Tests::LockAttemptScope::Operation::ResolveLink
+        };
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+
     SECTION("A file system without locks: stored without the lock")
     {
         const Tests::LockAttemptScope hook{[]() { return Tests::LockError::unsupported; }};

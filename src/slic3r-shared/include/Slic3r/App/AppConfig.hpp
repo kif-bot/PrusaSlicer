@@ -147,8 +147,9 @@ public:
      * beside the link. The link is assumed not to change during the save, see
      * Biz::Utils::resolve_link(). When another instance holds the lock for longer than
      * Biz::Utils::lock_budget() of @p attempt, or the lock cannot be taken, nothing is written and
-     * the settings stay unsaved for the next save. Only on a file system without locks (see
-     * Biz::Utils::FileLock::is_unsupported()) the files are written without the lock.
+     * the settings stay unsaved for the next save. Only when locking the open lock file reports a
+     * file system without locks (see Biz::Utils::FileLock::is_unsupported()) the files are written
+     * without the lock.
      * @return false when the settings file could not be written (it keeps its previous content then)
      * or saving is disabled, see AppConfigLoadReport::saving_disabled.
      */

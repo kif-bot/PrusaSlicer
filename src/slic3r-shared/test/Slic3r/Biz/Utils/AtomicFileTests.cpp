@@ -200,6 +200,9 @@ TEST_CASE("A file which cannot be checked for a link is not taken as a file", "[
         Slic3r::Biz::Utils::resolve_link(closed / "settings.json", target);
     fs::permissions(closed, fs::owner_all);
     CHECK(error);
+    // With the category of the system, as the file system reported it.
+    CHECK(error.category() == std::system_category());
+    CHECK(error == std::errc::permission_denied);
 
     // A file which does not exist yet is no error: it is the file to create.
     CHECK_FALSE(Slic3r::Biz::Utils::resolve_link(dir.path() / "new.json", target));
