@@ -78,3 +78,21 @@ These pass on the new head:
 ## After
 - `round1/after/appconfig.txt`, `round1/after/presets.txt`, `round1/after/filelock.txt` and `round1/after/atomicfile.txt`: all pass.
 - `round1/after/ctest-summary.txt`: 20/20 test suites pass on `3a952ebf51`.
+
+# Review round 2
+
+**Before:** the previous PR head `3a952ebf51` with the new test cases. The case that uses the new `FileLock::Step` / `describe_failure()` API cannot be built there.
+**After:** the new PR head `29e819d59e`, still on master `eecc40906c` (it merges cleanly with the current master). Linux, Release. `scripts/run-round2-tests.sh` runs the tests.
+
+| Test | before (`round2/before/`) | after (`round2/after/`) |
+|---|---|---|
+| `FileLock`: an injected `ENOLCK` is not "unsupported" | **taken as unsupported** | reported at once, not unsupported |
+| Settings: `ENOLCK` while another instance holds the lock | **written without the lock**: the file and the backup change | nothing written, the change stays pending |
+| Printer configurations: `ENOLCK` while another instance holds the lock | **stored without the lock** (`Saved`) | `Failed`, files unchanged, the change stays pending |
+| `FileLock`: 2 ms budget, the first attempt finds the lock held | **a second attempt after the budget takes the lock** | `timed_out` after one attempt |
+| `resolve_link()` on a file in a folder that may not be searched | **success**: taken as no link | the error of the check |
+| The failed step and the lock file are reported (new API) | (cannot be built) | pass |
+
+The "no lock support" sections now inject `EOPNOTSUPP` and still save without the lock.
+
+`round2/after/ctest-summary.txt`: 20/20 test suites pass on the new head.

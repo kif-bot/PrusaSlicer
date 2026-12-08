@@ -1,0 +1,6 @@
+Filters: "A file which cannot be checked for a link is not taken as a file","The test hook acts only before the replacement of its file","A link to the file stays a link"
+Randomness seeded to: 2841803386
+===============================================================================
+All tests passed (24 assertions in 3 test cases)
+
+exit code: 0
