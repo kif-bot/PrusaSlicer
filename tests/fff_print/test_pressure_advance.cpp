@@ -63,6 +63,8 @@ struct PressureAdvanceLine
     // Emitted at a tool select, before the tool extrudes; otherwise by the wipe tower, which
     // switches pressure advance off for the ramming after the tool extruded.
     bool at_tool_select;
+    // In the unload of the active tool by the wipe tower, before the next tool is selected.
+    bool in_unload;
 };
 
 struct PressureAdvanceTrace
@@ -93,6 +95,7 @@ trace_pressure_advance(const std::string& gcode, const bool shared_drive = false
     bool in_wipe_tower{false};
     bool wipe_tower_type{false};
     bool extruded_since_tool_select{false};
+    bool in_unload{false};
 
     std::istringstream stream{gcode};
     std::string line;
@@ -105,14 +108,17 @@ trace_pressure_advance(const std::string& gcode, const bool shared_drive = false
             in_wipe_tower = true;
         } else if (line.rfind("; CP TOOLCHANGE END", 0) == 0) {
             in_wipe_tower = false;
+        } else if (line.rfind("; CP TOOLCHANGE UNLOAD", 0) == 0) {
+            in_unload = true;
         } else if (std::regex_match(line, match, tool_re)) {
             active_tool = std::stoi(match[1]);
             extruded_since_tool_select = false;
+            in_unload = false;
         } else if (std::regex_match(line, match, m572_drive_re)) {
             const int drive{std::stoi(match[1])};
             const double value{std::stod(match[2])};
             trace.commands.push_back(
-                {line, active_tool, drive, value, !extruded_since_tool_select}
+                {line, active_tool, drive, value, !extruded_since_tool_select, in_unload}
             );
             state[drive] = value;
         } else if (std::regex_match(line, match, klipper_re)
@@ -121,7 +127,7 @@ trace_pressure_advance(const std::string& gcode, const bool shared_drive = false
         {
             const double value{std::stod(match[1])};
             trace.commands.push_back(
-                {line, active_tool, std::nullopt, value, !extruded_since_tool_select}
+                {line, active_tool, std::nullopt, value, !extruded_since_tool_select, in_unload}
             );
             state[shared_drive ? 0 : active_tool] = value;
         } else if (std::regex_match(line, any_command_re)) {
@@ -338,12 +344,13 @@ TEST_CASE(
             CHECK(*command.drive == 1);
         }
     }
-    // The second tool is unloaded with its drive switched off.
+    // The second tool is unloaded with its drive switched off, before the first tool is selected.
     CHECK(
         std::any_of(
             trace.commands.begin(),
             trace.commands.end(),
-            [](const PressureAdvanceLine& l) { return l.line == "M572 D1 S0"; }
+            [](const PressureAdvanceLine& l)
+            { return l.in_unload && l.active_tool == 1 && l.line == "M572 D1 S0"; }
         )
     );
 }
@@ -375,11 +382,40 @@ TEST_CASE(
             tools.push_back(line[1] - '0');
         }
     }
-    REQUIRE(std::count(tools.begin(), tools.end(), 1) > 0);
-    REQUIRE(std::count(tools.begin(), tools.end(), 0) > 1);
+    const auto first_tool_0 = std::find(tools.begin(), tools.end(), 0);
+    const auto then_tool_1  = std::find(first_tool_0, tools.end(), 1);
+    REQUIRE(then_tool_1 != tools.end());
+    REQUIRE(std::find(then_tool_1, tools.end(), 0) != tools.end());
 
     // The slicer names drive 0 for every tool, so it sets no zero there.
     CHECK(trace_pressure_advance(gcode).commands.empty());
+}
+
+TEST_CASE(
+    "A RepRapFirmware job with the first tool only sets no zero on a printer with several tools",
+    "[PressureAdvance]"
+)
+{
+    // The first tool may have a drive other than 0 (M563 P0 D1): the printer counts, not the job.
+    TestConfig config{
+        two_tool_wipe_tower_config(GCodeFlavor::gcfRepRapFirmware, PressureAdvance::Enabled)
+    };
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("infill_extruder").set(1);
+    config.print.items.opt("solid_infill_extruder").set(1);
+    config.filament[0].items.opt("pressure_advance_value").set(0.);
+    const std::string gcode{slice_cube(config)};
+    REQUIRE(gcode.find("\nT1") == std::string::npos);
+    CHECK(trace_pressure_advance(gcode).commands.empty());
+
+    // A printer with one tool sets the zero on its drive 0.
+    TestConfig single{1};
+    single.printer.items.opt("gcode_flavor").set(GCodeFlavor::gcfRepRapFirmware);
+    single.filament[0].items.opt("pressure_advance").set(PressureAdvance::Enabled);
+    single.filament[0].items.opt("pressure_advance_value").set(0.);
+    const PressureAdvanceTrace trace{trace_pressure_advance(slice_cube(single))};
+    REQUIRE(trace.commands.size() == 1);
+    CHECK(trace.commands.front().line == "M572 D0 S0");
 }
 
 TEST_CASE("An enabled pressure advance of zero is set explicitly", "[PressureAdvance][WipeTower]")

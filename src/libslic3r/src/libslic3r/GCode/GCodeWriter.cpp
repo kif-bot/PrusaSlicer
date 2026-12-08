@@ -711,7 +711,8 @@ std::string GCodeWriter::set_pressure_advance(
 
 std::string GCodeWriter::set_pressure_advance(
     const double pressure_advance,
-    const std::string_view vendor_id
+    const std::string_view vendor_id,
+    const size_t printer_tool_count
 ) const
 {
     if (pressure_advance < 0.) {
@@ -719,9 +720,11 @@ std::string GCodeWriter::set_pressure_advance(
     }
     // RepRapFirmware: the command names drive 0 for every tool. On a printer whose tools have
     // drives of their own, an explicit zero would switch off the pressure advance of the tool on
-    // drive 0, which the firmware configuration may set. Only a positive value is set there.
+    // drive 0, which the firmware configuration may set. Only a positive value is set there. The
+    // tools of the printer count, not those of the job: a job with the first tool only may still
+    // run on a tool with a drive other than 0.
     if (pressure_advance == 0. && this->config.gcode_flavor == gcfRepRapFirmware
-        && this->multiple_extruders && !this->config.single_extruder_multi_material) {
+        && printer_tool_count > 1 && !this->config.single_extruder_multi_material) {
         return "";
     }
 
