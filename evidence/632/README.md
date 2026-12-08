@@ -47,3 +47,20 @@ The saves in `DesktopApp::OnExit()` (normal end of the main loop, confirmed Wind
 
 ## Full test suite
 `round1/after/ctest-summary.txt`: 20/20 test suites pass on `7f67aed3c6`. `round1/after/destructor.txt`: the destructor test still passes.
+
+# Round 2: rebase onto #646 and removal of the CLI test workaround
+
+**Head:** `98bd05dbc8`, rebased on master `07be293fd8` (with E72's #645 and #646). Linux, Release.
+- The two earlier commits are unchanged by the rebase (range-diff `=`).
+- The new commit `Tests: Give the CLI tests their settings as the launcher does` removes the #632 workaround from `src/slic3r-app-cli/test/main.cpp`. The settings are no longer created before the services. Nothing is saved, since the test data folder is removed at the end.
+
+## Full test suite, twice
+`scripts/run-round2-tests.sh` builds the head and runs `ctest` twice:
+- `round2/after/ctest-gl-summary.txt`: with the offscreen OpenGL context required (`SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`, EGL surfaceless). 22/22 pass, including `slic3r-app-cli-tests` with its thumbnail tests.
+- `round2/after/ctest-noegl-summary.txt`: with no EGL driver (glvnd pointed at an empty vendor directory). No failures out of 22: 21 pass and `slic3r-platform-tests-no-shaders` is skipped, as in E72's runs.
+
+## The workaround on master
+`round2/before/cli-tests-on-master.txt` comes from master `07be293fd8` with only the new test `main()` (`round2/before/test-main-change-on-master.diff`), run by `scripts/run-round2-master-cli-tests.sh`. There the services are created first and the old destructor still saves.
+- The CLI tests pass there too, and the process exits normally.
+- So the removal has no failing reproducer on Linux. The read of destroyed definitions during that save is undefined behavior that is usually harmless.
+- On the head, no destructor saves, so the order does not matter.
