@@ -3536,6 +3536,13 @@ std::string GCodeGenerator::change_layer(
     const std::vector<double> retract_speed{config.retract_speed};
     const double travel_speed{config.travel_speed};
 
+    if (vase_mode) {
+        // The spiral vase drops the moves of a vase layer which do not extrude, a wipe would lose
+        // its part of the retraction while the de-retraction stays complete. The retraction is a
+        // plain one.
+        m_wipe.reset_path();
+    }
+
     if (this->last_position
         && first_point
         && print_z > previous_layer_z

@@ -1,3 +1,4 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
@@ -402,4 +403,42 @@ TEST_CASE("Spiral vase of a sloped model is not interrupted by travels", "[Shell
         UNSCOPED_INFO(travel);
     }
     CHECK(travels.empty());
+}
+
+TEST_CASE(
+    "Spiral vase de-retracts what is retracted at a layer change with wipe",
+    "[Shells][SpiralVase]"
+)
+{
+    TestConfig config;
+    config.print.items.opt("spiral_vase").set(true);
+    config.print.items.opt("perimeters").set(1);
+    config.print.items.opt("fill_density").set(Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(0);
+    config.print.items.opt("skirts").set(0);
+    config.printer.items.opt("start_gcode").set("");
+    config.print.items.opt("retract_layer_change").set(true);
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("wipe").set(true);
+    config.print.items.opt("retract_before_wipe").set(Percentage{50});
+
+    double retracted       = 0.;
+    unsigned deretractions = 0;
+    GCodeReader parser;
+    parser.parse_buffer(
+        Slic3r::Test::slice({TestMesh::cube_20x20x20}, config),
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (line.retracting(self)) {
+                retracted -= line.dist_E(self);
+            } else if (line.extruding(self) && retracted > 0.) {
+                INFO("The retracted length is de-retracted, line " << line.raw());
+                CHECK(line.dist_E(self) == Catch::Approx(retracted).margin(1e-5));
+                ++deretractions;
+                retracted = 0.;
+            }
+        }
+    );
+    CHECK(deretractions > 1);
 }
