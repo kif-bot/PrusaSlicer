@@ -1,0 +1,68 @@
+Filters: "Host functions*"
+Randomness seeded to: 1664365776
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-lua-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Host functions reserve memory before they allocate it
+-------------------------------------------------------------------------------
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1011
+...............................................................................
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1017: PASSED:
+  CHECK_NOTHROW( lua.reserve_memory(MiB) )
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1018: PASSED:
+  CHECK( lua.abort_reason() == AbortReason::None )
+with expansion:
+  0 == 0
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1020: PASSED:
+  CHECK_THROWS_WITH( lua.reserve_memory(8 * MiB), ContainsSubstring("memory") )
+with expansion:
+  "the plugin run exceeded its memory limit" contains: "memory"
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1021: PASSED:
+  CHECK( lua.abort_reason() == AbortReason::MemoryLimit )
+with expansion:
+  3 == 3
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1022: PASSED:
+  CHECK_THROWS_AS( lua.throw_if_aborted(), LuaException )
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1025: PASSED:
+  CHECK_NOTHROW( unlimited.reserve_memory(std::uint64_t{1} << 50) )
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1026: PASSED:
+  CHECK( unlimited.abort_reason() == AbortReason::None )
+with expansion:
+  0 == 0
+
+-------------------------------------------------------------------------------
+Host functions check their results against the output limit
+-------------------------------------------------------------------------------
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1029
+...............................................................................
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1034: PASSED:
+  CHECK_NOTHROW( lua.check_output_size(MiB, "image.encode") )
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1035: PASSED:
+  CHECK_THROWS_WITH( lua.check_output_size(MiB + 1, "image.encode"), ContainsSubstring("image.encode") && ContainsSubstring("exceeds the output limit") )
+with expansion:
+  "image.encode: result of 1048577 bytes exceeds the output limit of 1048576
+  bytes" ( contains: "image.encode" and contains: "exceeds the output limit" )
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1040: PASSED:
+  CHECK( lua.abort_reason() == AbortReason::None )
+with expansion:
+  0 == 0
+
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1043: PASSED:
+  CHECK_NOTHROW( unlimited.check_output_size(std::uint64_t{1} << 50, "x") )
+
+===============================================================================
+All tests passed (11 assertions in 2 test cases)
+

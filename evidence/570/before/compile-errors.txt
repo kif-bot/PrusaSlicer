@@ -1,0 +1,49 @@
+ninja: Entering directory `build'
+[1/6] Building CXX object src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp.o
+FAILED: [code=1] src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp.o 
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp:6:10: fatal error: Slic3r/Biz/ResultExport/PluginStore.hpp: No such file or directory
+    6 | #include "Slic3r/Biz/ResultExport/PluginStore.hpp"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.
+[2/6] Building CXX object src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp.o
+FAILED: [code=1] src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp.o 
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:3:10: fatal error: Slic3r/Biz/ResultExport/PluginStore.hpp: No such file or directory
+    3 | #include "Slic3r/Biz/ResultExport/PluginStore.hpp"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.
+[3/6] Building CXX object tests/thumbnails/CMakeFiles/thumbnails_tests.dir/test_thumbnail_codec.cpp.o
+FAILED: [code=1] tests/thumbnails/CMakeFiles/thumbnails_tests.dir/test_thumbnail_codec.cpp.o 
+tests/thumbnails/test_thumbnail_codec.cpp:4:10: fatal error: libslic3r/GCode/ThumbnailCodec.hpp: No such file or directory
+    4 | #include <libslic3r/GCode/ThumbnailCodec.hpp>
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.
+[4/6] Building CXX object src/slic3r-biz-lua/CMakeFiles/slic3r-biz-lua-tests.dir/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp.o
+FAILED: [code=1] src/slic3r-biz-lua/CMakeFiles/slic3r-biz-lua-tests.dir/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp.o 
+In file included from <deps>/include/catch2/catch_test_macros.hpp:11,
+                 from src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:4:
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp: In function ‘void CATCH2_INTERNAL_TEST_102()’:
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1017:23: error: ‘class Slic3r::Biz::Lua::LuaEngine’ has no member named ‘reserve_memory’
+ 1017 |     CHECK_NOTHROW(lua.reserve_memory(MiB));
+      |                       ^~~~~~~~~~~~~~
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1020:27: error: ‘class Slic3r::Biz::Lua::LuaEngine’ has no member named ‘reserve_memory’
+ 1020 |     CHECK_THROWS_WITH(lua.reserve_memory(8 * MiB), ContainsSubstring("memory"));
+      |                           ^~~~~~~~~~~~~~
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1025:29: error: ‘class Slic3r::Biz::Lua::LuaEngine’ has no member named ‘reserve_memory’
+ 1025 |     CHECK_NOTHROW(unlimited.reserve_memory(std::uint64_t{1} << 50));
+      |                             ^~~~~~~~~~~~~~
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp: In function ‘void CATCH2_INTERNAL_TEST_104()’:
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1034:23: error: ‘class Slic3r::Biz::Lua::LuaEngine’ has no member named ‘check_output_size’
+ 1034 |     CHECK_NOTHROW(lua.check_output_size(MiB, "image.encode"));
+      |                       ^~~~~~~~~~~~~~~~~
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1036:13: error: ‘class Slic3r::Biz::Lua::LuaEngine’ has no member named ‘check_output_size’
+ 1036 |         lua.check_output_size(MiB + 1, "image.encode"),
+      |             ^~~~~~~~~~~~~~~~~
+src/slic3r-biz-lua/test/Slic3r/Biz/Lua/PipelineSandboxTests.cpp:1043:29: error: ‘class Slic3r::Biz::Lua::LuaEngine’ has no member named ‘check_output_size’
+ 1043 |     CHECK_NOTHROW(unlimited.check_output_size(std::uint64_t{1} << 50, "x"));
+      |                             ^~~~~~~~~~~~~~~~~
+At global scope:
+cc1plus: note: unrecognized command-line option ‘-Wno-sfinae-incomplete’ may have been intended to silence earlier diagnostics
+[5/6] Building CXX object src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/App/Lua/GCodePostProcessorModulesTests.cpp.o
+[6/6] Building CXX object src/slic3r-shared/CMakeFiles/slic3r-shared-tests.dir/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp.o
+ninja: build stopped: cannot make progress due to previous errors.
+BEFORE_EXIT=1

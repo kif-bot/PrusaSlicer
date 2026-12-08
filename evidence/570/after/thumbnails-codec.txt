@@ -1,0 +1,22 @@
+Matching test cases:
+  PNG and QOI images survive encoding and decoding
+      [ThumbnailCodec]
+  JPG images survive encoding and decoding
+      [ThumbnailCodec]
+  A JPG of a tiny image is complete
+      [ThumbnailCodec]
+  Decoding rejects data that is not an image
+      [ThumbnailCodec]
+  Decoding rejects truncated and corrupt images
+      [ThumbnailCodec]
+  QOI data must end with its end marker
+      [ThumbnailCodec]
+  Decoding checks the size before it allocates the pixels
+      [ThumbnailCodec]
+7 matching test cases
+
+Filters: [ThumbnailCodec]
+Randomness seeded to: 2643128047
+===============================================================================
+All tests passed (1241 assertions in 7 test cases)
+

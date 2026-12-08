@@ -1,0 +1,681 @@
+Filters: [PluginStore]
+Randomness seeded to: 1175088552
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The file of a store stays in its directory
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:59
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:63: PASSED:
+  CHECK( plain.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:64: PASSED:
+  CHECK( plain.filename().string().starts_with("com.example.tools-") )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:65: PASSED:
+  CHECK( plain.extension() == ".json" )
+with expansion:
+  ".json" == ".json"
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  ../../evil
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  ../../evil
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  'e' != '.'
+with message:
+  ../../evil
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  26 <= 86
+with message:
+  ../../evil
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  ..
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  ..
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  '-' != '.'
+with message:
+  ..
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  22 <= 86
+with message:
+  ..
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  /etc/passwd
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  /etc/passwd
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  'e' != '.'
+with message:
+  /etc/passwd
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  31 <= 86
+with message:
+  /etc/passwd
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  C:\Windows\x
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  C:\Windows\x
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  'c' != '.'
+with message:
+  C:\Windows\x
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  31 <= 86
+with message:
+  C:\Windows\x
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  a/b
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  a/b
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  'a' != '.'
+with message:
+  a/b
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  24 <= 86
+with message:
+  a/b
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  '-' != '.'
+with message:
+
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  22 <= 86
+with message:
+
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  .hidden
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  .hidden
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  'h' != '.'
+with message:
+  .hidden
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  28 <= 86
+with message:
+  .hidden
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  con
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  con
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  'c' != '.'
+with message:
+  con
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  25 <= 86
+with message:
+  con
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:73: PASSED:
+  CHECK( path.parent_path() == dir )
+with expansion:
+  "stores" == "stores"
+with message:
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:75: PASSED:
+  CHECK( name.find_first_of("/\\:") == std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:76: PASSED:
+  CHECK( name.front() != '.' )
+with expansion:
+  'x' != '.'
+with message:
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:77: PASSED:
+  CHECK( name.size() <= 64 + 1 + 16 + 5 )
+with expansion:
+  86 <= 86
+with message:
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:82: PASSED:
+  CHECK( lower != upper )
+with expansion:
+  "org.test-2a8560aa2579bb7f.json"
+  !=
+  "org.test-74fa1ac6e434ec8a.json"
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:83: PASSED:
+  CHECK( lower.substr(0, 9) == upper.substr(0, 9) )
+with expansion:
+  "org.test-" == "org.test-"
+
+-------------------------------------------------------------------------------
+A store keeps committed values
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:86
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7fea230
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:91: PASSED:
+  CHECK_FALSE( transaction->get("a", "key") )
+with expansion:
+  !{?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:97: PASSED:
+  CHECK( transaction->get("a", "int") == PluginStoreValue{std::int64_t{42}} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:98: PASSED:
+  CHECK( transaction->commit().empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7feac10
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:102: PASSED:
+  CHECK( transaction->get("a", "int") == PluginStoreValue{std::int64_t{42}} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:103: PASSED:
+  CHECK( transaction->get("a", "float") == PluginStoreValue{0.5} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:104: PASSED:
+  CHECK( transaction->get("a", "bool") == PluginStoreValue{true} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:105: PASSED:
+  CHECK( transaction->get("a", "text") == PluginStoreValue{std::string{"\xc5\xa1"}} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:107: PASSED:
+  CHECK( transaction->get("b", "text") == PluginStoreValue{std::string{"other"}} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:108: PASSED:
+  CHECK_FALSE( transaction->get("b", "int") )
+with expansion:
+  !{?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7feac10
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:115: PASSED:
+  CHECK( transaction->get("a", "int") == PluginStoreValue{std::int64_t{42}} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:116: PASSED:
+  CHECK_FALSE( transaction->get("a", "new") )
+with expansion:
+  !{?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:118: PASSED:
+  CHECK( transaction->commit().empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7feac10
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:122: PASSED:
+  CHECK_FALSE( transaction->get("a", "int") )
+with expansion:
+  !{?}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:124: PASSED:
+  CHECK_THROWS_AS( transaction->get("b", "text"), std::runtime_error )
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:125: PASSED:
+  CHECK_THROWS_AS( transaction->set("b", "text", std::nullopt), std::runtime_error )
+
+-------------------------------------------------------------------------------
+A store rejects invalid keys and values and keeps its quota
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:129
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7feacd0
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:133: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "", PluginStoreValue{true}), std::invalid_argument )
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:134: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", std::string(PluginStoreTransaction::MAX_KEY_SIZE + 1, 'k'), PluginStoreValue{true}), std::invalid_argument )
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:138: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "\xff", PluginStoreValue{true}), std::invalid_argument )
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:139: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "k", PluginStoreValue{std::string{"\xc0\xaf"}}), std::invalid_argument )
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:140: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "k", PluginStoreValue{std::numeric_limits<double>::infinity()}), std::invalid_argument )
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:144: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "k", PluginStoreValue{std::string(PluginStoreTransaction::QUOTA, 'x')}), std::length_error )
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:150: PASSED:
+  CHECK( transaction->commit().empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:151: PASSED:
+  CHECK( fs::file_size(plugin_store_path(dir.path, "a")) <= PluginStoreTransaction::QUOTA )
+with expansion:
+  1008 (0x3f0) <= 65536 (0x10000)
+
+-------------------------------------------------------------------------------
+A store that cannot be read is never overwritten
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:154
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7fea9d0
+with message:
+  not json
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:165: PASSED:
+  CHECK_THROWS_AS( transaction->get("a", "key"), std::runtime_error )
+with message:
+  not json
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:166: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "key", PluginStoreValue{true}), std::runtime_error )
+with message:
+  not json
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:167: PASSED:
+  CHECK( transaction->commit().empty() )
+with expansion:
+  true
+with message:
+  not json
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:168: PASSED:
+  CHECK( read_file(file) == content )
+with expansion:
+  "not json" == "not json"
+with message:
+  not json
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7fea9d0
+with message:
+  [1, 2]
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:165: PASSED:
+  CHECK_THROWS_AS( transaction->get("a", "key"), std::runtime_error )
+with message:
+  [1, 2]
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:166: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "key", PluginStoreValue{true}), std::runtime_error )
+with message:
+  [1, 2]
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:167: PASSED:
+  CHECK( transaction->commit().empty() )
+with expansion:
+  true
+with message:
+  [1, 2]
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:168: PASSED:
+  CHECK( read_file(file) == content )
+with expansion:
+  "[1, 2]" == "[1, 2]"
+with message:
+  [1, 2]
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7fea9d0
+with message:
+  {"nested": {"a": 1}}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:165: PASSED:
+  CHECK_THROWS_AS( transaction->get("a", "key"), std::runtime_error )
+with message:
+  {"nested": {"a": 1}}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:166: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "key", PluginStoreValue{true}), std::runtime_error )
+with message:
+  {"nested": {"a": 1}}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:167: PASSED:
+  CHECK( transaction->commit().empty() )
+with expansion:
+  true
+with message:
+  {"nested": {"a": 1}}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:168: PASSED:
+  CHECK( read_file(file) == content )
+with expansion:
+  "{"nested": {"a": 1}}"
+  ==
+  "{"nested": {"a": 1}}"
+with message:
+  {"nested": {"a": 1}}
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7fea9d0
+with message:
+                      
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:165: PASSED:
+  CHECK_THROWS_AS( transaction->get("a", "key"), std::runtime_error )
+with message:
+                      
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:166: PASSED:
+  CHECK_THROWS_AS( transaction->set("a", "key", PluginStoreValue{true}), std::runtime_error )
+with message:
+                      
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:167: PASSED:
+  CHECK( transaction->commit().empty() )
+with expansion:
+  true
+with message:
+                      
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:168: PASSED:
+  CHECK( read_file(file) == content )
+with expansion:
+  "
+  "
+  ==
+  "
+  "
+with message:
+                      
+
+-------------------------------------------------------------------------------
+Transactions of the same store wait for each other
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:172
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7fea9d0
+
+-------------------------------------------------------------------------------
+Transactions of the same store wait for each other
+  a waiting transaction can be canceled
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:177
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:184: PASSED:
+  CHECK( waiting.wait_for(std::chrono::milliseconds{200}) == std::future_status::timeout )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:186: PASSED:
+  CHECK( waiting.get() == nullptr )
+with expansion:
+  0 == nullptr
+
+-------------------------------------------------------------------------------
+Transactions of the same store wait for each other
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:172
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7feb440
+
+-------------------------------------------------------------------------------
+Transactions of the same store wait for each other
+  a waiting transaction continues when the first one ends
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:188
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:199: PASSED:
+  CHECK( waiting.wait_for(std::chrono::milliseconds{200}) == std::future_status::timeout )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:200: PASSED:
+  CHECK( first->commit().empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:202: PASSED:
+  CHECK( waiting.get() == PluginStoreValue{std::int64_t{7}} )
+with expansion:
+  {?} == {?}
+
+-------------------------------------------------------------------------------
+Transactions of the same store wait for each other
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:172
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:40: PASSED:
+  REQUIRE( transaction )
+with expansion:
+  0x5741a7feb440
+
+-------------------------------------------------------------------------------
+Transactions of the same store wait for each other
+  other stores are not locked
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:204
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp:207: PASSED:
+  CHECK( other != nullptr )
+with expansion:
+  0x5741a7fea9d0 != nullptr
+
+===============================================================================
+All tests passed (98 assertions in 5 test cases)
+

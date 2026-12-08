@@ -1,0 +1,140 @@
+Matching test cases:
+  on_export() reads the export
+      [PostProcessor]
+  A plugin without on_export() does not change the export
+      [PostProcessor]
+  info:set_output_name() renames the output
+      [PostProcessor]
+  info:set_output_name() rejects unsafe names
+      [PostProcessor]
+  on_export() warns, fails and aborts
+      [PostProcessor]
+  The limits of on_export()
+      [PostProcessor]
+  ctx.store keeps values between exports
+      [PostProcessor]
+  The limits of ctx.store
+      [PostProcessor]
+  ctx.store is only available to on_export()
+      [PostProcessor]
+  Concurrent exports use a store one after the other
+      [PostProcessor]
+  geom.bbox() and geom.convex_hull()
+      [PostProcessor]
+  geom.offset(), geom.union(), geom.intersection() and geom.diff()
+      [PostProcessor]
+  geom.resample()
+      [PostProcessor]
+  geom.arc_fit()
+      [PostProcessor]
+  geom checks its arguments
+      [PostProcessor]
+  image.new(), img:get() and img:set()
+      [PostProcessor]
+  image checks its arguments
+      [PostProcessor]
+  image.encode() and image.decode()
+      [PostProcessor]
+  img:resize()
+      [PostProcessor]
+  The images are charged to the memory limit
+      [PostProcessor]
+  The images of ctx.thumbnails()
+      [PostProcessor]
+  The post-processors of the test bundles are loaded
+      [PostProcessor]
+  The plan reports the entries which cannot run
+      [PostProcessor]
+  An identity post-processor keeps the body and its contexts
+      [PostProcessor]
+  A post-processor edits lines and writes new ones
+      [PostProcessor]
+  The post-processors of a plan run as a chain
+      [PostProcessor]
+  The code of a plan does not change when its bundle changes on disk
+      [PostProcessor]
+  A failing post-processor fails the chain with its location
+      [PostProcessor]
+  Errors of the API name the line of the plugin
+      [PostProcessor]
+  The limits of a post-processor
+      [PostProcessor]
+  A post-processor is deterministic
+      [PostProcessor]
+  Warnings of a post-processor
+      [PostProcessor]
+  The lines of the input
+      [PostProcessor]
+  The contexts and states of the lines
+      [PostProcessor]
+  The layers of the input
+      [PostProcessor]
+  The output with context overrides
+      [PostProcessor]
+  The context of a post-processor
+      [PostProcessor]
+  ctx.render() uses the placeholder parser of the plate
+      [PostProcessor]
+  The thumbnails of the plate
+      [PostProcessor]
+  gcode.pause_block() and gcode.color_change_block()
+      [PostProcessor]
+  ctx.plate has the position and the id of the plate
+      [PostProcessor]
+  The statistics are those of the chain input
+      [PostProcessor]
+  The header counts towards the output limit
+      [PostProcessor]
+  The line contexts are read-only
+      [PostProcessor]
+  Tables of the plugin are read without their metamethods
+      [PostProcessor]
+  Parameters are read with the grammar of the G-code reader
+      [PostProcessor]
+  Bare axis words are kept by the edits of a line
+      [PostProcessor]
+  The modes of E are those of the analyser
+      [PostProcessor]
+  Layer ranges of a sequential print have one object each
+      [PostProcessor]
+  Errors name the nearest Lua frame
+      [PostProcessor]
+  A cancellation during a native call stops the run
+      [PostProcessor]
+  Discovery loads the modules of the bundle like the run
+      [PostProcessor]
+  A module that failed or is loading does not run again
+      [PostProcessor]
+  Discovery stops a script at its limits and the scan goes on
+      [PostProcessor]
+  A bundle that fails at discovery can be uninstalled
+      [PostProcessor]
+  Uninstalling removes the user copy and not a failed bundled one
+      [PostProcessor]
+  Uninstalling removes the user copy behind a healthy bundled one
+      [PostProcessor]
+  Uninstall and the installed list agree on what can be removed
+      [PostProcessor]
+  Each file of a bundle with post-processors runs at most once
+      [PostProcessor]
+  A bundle with post-processors fails without its snapshot
+      [PostProcessor]
+  A bundle whose directory cannot be listed stays listed as failed
+      [PostProcessor]
+  Any failure of the limited discovery fails the bundle
+      [PostProcessor]
+  A failed copy of a bundle does not hide a copy that loads
+      [PostProcessor]
+  A bundle with post-processors contains only post-processors
+      [PostProcessor]
+  The metadata of a post-processor are checked by their types
+      [PostProcessor]
+  The fields a post-processor requires are checked
+      [PostProcessor]
+66 matching test cases
+
+Filters: [PostProcessor] ~[slicing]
+Randomness seeded to: 2434928339
+===============================================================================
+All tests passed (2471 assertions in 66 test cases)
+
