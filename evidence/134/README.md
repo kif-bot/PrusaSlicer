@@ -2,7 +2,7 @@
 
 ## Result
 Reproduced on master `9aad4e85e6` and fixed by #685 (head `8cee9bccd8`, commits `d7ee69419a`,
-`f043d46f96` and `8cee9bccd8`, stacked on #684 at `69a2270bc2`). Rebased onto #684 `47ef20e3af` as `c20d26b771`, `59fcd2d69a` and `0db7d08bba` (head), the
+`f043d46f96` and `8cee9bccd8`, stacked on #684 at `69a2270bc2`). Rebased onto #684 `017a0af75a` as `ed602194c3`, `e5b025c7a9` and `c5a6211366` (head), the
 same changes; the SHAs below are those before the rebase. 2.9.7 behaves like master: on the model of #137,
 2.9.7 bridges the four identical squares at 177 and 29 degrees.
 
