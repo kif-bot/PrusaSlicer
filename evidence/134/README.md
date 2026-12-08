@@ -2,7 +2,8 @@
 
 ## Result
 Reproduced on master `9aad4e85e6` and fixed by #685 (head `8cee9bccd8`, commits `d7ee69419a`,
-`f043d46f96` and `8cee9bccd8`, stacked on #684 at `69a2270bc2`). 2.9.7 behaves like master: on the model of #137,
+`f043d46f96` and `8cee9bccd8`, stacked on #684 at `69a2270bc2`). Rebased onto #684 `47ef20e3af` as `c20d26b771`, `59fcd2d69a` and `0db7d08bba` (head), the
+same changes; the SHAs below are those before the rebase. 2.9.7 behaves like master: on the model of #137,
 2.9.7 bridges the four identical squares at 177 and 29 degrees.
 
 The first solid layer above sparse infill is printed as a bridge (`bridge_over_infill` in
@@ -46,7 +47,9 @@ at 12, 25, 178 and 1 degrees over waves at 98. The grid-below case passes on #68
 gyroid estimate; it guards that the estimate is not used over other patterns.
 `bridging-tests-on-head.txt`: all pass on the head `8cee9bccd8`. `master-bridging-tests.txt` is the earlier run
 on master. The test of #137 checks one slice; whether the directions vary between repeated slices
-of the same model (one of the observations of #137) is not verified.
+of the same model (one of the observations of #137) is not verified by the test. Two
+corpus runs of the same code (before and after the rebase) give the four squares of `i137` at 10,
+13, 11, 17 and at 13, 10, 10, 18 degrees: within 3 degrees of each other.
 
 ## G-code corpus
 The corpus and the tools are in `../e15-corpus/` and are described in `../132/README.md`. Base is

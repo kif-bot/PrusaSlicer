@@ -1,3 +1,4 @@
-# [Bridging] tests of 8cee9bccd8 (#685)
-All tests passed (65 assertions in 8 test cases)
+# [Bridging] tests and full ctest of 0db7d08bba (#685 rebased on #684 47ef20e3af)
+All tests passed (71 assertions in 8 test cases)
 100% tests passed, 0 tests failed out of 22
+ctest rc=0

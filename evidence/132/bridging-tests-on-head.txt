@@ -1,5 +1,4 @@
-# [Bridging] tests of 69a2270bc2 (#684)
-Filters: [Bridging]
-Randomness seeded to: 1714984343
-===============================================================================
-All tests passed (22 assertions in 4 test cases)
+# [Bridging] tests and full ctest of 47ef20e3af (#684)
+All tests passed (28 assertions in 4 test cases)
+100% tests passed, 0 tests failed out of 22
+ctest rc=0
