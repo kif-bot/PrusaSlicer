@@ -23,6 +23,7 @@
 #include <regex>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <unordered_map>
 
 namespace Slic3r::Biz {
@@ -290,11 +291,36 @@ struct ConfigSource
     boost::optional<Semver> generator_version;
 };
 
+// A value with the user information of its URLs shown as "(set)": "https://user:password@host/" as
+// "https://(set)@host/". A value of a URL key (a print host) may have no scheme: "user:password@host".
+std::string without_url_userinfo(std::string value, bool url_key)
+{
+    std::size_t from{0};
+    for (bool first{true};; first = false) {
+        std::size_t authority{0};
+        if (const std::size_t scheme = value.find("://", from); scheme != std::string::npos)
+            authority = scheme + 3;
+        else if (!(url_key && first))
+            return value;
+        std::size_t end{value.find_first_of("/?#", authority)};
+        if (end == std::string::npos)
+            end = value.size();
+        const std::size_t at{std::string_view{value}.substr(authority, end - authority).rfind('@')};
+        if (at != std::string_view::npos && at > 0) {
+            value.replace(authority, at, "(set)");
+            end = authority + 5 + (end - authority - at);
+        }
+        if (end >= value.size())
+            return value;
+        from = end;
+    }
+}
+
 std::string displayed_value(const std::string& key, const std::string& value)
 {
     if (is_secret_key(key))
         return value.empty() ? std::string{} : std::string{"(set)"};
-    return value;
+    return without_url_userinfo(value, key == "print_host" || key == "octoprint_host");
 }
 
 std::string format_seconds(double value)

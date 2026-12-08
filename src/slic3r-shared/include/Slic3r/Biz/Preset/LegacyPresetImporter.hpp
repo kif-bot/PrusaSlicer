@@ -245,14 +245,17 @@ struct LegacyPresetImportResult
 // 2.x ignores its file.
 //
 // A physical printer becomes a physical printer of PrusaSlicer 3.0 for the printer configuration of
-// the first printer it lists (preset_names, preset_name) that PrusaSlicer 3.0 can create: an
-// imported printer, or a system printer of `system_presets` (its configuration is added when the
-// user does not have it). Its print host, credentials included, is stored with it as PrusaSlicer
-// 3.0 stores it; the report shows a secret as "(set)". A secret PrusaSlicer 2.x keeps in the
-// password store of the system ("stored") is not in its file and is not imported. A Prusa Connect
-// printer is not imported (PrusaSlicer 3.0 has the printers of the Prusa Account). A name of a
-// physical printer of `physical_printer_names` (those of the user) or of one imported before gets a
-// number. Nothing is selected.
+// the first printer it lists (preset_names, or the list preset_name of an older PrusaSlicer) that
+// PrusaSlicer 3.0 can create and offers system printer presets with print presets for: an imported
+// printer, or a system printer of `system_presets` (its configuration is added when the user does
+// not have it). A config bundle has no system printers: a system printer is found by its name among
+// legacy_stock_printers() then (an exact name), or the physical printer is skipped. Its print host (the keys octoprint_* of an older PrusaSlicer as PrusaSlicer 2.9
+// reads them), credentials included, is stored with it as PrusaSlicer 3.0 stores it; the report
+// shows a secret, and the user information of a URL, as "(set)". A password PrusaSlicer 2.x keeps
+// in the password store of the system ("stored") is not in its file and is not imported. A Prusa
+// Connect printer is not imported (PrusaSlicer 3.0 has the printers of the Prusa Account). A name of
+// a physical printer of `physical_printer_names` (those of the user) or of one imported before gets
+// a number. Nothing is selected.
 LegacyPresetImportPlan plan_legacy_preset_import(
     const std::vector<LegacyPresetSource>& sources,
     const Domain::Preset::Bundle& bundle,
@@ -260,19 +263,48 @@ LegacyPresetImportPlan plan_legacy_preset_import(
     const std::vector<std::string>& physical_printer_names = {}
 );
 
+// A system printer of PrusaSlicer 2.9 as PrusaSlicer 3.0 has it: its 2.9 name, made from a system
+// printer preset of PrusaSlicer 3.0 and a nozzle of its printer configuration as the vendor profiles
+// of PrusaSlicer 2.9.7 name their printers ("Original Prusa MK4S 0.4 nozzle", "... HF0.4 nozzle",
+// "... MMU3 0.4 nozzle", "Original Prusa i3 MK3S & MK3S+" for the 0.4 mm nozzle of the older
+// printers), and the printer model and nozzle of PrusaSlicer 2.9 it is.
+struct LegacyStockPrinter
+{
+    std::string name;
+    std::string vendor_id;
+    // printer_model of PrusaSlicer 2.9.
+    std::string printer_model;
+    Domain::PrinterTechnology technology{Domain::PrinterTechnology::FFF};
+    // Of each of its tools (FFF).
+    std::optional<double> nozzle_diameter;
+    bool nozzle_high_flow{false};
+    std::size_t tool_count{1};
+};
+
+// The system printers of PrusaSlicer 2.9 that the printer configurations of the vendors of `bundle`
+// with a printable system printer preset are, by their 2.9 names (see LegacyStockPrinter). A
+// physical printer of a config bundle names its system printer only by such a name.
+std::vector<LegacyStockPrinter> legacy_stock_printers(const Domain::Preset::Bundle& bundle);
+
 // Writes the user presets of the plan into the user preset folders of `paths`, and adds its printer
 // configurations to the printer configurations of the user (user_config_path), keeping the others.
 // A preset file is never replaced, not even one created meanwhile by another program: a preset
 // whose file exists is Failed. When the printer configurations cannot be written, the presets for
 // them (LegacyPresetImportPlan::Preset::printer_config) are not written and are Failed, nor the
 // physical printers for them. A physical printer is written as PhysicalPrinterStorage stores it, a
-// new file in `physical_printer_dir` (PhysicalPrinterStorage::default_dir() when empty). Nothing is
-// loaded into a bundle or selected.
+// new file in `physical_printer_dir` (PhysicalPrinterStorage::default_dir() when empty, looked up
+// only when a physical printer is written), written first into
+// legacy_physical_printer_stage_dir(). Nothing is loaded into a bundle or selected.
 LegacyPresetImportResult commit_legacy_preset_import(
     const LegacyPresetImportPlan& plan,
     const IO::BundlePaths& paths,
     const boost::filesystem::path& physical_printer_dir = {}
 );
+
+// The folder a physical printer file is written into before it gets its name in
+// `physical_printer_dir`: a hidden sibling, on the same file system, which PhysicalPrinterStorage
+// does not load ("physical_printer" -> ".physical_printer.importing").
+boost::filesystem::path legacy_physical_printer_stage_dir(const boost::filesystem::path& physical_printer_dir);
 
 // How publish_new_file() gives a file its name, in the order it tries them.
 enum class PublishMethod {

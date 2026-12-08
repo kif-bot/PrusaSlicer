@@ -2588,6 +2588,28 @@ private:
         std::string reason;
     };
 
+    // The printer configuration of a system printer for a physical printer: the one of the user with
+    // the same values, and usable as the installed system printers are (make_targets()): PrusaSlicer
+    // 3.0 offers printer presets with print presets for it.
+    void make_system_hw_config(TargetPrinter& target)
+    {
+        make_hw_config(target);
+        if (!target.hw_config.has_value())
+            return;
+        for (const auto& [id, hw_config] : m_bundle.printer_configs)
+            if (hw_config.vendor_id == target.hw_config->vendor_id && hw_config.has_same_values(*target.hw_config)) {
+                target.hw_config = hw_config;
+                break;
+            }
+        target.evaluated = m_parents.evaluate({&*target.hw_config}).front();
+        if (printable_system_printer(*target.evaluated) == nullptr) {
+            target.why_not = "PrusaSlicer 3.0 offers no system printer preset with print presets for its printer "
+                             "configuration \"" + target.hw_config->name + "\".";
+            target.hw_config.reset();
+            target.evaluated = nullptr;
+        }
+    }
+
     // The printer configuration of a printer a physical printer lists, by its 2.x name: of a printer
     // of the import (an imported one, or an installed system printer), or of a system printer of the
     // vendor profiles. Its configuration is added to the plan for `entry` when neither the user nor
@@ -2607,21 +2629,52 @@ private:
                 auto [it, added] = m_system_printers.try_emplace(preset->name);
                 if (added) {
                     it->second = TargetPrinter{.name = preset->name, .vendor = preset->vendor, .values = preset->values};
-                    make_hw_config(it->second);
-                    if (it->second.hw_config.has_value())
-                        for (const auto& [id, hw_config] : m_bundle.printer_configs)
-                            if (hw_config.vendor_id == it->second.hw_config->vendor_id
-                                && hw_config.has_same_values(*it->second.hw_config)) {
-                                it->second.hw_config = hw_config;
-                                break;
-                            }
+                    make_system_hw_config(it->second);
                 }
                 target = &it->second;
             }
         }
+        // A system printer the import has no values of (a config bundle): by its 2.9 name exactly.
+        std::string identified;
         if (target == nullptr) {
-            why_not = "\"" + name + "\": the import has no printer of the name"
-                + std::string{m_system.empty() ? " (a config bundle has no system printers)." : "."};
+            if (!m_stock_printers.has_value())
+                m_stock_printers = legacy_stock_printers(m_bundle);
+            const auto stock = std::ranges::find_if(*m_stock_printers, [&name](const LegacyStockPrinter& p) { return p.name == name; });
+            if (stock != m_stock_printers->end()) {
+                auto [it, added] = m_system_printers.try_emplace(name);
+                if (added) {
+                    std::map<std::string, std::string> values{
+                        {"printer_model", stock->printer_model},
+                        {"printer_technology", stock->technology == Domain::PrinterTechnology::SLA ? "SLA" : "FFF"},
+                    };
+                    if (stock->nozzle_diameter.has_value()) {
+                        values["nozzle_diameter"] = boost::join(
+                            std::vector<std::string>(stock->tool_count, fmt::format("{:g}", *stock->nozzle_diameter)), ","
+                        );
+                        values["nozzle_high_flow"] = boost::join(
+                            std::vector<std::string>(stock->tool_count, stock->nozzle_high_flow ? "1" : "0"), ","
+                        );
+                    }
+                    it->second = TargetPrinter{.name = name, .values = std::move(values)};
+                    make_system_hw_config(it->second);
+                }
+                target = &it->second;
+                identified = "Its printer \"" + name + "\" is identified by its name of PrusaSlicer 2.x as the printer model \""
+                    + stock->printer_model + "\""
+                    + (stock->nozzle_diameter.has_value()
+                           ? fmt::format(" with a {}{:g} mm nozzle", stock->nozzle_high_flow ? "high flow " : "", *stock->nozzle_diameter)
+                           : std::string{})
+                    + ".";
+            }
+        }
+        if (target == nullptr) {
+            // A config bundle of PrusaSlicer 2.x has the user printers only: a physical printer of a
+            // system printer names a printer it does not have.
+            why_not = "\"" + name + "\": "
+                + (m_system.empty() ? std::string{"the config bundle has no printer of the name: a config bundle of "
+                                                  "PrusaSlicer 2.x has no system printers, so which printer it is cannot be "
+                                                  "determined. Import the data directory of PrusaSlicer 2.x instead."}
+                                    : std::string{"the import has no printer of the name."});
             return std::nullopt;
         }
         if (!target->hw_config.has_value()) {
@@ -2630,6 +2683,9 @@ private:
         }
         const Domain::Preset::HwPrinterConfig& hw_config{*target->hw_config};
         // A printer configuration of the plan, by the entry it is added for.
+        const auto identified_first = [&identified](std::string reason) {
+            return identified.empty() ? reason : identified + " " + reason;
+        };
         const auto of_plan = [this](const LegacyPresetImportPlan::PrinterConfig& planned) {
             const LegacyPresetImportEntry& added_for{m_plan.entries.at(planned.entry)};
             return "Its printer configuration is \"" + planned.hw_config.name + "\" "
@@ -2639,23 +2695,23 @@ private:
         };
         if (target->planned_config.has_value()) {
             const auto& planned = m_plan.printer_configs.at(*target->planned_config);
-            return LinkedConfig{planned.hw_config, target->planned_config, of_plan(planned)};
+            return LinkedConfig{planned.hw_config, target->planned_config, identified_first(of_plan(planned))};
         }
         if (m_bundle.printer_configs.contains(hw_config.id))
-            return LinkedConfig{hw_config, std::nullopt,
-                "Its printer configuration \"" + hw_config.name + "\" of the printer \"" + name + "\" exists already."};
+            return LinkedConfig{hw_config, std::nullopt, identified_first(
+                "Its printer configuration \"" + hw_config.name + "\" of the printer \"" + name + "\" exists already.")};
         const auto planned = std::ranges::find_if(m_plan.printer_configs, [&hw_config](const auto& config) {
             return config.hw_config.id == hw_config.id
                 || (config.hw_config.vendor_id == hw_config.vendor_id && config.hw_config.has_same_values(hw_config));
         });
         if (planned != m_plan.printer_configs.end()) {
             target->planned_config = static_cast<std::size_t>(planned - m_plan.printer_configs.begin());
-            return LinkedConfig{planned->hw_config, target->planned_config, of_plan(*planned)};
+            return LinkedConfig{planned->hw_config, target->planned_config, identified_first(of_plan(*planned))};
         }
         m_plan.printer_configs.push_back(LegacyPresetImportPlan::PrinterConfig{entry, hw_config});
         target->planned_config = m_plan.printer_configs.size() - 1;
-        return LinkedConfig{hw_config, target->planned_config,
-            "The printer configuration \"" + hw_config.name + "\" of the system printer \"" + name + "\" is added for it."};
+        return LinkedConfig{hw_config, target->planned_config, identified_first(
+            "The printer configuration \"" + hw_config.name + "\" of the system printer \"" + name + "\" is added for it.")};
     }
 
     // A physical printer of PrusaSlicer 2.x as a physical printer of PrusaSlicer 3.0, for the first
@@ -2668,38 +2724,78 @@ private:
         if (!read(index, tree))
             return;
         const std::map<std::string, std::string> values{values_of(tree)};
-
-        // The values as PrusaSlicer 2.x reads them.
-        Slic3rLegacy::DynamicPrintConfig config;
         LegacyImportReport& report{entry.values};
+        const auto issue = [&report](LegacyImportIssue::Kind kind, const std::string& key, const std::string& value, std::string reason) {
+            report.issues.push_back(LegacyImportIssue{kind, key, legacy_displayed_value(key, value), {}, {}, std::move(reason)});
+        };
+
+        // The values as PrusaSlicer 2.9 reads them (PrintConfigDef::handle_legacy()): the keys
+        // octoprint_host, octoprint_cafile and octoprint_apikey are the print host keys, preset_name
+        // is preset_names (a list) of an older PrusaSlicer.
         static const std::set<std::string> host_keys{
             "host_type", "print_host", "printhost_apikey", "printhost_cafile", "printhost_port",
             "printhost_authorization_type", "printhost_user", "printhost_password", "printhost_ssl_ignore_revoke",
         };
-        for (const auto& [key, value] : values) {
-            if (key == "preset_name" || key == "preset_names" || key == "printer_technology") {
+        Slic3rLegacy::DynamicPrintConfig config;
+        // The key of the file each value of `config` is read from.
+        std::map<std::string, std::string> read_from;
+        std::optional<std::vector<std::string>> preset_names;
+        std::optional<std::vector<std::string>> preset_name;
+        const auto normalized = [](const std::string& key) {
+            std::string opt_key{key};
+            std::string value;
+            Slic3rLegacy::PrintConfigDef::handle_legacy(opt_key, value);
+            return opt_key;
+        };
+        // The keys of an older PrusaSlicer first: the key of PrusaSlicer 2.9 wins when a file has both.
+        std::vector<std::pair<std::string, std::string>> ordered;
+        for (const auto& item : values)
+            if (normalized(item.first) != item.first)
+                ordered.push_back(item);
+        for (const auto& item : values)
+            if (normalized(item.first) == item.first)
+                ordered.push_back(item);
+        for (const auto& [key, value] : ordered) {
+            const std::string opt_key{normalized(key)};
+            if (key == "printer_technology") {
                 report.preset_keys.push_back(key);
                 continue;
             }
-            if (!host_keys.contains(key)) {
-                report.issues.push_back(LegacyImportIssue{
-                    LegacyImportIssue::Kind::Dropped, key, legacy_displayed_value(key, value), {}, {},
-                    "Not a setting of a physical printer of PrusaSlicer 2.9."
-                });
+            if (opt_key == "preset_names") {
+                report.preset_keys.push_back(key);
+                Slic3rLegacy::DynamicPrintConfig names;
+                Slic3rLegacy::ConfigSubstitutionContext substitutions{Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Disable};
+                try {
+                    names.set_deserialize(key, value, substitutions);
+                    (key == "preset_names" ? preset_names : preset_name)
+                        = names.option<Slic3rLegacy::ConfigOptionStrings>("preset_names")->values;
+                } catch (const std::exception&) {
+                    issue(LegacyImportIssue::Kind::Invalid, key, value, "The list of printers cannot be read.");
+                }
+                continue;
+            }
+            if (!host_keys.contains(opt_key)) {
+                issue(LegacyImportIssue::Kind::Dropped, key, value, "Not a setting of a physical printer of PrusaSlicer 2.9.");
+                continue;
+            }
+            if (opt_key != key && values.contains(opt_key)) {
+                issue(
+                    LegacyImportIssue::Kind::Dropped, key, value,
+                    "The key of an older PrusaSlicer; the file has its key " + opt_key + " too, which is used."
+                );
                 continue;
             }
             Slic3rLegacy::ConfigSubstitutionContext substitutions{Slic3rLegacy::ForwardCompatibilitySubstitutionRule::Enable};
             try {
                 config.set_deserialize(key, value, substitutions);
-                if (substitutions.substitutions.empty())
+                if (substitutions.substitutions.empty()) {
+                    read_from[opt_key] = key;
                     continue;
+                }
             } catch (const std::exception&) {
             }
-            config.erase(key);
-            report.issues.push_back(LegacyImportIssue{
-                LegacyImportIssue::Kind::Invalid, key, legacy_displayed_value(key, value), {}, {},
-                "The value cannot be read, the default of PrusaSlicer 3.0 is used."
-            });
+            config.erase(opt_key);
+            issue(LegacyImportIssue::Kind::Invalid, key, value, "The value cannot be read, the default of PrusaSlicer 3.0 is used.");
         }
         const auto text = [&config](const char* key) {
             return config.has(key) ? config.opt_string(key) : std::string{};
@@ -2714,10 +2810,11 @@ private:
             return;
         }
 
-        // Its printers: preset_names, or preset_name of an older PrusaSlicer.
-        std::vector<std::string> printers{split_names(value_of(values, "preset_names"))};
-        if (printers.empty() && !value_of(values, "preset_name").empty())
-            printers.push_back(value_of(values, "preset_name"));
+        // Its printers: preset_names, or preset_name of an older PrusaSlicer (both lists, as
+        // PrusaSlicer 2.9 reads them).
+        const std::vector<std::string> printers{
+            preset_names.has_value() && !preset_names->empty() ? *preset_names : preset_name.value_or(std::vector<std::string>{})
+        };
         if (printers.empty()) {
             skip(entry, "It is for no printer.");
             return;
@@ -2763,20 +2860,20 @@ private:
         upload.port = text("printhost_port");
         upload.username = text("printhost_user");
         upload.ssl_revoke_best_effort = config.has("printhost_ssl_ignore_revoke") && config.opt_bool("printhost_ssl_ignore_revoke");
-        // A secret in the password store of the system is "stored" in the file.
-        const auto secret = [&](const char* key) {
-            std::string value{text(key)};
-            if (value != "stored")
-                return value;
-            report.issues.push_back(LegacyImportIssue{
-                LegacyImportIssue::Kind::Dropped, key, legacy_displayed_value(key, value), {}, {},
+        upload.api_key = text("printhost_apikey");
+        upload.password = text("printhost_password");
+        // PrusaSlicer 2.x keeps the password in the password store of the system and writes "stored"
+        // into the file instead (only the password: an API key, the password of a Duet, is in the
+        // file).
+        if (upload.password == "stored") {
+            issue(
+                LegacyImportIssue::Kind::Dropped, read_from.at("printhost_password"), upload.password,
                 "PrusaSlicer 2.x keeps it in the password store of the system, not in its file: enter it in "
                 "PrusaSlicer 3.0."
-            });
-            return std::string{};
-        };
-        upload.api_key = secret("printhost_apikey");
-        upload.password = secret("printhost_password");
+            );
+            upload.password.clear();
+            config.erase("printhost_password");
+        }
 
         PhysicalPrinterConfig printer;
         printer.payload = upload;
@@ -2801,15 +2898,33 @@ private:
                 "It was for the printers " + quoted_names({printers.begin() + chosen, printers.end()})
                 + " too: a physical printer of PrusaSlicer 3.0 is for one printer configuration."
             );
+        // The print host as it is imported: the values read, by the key of PrusaSlicer 2.9 (the key
+        // of the file when it differs); a value that cannot be read is the default of PrusaSlicer 3.0.
         std::vector<std::string> host;
         for (const char* key : {"host_type", "print_host", "printhost_port", "printhost_authorization_type", "printhost_user",
-                                "printhost_password", "printhost_apikey", "printhost_cafile"})
-            if (const auto it = values.find(key); it != values.end() && !it->second.empty()) {
-                host.push_back(std::string{key} + " = " + legacy_displayed_value(key, it->second));
-                report.imported_keys.push_back(key);
+                                "printhost_password", "printhost_apikey", "printhost_cafile"}) {
+            const bool read{read_from.contains(key) && config.has(key)};
+            if (read)
+                report.imported_keys.push_back(read_from.at(key));
+            if (key == std::string{"host_type"} && !read) {
+                if (values.contains("host_type"))
+                    host.push_back("host_type = prusalink (the default, its value cannot be read)");
+                continue;
             }
-        if (config.has("printhost_ssl_ignore_revoke"))
-            report.imported_keys.push_back("printhost_ssl_ignore_revoke");
+            if (!read)
+                continue;
+            const std::string value{key == std::string{"host_type"} || key == std::string{"printhost_authorization_type"}
+                                        ? serialized(key)
+                                        : text(key)};
+            if (value.empty())
+                continue;
+            std::string item{std::string{key} + " = " + legacy_displayed_value(key, value)};
+            if (read_from.at(key) != key)
+                item += " (from " + read_from.at(key) + ")";
+            host.push_back(std::move(item));
+        }
+        if (read_from.contains("printhost_ssl_ignore_revoke") && config.has("printhost_ssl_ignore_revoke"))
+            report.imported_keys.push_back(read_from.at("printhost_ssl_ignore_revoke"));
         if (!host.empty())
             reasons.push_back("Its print host: " + boost::join(host, ", ") + ".");
 
@@ -3046,6 +3161,8 @@ private:
     std::map<std::string, TargetPrinter> m_system_printers;
     // The names (lower case) of the physical printers of the user and of those planned so far.
     std::set<std::string> m_physical_printer_names;
+    // The system printers of PrusaSlicer 2.9 by their names, made when a physical printer needs them.
+    std::optional<std::vector<LegacyStockPrinter>> m_stock_printers;
     // The names (lower case) of the presets planned so far, by vendor and kind.
     std::map<std::pair<std::string, PresetKind>, std::set<std::string>> m_planned_names;
 };
@@ -3247,10 +3364,9 @@ LegacyPresetImportResult commit_legacy_preset_import(
             fail(std::string{"The preset cannot be saved: "} + e.what());
         }
     }
-    // The physical printers, as PhysicalPrinterStorage stores them: "<uuid>.json".
-    const fs::path printers_dir{
-        physical_printer_dir.empty() ? PhysicalPrinter::PhysicalPrinterStorage::default_dir() : physical_printer_dir
-    };
+    // The physical printers, as PhysicalPrinterStorage stores them: "<uuid>.json". The folder of the
+    // application is looked up only when a physical printer is written.
+    std::optional<fs::path> printers_dir;
     for (const LegacyPresetImportPlan::PhysicalPrinter& planned : plan.physical_printers) {
         LegacyPresetImportEntry& entry{result.entries.at(planned.entry)};
         if (entry.outcome == Outcome::Failed)
@@ -3266,15 +3382,23 @@ LegacyPresetImportResult commit_legacy_preset_import(
             );
             continue;
         }
+        if (!printers_dir.has_value())
+            printers_dir = physical_printer_dir.empty() ? PhysicalPrinter::PhysicalPrinterStorage::default_dir()
+                                                        : physical_printer_dir;
         PhysicalPrinter::PhysicalPrinterConfig printer{planned.printer};
         printer.uuid = generate_uuid();
-        const fs::path path{printers_dir / (printer.uuid + ".json")};
-        const fs::path staged{printers_dir / fmt::format(".{}.saving", generate_uuid())};
+        const fs::path path{*printers_dir / (printer.uuid + ".json")};
+        // Written aside, where PhysicalPrinterStorage does not load it, on the same file system.
+        const fs::path stage_dir{legacy_physical_printer_stage_dir(*printers_dir)};
+        const fs::path staged{stage_dir / (printer.uuid + ".json")};
         try {
             boost::system::error_code ec;
-            fs::create_directories(printers_dir, ec);
+            fs::create_directories(*printers_dir, ec);
             if (ec)
-                throw std::runtime_error("Cannot create " + printers_dir.string() + ": " + ec.message());
+                throw std::runtime_error("Cannot create " + printers_dir->string() + ": " + ec.message());
+            fs::create_directories(stage_dir, ec);
+            if (ec)
+                throw std::runtime_error("Cannot create " + stage_dir.string() + ": " + ec.message());
             const std::string json{PhysicalPrinter::printer_to_json(printer).dump(2)};
             {
                 boost::nowide::ofstream out(staged.string(), std::ios::binary);
@@ -3283,14 +3407,20 @@ LegacyPresetImportResult commit_legacy_preset_import(
                 if (!out)
                     throw std::runtime_error("Cannot write " + staged.string());
             }
-            // It reads back as PhysicalPrinterStorage loads it.
+            // It reads back as PhysicalPrinterStorage loads it. The diagnostic never quotes the file
+            // (it has the credentials).
             {
-                boost::nowide::ifstream in(staged.string(), std::ios::binary);
-                nlohmann::ordered_json read;
-                in >> read;
-                const auto loaded{PhysicalPrinter::printer_from_json(read)};
-                if (!loaded || loaded->uuid != printer.uuid)
-                    throw std::runtime_error("Cannot read back " + staged.string());
+                bool loaded{false};
+                try {
+                    boost::nowide::ifstream in(staged.string(), std::ios::binary);
+                    // (Not braces: a json in braces is an array of it.)
+                    const nlohmann::ordered_json read = nlohmann::ordered_json::parse(in);
+                    const auto from_json{PhysicalPrinter::printer_from_json(read)};
+                    loaded = from_json.has_value() && from_json->uuid == printer.uuid;
+                } catch (const std::exception&) {
+                }
+                if (!loaded)
+                    throw std::runtime_error("The file written does not read back as a physical printer.");
             }
             publish_new_file(staged, path);
             result.physical_printer_files.push_back(path.string());
@@ -3299,8 +3429,132 @@ LegacyPresetImportResult commit_legacy_preset_import(
             fs::remove(staged, ec);
             fail(std::string{"The physical printer cannot be saved: "} + e.what());
         }
+        boost::system::error_code ec;
+        fs::remove(stage_dir, ec); // When it is empty.
     }
     return result;
+}
+
+std::vector<LegacyStockPrinter> legacy_stock_printers(const Domain::Preset::Bundle& bundle)
+{
+    // The printer configurations of the templates of the vendors, evaluated for the name of their
+    // system printer preset.
+    struct Model
+    {
+        std::string vendor_id;
+        const Domain::Preset::VendorData* vendor_data;
+        const Domain::Preset::HwPrinterConfigTemplate* printer_template;
+        Domain::Preset::HwPrinterConfig hw_config;
+    };
+    const HwConfigEvaluator evaluator;
+    std::vector<Model> models;
+    for (const auto& [vendor_id, vendor_bundle] : bundle.vendor_bundles)
+        for (const Domain::Preset::HwPrinterConfigTemplate& printer_template : vendor_bundle.vendor_data.printer_configs) {
+            Domain::Preset::HwPrinterConfig hw_config;
+            try {
+                hw_config = evaluator.create_printer_config(printer_template, vendor_bundle.vendor_data);
+            } catch (const std::exception&) {
+                continue;
+            }
+            if (hw_config.technology == Domain::PrinterTechnology::FFF && !hw_config.tools.empty())
+                while (hw_config.tool_count > hw_config.tools.size())
+                    hw_config.tools.emplace_back(hw_config.tools.front());
+            models.push_back(Model{vendor_id, &vendor_bundle.vendor_data, &printer_template, std::move(hw_config)});
+        }
+    std::vector<const Domain::Preset::HwPrinterConfig*> configs;
+    for (const Model& model : models)
+        configs.push_back(&model.hw_config);
+    ParentResolver resolver{bundle};
+    const auto evaluated = resolver.evaluate(configs);
+
+    // The printer names of PrusaSlicer 2.9.7 that differ from the names of the printer presets of
+    // PrusaSlicer 3.0.
+    static const std::map<std::string, std::string> names_2_9{
+        {"Original Prusa MINI", "Original Prusa MINI & MINI+"},
+        {"Prusa CORE One & One+ & One+ (Gen2)", "Prusa CORE One"},
+        {"Prusa CORE One L & L+", "Prusa CORE One L"},
+    };
+    std::vector<LegacyStockPrinter> result;
+    for (std::size_t i{0}; i < models.size(); ++i) {
+        const Model& model{models[i]};
+        const EvaluatedPrinterPreset* printer{printable_system_printer(*evaluated[i])};
+        if (printer == nullptr)
+            continue;
+        const auto renamed = names_2_9.find(printer->preset.name);
+        const std::string printer_name{renamed != names_2_9.end() ? renamed->second : printer->preset.name};
+        // The nozzles of its tools.
+        std::vector<std::pair<double, bool>> nozzles;
+        if (model.hw_config.technology == Domain::PrinterTechnology::FFF && !model.hw_config.tools.empty()) {
+            std::vector<Domain::Preset::HwToolConfig> tools{model.hw_config.tools.front()};
+            const auto defs = model.vendor_data->defs.find(Domain::PrinterTechnology::FFF);
+            if (defs != model.vendor_data->defs.end())
+                for (const Domain::Preset::HwToolConfigDef& tool_def : evaluator.iterate_tools(model.hw_config, defs->second.tools))
+                    tools.push_back(from_def(*model.vendor_data, tool_def));
+            for (const Domain::Preset::HwToolConfig& tool : tools) {
+                const auto diameter = tool.features.find("nozzle_diameter");
+                if (diameter == tool.features.end() || !std::holds_alternative<double>(diameter->second))
+                    continue;
+                const auto high_flow = tool.features.find("nozzle_high_flow");
+                const std::pair<double, bool> nozzle{
+                    std::get<double>(diameter->second),
+                    high_flow != tool.features.end() && std::holds_alternative<bool>(high_flow->second)
+                        && std::get<bool>(high_flow->second)
+                };
+                if (std::ranges::find(nozzles, nozzle) == nozzles.end())
+                    nozzles.push_back(nozzle);
+            }
+        }
+        for (const std::string& printer_model : model.printer_template->legacy_printer_model) {
+            // "<printer> - 2T" (tools), "<printer> MMU3" (the multi-material unit), "<printer> Input
+            // Shaper" (a printer model of 2.9 with input shaping, but not of the MMU printers).
+            std::string name{printer_name};
+            if (model.hw_config.tool_count > 1)
+                name += fmt::format(" - {}T", model.hw_config.tool_count);
+            const std::size_t mmu{printer_model.find("MMU")};
+            if (mmu != std::string::npos)
+                name += " " + printer_model.substr(mmu);
+            else if (printer_model.ends_with("IS"))
+                name += " Input Shaper";
+            LegacyStockPrinter stock{
+                .name = name,
+                .vendor_id = model.vendor_id,
+                .printer_model = printer_model,
+                .technology = model.hw_config.technology,
+                .tool_count = std::max<std::size_t>(model.hw_config.tool_count, 1),
+            };
+            if (model.hw_config.technology != Domain::PrinterTechnology::FFF) {
+                result.push_back(std::move(stock));
+                continue;
+            }
+            // The printers before the MK3.5 have no suffix for their 0.4 mm nozzle.
+            const bool older{
+                printer_model == "MK3" || printer_model.starts_with("MK3S") || printer_model.starts_with("MK2")
+                || printer_model.starts_with("MINI")
+            };
+            const auto add = [&](const std::string& nozzle_name, double diameter, bool high_flow) {
+                LegacyStockPrinter with_nozzle{stock};
+                with_nozzle.name = nozzle_name;
+                with_nozzle.nozzle_diameter = diameter;
+                with_nozzle.nozzle_high_flow = high_flow;
+                result.push_back(std::move(with_nozzle));
+            };
+            for (const auto& [diameter, high_flow] : nozzles) {
+                const bool default_nozzle{diameter == 0.4 && !high_flow};
+                const std::string suffix{fmt::format(" {}{:g} nozzle", high_flow ? "HF" : "", diameter)};
+                add(older && default_nozzle ? name : name + suffix, diameter, high_flow);
+                // An older multi-material printer used with a single material ("... MMU2S Single").
+                if (older && mmu != std::string::npos)
+                    add(older && default_nozzle ? name + " Single" : name + " Single" + suffix, diameter, high_flow);
+            }
+        }
+    }
+    return result;
+}
+
+fs::path legacy_physical_printer_stage_dir(const fs::path& physical_printer_dir)
+{
+    const fs::path dir{physical_printer_dir.filename_is_dot() ? physical_printer_dir.parent_path() : physical_printer_dir};
+    return dir.parent_path() / ("." + dir.filename().string() + ".importing");
 }
 
 std::string format_legacy_preset_import_report(const std::vector<LegacyPresetImportEntry>& entries)

@@ -1,9 +1,11 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <functional>
@@ -13,6 +15,7 @@
 #include <vector>
 
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterJson.hpp"
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 #include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
@@ -2483,9 +2486,10 @@ TEST_CASE("A legacy physical printer is imported for a system printer of the ven
         digest.reason
         == "The printer configuration \"" + mk4s_config
             + "\" of the system printer \"Original Prusa MK4S 0.4 nozzle\" is added for it. Its print host: host_type = "
-              "prusalink, print_host = 192.168.0.30, printhost_authorization_type = user, printhost_user = maker, "
-              "printhost_password = (set)."
+              "prusalink, print_host = 192.168.0.30, printhost_authorization_type = user, printhost_user = maker."
     );
+    // Not imported: not in the summary of the print host, nor an imported key.
+    CHECK(std::ranges::find(digest.values.imported_keys, "printhost_password") == digest.values.imported_keys.end());
     const Slic3r::Biz::LegacyImportIssue* password{find_issue(digest, "printhost_password")};
     REQUIRE(password != nullptr);
     CHECK(password->kind == Slic3r::Biz::LegacyImportIssue::Kind::Dropped);
@@ -2518,6 +2522,11 @@ TEST_CASE("A legacy physical printer is imported for a system printer of the ven
     const Slic3r::Biz::LegacyImportIssue* unknown_key{find_issue(unknown, "unknown_key")};
     REQUIRE(unknown_key != nullptr);
     CHECK(unknown_key->kind == Slic3r::Biz::LegacyImportIssue::Kind::Dropped);
+    // The summary of the print host has the value used, marked as the default.
+    CHECK(unknown.reason.ends_with(
+        "Its print host: host_type = prusalink (the default, its value cannot be read), print_host = 192.168.0.50."
+    ));
+    CHECK(std::ranges::find(unknown.values.imported_keys, "host_type") == unknown.values.imported_keys.end());
     const auto& nothing = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Nothing");
     CHECK(nothing.outcome == Outcome::Skipped);
     CHECK(nothing.reason == "It is for no printer.");
@@ -2578,4 +2587,357 @@ TEST_CASE("A legacy physical printer is imported for a system printer of the ven
         "A physical printer named \"MK4S Digest\" exists already. Its printer configuration \"" + mk4s_config
         + "\" of the printer \"Original Prusa MK4S 0.4 nozzle\" exists already."
     ));
+}
+
+namespace {
+
+// A physical printer for the system printer "Original Prusa MK4S 0.4 nozzle" of the vendor profiles,
+// with other values.
+LegacyPresetSource mk4s_physical_printer(const std::string& name, const std::string& values)
+{
+    return source_of(
+        LegacyPresetKind::PhysicalPrinter, name,
+        "preset_name = Original Prusa MK4S 0.4 nozzle\n"
+        "preset_names = \"Original Prusa MK4S 0.4 nozzle\"\n"
+        "printer_technology = FFF\n"
+            + values
+    );
+}
+
+void remove_variants_named(Slic3r::Domain::Preset::PresetNode& node, const std::string& name)
+{
+    std::erase_if(node.variants, [&name](const Slic3r::Domain::Preset::PresetNode& variant) { return variant.name == name; });
+    for (Slic3r::Domain::Preset::PresetNode& variant : node.variants)
+        remove_variants_named(variant, name);
+}
+
+} // namespace
+
+TEST_CASE("The user information of a print host URL of a legacy physical printer is not reported", "[legacy_preset_import]")
+{
+    const std::string secret{"Pr0xy-S3cret"};
+    CHECK(Slic3r::Biz::legacy_displayed_value("print_host", "maker:" + secret + "@octopi.local") == "(set)@octopi.local");
+    CHECK(
+        Slic3r::Biz::legacy_displayed_value("print_host", "https://maker:" + secret + "@octopi.local:8443/api?a=b@c")
+        == "https://(set)@octopi.local:8443/api?a=b@c"
+    );
+    CHECK(Slic3r::Biz::legacy_displayed_value("print_host", "https://octopi.local/") == "https://octopi.local/");
+    CHECK(Slic3r::Biz::legacy_displayed_value("notes", "see http://maker:" + secret + "@octopi.local") == "see http://(set)@octopi.local");
+    CHECK(Slic3r::Biz::legacy_displayed_value("notes", "maker@octopi.local") == "maker@octopi.local");
+
+    const PresetFolders folders;
+    const std::string url{"https://maker:" + secret + "@octopi.local:8443/"};
+    const std::vector<LegacyPresetSource> sources{
+        // Behind a reverse proxy with basic authentication, as the tooltip of PrusaSlicer 2.9 suggests.
+        mk4s_physical_printer("Proxy", "host_type = octoprint\nprint_host = " + url + "\nprinthost_apikey = 0A1B2C3D4E5F\n"),
+        // A value that cannot be read is reported too.
+        mk4s_physical_printer("Broken", "host_type = http://maker:" + secret + "@octopi.local\nprint_host = " + url + "\n"),
+    };
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load(), system_presets())};
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    INFO(report);
+    CHECK(report.find(secret) == std::string::npos);
+    CHECK(report.find("print_host = https://(set)@octopi.local:8443/") != std::string::npos);
+    const Slic3r::Biz::LegacyImportIssue* host_type{find_issue(entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Broken"), "host_type")};
+    REQUIRE(host_type != nullptr);
+    CHECK(host_type->kind == Slic3r::Biz::LegacyImportIssue::Kind::Invalid);
+    CHECK(host_type->original_value == "http://(set)@octopi.local");
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
+    const std::string commit_report{Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries)};
+    INFO(commit_report);
+    CHECK(commit_report.find(secret) == std::string::npos);
+    CHECK(commit_report.find("print_host = https://(set)@octopi.local:8443/") != std::string::npos);
+    // The physical printer has the URL as it was.
+    const PhysicalPrinterStorage storage{folders.physical_printers};
+    CHECK(stored_printer(storage, "Proxy").host == url);
+    CHECK(stored_printer(storage, "Broken").host == url);
+}
+
+TEST_CASE("A physical printer of a system printer in a legacy config bundle is found by its 2.9 name", "[legacy_preset_import]")
+{
+    // As PrusaSlicer 2.9.7 exports a config bundle with physical printers: the physical printer of a
+    // system printer, and no section of the system printer.
+    const PresetFolders folders;
+    const fs::path bundle_file{folders.temp / "bundle.ini"};
+    const std::string host{
+        "host_type = prusalink\n"
+        "print_host = 192.168.0.80\n"
+        "printer_technology = FFF\n"
+        "printhost_apikey =\n"
+        "printhost_authorization_type = user\n"
+        "printhost_cafile =\n"
+        "printhost_password = 3xport-Pw\n"
+        "printhost_port =\n"
+        "printhost_ssl_ignore_revoke = 0\n"
+        "printhost_user = maker\n"
+    };
+    write_file(
+        bundle_file,
+        "# generated by PrusaSlicer 2.9.7 on 2026-12-07 at 05:53:14 UTC\n"
+        "\n"
+        "[print:My Speed]\n"
+        "inherits = 0.20mm SPEED @MK4S 0.4\n"
+        "perimeters = 4\n"
+        "\n"
+        "[physical_printer:MK4S Link]\n"
+        "preset_name = Original Prusa MK4S 0.4 nozzle\n"
+        "preset_names = \"Original Prusa MK4S 0.4 nozzle\"\n"
+            + host
+            + "\n"
+              "[physical_printer:Mystery Link]\n"
+              "preset_name = Original Prusa MK4S 0.45 nozzle\n"
+              "preset_names = \"Original Prusa MK4S 0.45 nozzle\"\n"
+            + host
+            + "\n"
+              "[presets]\n"
+              "filament = Prusament PLA\n"
+              "physical_printer = MK4S Link\n"
+              "print = My Speed\n"
+              "printer = Original Prusa MK4S 0.4 nozzle\n"
+    );
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        Slic3r::Biz::Preset::read_legacy_config_bundle(bundle_file), folders.load()
+    )};
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    INFO(report);
+    CHECK(report.find("3xport-Pw") == std::string::npos);
+    CHECK(entry_of(plan.entries, LegacyPresetKind::Print, "My Speed").outcome == Outcome::Imported);
+
+    // The printer model and nozzle of its 2.9 name, as a 2.x printer of them is imported.
+    const auto& link = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "MK4S Link");
+    CHECK(link.outcome == Outcome::Imported);
+    REQUIRE(plan.printer_configs.size() == 1);
+    const auto& config = plan.printer_configs.front().hw_config;
+    CHECK(
+        link.reason
+        == "Its printer \"Original Prusa MK4S 0.4 nozzle\" is identified by its name of PrusaSlicer 2.x as the printer model "
+           "\"MK4S\" with a 0.4 mm nozzle. The printer configuration \"" + config.name
+            + "\" of the system printer \"Original Prusa MK4S 0.4 nozzle\" is added for it. Its print host: host_type = "
+              "prusalink, print_host = 192.168.0.80, printhost_authorization_type = user, printhost_user = maker, "
+              "printhost_password = (set)."
+    );
+    CHECK(config.template_id == std::optional<std::string>{"mk4s"});
+    REQUIRE(config.tools.size() == 1);
+    CHECK(std::get<double>(config.tools.front().features.at("nozzle_diameter")) == Catch::Approx(0.4));
+    CHECK_FALSE(std::get<bool>(config.tools.front().features.at("nozzle_high_flow")));
+    REQUIRE(plan.physical_printers.size() == 1);
+    CHECK(plan.physical_printers.front().printer.hw_config->id == config.id);
+
+    // A name of no system printer.
+    const auto& mystery = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Mystery Link");
+    CHECK(mystery.outcome == Outcome::Skipped);
+    CHECK(
+        mystery.reason
+        == "Its printer is not imported: \"Original Prusa MK4S 0.45 nozzle\": the config bundle has no printer of the name: a "
+           "config bundle of PrusaSlicer 2.x has no system printers, so which printer it is cannot be determined. Import the "
+           "data directory of PrusaSlicer 2.x instead."
+    );
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(result.entries));
+    REQUIRE(result.physical_printer_files.size() == 1);
+    const PhysicalPrinterStorage storage{folders.physical_printers};
+    const auto& printer = stored_printer(storage, "MK4S Link");
+    REQUIRE(printer.hw_config.has_value());
+    CHECK(printer.hw_config->id == config_named(written_printer_configs(folders), config.name).id);
+    CHECK(std::get<PrinterUpload>(printer.payload).password == "3xport-Pw");
+}
+
+TEST_CASE("The 2.9 names of the system printers of PrusaSlicer 3.0 are as PrusaSlicer 2.9.7 names them", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const auto printers = Slic3r::Biz::Preset::legacy_stock_printers(folders.load());
+    const auto find = [&printers](const std::string& name) -> const Slic3r::Biz::Preset::LegacyStockPrinter* {
+        const auto it = std::ranges::find_if(printers, [&name](const auto& p) { return p.name == name; });
+        return it == printers.end() ? nullptr : &*it;
+    };
+    // Names of the printer sections of the vendor profile PrusaResearch.ini of PrusaSlicer 2.9.7.
+    for (const std::string name :
+         {"Original Prusa MK4S 0.4 nozzle", "Original Prusa MK4S HF0.6 nozzle", "Original Prusa MK4S MMU3 0.4 nozzle",
+          "Original Prusa i3 MK3S & MK3S+", "Original Prusa i3 MK3S & MK3S+ 0.6 nozzle",
+          "Original Prusa i3 MK3S & MK3S+ MMU2S Single", "Original Prusa MINI & MINI+ Input Shaper 0.25 nozzle",
+          "Original Prusa XL - 5T Input Shaper HF0.4 nozzle", "Original Prusa MK4 MMU3 HF0.4 nozzle",
+          "Prusa CORE One 0.4 nozzle", "Original Prusa SL1S SPEED"}) {
+        CAPTURE(name);
+        CHECK(find(name) != nullptr);
+    }
+    const auto* mk4s = find("Original Prusa MK4S HF0.6 nozzle");
+    REQUIRE(mk4s != nullptr);
+    CHECK(mk4s->printer_model == "MK4S");
+    CHECK(mk4s->nozzle_diameter == std::optional<double>{0.6});
+    CHECK(mk4s->nozzle_high_flow);
+    const auto* xl = find("Original Prusa XL - 5T Input Shaper HF0.4 nozzle");
+    REQUIRE(xl != nullptr);
+    CHECK(xl->printer_model == "XL5IS");
+    CHECK(xl->tool_count == 5);
+    CHECK(find("Original Prusa i3 MK3S & MK3S+ 0.4 nozzle") == nullptr);
+}
+
+TEST_CASE("A legacy physical printer file is written where the physical printers are not loaded from", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const fs::path stage_dir{Slic3r::Biz::Preset::legacy_physical_printer_stage_dir(folders.physical_printers)};
+    CHECK(stage_dir == folders.temp / ".physical_printer.importing");
+    CHECK(Slic3r::Biz::Preset::legacy_physical_printer_stage_dir(folders.physical_printers / "") == stage_dir);
+
+    // A physical printer written into it but not published (the import was stopped).
+    const LegacyPresetImportPlan plan{plan_data_dir(folders.load())};
+    REQUIRE(plan.physical_printers.size() == 1);
+    Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig unpublished{plan.physical_printers.front().printer};
+    unpublished.uuid = "0f3c6a2e-1b7d-4e59-8a14-6c2d9e0b7f31";
+    unpublished.name = "Unpublished";
+    write_file(stage_dir / (unpublished.uuid + ".json"), Slic3r::Biz::PhysicalPrinter::printer_to_json(unpublished).dump(2));
+    fs::create_directories(folders.physical_printers);
+    {
+        const PhysicalPrinterStorage storage{folders.physical_printers};
+        CHECK(storage.all_printers().empty());
+        CHECK(storage.load_failures().empty());
+    }
+
+    const auto result = Slic3r::Biz::Preset::commit_legacy_preset_import(plan, folders.paths, folders.physical_printers);
+    REQUIRE(result.physical_printer_files.size() == 1);
+    CHECK(stored_names(folders.physical_printers) == std::vector<std::string>{"My MK3S Link"});
+    // The other file is left as it is; the folder is kept for it.
+    CHECK(fs::exists(stage_dir / (unpublished.uuid + ".json")));
+    std::size_t staged{0};
+    for (const auto& file : fs::directory_iterator{stage_dir}) {
+        static_cast<void>(file);
+        ++staged;
+    }
+    CHECK(staged == 1);
+}
+
+TEST_CASE("A legacy physical printer is for the first of its printers PrusaSlicer 3.0 offers presets for", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    // The hardware of the MK4S, but no printer preset for it (as a partial vendor bundle may have).
+    Bundle bundle{folders.load()};
+    auto& printers = bundle.vendor_bundles.at("PrusaResearch").presets.at(Slic3r::Domain::Preset::PresetKind::FdmPrinter);
+    for (Slic3r::Domain::Preset::RootPresetNode& printer : printers)
+        remove_variants_named(printer, "Original Prusa MK4S");
+    const std::vector<LegacyPresetSource> sources{source_of(
+        LegacyPresetKind::PhysicalPrinter, "Workshop",
+        "host_type = prusalink\n"
+        "preset_names = \"Original Prusa MK4S 0.4 nozzle\";\"Original Prusa i3 MK3S & MK3S+\"\n"
+        "print_host = 192.168.0.90\n"
+    )};
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, bundle, system_presets())};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    const auto& workshop = plan.entries.front();
+    CHECK(workshop.outcome == Outcome::Imported);
+    REQUIRE(plan.physical_printers.size() == 1);
+    REQUIRE(plan.printer_configs.size() == 1);
+    const auto& config = plan.printer_configs.front().hw_config;
+    CHECK(config.template_id == std::optional<std::string>{"mk3s"});
+    CHECK(plan.physical_printers.front().printer.hw_config->id == config.id);
+    CHECK(workshop.reason.find(
+              "The printers it lists before are not imported: \"Original Prusa MK4S 0.4 nozzle\": PrusaSlicer 3.0 offers no "
+              "system printer preset with print presets for its printer configuration \"Prusa MK4S 0.4\"."
+          )
+          != std::string::npos);
+}
+
+TEST_CASE("Legacy physical printer keys are read as PrusaSlicer 2.9 reads them", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    const std::vector<LegacyPresetSource> sources{
+        // preset_name of an older PrusaSlicer, a list (PrusaSlicer 2.9 writes the printers separated
+        // by ";" into it).
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "Older",
+            "host_type = prusalink\n"
+            "preset_name = Original Prusa MK4S 0.4 nozzle;Original Prusa i3 MK3S & MK3S+\n"
+            "print_host = 192.168.0.71\n"
+        ),
+        // preset_names wins, also when it is written after preset_name; an empty one does not.
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "Both",
+            "host_type = prusalink\n"
+            "preset_name = Original Prusa MK4S 0.4 nozzle;Original Prusa i3 MK3S & MK3S+\n"
+            "preset_names = \"Original Prusa i3 MK3S & MK3S+\"\n"
+            "print_host = 192.168.0.72\n"
+        ),
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "Empty List",
+            "host_type = prusalink\n"
+            "preset_name = Original Prusa i3 MK3S & MK3S+\n"
+            "preset_names = \n"
+            "print_host = 192.168.0.73\n"
+        ),
+        // The keys of the print host of an older PrusaSlicer.
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "OctoPrint",
+            "host_type = octoprint\n"
+            "octoprint_apikey = 7E6D5C4B3A29\n"
+            "octoprint_cafile = /etc/ssl/certs/octopi.pem\n"
+            "octoprint_host = 192.168.0.74\n"
+            "preset_name = Original Prusa MK4S 0.4 nozzle\n"
+        ),
+        // Both keys: the key of PrusaSlicer 2.9 is used.
+        source_of(
+            LegacyPresetKind::PhysicalPrinter, "OctoPrint Both",
+            "host_type = octoprint\n"
+            "octoprint_host = 192.168.0.75\n"
+            "preset_name = Original Prusa MK4S 0.4 nozzle\n"
+            "print_host = 192.168.0.76\n"
+        ),
+    };
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load(), system_presets())};
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    INFO(report);
+    const auto planned = [&plan](const std::string& name) -> const Slic3r::Biz::PhysicalPrinter::PhysicalPrinterConfig& {
+        const auto it = std::ranges::find_if(plan.physical_printers, [&](const auto& p) { return plan.entries.at(p.entry).name == name; });
+        REQUIRE(it != plan.physical_printers.end());
+        return it->printer;
+    };
+    const auto& older = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Older");
+    CHECK(older.outcome == Outcome::Imported);
+    CHECK(older.reason.find(
+              "It was for the printers \"Original Prusa i3 MK3S & MK3S+\" too: a physical printer of PrusaSlicer 3.0 is for one "
+              "printer configuration."
+          )
+          != std::string::npos);
+    CHECK(planned("Older").hw_config->template_id == std::optional<std::string>{"mk4s"});
+    CHECK(planned("Both").hw_config->template_id == std::optional<std::string>{"mk3s"});
+    CHECK(entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "Both").reason.find("It was for") == std::string::npos);
+    CHECK(planned("Empty List").hw_config->template_id == std::optional<std::string>{"mk3s"});
+
+    const auto& octoprint = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "OctoPrint");
+    CHECK(octoprint.outcome == Outcome::Imported);
+    CHECK(octoprint.values.issues.empty());
+    CHECK(octoprint.reason.ends_with(
+        "Its print host: host_type = octoprint, print_host = 192.168.0.74 (from octoprint_host), printhost_apikey = (set) (from "
+        "octoprint_apikey), printhost_cafile = /etc/ssl/certs/octopi.pem (from octoprint_cafile)."
+    ));
+    const auto& octoprint_upload = std::get<PrinterUpload>(planned("OctoPrint").payload);
+    CHECK(planned("OctoPrint").host == "192.168.0.74");
+    CHECK(octoprint_upload.api_key == "7E6D5C4B3A29");
+    CHECK(octoprint_upload.ca_file == "/etc/ssl/certs/octopi.pem");
+    CHECK(report.find("7E6D5C4B3A29") == std::string::npos);
+
+    const auto& both = entry_of(plan.entries, LegacyPresetKind::PhysicalPrinter, "OctoPrint Both");
+    CHECK(planned("OctoPrint Both").host == "192.168.0.76");
+    const Slic3r::Biz::LegacyImportIssue* alias{find_issue(both, "octoprint_host")};
+    REQUIRE(alias != nullptr);
+    CHECK(alias->kind == Slic3r::Biz::LegacyImportIssue::Kind::Dropped);
+}
+
+TEST_CASE("Only the password of a legacy physical printer is in the password store of the system", "[legacy_preset_import]")
+{
+    const PresetFolders folders;
+    // The password of a Duet is its API key, which PrusaSlicer 2.x keeps in the file.
+    const std::vector<LegacyPresetSource> sources{
+        mk4s_physical_printer("Duet", "host_type = duet\nprint_host = 192.168.0.95\nprinthost_apikey = stored\nprinthost_password = \n"),
+    };
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(sources, folders.load(), system_presets())};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    const auto& duet = plan.entries.front();
+    CHECK(duet.outcome == Outcome::Imported);
+    CHECK(duet.values.issues.empty());
+    CHECK(duet.reason.ends_with("Its print host: host_type = duet, print_host = 192.168.0.95, printhost_apikey = (set)."));
+    REQUIRE(plan.physical_printers.size() == 1);
+    const auto& upload = std::get<PrinterUpload>(plan.physical_printers.front().printer.payload);
+    CHECK(upload.type == Slic3r::Domain::Duet);
+    CHECK(upload.api_key == "stored");
 }

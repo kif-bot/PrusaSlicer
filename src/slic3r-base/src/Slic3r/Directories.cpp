@@ -126,7 +126,8 @@ std::string custom_shapes_dir()
 
 #if defined(_WIN32)
 
-static std::string get_platform_data_dir()
+// The roaming application data folder as Windows has it (a wide path, not narrowed).
+static std::wstring get_platform_data_dir_wide()
 {
     HRESULT hr = E_FAIL;
 
@@ -152,7 +153,12 @@ static std::string get_platform_data_dir()
             break;
         }
 
-    return boost::nowide::narrow(buffer);
+    return buffer;
+}
+
+static std::string get_platform_data_dir()
+{
+    return boost::nowide::narrow(get_platform_data_dir_wide());
 }
 
 static std::string get_platform_local_data_dir()
@@ -314,12 +320,24 @@ std::vector<boost::filesystem::path> legacy_datadir_candidates(
 
 std::vector<boost::filesystem::path> legacy_datadir_candidates()
 {
+    fs::path config_root;
     fs::path flatpak_datadir;
-#if defined(__linux__)
+#if defined(_WIN32)
+    // The native path: a narrowed one may not convert back (a non-ASCII folder, an ANSI code page).
+    config_root = fs::path{get_platform_data_dir_wide()};
+#elif defined(__linux__)
+    // XDG_CONFIG_HOME when it is an absolute path, ~/.config otherwise (an empty or a relative value
+    // is ignored, as the XDG Base Directory Specification says).
+    if (const std::optional<std::string> xdg{get_env("XDG_CONFIG_HOME")}; xdg && fs::path{*xdg}.is_absolute())
+        config_root = *xdg;
+    else if (const std::optional<fs::path> home_config{Slic3r::get_home_config_dir()})
+        config_root = *home_config;
     if (const std::optional<fs::path> home{get_home_dir("")})
         flatpak_datadir = *home / ".var" / "app" / "com.prusa3d.PrusaSlicer" / "config" / "PrusaSlicer";
+#else
+    config_root = fs::path{get_platform_data_dir()};
 #endif
-    return legacy_datadir_candidates({fs::path{get_platform_data_dir()}}, flatpak_datadir);
+    return legacy_datadir_candidates({config_root}, flatpak_datadir);
 }
 
 #if defined(_WIN32)
