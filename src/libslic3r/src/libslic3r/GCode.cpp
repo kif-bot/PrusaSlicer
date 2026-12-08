@@ -4485,10 +4485,8 @@ std::string GCodeGenerator::travel_to(
 
     std::string wipe_retract_gcode{};
     if (needs_retraction) {
-        if (could_be_wipe_disabled) {
-            m_wipe.reset_path();
-        }
-
+        // Wipe at every retraction, also when avoid crossing perimeters keeps the travel inside
+        // the object: the wipe also prevents the stringing that does not depend on the path.
         Point position_before_wipe{*this->last_position};
         wipe_retract_gcode = this->retract_and_wipe(config.retract_speed, config.travel_speed);
 
