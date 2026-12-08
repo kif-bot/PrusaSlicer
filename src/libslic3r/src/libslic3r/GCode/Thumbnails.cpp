@@ -145,7 +145,15 @@ compress_rgba_png(const unsigned char* rgba, const int width, const int height)
     if (rgba == nullptr || width <= 0 || height <= 0) {
         return out;
     }
-    out->data = tdefl_write_image_to_png_file_in_memory_ex(rgba, width, height, 4, &out->size, MZ_DEFAULT_LEVEL, false);
+    out->data = tdefl_write_image_to_png_file_in_memory_ex(
+        rgba,
+        width,
+        height,
+        4,
+        &out->size,
+        MZ_DEFAULT_LEVEL,
+        false
+    );
     if (out->data == nullptr) {
         out->size = 0;
     }
@@ -210,7 +218,11 @@ compress_rgba_qoi(const unsigned char* rgba, const int width, const int height)
     return out;
 }
 
-std::uint64_t compress_rgba_memory_bound(const int width, const int height, const Domain::GCodeThumbnailsFormat format)
+std::uint64_t compress_rgba_memory_bound(
+    const int width,
+    const int height,
+    const Domain::GCodeThumbnailsFormat format
+)
 {
     if (width <= 0 || height <= 0) {
         return 0;
@@ -236,9 +248,15 @@ std::unique_ptr<CompressedImageBuffer> compress_thumbnail_png(const Domain::Imag
     return compress_rgba_png(thumbnail.pixels.data(), thumbnail.width(), thumbnail.height());
 }
 
-std::unique_ptr<CompressedImageBuffer> compress_thumbnail_jpg(const Domain::Image& thumbnail, const int quality)
+std::unique_ptr<CompressedImageBuffer>
+compress_thumbnail_jpg(const Domain::Image& thumbnail, const int quality)
 {
-    return compress_rgba_jpg(thumbnail.pixels.data(), thumbnail.width(), thumbnail.height(), quality);
+    return compress_rgba_jpg(
+        thumbnail.pixels.data(),
+        thumbnail.width(),
+        thumbnail.height(),
+        quality
+    );
 }
 
 std::unique_ptr<CompressedImageBuffer> compress_thumbnail_qoi(const Domain::Image& thumbnail)

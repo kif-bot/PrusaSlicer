@@ -64,9 +64,18 @@ TEST_CASE("The file of a store stays in its directory", "[PluginStore]")
     CHECK(plain.filename().string().starts_with("com.example.tools-"));
     CHECK(plain.extension() == ".json");
 
-    for (const std::string& id : std::vector<std::string>{
-             "../../evil", "..", "/etc/passwd", "C:\\Windows\\x", "a/b", "", ".hidden", "con",
-             std::string(300, 'x')})
+    for (const std::string& id :
+         std::vector<std::string>{
+             "../../evil",
+             "..",
+             "/etc/passwd",
+             "C:\\Windows\\x",
+             "a/b",
+             "",
+             ".hidden",
+             "con",
+             std::string(300, 'x')
+         })
     {
         INFO(id);
         const fs::path path{plugin_store_path(dir, id)};
@@ -132,17 +141,25 @@ TEST_CASE("A store rejects invalid keys and values and keeps its quota", "[Plugi
     auto transaction{begin(dir.path, {"a"})};
     CHECK_THROWS_AS(transaction->set("a", "", PluginStoreValue{true}), std::invalid_argument);
     CHECK_THROWS_AS(
-        transaction->set("a", std::string(PluginStoreTransaction::MAX_KEY_SIZE + 1, 'k'), PluginStoreValue{true}),
+        transaction->set(
+            "a",
+            std::string(PluginStoreTransaction::MAX_KEY_SIZE + 1, 'k'),
+            PluginStoreValue{true}
+        ),
         std::invalid_argument
     );
     CHECK_THROWS_AS(transaction->set("a", "\xff", PluginStoreValue{true}), std::invalid_argument);
-    CHECK_THROWS_AS(transaction->set("a", "k", PluginStoreValue{std::string{"\xc0\xaf"}}), std::invalid_argument);
+    CHECK_THROWS_AS(
+        transaction->set("a", "k", PluginStoreValue{std::string{"\xc0\xaf"}}),
+        std::invalid_argument
+    );
     CHECK_THROWS_AS(
         transaction->set("a", "k", PluginStoreValue{std::numeric_limits<double>::infinity()}),
         std::invalid_argument
     );
     CHECK_THROWS_AS(
-        transaction->set("a", "k", PluginStoreValue{std::string(PluginStoreTransaction::QUOTA, 'x')}),
+        transaction
+            ->set("a", "k", PluginStoreValue{std::string(PluginStoreTransaction::QUOTA, 'x')}),
         std::length_error
     );
     // A value that fits after a refused one.
@@ -155,9 +172,13 @@ TEST_CASE("A store that cannot be read is never overwritten", "[PluginStore]")
 {
     TempDir dir;
     const fs::path file{plugin_store_path(dir.path, "a")};
-    for (const std::string& content : std::vector<std::string>{
-             "not json", "[1, 2]", R"({"nested": {"a": 1}})",
-             std::string(PluginStoreTransaction::QUOTA + 1, ' ')})
+    for (const std::string& content :
+         std::vector<std::string>{
+             "not json",
+             "[1, 2]",
+             R"({"nested": {"a": 1}})",
+             std::string(PluginStoreTransaction::QUOTA + 1, ' ')
+         })
     {
         INFO(content.substr(0, 20));
         write_file(file, content);
@@ -179,7 +200,11 @@ TEST_CASE("Transactions of the same store wait for each other", "[PluginStore]")
         std::atomic<bool> canceled{false};
         auto waiting = std::async(
             std::launch::async,
-            [&] { return PluginStoreTransaction::begin(dir.path, {"a"}, [&canceled] { return canceled.load(); }); }
+            [&]
+            {
+                return PluginStoreTransaction::
+                    begin(dir.path, {"a"}, [&canceled] { return canceled.load(); });
+            }
         );
         CHECK(waiting.wait_for(std::chrono::milliseconds{200}) == std::future_status::timeout);
         canceled = true;

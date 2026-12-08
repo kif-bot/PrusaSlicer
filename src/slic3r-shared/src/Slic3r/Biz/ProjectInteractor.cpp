@@ -1301,15 +1301,24 @@ std::string gcode_export_target(
     }
     switch (std::get<PhysicalPrinter::PrinterUpload>(config.payload).type) {
     case Domain::PrintHostType::PrusaLink:
-    case Domain::PrintHostType::PrusaLinkStorage: return "prusalink";
-    case Domain::PrintHostType::SL1Host: return "sl1host";
-    case Domain::PrintHostType::OctoPrint: return "octoprint";
-    case Domain::PrintHostType::Moonraker: return "moonraker";
-    case Domain::PrintHostType::Duet: return "duet";
-    case Domain::PrintHostType::FlashAir: return "flashair";
-    case Domain::PrintHostType::AstroBox: return "astrobox";
-    case Domain::PrintHostType::Repetier: return "repetier";
-    case Domain::PrintHostType::MKS: return "mks";
+    case Domain::PrintHostType::PrusaLinkStorage:
+        return "prusalink";
+    case Domain::PrintHostType::SL1Host:
+        return "sl1host";
+    case Domain::PrintHostType::OctoPrint:
+        return "octoprint";
+    case Domain::PrintHostType::Moonraker:
+        return "moonraker";
+    case Domain::PrintHostType::Duet:
+        return "duet";
+    case Domain::PrintHostType::FlashAir:
+        return "flashair";
+    case Domain::PrintHostType::AstroBox:
+        return "astrobox";
+    case Domain::PrintHostType::Repetier:
+        return "repetier";
+    case Domain::PrintHostType::MKS:
+        return "mks";
     }
     return "unknown";
 }
@@ -1347,12 +1356,14 @@ void ProjectInteractor::run_gcode_export_hook(
     auto pending = std::make_shared<PendingGCodeExport>(std::move(pending_export));
     PrintHost::PrintHostJobData& data{pending->data};
     // The format is decided by the extension of the original name, also after a rename.
-    const std::string extension{data.format_extension.value_or(data.dest_path.extension().string())};
+    const std::string extension{
+        data.format_extension.value_or(data.dest_path.extension().string())
+    };
     data.format_extension = extension;
     ResultExport::GCodeExportHookInput input{
-        .context          = std::move(context),
-        .gcode            = std::move(gcode),
-        .target           = gcode_export_target(pending->config, data.dest_path, m_removable_drive_service),
+        .context = std::move(context),
+        .gcode   = std::move(gcode),
+        .target  = gcode_export_target(pending->config, data.dest_path, m_removable_drive_service),
         .output_name      = data.dest_path.filename().string(),
         .output_extension = extension,
         .binary           = boost::iequals(extension, ".bgcode"),
@@ -1362,20 +1373,16 @@ void ProjectInteractor::run_gcode_export_hook(
         .job_manager()
         .create_job(
             fmt::format("post_process_export_{}", m_gcode_export_job_counter++),
-            [hook = m_gcode_export_hook,
-             input = std::move(input)](Biz::JThread::StopToken stop_token)
-                -> ResultExport::GCodeExportHookResult
+            [hook = m_gcode_export_hook, input = std::move(input)](
+                Biz::JThread::StopToken stop_token
+            ) -> ResultExport::GCodeExportHookResult
             {
-                return hook->run_on_export(
-                    input,
-                    [&stop_token] { return stop_token.stop_requested(); }
-                );
+                return hook
+                    ->run_on_export(input, [&stop_token] { return stop_token.stop_requested(); });
             }
         )
-        .on_result(
-            [this, pending](ResultExport::GCodeExportHookResult result)
-            { finish_gcode_export(pending, std::move(result)); }
-        )
+        .on_result([this, pending](ResultExport::GCodeExportHookResult result)
+                   { finish_gcode_export(pending, std::move(result)); })
         .on_exception(
             [this](const std::exception_ptr exception)
             {
@@ -1386,7 +1393,10 @@ void ProjectInteractor::run_gcode_export_hook(
                     message = e.what();
                 } catch (...) {
                 }
-                SPDLOG_ERROR("The on_export entry points of the post-processors failed: {}", message);
+                SPDLOG_ERROR(
+                    "The on_export entry points of the post-processors failed: {}",
+                    message
+                );
                 m_result_export_interactor.report_failure(message);
             }
         )
@@ -1420,11 +1430,16 @@ void ProjectInteractor::finish_gcode_export(
         const bool file_target{
             std::holds_alternative<PhysicalPrinter::FileSystemExport>(pending->config.payload)
         };
-        if (file_target && m_dialog_provider != nullptr && boost::filesystem::exists(data.dest_path, ec)) {
+        if (file_target
+            && m_dialog_provider != nullptr
+            && boost::filesystem::exists(data.dest_path, ec))
+        {
             m_dialog_provider->show_yesno_dialog(
                 Biz::_u8L("Replace file?"),
                 Slic3r::format(
-                    Biz::_u8L("A post-processor renamed the output to %1%, which already exists. Do you want to replace it?"),
+                    Biz::_u8L(
+                        "A post-processor renamed the output to %1%, which already exists. Do you want to replace it?"
+                    ),
                     result.output_name
                 ),
                 [this, pending](const bool replace)
@@ -1433,10 +1448,8 @@ void ProjectInteractor::finish_gcode_export(
                         SPDLOG_INFO("The export was cancelled, the renamed output exists.");
                         return;
                     }
-                    m_result_export_interactor.perform(
-                        std::move(pending->config),
-                        std::move(pending->data)
-                    );
+                    m_result_export_interactor
+                        .perform(std::move(pending->config), std::move(pending->data));
                 }
             );
             return;

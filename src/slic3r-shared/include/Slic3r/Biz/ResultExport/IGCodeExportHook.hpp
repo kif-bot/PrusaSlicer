@@ -66,8 +66,10 @@ public:
      * @param is_canceled True once the export is cancelled; the hook then stops as soon as
      * possible.
      */
-    virtual GCodeExportHookResult
-    run_on_export(const GCodeExportHookInput& input, const std::function<bool()>& is_canceled) const = 0;
+    virtual GCodeExportHookResult run_on_export(
+        const GCodeExportHookInput& input,
+        const std::function<bool()>& is_canceled
+    ) const = 0;
 };
 
 } // namespace Slic3r::Biz::ResultExport

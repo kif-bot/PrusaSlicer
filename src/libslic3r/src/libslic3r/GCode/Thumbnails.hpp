@@ -60,16 +60,19 @@ compress_thumbnail_jpg(const Domain::Image& thumbnail, int quality = 85);
  * @brief The encoders of compress_thumbnail() for RGBA8 pixels, `width` x `height`, rows of
  * `width` * 4 bytes. An image that cannot be encoded gives a buffer without data.
  */
-std::unique_ptr<CompressedImageBuffer> compress_rgba_png(const unsigned char* rgba, int width, int height);
+std::unique_ptr<CompressedImageBuffer>
+compress_rgba_png(const unsigned char* rgba, int width, int height);
 std::unique_ptr<CompressedImageBuffer>
 compress_rgba_jpg(const unsigned char* rgba, int width, int height, int quality = 85);
-std::unique_ptr<CompressedImageBuffer> compress_rgba_qoi(const unsigned char* rgba, int width, int height);
+std::unique_ptr<CompressedImageBuffer>
+compress_rgba_qoi(const unsigned char* rgba, int width, int height);
 
 /**
  * @brief The most memory the encoder of the format allocates at a time for an image of this
  * size, together with one copy of its result.
  */
-std::uint64_t compress_rgba_memory_bound(int width, int height, Domain::GCodeThumbnailsFormat format);
+std::uint64_t
+compress_rgba_memory_bound(int width, int height, Domain::GCodeThumbnailsFormat format);
 
 struct RequestParsingResult {
     Domain::Sizes sizes;

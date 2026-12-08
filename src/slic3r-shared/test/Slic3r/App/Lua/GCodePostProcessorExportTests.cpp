@@ -24,7 +24,9 @@ namespace {
 // A temporary directory for the stores.
 struct StoreDirectory
 {
-    StoreDirectory() : path(fs::temp_directory_path() / fs::unique_path("plugin-store-%%%%-%%%%-%%%%")) {}
+    StoreDirectory() :
+        path(fs::temp_directory_path() / fs::unique_path("plugin-store-%%%%-%%%%-%%%%"))
+    {}
 
     ~StoreDirectory()
     {
@@ -53,7 +55,8 @@ GCodeExportHookResult run_on_export(
     const Input& input    = {}
 )
 {
-    auto context = std::make_shared<GCode::PostProcessExportContext>(GCode::PostProcessExportContext{
+    auto context = std::make_shared<
+        GCode::PostProcessExportContext>(GCode::PostProcessExportContext{
         .plan         = plan,
         .config       = input.config,
         .stats        = input.stats,
@@ -110,7 +113,10 @@ TEST_CASE("on_export() reads the export", "[PostProcessor]")
     const GCodeExportHookResult result{run_on_export(
         plugin.plan,
         store.path,
-        {.target = "removable_media", .output_name = "part.bgcode", .output_extension = ".bgcode", .binary = true}
+        {.target           = "removable_media",
+         .output_name      = "part.bgcode",
+         .output_extension = ".bgcode",
+         .binary           = true}
     )};
     CHECK_FALSE(result.error);
     CHECK_FALSE(result.canceled);
@@ -153,16 +159,20 @@ TEST_CASE("info:set_output_name() renames the output", "[PostProcessor]")
     {
         const ScriptPlugin plugin{on_export_plugin("info:set_output_name('part.gcode')")};
         CHECK(
-            run_on_export(plugin.plan, store.path, {.output_name = "part.bgcode", .output_extension = ".bgcode"})
+            run_on_export(
+                plugin.plan,
+                store.path,
+                {.output_name = "part.bgcode", .output_extension = ".bgcode"}
+            )
                 .output_name
             == "part.gcode.bgcode"
         );
     }
     SECTION("a name which is not ASCII")
     {
-        const ScriptPlugin plugin{
-            on_export_plugin("info:set_output_name('d\xc3\xadl \xc5\xa1\xc4\x8d\xc5\x99 \xe6\xa8\xa1\xe5\x9e\x8b')")
-        };
+        const ScriptPlugin plugin{on_export_plugin(
+            "info:set_output_name('d\xc3\xadl \xc5\xa1\xc4\x8d\xc5\x99 \xe6\xa8\xa1\xe5\x9e\x8b')"
+        )};
         CHECK(
             run_on_export(plugin.plan, store.path).output_name
             == "d\xc3\xadl \xc5\xa1\xc4\x8d\xc5\x99 \xe6\xa8\xa1\xe5\x9e\x8b.gcode"
@@ -176,7 +186,10 @@ TEST_CASE("info:set_output_name() renames the output", "[PostProcessor]")
         )};
         const GCodeExportHookResult result{run_on_export(twice(plugin), store.path)};
         CHECK(result.output_name == "part_x_x.gcode");
-        CHECK(result.warnings == std::vector<std::string>{PLUGIN + ": part_x.gcode", PLUGIN + ": part_x_x.gcode"});
+        CHECK(
+            result.warnings
+            == std::vector<std::string>{PLUGIN + ": part_x.gcode", PLUGIN + ": part_x_x.gcode"}
+        );
     }
 }
 
@@ -185,10 +198,14 @@ TEST_CASE("info:set_output_name() rejects unsafe names", "[PostProcessor]")
     StoreDirectory store;
     const auto rejected = [&store](const std::string& name)
     {
-        const ScriptPlugin plugin{on_export_plugin(
-            "local ok, error = pcall(info.set_output_name, info, " + name + ")\n"
-            "ctx.log.warn(tostring(ok) .. ' ' .. info.output_name .. ' ' .. tostring(error))"
-        )};
+        const ScriptPlugin plugin{
+            on_export_plugin(
+                "local ok, error = pcall(info.set_output_name, info, "
+                + name
+                + ")\n"
+                  "ctx.log.warn(tostring(ok) .. ' ' .. info.output_name .. ' ' .. tostring(error))"
+            )
+        };
         const GCodeExportHookResult result{run_on_export(plugin.plan, store.path)};
         REQUIRE(result.warnings.size() == 1);
         CHECK_THAT(result.warnings[0], ContainsSubstring("false part.gcode"));
@@ -219,16 +236,21 @@ TEST_CASE("on_export() warns, fails and aborts", "[PostProcessor]")
     StoreDirectory store;
     SECTION("warnings carry the id of the post-processor")
     {
-        const ScriptPlugin plugin{on_export_plugin("ctx.log.warn('careful')\nctx.log.error('more careful')")};
+        const ScriptPlugin plugin{
+            on_export_plugin("ctx.log.warn('careful')\nctx.log.error('more careful')")
+        };
         const GCodeExportHookResult result{run_on_export(plugin.plan, store.path)};
         CHECK_FALSE(result.error);
-        CHECK(result.warnings == std::vector<std::string>{PLUGIN + ": careful", PLUGIN + ": more careful"});
+        CHECK(
+            result.warnings
+            == std::vector<std::string>{PLUGIN + ": careful", PLUGIN + ": more careful"}
+        );
     }
     SECTION("ctx.fail() aborts the export, also inside pcall")
     {
-        const ScriptPlugin plugin{
-            on_export_plugin("info:set_output_name('other')\npcall(ctx.fail, 'The printer is busy')")
-        };
+        const ScriptPlugin plugin{on_export_plugin(
+            "info:set_output_name('other')\npcall(ctx.fail, 'The printer is busy')"
+        )};
         const GCodeExportHookResult result{run_on_export(twice(plugin), store.path)};
         REQUIRE(result.error);
         CHECK_THAT(*result.error, ContainsSubstring(PLUGIN));
@@ -274,7 +296,10 @@ TEST_CASE("The limits of on_export()", "[PostProcessor]")
         const GCodeExportHookResult result{run_on_export(plugin.plan, store.path, options)};
         CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds{5});
         REQUIRE(result.error);
-        CHECK_THAT(*result.error, ContainsSubstring("on_export() ran longer than the limit of 1 s"));
+        CHECK_THAT(
+            *result.error,
+            ContainsSubstring("on_export() ran longer than the limit of 1 s")
+        );
     }
     SECTION("canceling")
     {
@@ -297,12 +322,18 @@ TEST_CASE("The limits of on_export()", "[PostProcessor]")
     }
     SECTION("the preferences")
     {
-        CHECK(App::Lua::limits_from_preferences(-1, -1, -1, -1).export_timeout_or_default()
-              == std::chrono::seconds{10});
-        CHECK(App::Lua::limits_from_preferences(-1, -1, -1, 3).export_timeout_or_default()
-              == std::chrono::seconds{3});
-        CHECK(App::Lua::limits_from_preferences(-1, -1, -1, 0).export_timeout
-              == std::chrono::seconds{0});
+        CHECK(
+            App::Lua::limits_from_preferences(-1, -1, -1, -1).export_timeout_or_default()
+            == std::chrono::seconds{10}
+        );
+        CHECK(
+            App::Lua::limits_from_preferences(-1, -1, -1, 3).export_timeout_or_default()
+            == std::chrono::seconds{3}
+        );
+        CHECK(
+            App::Lua::limits_from_preferences(-1, -1, -1, 0).export_timeout
+            == std::chrono::seconds{0}
+        );
     }
 }
 
@@ -333,7 +364,10 @@ TEST_CASE("ctx.store keeps values between exports", "[PostProcessor]")
             " tostring(ctx.store:get('missing'))}, ' '))"
         )};
         const GCodeExportHookResult result{run_on_export(read.plan, store.path)};
-        CHECK(result.warnings == std::vector<std::string>{PLUGIN + ": integer float false text nil nil"});
+        CHECK(
+            result.warnings
+            == std::vector<std::string>{PLUGIN + ": integer float false text nil nil"}
+        );
     }
     SECTION("a failed export changes nothing")
     {
@@ -343,7 +377,9 @@ TEST_CASE("ctx.store keeps values between exports", "[PostProcessor]")
     }
     SECTION("a canceled export changes nothing")
     {
-        const ScriptPlugin looping{on_export_plugin("ctx.store:set('count', 100)\nwhile true do end")};
+        const ScriptPlugin looping{
+            on_export_plugin("ctx.store:set('count', 100)\nwhile true do end")
+        };
         std::atomic<int> calls{0};
         Export options;
         options.is_canceled = [&calls] { return ++calls > 3; };
@@ -364,22 +400,37 @@ TEST_CASE("The limits of ctx.store", "[PostProcessor]")
         REQUIRE(result.warnings.size() == 1);
         return result.warnings[0];
     };
-    CHECK_THAT(warning("ctx.store:set('big', string.rep('x', 70000))"), ContainsSubstring("exceed its limit of 64 KiB"));
+    CHECK_THAT(
+        warning("ctx.store:set('big', string.rep('x', 70000))"),
+        ContainsSubstring("exceed its limit of 64 KiB")
+    );
     CHECK_THAT(
         warning("for i = 1, 100 do ctx.store:set('k' .. i, string.rep('x', 1000)) end"),
         ContainsSubstring("exceed its limit of 64 KiB")
     );
-    CHECK_THAT(warning("ctx.store:set('t', {})"), ContainsSubstring("must be a string, a number, a boolean or nil"));
+    CHECK_THAT(
+        warning("ctx.store:set('t', {})"),
+        ContainsSubstring("must be a string, a number, a boolean or nil")
+    );
     CHECK_THAT(warning("ctx.store:set('n', 0/0)"), ContainsSubstring("must be finite"));
     CHECK_THAT(warning("ctx.store:set('', 1)"), ContainsSubstring("non-empty string"));
     CHECK_THAT(warning("ctx.store:set('s', '\\xff')"), ContainsSubstring("UTF-8"));
     CHECK_THAT(warning("ctx.store:get(1)"), ContainsSubstring("must be a string"));
     // Too long keys and values are refused before they are copied.
-    CHECK_THAT(warning("ctx.store:set(string.rep('k', 2000), 1)"), ContainsSubstring("at most 1024 bytes"));
-    CHECK_THAT(warning("ctx.store:set('k', string.rep('x', 64 << 20))"), ContainsSubstring("exceed its limit of 64 KiB"));
+    CHECK_THAT(
+        warning("ctx.store:set(string.rep('k', 2000), 1)"),
+        ContainsSubstring("at most 1024 bytes")
+    );
+    CHECK_THAT(
+        warning("ctx.store:set('k', string.rep('x', 64 << 20))"),
+        ContainsSubstring("exceed its limit of 64 KiB")
+    );
     CHECK_THAT(warning("error(tostring(ctx.store:get(string.rep('k', 2000))))"), EndsWith("nil"));
     // The values that fit stay, the store is still usable.
-    CHECK_THAT(warning("ctx.store:set('a', 1)\nerror(tostring(ctx.store:get('a')))"), EndsWith("1"));
+    CHECK_THAT(
+        warning("ctx.store:set('a', 1)\nerror(tostring(ctx.store:get('a')))"),
+        EndsWith("1")
+    );
 }
 
 TEST_CASE("ctx.store is only available to on_export()", "[PostProcessor]")

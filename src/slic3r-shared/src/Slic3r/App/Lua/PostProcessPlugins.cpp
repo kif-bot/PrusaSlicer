@@ -31,10 +31,12 @@ PostProcessPlugins::
     PostProcessPlugins(PluginSystem& plugin_system, Biz::ProjectInteractor& project_interactor) :
     m_project_interactor(project_interactor),
     m_resolver(std::make_shared<PostProcessPlanResolver>()),
-    m_runner(std::make_shared<GCodePostProcessorRunner>(
-        limits_from_app_config(),
-        boost::filesystem::path{data_dir()} / "lua_store"
-    )),
+    m_runner(
+        std::make_shared<GCodePostProcessorRunner>(
+            limits_from_app_config(),
+            boost::filesystem::path{data_dir()} / "lua_store"
+        )
+    ),
     m_rescan_scope(plugin_system, *this)
 {
     m_project_interactor.slicing_interactor().set_post_processing(m_runner, m_resolver);

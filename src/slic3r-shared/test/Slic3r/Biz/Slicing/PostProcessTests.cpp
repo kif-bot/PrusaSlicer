@@ -1112,7 +1112,11 @@ private:
 // Answers every question to replace a file with `answer`.
 struct AnsweringDialogs final : Biz::IMessageDialogProvider
 {
-    void show_yesno_dialog(const std::string&, const std::string&, const YesNoCallback& callback) override
+    void show_yesno_dialog(
+        const std::string&,
+        const std::string&,
+        const YesNoCallback& callback
+    ) override
     {
         ++questions;
         callback(answer);
@@ -1130,16 +1134,25 @@ struct AnsweringDialogs final : Biz::IMessageDialogProvider
         callback(answer);
     }
 
-    void show_yesnocancel_dialog(const std::string&, const std::string&, const Button&, const Button&, const Button&) override
+    void show_yesnocancel_dialog(
+        const std::string&,
+        const std::string&,
+        const Button&,
+        const Button&,
+        const Button&
+    ) override
     {
         ++questions;
     }
 
     void show_info_dialog(const std::string&, const std::string&, bool) override {}
+
     void show_warning_dialog(const std::string&, const std::string&) override {}
+
     void show_error_dialog(const std::string&, const std::string&) override {}
 
-    std::optional<Biz::StepLoadDialogResult> show_load_step_dialog(const std::string&, double, double, bool) override
+    std::optional<Biz::StepLoadDialogResult>
+    show_load_step_dialog(const std::string&, double, double, bool) override
     {
         return std::nullopt;
     }
@@ -1190,7 +1203,8 @@ TEST_CASE(
         const auto export_hook = std::make_shared<RecordingExportHook>();
         projects.set_gcode_export_hook(export_hook);
         projects.set_dialog_provider(&dialogs);
-        projects.result_export_interactor().add_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+        projects.result_export_interactor()
+            .add_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
 
         // Runs the main thread until the condition holds.
         const auto wait_until = [&fixture](const std::function<bool()>& done)
@@ -1222,7 +1236,9 @@ TEST_CASE(
         {
             projects.do_result_export(plate, target);
             REQUIRE(wait_until([&] { return fs::exists(target); }));
-            const std::vector<Biz::ResultExport::GCodeExportHookInput> inputs{export_hook->recorded()};
+            const std::vector<Biz::ResultExport::GCodeExportHookInput> inputs{
+                export_hook->recorded()
+            };
             REQUIRE(inputs.size() == 1);
             CHECK(inputs[0].target == "file");
             CHECK(inputs[0].output_name == "plate.gcode");
@@ -1280,7 +1296,8 @@ TEST_CASE(
             settle();
             CHECK_FALSE(fs::exists(target));
         }
-        projects.result_export_interactor().remove_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+        projects.result_export_interactor()
+            .remove_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
         projects.set_dialog_provider(nullptr);
     }
     boost::system::error_code ec;

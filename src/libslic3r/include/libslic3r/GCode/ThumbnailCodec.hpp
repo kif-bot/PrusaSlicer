@@ -80,14 +80,20 @@ std::string encode_image(
 /**
  * @brief Encodes an RGBA8 image, see the function above.
  */
-std::string
-encode_image(const Domain::Image& image, Domain::GCodeThumbnailsFormat format, int jpg_quality = 85);
+std::string encode_image(
+    const Domain::Image& image,
+    Domain::GCodeThumbnailsFormat format,
+    int jpg_quality = 85
+);
 
 /**
  * @brief The most memory encode_image() allocates at a time for an image of this size, the
  * returned data included.
  */
-std::uint64_t
-encode_memory_bound(std::uint32_t width, std::uint32_t height, Domain::GCodeThumbnailsFormat format);
+std::uint64_t encode_memory_bound(
+    std::uint32_t width,
+    std::uint32_t height,
+    Domain::GCodeThumbnailsFormat format
+);
 
 } // namespace Slic3r::GCodeThumbnails

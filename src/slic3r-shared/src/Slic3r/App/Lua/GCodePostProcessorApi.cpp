@@ -449,7 +449,8 @@ bool is_reserved_device_name(const std::string_view name)
 
 } // namespace
 
-std::string post_processor_output_name(const std::string_view name, const std::string_view extension)
+std::string
+post_processor_output_name(const std::string_view name, const std::string_view extension)
 {
     constexpr size_t max_size{255};
     if (name.empty()) {
@@ -481,9 +482,13 @@ std::string post_processor_output_name(const std::string_view name, const std::s
     } else if (name.size() == extension.size()) {
         throw std::invalid_argument("The output name has nothing before the extension");
     }
-    const std::string_view stem{std::string_view{result}.substr(0, result.size() - extension.size())};
+    const std::string_view stem{
+        std::string_view{result}.substr(0, result.size() - extension.size())
+    };
     if (stem.empty() || stem.back() == '.' || stem.back() == ' ') {
-        throw std::invalid_argument("The output name ends with a dot or a space before the extension");
+        throw std::invalid_argument(
+            "The output name ends with a dot or a space before the extension"
+        );
     }
     if (is_reserved_device_name(result)) {
         throw std::invalid_argument("The output name is a reserved device name");
@@ -1659,8 +1664,10 @@ sol::object store_value_to_lua(sol::state_view lua, const std::optional<PluginSt
 std::optional<PluginStoreValue> store_value_from_lua(const sol::object& value)
 {
     switch (value.get_type()) {
-    case sol::type::lua_nil: return std::nullopt;
-    case sol::type::boolean: return PluginStoreValue{value.as<bool>()};
+    case sol::type::lua_nil:
+        return std::nullopt;
+    case sol::type::boolean:
+        return PluginStoreValue{value.as<bool>()};
     case sol::type::string: {
         // Checked before the copy: a larger string can never fit.
         const std::string_view text{value.as<std::string_view>()};
@@ -1684,7 +1691,8 @@ std::optional<PluginStoreValue> store_value_from_lua(const sol::object& value)
         }
         return PluginStoreValue{double{n}};
     }
-    default: throw LuaException{"A store value must be a string, a number, a boolean or nil"};
+    default:
+        throw LuaException{"A store value must be a string, a number, a boolean or nil"};
     }
 }
 

@@ -61,10 +61,9 @@ public:
     void count()
     {
         if (++m_count > GEOM_MAX_POINTS) {
-            throw LuaException{fmt::format(
-                "geom: more than {} points in one call",
-                GEOM_MAX_POINTS
-            )};
+            throw LuaException{
+                fmt::format("geom: more than {} points in one call", GEOM_MAX_POINTS)
+            };
         }
         if (m_count % POLL_POINTS == 0) {
             m_engine.throw_if_aborted();
@@ -190,7 +189,8 @@ double length_arg(const sol::object& value, const char* what)
     return v;
 }
 
-sol::object arc_fit(LuaEngine& engine, const sol::object& points_object, const sol::object& tolerance_object)
+sol::object
+arc_fit(LuaEngine& engine, const sol::object& points_object, const sol::object& tolerance_object)
 {
     Points io{engine};
     const Domain::Points points{io.read_points(points_object, "The points")};
@@ -230,7 +230,8 @@ sol::object arc_fit(LuaEngine& engine, const sol::object& points_object, const s
 // Points at every `step` along a polyline, its first and last points included. The positions are
 // computed on the scaled points with operations the compilers cannot fuse (no multiply-add), so
 // the result is the same on every platform.
-sol::object resample(LuaEngine& engine, const sol::object& polyline_object, const sol::object& step_object)
+sol::object
+resample(LuaEngine& engine, const sol::object& polyline_object, const sol::object& step_object)
 {
     Points io{engine};
     const Domain::Points points{io.read_points(polyline_object, "The polyline")};
@@ -253,10 +254,12 @@ sol::object resample(LuaEngine& engine, const sol::object& polyline_object, cons
         while (at < length) {
             result.raw_set(
                 ++count,
-                io.point(Domain::Point{
-                    from.x() + Domain::Point::Scalar(std::llround(double(dx) * at / length)),
-                    from.y() + Domain::Point::Scalar(std::llround(double(dy) * at / length)),
-                })
+                io.point(
+                    Domain::Point{
+                        from.x() + Domain::Point::Scalar(std::llround(double(dx) * at / length)),
+                        from.y() + Domain::Point::Scalar(std::llround(double(dy) * at / length)),
+                    }
+                )
             );
             at += step;
         }
@@ -282,10 +285,10 @@ sol::object bbox(LuaEngine& engine, const sol::object& points_object)
     double max_y{max_x};
     for (size_t i = 1; i <= size; ++i) {
         const auto [x, y] = io.read_mm(points.raw_get<sol::object>(i));
-        min_x = std::min(min_x, x);
-        min_y = std::min(min_y, y);
-        max_x = std::max(max_x, x);
-        max_y = std::max(max_y, y);
+        min_x             = std::min(min_x, x);
+        min_y             = std::min(min_y, y);
+        max_x             = std::max(max_x, x);
+        max_y             = std::max(max_y, y);
     }
     sol::table box{io.lua().create_table(0, 2)};
     box.raw_set("min", io.point_mm(min_x, min_y));
@@ -298,10 +301,12 @@ void set_function(LuaEngine& engine, sol::table& module, const char* name, Funct
 {
     module.raw_set(
         name,
-        engine.guard(sol::make_object(
-            sol::state_view{engine.state().lua_state()},
-            sol::as_function(std::forward<Function>(function))
-        ))
+        engine.guard(
+            sol::make_object(
+                sol::state_view{engine.state().lua_state()},
+                sol::as_function(std::forward<Function>(function))
+            )
+        )
     );
 }
 
@@ -368,7 +373,9 @@ void register_geom_module(LuaEngine& engine)
             }
             // A miter reaches at most the miter limit times the offset from its corner: refused
             // when that could leave the range of the scaled coordinates.
-            const double reach{max_abs_coordinate(polygons) + std::max(delta, 0.) * ClipperUtils::DefaultMiterLimit};
+            const double reach{
+                max_abs_coordinate(polygons) + std::max(delta, 0.) * ClipperUtils::DefaultMiterLimit
+            };
             if (reach > GEOM_OFFSET_REACH) {
                 throw LuaException{fmt::format(
                     "geom.offset(): the result could leave the coordinate range of {} mm",

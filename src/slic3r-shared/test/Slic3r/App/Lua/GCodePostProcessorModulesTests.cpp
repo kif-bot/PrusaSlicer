@@ -54,16 +54,20 @@ const std::string SQUARES{
 TEST_CASE("geom.bbox() and geom.convex_hull()", "[PostProcessor]")
 {
     CHECK(
-        eval("local b = geom.bbox({{x = 1, y = 2}, {x = -3.5, y = 5}, {x = 0, y = 0}})\n"
-             "return string.format('%g,%g %g,%g', b.min.x, b.min.y, b.max.x, b.max.y)")
+        eval(
+            "local b = geom.bbox({{x = 1, y = 2}, {x = -3.5, y = 5}, {x = 0, y = 0}})\n"
+            "return string.format('%g,%g %g,%g', b.min.x, b.min.y, b.max.x, b.max.y)"
+        )
         == "-3.5,0 1,5"
     );
     CHECK(eval("return geom.bbox({})") == "nil");
     // The inner point is not on the hull.
     CHECK(
-        eval(FORMAT_POINTS
-             + "return #geom.convex_hull({{x = 0, y = 0}, {x = 4, y = 0}, {x = 2, y = 1},"
-               " {x = 4, y = 4}, {x = 0, y = 4}})")
+        eval(
+            FORMAT_POINTS
+            + "return #geom.convex_hull({{x = 0, y = 0}, {x = 4, y = 0}, {x = 2, y = 1},"
+              " {x = 4, y = 4}, {x = 0, y = 4}})"
+        )
         == "4"
     );
 }
@@ -98,13 +102,18 @@ TEST_CASE("geom.offset() fills its input by the non-zero rule", "[PostProcessor]
     CHECK(eval(shapes + "return box(geom.offset({a, b}, -1))") == "1 1,1 14,14");
     // A hole grows inward.
     CHECK(
-        eval(shapes
-             + "local r = geom.offset({outer, hole}, 1)\n"
-               "return box(r) .. ' ' .. box({r[1]}) .. ' ' .. box({r[2]})")
+        eval(
+            shapes
+            + "local r = geom.offset({outer, hole}, 1)\n"
+              "return box(r) .. ' ' .. box({r[1]}) .. ' ' .. box({r[2]})"
+        )
         == "2 -1,-1 21,21 1 -1,-1 21,21 1 6,6 14,14"
     );
     // Rings of opposite orientations cancel where they overlap, as in geom.union().
-    CHECK(eval(shapes + "return box(geom.offset({a, b_cw}, 0))") == eval(shapes + "return box(geom.union({a, b_cw}))"));
+    CHECK(
+        eval(shapes + "return box(geom.offset({a, b_cw}, 0))")
+        == eval(shapes + "return box(geom.union({a, b_cw}))")
+    );
     // Without an offset, the area of the input.
     CHECK(eval(shapes + "return box(geom.offset({cw}, 0))") == "1 0,0 10,10");
     CHECK(eval(shapes + "return box(geom.offset({a, b}, 0))") == "1 0,0 15,15");
@@ -119,13 +128,13 @@ TEST_CASE("geom.offset() keeps its result in the coordinate range", "[PostProces
         ContainsSubstring("could leave the coordinate range of 1000 mm")
     );
     CHECK_THAT(
-        eval_error("geom.offset({{{x = 990, y = 0}, {x = 1000, y = 0}, {x = 1000, y = 10}, {x = 990, y = 10}}}, 5)"),
+        eval_error(
+            "geom.offset({{{x = 990, y = 0}, {x = 1000, y = 0}, {x = 1000, y = 10}, {x = 990, y = 10}}}, 5)"
+        ),
         ContainsSubstring("leaves the coordinate range of 1000 mm")
     );
     // A large offset of a small polygon near the origin is fine.
-    CHECK(
-        eval(SQUARES + "return box(geom.offset({a}, 300))") == "1 -300,-300 310,310"
-    );
+    CHECK(eval(SQUARES + "return box(geom.offset({a}, 300))") == "1 -300,-300 310,310");
 }
 
 TEST_CASE("geom.resample()", "[PostProcessor]")
@@ -136,8 +145,10 @@ TEST_CASE("geom.resample()", "[PostProcessor]")
     );
     // The distance is measured along the polyline, the last point is kept.
     CHECK(
-        eval(FORMAT_POINTS
-             + "return fmt(geom.resample({{x = 0, y = 0}, {x = 3, y = 0}, {x = 3, y = 3}}, 2))")
+        eval(
+            FORMAT_POINTS
+            + "return fmt(geom.resample({{x = 0, y = 0}, {x = 3, y = 0}, {x = 3, y = 3}}, 2))"
+        )
         == "0,0 2,0 3,1 3,3"
     );
     CHECK(eval(FORMAT_POINTS + "return fmt(geom.resample({{x = 1, y = 1}}, 1))") == "1,1");
@@ -154,28 +165,34 @@ TEST_CASE("geom.arc_fit()", "[PostProcessor]")
         "end\n"
     };
     CHECK(
-        eval(quarter
-             + "local s = geom.arc_fit(points, 0.01)\n"
-               "local arc = s[1]\n"
-               "return string.format('%d %s %.2f %.2f,%.2f %s %.2f,%.2f %.2f,%.2f', #s, arc.type,"
-               " arc.radius, arc.center.x, arc.center.y, tostring(arc.ccw), arc.from.x, arc.from.y,"
-               " s[#s].to.x, s[#s].to.y)")
+        eval(
+            quarter
+            + "local s = geom.arc_fit(points, 0.01)\n"
+              "local arc = s[1]\n"
+              "return string.format('%d %s %.2f %.2f,%.2f %s %.2f,%.2f %.2f,%.2f', #s, arc.type,"
+              " arc.radius, arc.center.x, arc.center.y, tostring(arc.ccw), arc.from.x, arc.from.y,"
+              " s[#s].to.x, s[#s].to.y)"
+        )
         == "1 arc 10.00 20.00,20.00 true 30.00,20.00 20.00,30.00"
     );
     CHECK(
-        eval("local s = geom.arc_fit({{x = 0, y = 0}, {x = 5, y = 0}, {x = 5, y = 5}}, 0.01)\n"
-             "return #s .. ' ' .. s[1].type .. ' ' .. s[2].type .. ' ' .. tostring(s[1].radius)")
+        eval(
+            "local s = geom.arc_fit({{x = 0, y = 0}, {x = 5, y = 0}, {x = 5, y = 5}}, 0.01)\n"
+            "return #s .. ' ' .. s[1].type .. ' ' .. s[2].type .. ' ' .. tostring(s[1].radius)"
+        )
         == "2 line line nil"
     );
     // Long inputs are fitted in pieces which share their ends: the segments stay connected.
     CHECK(
-        eval("local points = {}\n"
-             "for i = 0, 10000 do points[#points + 1] = {x = i * 0.01, y = (i % 2) * 0.5} end\n"
-             "local s = geom.arc_fit(points, 0.01)\n"
-             "for i = 2, #s do\n"
-             "  if s[i].from.x ~= s[i - 1].to.x or s[i].from.y ~= s[i - 1].to.y then return 'gap' end\n"
-             "end\n"
-             "return #s")
+        eval(
+            "local points = {}\n"
+            "for i = 0, 10000 do points[#points + 1] = {x = i * 0.01, y = (i % 2) * 0.5} end\n"
+            "local s = geom.arc_fit(points, 0.01)\n"
+            "for i = 2, #s do\n"
+            "  if s[i].from.x ~= s[i - 1].to.x or s[i].from.y ~= s[i - 1].to.y then return 'gap' end\n"
+            "end\n"
+            "return #s"
+        )
         == "10000"
     );
 }
@@ -185,8 +202,14 @@ TEST_CASE("geom checks its arguments", "[PostProcessor]")
     CHECK_THAT(eval_error("geom.bbox('points')"), ContainsSubstring("The points must be a table"));
     CHECK_THAT(eval_error("geom.bbox({{x = 1}})"), ContainsSubstring("The coordinate y"));
     CHECK_THAT(eval_error("geom.bbox({{x = '1', y = 2}})"), ContainsSubstring("The coordinate x"));
-    CHECK_THAT(eval_error("geom.bbox({{x = 0/0, y = 2}})"), ContainsSubstring("from -1000 to 1000"));
-    CHECK_THAT(eval_error("geom.bbox({{x = 1001, y = 2}})"), ContainsSubstring("from -1000 to 1000"));
+    CHECK_THAT(
+        eval_error("geom.bbox({{x = 0/0, y = 2}})"),
+        ContainsSubstring("from -1000 to 1000")
+    );
+    CHECK_THAT(
+        eval_error("geom.bbox({{x = 1001, y = 2}})"),
+        ContainsSubstring("from -1000 to 1000")
+    );
     CHECK_THAT(
         eval_error("geom.offset({{{x = 0, y = 0}, {x = 1, y = 0}}}, 1)"),
         ContainsSubstring("fewer than 3 points")
@@ -209,9 +232,11 @@ TEST_CASE("geom checks its arguments", "[PostProcessor]")
         ContainsSubstring("The coordinate x")
     );
     CHECK_THAT(
-        eval_error("local p = {x = 0, y = 0}\nlocal points = {}\n"
-                   "for i = 1, (1 << 20) + 1 do points[i] = p end\n"
-                   "geom.bbox(points)"),
+        eval_error(
+            "local p = {x = 0, y = 0}\nlocal points = {}\n"
+            "for i = 1, (1 << 20) + 1 do points[i] = p end\n"
+            "geom.bbox(points)"
+        ),
         ContainsSubstring("more than 1048576 points")
     );
 }
@@ -223,14 +248,19 @@ TEST_CASE("image.new(), img:get() and img:set()", "[PostProcessor]")
     CHECK(eval("local img = image.new(3, 2)\nreturn img.width .. 'x' .. img.height") == "3x2");
     CHECK(eval("return table.concat({image.new(3, 2):get(2, 1)}, ',')") == "0,0,0,0");
     CHECK(
-        eval("local img = image.new(3, 2)\nimg:set(2, 1, 10, 20, 30, 40)\nimg:set(0, 0, 1, 2, 3)\n"
-             "return table.concat({img:get(2, 1)}, ',') .. ' ' .. table.concat({img:get(0, 0)}, ',')"
-             " .. ' ' .. table.concat({img:get(1, 1)}, ',')")
+        eval(
+            "local img = image.new(3, 2)\nimg:set(2, 1, 10, 20, 30, 40)\nimg:set(0, 0, 1, 2, 3)\n"
+            "return table.concat({img:get(2, 1)}, ',') .. ' ' .. table.concat({img:get(0, 0)}, ',')"
+            " .. ' ' .. table.concat({img:get(1, 1)}, ',')"
+        )
         == "10,20,30,40 1,2,3,255 0,0,0,0"
     );
     CHECK(eval("return type(image.new(1, 1))") == "userdata");
     // The sandbox does not hand out the metatable of a userdata.
-    CHECK_THAT(eval_error("getmetatable(image.new(1, 1))"), ContainsSubstring("Invalid metadata target"));
+    CHECK_THAT(
+        eval_error("getmetatable(image.new(1, 1))"),
+        ContainsSubstring("Invalid metadata target")
+    );
 }
 
 TEST_CASE("image checks its arguments", "[PostProcessor]")
@@ -242,13 +272,25 @@ TEST_CASE("image checks its arguments", "[PostProcessor]")
     CHECK_THAT(eval_error("image.new(1, 1):get(1, 0)"), ContainsSubstring("outside of the image"));
     CHECK_THAT(eval_error("image.new(1, 1):get(0, -1)"), ContainsSubstring("outside of the image"));
     CHECK_THAT(eval_error("image.new(1, 1):get('0', 0)"), ContainsSubstring("x must be a number"));
-    CHECK_THAT(eval_error("image.new(1, 1):set(0, 0, 256, 0, 0)"), ContainsSubstring("r must be 0 to 255"));
-    CHECK_THAT(eval_error("image.new(1, 1):set(0, 0, 0, 0, 0, -1)"), ContainsSubstring("a must be 0 to 255"));
-    CHECK_THAT(eval_error("image.new(1, 1):set(0, 0, 0, 0)"), ContainsSubstring("b must be a number"));
+    CHECK_THAT(
+        eval_error("image.new(1, 1):set(0, 0, 256, 0, 0)"),
+        ContainsSubstring("r must be 0 to 255")
+    );
+    CHECK_THAT(
+        eval_error("image.new(1, 1):set(0, 0, 0, 0, 0, -1)"),
+        ContainsSubstring("a must be 0 to 255")
+    );
+    CHECK_THAT(
+        eval_error("image.new(1, 1):set(0, 0, 0, 0)"),
+        ContainsSubstring("b must be a number")
+    );
     CHECK_THAT(eval_error("image.new(1, 1).width = 5"), ContainsSubstring("cannot be changed"));
     CHECK_THAT(eval_error("image.new(1, 1).get({}, 0, 0)"), ContainsSubstring("Expected an image"));
     CHECK_THAT(eval_error("image.encode({}, 'png')"), ContainsSubstring("Expected an image"));
-    CHECK_THAT(eval_error("image.encode(image.new(1, 1), 'bmp')"), ContainsSubstring("Unknown image format 'bmp'"));
+    CHECK_THAT(
+        eval_error("image.encode(image.new(1, 1), 'bmp')"),
+        ContainsSubstring("Unknown image format 'bmp'")
+    );
     CHECK_THAT(
         eval_error("image.encode(image.new(1, 1), 'png', {quality = 50})"),
         ContainsSubstring("Unknown option 'quality'")
@@ -279,15 +321,22 @@ TEST_CASE("image.encode() and image.decode()", "[PostProcessor]")
     CHECK(eval(make + "return image.encode(img, 'png'):sub(2, 4)") == "PNG");
     CHECK(eval(make + "return image.encode(img, 'qoi'):sub(1, 4)") == "qoif");
     CHECK(
-        eval(make
-             + "local jpg = image.decode(image.encode(img, 'jpg', {quality = 95}))\n"
-               "return jpg.width .. 'x' .. jpg.height .. ' ' .. select(4, jpg:get(0, 0))")
+        eval(
+            make
+            + "local jpg = image.decode(image.encode(img, 'jpg', {quality = 95}))\n"
+              "return jpg.width .. 'x' .. jpg.height .. ' ' .. select(4, jpg:get(0, 0))"
+        )
         == "5x4 255"
     );
     CHECK(eval(make + "return image.encode(img, 'png') == image.encode(img, 'png')") == "true");
-    CHECK_THAT(eval_error("image.decode('not an image')"), ContainsSubstring("image.decode(): Unknown image format"));
     CHECK_THAT(
-        eval_error(make + "local png = image.encode(img, 'png')\nimage.decode(png:sub(1, #png - 20))"),
+        eval_error("image.decode('not an image')"),
+        ContainsSubstring("image.decode(): Unknown image format")
+    );
+    CHECK_THAT(
+        eval_error(
+            make + "local png = image.encode(img, 'png')\nimage.decode(png:sub(1, #png - 20))"
+        ),
         ContainsSubstring("image.decode(): Invalid PNG data")
     );
     CHECK_THAT(eval_error("image.decode(42)"), ContainsSubstring("must be a string"));
@@ -297,24 +346,30 @@ TEST_CASE("img:resize()", "[PostProcessor]")
 {
     // A 2 x 2 block of each color is averaged into one pixel.
     CHECK(
-        eval("local img = image.new(4, 2)\n"
-             "img:set(0, 0, 100, 0, 0) img:set(1, 0, 200, 0, 0) img:set(0, 1, 0, 0, 0) img:set(1, 1, 100, 0, 0)\n"
-             "local small = img:resize(2, 1)\n"
-             "return small.width .. 'x' .. small.height .. ' ' .. table.concat({small:get(0, 0)}, ',')"
-             " .. ' ' .. table.concat({small:get(1, 0)}, ',') .. ' ' .. img.width")
+        eval(
+            "local img = image.new(4, 2)\n"
+            "img:set(0, 0, 100, 0, 0) img:set(1, 0, 200, 0, 0) img:set(0, 1, 0, 0, 0) img:set(1, 1, 100, 0, 0)\n"
+            "local small = img:resize(2, 1)\n"
+            "return small.width .. 'x' .. small.height .. ' ' .. table.concat({small:get(0, 0)}, ',')"
+            " .. ' ' .. table.concat({small:get(1, 0)}, ',') .. ' ' .. img.width"
+        )
         == "2x1 100,0,0,255 0,0,0,0 4"
     );
     // A transparent pixel does not darken its opaque neighbor.
     CHECK(
-        eval("local img = image.new(2, 1)\nimg:set(0, 0, 200, 100, 50, 255)\n"
-             "return table.concat({img:resize(1, 1):get(0, 0)}, ',')")
+        eval(
+            "local img = image.new(2, 1)\nimg:set(0, 0, 200, 100, 50, 255)\n"
+            "return table.concat({img:resize(1, 1):get(0, 0)}, ',')"
+        )
         == "200,100,50,128"
     );
     // Enlarging repeats the pixels.
     CHECK(
-        eval("local img = image.new(1, 1)\nimg:set(0, 0, 9, 8, 7, 6)\n"
-             "local big = img:resize(3, 2)\n"
-             "return table.concat({big:get(2, 1)}, ',')")
+        eval(
+            "local img = image.new(1, 1)\nimg:set(0, 0, 9, 8, 7, 6)\n"
+            "local big = img:resize(3, 2)\n"
+            "return table.concat({big:get(2, 1)}, ',')"
+        )
         == "9,8,7,6"
     );
     CHECK_THAT(eval_error("image.new(2, 2):resize(0, 1)"), ContainsSubstring("is invalid"));
@@ -401,18 +456,22 @@ TEST_CASE("The images of ctx.thumbnails()", "[PostProcessor]")
     rgb.pixels[3] = 99;
     input.thumbnails.push_back({std::move(rgb), false});
     CHECK(
-        eval("local t = ctx.thumbnails()\n"
-             "local a, b = t[1].image, t[2].image\n"
-             "return a.width .. 'x' .. a.height .. ' ' .. table.concat({a:get(0, 0)}, ',')"
-             " .. ' ' .. table.concat({b:get(1, 0)}, ',')",
-             input)
+        eval(
+            "local t = ctx.thumbnails()\n"
+            "local a, b = t[1].image, t[2].image\n"
+            "return a.width .. 'x' .. a.height .. ' ' .. table.concat({a:get(0, 0)}, ',')"
+            " .. ' ' .. table.concat({b:get(1, 0)}, ',')",
+            input
+        )
         == "4x3 10,20,30,40 99,0,0,255"
     );
     // Each call returns new images, a change does not affect the thumbnails.
     CHECK(
-        eval("ctx.thumbnails()[1].image:set(0, 0, 1, 1, 1, 1)\n"
-             "return (ctx.thumbnails()[1].image:get(0, 0))",
-             input)
+        eval(
+            "ctx.thumbnails()[1].image:set(0, 0, 1, 1, 1, 1)\n"
+            "return (ctx.thumbnails()[1].image:get(0, 0))",
+            input
+        )
         == "10"
     );
 }

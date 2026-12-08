@@ -635,19 +635,18 @@ run_post_process_chain(ProcessorResult&& generated, const PostProcessChainSetup&
 
     // Kept with the result for the `on_export` entry points.
     auto export_context = std::make_shared<PostProcessExportContext>(PostProcessExportContext{
-        .plan         = setup.plan,
-        .config       = setup.config,
-        .stats        = before.print_statistics,
-        .layer_times  = layer_times(before),
-        .input        = before.const_gcode(),
-        .thumbnails   = setup.thumbnails,
-        .slicing_id   = setup.slicing_id,
-        .plate_name   = setup.plate_name,
-        .slicing_time = setup.slicing_time,
-        .placeholder_parser =
-            setup.placeholder_parser != nullptr ?
-                std::make_shared<const Biz::Parser::PlaceholderParser>(*setup.placeholder_parser) :
-                nullptr,
+        .plan               = setup.plan,
+        .config             = setup.config,
+        .stats              = before.print_statistics,
+        .layer_times        = layer_times(before),
+        .input              = before.const_gcode(),
+        .thumbnails         = setup.thumbnails,
+        .slicing_id         = setup.slicing_id,
+        .plate_name         = setup.plate_name,
+        .slicing_time       = setup.slicing_time,
+        .placeholder_parser = setup.placeholder_parser != nullptr ?
+            std::make_shared<const Biz::Parser::PlaceholderParser>(*setup.placeholder_parser) :
+            nullptr,
     });
 
     PostProcessOutput output;

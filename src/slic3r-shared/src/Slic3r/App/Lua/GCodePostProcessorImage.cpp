@@ -263,7 +263,12 @@ AxisWeights axis_weights(const uint32_t source, const uint32_t target)
  * Resizes with an area-weighted filter on premultiplied alpha, in integer arithmetic: the same
  * result on every platform.
  */
-sol::object resize(LuaEngine& engine, const sol::object& self, const sol::object& width_object, const sol::object& height_object)
+sol::object resize(
+    LuaEngine& engine,
+    const sol::object& self,
+    const sol::object& width_object,
+    const sol::object& height_object
+)
 {
     lua_State* L{engine.state().lua_state()};
     const ImageHeader* source{image_arg(L, self)};
@@ -299,7 +304,8 @@ sol::object resize(LuaEngine& engine, const sol::object& self, const sol::object
             // The weights of a target pixel add up to the number of source pixels.
             pixel[3] = static_cast<unsigned char>((alpha + total / 2) / total);
             for (int i = 0; i < 3; ++i) {
-                pixel[i] = alpha == 0 ? 0 : static_cast<unsigned char>((color[i] + alpha / 2) / alpha);
+                pixel[i] =
+                    alpha == 0 ? 0 : static_cast<unsigned char>((color[i] + alpha / 2) / alpha);
             }
         }
     }
@@ -342,7 +348,12 @@ sol::object decode(LuaEngine& engine, const sol::object& data_object)
     return make_lua_image(engine, *decoded.image);
 }
 
-std::string encode(LuaEngine& engine, const sol::object& image_object, const sol::object& format_object, const sol::object& options)
+std::string encode(
+    LuaEngine& engine,
+    const sol::object& image_object,
+    const sol::object& format_object,
+    const sol::object& options
+)
 {
     lua_State* L{engine.state().lua_state()};
     const ImageHeader* image{image_arg(L, image_object)};
@@ -359,11 +370,9 @@ std::string encode(LuaEngine& engine, const sol::object& image_object, const sol
         for (const auto& [key, value] : table_arg(options, "The options")) {
             const std::string name{string_arg(key, "An option name")};
             if (name != "quality" || *format != Domain::GCodeThumbnailsFormat::JPG) {
-                throw LuaException{fmt::format(
-                    "Unknown option '{}' of the format {}",
-                    name,
-                    format_name
-                )};
+                throw LuaException{
+                    fmt::format("Unknown option '{}' of the format {}", name, format_name)
+                };
             }
             const int64_t q{integer_arg(value, "quality")};
             if (q < 1 || q > 100) {
@@ -373,11 +382,14 @@ std::string encode(LuaEngine& engine, const sol::object& image_object, const sol
         }
     }
     // The encoder reads the pixels of the image in place: no Lua code runs meanwhile.
-    engine.reserve_memory(GCodeThumbnails::encode_memory_bound(image->width, image->height, *format));
+    engine.reserve_memory(
+        GCodeThumbnails::encode_memory_bound(image->width, image->height, *format)
+    );
     engine.throw_if_aborted();
     std::string encoded;
     try {
-        encoded = GCodeThumbnails::encode_image(pixels(image), image->width, image->height, *format, quality);
+        encoded = GCodeThumbnails::
+            encode_image(pixels(image), image->width, image->height, *format, quality);
     } catch (const std::exception& e) {
         throw LuaException{fmt::format("image.encode(): {}", e.what())};
     }
@@ -392,10 +404,12 @@ void set_function(LuaEngine& engine, sol::table& table, const char* name, Functi
 {
     table.raw_set(
         name,
-        engine.guard(sol::make_object(
-            sol::state_view{engine.state().lua_state()},
-            sol::as_function(std::forward<Function>(function))
-        ))
+        engine.guard(
+            sol::make_object(
+                sol::state_view{engine.state().lua_state()},
+                sol::as_function(std::forward<Function>(function))
+            )
+        )
     );
 }
 
@@ -411,8 +425,7 @@ sol::object make_lua_image(LuaEngine& engine, const Domain::Image& image)
         || uint32_t(image.width()) > IMAGE_MAX_SIDE
         || uint32_t(image.height()) > IMAGE_MAX_SIDE
         || uint64_t(image.width()) * uint64_t(image.height()) > IMAGE_MAX_PIXELS
-        || image.pixels.size()
-            != size_t(image.width()) * size_t(image.height()) * (rgba ? 4 : 3))
+        || image.pixels.size() != size_t(image.width()) * size_t(image.height()) * (rgba ? 4 : 3))
     {
         return sol::make_object(lua, sol::lua_nil);
     }

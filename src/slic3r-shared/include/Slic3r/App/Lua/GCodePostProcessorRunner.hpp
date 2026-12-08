@@ -84,7 +84,7 @@ public:
      * `ctx.store` raises an error.
      */
     explicit GCodePostProcessorRunner(
-        GCodePostProcessorLimits limits                 = {},
+        GCodePostProcessorLimits limits         = {},
         boost::filesystem::path store_directory = {}
     );
 

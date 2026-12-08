@@ -291,7 +291,9 @@ std::vector<std::string> PluginStoreTransaction::commit()
         }
         if (error) {
             errors.push_back(
-                "The store of the plugin bundle " + bundle_id + " cannot be written: "
+                "The store of the plugin bundle "
+                + bundle_id
+                + " cannot be written: "
                 + error.message()
             );
         } else {

@@ -148,7 +148,9 @@ std::string jpg_with_size(std::string jpg, const uint16_t width, const uint16_t 
 TEST_CASE("PNG and QOI images survive encoding and decoding", "[ThumbnailCodec]")
 {
     const Domain::Image image{test_image(37, 21)};
-    for (const GCodeThumbnailsFormat format : {GCodeThumbnailsFormat::PNG, GCodeThumbnailsFormat::QOI}) {
+    for (const GCodeThumbnailsFormat format :
+         {GCodeThumbnailsFormat::PNG, GCodeThumbnailsFormat::QOI})
+    {
         const std::string encoded{encode_image(image, format)};
         CHECK(detect_image_format(encoded) == format);
         const DecodeResult decoded{decode(encoded)};
@@ -173,8 +175,8 @@ TEST_CASE("JPG images survive encoding and decoding", "[ThumbnailCodec]")
     CHECK(decoded.image->height() == 48);
     int max_difference{0};
     for (size_t i = 0; i < image.pixels.size(); ++i) {
-        max_difference =
-            std::max(max_difference, std::abs(int(image.pixels[i]) - int(decoded.image->pixels[i])));
+        max_difference = std::
+            max(max_difference, std::abs(int(image.pixels[i]) - int(decoded.image->pixels[i])));
     }
     CHECK(max_difference <= 16);
 
@@ -201,7 +203,9 @@ TEST_CASE("Decoding rejects data that is not an image", "[ThumbnailCodec]")
     CHECK(decode("").error == "Unknown image format, expected PNG, JPG or QOI data.");
     CHECK_FALSE(decode("GIF89a.....").image);
     CHECK_FALSE(detect_image_format("not an image"));
-    CHECK_THROWS(encode_image(Domain::Image{Domain::PixelFormat::RGB8, 2, 2}, GCodeThumbnailsFormat::PNG));
+    CHECK_THROWS(
+        encode_image(Domain::Image{Domain::PixelFormat::RGB8, 2, 2}, GCodeThumbnailsFormat::PNG)
+    );
 }
 
 TEST_CASE("Decoding rejects truncated and corrupt images", "[ThumbnailCodec]")
@@ -213,7 +217,9 @@ TEST_CASE("Decoding rejects truncated and corrupt images", "[ThumbnailCodec]")
         const std::string encoded{encode_image(image, format)};
         INFO("format " << int(format));
         // Every prefix is rejected, none is read beyond its end.
-        for (size_t size = 0; size < encoded.size(); size += std::max<size_t>(1, encoded.size() / 97)) {
+        for (size_t size = 0; size < encoded.size();
+             size += std::max<size_t>(1, encoded.size() / 97))
+        {
             INFO("size " << size);
             const DecodeResult decoded{decode(encoded.substr(0, size))};
             CHECK_FALSE(decoded.image);
@@ -228,12 +234,15 @@ TEST_CASE("Decoding rejects truncated and corrupt images", "[ThumbnailCodec]")
             for (int k = 0; k < 4; ++k) {
                 seed = seed * 1103515245u + 12345u;
                 const size_t at{8 + (seed >> 8) % (corrupt.size() - 8)};
-                corrupt[at] = static_cast<char>(corrupt[at] ^ static_cast<char>(1 + (seed >> 24) % 255));
+                corrupt[at] =
+                    static_cast<char>(corrupt[at] ^ static_cast<char>(1 + (seed >> 24) % 255));
             }
             const DecodeResult decoded{decode(corrupt)};
             if (decoded.image) {
-                CHECK(decoded.image->pixels.size()
-                      == size_t(decoded.image->width()) * size_t(decoded.image->height()) * 4);
+                CHECK(
+                    decoded.image->pixels.size()
+                    == size_t(decoded.image->width()) * size_t(decoded.image->height()) * 4
+                );
             } else {
                 CHECK_FALSE(decoded.error.empty());
             }
@@ -260,8 +269,14 @@ TEST_CASE("Decoding checks the size before it allocates the pixels", "[Thumbnail
     {
         CHECK_FALSE(decode(png_with_size(png, 100000, 100000)).image);
         CHECK_FALSE(decode(png_with_size(png, 9000, 1)).image);
-        CHECK_THAT(decode(jpg_with_size(jpg, 60000, 60000)).error, ContainsSubstring("exceeds the limit"));
-        CHECK_THAT(decode(jpg_with_size(jpg, 8193, 8)).error, ContainsSubstring("exceeds the limit"));
+        CHECK_THAT(
+            decode(jpg_with_size(jpg, 60000, 60000)).error,
+            ContainsSubstring("exceeds the limit")
+        );
+        CHECK_THAT(
+            decode(jpg_with_size(jpg, 8193, 8)).error,
+            ContainsSubstring("exceeds the limit")
+        );
         put_be32(qoi, 4, 100000);
         put_be32(qoi, 8, 100000);
         CHECK_THAT(decode(qoi).error, ContainsSubstring("exceeds the limit"));
@@ -275,7 +290,8 @@ TEST_CASE("Decoding checks the size before it allocates the pixels", "[Thumbnail
     {
         std::array<uint32_t, 2> asked{};
         DecodeLimits limits{
-            .accept_size = [&asked](const uint32_t w, const uint32_t h, const uint64_t decoder_bytes)
+            .accept_size =
+                [&asked](const uint32_t w, const uint32_t h, const uint64_t decoder_bytes)
             {
                 asked = {w, h};
                 CHECK(decoder_bytes >= DECODER_HEADER_MEMORY);
@@ -294,7 +310,9 @@ TEST_CASE("Decoding checks the size before it allocates the pixels", "[Thumbnail
     {
         const DecodeLimits limits{.should_stop = [] { return true; }};
         const std::string large_png{encode_image(test_image(64, 256), GCodeThumbnailsFormat::PNG)};
-        const std::string large_jpg{encode_image(smooth_image(64, 256), GCodeThumbnailsFormat::JPG)};
+        const std::string large_jpg{
+            encode_image(smooth_image(64, 256), GCodeThumbnailsFormat::JPG)
+        };
         CHECK(decode_image(large_png, limits).stopped);
         CHECK(decode_image(large_jpg, limits).stopped);
     }
@@ -309,7 +327,9 @@ TEST_CASE("PNG metadata is skipped without being decompressed", "[ThumbnailCodec
     const std::string zeros(size_t{8} << 20, '\0');
     const std::string ztxt{png_chunk("zTXt", std::string{"Comment\0\0", 9} + zlib_compress(zeros))};
     const std::string private_chunk{png_chunk("prVt", std::string(100000, 'x'))};
-    const std::string itxt{png_chunk("iTXt", std::string{"Comment\0\1\0\0\0", 12} + zlib_compress(zeros))};
+    const std::string itxt{
+        png_chunk("iTXt", std::string{"Comment\0\1\0\0\0", 12} + zlib_compress(zeros))
+    };
     const std::string ihdr{png.substr(8, 25)};
     std::string bomb{PNG_SIGNATURE_BYTES + ihdr};
     for (int i = 0; i < 300; ++i) {
@@ -354,7 +374,10 @@ TEST_CASE("PNG with a wrong checksum or too much image data is an error", "[Thum
     {
         std::string text{png_chunk("tEXt", std::string{"Title\0test", 10})};
         text[text.size() - 1] = static_cast<char>(text[text.size() - 1] ^ 1);
-        CHECK_FALSE(decode(PNG_SIGNATURE_BYTES + png_chunks_before_end(png) + text + png_chunk("IEND", "")).image);
+        CHECK_FALSE(
+            decode(PNG_SIGNATURE_BYTES + png_chunks_before_end(png) + text + png_chunk("IEND", ""))
+                .image
+        );
     }
     SECTION("image data longer than the header declares")
     {
@@ -374,7 +397,8 @@ TEST_CASE("PNG keeps the transparency of a palette", "[ThumbnailCodec]")
     ihdr[8] = 8;
     ihdr[9] = 3;
     const std::string png{
-        PNG_SIGNATURE_BYTES + png_chunk("IHDR", ihdr)
+        PNG_SIGNATURE_BYTES
+        + png_chunk("IHDR", ihdr)
         + png_chunk("PLTE", std::string{"\xff\x00\x00\x00\xff\x00", 6})
         + png_chunk("tRNS", std::string{"\x07", 1})
         + png_chunk("IDAT", zlib_compress(std::string{"\x00\x00\x01", 3}))
@@ -390,7 +414,10 @@ TEST_CASE("An image the JPG encoder refuses is an error, not an exit", "[Thumbna
 {
     // Wider than JPG allows (65500 pixels): libjpeg's default error handler exits the process.
     const std::vector<unsigned char> pixels(size_t{70000} * 4, 200);
-    CHECK_THROWS_AS(encode_image(pixels.data(), 70000, 1, GCodeThumbnailsFormat::JPG), std::runtime_error);
+    CHECK_THROWS_AS(
+        encode_image(pixels.data(), 70000, 1, GCodeThumbnailsFormat::JPG),
+        std::runtime_error
+    );
     const auto compressed{compress_rgba_jpg(pixels.data(), 70000, 1)};
     REQUIRE(compressed);
     CHECK(compressed->data == nullptr);
@@ -405,7 +432,7 @@ TEST_CASE("The memory bound of the encoders holds their result", "[ThumbnailCode
     Domain::Image noise{Domain::PixelFormat::RGBA8, 300, 200};
     uint32_t seed{1};
     for (unsigned char& value : noise.pixels) {
-        seed = seed * 1103515245u + 12345u;
+        seed  = seed * 1103515245u + 12345u;
         value = static_cast<unsigned char>(seed >> 16);
     }
     for (const GCodeThumbnailsFormat format :

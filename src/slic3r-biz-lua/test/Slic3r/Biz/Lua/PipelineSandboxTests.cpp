@@ -1026,14 +1026,18 @@ TEST_CASE("Host functions reserve memory before they allocate it", "[lua][sandbo
     CHECK(unlimited.abort_reason() == AbortReason::None);
 }
 
-TEST_CASE("Garbage does not count against the memory host functions reserve", "[lua][sandbox][limits]")
+TEST_CASE(
+    "Garbage does not count against the memory host functions reserve",
+    "[lua][sandbox][limits]"
+)
 {
     LuaEngine::PipelineOptions options;
     options.memory_limit = 8 * MiB;
     LuaEngine lua{std::move(options)};
     // 3 MiB of garbage (string.rep builds the string in a buffer of the same size): Lua collects
     // it before it refuses an allocation, so does the reservation.
-    const LuaEngine::LoadResult loaded = lua.load("local s = string.rep('x', 3 << 20)\nreturn #s", "@garbage.lua");
+    const LuaEngine::LoadResult loaded =
+        lua.load("local s = string.rep('x', 3 << 20)\nreturn #s", "@garbage.lua");
     REQUIRE(loaded.error.empty());
     sol::object result;
     REQUIRE_FALSE(lua.call(loaded.function, {}, &result));

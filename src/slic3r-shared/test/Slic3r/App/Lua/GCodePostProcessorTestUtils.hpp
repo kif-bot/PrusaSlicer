@@ -104,7 +104,8 @@ inline std::string entry(
     return entry.serialize();
 }
 
-inline Domain::PostProcessPlan resolve(const Plugins& plugins, const std::vector<std::string>& print_list)
+inline Domain::PostProcessPlan
+resolve(const Plugins& plugins, const std::vector<std::string>& print_list)
 {
     Domain::Preset::HwPrinterConfig hw_config;
     hw_config.model = {.model = "COREONE", .base_model = "COREONE"};
@@ -366,6 +367,5 @@ inline std::string written(const std::string& expression, const Input& input = {
     REQUIRE(lines.size() == 1);
     return lines.front().substr(2);
 }
-
 
 } // namespace Slic3r::Test::PostProcessors

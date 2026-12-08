@@ -424,7 +424,9 @@ Biz::ResultExport::GCodeExportHookResult GCodePostProcessorRunner::run_on_export
             result.warnings.push_back(fmt::format("{}: {}", entry.plugin_id, warning));
         }
         switch (engine.poll()) {
-        case AbortReason::Cancelled: result.canceled = true; return result;
+        case AbortReason::Cancelled:
+            result.canceled = true;
+            return result;
         case AbortReason::Timeout:
             return fail(limit_message(
                 fmt::format("on_export() ran longer than the limit of {} s.", timeout.count())
@@ -437,7 +439,8 @@ Biz::ResultExport::GCodeExportHookResult GCodePostProcessorRunner::run_on_export
                         / GCodePostProcessorLimits::MIB
                 )
             ));
-        case AbortReason::None: break;
+        case AbortReason::None:
+            break;
         }
         if (const std::optional<PostProcessorRun::Failure>& failure{run.failure()}) {
             return fail(failure->message, failure->location);

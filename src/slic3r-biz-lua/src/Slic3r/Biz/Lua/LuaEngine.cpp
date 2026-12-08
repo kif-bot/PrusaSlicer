@@ -370,12 +370,14 @@ void LuaEngine::check_output_size(const std::uint64_t size, const std::string_vi
     }
     const std::uint64_t limit = m_sandbox->options().output_limit;
     if (limit != 0 && size > limit) {
-        throw LuaException(fmt::format(
-            "{}: result of {} bytes exceeds the output limit of {} bytes",
-            what,
-            size,
-            limit
-        ));
+        throw LuaException(
+            fmt::format(
+                "{}: result of {} bytes exceeds the output limit of {} bytes",
+                what,
+                size,
+                limit
+            )
+        );
     }
 }
 

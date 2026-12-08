@@ -79,11 +79,10 @@ public:
      * MAX_KEY_SIZE, text that is not UTF-8, a number that is not finite); std::length_error if
      * the store would exceed QUOTA; std::runtime_error if the store cannot be read.
      */
-    void set(
-        const std::string& bundle_id,
+    void
+    set(const std::string& bundle_id,
         const std::string& key,
-        const std::optional<PluginStoreValue>& value
-    );
+        const std::optional<PluginStoreValue>& value);
 
     /**
      * @brief Writes the changed stores.
