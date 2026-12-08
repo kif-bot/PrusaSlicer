@@ -82,7 +82,7 @@ These pass on the new head:
 # Review round 2
 
 **Before:** the previous PR head `3a952ebf51` with the new test cases. The case that uses the new `FileLock::Step` / `describe_failure()` API cannot be built there.
-**After:** the new PR head `29e819d59e`, still on master `eecc40906c` (it merges cleanly with the current master). Linux, Release. `scripts/run-round2-tests.sh` runs the tests.
+**After:** the new PR head `0c575bce74`, rebased on master `cd0dc6d60a` (with #636 and #637). Linux, Release. `scripts/run-round2-tests.sh` runs the tests. Before the rebase, the same commits (`29e819d59e`, on master `eecc40906c`) gave the same results.
 
 | Test | before (`round2/before/`) | after (`round2/after/`) |
 |---|---|---|
@@ -95,4 +95,4 @@ These pass on the new head:
 
 The "no lock support" sections now inject `EOPNOTSUPP` and still save without the lock.
 
-`round2/after/ctest-summary.txt`: 20/20 test suites pass on the new head.
+`round2/after/ctest-summary.txt`: 20/20 test suites pass on the new head `0c575bce74`.
