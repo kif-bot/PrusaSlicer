@@ -2904,6 +2904,8 @@ TEST_CASE("A legacy MMU printer in its single material mode is not imported", "[
     // print preset of the user printer.
     const PresetFolders folders;
     const fs::path data_dir{folders.temp / "datadir"};
+    // The root first: the iteration may yield a file of the root before any folder.
+    fs::create_directories(data_dir);
     for (const fs::directory_entry& item : fs::recursive_directory_iterator(fixture("legacy_2_9_7_datadir"))) {
         const fs::path target{data_dir / fs::relative(item.path(), fixture("legacy_2_9_7_datadir"))};
         if (fs::is_directory(item.path()))
