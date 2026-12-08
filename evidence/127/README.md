@@ -26,3 +26,34 @@ progress lines move with the slightly different time estimate.
 - The fix is now stacked on the #130 wipe fix, so that a spiral vase does not over-extrude more.
 - The three-state corpus in `evidence/130` covers a vase with wipe and an extra length, and the
   per-tool balance at tool changes (`toolchange-balance.txt`).
+
+## Review round 2
+Head `5e60a35b6f` (two commits) on master `9aad4e85e6`, which includes #669 (the #130 wipe fix).
+
+- Finding: a custom G-code template that reports a retraction by changing only `e_retracted`
+  aborted the export after a full wipe with a negative extra length ("Custom G-code reports
+  negative z_restart_extra"). The second commit validates only the values the template changed.
+  New test: "A layer change template which reports a retraction keeps the extra length of a wipe".
+  On the previous head `adf683c289` the slice throws; on the head it passes, and the G-code after
+  the template is `G1 E-0.2 F1500` ... `G1 E1.1` (1.0 retracted by the wipe, 0.2 by the template,
+  -0.1 extra).
+- Fresh build directory of the head on master `9aad4e85e6`, full ctest: 22/22 suites. The three
+  tests of #127 and #130 pass (792, 68 and 68 assertions).
+- On master `5119c68ae8` with the new test of the first commit, the 0 % before wipe cases fail
+  (388 assertions, e.g. `1.0 == Approx(1.2)`); `127-before.txt` is the earlier run of the
+  positive case only.
+
+### Corpus inputs
+`corpus.sh <build-dir> <out-dir>` reads, next to itself:
+- `acp126.stl` and `bottle130.stl`: the models of #126 and #130, converted from the reporters'
+  3MF files with `evidence/126/tostl.py`;
+- `holder128.3mf`: the project of #128 as attached by the reporter;
+- `vase-len.json`: the #130 reporter's project saved with `--save` to JSON (0.8 mm retraction,
+  80 % before wipe, wipe on, spiral vase).
+
+Besides the de-retraction lengths and the `M73` progress lines, `corpus-acp126-wipe0-extra.diff`
+also shows the lines that follow from them: the filament used (length, volume, weight, cost)
+in the statistics comments, the estimated times of the normal and silent mode, and the ids in
+the G-code metadata block.
+
+The three-state corpus with the per-tool balance is in `evidence/130`.
