@@ -2122,32 +2122,68 @@ void PrintObject::bridge_over_infill()
     auto determine_bridging_angle = [](const Polygons &bridged_area, const Lines &anchors, Domain::InfillPattern dominant_pattern) {
         AABBTreeLines::LinesDistancer<Line> lines_tree(anchors);
 
+        // Each sample point votes for the direction perpendicular to the nearest anchor line.
         std::map<double, int> counted_directions;
-        for (const Polygon &p : bridged_area) {
-            double acc_distance = 0;
-            for (int point_idx = 0; point_idx < int(p.points.size()) - 1; ++point_idx) {
-                Vec2d  start        = p.points[point_idx].cast<double>();
-                Vec2d  next         = p.points[point_idx + 1].cast<double>();
-                Vec2d  v            = next - start; // vector from next to current
-                double dist_to_next = v.norm();
-                acc_distance += dist_to_next;
-                if (acc_distance > scaled(2.0)) {
-                    acc_distance = 0.0;
-                    v.normalize();
-                    int   lines_count = int(std::ceil(dist_to_next / scaled(2.0)));
-                    float step_size   = dist_to_next / lines_count;
-                    for (int i = 0; i < lines_count; ++i) {
-                        Point a                   = (start + v * (i * step_size)).cast<coord_t>();
-                        auto [distance, index, p] = lines_tree.distance_from_lines_extra<false>(a);
-                        double angle = lines_tree.get_line(index).orientation();
-                        if (angle > PI) {
-                            angle -= PI;
-                        }
-                        angle += PI * 0.5;
-                        counted_directions[angle]++;
+        auto count_direction = [&lines_tree, &counted_directions](const Point& sample)
+        {
+            auto [distance, index, p] = lines_tree.distance_from_lines_extra<false>(sample);
+            double angle              = lines_tree.get_line(index).orientation();
+            if (angle > PI) {
+                angle -= PI;
+            }
+            angle += PI * 0.5;
+            counted_directions[angle]++;
+        };
+
+        if (dominant_pattern == Domain::InfillPattern::ipGyroid) {
+            // The direction of the gyroid waves is only seen inside the bridged area. Near its
+            // contour, the nearest anchors are mostly the infill lines running along the
+            // perimeters, sample the inside.
+            const coord_t sample_step = scaled<coord_t>(2.0);
+            const BoundingBox bbox    = get_extents(bridged_area);
+            for (coord_t y = bbox.min.y() + sample_step / 2; y < bbox.max.y(); y += sample_step) {
+                for (coord_t x = bbox.min.x() + sample_step / 2; x < bbox.max.x(); x += sample_step)
+                {
+                    const Point sample{x, y};
+                    if (Algorithms::Polygon::contains(bridged_area, sample)) {
+                        count_direction(sample);
                     }
                 }
             }
+        }
+
+        // Sample along the contour, also for gyroid areas too narrow for the inner samples.
+        if (counted_directions.empty()) {
+            for (const Polygon& p : bridged_area) {
+                double acc_distance = 0;
+                for (int point_idx = 0; point_idx < int(p.points.size()) - 1; ++point_idx) {
+                    Vec2d start         = p.points[point_idx].cast<double>();
+                    Vec2d next          = p.points[point_idx + 1].cast<double>();
+                    Vec2d v             = next - start; // vector from next to current
+                    double dist_to_next = v.norm();
+                    acc_distance += dist_to_next;
+                    if (acc_distance > scaled(2.0)) {
+                        acc_distance = 0.0;
+                        v.normalize();
+                        int lines_count = int(std::ceil(dist_to_next / scaled(2.0)));
+                        float step_size = dist_to_next / lines_count;
+                        for (int i = 0; i < lines_count; ++i) {
+                            count_direction((start + v * (i * step_size)).cast<coord_t>());
+                        }
+                    }
+                }
+            }
+        }
+
+        if (dominant_pattern == Domain::InfillPattern::ipGyroid && !counted_directions.empty()) {
+            // The lines of the gyroid infill zigzag symmetrically around the direction of its
+            // waves. Bridge across the waves, in the mean direction of the samples. The directions
+            // are periodic with PI, average them with doubled angles.
+            Vec2d sum = Vec2d::Zero();
+            for (const auto& [angle, count] : counted_directions)
+                sum += count * Vec2d(std::cos(2. * angle), std::sin(2. * angle));
+            if (sum.squaredNorm() > 0.)
+                return std::atan2(sum.y(), sum.x()) * 0.5 + PI;
         }
 
         std::pair<double, int> best_dir{0, 0};

@@ -200,6 +200,21 @@ int dominant_direction(const DirectionHistogram& histogram)
     )->first;
 }
 
+// Mean of the directions (whole degrees modulo 180) weighted by length.
+int mean_direction(const DirectionHistogram& histogram)
+{
+    // The directions are periodic with 180 degrees, average them with doubled angles.
+    Vec2d sum = Vec2d::Zero();
+    for (const auto& [degrees, length] : histogram)
+        sum +=
+            length
+            * Vec2d(
+                std::cos(2. * deg2rad(double(degrees))),
+                std::sin(2. * deg2rad(double(degrees)))
+            );
+    return (int(std::lround(rad2deg(0.5 * std::atan2(sum.y(), sum.x())))) + 180) % 180;
+}
+
 // Difference of two directions modulo 180 degrees, in <0, 90>.
 int direction_difference(int a, int b)
 {
@@ -337,5 +352,51 @@ SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridgin
         check({0.2, 8., true, 0, 0.8, 0.9});
         check({0.2, 8., false, 1, 0.8, 0.9});
         check({0.2, 8., true, 1, 0.8, 0.9});
+    }
+}
+
+SCENARIO("Bridge over gyroid infill crosses its waves", "[Bridging]")
+{
+    // The first solid layer above sparse infill is printed as a bridge, which is to cross the waves
+    // of the gyroid infill below it rather than to run along them.
+    Test::TestConfig config;
+    // Sparse gyroid with long anchors: next to the perimeters, the infill lines run along them.
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipGyroid);
+    config.print.items.opt("fill_density").set(Domain::Percentage{5});
+    config.print.items.opt("infill_anchor").set(Domain::FloatOrPercentage{2.});
+    config.print.items.opt("infill_anchor_max").set(Domain::FloatOrPercentage{12.});
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+
+    const auto check = [&config](double fill_angle)
+    {
+        config.print.items.opt("fill_angle").set(fill_angle);
+        const std::string gcode =
+            Test::slice({boxes_mesh({{{0., 0., 0.}, {40., 40., 8.}}})}, config);
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        const std::map<double, DirectionHistogram> infill =
+            extrusion_directions(gcode, "Internal infill");
+        REQUIRE(!bridges.empty());
+        const auto& [bridge_z, bridge_directions] = *bridges.begin();
+        // The sparse infill layer just below the bridge.
+        auto it_below = infill.lower_bound(bridge_z);
+        REQUIRE(it_below != infill.begin());
+        --it_below;
+        const int wave_direction   = mean_direction(it_below->second);
+        const int bridge_direction = dominant_direction(bridge_directions);
+        INFO("gyroid waves " << wave_direction << " deg, bridge " << bridge_direction << " deg");
+        CHECK(direction_difference(wave_direction, bridge_direction) >= 75);
+    };
+
+    WHEN("the fill angle is 0 degrees")
+    {
+        check(0.);
+    }
+    WHEN("the fill angle is 45 degrees")
+    {
+        check(45.);
     }
 }
