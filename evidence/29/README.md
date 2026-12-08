@@ -1,8 +1,8 @@
 # E29: pressure advance (#263, #264, #265)
 
-Evidence for the pressure advance PR #668 of epic #29, head `1b0b20866d` on master `9aad4e85e6`
-(round 4). The tests and ctest are from that head. The corpus is from the round 3 head `e9f80b6a68`.
-The round 3 fix changes only a pressure advance of zero, which the corpus does not use (0.05).
+Evidence for the pressure advance PR #668 of epic #29, head `14364279b3` on master `9aad4e85e6`
+(round 5). The tests and ctest are from that head. The corpus is from the round 3 head `e9f80b6a68`.
+The round 3 and 4 fixes change only a pressure advance of zero, which the corpus does not use (0.05).
 
 - #263, #264: a filament whose pressure advance is set outside the slicer got
   `SET_PRESSURE_ADVANCE ADVANCE=0` (or the command of another flavour) at every tool change.
@@ -35,14 +35,17 @@ drive 0 when a tool with a drive of its own was selected, while master emitted n
 The tool select of such a printer now sets no zero. A positive value goes to drive 0 as before
 (#670).
 
+Round 4 of the review found that this check counted the tools of the job, so a job with the first
+tool only still set the zero. It now counts the tools of the printer.
+
 ## Tests
 
-`tests/fff_print/test_pressure_advance.cpp` has 9 test cases. Most of them run over every flavour
+`tests/fff_print/test_pressure_advance.cpp` has 10 test cases. Most of them run over every flavour
 that has a pressure advance command.
 
 | file | content |
 |---|---|
-| `tests-after.txt` | the head: all 9 cases pass (113992 assertions). The round 3 fix: with the `GCodeWriter.cpp` of `e9f80b6a68`, the new RepRapFirmware zero case fails. The round 2 fix: on the previous head `827cf48123`, the two RepRapFirmware drive checks fail. Round 1: on master `5119c68ae8`, 6 of the then 7 cases fail. The automatic calibration case passes on master; it guards that behaviour |
+| `tests-after.txt` | the head: all 10 cases pass (113996 assertions). The round 4 fix: with the sources of `1b0b20866d`, the new case of a job with the first tool only fails. The round 3 fix: with the `GCodeWriter.cpp` of `e9f80b6a68`, the new RepRapFirmware zero case fails. The round 2 fix: on the previous head `827cf48123`, the two RepRapFirmware drive checks fail. Round 1: on master `5119c68ae8`, 6 of the then 7 cases fail. The automatic calibration case passes on master; it guards that behaviour |
 | `tests-before.txt` | the first failures on master: the wipe tower of Marlin 2 writes `M900 K0`, a command of another flavour |
 | `ctest-after.txt` | full ctest of the head on master `9aad4e85e6`: 22/22 suites |
 
