@@ -672,7 +672,8 @@ std::string GCodeWriter::set_fan(unsigned int speed) const
 std::string GCodeWriter::set_pressure_advance(
     const GCodeFlavor gcode_flavor,
     const std::string_view vendor_id,
-    const double pressure_advance
+    const double pressure_advance,
+    const unsigned int reprap_drive
 )
 {
     std::ostringstream gcode;
@@ -699,9 +700,7 @@ std::string GCodeWriter::set_pressure_advance(
         gcode << "SET_PRESSURE_ADVANCE ADVANCE=" << pressure_advance << "\n";
         break;
     case gcfRepRapFirmware:
-        // The slicer does not know the drives of a RepRapFirmware tool (M563 D), the value is set
-        // on drive 0.
-        gcode << "M572 D0 S" << pressure_advance << "\n";
+        gcode << "M572 D" << reprap_drive << " S" << pressure_advance << "\n";
         break;
     default:
         break;

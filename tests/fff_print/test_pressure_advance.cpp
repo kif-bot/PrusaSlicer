@@ -166,7 +166,7 @@ TEST_CASE(
         {GCodeFlavor::gcfMarlinFirmware, "PrusaResearch", std::regex{R"(^M572 S.*)"}},
         {GCodeFlavor::gcfMarlinLegacy, "", std::regex{R"(^M900 K.*)"}},
         {GCodeFlavor::gcfPrusaFirmwareBuddy, "", std::regex{R"(^M572 S.*)"}},
-        {GCodeFlavor::gcfRepRapFirmware, "", std::regex{R"(^M572 D0 S.*)"}},
+        {GCodeFlavor::gcfRepRapFirmware, "", std::regex{R"(^M572 D\d+ S.*)"}},
     };
 
     for (const Case& c : cases) {
@@ -192,6 +192,11 @@ TEST_CASE(
             // Every command, the one switching pressure advance off included, has the form the
             // slicer uses to set it for this firmware.
             CHECK(std::regex_match(command.line, c.command));
+            // RepRapFirmware: the tool select sets drive 0, the wipe tower switches off only the
+            // drive of the unloaded tool.
+            if (command.drive) {
+                CHECK(*command.drive == (command.at_tool_select ? 0 : command.active_tool));
+            }
         }
 
         // Every object extrusion runs with the pressure advance of its own filament.
@@ -304,6 +309,30 @@ TEST_CASE(
                 REQUIRE(value.has_value());
                 CHECK(*value == pressure_advance_values.at(1));
             }
+        }
+    }
+}
+
+TEST_CASE(
+    "The wipe tower switches off only the RepRapFirmware drive of the unloaded tool",
+    "[PressureAdvance][WipeTower]"
+)
+{
+    // Two tools with their own drives (M563 P0 D0, M563 P1 D1). The pressure advance of the first
+    // filament is set in the firmware configuration on drive 0.
+    TestConfig config{
+        two_tool_wipe_tower_config(GCodeFlavor::gcfRepRapFirmware, PressureAdvance::Enabled)
+    };
+    config.filament[0].items.opt("pressure_advance").set(PressureAdvance::Disabled);
+    const PressureAdvanceTrace trace{trace_pressure_advance(slice_cube(config))};
+
+    REQUIRE(!trace.commands.empty());
+    for (const PressureAdvanceLine& command : trace.commands) {
+        CAPTURE(command.line, command.active_tool, command.at_tool_select);
+        REQUIRE(command.drive.has_value());
+        // The unload of the second tool switches off its own drive only.
+        if (!command.at_tool_select) {
+            CHECK(*command.drive == 1);
         }
     }
 }

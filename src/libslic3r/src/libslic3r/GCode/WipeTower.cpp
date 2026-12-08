@@ -724,7 +724,11 @@ std::string WipeTower::pressure_advance_off_gcode() const
     if (!m_filpar[m_current_tool].manages_pressure_advance) {
         return "";
     }
-    return GCodeWriter::set_pressure_advance(m_gcode_flavor, m_vendor_id, 0.);
+    // RepRapFirmware: only the drive of the unloaded tool is switched off, as before, so that
+    // a firmware-managed pressure advance of another tool's drive stays. The filaments of a single
+    // extruder multi-material printer share drive 0.
+    const unsigned int reprap_drive{m_semm ? 0u : static_cast<unsigned int>(m_current_tool)};
+    return GCodeWriter::set_pressure_advance(m_gcode_flavor, m_vendor_id, 0., reprap_drive);
 }
 
 void WipeTower::set_extruder(size_t idx, const PrintConfigView& config)

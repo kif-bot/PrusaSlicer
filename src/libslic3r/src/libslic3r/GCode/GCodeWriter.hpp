@@ -144,10 +144,14 @@ public:
     // Command setting the pressure advance of the active extruder to the value, in the form the
     // firmware of the flavor expects. Also used with zero to switch pressure advance off. Empty if
     // the flavor has no pressure advance command.
+    // RepRapFirmware keeps pressure advance per extruder drive, which the command names. The
+    // slicer does not know the drives of a tool (M563 D) and sets the value of every tool on
+    // drive 0.
     static std::string set_pressure_advance(
         Domain::GCodeFlavor gcode_flavor,
         std::string_view vendor_id,
-        double pressure_advance
+        double pressure_advance,
+        unsigned int reprap_drive = 0
     );
     // Sets the pressure advance of the active extruder, zero included. Emits nothing for a negative
     // value.
