@@ -2,12 +2,17 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <libslic3r/GCode/ThumbnailCodec.hpp>
+#include <libslic3r/GCode/Thumbnails.hpp>
+
+#include "miniz.h"
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdlib>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 using namespace Slic3r;
 using namespace GCodeThumbnails;
@@ -83,6 +88,44 @@ std::string png_with_size(std::string png, const uint32_t width, const uint32_t 
     return png;
 }
 
+// A PNG chunk with its length and checksum.
+std::string png_chunk(const std::string& type, const std::string& data)
+{
+    std::string chunk(4, '\0');
+    put_be32(chunk, 0, uint32_t(data.size()));
+    chunk += type + data;
+    std::string crc(4, '\0');
+    put_be32(crc, 0, crc32(std::string_view{chunk}.substr(4)));
+    return chunk + crc;
+}
+
+std::string zlib_compress(const std::string& data)
+{
+    std::string out(mz_compressBound(mz_ulong(data.size())), '\0');
+    mz_ulong size{mz_ulong(out.size())};
+    REQUIRE(
+        mz_compress(
+            reinterpret_cast<unsigned char*>(out.data()),
+            &size,
+            reinterpret_cast<const unsigned char*>(data.data()),
+            mz_ulong(data.size())
+        )
+        == MZ_OK
+    );
+    out.resize(size);
+    return out;
+}
+
+const std::string PNG_SIGNATURE_BYTES{"\x89PNG\r\n\x1a\n", 8};
+
+// The chunks of a PNG from its IHDR chunk (offset 8) up to and without its IEND chunk.
+std::string png_chunks_before_end(const std::string& png)
+{
+    const size_t end{png.rfind("IEND")};
+    REQUIRE(end != std::string::npos);
+    return png.substr(8, end - 4 - 8);
+}
+
 // A JPG with the size in its frame header changed.
 std::string jpg_with_size(std::string jpg, const uint16_t width, const uint16_t height)
 {
@@ -144,8 +187,7 @@ TEST_CASE("JPG images survive encoding and decoding", "[ThumbnailCodec]")
 
 TEST_CASE("A JPG of a tiny image is complete", "[ThumbnailCodec]")
 {
-    // The headers of a JPG of 1 x 1 pixels are larger than its pixels: the encoder moves the
-    // output into a buffer of its own, which was read out of bounds and leaked.
+    // The headers of a JPG of 1 x 1 pixels are larger than its pixels.
     const std::string encoded{encode_image(smooth_image(1, 1), GCodeThumbnailsFormat::JPG)};
     CHECK(encoded.size() > 100);
     const DecodeResult decoded{decode(encoded)};
@@ -233,9 +275,10 @@ TEST_CASE("Decoding checks the size before it allocates the pixels", "[Thumbnail
     {
         std::array<uint32_t, 2> asked{};
         DecodeLimits limits{
-            .accept_size = [&asked](const uint32_t w, const uint32_t h)
+            .accept_size = [&asked](const uint32_t w, const uint32_t h, const uint64_t decoder_bytes)
             {
                 asked = {w, h};
+                CHECK(decoder_bytes >= DECODER_HEADER_MEMORY);
                 return false;
             },
         };
@@ -254,5 +297,122 @@ TEST_CASE("Decoding checks the size before it allocates the pixels", "[Thumbnail
         const std::string large_jpg{encode_image(smooth_image(64, 256), GCodeThumbnailsFormat::JPG)};
         CHECK(decode_image(large_png, limits).stopped);
         CHECK(decode_image(large_jpg, limits).stopped);
+    }
+}
+
+TEST_CASE("PNG metadata is skipped without being decompressed", "[ThumbnailCodec]")
+{
+    // Each zTXt chunk inflates to 8 MiB. Decompressed and kept, 300 of them need 2.4 GB; the
+    // decoder may allocate at most DECODER_HEADER_MEMORY before it knows the size of the image,
+    // and fails rather than allocate more.
+    const std::string png{encode_image(test_image(4, 4), GCodeThumbnailsFormat::PNG)};
+    const std::string zeros(size_t{8} << 20, '\0');
+    const std::string ztxt{png_chunk("zTXt", std::string{"Comment\0\0", 9} + zlib_compress(zeros))};
+    const std::string private_chunk{png_chunk("prVt", std::string(100000, 'x'))};
+    const std::string itxt{png_chunk("iTXt", std::string{"Comment\0\1\0\0\0", 12} + zlib_compress(zeros))};
+    const std::string ihdr{png.substr(8, 25)};
+    std::string bomb{PNG_SIGNATURE_BYTES + ihdr};
+    for (int i = 0; i < 300; ++i) {
+        bomb += ztxt;
+    }
+    bomb += itxt + private_chunk + png.substr(8 + 25);
+    REQUIRE(bomb.size() > 2'000'000);
+
+    std::array<uint64_t, 1> charged{};
+    const DecodeLimits limits{
+        .accept_size = [&charged](const uint32_t, const uint32_t, const uint64_t decoder_bytes)
+        {
+            charged[0] = decoder_bytes;
+            return true;
+        },
+    };
+    const DecodeResult decoded{decode_image(bomb, limits)};
+    INFO(decoded.error);
+    REQUIRE(decoded.image);
+    CHECK(decoded.image->pixels == test_image(4, 4).pixels);
+    // What the decoder may still allocate for an image of 4 x 4 pixels.
+    CHECK(charged[0] < DECODER_HEADER_MEMORY + 4096);
+}
+
+TEST_CASE("PNG with a wrong checksum or too much image data is an error", "[ThumbnailCodec]")
+{
+    const std::string png{encode_image(test_image(4, 4), GCodeThumbnailsFormat::PNG)};
+    REQUIRE(decode(png).image);
+    const std::string ihdr{png.substr(8, 25)};
+    const std::string rest{png.substr(8 + 25)};
+
+    SECTION("an ancillary chunk with a wrong checksum")
+    {
+        std::string text{png_chunk("tEXt", std::string{"Title\0test", 10})};
+        REQUIRE(decode(PNG_SIGNATURE_BYTES + ihdr + text + rest).image);
+        text[text.size() - 1] = static_cast<char>(text[text.size() - 1] ^ 1);
+        const DecodeResult decoded{decode(PNG_SIGNATURE_BYTES + ihdr + text + rest)};
+        CHECK_FALSE(decoded.image);
+        CHECK_THAT(decoded.error, ContainsSubstring("CRC"));
+    }
+    SECTION("a skipped chunk after the image data with a wrong checksum")
+    {
+        std::string text{png_chunk("tEXt", std::string{"Title\0test", 10})};
+        text[text.size() - 1] = static_cast<char>(text[text.size() - 1] ^ 1);
+        CHECK_FALSE(decode(PNG_SIGNATURE_BYTES + png_chunks_before_end(png) + text + png_chunk("IEND", "")).image);
+    }
+    SECTION("image data longer than the header declares")
+    {
+        // The header says 4 x 2 pixels, the data has 4 x 4.
+        const DecodeResult decoded{decode(png_with_size(png, 4, 2))};
+        CHECK_FALSE(decoded.image);
+        CHECK_FALSE(decoded.error.empty());
+    }
+}
+
+TEST_CASE("PNG keeps the transparency of a palette", "[ThumbnailCodec]")
+{
+    // 2 x 1 pixels, 8-bit palette: red with alpha 7, opaque green.
+    std::string ihdr(13, '\0');
+    put_be32(ihdr, 0, 2);
+    put_be32(ihdr, 4, 1);
+    ihdr[8] = 8;
+    ihdr[9] = 3;
+    const std::string png{
+        PNG_SIGNATURE_BYTES + png_chunk("IHDR", ihdr)
+        + png_chunk("PLTE", std::string{"\xff\x00\x00\x00\xff\x00", 6})
+        + png_chunk("tRNS", std::string{"\x07", 1})
+        + png_chunk("IDAT", zlib_compress(std::string{"\x00\x00\x01", 3}))
+        + png_chunk("IEND", "")
+    };
+    const DecodeResult decoded{decode(png)};
+    INFO(decoded.error);
+    REQUIRE(decoded.image);
+    CHECK(decoded.image->pixels == std::vector<unsigned char>{255, 0, 0, 7, 0, 255, 0, 255});
+}
+
+TEST_CASE("An image the JPG encoder refuses is an error, not an exit", "[ThumbnailCodec]")
+{
+    // Wider than JPG allows (65500 pixels): libjpeg's default error handler exits the process.
+    const std::vector<unsigned char> pixels(size_t{70000} * 4, 200);
+    CHECK_THROWS_AS(encode_image(pixels.data(), 70000, 1, GCodeThumbnailsFormat::JPG), std::runtime_error);
+    const auto compressed{compress_rgba_jpg(pixels.data(), 70000, 1)};
+    REQUIRE(compressed);
+    CHECK(compressed->data == nullptr);
+    CHECK(compressed->size == 0);
+    // The encoder still works.
+    CHECK(decode(encode_image(smooth_image(16, 16), GCodeThumbnailsFormat::JPG)).image);
+}
+
+TEST_CASE("The memory bound of the encoders holds their result", "[ThumbnailCodec]")
+{
+    // Noise does not compress: the largest results.
+    Domain::Image noise{Domain::PixelFormat::RGBA8, 300, 200};
+    uint32_t seed{1};
+    for (unsigned char& value : noise.pixels) {
+        seed = seed * 1103515245u + 12345u;
+        value = static_cast<unsigned char>(seed >> 16);
+    }
+    for (const GCodeThumbnailsFormat format :
+         {GCodeThumbnailsFormat::PNG, GCodeThumbnailsFormat::JPG, GCodeThumbnailsFormat::QOI})
+    {
+        INFO("format " << int(format));
+        const std::string encoded{encode_image(noise, format, 100)};
+        CHECK(encode_memory_bound(300, 200, format) >= 2 * encoded.size());
     }
 }

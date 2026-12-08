@@ -10,7 +10,10 @@
 #include <algorithm>
 #include <array>
 #include <csetjmp>
+#include <cstddef>
+#include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 
@@ -22,8 +25,13 @@ using Domain::GCodeThumbnailsFormat;
 
 // Rows decoded between two polls of DecodeLimits::should_stop.
 constexpr std::uint32_t POLL_ROWS{32};
-// Memory the JPG decoder may use for its own buffers besides the output pixels.
-constexpr long JPG_MEMORY_LIMIT{256L << 20};
+// The PNG decoder keeps a few rows of at most 8 bytes per pixel (16-bit RGBA before the
+// transformations).
+constexpr std::uint64_t PNG_ROW_MEMORY{4 * 8};
+// The JPG decoder keeps a few rows of each component for the upsampling and the color conversion.
+constexpr std::uint64_t JPG_ROW_MEMORY{512};
+// The PNG decoder keeps at most this many ancillary chunks (they are all skipped anyway).
+constexpr png_uint_32 PNG_CHUNK_CACHE{32};
 // A progressive JPG with more scans is refused: each scan decodes the whole image again.
 constexpr int JPG_MAX_SCANS{500};
 
@@ -49,8 +57,12 @@ bool should_stop(const DecodeLimits& limits) noexcept
 
 // The size check before the pixels are allocated: the error, or empty with `stopped` set if the
 // caller refused the size, or nothing if the size is accepted.
-std::optional<DecodeResult>
-check_size(const std::uint64_t width, const std::uint64_t height, const DecodeLimits& limits)
+std::optional<DecodeResult> check_size(
+    const std::uint64_t width,
+    const std::uint64_t height,
+    const std::uint64_t decoder_bytes,
+    const DecodeLimits& limits
+)
 {
     if (width == 0 || height == 0) {
         return DecodeResult{.error = "The image has no pixels."};
@@ -65,7 +77,7 @@ check_size(const std::uint64_t width, const std::uint64_t height, const DecodeLi
     }
     try {
         if (limits.accept_size
-            && !limits.accept_size(std::uint32_t(width), std::uint32_t(height)))
+            && !limits.accept_size(std::uint32_t(width), std::uint32_t(height), decoder_bytes))
         {
             return DecodeResult{.stopped = true};
         }
@@ -83,15 +95,52 @@ DecodeResult stopped()
 // ---- PNG --------------------------------------------------------------------------------------
 //
 // libpng reports errors with longjmp. The functions that call libpng between setjmp and the end
-// of the decoding keep no C++ objects with destructors alive, only plain data.
+// of the decoding keep no C++ objects with destructors alive, only plain data. All memory of
+// libpng comes from png_allocate(), which refuses to exceed the budget of the decoder.
 
 struct PngState
 {
     const unsigned char* data{nullptr};
     std::size_t size{0};
     std::size_t position{0};
+    std::uint64_t memory_used{0};
+    std::uint64_t memory_limit{DECODER_HEADER_MEMORY};
     char error[256]{};
+    // The first warning: corrupt data that libpng would recover from, an error here.
+    char warning[256]{};
 };
+
+// Each block of png_allocate() starts with its size.
+constexpr std::size_t PNG_BLOCK_HEADER{alignof(std::max_align_t) > sizeof(std::uint64_t) ? alignof(std::max_align_t) : sizeof(std::uint64_t)};
+
+png_voidp png_allocate(png_structp png, const png_alloc_size_t size)
+{
+    PngState& state{*static_cast<PngState*>(png_get_mem_ptr(png))};
+    if (size > state.memory_limit - std::min(state.memory_limit, state.memory_used)) {
+        return nullptr;
+    }
+    auto* block{static_cast<unsigned char*>(std::malloc(PNG_BLOCK_HEADER + size))};
+    if (block == nullptr) {
+        return nullptr;
+    }
+    const std::uint64_t block_size{size};
+    std::memcpy(block, &block_size, sizeof(block_size));
+    state.memory_used += size;
+    return block + PNG_BLOCK_HEADER;
+}
+
+void png_deallocate(png_structp png, const png_voidp pointer)
+{
+    if (pointer == nullptr) {
+        return;
+    }
+    PngState& state{*static_cast<PngState*>(png_get_mem_ptr(png))};
+    auto* block{static_cast<unsigned char*>(pointer) - PNG_BLOCK_HEADER};
+    std::uint64_t block_size{0};
+    std::memcpy(&block_size, block, sizeof(block_size));
+    state.memory_used -= std::min(state.memory_used, block_size);
+    std::free(block);
+}
 
 void png_read_data(png_structp png, png_bytep out, const png_size_t length)
 {
@@ -110,7 +159,13 @@ void png_on_error(png_structp png, png_const_charp message)
     png_longjmp(png, 1);
 }
 
-void png_on_warning(png_structp, png_const_charp) {}
+void png_on_warning(png_structp png, png_const_charp message)
+{
+    PngState& state{*static_cast<PngState*>(png_get_error_ptr(png))};
+    if (state.warning[0] == '\0') {
+        std::snprintf(state.warning, sizeof(state.warning), "%s", message != nullptr && message[0] != '\0' ? message : "warning");
+    }
+}
 
 struct PngHeader
 {
@@ -127,6 +182,14 @@ bool png_read_header(png_structp png, png_infop info, PngHeader& header, const D
     }
     png_set_user_limits(png, limits.max_side, limits.max_side);
     png_set_chunk_malloc_max(png, 8 << 20);
+    png_set_chunk_cache_max(png, PNG_CHUNK_CACHE);
+    // The metadata is skipped (not decompressed nor stored), only the transparency is used.
+    png_set_keep_unknown_chunks(png, PNG_HANDLE_CHUNK_NEVER, nullptr, -1);
+    static constexpr png_byte TRNS[]{'t', 'R', 'N', 'S', '\0'};
+    png_set_keep_unknown_chunks(png, PNG_HANDLE_CHUNK_AS_DEFAULT, TRNS, 1);
+    // Every wrong checksum and every error that libpng could ignore is an error.
+    png_set_crc_action(png, PNG_CRC_ERROR_QUIT, PNG_CRC_ERROR_QUIT);
+    png_set_benign_errors(png, 0);
     png_read_info(png, info);
     const int color_type{png_get_color_type(png, info)};
     const int bit_depth{png_get_bit_depth(png, info)};
@@ -197,9 +260,15 @@ DecodeResult decode_png(const std::string_view data, const DecodeLimits& limits)
         .data = reinterpret_cast<const unsigned char*>(data.data()),
         .size = data.size(),
     };
-    png_structp png{
-        png_create_read_struct(PNG_LIBPNG_VER_STRING, &state, &png_on_error, &png_on_warning)
-    };
+    png_structp png{png_create_read_struct_2(
+        PNG_LIBPNG_VER_STRING,
+        &state,
+        &png_on_error,
+        &png_on_warning,
+        &state,
+        &png_allocate,
+        &png_deallocate
+    )};
     if (png == nullptr) {
         return DecodeResult{.error = "The PNG decoder could not be created."};
     }
@@ -216,21 +285,38 @@ DecodeResult decode_png(const std::string_view data, const DecodeLimits& limits)
     }
     png_set_read_fn(png, &state, &png_read_data);
 
+    const auto invalid = [&state]
+    {
+        return DecodeResult{
+            .error = std::string{"Invalid PNG data: "} + (state.error[0] != '\0' ? state.error : state.warning),
+        };
+    };
     PngHeader header;
-    if (!png_read_header(png, info, header, limits)) {
-        return DecodeResult{.error = std::string{"Invalid PNG data: "} + state.error};
+    if (!png_read_header(png, info, header, limits) || state.warning[0] != '\0') {
+        return invalid();
     }
-    if (std::optional<DecodeResult> refused{check_size(header.width, header.height, limits)}) {
+    // The rows of the decoder besides what it already holds.
+    const std::uint64_t decoder_bytes{
+        DECODER_HEADER_MEMORY + PNG_ROW_MEMORY * (std::uint64_t(header.width) + 8)
+    };
+    if (std::optional<DecodeResult> refused{
+            check_size(header.width, header.height, decoder_bytes, limits)
+        })
+    {
         return std::move(*refused);
     }
+    state.memory_limit = decoder_bytes;
     Domain::Image image{Domain::PixelFormat::RGBA8, int(header.width), int(header.height)};
     switch (png_read_rows(png, image.pixels.data(), header, limits)) {
     case RowsResult::Error:
-        return DecodeResult{.error = std::string{"Invalid PNG data: "} + state.error};
+        return invalid();
     case RowsResult::Stopped:
         return stopped();
     case RowsResult::Done:
         break;
+    }
+    if (state.warning[0] != '\0') {
+        return invalid();
     }
     return DecodeResult{.image = std::move(image)};
 }
@@ -339,6 +425,27 @@ jpg_read_rows(jpeg_decompress_struct& info, JpgError& error, unsigned char* pixe
     return RowsResult::Done;
 }
 
+// The memory of the decoder after the header: a few rows, and the coefficients of the whole image
+// if it has several scans (a progressive image).
+std::uint64_t jpg_decoder_memory(jpeg_decompress_struct& info)
+{
+    std::uint64_t bytes{
+        DECODER_HEADER_MEMORY
+        + JPG_ROW_MEMORY * std::uint64_t(info.image_width) * std::uint64_t(std::max(info.num_components, 1))
+    };
+    if (jpeg_has_multiple_scans(&info)) {
+        for (int i = 0; i < info.num_components; ++i) {
+            const jpeg_component_info& component{info.comp_info[i]};
+            const auto round_up = [](const std::uint64_t value, const std::uint64_t step)
+            { return step == 0 ? value : (value + step - 1) / step * step; };
+            bytes += round_up(component.width_in_blocks, component.h_samp_factor)
+                * round_up(component.height_in_blocks, component.v_samp_factor)
+                * sizeof(JBLOCK);
+        }
+    }
+    return bytes;
+}
+
 DecodeResult decode_jpg(const std::string_view data, const DecodeLimits& limits)
 {
     jpeg_decompress_struct info{};
@@ -360,16 +467,21 @@ DecodeResult decode_jpg(const std::string_view data, const DecodeLimits& limits)
     if (!jpg_create(info, error)) {
         return DecodeResult{.error = std::string{"The JPG decoder could not be created: "} + error.message};
     }
-    info.progress                = &progress;
-    info.mem->max_memory_to_use = JPG_MEMORY_LIMIT;
+    info.progress = &progress;
+    // libjpeg checks the limit when it allocates the coefficients of a progressive image.
+    info.mem->max_memory_to_use = long(DECODER_HEADER_MEMORY);
 
     if (!jpg_read_header(info, error, data)) {
         return DecodeResult{.error = std::string{"Invalid JPG data: "} + error.message};
     }
-    if (std::optional<DecodeResult> refused{check_size(info.image_width, info.image_height, limits)})
+    const std::uint64_t decoder_bytes{jpg_decoder_memory(info)};
+    if (std::optional<DecodeResult> refused{
+            check_size(info.image_width, info.image_height, decoder_bytes, limits)
+        })
     {
         return std::move(*refused);
     }
+    info.mem->max_memory_to_use = long(std::min<std::uint64_t>(decoder_bytes, std::numeric_limits<long>::max()));
     Domain::Image image{Domain::PixelFormat::RGBA8, int(info.image_width), int(info.image_height)};
     switch (jpg_read_rows(info, error, image.pixels.data())) {
     case RowsResult::Error:
@@ -412,7 +524,7 @@ DecodeResult decode_qoi(const std::string_view data, const DecodeLimits& limits)
     if ((channels != 3 && channels != 4) || colorspace > 1) {
         return DecodeResult{.error = "Invalid QOI data: invalid header"};
     }
-    if (std::optional<DecodeResult> refused{check_size(width, height, limits)}) {
+    if (std::optional<DecodeResult> refused{check_size(width, height, 0, limits)}) {
         return std::move(*refused);
     }
     Domain::Image image{Domain::PixelFormat::RGBA8, int(width), int(height)};
@@ -517,6 +629,35 @@ DecodeResult decode_image(const std::string_view data, const DecodeLimits& limit
     return DecodeResult{.error = "Unknown image format."};
 }
 
+std::string encode_image(
+    const unsigned char* rgba,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const GCodeThumbnailsFormat format,
+    const int jpg_quality
+)
+{
+    if (rgba == nullptr || width == 0 || height == 0
+        || width > std::uint32_t(std::numeric_limits<int>::max())
+        || height > std::uint32_t(std::numeric_limits<int>::max()))
+    {
+        throw std::runtime_error("The image to encode must have RGBA8 pixels.");
+    }
+    const int w{int(width)};
+    const int h{int(height)};
+    std::unique_ptr<CompressedImageBuffer> compressed;
+    switch (format) {
+    case GCodeThumbnailsFormat::JPG: compressed = compress_rgba_jpg(rgba, w, h, jpg_quality); break;
+    case GCodeThumbnailsFormat::QOI: compressed = compress_rgba_qoi(rgba, w, h); break;
+    case GCodeThumbnailsFormat::PNG:
+    default: compressed = compress_rgba_png(rgba, w, h); break;
+    }
+    if (!compressed || compressed->data == nullptr || compressed->size == 0) {
+        throw std::runtime_error("The image could not be encoded.");
+    }
+    return std::string{static_cast<const char*>(compressed->data), compressed->size};
+}
+
 std::string
 encode_image(const Domain::Image& image, const GCodeThumbnailsFormat format, const int jpg_quality)
 {
@@ -527,14 +668,17 @@ encode_image(const Domain::Image& image, const GCodeThumbnailsFormat format, con
     {
         throw std::runtime_error("The image to encode must have RGBA8 pixels.");
     }
-    const std::unique_ptr<CompressedImageBuffer> compressed{
-        format == GCodeThumbnailsFormat::JPG ? compress_thumbnail_jpg(image, jpg_quality) :
-                                               compress_thumbnail(image, format)
-    };
-    if (!compressed || compressed->data == nullptr || compressed->size == 0) {
-        throw std::runtime_error("The image could not be encoded.");
+    return encode_image(image.pixels.data(), std::uint32_t(image.width()), std::uint32_t(image.height()), format, jpg_quality);
+}
+
+std::uint64_t
+encode_memory_bound(const std::uint32_t width, const std::uint32_t height, const GCodeThumbnailsFormat format)
+{
+    if (width > std::uint32_t(std::numeric_limits<int>::max()) || height > std::uint32_t(std::numeric_limits<int>::max())) {
+        return std::numeric_limits<std::uint64_t>::max();
     }
-    return std::string{static_cast<const char*>(compressed->data), compressed->size};
+    // The returned string is the copy of the data in the bound.
+    return compress_rgba_memory_bound(int(width), int(height), format);
 }
 
 } // namespace Slic3r::GCodeThumbnails

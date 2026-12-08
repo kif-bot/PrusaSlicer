@@ -11,6 +11,9 @@
 
 namespace Slic3r::GCodeThumbnails {
 
+// The most memory a decoder of decode_image() allocates before the size of the image is known.
+inline constexpr std::uint64_t DECODER_HEADER_MEMORY{std::uint64_t{1} << 20};
+
 /**
  * @brief Limits of decode_image(), checked before the pixels are allocated.
  */
@@ -20,8 +23,11 @@ struct DecodeLimits
     std::uint32_t max_side{8192};
     // The largest number of pixels.
     std::uint64_t max_pixels{std::uint64_t{1} << 24};
-    // Called with the size of the image before its pixels are allocated; false refuses it.
-    std::function<bool(std::uint32_t width, std::uint32_t height)> accept_size;
+    // Called with the size of the image and the most memory the decoder allocates for its own
+    // buffers (besides the pixels, DECODER_HEADER_MEMORY included) before either is allocated;
+    // false refuses the image. The decoder fails rather than allocate more.
+    std::function<bool(std::uint32_t width, std::uint32_t height, std::uint64_t decoder_bytes)>
+        accept_size;
     // Polled while the image is decoded; true stops the decoding.
     std::function<bool()> should_stop;
 };
@@ -49,19 +55,39 @@ std::optional<Domain::GCodeThumbnailsFormat> detect_image_format(std::string_vie
  *
  * The data is read from the buffer only, with its bounds checked. The size limits are checked
  * before the pixels are allocated. Truncated or corrupt data (also data that the decoders could
- * otherwise recover from with a warning) is an error. The result does not depend on the platform:
- * no gamma or color management is applied, 16-bit channels are reduced to 8 bits, and JPG uses
- * the exact integer DCT.
+ * otherwise recover from with a warning, and a wrong checksum of any PNG chunk) is an error. The
+ * metadata of a PNG (its ancillary chunks except the transparency) is skipped without being
+ * decompressed. The result does not depend on the platform: no gamma or color management is
+ * applied, 16-bit channels are reduced to 8 bits, and JPG uses the exact integer DCT.
  */
 DecodeResult decode_image(std::string_view data, const DecodeLimits& limits);
 
 /**
- * @brief Encodes an RGBA8 image with the encoders of the G-code thumbnails.
+ * @brief Encodes RGBA8 pixels (`width` x `height`, rows of `width` * 4 bytes, the first row at the
+ * top) with the encoders of the G-code thumbnails.
  *
  * @param jpg_quality JPG quality 1..100, ignored by the other formats.
  * @throw std::runtime_error if the image cannot be encoded.
  */
+std::string encode_image(
+    const unsigned char* rgba,
+    std::uint32_t width,
+    std::uint32_t height,
+    Domain::GCodeThumbnailsFormat format,
+    int jpg_quality = 85
+);
+
+/**
+ * @brief Encodes an RGBA8 image, see the function above.
+ */
 std::string
 encode_image(const Domain::Image& image, Domain::GCodeThumbnailsFormat format, int jpg_quality = 85);
+
+/**
+ * @brief The most memory encode_image() allocates at a time for an image of this size, the
+ * returned data included.
+ */
+std::uint64_t
+encode_memory_bound(std::uint32_t width, std::uint32_t height, Domain::GCodeThumbnailsFormat format);
 
 } // namespace Slic3r::GCodeThumbnails
