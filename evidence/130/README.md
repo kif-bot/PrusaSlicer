@@ -22,7 +22,8 @@ test). With the fix it passes, and so do the other `[shells]` tests.
 `corpus3.sh` builds three states and slices the E14 corpus of `evidence/127` with each of them. Its
 header lists the inputs and how to get them. The recorded run built the same sources as the
 commits the script names (`df0327b8f0` and `adf683c289` differ from the run's `4af982a01e` and
-`9bec508007` only in a test tag).
+`9bec508007` only in a test tag). This corpus is wipe-path evidence of that revision of #127; the
+later commits of #663 only change the template writeback and the tests.
 - `base`: master `5119c68ae8`;
 - `130`: this fix;
 - `head`: this fix plus the fix of #127, which is stacked on it.

@@ -8,7 +8,7 @@
 #   holder128.3mf                 the project of #128
 #   vase-len.json                 the #130 profile: the reporter's project saved with --save to
 #                                 JSON (0.8 mm retraction, 80 % before wipe, wipe on, spiral vase)
-# and ebal.py of this directory.
+# and ebal.py and tcbal.py of this directory.
 set -u
 IN=$(cd "$1" && pwd)
 B=build-e14
@@ -24,13 +24,19 @@ for name, extra, wipe in (('vase-extra', 0.2, None), ('vase-extra-neg', -0.1, No
         for v in ts['retract_before_wipe']: v['value'] = wipe
     json.dump(d, open('%s/%s.json' % (sys.argv[1], name), 'w'), indent=1)
 PY
-slice() { O=$IN/c3-$1; rm -rf "$O"; bash "$IN/corpus.sh" "$B" "$O" | tr '\n' ' '; echo
+# corpus.sh puts the profiles below $PWD/<out-dir>, so the output directory is relative.
+slice() { O=$(realpath --relative-to="$PWD" "$IN")/c3-$1; rm -rf "$O"; bash "$IN/corpus.sh" "$B" "$O" | tr '\n' ' '; echo
   L=$B/src/slic3r-app-launcher/slic3r-app-launcher
   for v in vase-extra vase-extra-neg vase-wipe0-extra; do
-    HOME=$O/home "$L" --load "$IN/$v.json" --export-gcode "$IN/bottle130.stl" --output "$O/$v.gcode" > "$O/$v.log" 2>&1
+    HOME=$PWD/$O/home "$L" --load "$IN/$v.json" --export-gcode "$IN/bottle130.stl" --output "$O/$v.gcode" > "$O/$v.log" 2>&1
     echo "$v rc=$?"
   done
-  python3 "$IN/ebal.py" "$O"/*.gcode > "$O/ebalance.txt"; }
+  python3 "$IN/ebal.py" "$O"/*.gcode > "$O/ebalance.txt"
+  # Per tool, split at the tool changes, and the tool change de-retractions (toolchange-balance.txt).
+  G=$O/bottle130-xl-twotools-extra.gcode
+  { python3 "$IN/tcbal.py" "$G"
+    echo "tool change de-retractions: $(grep -c '^G1 E20 F' "$G") x G1 E20, $(grep -c '^G1 E20.3 F' "$G") x G1 E20.3"
+  } > "$O/toolchange-balance.txt"; }
 for s in "${STATES[@]}"; do
   set -- $s
   git checkout -q "$2" || exit 1
