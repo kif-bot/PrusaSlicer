@@ -1,0 +1,9 @@
+# [Bridging] tests of 017a0af75a built against 47ef20e3af, the round 3 head of #684
+Scenario: Bridge between posts is not anchored by supports beside it
+       When: the rails continue up along the roof, joined to it at one end
+tests/fff_print/test_bridges.cpp:290: FAILED:
+  roof bridge 90 deg at z 6.2
+tests/fff_print/test_bridges.cpp:290: FAILED:
+  roof bridge 90 deg at z 6.2
+test cases:  4 |  3 passed | 1 failed
+assertions: 34 | 32 passed | 2 failed

@@ -1,4 +1,4 @@
-# [Bridging] tests and full ctest of 47ef20e3af (#684)
-All tests passed (28 assertions in 4 test cases)
+# [Bridging] tests and full ctest of 017a0af75a (#684)
+All tests passed (34 assertions in 4 test cases)
 100% tests passed, 0 tests failed out of 22
 ctest rc=0
