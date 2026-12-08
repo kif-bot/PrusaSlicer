@@ -2049,9 +2049,24 @@ std::string GCodeGenerator::placeholder_parser_process(
             if ( eid < ppi.num_extruders) {
                 if (! user_relative_e && ! is_approx(ppi.e_position[eid], output_e_position->at(eid)))
                     const_cast<Extruder&>(e).set_position(output_e_position->at(eid));
-                if (! is_approx(ppi.e_retracted[eid], output_e_retracted[eid]) ||
-                    ! is_approx(ppi.e_restart_extra[eid], output_e_restart_extra[eid]))
-                    const_cast<Extruder&>(e).set_retracted(output_e_retracted[eid], output_e_restart_extra[eid]);
+                const bool restart_extra_changed{
+                    !is_approx(ppi.e_restart_extra[eid], output_e_restart_extra[eid])
+                };
+                if (!is_approx(ppi.e_retracted[eid], output_e_retracted[eid])
+                    || restart_extra_changed)
+                {
+                    Extruder& extruder{const_cast<Extruder&>(e)};
+                    // Only the values the template changed are validated. The extra length of the
+                    // slicer, which may be negative, is kept if the template left it alone.
+                    const double restart_extra{extruder.restart_extra()};
+                    extruder.set_retracted(
+                        output_e_retracted[eid],
+                        restart_extra_changed ? output_e_restart_extra[eid] : 0.
+                    );
+                    if (!restart_extra_changed && extruder.retracted() > 0.) {
+                        extruder.set_restart_extra(restart_extra);
+                    }
+                }
             }
         }
 
