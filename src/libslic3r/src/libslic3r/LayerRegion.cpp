@@ -517,32 +517,22 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
     };
 
     // Bridge edges closer than one bridge extrusion spacing to the supported part of the layer
-    // below border the perimeters resting on that layer, thus they are anchored. Only the support
-    // under the island of this layer holding the bridge counts: support beside the bridge, across
-    // a gap, carries nothing, even if it continues up through this layer as another island.
+    // below border the perimeters resting on that layer, thus they are anchored. The support of this
+    // layer is grown towards the edges through the material of this layer only, in steps narrower
+    // than a printable gap, so it does not reach across a gap to a bridge beside it, even if the two
+    // are joined elsewhere.
     Polygons anchoring_area;
     if (lower_layer != nullptr && m_fill_surfaces.has(stBottomBridge)) {
         const float anchor_margin = float(this->bridging_flow(frSolidInfill).scaled_spacing());
-        const Polygons support_below = lower_layer_covered != nullptr ?
-            intersection(this->layer()->lslices, *lower_layer_covered) :
-            intersection(this->layer()->lslices, lower_layer->lslices);
-        for (const ExPolygon& island : this->layer()->lslices) {
-            const BoundingBox island_bbox = get_extents(island);
-            Polygons island_support;
-            for (const Polygon& support : support_below)
-                if (island_bbox.overlap(get_extents(support)))
-                    island_support.push_back(support);
-            island_support = intersection(island_support, island);
-            if (!island_support.empty())
-                // The island grown by a tolerance, to keep the bridge edges on its boundary.
-                append(
-                    anchoring_area,
-                    intersection(
-                        expand(island_support, anchor_margin),
-                        offset(island, float(10 * SCALED_EPSILON))
-                    )
-                );
-        }
+        // The material of this layer grown by a tolerance, to keep the bridge edges on its boundary.
+        const Polygons layer_area = offset(this->layer()->lslices, float(10 * SCALED_EPSILON));
+        anchoring_area            = lower_layer_covered != nullptr ?
+                       intersection(this->layer()->lslices, *lower_layer_covered) :
+                       intersection(this->layer()->lslices, lower_layer->lslices);
+        const int growth_steps    = 4;
+        for (int step = 0; step < growth_steps && !anchoring_area.empty(); ++step)
+            anchoring_area =
+                intersection(expand(anchoring_area, anchor_margin / growth_steps), layer_area);
     }
 
     SurfaceCollection bridges;

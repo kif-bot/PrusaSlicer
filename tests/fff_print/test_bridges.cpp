@@ -249,8 +249,9 @@ SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side",
 SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridging]")
 {
     // A 28 x 8 mm roof on two posts at its ends, with a 20 mm gap between them. Rails at least as
-    // high as the posts run along both long sides of the roof, 0.25 mm away from it: they do not
-    // carry the roof, the bridge is to run from post to post.
+    // high as the posts run along both long sides of the roof, 0.25 mm away from it, possibly joined
+    // to the roof and to a post at one end: they do not carry the roof along the gap, the bridge is
+    // to run from post to post.
     Test::TestConfig config;
     config.print.items.opt("layer_height").set(0.2);
     config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
@@ -260,19 +261,26 @@ SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridgin
 
     const double clearance = 0.25, rail = 3., length = 28., width = 8.;
     const double roof_y = rail + clearance, total_y = 2. * (rail + clearance) + width;
-    const auto check = [&](double rail_height, int perimeters, double solid_infill_width)
+    const auto check =
+        [&](double rail_height, bool joined, int perimeters, double solid_infill_width)
     {
         config.print.items.opt("perimeters").set(perimeters);
         config.print.items.opt("solid_infill_extrusion_width")
             .set(Domain::FloatOrPercentage{solid_infill_width});
-        const Domain::TriangleMesh mesh = boxes_mesh({
+        std::vector<std::pair<Vec3d, Vec3d>> boxes{
             {{0., 0., 0.}, {length, total_y, 2.}},
             {{0., roof_y, 2.}, {4., width, 4.}},
             {{length - 4., roof_y, 2.}, {4., width, 4.}},
             {{0., 0., 2.}, {length, rail, rail_height}},
             {{0., total_y - rail, 2.}, {length, rail, rail_height}},
             {{0., roof_y, 6.}, {length, width, 4.}},
-        });
+        };
+        if (joined) {
+            // Webs filling the gaps at the left end, joining the rails to the post and the roof.
+            boxes.push_back({{0., rail, 2.}, {4., clearance, rail_height}});
+            boxes.push_back({{0., roof_y + width, 2.}, {4., clearance, rail_height}});
+        }
+        const Domain::TriangleMesh mesh = boxes_mesh(boxes);
         const std::map<double, DirectionHistogram> bridges =
             extrusion_directions(Test::slice({mesh}, config), "Bridge infill");
         const auto it_roof = bridges.lower_bound(6. - EPSILON);
@@ -283,13 +291,19 @@ SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridgin
     };
     WHEN("the rails end below the roof")
     {
-        check(4., 0, 0.45);
-        check(4., 2, 0.45);
+        check(4., false, 0, 0.45);
+        check(4., false, 2, 0.45);
     }
     WHEN("the rails continue up along the roof")
     {
-        check(8., 0, 0.45);
-        check(8., 1, 0.8);
-        check(8., 2, 0.45);
+        check(8., false, 0, 0.45);
+        check(8., false, 1, 0.8);
+        check(8., false, 2, 0.45);
+    }
+    WHEN("the rails continue up along the roof, joined to it at one end")
+    {
+        check(8., true, 0, 0.45);
+        check(8., true, 1, 0.8);
+        check(8., true, 2, 0.45);
     }
 }
