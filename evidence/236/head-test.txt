@@ -1,3 +1,4 @@
-fff_print_tests "[SupportMaterial]" on the fix:
+fff_print_tests "[SupportMaterial]" on fix 10798909b9 with the test of the fix 10798909b9:
 
-All tests passed (16 assertions in 5 test cases)
+All tests passed (18 assertions in 5 test cases)
+

@@ -1,0 +1,15 @@
+fff_print_tests "[SupportMaterial]" on r1-fix bef7d1e9d5 with the test of the fix 10798909b9:
+
+tests/fff_print/test_support_material.cpp:308: FAILED:
+  CHECK( covered(under_interfaces) > 0.9 )
+with expansion:
+  0.0 > 0.90000000000000002
+--
+tests/fff_print/test_support_material.cpp:310: FAILED:
+  CHECK( covered(under_base) > 0.9 )
+with expansion:
+  0.0 > 0.90000000000000002
+--
+test cases:  5 |  4 passed | 1 failed
+assertions: 18 | 16 passed | 2 failed
+

@@ -14,42 +14,72 @@ the object 1 mm above the bed) the support is:
 The base layer at 0.4 mm exists but is empty. Every island failed the test, so the interfaces were
 printed in the air.
 
-The fix keeps an island when any support layer printed right above it overlaps it: base,
-interface, base interface or top contact. Islands with nothing on top are still removed. When
-nothing is removed, the first layer is left exactly as it was.
+The fix keeps an island when a support layer printed right on top of the first layer overlaps
+it: a base, interface, base interface or top contact layer whose bottom is at the top of the
+first layer. Support columns may have layers of different heights, so these layers may end at
+different heights. Islands with nothing on top are still removed. When nothing is removed, the
+first layer is left exactly as it was.
+
+The first revision of the PR (`bef7d1e9d5`) took only the layers ending at the lowest height
+above the first layer. That removed the first layer of a column whose next layer ends higher
+(review r1). The fix `10798909b9` takes every layer starting on top of the first layer.
 
 ## Project of #236 (first layer, z 0.2)
 | master | fix |
 |---|---|
 | ![before](before/i236-first-layer.png) | ![after](after/i236-first-layer.png) |
 
-First-layer support: 0 mm on master, 2753 mm with the fix. The interface layers above it are
-unchanged.
+First-layer support: 0 mm on master, 2753 mm with the fix. From the third layer up, the G-code
+is identical to master (`repeat-runs.txt`, `layer2+`).
 
 ## Test
 `tests/fff_print/test_support_material.cpp`, "SupportMaterial: Brim keeps the first layer under
 interface layers". It calls `generate_raft_base` with a sliced object that has a brim and
-synthetic support layers, the layout of #236:
-- a 10x10 mm column with a first base layer, an empty second base layer, interfaces and a top
-  contact;
-- a stray first-layer island with nothing above it.
+synthetic support layers, four 10x10 mm squares on the first layer (0.2 mm):
+- `under_interfaces`: an empty base layer at 0.4 mm, interfaces at 0.4 and 0.6 mm, the top
+  contact at 0.8 mm (the layout of #236);
+- `under_contact`: a top contact at 0.3 mm, 0.1 mm high;
+- `under_base`: a base layer at 0.475 mm, 0.275 mm high;
+- `stray`: only an interface at 0.8 mm, with a gap below it.
 
-The column's first layer must stay and the stray island must go. It fails on master
-(`master-test.txt`) and passes with the fix (`head-test.txt`).
+The first three must keep their first layer, the stray one must lose it.
+
+| build | result |
+|---|---|
+| master `d77966b7fb` | 3 failures: all three columns lose their first layer (`master-test.txt`) |
+| r1 `bef7d1e9d5` | 2 failures: only the column under the 0.3 mm contact keeps it (`r1-test.txt`) |
+| fix `10798909b9` | passes (`head-test.txt`) |
+
+All 22 ctest suites pass with the fix.
 
 ## G-code corpus
-`changed-layers.txt` compares the G-code layer by layer:
-- the eight issue projects of epic #25 as saved;
+`changed-layers.txt` compares the G-code layer by layer, one run of master against one run of
+the fix:
+- the issue projects of epic #25 as saved (i233 crashes on load on both, a separate problem);
 - nine standard test models with snug, grid and organic support and a 5 mm outer brim;
 - three of them also with support on the build plate only and a 3 mm brim.
 
-Changed outputs:
-- `issue-i236_bed1`: the fix, plus layer 1 reordered (it starts where the new first layer ends).
-- `issue-i234` (layers 27–28), `issue-i236_bed2` (layer 35) and `extruder_idler-grid` (116
-  layers): master itself is not deterministic there. Two master runs of the same file differ in the
-  same layers. Three runs of `extruder_idler-grid` on master gave two different outputs, and the
-  fix gives one of them every time.
-- Everything else is identical.
+Changed outputs: `issue-i236_bed1` (the fix) and five outputs where master does not give the
+same G-code every run. `repeat-runs.txt` lists, for each of them, the distinct results of
+repeated runs of master and of the fix, hashed by `runhash.py`:
+
+| output | master runs | fix runs |
+|---|---|---|
+| `issue-i236_bed1` | 7, all the same | 4, all the same; from the third layer up identical to master |
+| `A_upsidedown-grid` | 4, two results | 4, the common master result 3 times, a third result once |
+| `overhang-snug`, `overhang-snug-bp` | 4, two results | 4, the common master result every time |
+| `issue-i230` | 4, two results | 4, both master results and a third one |
+| `issue-i234` | 7, two results | 4, both master results |
+| `issue-i236_bed2` | 7, two results, same extrusions in another order | 4, both master results |
+| `extruder_idler-grid` | 15, two results | 4, the common master result; r1 also gave the rare one |
+
+`issue-i230` has no brim, so the changed code does not run for it at all. The changed code only
+touches the first support layer: the other outputs that differ either reproduce a master result
+or differ from the third layer up, where the fix cannot have any effect.
+
+Repeated runs, the same settings as the corpus: `extruder_idler` and `A_upsidedown` with grid
+support, `overhang` with snug support (also on the build plate only with a 3 mm brim), a 5 mm
+outer brim otherwise, and the projects of #230, #234 and #236 as saved.
 
 Print test: not done (label `needs-print-test`). The change only restores the first layer that
 2.9.7 prints.

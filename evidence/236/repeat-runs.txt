@@ -1,0 +1,45 @@
+Repeated slicing of the outputs that changed in a corpus diff of this PR.
+master = d77966b7fb, fix = 10798909b9, r1 fix = bef7d1e9d5 (the first revision of this PR). Each run is hashed after dropping comments and M73/M117 lines:
+  full       the whole G-code
+  layer2+    the G-code from the third layer (z > 0.4 mm) up; the fix only changes the first support layer
+  unordered  the set of extrusion segments, ignoring their order and direction
+Each line lists a distinct (full, layer2+, unordered) result and how many runs produced it.
+
+extruder_idler-grid:
+    master 14 run(s)  full 4a28f5db42aa  layer2+ 3eb6b7a6806a  unordered 2a6ac7d9746f
+    master  1 run(s)  full c4462e01494e  layer2+ 6c04e12af6c5  unordered 05f2bb51b477
+    fix     4 run(s)  full 4a28f5db42aa  layer2+ 3eb6b7a6806a  unordered 2a6ac7d9746f
+    r1 fix  3 run(s)  full 4a28f5db42aa  layer2+ 3eb6b7a6806a  unordered 2a6ac7d9746f
+    r1 fix  1 run(s)  full c4462e01494e  layer2+ 6c04e12af6c5  unordered 05f2bb51b477
+A_upsidedown-grid:
+    master  3 run(s)  full 70c8ae8b3e34  layer2+ 095ab155e2eb  unordered e11b3eeaebb0
+    master  1 run(s)  full e3bdac667d1f  layer2+ ee5d5e3e10a8  unordered 1086b99ce9d3
+    fix     3 run(s)  full 70c8ae8b3e34  layer2+ 095ab155e2eb  unordered e11b3eeaebb0
+    fix     1 run(s)  full 27138b50e531  layer2+ a9980932b434  unordered 8903b8ca1116
+overhang-snug:
+    master  3 run(s)  full b6bda33e1547  layer2+ 5ae6522a9725  unordered be51e76b134b
+    master  1 run(s)  full b3818fb1b303  layer2+ e5f5b3569e8f  unordered 3b9d73a8b548
+    fix     4 run(s)  full b6bda33e1547  layer2+ 5ae6522a9725  unordered be51e76b134b
+overhang-snug-bp:
+    master  3 run(s)  full 64af512a5d51  layer2+ 5ae6522a9725  unordered a523003d51f6
+    master  1 run(s)  full 788abe973a1a  layer2+ e5f5b3569e8f  unordered a51478f2e72f
+    fix     4 run(s)  full 64af512a5d51  layer2+ 5ae6522a9725  unordered a523003d51f6
+issue-i230:
+    master  2 run(s)  full 2624a7da2c17  layer2+ 731820e98bc8  unordered e6395f68f196
+    master  2 run(s)  full d9ec8798cce9  layer2+ cc902adf8813  unordered 3512b20747f0
+    fix     2 run(s)  full d9ec8798cce9  layer2+ cc902adf8813  unordered 3512b20747f0
+    fix     1 run(s)  full f6a6b2003dfe  layer2+ d52b15ec30ca  unordered d7ca2ac19144
+    fix     1 run(s)  full 2624a7da2c17  layer2+ 731820e98bc8  unordered e6395f68f196
+issue-i234:
+    master  4 run(s)  full 16af8e5b6451  layer2+ 4492123809fe  unordered b12855b546c1
+    master  3 run(s)  full 303a3a4d8331  layer2+ 7e5d94a27b7d  unordered f0b7bb42c191
+    fix     3 run(s)  full 16af8e5b6451  layer2+ 4492123809fe  unordered b12855b546c1
+    fix     1 run(s)  full 303a3a4d8331  layer2+ 7e5d94a27b7d  unordered f0b7bb42c191
+issue-i236_bed1:
+    master  7 run(s)  full 37ad8f0f2c44  layer2+ 94dca5f638ce  unordered 48adc0edff58
+    fix     4 run(s)  full 39de293cf2d0  layer2+ 94dca5f638ce  unordered 0b97aae910b8
+issue-i236_bed2:
+    master  4 run(s)  full 19e8ee83bc90  layer2+ 3e4bed82deb9  unordered a2430a412253
+    master  3 run(s)  full dbcd28faa5cc  layer2+ 007a20b04873  unordered a2430a412253
+    fix     3 run(s)  full 19e8ee83bc90  layer2+ 3e4bed82deb9  unordered a2430a412253
+    fix     1 run(s)  full dbcd28faa5cc  layer2+ 007a20b04873  unordered a2430a412253

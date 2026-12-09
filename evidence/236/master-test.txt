@@ -1,12 +1,20 @@
-fff_print_tests "[SupportMaterial]" on master d77966b7fb with the new test added:
+fff_print_tests "[SupportMaterial]" on master d77966b7fb with the test of the fix 10798909b9:
 
--------------------------------------------------------------------------------
-SupportMaterial: Brim keeps the first layer under interface layers
--------------------------------------------------------------------------------
-test_support_material.cpp:265: FAILED:
-  REQUIRE( Biz::Algorithms::Polygon::area(intersection(first_layer, Polygons{column})) > 0.9 * column.area() )
+tests/fff_print/test_support_material.cpp:308: FAILED:
+  CHECK( covered(under_interfaces) > 0.9 )
 with expansion:
-  0.0 > 90000000000000.0
-
+  0.0 > 0.90000000000000002
+--
+tests/fff_print/test_support_material.cpp:309: FAILED:
+  CHECK( covered(under_contact) > 0.9 )
+with expansion:
+  0.0 > 0.90000000000000002
+--
+tests/fff_print/test_support_material.cpp:310: FAILED:
+  CHECK( covered(under_base) > 0.9 )
+with expansion:
+  0.0 > 0.90000000000000002
+--
 test cases:  5 |  4 passed | 1 failed
-assertions: 15 | 14 passed | 1 failed
+assertions: 18 | 15 passed | 3 failed
+
