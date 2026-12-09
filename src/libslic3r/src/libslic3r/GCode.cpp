@@ -4613,7 +4613,8 @@ std::string GCodeGenerator::set_extruder(
         if (pressure_advance != PressureAdvance::Disabled) {
             gcode += m_writer.set_pressure_advance(
                 config.get<std::vector<double>>("pressure_advance_value").at(extruder_id),
-                this->m_print->config().hw_config().vendor_id
+                this->m_print->config().hw_config().vendor_id,
+                this->m_print->config().hw_config().tool_count
             );
 
             if (pressure_advance == PressureAdvance::AutomaticCalibration) {
@@ -4758,7 +4759,8 @@ std::string GCodeGenerator::set_extruder(
     if (pressure_advance != PressureAdvance::Disabled) {
         gcode += m_writer.set_pressure_advance(
             config.get<std::vector<double>>("pressure_advance_value").at(extruder_id),
-            this->m_print->config().hw_config().vendor_id
+            this->m_print->config().hw_config().vendor_id,
+            this->m_print->config().hw_config().tool_count
         );
 
         if (pressure_advance == PressureAdvance::AutomaticCalibration) {

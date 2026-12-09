@@ -1422,6 +1422,8 @@ InvalidatedSteps sync_hw_config(
 {
     bool gcode_export_invalidated{false};
     bool slicing_invalidated{false};
+    // The wipe tower writes the pressure advance command of the vendor.
+    const bool wipe_tower_invalidated{new_config.vendor_id != old_config.vendor_id};
 
     if (new_config.tools.size() != old_config.tools.size()) {
         slicing_invalidated = true;
@@ -1461,6 +1463,10 @@ InvalidatedSteps sync_hw_config(
     }
 
     std::vector<SlicingSync::Step> invalid_steps;
+    if (wipe_tower_invalidated) {
+        const std::vector<SlicingSync::Step> steps{SlicingSync::propagate(psWipeTower)};
+        invalid_steps.insert(invalid_steps.end(), steps.begin(), steps.end());
+    }
     if (gcode_export_invalidated) {
         const std::vector<SlicingSync::Step> steps{SlicingSync::propagate(psGCodeExport)};
         invalid_steps.insert(invalid_steps.end(), steps.begin(), steps.end());

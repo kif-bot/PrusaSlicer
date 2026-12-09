@@ -680,14 +680,13 @@ std::string GCodeWriter::set_fan(unsigned int speed) const
     return GCodeWriter::set_fan(this->config.gcode_flavor, this->config.gcode_comments, speed);
 }
 
-std::string GCodeWriter::set_pressure_advance(const double pressure_advance, const std::string& vendor_id) const
+std::string GCodeWriter::set_pressure_advance(
+    const GCodeFlavor gcode_flavor,
+    const std::string_view vendor_id,
+    const double pressure_advance,
+    const unsigned int reprap_drive
+)
 {
-    if (pressure_advance <= 0.) {
-        return "";
-    }
-
-    const GCodeFlavor gcode_flavor = this->config.gcode_flavor;
-
     std::ostringstream gcode;
     switch (gcode_flavor) {
     case gcfPrusaFirmwareBuddy:
@@ -712,13 +711,35 @@ std::string GCodeWriter::set_pressure_advance(const double pressure_advance, con
         gcode << "SET_PRESSURE_ADVANCE ADVANCE=" << pressure_advance << "\n";
         break;
     case gcfRepRapFirmware:
-        gcode << "M572 D0 S" << pressure_advance << "\n";
+        gcode << "M572 D" << reprap_drive << " S" << pressure_advance << "\n";
         break;
     default:
         break;
     }
 
     return gcode.str();
+}
+
+std::string GCodeWriter::set_pressure_advance(
+    const double pressure_advance,
+    const std::string_view vendor_id,
+    const size_t printer_tool_count
+) const
+{
+    if (pressure_advance < 0.) {
+        return "";
+    }
+    // RepRapFirmware: the command names drive 0 for every tool. On a printer whose tools have
+    // drives of their own, an explicit zero would switch off the pressure advance of the tool on
+    // drive 0, which the firmware configuration may set. Only a positive value is set there. The
+    // tools of the printer count, not those of the job: a job with the first tool only may still
+    // run on a tool with a drive other than 0.
+    if (pressure_advance == 0. && this->config.gcode_flavor == gcfRepRapFirmware
+        && printer_tool_count > 1 && !this->config.single_extruder_multi_material) {
+        return "";
+    }
+
+    return set_pressure_advance(this->config.gcode_flavor, vendor_id, pressure_advance);
 }
 
 std::string GCodeWriter::emit_automatic_pressure_advance_calibration() const

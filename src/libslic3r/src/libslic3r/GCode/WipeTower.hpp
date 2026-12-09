@@ -136,6 +136,9 @@ public:
         Domain::Vec2f ru;  // right upper
     };
 
+    // Command switching pressure advance of the current tool off, empty if the firmware has none.
+    std::string pressure_advance_off_gcode() const;
+
     // Construct ToolChangeResult from current state of WipeTower and WipeTowerWriter.
     // WipeTowerWriter is moved from !
     ToolChangeResult construct_tcr(WipeTowerWriter& writer,
@@ -267,6 +270,8 @@ public:
 		float               filament_minimal_purge_on_wipe_tower = 0.f;
         int                 ramming_temperature_delta = 0;
         float               ramming_initial_delay = 0.0;
+        // The slicer sets the pressure advance of the filament (it is not disabled).
+        bool manages_pressure_advance = false;
     };
 
 private:
@@ -321,6 +326,7 @@ private:
     bool            m_set_extruder_trimpot      = false;
     bool            m_adhesion                  = true;
     Domain::GCodeFlavor     m_gcode_flavor;
+    std::string             m_vendor_id;
 
     // Bed properties
     enum {
