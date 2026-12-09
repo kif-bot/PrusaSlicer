@@ -3174,8 +3174,10 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
              "'Disabled' does not emit any pressure advance command, leaving the printer to use the pressure advance value set in the filament's start G-code (or the firmware default). "
              "'Enabled' emits the configured pressure advance value. "
              "'Automatic calibration' emits the configured pressure advance value and then triggers the firmware's automatic pressure advance calibration. "
-             "RepRapFirmware: the value is set on extruder drive 0 (M572 D0) for every tool. On a tool changer whose tools use "
-             "separate drives, use 'Disabled' and set the pressure advance in the firmware. "
+             "RepRapFirmware: when a tool is selected, the value is set on extruder drive 0 (M572 D0). A value of 0 is not set "
+             "there on a printer with several tools, unless it is a single extruder multi-material printer, so drive 0 keeps "
+             "its firmware value. The wipe tower switches off the drive of an unloaded tool which is not 'Disabled' (M572 D<tool> S0). On a tool "
+             "changer whose tools use separate drives, use 'Disabled' and set the pressure advance in the firmware. "
              "Klipper: the value is set for the active extruder (SET_PRESSURE_ADVANCE without EXTRUDER). On a machine where "
              "Klipper cannot infer the active extruder, use 'Disabled' and set the pressure advance in the firmware."
     );
