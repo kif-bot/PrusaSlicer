@@ -1,7 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
+#include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Layer.hpp"
+#include "libslic3r/Support/SupportCommon.hpp"
+#include "libslic3r/Support/SupportParameters.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
 
@@ -205,6 +209,83 @@ TEST_CASE("SupportMaterial: Raft under a levitating edge-balanced object", "[Sup
     }
 
     REQUIRE(pure_raft_interface_layer);
+}
+
+TEST_CASE("SupportMaterial: Brim keeps the first layer under interface layers", "[SupportMaterial]")
+{
+    // The support of an overhang 1 mm above the bed: the first layer is a base layer and the
+    // interface layers start right above it, so the second base layer is empty. The first layer
+    // stays when a brim is printed around the object elsewhere on the bed.
+    TestConfig config;
+    config.print.items.opt("brim_type").set(Domain::BrimType::OuterOnly);
+    config.print.items.opt("brim_width").set(5.);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    Print print;
+    Test::init_and_process_print({TestMesh::cube_20x20x20}, print, config);
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(object.has_brim());
+
+    // 10x10 mm support columns 15 mm and 45 mm away from the object, outside of its brim and apart from each
+    // other even after the first layer expansion.
+    const BoundingBox object_bbox = get_extents(object.layers().front()->lslices);
+    auto square                   = [y = object_bbox.min.y()](const coord_t x)
+    {
+        return Polygon{
+            {x, y},
+            {x + scaled<coord_t>(10.), y},
+            {x + scaled<coord_t>(10.), y + scaled<coord_t>(10.)},
+            {x, y + scaled<coord_t>(10.)}
+        };
+    };
+    const Polygon column = square(object_bbox.max.x() + scaled<coord_t>(15.));
+    // A first layer island with nothing printed on top of it.
+    const Polygon stray = square(object_bbox.max.x() + scaled<coord_t>(45.));
+
+    using namespace FFFSupport;
+    SupportGeneratorLayerStorage layer_storage;
+    auto add_layer =
+        [&layer_storage](
+            SupportGeneratorLayersPtr& layers,
+            SupporLayerType type,
+            double print_z,
+            Polygons polygons
+        )
+    {
+        SupportGeneratorLayer& layer = layer_storage.allocate_unguarded(type);
+        layer.print_z                = print_z;
+        layer.height                 = 0.2;
+        layer.bottom_z               = print_z - 0.2;
+        layer.polygons               = std::move(polygons);
+        layers.push_back(&layer);
+    };
+    SupportGeneratorLayersPtr top_contacts, interface_layers, base_interface_layers, base_layers;
+    add_layer(base_layers, SupporLayerType::Base, 0.2, {column, stray});
+    add_layer(base_layers, SupporLayerType::Base, 0.4, {});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.4, {column});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.6, {column});
+    add_layer(top_contacts, SupporLayerType::TopContact, 0.8, {column});
+
+    const SupportParameters support_params(object);
+    const SupportGeneratorLayersPtr raft_layers = FFFSupport::generate_raft_base(
+        object,
+        support_params,
+        object.slicing_parameters(),
+        top_contacts,
+        interface_layers,
+        base_interface_layers,
+        base_layers,
+        layer_storage
+    );
+    REQUIRE(raft_layers.empty());
+    // The first layer under the column is kept, even though no base layer is printed on top of it.
+    // The stray island is removed.
+    const Polygons& first_layer = base_layers.front()->polygons;
+    REQUIRE(
+        Biz::Algorithms::Polygon::area(intersection(first_layer, Polygons{column}))
+        > 0.9 * column.area()
+    );
+    REQUIRE(intersection(first_layer, Polygons{stray}).empty());
 }
 
 #if 0

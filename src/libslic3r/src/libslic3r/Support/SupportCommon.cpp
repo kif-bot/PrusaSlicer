@@ -336,6 +336,28 @@ std::pair<SupportGeneratorLayersPtr, SupportGeneratorLayersPtr> generate_interfa
     return base_and_interface_layers;
 }
 
+// Polygons of the support layers printed right above print_z, that is of the lowest support layers
+// above print_z.
+static Polygons support_printed_above(
+    const double print_z,
+    std::initializer_list<const SupportGeneratorLayersPtr*> layer_lists
+)
+{
+    double next_print_z = std::numeric_limits<double>::max();
+    for (const SupportGeneratorLayersPtr* layers : layer_lists)
+        for (const SupportGeneratorLayer* layer : *layers)
+            if (layer != nullptr && layer->print_z > print_z + EPSILON && !layer->polygons.empty())
+                next_print_z = std::min(next_print_z, layer->print_z);
+    Polygons out;
+    for (const SupportGeneratorLayersPtr* layers : layer_lists)
+        for (const SupportGeneratorLayer* layer : *layers)
+            if (layer != nullptr
+                && layer->print_z > print_z + EPSILON
+                && layer->print_z < next_print_z + EPSILON)
+                Slic3r::append(out, layer->polygons);
+    return out;
+}
+
 SupportGeneratorLayersPtr generate_raft_base(
     const PrintObject                 &object,
     const SupportParameters           &support_params,
@@ -541,17 +563,23 @@ SupportGeneratorLayersPtr generate_raft_base(
             if (columns_base) {
                 columns_base->polygons = opening(diff(columns_base->polygons, brim), static_cast<float>(support_params.first_layer_flow.scaled_width()));
 
-                // Filter out unnecessary support base islands.
-                if (base_layers.size() > 1) {
-                    Polygons filtered_polygons;
-                    for (Polygon& polygon : columns_base->polygons) {
-                        if (!intersection(polygon, base_layers[1]->polygons).empty()) {
-                            filtered_polygons.emplace_back(std::move(polygon));
-                        }
-                    }
-
-                    columns_base->polygons = std::move(filtered_polygons);
-                }
+                // Filter out unnecessary support base islands: keep an island only if some support is
+                // printed on top of it. That support is not necessarily a base layer: the interface or
+                // contact layers may start right above the first layer, leaving the second base layer
+                // empty there.
+                const Polygons supported = support_printed_above(
+                    columns_base->print_z,
+                    {&base_layers, &interface_layers, &base_interface_layers, &top_contacts}
+                );
+                ExPolygons islands       = union_ex(columns_base->polygons);
+                const size_t num_islands = islands.size();
+                std::erase_if(
+                    islands,
+                    [&supported](const ExPolygon& island)
+                    { return intersection_ex(island, supported).empty(); }
+                );
+                if (islands.size() != num_islands)
+                    columns_base->polygons = Algorithms::ExPolygon::to_polygons(std::move(islands));
             }
 
             if (contacts)
