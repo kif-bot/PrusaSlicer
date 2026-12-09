@@ -162,6 +162,12 @@ public:
         const Domain::ConfigItem& item
     ) override;
 
+    void on_preset_selection_changed(
+        Domain::SelectionId project_id,
+        Domain::SelectionId config_container_id,
+        Biz::Preset::PresetItemType type
+    ) override;
+
     void on_virtual_extruders_changed(
         Domain::SelectionId project_id,
         Domain::SelectionId config_container_id
@@ -276,6 +282,15 @@ private:
     void update_volume_materials();
 
     void update_cc_selection_geometry();
+
+    /**
+     * @brief Shows the print order number of each instance on the beds of the sequential
+     * printers (complete_objects), as 2.9.7 did in its labels.
+     */
+    void render_sequential_print_numbers(const Render::ScreenInfo& screen_info);
+    // Removes the clearance outlines of the project and forgets its clearance shapes.
+    void reset_sequential_clearance(Domain::SelectionId project_id);
+
 private:
     HoverData m_hover_data;
     Scene::GeometryDataFactory m_data_factory;

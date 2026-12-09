@@ -173,6 +173,10 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/App/Plater/MeasureUtils.hpp
         include/Slic3r/App/Plater/Measure.hpp
         src/Slic3r/App/Plater/Measure.cpp
+        include/Slic3r/App/Plater/SequentialClearance.hpp
+        src/Slic3r/App/Plater/SequentialClearance.cpp
+        include/Slic3r/App/Plater/SequentialClearanceContours.hpp
+        src/Slic3r/App/Plater/SequentialClearanceContours.cpp
         include/Slic3r/App/Plater/SinkingContours.hpp
         src/Slic3r/App/Plater/SinkingContours.cpp
         include/Slic3r/App/Plater/SinkingContoursHelper.hpp
@@ -1796,6 +1800,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Scene/ClipperTests.cpp
             test/Slic3r/App/Scene/MouseBindingScheme.cpp
 
+            test/Slic3r/App/Plater/SequentialClearanceTests.cpp
             test/Slic3r/App/Plater/SurfaceMesh.cpp
 
             test/Slic3r/App/PresetUpdater/PresetUpdaterControllerStateTests.cpp
