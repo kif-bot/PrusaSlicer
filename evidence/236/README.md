@@ -30,8 +30,8 @@ above the first layer. That removed the first layer of a column whose next layer
 | ![before](before/i236-first-layer.png) | ![after](after/i236-first-layer.png) |
 
 First-layer support: 0 mm on master, 2753 mm with the fix. The second layer has the same
-extrusions in another order. From the third layer up, the G-code
-is identical to master (`repeat-runs.txt`, `layer2+`).
+extrusions (positions and E amounts) in another order, and from the third layer up the G-code is
+identical to master (`layer-checks.txt`, `repeat-runs.txt`).
 
 ## Test
 `tests/fff_print/test_support_material.cpp`, "SupportMaterial: Brim keeps the first layer under
@@ -75,8 +75,12 @@ repeated runs of master and of the fix, hashed by `runhash.py`:
 | `extruder_idler-grid` | 15, two results | 4, the common master result; r1 also gave the rare one |
 
 `issue-i230` has no brim, so the changed code does not run for it at all. The changed code only
-touches the first support layer: the other outputs that differ either reproduce a master result
-or differ from the third layer up, where the fix cannot have any effect.
+touches the first support layer. Restoring a first support layer could still change the later
+layers indirectly, through the numbering of support layers, which sets for example the
+alternating fill angles of the grid pattern. The one result not also seen on master,
+`A_upsidedown-grid` with the fix, has its first two layers identical to the common master result
+and differs from layer 111 up, like the other master result (`layer-checks.txt`). It is
+consistent with run-to-run variation, though that is not proven.
 
 Repeated runs, the same settings as the corpus: `extruder_idler` and `A_upsidedown` with grid
 support, `overhang` with snug support (also on the build plate only with a 3 mm brim), a 5 mm
