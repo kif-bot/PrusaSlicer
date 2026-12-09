@@ -311,6 +311,74 @@ TEST_CASE("SupportMaterial: Brim keeps the first layer under interface layers", 
     CHECK(covered(stray) == 0.);
 }
 
+// A square frame standing on the bed: outer x outer, with a centred square hole of size inner.
+static TriangleMesh
+make_frame(const float outer, const float inner, const float height, const float z)
+{
+    const float wall  = 0.5f * (outer - inner);
+    TriangleMesh mesh = make_cube(outer, wall, height);
+    TriangleMesh back = make_cube(outer, wall, height);
+    back.translate(Vec3f(0.f, outer - wall, 0.f));
+    mesh.merge(back);
+    TriangleMesh left = make_cube(wall, inner, height);
+    left.translate(Vec3f(0.f, wall, 0.f));
+    mesh.merge(left);
+    TriangleMesh right = make_cube(wall, inner, height);
+    right.translate(Vec3f(outer - wall, wall, 0.f));
+    mesh.merge(right);
+    mesh.translate(Vec3f(-0.5f * outer, -0.5f * outer, z));
+    return mesh;
+}
+
+TEST_CASE(
+    "SupportMaterial: Grid support on the build plate only stays out of holes of the object",
+    "[SupportMaterial]"
+)
+{
+    // A thin walled frame with a 6x6 mm hole through it, surrounded by an overhanging rim 2.7 mm above
+    // the bed. Nothing above the hole needs support, so the first layer must not put any into it.
+    TriangleMesh mesh = make_frame(8.f, 6.f, 10.f, 0.f);
+    mesh.merge(make_frame(36.f, 8.f, 1.f, 2.7f));
+
+    TestConfig config;
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.print.items.opt("support_material_buildplate_only").set(true);
+    config.print.items.opt("support_material_style").set(Domain::SupportMaterialStyle::smsGrid);
+    config.print.items.opt("support_material_spacing").set(2.);
+    config.print.items.opt("support_material_contact_distance").set(0.2);
+    config.print.items.opt("support_material_interface_layers").set(2);
+    config.print.items.opt("elefant_foot_compensation").set(0.2);
+    config.print.items.opt("layer_height").set(0.15);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    Print print;
+    Test::init_and_process_print({mesh}, print, config);
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(!object.support_layers().empty());
+
+    // The hole, a bit shrunk.
+    const BoundingBox object_bbox = get_extents(object.layers().front()->lslices);
+    const Point center(
+        (object_bbox.min.x() + object_bbox.max.x()) / 2,
+        (object_bbox.min.y() + object_bbox.max.y()) / 2
+    );
+    const coord_t r = scaled<coord_t>(2.9);
+    const BoundingBox
+        hole(Point(center.x() - r, center.y() - r), Point(center.x() + r, center.y() + r));
+
+    Polylines first_layer_support;
+    for (const ExtrusionEntity* entity : object.support_layers().front()->support_fills.entities)
+        entity->collect_polylines(first_layer_support);
+    REQUIRE(!first_layer_support.empty());
+    size_t points_in_hole = 0;
+    for (const Polyline& polyline : first_layer_support)
+        points_in_hole += std::count_if(
+            polyline.begin(),
+            polyline.end(),
+            [&hole](const Point& point) { return hole.contains(point); }
+        );
+    REQUIRE(points_in_hole == 0);
+}
+
 #if 0
 // Test 8.
 TEST_CASE("SupportMaterial: forced support is generated", "[SupportMaterial]")
