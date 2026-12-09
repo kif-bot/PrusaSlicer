@@ -2217,6 +2217,20 @@ TEST_CASE_METHOD(
         CHECK(read_file(copy) == broken);
         CHECK_FALSE(fs::exists(stored_printer_path()));
     }
+    SECTION("a file which ends inside a password")
+    {
+        // The message of the JSON parser quotes what it read last; the reason must not.
+        const std::string broken{"{\"printhost_password\": \"Sx-secret-4417"};
+        write_file(copy, broken);
+        {
+            const PhysicalPrinterStorage storage;
+            const std::optional<std::string> failure{reason(storage, copy)};
+            REQUIRE(failure);
+            CHECK(failure->find("not a valid JSON (error at byte ") != std::string::npos);
+            CHECK(failure->find("Sx-secret") == std::string::npos);
+        }
+        CHECK(read_file(copy) == broken);
+    }
     // The file of the uuid fails the checks and a differently named copy loads: the rejected file
     // is moved aside unchanged, then the copy is consolidated as before.
     const fs::path rejected_dir{dir / "rejected"};

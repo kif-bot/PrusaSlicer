@@ -97,10 +97,15 @@ void PhysicalPrinterStorage::load_all()
         }
 
         nlohmann::ordered_json json;
+        // A fixed message with the place of the error: the message of the parser can quote the
+        // file, which may hold a password or an API key.
         try {
             file >> json;
-        } catch (const std::exception& e) {
-            fail(fmt::format("The file is not a valid JSON: {}", e.what()));
+        } catch (const nlohmann::json::parse_error& e) {
+            fail(fmt::format("The file is not a valid JSON (error at byte {}).", e.byte));
+            continue;
+        } catch (const std::exception&) {
+            fail("The file is not a valid JSON.");
             continue;
         }
 
