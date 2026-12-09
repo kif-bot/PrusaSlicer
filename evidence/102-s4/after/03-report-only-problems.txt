@@ -1,0 +1,56 @@
+Menu
+File
+New project
+Object list
+Add printer group
+Prusa CORE One & One+ 0.4 HF
+Bed 1
+Prepare
+Preview
+Bed 1
+Prusa CORE One & One+ & One+ (Gen2)
+Prusa CORE One & One+ 0.4 HF
+Preset
+1
+Prusament PLA
+0.4 HF
+Print preset
+Print Goals
+Walls & perimeters
+Perimeters
+2
+2
+Infill
+Fill density
+Fill pattern
+Bed adhesion
+Brim type
+Supports
+Generate supports
+Style
+Export to
+Local drive
+Add objects to slice
+Import from PrusaSlicer 2.9
+Presets to import: 12 (renamed: 0), skipped: 6, physical printers: 1, printer configurations to add: 1.
+Only problems
+Print: My Ender Print · Skipped
+Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0, and of the printers of this import it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My Ender-3", "Creality Ender-3 (0.4 mm nozzle)".
+Print: My Fine Quality · Skipped
+In PrusaSlicer 2.x it applies only to printers that PrusaSlicer 3.0 cannot create yet: "My MK3S 0.9".
+Print: My Own Print · Skipped
+It does not inherit a system preset. Only presets based on a system preset of PrusaSlicer 3.0 are imported.
+Print: My Speed · To import
+Based on "0.20mm SPEED @MK4S 0.4".
+Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+Printer: My Ender-3 · Skipped
+PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model "ENDER3".
+Printer: My MK3S 0.9 · Skipped
+PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no nozzle 0.9 mm for the printer model "MK3S".
+Physical printer: My Ender-3 OctoPi · Skipped
+Its printer is not imported: "My Ender-3": PrusaSlicer 3.0 cannot create this printer yet: PrusaSlicer 3.0 has no printer model "ENDER3".
+Save report...
+Copy
+Cancel
+Import

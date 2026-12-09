@@ -1,0 +1,15 @@
+configs/printer_configs.json
+physical_printer/63a9dc92-e6e6-4c66-a9d9-b8114df234b0.json
+presets/user/prusa-research-fff/PrusaResearch/filament-My Edge.yaml
+presets/user/prusa-research-fff/PrusaResearch/filament-My MK4S PLA.yaml
+presets/user/prusa-research-fff/PrusaResearch/filament-My PLA.yaml
+presets/user/prusa-research-fff/PrusaResearch/filament-My Prusament.yaml
+presets/user/prusa-research-fff/PrusaResearch/filament-My nGen.yaml
+presets/user/prusa-research-fff/PrusaResearch/print-My Quality.yaml
+presets/user/prusa-research-fff/PrusaResearch/print-My Speed.yaml
+presets/user/prusa-research-fff/PrusaResearch/printer-My MK3S.yaml
+presets/user/prusa-research-fff/PrusaResearch/printer-My MK4S.yaml
+presets/user/prusa-research-fff/PrusaResearch/tool-My MK3S.yaml
+presets/user/prusa-research-sla/PrusaResearchSLA/material-My Orange.yaml
+presets/user/prusa-research-sla/PrusaResearchSLA/sla-print-My Normal.yaml
+presets/user/prusa-research-sla/PrusaResearchSLA/sla-printer-My SL1S.yaml

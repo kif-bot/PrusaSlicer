@@ -1,0 +1,4 @@
+Import STL/3MF: present
+Import ZIP archive: present
+Import Config Bundle...: absent
+Import Presets from PrusaSlicer 2.9...: absent

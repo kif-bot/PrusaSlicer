@@ -1,0 +1,52 @@
+# #102 (desktop): import of 2.9 presets and config bundles from the File menu (E08 slice S4a)
+
+Head: `4c54e498e4d8de639144af622c437fe77ecc1471` (PR for E08 S4a), on master `d77966b7fb`.
+The application runs headless (Xvfb, software OpenGL) with the GUI test server; the scripts are in
+`inputs/` (`run.sh` starts the application with a new profile, `gui.py` drives it through the test
+server). The folder picker is answered by the test dialog manager (`after/folder-picker-log.json`).
+The imported data folder is a throwaway copy of the committed fixture
+`src/slic3r-shared/test/data/legacy_2_9_7_datadir/` at `/tmp/legacy-2.9`; no real data folder is used.
+
+## Before (master `d77966b7fb`)
+
+- `before/file-import-menu.png`, `before/menu-items.txt` (`inputs/menu.py`): File > Import has only
+  "Import STL/3MF" and "Import ZIP archive"; "Import Config Bundle..." and "Import Presets from
+  PrusaSlicer 2.9..." are absent. Nothing in the application imports 2.x presets.
+
+## After (head), `inputs/job.sh`: import, then a restart
+
+- `after/01-file-import-menu.png`: File > Import with the two new items under a separator.
+- `after/02-report-dialog.png` (+ `.txt`, the texts of the GUI tree): the report dialog after "Import
+  Presets from PrusaSlicer 2.9..." and the folder picker. Summary "Presets to import: 12 (renamed: 0),
+  skipped: 6, physical printers: 1, printer configurations to add: 1."; each row shows the kind, the
+  name, the outcome (problems in the warning colour), the reason and the dropped values (indented).
+- `after/03-report-only-problems.png`: the "Only problems" filter (skipped rows and rows with dropped
+  values only).
+- `after/04-notification.png`: after Import, the dialog closes and the notification "Imported 12 presets
+  and 1 physical printer from PrusaSlicer 2.9 (6 skipped)" with "Show report" and "Save report...".
+- `after/05-result-report.png`: "Show report": the same dialog, read only, on the result ("Imported"
+  outcomes, Close instead of Cancel/Import). `06-after-close.png`: closed.
+- `after/profile-files.txt`: the files written into the profile of the application: the 12 user
+  presets, `printer_configs.json` and the physical printer.
+- After a restart of the application with the same profile (`after-restart/`):
+  - `10-restart-main.png`: the application starts normally.
+  - `11-printer-card.png`: the printer list of the bed lists the imported physical printer "My MK3S
+    Link" (PrusaLink - Prusa MK3S & MK3S+ 0.4).
+  - `12-physical-printer-selected.png`: the physical printer selected for the bed.
+  - `13-print-presets.png`: the print presets of the printer end with "(User) My Quality", the
+    imported print preset.
+  - `14-filaments.png`: the filament list searched for "My": the imported "(User) My nGen", "(User) My
+    Prusament" and "(User) My Edge".
+
+## Password hint, `inputs/job-hint.sh`
+
+A copy of the fixture where "My MK3S Link" keeps its password in the password store of the system
+(PrusaSlicer 2.9 writes `printhost_password = stored` then):
+
+- `password-hint/20-report-password-hint.png`: the hint under the summary, in the warning colour:
+  "PrusaSlicer 2.9 kept the password of the physical printers "My MK3S Link" in the password store of
+  the system, it is not imported. Enter the password again in the settings of the physical printer."
+- `password-hint/21-after-cancel.png`: Cancel closes the dialog, nothing is written.
+
+Tests on the head: `[legacy_import_dialog]` (7 cases) and `[PhysicalPrinterInteractor]` pass (122
+assertions in 8 cases); the whole `ctest` run passes (22 of 22).

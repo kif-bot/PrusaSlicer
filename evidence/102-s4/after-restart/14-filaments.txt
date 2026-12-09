@@ -1,0 +1,47 @@
+Menu
+File
+New project
+Object list
+Add printer group
+Prusa MK3S & MK3S+ 0.4
+Bed 1
+Prepare
+Preview
+Profiles
+Materials
+All
+PLA
+PETG
+ASA
+My
+(User) My nGen
+(User) My Prusament
+(User) My Edge
+Kimya PETG Carbon
+Kimya PEBA-S
+Kimya ABS Kevlar
+Kimya ABS Carbon
+Bed 1
+My MK3S Link
+Prusa MK3S & MK3S+ 0.4
+Preset
+1
+Prusament PLA
+0.4
+Print preset
+Print Goals
+Walls & perimeters
+Perimeters
+2
+2
+Infill
+Fill density
+Fill pattern
+Bed adhesion
+Brim type
+Supports
+Generate supports
+Style
+Export to
+Printer host
+Add objects to slice

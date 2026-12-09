@@ -1,0 +1,16 @@
+{
+ "log": [
+  {
+   "answer": "ok",
+   "expected": true,
+   "kind": "file",
+   "mode": "directory",
+   "name": "open_directory",
+   "paths": [
+    "/tmp/legacy-2.9"
+   ],
+   "title": "Select the data folder of PrusaSlicer 2.9"
+  }
+ ],
+ "pending": []
+}
