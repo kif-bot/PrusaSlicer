@@ -8,6 +8,7 @@
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Biz/ArrangeInteractor.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
@@ -974,4 +975,33 @@ TEST_CASE(
             [](const std::string& file) { return fs::path{file}.extension() == ".gcode"; }
         )
     );
+}
+
+TEST_CASE(
+    "CLI reports a failed sequential arrange after the model exports as an internal error",
+    "[cli][sequential][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    App::InitParams params = center_and_slice_params(temp_dir.path(), output_dir);
+
+    // The check before the 3MF succeeds, but its result is lost: the slicing, after the 3MF is
+    // written, has nothing to apply. Exit code 4 tells that nothing was written, so it must not be
+    // used.
+    const ScopedSequentialArrangeTestHooks hooks{App::CLI::SequentialArrangeTestHooks{
+        .on_checked = [](App::CLI::CheckedSequentialArranges& checked) { checked.clear(); }
+    }};
+    const ErrorOutput errors;
+    const int exit_code = App::CLI::run(params);
+    CHECK(exit_code != App::CLI::exit_code_sequential_arrange_failed);
+    CHECK(exit_code == EXIT_FAILURE);
+    CHECK(errors.text().find("Internal error") != std::string::npos);
+
+    // The 3MF was written before.
+    const std::vector<std::string> files = list_file_names(output_dir);
+    CAPTURE(files);
+    REQUIRE(files.size() == 1);
+    CHECK(fs::path{files.front()}.extension() == ".3mf");
 }
