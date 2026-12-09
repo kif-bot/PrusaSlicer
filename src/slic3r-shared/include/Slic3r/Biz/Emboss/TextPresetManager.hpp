@@ -73,6 +73,15 @@ public:
     // load font preset not stored in list
     struct Preset;
     bool load_preset(const Preset& preset);
+    // load font preset not stored in list without opening its font, e.g. of a text whose font file
+    // was moved or deleted
+    void load_preset_without_font(const Preset& preset);
+    /**
+     * @brief Loads the preset of a text, which keeps its settings and font. A stored preset of the
+     * same name is active only when both its font and the font of the text open.
+     * @return True when the font of the text opens.
+     */
+    bool load_text_preset(const Preset& preset);
 
     // setter for font
     void set_font(const Domain::FontDescriptor& font_descriptor);
