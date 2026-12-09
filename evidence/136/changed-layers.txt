@@ -1,0 +1,135 @@
+i131-BridgeTestQuad.gcode
+  z=  2.800 solid    1953/   1968 mm; over bridges   1934/  1951 mm, crossing them: base  14% -> head  85%
+i132-calicat.gcode
+  z= 25.200 solid   15941/  16069 mm; over bridges  15903/ 16031 mm, crossing them: base   1% -> head  98%
+  z= 40.600 solid    5767/   5765 mm; over bridges   5729/  5727 mm, crossing them: base   0% -> head  98%
+  z=156.000 solid    3784/   3787 mm; over bridges   3784/  3787 mm, crossing them: base   0% -> head  95%
+  z=161.200 solid    1151/   1160 mm; over bridges   1139/  1148 mm, crossing them: base   1% -> head  92%
+  z=164.400 solid    1139/   1140 mm; over bridges   1139/  1140 mm, crossing them: base  46% -> head  91%
+  z=169.400 solid    1141/   1148 mm; over bridges   1141/  1148 mm, crossing them: base   1% -> head  92%
+  z=176.600 solid     301/    302 mm; over bridges    300/   301 mm, crossing them: base   1% -> head  89%
+  z=194.200 solid     300/    312 mm; over bridges    300/   312 mm, crossing them: base   2% -> head  89%
+i132-Subframe.gcode
+  z=  2.600 solid   41601/  41604 mm; over bridges  41601/ 41604 mm, crossing them: base  15% -> head  98%
+  z=  3.800 solid   14956/  15348 mm; over bridges  14956/ 15348 mm, crossing them: base   3% -> head  95%
+  z=  4.000 solid   15146/  15185 mm; over bridges    733/   731 mm, crossing them: base   1% -> head  75%
+  z=  6.200 solid   15022/  15021 mm; over bridges  15022/ 15021 mm, crossing them: base   0% -> head  95%
+i132-2.5.2_main.gcode
+  z= 20.400 solid    7090/   7258 mm; over bridges   7090/  7258 mm, crossing them: base   4% -> head  93%
+  z= 21.400 solid    3673/   3667 mm; over bridges   3673/  3667 mm, crossing them: base   1% -> head  92%
+i132-2.6.0_main.gcode
+  z= 20.000 solid     128/    128 mm; over bridges      0/     0 mm, crossing them: base   0% -> head   0%
+  z= 20.400 solid    7090/   7258 mm; over bridges   7090/  7258 mm, crossing them: base   4% -> head  93%
+  z= 21.400 solid    3673/   3667 mm; over bridges   3673/  3667 mm, crossing them: base   1% -> head  92%
+i133-SaxhllareMeshed.gcode
+  z=  4.000 solid   33823/  34024 mm; over bridges  33787/ 33987 mm, crossing them: base   7% -> head  96%
+  z= 17.000 solid    3148/   3265 mm; over bridges   2549/  2668 mm, crossing them: base  24% -> head  88%
+  z= 22.000 solid    7325/   7334 mm; over bridges   5985/  5995 mm, crossing them: base  15% -> head  92%
+i133-Saxhllare-onshape_tesselated_fine.gcode
+  z=  4.000 solid   33814/  34015 mm; over bridges  33781/ 33981 mm, crossing them: base   7% -> head  96%
+  z= 17.000 solid    3147/   3260 mm; over bridges   2548/  2662 mm, crossing them: base  24% -> head  88%
+  z= 22.000 solid    7318/   7457 mm; over bridges   5984/  6124 mm, crossing them: base  12% -> head  89%
+i133-Saxhllare-Saxhllare.gcode
+  z=  4.128 solid   41734/  41806 mm; over bridges  41721/ 41791 mm, crossing them: base   2% -> head  88%
+  z= 17.165 solid    3191/   3336 mm; over bridges   2686/  2835 mm, crossing them: base  44% -> head  90%
+  z= 22.163 solid    7519/   7548 mm; over bridges   6184/  6220 mm, crossing them: base  22% -> head  92%
+i134-box-5x4-15-magnets-6x2.gcode
+  z=  2.450 solid    9159/   9138 mm; over bridges   9159/  9138 mm, crossing them: base  45% -> head  90%
+  z=  5.200 solid    5488/   6150 mm; over bridges   5488/  6150 mm, crossing them: base  40% -> head  62%
+  z=  5.450 solid   77081/  77209 mm; over bridges  75297/ 75565 mm, crossing them: base   0% -> head  96%
+i136-Variera_Lid_bigger_2.gcode
+  z=  1.622 solid   10823/  10724 mm; over bridges      0/     0 mm, crossing them: base   0% -> head   0%
+  z=  1.913 solid   43421/  43435 mm; over bridges      0/     0 mm, crossing them: base   0% -> head   0%
+  z=  2.145 solid   45752/  45752 mm; over bridges    947/   939 mm, crossing them: base   9% -> head  81%
+  z= 15.604 solid    2646/   2789 mm; over bridges   2646/  2789 mm, crossing them: base   5% -> head  93%
+i137-brueckengraddurcheinander.gcode
+  z=  5.000 solid    9851/   9797 mm; over bridges   9814/  9761 mm, crossing them: base   1% -> head  98%
+  z=  5.400 solid   10990/  11056 mm; over bridges   1414/  1401 mm, crossing them: base   2% -> head  72%
+i138-part.gcode
+  z=  6.400 solid    1509/   1629 mm; over bridges   1509/  1629 mm, crossing them: base   2% -> head  86%
+  z=  9.600 solid     326/    366 mm; over bridges    326/   366 mm, crossing them: base  84% -> head  89%
+  z= 59.800 solid    4478/   4482 mm; over bridges   4478/  4482 mm, crossing them: base   0% -> head  95%
+  z= 60.000 solid   12226/  12229 mm; over bridges   7747/  7750 mm, crossing them: base   0% -> head  97%
+i138-part3.0.0-alpha11.gcode
+  z=  6.200 solid    1643/   1707 mm; over bridges   1643/  1707 mm, crossing them: base   2% -> head  91%
+  z=  9.950 solid     311/    311 mm; over bridges    311/   311 mm, crossing them: base   0% -> head  56%
+  z= 59.900 solid    3580/   3651 mm; over bridges   3580/  3651 mm, crossing them: base   2% -> head  93%
+  z= 60.050 solid   10397/  10477 mm; over bridges   6820/  6900 mm, crossing them: base   1% -> head  96%
+i141-extra_perimeters_on_overhangs.gcode
+  z= 24.200 solid    4399/   4442 mm; over bridges   4399/  4442 mm, crossing them: base   1% -> head  98%
+i142-Overhang_Flower.gcode
+  z=  0.600 solid    2728/   2723 mm; over bridges     29/    24 mm, crossing them: base  43% -> head  59%
+  z=  1.000 solid     587/    588 mm; over bridges     19/    24 mm, crossing them: base  48% -> head  41%
+  z=  1.400 solid    1415/   1423 mm; over bridges    963/   967 mm, crossing them: base  41% -> head  87%
+  z=  1.800 solid    1008/   1004 mm; over bridges     20/    22 mm, crossing them: base  44% -> head  54%
+  z=  2.200 solid     773/    769 mm; over bridges     29/    30 mm, crossing them: base  32% -> head  39%
+  z=  2.600 solid     816/    812 mm; over bridges     29/    28 mm, crossing them: base  32% -> head  34%
+  z=  3.000 solid     857/    856 mm; over bridges     30/    33 mm, crossing them: base  29% -> head  27%
+  z=  3.400 solid     872/    882 mm; over bridges     30/    32 mm, crossing them: base  29% -> head  27%
+  z=  3.800 solid     919/    925 mm; over bridges     30/    32 mm, crossing them: base  35% -> head  32%
+  z=  4.200 solid     948/    950 mm; over bridges     30/    33 mm, crossing them: base  28% -> head  35%
+  z=  4.600 solid     991/    987 mm; over bridges     34/    35 mm, crossing them: base  29% -> head  25%
+  z=  5.000 solid    1016/   1013 mm; over bridges     35/    35 mm, crossing them: base  29% -> head  27%
+  z=  5.400 solid    1050/   1053 mm; over bridges     35/    37 mm, crossing them: base  32% -> head  39%
+  z=  5.800 solid    1083/   1080 mm; over bridges     35/    36 mm, crossing them: base  39% -> head  39%
+  z=  6.200 solid    1110/   1107 mm; over bridges     39/    36 mm, crossing them: base  29% -> head  28%
+  z=  6.600 solid    1136/   1133 mm; over bridges     37/    38 mm, crossing them: base  48% -> head  43%
+  z=  7.000 solid    1278/   1277 mm; over bridges     37/    37 mm, crossing them: base  29% -> head  28%
+  z=  7.200 solid     634/    645 mm; over bridges     36/    40 mm, crossing them: base  34% -> head  41%
+  z=  7.400 solid    6447/   6427 mm; over bridges   6104/  6093 mm, crossing them: base  80% -> head  93%
+  z=  7.800 solid    6636/   6637 mm; over bridges     62/    58 mm, crossing them: base  54% -> head  47%
+i143-perimetersAndBridges.gcode
+  z=  9.600 solid     383/    384 mm; over bridges    383/   384 mm, crossing them: base   1% -> head  95%
+  z= 21.400 solid    2069/   2069 mm; over bridges   2069/  2069 mm, crossing them: base  48% -> head  96%
+i145-cubocalibrao.gcode
+  z=  1.000 solid     170/    176 mm; over bridges    170/   176 mm, crossing them: base  34% -> head  80%
+i147-TPUDuckNoInfillBugSample.gcode
+  z= 19.600 solid     270/    274 mm; over bridges     67/    71 mm, crossing them: base  66% -> head  79%
+  z= 21.000 solid     459/    466 mm; over bridges    149/   163 mm, crossing them: base  69% -> head  79%
+i149-hot-wheels-launcher-snug-bridges.gcode
+  z= 10.400 solid    2323/   2402 mm; over bridges   2323/  2402 mm, crossing them: base   0% -> head  85%
+  z= 12.000 solid     161/    160 mm; over bridges    161/   160 mm, crossing them: base   2% -> head  87%
+  z= 20.000 solid     161/    167 mm; over bridges    161/   167 mm, crossing them: base   4% -> head  85%
+  z= 28.600 solid     933/    940 mm; over bridges    869/   877 mm, crossing them: base   2% -> head  95%
+i150-PolyPearl_Tower.gcode
+  z=  1.400 solid    1574/   1582 mm; over bridges   1265/  1308 mm, crossing them: base  11% -> head  69%
+  z=  1.600 solid    1658/   1649 mm; over bridges    411/   410 mm, crossing them: base  25% -> head  64%
+  z=  2.000 solid    1233/   1222 mm; over bridges    787/   800 mm, crossing them: base  17% -> head  71%
+  z=  2.400 solid     910/    889 mm; over bridges    581/   605 mm, crossing them: base  11% -> head  79%
+  z=  4.200 solid     283/    281 mm; over bridges    263/   260 mm, crossing them: base   4% -> head  87%
+i151-PVCOctagonLock-FloatingBridge.gcode
+  z=  1.400 solid    3033/   3061 mm; over bridges   3033/  3061 mm, crossing them: base   1% -> head  85%
+i152-SBVBase.gcode
+  z=  3.000 solid   11713/  11720 mm; over bridges  11713/ 11720 mm, crossing them: base   1% -> head  94%
+  z= 10.600 solid     926/    932 mm; over bridges    697/   703 mm, crossing them: base   5% -> head  87%
+  z= 12.200 solid    9849/   9857 mm; over bridges   9786/  9794 mm, crossing them: base  66% -> head  97%
+  z= 15.600 solid   26484/  26485 mm; over bridges  26356/ 26357 mm, crossing them: base   0% -> head  99%
+i152-SBVbasePRINT.gcode
+  z=  3.900 solid   28863/  28865 mm; over bridges  27801/ 27803 mm, crossing them: base   0% -> head  99%
+  z=  7.800 solid   11504/  11529 mm; over bridges  11293/ 11317 mm, crossing them: base  33% -> head  95%
+  z=  9.000 solid    1842/   1841 mm; over bridges    811/   811 mm, crossing them: base  23% -> head  92%
+i153-Overhang.gcode
+  z=  3.950 solid    1091/   1106 mm; over bridges   1091/  1106 mm, crossing them: base   0% -> head  91%
+i155-toe1.gcode
+  z=  5.400 solid    7664/   7659 mm; over bridges    587/   585 mm, crossing them: base  16% -> head  66%
+  z=  6.600 solid    6839/   6831 mm; over bridges    451/   450 mm, crossing them: base  10% -> head  70%
+  z=  7.400 solid   16394/  16389 mm; over bridges  10403/ 10396 mm, crossing them: base  57% -> head  94%
+i156-BridgingInThinAir.gcode
+  z=  0.950 solid    1130/   1127 mm; over bridges   1130/  1127 mm, crossing them: base   1% -> head  97%
+  z=  2.450 solid     194/    196 mm; over bridges    176/   181 mm, crossing them: base   2% -> head  69%
+  z=  2.900 solid     796/    803 mm; over bridges    796/   803 mm, crossing them: base   8% -> head  75%
+  z=  3.650 solid    1856/   1865 mm; over bridges   1856/  1865 mm, crossing them: base   3% -> head  90%
+  z=  5.000 solid     492/    496 mm; over bridges    491/   496 mm, crossing them: base   9% -> head  61%
+i156-Issue_9047.gcode
+  z=  4.400 solid    2930/   2982 mm; over bridges   2930/  2982 mm, crossing them: base   1% -> head  90%
+i159-TestModels.gcode
+  z= 24.200 solid    3056/   3095 mm; over bridges   3056/  3095 mm, crossing them: base   1% -> head  93%
+i160-ClamptopRamped.gcode
+  z=  8.520 solid     728/    751 mm; over bridges    607/   630 mm, crossing them: base   4% -> head  97%
+  z= 12.360 solid     207/    203 mm; over bridges    207/   203 mm, crossing them: base   3% -> head  94%
+  z= 14.600 solid    1057/   1070 mm; over bridges   1057/  1070 mm, crossing them: base   2% -> head  95%
+  z= 69.640 solid    2002/   2006 mm; over bridges   1888/  1890 mm, crossing them: base   2% -> head  93%
+  z= 84.680 solid    1396/   1402 mm; over bridges    409/   417 mm, crossing them: base   4% -> head  88%
+  z= 89.160 solid     147/    150 mm; over bridges    147/   150 mm, crossing them: base   5% -> head  31%
+i160-magnet_bar.gcode
+  z=  3.720 solid     221/    227 mm; over bridges    218/   227 mm, crossing them: base  28% -> head  48%

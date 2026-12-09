@@ -1,0 +1,96 @@
+# #136: The first solid layer above a bridge ignores the bridge direction
+
+## Result
+Reproduced on master `d77966b7fb` and fixed by the PR head `b0a87ae1e8`. 2.9.7 has the same code
+and the same behaviour (see the triage on #136).
+
+An internal solid layer is filled at `fill_angle`, plus 90 degrees on every other layer. Its
+direction does not depend on the bridge below it. When the two happen to be close, the first solid
+layer runs along the bridge lines, between them, instead of across them. On the model of #136 the
+bridge at z 1.62 runs at 38 degrees and the solid layer above it at 45.
+
+With the fix, `group_fills` (`Fill.cpp`) splits the internal solid surfaces of a layer by the
+bridges of the layer below:
+- the part over a bridge, grown by 3 solid spacings, is filled across that bridge;
+- the split is made only when the layer's own direction is less than 60 degrees from the bridge
+  (otherwise it already crosses it);
+- the split is made only when the part is wider than 2 spacings and its lines across the bridge
+  would be 4 mm long on average. Shorter lines are dropped by the ensuring fill (`FillEnsuring`,
+  `MAX_LINE_LENGTH_TO_FILTER`), which then fills along the contour, so the part would end up
+  parallel to the bridge anyway.
+
+The rest of the surface keeps the layer's direction. Parts over bridges of different directions
+each cross their own bridge. Solid parts are inset by half a spacing like every fill, so the parts
+tile without gaps.
+
+## Tests
+`tests/fff_print/test_bridges.cpp`:
+- "Solid infill above a bridge over infill crosses the bridge": a 40 x 40 mm box with 15 % infill
+  and 5 top solid layers. The first solid layer above the bridge must be at least 80 degrees from
+  the bridge. Sections:
+  - gyroid infill;
+  - rectilinear infill (guards: they pass on master, where the bridge already crosses the layer);
+  - grid infill;
+  - monotonic solid infill.
+- "Solid infill above bridges of different directions crosses each of them": two cavities with
+  bridges at 90 and 0 degrees under one roof. Each part of the solid layer above must cross its own
+  bridge.
+
+`bridging-tests-on-master.txt`: the new tests on master. 7 of 126 assertions fail: the gyroid
+cases, grid at 45 degrees, the two monotonic cases, and both cavities (solid at 45 degrees over
+bridges at 90 and 0). `bridging-tests-on-head.txt`: all pass on the head. ctest on the head: 22 of 22
+suites pass.
+
+## G-code corpus
+The corpus and the general tools are in `../e15-corpus/` and are described in `../132/README.md`.
+Base is master `d77966b7fb` with the new tests (no code change); head is `b0a87ae1e8`.
+
+`../e15-corpus/tools/solidcross.py` (`changed-layers.txt`) looks at every layer whose solid infill
+changes. It takes the solid infill within 1 mm of a bridge line of the layer below and reports the
+share of it that crosses that line at 60 degrees or more. `../e15-corpus/tools/solidsheet.py`
+draws the sheets (base left, head right; blue: bridge of the layer below, red: solid infill).
+
+Out of the 105 reported layers:
+- **90 improve** by 5 points or more. Most solid layers over bridges went from 0–15 % crossing to
+  85–99 %. Some examples:
+  - `i133-Saxhllare-Saxhllare` z 4.128: 2 -> 88 %. Its bridges run in several directions and each
+    is crossed by its own part (sheet 2).
+  - `i134-box-5x4-15-magnets-6x2` z 5.45: 0 -> 96 % (sheet 1).
+  - `i137-brueckengraddurcheinander` z 5.0: 1 -> 98 % (sheet 1).
+  - `i143-perimetersAndBridges` z 21.4: 48 -> 96 %. The square crossed its bridge before, the
+    round one did not (sheet 2).
+  - `i132-calicat`, `i132-Subframe`, `i138`, `i149`, `i152`, `i156`, `i159`, `i160` and others go
+    the same way.
+- **12 stay within 5 points.**
+  - Ten are layers of `i142-Overhang_Flower`. They have only 20–40 mm of bridge in short
+    petal-edge strips, too narrow to split. Their solid infill is the contour-following ensuring
+    fill, which changes by a few millimetres.
+  - `i132-2.6.0_main` z 20.0 has no bridge below.
+  - `i136-Variera_Lid_bigger_2` z 1.622 and 1.913 show 0 % on both sides because the tool cannot
+    pair this layer: the 3MF has objects with different layer heights, so the layer below is
+    another object's. Checked by hand on the G-code, on the model of #136: the bridge at z 1.622
+    runs at 38 degrees. The solid layer above it at z 1.913 went from 45 degrees (7 degrees from
+    the bridge) to 128 degrees (90 from it). Sheet 1, first row.
+- **3 get worse by 5–7 points**, all in `i142-Overhang_Flower`: z 1.0 (48 -> 41 %), z 6.6
+  (48 -> 43 %) and z 7.8 (54 -> 47 %). They measure only 20–60 mm of solid near the short strips.
+  - At z 1.0 and 6.6 the solid infill has the same direction histogram within a few millimetres
+    per 15-degree bin. The changes are small reshapes of the contour fill next to a split elsewhere
+    on the layer.
+  - At z 7.8, 75 mm of solid over the 30-degree bridge is now laid at 120 degrees, across it. The
+    rest of the layer stays at 30–45 degrees. The 1 mm window of the tool catches mostly the edge
+    pieces around the strip, not that part.
+
+  None of them puts solid infill along a bridge that was crossed before.
+
+Unchanged by design (sheet 3):
+- `i150-PolyPearl_Tower` z 2.2: the bridge strips at z 2.0 are about 2 mm wide. The solid over them
+  would be shorter than 4 mm across the bridge, so it keeps the layer direction; the layer is not
+  in `changed-layers.txt`. Other layers of the model, over wider bridges, do change (z 1.4–4.2).
+- `i142-bridge-test-4-6-8-10` z 7.8: the bridges are 4 to 10 mm long and 3 mm wide. Solid lines
+  across them would be shorter than 4 mm, and the ensuring fill would replace them with lines
+  along the contour. So the layer keeps its direction, which already crosses the bridge at 45 degrees.
+
+Other changes besides solid infill: perimeters of `i138-part` z 60.05, internal infill of `i142`,
+`i150`, `i152` and the overhang of `i151-pi3b-hextop-stl`. These are the same lengths per
+direction in a different order, because the split adds fill groups and changes the order of the
+fills on the layer.

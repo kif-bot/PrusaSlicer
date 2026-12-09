@@ -1,0 +1,93 @@
+Filters: [Bridging]
+Randomness seeded to: 2012726375
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill above a bridge over infill crosses the bridge
+       When: the infill below is gyroid
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:724
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:721: FAILED:
+  CHECK( direction_difference(bridge_direction, solid_direction) >= 80 )
+with expansion:
+  45 >= 80
+with message:
+  fill angle 0, height 8: bridge 135 deg at z 6.8, solid infill above it 90 deg
+  at z 7.1
+
+tests/fff_print/test_bridges.cpp:721: FAILED:
+  CHECK( direction_difference(bridge_direction, solid_direction) >= 80 )
+with expansion:
+  43 >= 80
+with message:
+  fill angle 45, height 8: bridge 178 deg at z 6.8, solid infill above it 135
+  deg at z 7.1
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill above a bridge over infill crosses the bridge
+       When: the infill below is grid
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:736
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:721: FAILED:
+  CHECK( direction_difference(bridge_direction, solid_direction) >= 80 )
+with expansion:
+  0 >= 80
+with message:
+  fill angle 45, height 8: bridge 135 deg at z 6.8, solid infill above it 135
+  deg at z 7.1
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill above a bridge over infill crosses the bridge
+       When: the solid infill is monotonic
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:741
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:721: FAILED:
+  CHECK( direction_difference(bridge_direction, solid_direction) >= 80 )
+with expansion:
+  45 >= 80
+with message:
+  fill angle 0, height 8: bridge 135 deg at z 6.8, solid infill above it 90 deg
+  at z 7.1
+
+tests/fff_print/test_bridges.cpp:721: FAILED:
+  CHECK( direction_difference(bridge_direction, solid_direction) >= 80 )
+with expansion:
+  0 >= 80
+with message:
+  fill angle 45, height 8: bridge 135 deg at z 6.8, solid infill above it 135
+  deg at z 7.1
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill above bridges of different directions crosses each of
+          them
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:792
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:856: FAILED:
+  CHECK( direction_difference(bridge_direction, solid_direction) >= 80 )
+with expansion:
+  45 >= 80
+with message:
+  cavity A: bridge 90 deg at z 8.3, solid infill above it 45 deg at z 8.6
+
+tests/fff_print/test_bridges.cpp:856: FAILED:
+  CHECK( direction_difference(bridge_direction, solid_direction) >= 80 )
+with expansion:
+  45 >= 80
+with message:
+  cavity B: bridge 0 deg at z 8.3, solid infill above it 45 deg at z 8.6
+
+===============================================================================
+test cases:  10 |   8 passed | 2 failed
+assertions: 126 | 119 passed | 7 failed
+
