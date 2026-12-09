@@ -427,6 +427,10 @@ TEST_CASE(
 
     double retracted       = 0.;
     unsigned deretractions = 0;
+    // Whether a de-retraction came after the last extrusion of the solid bottom.
+    bool deretracted{false};
+    bool is_spiral{false};
+    bool spiral_entry_deretracted{false};
     GCodeReader parser;
     parser.parse_buffer(
         Slic3r::Test::slice(
@@ -441,11 +445,22 @@ TEST_CASE(
                 INFO("The retracted length is de-retracted, line " << line.raw());
                 CHECK(line.dist_E(self) == Catch::Approx(retracted).margin(1e-5));
                 ++deretractions;
-                retracted = 0.;
+                retracted   = 0.;
+                deretracted = true;
+            } else if (line.extruding(self) && line.dist_XY(self) > 0.f) {
+                if (!is_spiral && line.has_z()) {
+                    // The spiral vase filter raises Z along the extrusions of the spiral.
+                    is_spiral                = true;
+                    spiral_entry_deretracted = deretracted;
+                }
+                deretracted = false;
             }
         }
     );
     CHECK(deretractions > 1);
+    // The layer change into the spiral retracted with the wipe and de-retracted all of it.
+    REQUIRE(is_spiral);
+    CHECK(spiral_entry_deretracted);
 }
 
 namespace {
@@ -523,9 +538,11 @@ TEST_CASE(
     const bool pyramid{GENERATE(false, true)};
     const double min_travel{GENERATE(0., 0.1, 2.)};
     const bool firmware{GENERATE(false, true)};
+    const bool retract_layer_change{GENERATE(true, false)};
     config.print.items.opt("retract_before_travel").set(min_travel);
     config.printer.items.opt("use_firmware_retraction").set(firmware);
-    CAPTURE(pyramid, min_travel, firmware);
+    config.print.items.opt("retract_layer_change").set(retract_layer_change);
+    CAPTURE(pyramid, min_travel, firmware, retract_layer_change);
     const VaseRetractions retractions{vase_retractions(
         Slic3r::Test::slice(
             {pyramid ? Slic3r::Test::mesh(TestMesh::pyramid, Vec3d::Zero(), Vec3d{1., 1., 0.25}) :
@@ -533,6 +550,13 @@ TEST_CASE(
             config
         )
     )};
-    CHECK(retractions.at_spiral_start == 1);
+    // The first vase layer retracts at its layer change as any other layer: always with retract on
+    // layer change, else only when the move to the spiral start needs it, as any move does with a
+    // minimum travel of 0.
+    if (retract_layer_change || min_travel == 0.) {
+        CHECK(retractions.at_spiral_start == 1);
+    } else {
+        CHECK(retractions.at_spiral_start <= 1);
+    }
     CHECK(retractions.in_spiral == 0);
 }

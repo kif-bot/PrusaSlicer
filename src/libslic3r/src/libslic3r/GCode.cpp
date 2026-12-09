@@ -1556,6 +1556,8 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             // The layer index of the line context restarts with each object. It is emitted with the
             // first layer change of the object.
             m_line_context.layer = -1;
+            // The spiral of an object does not continue on the next one.
+            m_last_layer_vase = false;
             // Process all layers of a single object instance (sequential mode) with a parallel pipeline:
             // Generate G-code, run the filters (vase mode, cooling buffer), run the G-code analyser
             // and export G-code into file.
