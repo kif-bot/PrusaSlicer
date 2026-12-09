@@ -1,0 +1,6 @@
+Filters: [PostProcessor]
+Randomness seeded to: 140540612
+===============================================================================
+All tests passed (2829 assertions in 79 test cases)
+
+EXIT=0

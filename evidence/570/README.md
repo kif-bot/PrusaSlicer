@@ -115,3 +115,16 @@ After (Release build of the head):
 - `cancel-test-with-check.txt`: the same section at the head: passes.
 - `slic3r-shared-PostProcessor.txt`, `thumbnails-codec.txt`: the affected suites: pass.
 - `ctest-head.txt`: the full ctest at the head: 22/22.
+
+## merge-result (PR head a0ad019bf1 merged into master 7b3e3490a4)
+
+A local merge commit (`git merge --no-ff`, no conflicts, not pushed):
+f75002817df65e8975751618af404bad281fe4bb, tree e96ba54c872aea75356f2a5d86d51059c2b1ace7.
+Fresh Release build from an empty build directory (BUILD_EXIT=0).
+
+- `merge-info.txt`: the merged commits.
+- `slic3r-shared-PostProcessor.txt`: `slic3r-shared-tests "[PostProcessor]"`, slicing tests included:
+  79 test cases, 2829 assertions, all pass.
+- `thumbnails-codec.txt`: `thumbnails_tests "[ThumbnailCodec]"`: 13 test cases, 1297 assertions,
+  all pass.
+- `ctest.txt`: the full ctest: 22/22.

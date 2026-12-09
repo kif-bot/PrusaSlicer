@@ -1,0 +1,6 @@
+Filters: [ThumbnailCodec]
+Randomness seeded to: 2391439361
+===============================================================================
+All tests passed (1297 assertions in 13 test cases)
+
+EXIT=0
