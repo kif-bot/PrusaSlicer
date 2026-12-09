@@ -1,0 +1,7 @@
+fff_print_tests "[SupportMaterial]" on fix 8110a22336 with the test of the fix 8110a22336:
+
+All tests passed (15 assertions in 5 test cases)
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) = 793.99 sec

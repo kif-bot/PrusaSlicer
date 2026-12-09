@@ -1,0 +1,81 @@
+Layer-by-layer G-code diff, master d77966b7fb vs the fix 8110a22336 (M73 progress lines ignored), one run each.
+Standard models: snug, grid and organic support with a 5 mm outer brim; overhang, frog_legs and ipadstand also with support on the build plate only and a 3 mm brim.
+issue-i232bp: the project of #232 with support on the build plate only. See repeat-runs.txt for outputs that differ between runs of the same build.
+
+A_upsidedown-grid:
+    layers 244/244, changed 20
+      layer 111 z 14.438: order/coords only
+      layer 112 z 14.600: order/coords only
+      layer 113 z 14.735: order/coords only
+A_upsidedown-organic:
+    layers 169/169, changed 2
+      layer 72 z 14.600: order/coords only
+      layer 73 z 14.800: order/coords only
+A_upsidedown-snug: identical
+bridge-grid: identical
+bridge-organic: identical
+bridge-snug: identical
+extruder_idler-grid: identical
+extruder_idler-organic: identical
+extruder_idler-snug: identical
+frog_legs-grid: identical
+frog_legs-grid-bp: identical
+frog_legs-organic: identical
+frog_legs-organic-bp: identical
+frog_legs-snug: identical
+frog_legs-snug-bp: identical
+ipadstand-grid: identical
+ipadstand-grid-bp: identical
+ipadstand-organic: identical
+ipadstand-organic-bp: identical
+ipadstand-snug: identical
+ipadstand-snug-bp: identical
+issue-i229: identical
+issue-i230:
+    layers 500/500, changed 167
+      total delta Support material: -10.6 mm
+      layer 304 z 45.800: order/coords only
+      layer 307 z 46.250: order/coords only
+      layer 308 z 46.400: order/coords only
+issue-i231: identical
+issue-i231nm: identical
+issue-i232: identical
+issue-i232bp:
+    layers 174/174, changed 1
+      total delta Support material: -58.4 mm
+      layer 0 z 0.200: Support material 1172.6->1114.2
+issue-i233n: identical
+issue-i234:
+    layers 98/98, changed 3
+      total delta Support material: -128.1 mm
+      layer 0 z 0.200: Support material 1665.0->1536.8
+      layer 27 z 2.700: order/coords only
+      layer 28 z 2.750: order/coords only
+issue-i235: identical
+issue-i236_bed1: identical
+issue-i236_bed2: identical
+overhang-grid: identical
+overhang-grid-bp: identical
+overhang-organic: identical
+overhang-organic-bp: identical
+overhang-snug:
+    layers 39/39, changed 12
+      total delta Support material: -12.0 mm
+      layer 2 z 0.489: Support material 612.3->610.3
+      layer 3 z 0.600: order/coords only
+      layer 4 z 0.778: Support material 612.3->610.3
+overhang-snug-bp:
+    layers 39/39, changed 12
+      total delta Support material: -12.0 mm
+      layer 2 z 0.489: Support material 612.3->610.3
+      layer 3 z 0.600: order/coords only
+      layer 4 z 0.778: Support material 612.3->610.3
+pyramid-grid: identical
+pyramid-organic: identical
+pyramid-snug: identical
+small_dorito-grid: identical
+small_dorito-organic: identical
+small_dorito-snug: identical
+U_overhang-grid: identical
+U_overhang-organic: identical
+U_overhang-snug: identical

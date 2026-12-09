@@ -1,0 +1,17 @@
+Repeated slicing (master d77966b7fb, fix 8110a22336). Each run is hashed by runhash.py after dropping comments and M73/M117:
+  full = the whole G-code, layer2+ = from the third layer up, unordered = the set of extrusion segments.
+Each line: a distinct result and how many runs produced it.
+
+issue-i232bp:
+    master  4 run(s)  full 70bbc78f60d2  layer2+ 25ab086c4381  unordered 70867c4b7dc9
+    fix     4 run(s)  full 1b711770d580  layer2+ 25ab086c4381  unordered 23711987df05
+issue-i234:
+    master  4 run(s)  full 16af8e5b6451  layer2+ 4492123809fe  unordered b12855b546c1
+    master  3 run(s)  full 303a3a4d8331  layer2+ 7e5d94a27b7d  unordered f0b7bb42c191
+    fix     3 run(s)  full f8022016197a  layer2+ 4492123809fe  unordered 39fee3a22712
+    fix     1 run(s)  full 4c15acb0bd29  layer2+ 7e5d94a27b7d  unordered 9439c581e5aa
+overhang-snug-bp:
+    master  3 run(s)  full 64af512a5d51  layer2+ 5ae6522a9725  unordered a523003d51f6
+    master  1 run(s)  full 788abe973a1a  layer2+ e5f5b3569e8f  unordered a51478f2e72f
+    fix     3 run(s)  full 64af512a5d51  layer2+ 5ae6522a9725  unordered a523003d51f6
+    fix     1 run(s)  full 788abe973a1a  layer2+ e5f5b3569e8f  unordered a51478f2e72f

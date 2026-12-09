@@ -1,0 +1,11 @@
+fff_print_tests "[SupportMaterial]" on master d77966b7fb with the test of the fix 8110a22336:
+
+tests/fff_print/test_support_material.cpp:265: FAILED:
+  REQUIRE( points_in_hole == 0 )
+with expansion:
+  19 == 0
+
+--
+test cases:  5 |  4 passed | 1 failed
+assertions: 15 | 14 passed | 1 failed
+

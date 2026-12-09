@@ -1,0 +1,11 @@
+Single-layer comparisons by layercmp.py, a master run vs a fix run. Extrusions compare as a multiset
+of (undirected XY segment, relative E amount).
+
+issue-i232bp:
+    layer 0: G-code differs, extrusions 564/502 differ
+    layer 1: G-code identical, extrusions 361/361 the same
+    layer 2: G-code identical, extrusions 43/43 the same
+issue-i234:
+    layer 0: G-code differs, extrusions 597/531 differ
+    layer 1: G-code identical, extrusions 230/230 the same
+    layer 2: G-code identical, extrusions 47/47 the same
