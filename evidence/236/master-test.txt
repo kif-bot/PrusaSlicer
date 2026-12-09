@@ -1,0 +1,12 @@
+fff_print_tests "[SupportMaterial]" on master d77966b7fb with the new test added:
+
+-------------------------------------------------------------------------------
+SupportMaterial: Brim keeps the first layer under interface layers
+-------------------------------------------------------------------------------
+test_support_material.cpp:265: FAILED:
+  REQUIRE( Biz::Algorithms::Polygon::area(intersection(first_layer, Polygons{column})) > 0.9 * column.area() )
+with expansion:
+  0.0 > 90000000000000.0
+
+test cases:  5 |  4 passed | 1 failed
+assertions: 15 | 14 passed | 1 failed

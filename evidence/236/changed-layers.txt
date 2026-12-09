@@ -1,0 +1,64 @@
+Layer-by-layer G-code diff, master d77966b7fb vs the fix (M73 progress lines ignored).
+Standard models: snug, grid and organic support with a 5 mm outer brim; overhang, frog_legs and ipadstand also with support on the build plate only and a 3 mm brim.
+
+A_upsidedown-grid: identical
+A_upsidedown-organic: identical
+A_upsidedown-snug: identical
+bridge-grid: identical
+bridge-organic: identical
+bridge-snug: identical
+extruder_idler-grid:
+    layers 194/194, changed 116
+      total delta Support material: -227.8 mm
+      total delta Support material interface: +3.9 mm
+      layer 0 z 0.200: Support material interface 6.1->5.8
+      layer 1 z 0.400: Support material 240.0->239.5
+      layer 2 z 0.600: order/coords only
+extruder_idler-organic: identical
+extruder_idler-snug: identical
+frog_legs-grid-bp: identical
+frog_legs-grid: identical
+frog_legs-organic-bp: identical
+frog_legs-organic: identical
+frog_legs-snug-bp: identical
+frog_legs-snug: identical
+ipadstand-grid-bp: identical
+ipadstand-grid: identical
+ipadstand-organic-bp: identical
+ipadstand-organic: identical
+ipadstand-snug-bp: identical
+ipadstand-snug: identical
+issue-i229: identical
+issue-i230: identical
+issue-i231: identical
+issue-i231nm: identical
+issue-i232: identical
+issue-i233n: identical
+issue-i234:
+    layers 98/98, changed 2
+      layer 27 z 2.700: order/coords only
+      layer 28 z 2.750: order/coords only
+issue-i235: identical
+issue-i236_bed1:
+    layers 223/223, changed 2
+      total delta Support material: +2753.0 mm
+      layer 0 z 0.200: Support material 0.0->2753.0
+      layer 1 z 0.400: order/coords only
+issue-i236_bed2:
+    layers 140/140, changed 1
+      layer 35 z 7.200: order/coords only
+overhang-grid-bp: identical
+overhang-grid: identical
+overhang-organic-bp: identical
+overhang-organic: identical
+overhang-snug-bp: identical
+overhang-snug: identical
+pyramid-grid: identical
+pyramid-organic: identical
+pyramid-snug: identical
+small_dorito-grid: identical
+small_dorito-organic: identical
+small_dorito-snug: identical
+U_overhang-grid: identical
+U_overhang-organic: identical
+U_overhang-snug: identical
