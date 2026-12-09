@@ -359,8 +359,7 @@ private:
         const Point& start,
         const Point& end,
         const bool needs_retraction,
-        const Biz::Slicing::ExtrudeConfig& config,
-        bool& could_be_wipe_disabled
+        const Biz::Slicing::ExtrudeConfig& config
     );
 
     std::string travel_to(

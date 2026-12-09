@@ -2613,14 +2613,13 @@ bool GCodeGenerator::line_distancer_is_required(
 }
 
 Polyline GCodeGenerator::get_layer_change_xy_path(const Vec3d &from, const Vec3d &to, const Biz::Slicing::ExtrudeConfig& extrude_config) {
-    bool could_be_wipe_disabled{false};
     const bool needs_retraction{true};
 
     const Point start_point{this->gcode_to_point(from.head<2>())};
     const Point end_point{this->gcode_to_point(to.head<2>())};
 
     Polyline xy_path{
-        this->generate_travel_xy_path(start_point, end_point, needs_retraction, extrude_config, could_be_wipe_disabled)};
+        this->generate_travel_xy_path(start_point, end_point, needs_retraction, extrude_config)};
     std::vector<Vec2d> gcode_xy_path;
     gcode_xy_path.reserve(xy_path.size());
     for (const Point &point : xy_path.points) {
@@ -4417,8 +4416,7 @@ Polyline GCodeGenerator::generate_travel_xy_path(
     const Point& start_point,
     const Point& end_point,
     const bool needs_retraction,
-    const Biz::Slicing::ExtrudeConfig& config,
-    bool& could_be_wipe_disabled
+    const Biz::Slicing::ExtrudeConfig& config
 ) {
 
     const Point scaled_origin{scaled(this->origin())};
@@ -4450,9 +4448,7 @@ Polyline GCodeGenerator::generate_travel_xy_path(
         xy_path = this->m_avoid_crossing_perimeters.travel_to(
             *this,
             end_point,
-            config.avoid_crossing_perimeters_max_detour,
-            config.travel_max_lift,
-            &could_be_wipe_disabled
+            config.avoid_crossing_perimeters_max_detour
         );
         Algorithms::Polyline::simplify(xy_path, this->m_scaled_resolution);
     }
@@ -4474,27 +4470,24 @@ std::string GCodeGenerator::travel_to(
 
     // check whether a straight travel move would need retraction
 
-    bool could_be_wipe_disabled {false};
     bool needs_retraction = this->needs_retraction(Polyline{start_point.head<2>(), end_point.head<2>()}, config, role);
 
     Polyline xy_path{generate_travel_xy_path(
-        start_point.head<2>(), end_point.head<2>(), needs_retraction, config, could_be_wipe_disabled
+        start_point.head<2>(), end_point.head<2>(), needs_retraction, config
     )};
 
     needs_retraction = this->needs_retraction(xy_path, config, role);
 
     std::string wipe_retract_gcode{};
     if (needs_retraction) {
-        if (could_be_wipe_disabled) {
-            m_wipe.reset_path();
-        }
-
+        // Wipe at every retraction, also when avoid crossing perimeters keeps the travel inside
+        // the object: the wipe also prevents the stringing that does not depend on the path.
         Point position_before_wipe{*this->last_position};
         wipe_retract_gcode = this->retract_and_wipe(config.retract_speed, config.travel_speed);
 
         if (*this->last_position != position_before_wipe) {
             xy_path = generate_travel_xy_path(
-                *this->last_position, end_point.head<2>(), needs_retraction, config, could_be_wipe_disabled
+                *this->last_position, end_point.head<2>(), needs_retraction, config
             );
         }
     } else {
