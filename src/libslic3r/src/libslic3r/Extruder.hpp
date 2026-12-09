@@ -52,6 +52,9 @@ public:
     void   set_position(double e) { m_E = e; }
     // Sets current retraction value & restart extra filament amount if retracted > 0.
     void   set_retracted(double retracted, double restart_extra);
+    // Sets the extra length of the next de-retraction, as a retraction of the slicer does (the
+    // configured value, which may be negative).
+    void   set_restart_extra(double restart_extra) { m_restart_extra = restart_extra; }
 
     double filament_diameter() const;
     double filament_crossection() const { return this->filament_diameter() * this->filament_diameter() * 0.25 * std::numbers::pi; }

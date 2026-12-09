@@ -198,6 +198,7 @@ std::string Wipe::wipe(
             assert(p == GCodeFormatter::quantize(p));
             gcode += ";" + std::string{Biz::libpgcode::reserved_tag(Biz::libpgcode::Tags::Wipe_End)} + "\n";
             gcodegen.last_position = gcodegen.gcode_to_point(p);
+            gcodegen.writer().retracted_by_wipe(toolchange);
         }
     }
 
