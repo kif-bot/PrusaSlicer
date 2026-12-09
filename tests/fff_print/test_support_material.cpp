@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
+#include "Slic3r/Biz/Algorithms/Polyline.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Layer.hpp"
@@ -330,6 +331,45 @@ make_frame(const float outer, const float inner, const float height, const float
     return mesh;
 }
 
+// Configuration of grid or snug support on the build plate only.
+static TestConfig support_on_build_plate_only_config(const Domain::SupportMaterialStyle style)
+{
+    TestConfig config;
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.print.items.opt("support_material_buildplate_only").set(true);
+    config.print.items.opt("support_material_style").set(style);
+    config.print.items.opt("support_material_spacing").set(2.);
+    config.print.items.opt("support_material_contact_distance").set(0.2);
+    config.print.items.opt("support_material_interface_layers").set(2);
+    config.print.items.opt("elefant_foot_compensation").set(0.2);
+    config.print.items.opt("layer_height").set(0.15);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    return config;
+}
+
+// A square of the given size centred on the object, in the coordinates of its layers.
+static Polygon centred_square(const PrintObject& object, const double size)
+{
+    const BoundingBox bbox = get_extents(object.layers().front()->lslices);
+    const Point center((bbox.min.x() + bbox.max.x()) / 2, (bbox.min.y() + bbox.max.y()) / 2);
+    const coord_t r = scaled<coord_t>(0.5 * size);
+    return Polygon{
+        {center.x() - r, center.y() - r},
+        {center.x() + r, center.y() - r},
+        {center.x() + r, center.y() + r},
+        {center.x() - r, center.y() + r}
+    };
+}
+
+// Length of the support extrusions of a support layer inside the region, in mm.
+static double support_length_inside(const SupportLayer& layer, const Polygons& region)
+{
+    Polylines polylines;
+    for (const ExtrusionEntity* entity : layer.support_fills.entities)
+        entity->collect_polylines(polylines);
+    return unscaled(Biz::Algorithms::Polyline::total_length(intersection_pl(polylines, region)));
+}
+
 TEST_CASE(
     "SupportMaterial: Grid support on the build plate only stays out of holes of the object",
     "[SupportMaterial]"
@@ -340,43 +380,49 @@ TEST_CASE(
     TriangleMesh mesh = make_frame(8.f, 6.f, 10.f, 0.f);
     mesh.merge(make_frame(36.f, 8.f, 1.f, 2.7f));
 
-    TestConfig config;
-    config.print.items.opt("support_material").set(SupportMode::Everywhere);
-    config.print.items.opt("support_material_buildplate_only").set(true);
-    config.print.items.opt("support_material_style").set(Domain::SupportMaterialStyle::smsGrid);
-    config.print.items.opt("support_material_spacing").set(2.);
-    config.print.items.opt("support_material_contact_distance").set(0.2);
-    config.print.items.opt("support_material_interface_layers").set(2);
-    config.print.items.opt("elefant_foot_compensation").set(0.2);
-    config.print.items.opt("layer_height").set(0.15);
-    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
-    Print print;
-    Test::init_and_process_print({mesh}, print, config);
-    const PrintObject& object = *print.objects().front();
-    REQUIRE(!object.support_layers().empty());
+    for (const Domain::SupportMaterialStyle style :
+         {Domain::SupportMaterialStyle::smsGrid, Domain::SupportMaterialStyle::smsSnug})
+    {
+        Print print;
+        Test::init_and_process_print({mesh}, print, support_on_build_plate_only_config(style));
+        const PrintObject& object = *print.objects().front();
+        REQUIRE(!object.support_layers().empty());
+        const SupportLayer& first_layer = *object.support_layers().front();
+        REQUIRE(std::abs(first_layer.print_z - 0.2) < EPSILON);
+        // Support under the rim.
+        REQUIRE(support_length_inside(first_layer, {centred_square(object, 36.)}) > 0.);
+        // The hole, a bit shrunk.
+        CHECK(support_length_inside(first_layer, {centred_square(object, 5.8)}) == 0.);
+    }
+}
 
-    // The hole, a bit shrunk.
-    const BoundingBox object_bbox = get_extents(object.layers().front()->lslices);
-    const Point center(
-        (object_bbox.min.x() + object_bbox.max.x()) / 2,
-        (object_bbox.min.y() + object_bbox.max.y()) / 2
-    );
-    const coord_t r = scaled<coord_t>(2.9);
-    const BoundingBox
-        hole(Point(center.x() - r, center.y() - r), Point(center.x() + r, center.y() + r));
+TEST_CASE(
+    "SupportMaterial: Grid support on the build plate only supports a lip over a hole of the object",
+    "[SupportMaterial]"
+)
+{
+    // A thin walled frame with a 6x6 mm hole through it, narrowed to 2x2 mm by an inward lip from 4 mm up.
+    // The lip overhangs the hole all around, so support must stand on the bed in the hole up to the lip.
+    TriangleMesh mesh = make_frame(8.f, 6.f, 4.f, 0.f);
+    mesh.merge(make_frame(8.f, 2.f, 1.f, 4.f));
 
-    Polylines first_layer_support;
-    for (const ExtrusionEntity* entity : object.support_layers().front()->support_fills.entities)
-        entity->collect_polylines(first_layer_support);
-    REQUIRE(!first_layer_support.empty());
-    size_t points_in_hole = 0;
-    for (const Polyline& polyline : first_layer_support)
-        points_in_hole += std::count_if(
-            polyline.begin(),
-            polyline.end(),
-            [&hole](const Point& point) { return hole.contains(point); }
-        );
-    REQUIRE(points_in_hole == 0);
+    for (const Domain::SupportMaterialStyle style :
+         {Domain::SupportMaterialStyle::smsGrid, Domain::SupportMaterialStyle::smsSnug})
+    {
+        TestConfig config = support_on_build_plate_only_config(style);
+        config.print.items.opt("dont_support_bridges").set(false);
+        Print print;
+        Test::init_and_process_print({mesh}, print, config);
+        const PrintObject& object = *print.objects().front();
+        REQUIRE(!object.support_layers().empty());
+        REQUIRE(std::abs(object.support_layers().front()->print_z - 0.2) < EPSILON);
+        // Under the lip: the hole, a bit shrunk, without the hole of the lip.
+        const Polygons under_lip =
+            diff(Polygons{centred_square(object, 5.8)}, Polygons{centred_square(object, 2.4)});
+        for (const SupportLayer* layer : object.support_layers())
+            if (layer->print_z < 3.5)
+                CHECK(support_length_inside(*layer, under_lip) > 0.);
+    }
 }
 
 #if 0
