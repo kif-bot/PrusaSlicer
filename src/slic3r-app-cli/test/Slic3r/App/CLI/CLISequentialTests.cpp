@@ -4,6 +4,7 @@
 
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/CLI/ProcessActions.hpp"
+#include "Slic3r/App/CLI/ProcessTransform.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
@@ -19,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
@@ -168,6 +170,43 @@ const TestProfileSet* core_one_profile_set()
         }
     }
     return nullptr;
+}
+
+/**
+ * @brief Sets the test hooks of the sequential arrange while it lives.
+ */
+class ScopedSequentialArrangeTestHooks
+{
+public:
+    explicit ScopedSequentialArrangeTestHooks(App::CLI::SequentialArrangeTestHooks hooks)
+    {
+        App::CLI::set_sequential_arrange_test_hooks(std::move(hooks));
+    }
+
+    ~ScopedSequentialArrangeTestHooks()
+    {
+        App::CLI::set_sequential_arrange_test_hooks({});
+    }
+
+    ScopedSequentialArrangeTestHooks(const ScopedSequentialArrangeTestHooks&)            = delete;
+    ScopedSequentialArrangeTestHooks& operator=(const ScopedSequentialArrangeTestHooks&) = delete;
+};
+
+/**
+ * @brief Parameters exporting a 3MF and slicing a single 20 mm box with sequential printing, placed
+ * by --center: the sequential arrange is checked before the 3MF is written, and the slicing applies
+ * the checked result after it.
+ */
+App::InitParams center_and_slice_params(const fs::path& directory, const fs::path& output_dir)
+{
+    App::InitParams params = make_params(resolved_profile_sets().front());
+    params.config_options.push_back(complete_objects());
+    params.input.input_files   = {write_cube_stl(directory, "cube.stl", 20.).string()};
+    params.transform.center    = Vec2d{50., 50.};
+    params.action.export_3mf   = true;
+    params.action.export_gcode = true;
+    params.misc.output         = output_dir.string();
+    return params;
 }
 
 struct SequentialRun
@@ -897,4 +936,42 @@ TEST_CASE(
         CHECK(list_file_names(output_dir).empty());
         CHECK(errors.text().find("Error: One of the objects is too large") != std::string::npos);
     }
+}
+
+TEST_CASE(
+    "CLI slices with the sequential arrange checked before the model exports, without solving "
+    "again",
+    "[cli][sequential][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    App::InitParams params = center_and_slice_params(temp_dir.path(), output_dir);
+
+    // A second solve after the 3MF is written could fail, or give another result, when the 3MF is
+    // already written. Two solves with the same result cannot be told apart by the output: count
+    // them.
+    std::size_t solves{0};
+    const ScopedSequentialArrangeTestHooks hooks{
+        App::CLI::SequentialArrangeTestHooks{.on_solve = [&solves]() { ++solves; }}
+    };
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+    CHECK(solves == 1);
+
+    const std::vector<std::string> files = list_file_names(output_dir);
+    CAPTURE(files);
+    CHECK(files.size() == 2);
+    CHECK(
+        std::ranges::any_of(
+            files,
+            [](const std::string& file) { return fs::path{file}.extension() == ".3mf"; }
+        )
+    );
+    CHECK(
+        std::ranges::any_of(
+            files,
+            [](const std::string& file) { return fs::path{file}.extension() == ".gcode"; }
+        )
+    );
 }

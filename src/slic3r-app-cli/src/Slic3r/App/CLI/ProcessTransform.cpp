@@ -296,6 +296,28 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
     }
 }
 
+namespace {
+
+SequentialArrangeTestHooks& sequential_arrange_test_hooks()
+{
+    static SequentialArrangeTestHooks hooks;
+    return hooks;
+}
+
+void notify_sequential_solve()
+{
+    if (const SequentialArrangeTestHooks& hooks{sequential_arrange_test_hooks()}; hooks.on_solve) {
+        hooks.on_solve();
+    }
+}
+
+} // namespace
+
+void set_sequential_arrange_test_hooks(SequentialArrangeTestHooks hooks)
+{
+    sequential_arrange_test_hooks() = std::move(hooks);
+}
+
 bool has_explicit_placement(const TransformParams& transform)
 {
     return transform.center.has_value()
@@ -432,6 +454,7 @@ static bool arrange_or_check(
             settings{.scaled_offset = scaled_offset, .allow_rotations = allow_rotations};
         if (action == ArrangeAction::CheckSequential) {
             // Each printer is checked against the current model order, which nothing changes.
+            notify_sequential_solve();
             arrange_interactor.check_sequential_arrange(
                 project_id,
                 beds,
@@ -466,6 +489,7 @@ static bool arrange_or_check(
             arrange_interactor.apply_checked_sequential_arrange(*found);
             arrange_finished = true;
         } else if (sequential) {
+            notify_sequential_solve();
             arrange_interactor.arrange_beds(
                 project_id,
                 beds,
@@ -533,6 +557,10 @@ std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
         ))
     {
         return std::nullopt;
+    }
+    if (const SequentialArrangeTestHooks& hooks{sequential_arrange_test_hooks()}; hooks.on_checked)
+    {
+        hooks.on_checked(checked);
     }
     return checked;
 }

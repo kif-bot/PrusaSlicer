@@ -3,6 +3,7 @@
 #include "Slic3r/Domain/Point.hpp"
 #include "Slic3r/Domain/SelectionId.hpp"
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -74,6 +75,26 @@ bool arrange_and_wait(
  * complete_objects.
  */
 using CheckedSequentialArranges = std::vector<Biz::CheckedSequentialArrange>;
+
+/**
+ * @brief Hooks into the sequential arrange of the command line application, for the tests. The
+ * application sets none, and a hook that is not set does nothing.
+ */
+struct SequentialArrangeTestHooks
+{
+    /** Called each time a printer starts the sequential arrange solver, to check or to arrange. */
+    std::function<void()> on_solve;
+    /**
+     * Called with the results of check_sequential_arrange_and_wait() before it returns them. It may
+     * change them, e.g. to break what the slicing expects from them.
+     */
+    std::function<void(CheckedSequentialArranges& checked)> on_checked;
+};
+
+/**
+ * @brief Replaces the test hooks used by the next runs. Empty hooks restore the default.
+ */
+void set_sequential_arrange_test_hooks(SequentialArrangeTestHooks hooks);
 
 /**
  * @brief Runs the sequential arrange of arrange_and_wait() for the printers with complete_objects,
