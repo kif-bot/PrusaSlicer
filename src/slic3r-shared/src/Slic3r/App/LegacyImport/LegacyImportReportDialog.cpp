@@ -67,11 +67,6 @@ LegacyImportReportDialog::
 
     add_wrapped_text(content(), m_model.summary(), Render::ImguiFontType::Bold);
 
-    if (const std::string hint = m_model.password_hint(); !hint.empty()) {
-        Text* hint_text = add_wrapped_text(content(), hint);
-        hint_text->set_text_color(m_theme->color_imgui(Platform::Color::Warning));
-    }
-
     // TRN Checkbox of the report dialog of an import of presets of PrusaSlicer 2.9.
     m_only_problems = content()->emplace_back<ToggleButton>(Biz::_u8L("Only problems"));
     m_only_problems->set_direction(YGDirectionLTR);
@@ -89,6 +84,12 @@ LegacyImportReportDialog::
     scroll_area->set_height(LIST_HEIGHT);
     scroll_area->set_gap(8_fpx);
     scroll_area->set_padding(Paddings{0_fpx, 0_fpx, SCROLLBAR_WIDTH, 0_fpx});
+
+    // In the list, so that a long list of printers keeps the buttons below in the dialog.
+    if (const std::string hint = m_model.password_hint(); !hint.empty()) {
+        Text* hint_text = add_wrapped_text(scroll_area, hint);
+        hint_text->set_text_color(m_theme->color_imgui(Platform::Color::Warning));
+    }
 
     for (const LegacyImportReportModel::Row& row : m_model.rows()) {
         Item* row_item = scroll_area->emplace_back<Item>();

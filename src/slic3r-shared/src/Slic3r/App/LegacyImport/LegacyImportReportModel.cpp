@@ -118,6 +118,8 @@ LegacyImportReportModel::Row make_row(
         // TRN Report of an import of presets of PrusaSlicer 2.9. {} is the name of a preset of PrusaSlicer 3.0.
         row.reason = fmt::format(fmt::runtime(Biz::_u8L("Based on \"{}\".")), entry.parent_name);
     }
+    // The reasons and the value issues come from the importer in English; their translation is a
+    // follow-up of the importer (structured messages), not of this dialog.
     if (!entry.reason.empty()) {
         row.reason += (row.reason.empty() ? "" : " ") + entry.reason;
     }
@@ -136,8 +138,12 @@ LegacyImportReportModel::Row make_row(
     for (std::string line; std::getline(issues, line);) {
         row.details.push_back(line);
     }
+    // A problem: not imported as it was (skipped, renamed, failed), a value not imported as it was,
+    // or the compatibility condition not imported.
     row.problem = entry.kind != LegacyPresetKind::NotAPreset
-        && (entry.outcome != Outcome::Imported || !entry.values.issues.empty());
+        && (entry.outcome != Outcome::Imported
+            || !entry.values.issues.empty()
+            || (imported && !entry.compatibility.empty()));
     return row;
 }
 

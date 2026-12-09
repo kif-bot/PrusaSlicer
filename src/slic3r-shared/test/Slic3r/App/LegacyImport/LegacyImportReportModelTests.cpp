@@ -211,18 +211,43 @@ TEST_CASE(
     for (std::size_t index = 0; index < model.rows().size(); ++index) {
         const LegacyImportReportModel::Row& row = model.rows()[index];
         const LegacyPresetImportEntry& e        = model.entries().at(row.entry);
-        // A problem: not imported as it was, or a value not imported as it was.
-        CHECK(row.problem == (e.outcome != Outcome::Imported || !e.values.issues.empty()));
+        // A problem: not imported as it was, a value not imported as it was, or the compatibility
+        // condition not imported.
+        CHECK(
+            row.problem
+            == (e.outcome != Outcome::Imported
+                || !e.values.issues.empty()
+                || !e.compatibility.empty())
+        );
         CHECK(model.row_visible(index) == row.problem);
         problems += row.problem ? 1 : 0;
     }
     CHECK(model.visible_row_count() == problems);
     CHECK(problems > 0);
     CHECK(problems < model.rows().size());
-    // Imported as it was.
-    const LegacyImportReportModel::Row& pla = row_of(model, "My PLA");
-    CHECK_FALSE(pla.problem);
-    CHECK(pla.outcome == "To import");
+    // Its only loss is its compatibility condition: still a problem, still listed.
+    const LegacyImportReportModel::Row& quality = row_of(model, "My Quality");
+    CHECK(quality.outcome == "To import");
+    REQUIRE(model.entries().at(quality.entry).values.issues.empty());
+    REQUIRE_FALSE(model.entries().at(quality.entry).compatibility.empty());
+    CHECK(quality.problem);
+    CHECK(model.row_visible(static_cast<std::size_t>(&quality - model.rows().data())));
+    // Imported as it was: not a problem, hidden by the filter.
+    const auto as_it_was = std::ranges::find_if(
+        model.rows(),
+        [&](const LegacyImportReportModel::Row& row)
+        {
+            const LegacyPresetImportEntry& e = model.entries().at(row.entry);
+            return e.kind != LegacyPresetKind::NotAPreset
+                && e.outcome == Outcome::Imported
+                && e.values.issues.empty()
+                && e.compatibility.empty();
+        }
+    );
+    REQUIRE(as_it_was != model.rows().end());
+    CHECK_FALSE(as_it_was->problem);
+    CHECK(as_it_was->outcome == "To import");
+    CHECK_FALSE(model.row_visible(static_cast<std::size_t>(as_it_was - model.rows().begin())));
 
     model.set_only_problems(false);
     CHECK(model.visible_row_count() == model.rows().size());
