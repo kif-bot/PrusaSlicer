@@ -1,14 +1,18 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <functional>
 #include <map>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <libslic3r/BridgeDetector.hpp>
+#include <libslic3r/Print.hpp>
 #include <libslic3r/Geometry.hpp>
+#include <Slic3r/Biz/Algorithms/ModelObject.hpp>
 #include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
+#include <Slic3r/Domain/ConfigBoxesFDM.hpp>
 
 #include "test_data.hpp"
 
@@ -200,11 +204,106 @@ int dominant_direction(const DirectionHistogram& histogram)
     )->first;
 }
 
+// Mean of the directions (whole degrees modulo 180) weighted by length.
+int mean_direction(const DirectionHistogram& histogram)
+{
+    // The directions are periodic with 180 degrees, average them with doubled angles.
+    Vec2d sum = Vec2d::Zero();
+    for (const auto& [degrees, length] : histogram)
+        sum +=
+            length
+            * Vec2d(
+                std::cos(2. * deg2rad(double(degrees))),
+                std::sin(2. * deg2rad(double(degrees)))
+            );
+    return (int(std::lround(rad2deg(0.5 * std::atan2(sum.y(), sum.x())))) + 180) % 180;
+}
+
 // Difference of two directions modulo 180 degrees, in <0, 90>.
 int direction_difference(int a, int b)
 {
     const int d = std::abs(a - b) % 180;
     return std::min(d, 180 - d);
+}
+
+// Directions of the extrusions of the given role on one layer (print_z), per quadrant around
+// the given center: 0 is +x+y, 1 is -x+y, 2 is -x-y, 3 is +x-y.
+std::map<int, DirectionHistogram> extrusion_directions_per_quadrant(
+    const std::string& gcode,
+    const std::string& role,
+    double z,
+    const Vec2d& center
+)
+{
+    std::map<int, DirectionHistogram> out;
+    std::string current_role;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                current_role = std::string(comment.substr(5));
+            else if (line.cmd_is("G1")
+                     && current_role == role
+                     && std::abs(self.z() - z) < EPSILON
+                     && line.extruding(self)
+                     && line.dist_XY(self) > 0)
+            {
+                const Vec2d middle =
+                    0.5 * Vec2d(self.x() + line.new_X(self), self.y() + line.new_Y(self)) - center;
+                const int quadrant =
+                    middle.x() >= 0 ? (middle.y() >= 0 ? 0 : 3) : (middle.y() >= 0 ? 1 : 2);
+                const double angle =
+                    std::atan2(line.new_Y(self) - self.y(), line.new_X(self) - self.x());
+                const int degrees = (int(std::lround(rad2deg(angle))) % 180 + 180) % 180;
+                out[quadrant][degrees] += line.dist_XY(self);
+            }
+        }
+    );
+    return out;
+}
+
+// Slices the mesh with the given overrides applied to the layers in the given range of heights.
+std::string slice_with_layer_range(
+    Domain::TriangleMesh&& mesh,
+    const Test::TestConfig& config,
+    const std::pair<double, double>& range,
+    const std::function<void(Domain::VolumeSettings&)>& set_overrides
+)
+{
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "object.stl";
+    Biz::Algorithms::ModelObject::add_volume(object, mesh);
+    object->add_instance();
+    Domain::VolumeSettings range_settings;
+    set_overrides(range_settings);
+    object->layer_config_ranges.insert({range, std::move(range_settings)});
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    return Test::gcode(print);
+}
+
+// Slices the mesh with a modifier mesh whose volume gets the given overrides.
+std::string slice_with_modifier(
+    Domain::TriangleMesh&& mesh,
+    Domain::TriangleMesh&& modifier,
+    const Test::TestConfig& config,
+    const std::function<void(Domain::VolumeSettings&)>& set_overrides
+)
+{
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "object.stl";
+    Biz::Algorithms::ModelObject::add_volume(object, mesh);
+    Domain::ModelVolume* volume = Biz::Algorithms::ModelObject::
+        add_volume(object, std::move(modifier), Domain::ModelVolumeType::PARAMETER_MODIFIER);
+    set_overrides(volume->volume_settings);
+    object->add_instance();
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    return Test::gcode(print);
 }
 
 } // namespace
@@ -337,5 +436,244 @@ SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridgin
         check({0.2, 8., true, 0, 0.8, 0.9});
         check({0.2, 8., false, 1, 0.8, 0.9});
         check({0.2, 8., true, 1, 0.8, 0.9});
+    }
+}
+
+SCENARIO("Bridge over gyroid infill crosses its waves", "[Bridging]")
+{
+    // The first solid layer above sparse infill is printed as a bridge, which is to cross the waves
+    // of the gyroid infill below it rather than to run along them.
+    Test::TestConfig config;
+    // Sparse gyroid with long anchors: next to the perimeters, the infill lines run along them.
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipGyroid);
+    config.print.items.opt("fill_density").set(Domain::Percentage{5});
+    config.print.items.opt("infill_anchor").set(Domain::FloatOrPercentage{2.});
+    config.print.items.opt("infill_anchor_max").set(Domain::FloatOrPercentage{12.});
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+
+    const auto check = [&config](double fill_angle)
+    {
+        config.print.items.opt("fill_angle").set(fill_angle);
+        const std::string gcode =
+            Test::slice({boxes_mesh({{{0., 0., 0.}, {40., 40., 8.}}})}, config);
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        const std::map<double, DirectionHistogram> infill =
+            extrusion_directions(gcode, "Internal infill");
+        REQUIRE(!bridges.empty());
+        const auto& [bridge_z, bridge_directions] = *bridges.begin();
+        // The sparse infill layer just below the bridge.
+        auto it_below = infill.lower_bound(bridge_z);
+        REQUIRE(it_below != infill.begin());
+        --it_below;
+        const int wave_direction   = mean_direction(it_below->second);
+        const int bridge_direction = dominant_direction(bridge_directions);
+        INFO("gyroid waves " << wave_direction << " deg, bridge " << bridge_direction << " deg");
+        CHECK(direction_difference(wave_direction, bridge_direction) >= 75);
+    };
+
+    WHEN("the fill angle is 0 degrees")
+    {
+        check(0.);
+    }
+    WHEN("the fill angle is 45 degrees")
+    {
+        check(45.);
+    }
+}
+
+SCENARIO(
+    "Bridge over infill takes the direction from the pattern of the infill below",
+    "[Bridging]"
+)
+{
+    // The sparse infill below and the solid layers above it are in different height ranges with
+    // different infill patterns. The direction of the bridge depends on the infill carrying it.
+    Test::TestConfig config;
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("fill_density").set(Domain::Percentage{5});
+    config.print.items.opt("infill_anchor").set(Domain::FloatOrPercentage{2.});
+    config.print.items.opt("infill_anchor_max").set(Domain::FloatOrPercentage{12.});
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+    config.print.items.opt("fill_angle").set(0.);
+    const auto box = [] { return boxes_mesh({{{0., 0., 0.}, {40., 40., 8.}}}); };
+    // The top 5 layers of 0.2 mm are solid, the first of them, at 7.2 mm, is the bridge.
+    const std::pair<double, double> sparse_range{0., 7.05};
+
+    const auto first_bridge_direction = [](const std::string& gcode)
+    {
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        REQUIRE(!bridges.empty());
+        return dominant_direction(bridges.begin()->second);
+    };
+
+    GIVEN("grid infill below and gyroid solid layers above")
+    {
+        config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipGyroid);
+        const std::string gcode = slice_with_layer_range(
+            box(),
+            config,
+            sparse_range,
+            [](Domain::VolumeSettings& settings)
+            { settings.overrides.set("fill_pattern", Domain::InfillPattern::ipGrid); }
+        );
+        THEN("the bridge takes the same direction as over grid infill with grid solid layers")
+        {
+            config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipGrid);
+            const int reference = first_bridge_direction(Test::slice({box()}, config));
+            const int direction = first_bridge_direction(gcode);
+            INFO("bridge " << direction << " deg, over grid only " << reference << " deg");
+            CHECK(direction_difference(direction, reference) <= 2);
+        }
+    }
+    GIVEN("gyroid infill below and grid solid layers above")
+    {
+        config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipGrid);
+        const std::string gcode = slice_with_layer_range(
+            box(),
+            config,
+            sparse_range,
+            [](Domain::VolumeSettings& settings)
+            { settings.overrides.set("fill_pattern", Domain::InfillPattern::ipGyroid); }
+        );
+        THEN("the bridge crosses the waves of the gyroid")
+        {
+            const std::map<double, DirectionHistogram> bridges =
+                extrusion_directions(gcode, "Bridge infill");
+            const std::map<double, DirectionHistogram> infill =
+                extrusion_directions(gcode, "Internal infill");
+            REQUIRE(!bridges.empty());
+            const auto& [bridge_z, bridge_directions] = *bridges.begin();
+            auto it_below                             = infill.lower_bound(bridge_z);
+            REQUIRE(it_below != infill.begin());
+            --it_below;
+            const int wave_direction   = mean_direction(it_below->second);
+            const int bridge_direction = dominant_direction(bridge_directions);
+            INFO(
+                "gyroid waves " << wave_direction << " deg, bridge " << bridge_direction << " deg"
+            );
+            CHECK(direction_difference(wave_direction, bridge_direction) >= 75);
+        }
+    }
+}
+
+SCENARIO("Equal bridges over gyroid infill take the same direction", "[Bridging]")
+{
+    // Four equal boxes of one object, with the same gyroid infill below their solid tops.
+    Test::TestConfig config;
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipGyroid);
+    config.print.items.opt("fill_density").set(Domain::Percentage{15});
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+    const double size = 20., gap = 5.;
+    std::vector<std::pair<Vec3d, Vec3d>> boxes;
+    for (const double x : {0., size + gap})
+        for (const double y : {0., size + gap})
+            boxes.push_back({{x, y, 0.}, {size, size, 8.}});
+    const std::string gcode = Test::slice({boxes_mesh(boxes)}, config);
+
+    const std::map<double, DirectionHistogram> bridges =
+        extrusion_directions(gcode, "Bridge infill");
+    const std::map<double, DirectionHistogram> infill =
+        extrusion_directions(gcode, "Internal infill");
+    REQUIRE(!bridges.empty());
+    const double bridge_z = bridges.begin()->first;
+    auto it_below         = infill.lower_bound(bridge_z);
+    REQUIRE(it_below != infill.begin());
+    --it_below;
+    const int wave_direction = mean_direction(it_below->second);
+    // The object is centered on the bed, at (100, 100).
+    const std::map<int, DirectionHistogram> per_box =
+        extrusion_directions_per_quadrant(gcode, "Bridge infill", bridge_z, Vec2d(100., 100.));
+    REQUIRE(per_box.size() == 4);
+    std::vector<int> directions;
+    for (const auto& [quadrant, histogram] : per_box)
+        directions.push_back(dominant_direction(histogram));
+    INFO(
+        "gyroid waves "
+        << wave_direction
+        << " deg, bridges "
+        << directions[0]
+        << ", "
+        << directions[1]
+        << ", "
+        << directions[2]
+        << ", "
+        << directions[3]
+        << " deg"
+    );
+    for (const int direction : directions) {
+        for (const int other : directions)
+            CHECK(direction_difference(direction, other) <= 10);
+        CHECK(direction_difference(direction, wave_direction) >= 75);
+    }
+}
+
+SCENARIO("Bridge over infill ignores the pattern of a region with no infill", "[Bridging]")
+{
+    // Sparse infill with a modifier of 0 % infill in the middle, below the solid top. The modifier
+    // has no infill lines, so its pattern is not to change the bridge, whose anchors all come from
+    // the infill around it.
+    Test::TestConfig config;
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("fill_density").set(Domain::Percentage{15});
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+
+    const auto bridges_with_modifier_pattern = [&config](Domain::InfillPattern pattern)
+    {
+        const std::string gcode = slice_with_modifier(
+            boxes_mesh({{{0., 0., 0.}, {40., 40., 8.}}}),
+            boxes_mesh({{{10., 10., 0.}, {20., 20., 7.05}}}),
+            config,
+            [pattern](Domain::VolumeSettings& settings)
+            {
+                settings.overrides.set("fill_pattern", pattern);
+                settings.overrides.set("fill_density", Domain::Percentage{0});
+            }
+        );
+        return extrusion_directions(gcode, "Bridge infill");
+    };
+    const auto check = [&](Domain::InfillPattern infill_pattern)
+    {
+        config.print.items.opt("fill_pattern").set(infill_pattern);
+        const std::map<double, DirectionHistogram> over_infill =
+            bridges_with_modifier_pattern(infill_pattern);
+        const std::map<double, DirectionHistogram> over_gyroid =
+            bridges_with_modifier_pattern(Domain::InfillPattern::ipGyroid);
+        REQUIRE(!over_infill.empty());
+        REQUIRE(!over_gyroid.empty());
+        const int reference = dominant_direction(over_infill.begin()->second);
+        const int direction = dominant_direction(over_gyroid.begin()->second);
+        INFO(
+            "bridge "
+            << direction
+            << " deg with a gyroid modifier, "
+            << reference
+            << " deg with one of the infill pattern"
+        );
+        CHECK(std::abs(over_gyroid.begin()->first - over_infill.begin()->first) < EPSILON);
+        CHECK(direction_difference(direction, reference) <= 2);
+    };
+    WHEN("the infill is grid")
+    {
+        check(Domain::InfillPattern::ipGrid);
+    }
+    WHEN("the infill is rectilinear")
+    {
+        check(Domain::InfillPattern::ipRectilinear);
     }
 }

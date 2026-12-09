@@ -2119,32 +2119,81 @@ void PrintObject::bridge_over_infill()
     };
 
     // LAMBDA do determine optimal bridging angle
-    auto determine_bridging_angle = [](const Polygons &bridged_area, const Lines &anchors, Domain::InfillPattern dominant_pattern) {
+    // dominant_pattern is the infill pattern of the bridged region, over_gyroid tells that the
+    // anchors are the lines of gyroid infill only.
+    auto determine_bridging_angle =
+        [](const Polygons& bridged_area,
+           const Lines& anchors,
+           Domain::InfillPattern dominant_pattern,
+           bool over_gyroid)
+    {
         AABBTreeLines::LinesDistancer<Line> lines_tree(anchors);
 
+        // Each sample point votes for the direction perpendicular to the nearest anchor line.
         std::map<double, int> counted_directions;
-        for (const Polygon &p : bridged_area) {
+        auto count_direction = [&lines_tree, &counted_directions](const Point& sample)
+        {
+            auto [distance, index, p] = lines_tree.distance_from_lines_extra<false>(sample);
+            double angle              = lines_tree.get_line(index).orientation();
+            if (angle > PI) {
+                angle -= PI;
+            }
+            angle += PI * 0.5;
+            counted_directions[angle]++;
+        };
+
+        if (over_gyroid) {
+            // The direction of the gyroid waves is only seen inside the bridged area. Near its
+            // contour, the nearest anchors are mostly the infill lines running along the
+            // perimeters, sample the inside.
+            const coord_t sample_step = scaled<coord_t>(2.0);
+            const BoundingBox bbox    = get_extents(bridged_area);
+            for (coord_t y = bbox.min.y() + sample_step / 2; y < bbox.max.y(); y += sample_step) {
+                for (coord_t x = bbox.min.x() + sample_step / 2; x < bbox.max.x(); x += sample_step)
+                {
+                    const Point sample{x, y};
+                    if (Algorithms::Polygon::contains(bridged_area, sample)) {
+                        count_direction(sample);
+                    }
+                }
+            }
+
+            if (!counted_directions.empty()) {
+                // The lines of the gyroid infill zigzag symmetrically around the direction of its
+                // waves. Bridge across the waves, in the mean direction of the samples. The
+                // directions are periodic with PI, average them with doubled angles.
+                Vec2d sum = Vec2d::Zero();
+                int total = 0;
+                for (const auto& [angle, count] : counted_directions) {
+                    sum += count * Vec2d(std::cos(2. * angle), std::sin(2. * angle));
+                    total += count;
+                }
+                // Where the gyroid has no single wave direction (its lattice-like phases), the
+                // votes cancel out and their mean is noise. Use the contour samples then.
+                const double min_concentration = 0.15;
+                if (sum.norm() >= min_concentration * total)
+                    return std::atan2(sum.y(), sum.x()) * 0.5 + PI;
+                counted_directions.clear();
+            }
+        }
+
+        // Sample along the contour, for other patterns and for gyroid areas too narrow for the inner
+        // samples or with no single wave direction.
+        for (const Polygon& p : bridged_area) {
             double acc_distance = 0;
             for (int point_idx = 0; point_idx < int(p.points.size()) - 1; ++point_idx) {
-                Vec2d  start        = p.points[point_idx].cast<double>();
-                Vec2d  next         = p.points[point_idx + 1].cast<double>();
-                Vec2d  v            = next - start; // vector from next to current
+                Vec2d start         = p.points[point_idx].cast<double>();
+                Vec2d next          = p.points[point_idx + 1].cast<double>();
+                Vec2d v             = next - start; // vector from next to current
                 double dist_to_next = v.norm();
                 acc_distance += dist_to_next;
                 if (acc_distance > scaled(2.0)) {
                     acc_distance = 0.0;
                     v.normalize();
-                    int   lines_count = int(std::ceil(dist_to_next / scaled(2.0)));
-                    float step_size   = dist_to_next / lines_count;
+                    int lines_count = int(std::ceil(dist_to_next / scaled(2.0)));
+                    float step_size = dist_to_next / lines_count;
                     for (int i = 0; i < lines_count; ++i) {
-                        Point a                   = (start + v * (i * step_size)).cast<coord_t>();
-                        auto [distance, index, p] = lines_tree.distance_from_lines_extra<false>(a);
-                        double angle = lines_tree.get_line(index).orientation();
-                        if (angle > PI) {
-                            angle -= PI;
-                        }
-                        angle += PI * 0.5;
-                        counted_directions[angle]++;
+                        count_direction((start + v * (i * step_size)).cast<coord_t>());
                     }
                 }
             }
@@ -2457,7 +2506,36 @@ void PrintObject::bridge_over_infill()
                 total_fill_area   = closing(total_fill_area, float(SCALED_EPSILON));
                 expansion_area    = closing(expansion_area, float(SCALED_EPSILON));
                 expansion_area    = intersection(expansion_area, deep_infill_area);
-                Polylines anchors = intersection_pl(infill_lines[lidx - 1], shrink(expansion_area, spacing));
+                Polygons anchoring_area = shrink(expansion_area, spacing);
+                Polylines anchors       = intersection_pl(infill_lines[lidx - 1], anchoring_area);
+                // Every anchor is a line of the sparse infill of the layer below, which lies in the sparse
+                // surfaces of a region with a nonzero infill density. The anchors are all gyroid if all
+                // such regions reaching the anchoring area are gyroid.
+                bool anchors_all_gyroid = false;
+                {
+                    bool anchors_other = false;
+                    for (const LayerRegion* lower_region : po->get_layer(lidx - 1)->regions()) {
+                        if (lower_region->region()
+                                .extruder_config_value<
+                                    Domain::Percentage>("fill_density", FlowRole::frInfill)
+                                .value
+                            <= 0)
+                            continue;
+                        Polygons sparse =
+                            to_polygons(lower_region->fill_surfaces().filter_by_type(stInternal));
+                        if (sparse.empty() || intersection(sparse, anchoring_area).empty())
+                            continue;
+                        if (lower_region->region().extruder_config_value<Domain::InfillPattern>(
+                                "fill_pattern",
+                                FlowRole::frInfill
+                            )
+                            == Domain::InfillPattern::ipGyroid)
+                            anchors_all_gyroid = true;
+                        else
+                            anchors_other = true;
+                    }
+                    anchors_all_gyroid = anchors_all_gyroid && !anchors_other;
+                }
                 Polygons internal_unsupported_area = shrink(deep_infill_area, spacing * 4.5);
 
 #ifdef DEBUG_BRIDGE_OVER_INFILL
@@ -2498,12 +2576,24 @@ void PrintObject::bridge_over_infill()
 
                     double bridging_angle = 0;
                     if (!anchors.empty()) {
-                        bridging_angle = determine_bridging_angle(area_to_be_bridge, Algorithms::Polyline::to_lines(anchors),
-                                                                  candidate.region->region().extruder_config_value<Domain::InfillPattern>("fill_pattern", FlowRole::frInfill));
+                        bridging_angle = determine_bridging_angle(
+                            area_to_be_bridge,
+                            Algorithms::Polyline::to_lines(anchors),
+                            candidate.region->region().extruder_config_value<Domain::InfillPattern>(
+                                "fill_pattern",
+                                FlowRole::frInfill
+                            ),
+                            anchors_all_gyroid
+                        );
                     } else {
                         // use expansion boundaries as anchors.
                         // Also, use Infill pattern that is neutral for angle determination, since there are no infill lines.
-                        bridging_angle = determine_bridging_angle(area_to_be_bridge, Algorithms::Polyline::to_lines(boundary_plines), Domain::InfillPattern::ipLine);
+                        bridging_angle = determine_bridging_angle(
+                            area_to_be_bridge,
+                            Algorithms::Polyline::to_lines(boundary_plines),
+                            Domain::InfillPattern::ipLine,
+                            false
+                        );
                     }
 
                     boundary_plines.insert(boundary_plines.end(), anchors.begin(), anchors.end());
