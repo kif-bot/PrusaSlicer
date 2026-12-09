@@ -6,6 +6,7 @@
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
 #include "Slic3r/Biz/Crypto/ContentProvider.hpp"
 #include "Slic3r/Biz/Crypto/Sign.hpp"
+#include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/Console/ConsoleInput.hpp"
 #include "Slic3r/App/Lua/PluginBundle.hpp"
 #include "Slic3r/App/Lua/PluginCliOpsLicenses.hpp"
@@ -220,6 +221,9 @@ void fail_error(std::string_view msg)
 {
     console_error(msg);
     Biz::Platform::close();
+    // std::exit() destroys the static objects without returning to main(), see
+    // AppServices::save_before_exit().
+    AppServices::instance().save_before_exit();
     std::exit(EXIT_FAILURE);
 }
 

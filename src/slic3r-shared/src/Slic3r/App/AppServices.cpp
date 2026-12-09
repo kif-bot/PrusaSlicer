@@ -27,6 +27,13 @@ AppServices::AppServices() :
 
 AppServices::~AppServices() = default;
 
+void AppServices::save_before_exit()
+{
+    if (m_app_config != nullptr) {
+        m_app_config->save_if_changed();
+    }
+}
+
 Biz::Network::ServerTrustStore& AppServices::server_trust_store() const
 {
     return *m_server_trust_store;

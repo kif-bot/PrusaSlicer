@@ -106,12 +106,11 @@ public:
     AppConfig();
 
     /**
-     * @brief Saves the settings changed since they were loaded or saved, see save_if_changed().
+     * @brief Does not save the settings: the owner saves them before it destroys them (see
+     * AppServices::save_before_exit()). An instance owned by a static object is destroyed during static
+     * destruction, after the definitions which serialize() reads may be destroyed already.
      */
-    ~AppConfig()
-    {
-        save_if_changed();
-    }
+    ~AppConfig() = default;
 
     /**
      * @brief Loads the settings of the data directory, see create_app_config(const std::string&).

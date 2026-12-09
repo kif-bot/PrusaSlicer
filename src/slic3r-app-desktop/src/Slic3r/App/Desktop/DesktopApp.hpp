@@ -46,6 +46,11 @@ class DesktopApp : public wxApp, public Biz::Platform::IAppInstanceMessageConten
 {
 public:
     bool OnInit() override;
+    /**
+     * @brief Saves the settings, see AppServices::save_before_exit(). wxWidgets calls it when the
+     * main loop ends, and when Windows ends the session before it ends the process.
+     */
+    int OnExit() override;
     ~DesktopApp();
 
     /**
@@ -77,6 +82,11 @@ public:
      */
     void OSXStoreOpenFiles(const wxArrayString& file_names) override;
     void MacOpenURL(const wxString& url) override;
+    /**
+     * @brief Saves the settings when macOS terminates the application, which may end the process
+     * without a return to main(), see AppServices::save_before_exit().
+     */
+    void OSXOnWillTerminate() override;
 #endif /* __APPLE */
 
     /**

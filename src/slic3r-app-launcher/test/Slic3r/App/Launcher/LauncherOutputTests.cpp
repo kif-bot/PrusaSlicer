@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdlib>
 #include <optional>
 #include <regex>
 #include <sstream>
@@ -420,4 +421,29 @@ TEST_CASE("Launcher checks a configuration value before a query", "[launcher]")
     CHECK(twice.exit_code == 114);
     CHECK(twice.err.find("--layer-height: At Most 1 required but received 2") != std::string::npos);
     CHECK_FALSE(fs::exists(models_path));
+}
+
+TEST_CASE("Launcher saves the settings before it exits", "[launcher][settings]")
+{
+    // A new data directory: the settings are written at the first exit.
+    ScopedTempDir home;
+    const fs::path settings = home.path() / "datadir" / "shared_runtime" / "PrusaSlicer.json";
+
+    SECTION("after a successful command")
+    {
+        const fs::path cube         = write_cube_stl(home.path());
+        const LauncherOutput output = run_launcher(home.path(), {"--info", cube.string()});
+        CHECK(output.exit_code == 0);
+        CHECK(nlohmann::json::parse(read_file(settings), nullptr, false).is_object());
+    }
+
+    SECTION("after a command which fails")
+    {
+        const fs::path missing      = home.path() / "missing.stl";
+        const LauncherOutput output = run_launcher(home.path(), {"--info", missing.string()});
+        // The failure the command line reports, not a crash after it.
+        CHECK(output.exit_code == EXIT_FAILURE);
+        CHECK(output.err.find("No such file: " + missing.string()) != std::string::npos);
+        CHECK(nlohmann::json::parse(read_file(settings), nullptr, false).is_object());
+    }
 }
