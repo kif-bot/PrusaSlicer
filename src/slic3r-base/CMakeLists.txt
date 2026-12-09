@@ -89,6 +89,7 @@ add_target_to_doxygen(slic3r-base)
 
 if(SLIC3R_BUILD_TESTS)
 	add_executable(slic3r-base-tests
+			test/Slic3r/DirectoriesTests.cpp
 			test/Slic3r/InvokeLaterBagTests.cpp
 	)
 	target_include_directories(slic3r-base-tests PRIVATE test src)

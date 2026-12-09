@@ -10,7 +10,9 @@
 #include <boost/nowide/convert.hpp>
 #include "Slic3r/Assert.hpp"
 
+#include <algorithm>
 #include <ctime>
+#include <optional>
 #include <fstream>
 #include <limits>
 #include <regex>
@@ -124,7 +126,8 @@ std::string custom_shapes_dir()
 
 #if defined(_WIN32)
 
-static std::string get_platform_data_dir()
+// The roaming application data folder as Windows has it (a wide path, not narrowed).
+static std::wstring get_platform_data_dir_wide()
 {
     HRESULT hr = E_FAIL;
 
@@ -150,7 +153,12 @@ static std::string get_platform_data_dir()
             break;
         }
 
-    return boost::nowide::narrow(buffer);
+    return buffer;
+}
+
+static std::string get_platform_data_dir()
+{
+    return boost::nowide::narrow(get_platform_data_dir_wide());
 }
 
 static std::string get_platform_local_data_dir()
@@ -267,6 +275,69 @@ std::string get_default_datadir()
     const std::string config_dir = get_platform_data_dir();
     std::string data_dir = (boost::filesystem::path(config_dir) / versioned_datadir_name()).make_preferred().string();
     return data_dir;
+}
+
+namespace {
+// Whether a folder is a data directory of PrusaSlicer 2.x with presets: a preset folder of it has an
+// INI file.
+bool has_legacy_presets(const fs::path& dir)
+{
+    for (const char* folder : {"print", "filament", "printer", "sla_print", "sla_material", "physical_printer"}) {
+        boost::system::error_code ec;
+        fs::directory_iterator it{dir / folder, ec};
+        for (; !ec && it != fs::directory_iterator{}; it.increment(ec)) {
+            boost::system::error_code file_ec;
+            const std::string extension{it->path().extension().string()};
+            if (extension.size() == 4 && (extension[1] == 'i' || extension[1] == 'I')
+                && (extension[2] == 'n' || extension[2] == 'N') && (extension[3] == 'i' || extension[3] == 'I')
+                && fs::is_regular_file(it->path(), file_ec))
+                return true;
+        }
+    }
+    return false;
+}
+} // namespace
+
+std::vector<boost::filesystem::path> legacy_datadir_candidates(
+    const std::vector<boost::filesystem::path>& config_roots, const boost::filesystem::path& flatpak_datadir
+)
+{
+    std::vector<fs::path> candidates;
+    for (const fs::path& root : config_roots) {
+        if (root.empty())
+            continue;
+        for (const char* name : {"PrusaSlicer", "PrusaSlicer-beta", "PrusaSlicer-alpha"})
+            candidates.push_back((root / name).make_preferred());
+    }
+    if (!flatpak_datadir.empty())
+        candidates.push_back(fs::path{flatpak_datadir}.make_preferred());
+    std::vector<fs::path> result;
+    for (const fs::path& dir : candidates)
+        if (has_legacy_presets(dir) && std::find(result.begin(), result.end(), dir) == result.end())
+            result.push_back(dir);
+    return result;
+}
+
+std::vector<boost::filesystem::path> legacy_datadir_candidates()
+{
+    fs::path config_root;
+    fs::path flatpak_datadir;
+#if defined(_WIN32)
+    // The native path: a narrowed one may not convert back (a non-ASCII folder, an ANSI code page).
+    config_root = fs::path{get_platform_data_dir_wide()};
+#elif defined(__linux__)
+    // XDG_CONFIG_HOME when it is an absolute path, ~/.config otherwise (an empty or a relative value
+    // is ignored, as the XDG Base Directory Specification says).
+    if (const std::optional<std::string> xdg{get_env("XDG_CONFIG_HOME")}; xdg && fs::path{*xdg}.is_absolute())
+        config_root = *xdg;
+    else if (const std::optional<fs::path> home_config{Slic3r::get_home_config_dir()})
+        config_root = *home_config;
+    if (const std::optional<fs::path> home{get_home_dir("")})
+        flatpak_datadir = *home / ".var" / "app" / "com.prusa3d.PrusaSlicer" / "config" / "PrusaSlicer";
+#else
+    config_root = fs::path{get_platform_data_dir()};
+#endif
+    return legacy_datadir_candidates({config_root}, flatpak_datadir);
 }
 
 #if defined(_WIN32)

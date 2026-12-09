@@ -29,16 +29,23 @@ inline fs::path storage_dir()
 }
 } // namespace
 
-PhysicalPrinterStorage::PhysicalPrinterStorage()
+PhysicalPrinterStorage::PhysicalPrinterStorage() : PhysicalPrinterStorage(storage_dir()) {}
+
+PhysicalPrinterStorage::PhysicalPrinterStorage(boost::filesystem::path dir) : m_dir(std::move(dir))
 {
     load_all();
+}
+
+boost::filesystem::path PhysicalPrinterStorage::default_dir()
+{
+    return storage_dir();
 }
 
 PhysicalPrinterStorage::~PhysicalPrinterStorage() {}
 
 void PhysicalPrinterStorage::load_all()
 {
-    const fs::path dir_path = storage_dir();
+    const fs::path dir_path = m_dir;
     boost::system::error_code ec;
     fs::directory_iterator it(dir_path, ec);
 
@@ -112,7 +119,7 @@ void PhysicalPrinterStorage::consolidate_files(
     const std::set<std::string>& kept_files
 )
 {
-    const fs::path dir_path = storage_dir();
+    const fs::path dir_path = m_dir;
     boost::system::error_code ec;
     fs::directory_iterator it(dir_path, ec);
 
@@ -151,7 +158,7 @@ void PhysicalPrinterStorage::move_aside_from_file_of(
     const std::set<std::string>& kept_files
 )
 {
-    const fs::path dir_path  = storage_dir();
+    const fs::path dir_path  = m_dir;
     const fs::path file_path = dir_path / (uuid + ".json");
     boost::system::error_code ec;
     if (!fs::exists(fs::symlink_status(file_path, ec))) {
@@ -238,7 +245,7 @@ void PhysicalPrinterStorage::save_one(const std::string& uuid)
         return;
     }
 
-    const fs::path dir_path = storage_dir();
+    const fs::path dir_path = m_dir;
     boost::system::error_code ec;
     fs::create_directories(dir_path, ec);
     if (ec) {
@@ -300,7 +307,7 @@ void PhysicalPrinterStorage::remove_one(const std::string& uuid)
 
     m_map.erase(it);
 
-    const fs::path file_path = storage_dir() / (uuid + ".json");
+    const fs::path file_path = m_dir / (uuid + ".json");
     if (m_untouchable.contains(uuid)) {
         SPDLOG_ERROR("Physical printer {} is removed, {} is kept.", uuid, file_path.string());
         return;

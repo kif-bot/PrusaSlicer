@@ -94,7 +94,9 @@ LegacyConfigImport import_legacy_config_ini(
 // text is not INI.
 bool is_written_by_prusaslicer_3(const std::string& ini);
 
-// A value of a legacy key as the report shows it: a secret is "(set)".
+// A value of a legacy key as the report shows it: a secret is "(set)". A print host with an "@" is
+// "(set)@" and the text after its last "@" ("https://user:password@host/" is "(set)@host/"); in another
+// value, the user information of a URL is "(set)" ("https://(set)@host/"), but not in a file URL.
 std::string legacy_displayed_value(const std::string& key, const std::string& value);
 
 // The name of a key of PrusaSlicer < 3.0.0 as PrusaSlicer 2.9.7 reads it with the value (an older

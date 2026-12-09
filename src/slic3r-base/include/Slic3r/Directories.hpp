@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include <boost/filesystem/path.hpp>
 
 namespace Slic3r {
@@ -41,6 +42,25 @@ void set_data_dir(const std::string& path);
 const std::string& data_dir();
 
 std::string get_default_datadir();
+
+/**
+ * @brief The data directories of PrusaSlicer 2.x of this user, to import from.
+ *
+ * "PrusaSlicer", "PrusaSlicer-beta" and "PrusaSlicer-alpha" under the configuration folder of the
+ * platform (Windows %APPDATA%, macOS ~/Library/Application Support, Linux $XDG_CONFIG_HOME or
+ * ~/.config), and on Linux the Flatpak one (~/.var/app/com.prusa3d.PrusaSlicer/config/PrusaSlicer).
+ * Only those with a preset folder (print, filament, printer, sla_print, sla_material,
+ * physical_printer) that has an INI file.
+ */
+std::vector<boost::filesystem::path> legacy_datadir_candidates();
+
+/**
+ * @brief legacy_datadir_candidates() of the configuration folders @p config_roots instead, in their
+ * order, and of the Flatpak data directory @p flatpak_datadir (none when empty).
+ */
+std::vector<boost::filesystem::path> legacy_datadir_candidates(
+    const std::vector<boost::filesystem::path>& config_roots, const boost::filesystem::path& flatpak_datadir
+);
 
 void set_cache_dir(const std::string& path);
 

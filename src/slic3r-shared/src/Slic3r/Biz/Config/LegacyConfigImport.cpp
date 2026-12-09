@@ -23,6 +23,7 @@
 #include <regex>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <unordered_map>
 
 namespace Slic3r::Biz {
@@ -290,11 +291,54 @@ struct ConfigSource
     boost::optional<Semver> generator_version;
 };
 
+// The keys whose value is a print host: a URL, possibly without a scheme or with any number of
+// slashes after it, as the host clients (libcurl) accept them.
+bool is_host_key(const std::string& key)
+{
+    return key == "print_host" || key == "octoprint_host";
+}
+
+// A print host with its user information shown as "(set)": everything before the last "@", wherever
+// it is ("https://user:password@host/" is "(set)@host/"). It may hide more than the user information.
+std::string without_host_userinfo(const std::string& value)
+{
+    const std::size_t at{value.rfind('@')};
+    return at == std::string::npos ? value : "(set)" + value.substr(at);
+}
+
+// A value with the user information of its URLs shown as "(set)": after each "://", the text before an
+// "@" that comes before the next white space ("https://user:password@host/" is "https://(set)@host/").
+// A file URL is a path, it has no user information.
+std::string without_url_userinfo(std::string value)
+{
+    for (std::size_t from{0};;) {
+        const std::size_t scheme_end{value.find("://", from)};
+        if (scheme_end == std::string::npos)
+            return value;
+        std::size_t scheme_start{scheme_end};
+        while (scheme_start > 0 && (std::isalnum(static_cast<unsigned char>(value[scheme_start - 1])) != 0
+                                    || std::string_view{"+-."}.find(value[scheme_start - 1]) != std::string_view::npos))
+            --scheme_start;
+        const std::size_t start{scheme_end + 3};
+        std::size_t end{value.find_first_of(" \t\r\n", start)};
+        if (end == std::string::npos)
+            end = value.size();
+        const std::size_t at{std::string_view{value}.substr(start, end - start).rfind('@')};
+        if (boost::algorithm::iequals(value.substr(scheme_start, scheme_end - scheme_start), std::string{"file"})
+            || at == std::string_view::npos) {
+            from = start;
+            continue;
+        }
+        value.replace(start, at, "(set)");
+        from = start + 5;
+    }
+}
+
 std::string displayed_value(const std::string& key, const std::string& value)
 {
     if (is_secret_key(key))
         return value.empty() ? std::string{} : std::string{"(set)"};
-    return value;
+    return is_host_key(key) ? without_host_userinfo(value) : without_url_userinfo(value);
 }
 
 std::string format_seconds(double value)
