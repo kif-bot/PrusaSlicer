@@ -16,6 +16,10 @@ class RootItem;
 class Popup;
 } // namespace Slic3r::App::Yoga
 
+namespace Slic3r::App::LegacyImport {
+class LegacyImportReportModel;
+} // namespace Slic3r::App::LegacyImport
+
 namespace Slic3r::App {
 
 class Navigator;
@@ -71,6 +75,11 @@ public:
         std::vector<Biz::FileOpen::ArchiveFile> files,
         Biz::FileOpen::OpenFilesOptions options,
         std::function<void(std::optional<Biz::FileOpen::ArchiveSelection>)> done
+    );
+
+    void show_legacy_import_report(
+        LegacyImport::LegacyImportReportModel model,
+        std::function<void(bool import)> done
     );
 
     void open_modal();

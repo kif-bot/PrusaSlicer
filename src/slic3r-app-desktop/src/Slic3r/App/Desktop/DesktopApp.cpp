@@ -18,6 +18,7 @@
 #include <Slic3r/App/ThumbnailStore.hpp>
 #include <Slic3r/App/ThumbnailStoreUpdater.hpp>
 #include <Slic3r/App/PopNotification/PopNotificationCenter.hpp>
+#include <Slic3r/App/LegacyImport/LegacyPresetImportController.hpp>
 #include <Slic3r/App/AppServices.hpp>
 #include <Slic3r/App/PresetUpdater/PresetUpdaterController.hpp>
 #include <Slic3r/App/AppConfig.hpp>
@@ -435,6 +436,10 @@ bool DesktopApp::OnInit()
         std::make_unique<PopNotification::PopNotificationCenter>(*m_project_interactor.get())
     );
 
+    m_legacy_preset_import = std::make_unique<
+        LegacyImport::LegacyPresetImportController>(*m_project_interactor, navigator);
+    app_services.set_legacy_preset_import(m_legacy_preset_import.get());
+
     app_services.set_mouse_3d_controller(
         std::make_unique<Mouse3D::Mouse3DController>(
             app_services.app_config(),
@@ -821,6 +826,8 @@ DesktopApp::~DesktopApp()
     }
 
     Biz::Platform::close();
+    // After the job manager is gone, which ran the jobs of the import.
+    AppServices::instance().set_legacy_preset_import(nullptr);
     // Again after the teardown, which may change settings: when Windows ends the session, wx
     // ends the process with exit() after it destroys the application, without a return to main().
     AppServices::instance().save_before_exit();

@@ -71,6 +71,8 @@ enum class MenuItemName
     Import,
     ImportGeometry,
     ImportZip,
+    ImportConfigBundle,
+    ImportLegacyPresets,
 
     Export,
     ExportGcode,

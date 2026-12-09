@@ -15,6 +15,10 @@ namespace Slic3r::App::PresetUpdater {
 class PresetUpdaterController;
 } // namespace Slic3r::App::PresetUpdater
 
+namespace Slic3r::App::LegacyImport {
+class LegacyPresetImportController;
+} // namespace Slic3r::App::LegacyImport
+
 namespace Slic3r::App::Mouse3D {
 class Mouse3DController;
 } // namespace Slic3r::App::Mouse3D
@@ -86,11 +90,19 @@ public:
     void set_account_service_switcher(AccountServiceSwitcher* switcher);
     AccountServiceSwitcher& account_service_switcher() const;
 
+    /**
+     * @brief The import of presets of PrusaSlicer 2.9 is owned by the desktop application, which
+     * registers it here for its lifetime. nullptr when there is none (e.g. the command line).
+     */
+    void set_legacy_preset_import(LegacyImport::LegacyPresetImportController* controller);
+    LegacyImport::LegacyPresetImportController* legacy_preset_import() const;
+
 private:
     AppServices();
 
     std::unique_ptr<Biz::Network::ServerTrustStore> m_server_trust_store;
     AccountServiceSwitcher* m_account_service_switcher{nullptr};
+    LegacyImport::LegacyPresetImportController* m_legacy_preset_import{nullptr};
     std::unique_ptr<PopNotification::PopNotificationCenter> m_pop_notification_center;
     std::unique_ptr<IDialogManager> m_dialog_manager{};
     std::unique_ptr<Navigator> m_navigator;
