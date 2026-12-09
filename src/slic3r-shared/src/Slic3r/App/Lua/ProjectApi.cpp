@@ -837,8 +837,11 @@ void ProjectApi::register_api(Biz::Lua::LuaEngine& lua)
     //--@class FontDescriptor
     //--@field name string
     //- local FontDescriptor = {}
-    state.new_usertype<Domain::FontDescriptor>("Font", sol::no_constructor,
-        "name", sol::property(&Domain::FontDescriptor::name)
+    state.new_usertype<Domain::FontDescriptor>(
+        "Font",
+        sol::no_constructor,
+        "name",
+        sol::readonly(&Domain::FontDescriptor::name)
     );
 
     //-- Defines the behavior or role of a specific volume within a model.
