@@ -294,3 +294,44 @@ TEST_CASE(
     const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config(file.string());
     CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
 }
+
+TEST_CASE(
+    "The saves before one exit wait for another instance once in all",
+    "[AppConfig][ConcurrentSave]"
+)
+{
+    TemporaryDir dir;
+    const fs::path file   = dir.settings_file();
+    AppServices& services = AppServices::instance();
+    services.set_app_config(AppConfig::create_app_config(file.string()));
+    REQUIRE(services.app_config().save());
+    const std::string saved = read_file(file);
+    services.app_config().set<bool>("show_splash_screen", false);
+
+    // Another instance hangs in its save and keeps the lock.
+    const LockResult other =
+        Slic3r::Biz::Utils::FileLock::acquire(file.string() + ".lock", std::chrono::seconds{0});
+    REQUIRE(other.has_value());
+    int attempts = 0;
+    const Tests::LockAttemptScope count{[&attempts]()
+                                        {
+                                            ++attempts;
+                                            return 0;
+                                        }};
+
+    // The desktop application, then main(): the first call waits for the whole budget.
+    auto start = std::chrono::steady_clock::now();
+    services.save_before_exit();
+    const auto first_wait = std::chrono::steady_clock::now() - start;
+    CHECK(first_wait >= std::chrono::milliseconds{4900});
+    CHECK(first_wait < std::chrono::seconds{8});
+    const int first_attempts = attempts;
+    CHECK(first_attempts > 1);
+
+    // The second one has nothing left: it neither waits nor attempts again.
+    start = std::chrono::steady_clock::now();
+    services.save_before_exit();
+    CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds{1});
+    CHECK(attempts == first_attempts);
+    CHECK(read_file(file) == saved);
+}

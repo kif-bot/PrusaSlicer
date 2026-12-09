@@ -163,6 +163,13 @@ public:
      */
     bool save_if_changed(Biz::Utils::SaveAttempt attempt = Biz::Utils::SaveAttempt::Periodic) const;
 
+    /**
+     * @brief save_if_changed() which waits at most @p lock_budget for another instance which
+     * saves the same file, instead of Biz::Utils::lock_budget() of an attempt: the saves before
+     * the exit share one budget, see AppServices::save_before_exit().
+     */
+    bool save_if_changed(std::chrono::milliseconds lock_budget) const;
+
     const AppConfigLoadReport& load_report() const
     {
         return m_load_report;
@@ -331,7 +338,7 @@ private:
         const std::string& content,
         bool& all_written
     ) const;
-    bool write(const std::string& content, Biz::Utils::SaveAttempt attempt) const;
+    bool write(const std::string& content, std::chrono::milliseconds lock_budget) const;
 
     /**
      * @brief Loads the settings from the parsed content of a settings file.

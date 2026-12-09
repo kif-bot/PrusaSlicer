@@ -1180,7 +1180,7 @@ std::string AppConfig::merge_with_file(
     return merged.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
 }
 
-bool AppConfig::write(const std::string& content, const Biz::Utils::SaveAttempt attempt) const
+bool AppConfig::write(const std::string& content, const std::chrono::milliseconds lock_budget) const
 {
     if (m_load_report.saving_disabled) {
         return false;
@@ -1212,7 +1212,7 @@ bool AppConfig::write(const std::string& content, const Biz::Utils::SaveAttempt 
     Biz::Utils::FileLock::Step failed_step{};
     const tl::expected<Biz::Utils::FileLock, std::error_code> lock = Biz::Utils::FileLock::acquire(
         lock_file,
-        Biz::Utils::lock_budget(attempt),
+        lock_budget,
         &failed_step
     );
     const bool unsupported =
@@ -1275,7 +1275,7 @@ bool AppConfig::write(const std::string& content, const Biz::Utils::SaveAttempt 
 bool AppConfig::save(const Biz::Utils::SaveAttempt attempt) const
 {
     try {
-        return write(serialize(), attempt);
+        return write(serialize(), Biz::Utils::lock_budget(attempt));
     } catch (const std::exception& error) {
         SPDLOG_ERROR("Unable to save the settings: {}", error.what());
         return false;
@@ -1283,6 +1283,11 @@ bool AppConfig::save(const Biz::Utils::SaveAttempt attempt) const
 }
 
 bool AppConfig::save_if_changed(const Biz::Utils::SaveAttempt attempt) const
+{
+    return save_if_changed(Biz::Utils::lock_budget(attempt));
+}
+
+bool AppConfig::save_if_changed(const std::chrono::milliseconds lock_budget) const
 {
     try {
         std::string content = serialize();
@@ -1292,7 +1297,7 @@ bool AppConfig::save_if_changed(const Biz::Utils::SaveAttempt attempt) const
         if (std::chrono::steady_clock::now() < m_retry_after) {
             return false;
         }
-        return write(content, attempt);
+        return write(content, lock_budget);
     } catch (const std::exception& error) {
         SPDLOG_ERROR("Unable to save the settings: {}", error.what());
         return false;

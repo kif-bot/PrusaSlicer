@@ -13,6 +13,8 @@
 #include "Slic3r/Biz/Utils/FileLock.hpp"
 #include "Slic3r/Log.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <utility>
 
 namespace Slic3r::App {
@@ -31,11 +33,25 @@ AppServices::~AppServices() = default;
 
 void AppServices::save_before_exit()
 {
-    // The final attempt: it waits longer for another instance which saves the same file, as what
-    // it does not save is lost.
-    if (m_app_config != nullptr
-        && !m_app_config->save_if_changed(Biz::Utils::SaveAttempt::Final))
-    {
+    if (m_app_config == nullptr || m_exit_save_given_up) {
+        return;
+    }
+    // The final saves: they wait longer for another instance which saves the same file, as what
+    // they do not save is lost. Several calls before one exit (the desktop application, then
+    // main()) wait once in all, not once each.
+    const auto now = std::chrono::steady_clock::now();
+    if (!m_exit_save_deadline) {
+        m_exit_save_deadline = now + Biz::Utils::lock_budget(Biz::Utils::SaveAttempt::Final);
+    }
+    const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::max(*m_exit_save_deadline - now, std::chrono::steady_clock::duration::zero())
+    );
+    if (m_app_config->save_if_changed(left)) {
+        return;
+    }
+    if (std::chrono::steady_clock::now() >= *m_exit_save_deadline) {
+        // No later call makes an attempt, so this is the last one.
+        m_exit_save_given_up = true;
         SPDLOG_ERROR(
             "The settings changed since the last save are lost: they could not be written before "
             "the application closed."
@@ -88,6 +104,8 @@ void AppServices::set_app_config(std::unique_ptr<AppConfig>&& app_config)
 {
     m_app_config = std::move(app_config);
     ASSERT(m_app_config != nullptr);
+    m_exit_save_deadline.reset();
+    m_exit_save_given_up = false;
     m_app_config_interactor =
         std::make_unique<AppConfigInteractor>(m_app_config->get_config_box_ptr());
 }
