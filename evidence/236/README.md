@@ -29,7 +29,8 @@ above the first layer. That removed the first layer of a column whose next layer
 |---|---|
 | ![before](before/i236-first-layer.png) | ![after](after/i236-first-layer.png) |
 
-First-layer support: 0 mm on master, 2753 mm with the fix. From the third layer up, the G-code
+First-layer support: 0 mm on master, 2753 mm with the fix. The second layer has the same
+extrusions in another order. From the third layer up, the G-code
 is identical to master (`repeat-runs.txt`, `layer2+`).
 
 ## Test
