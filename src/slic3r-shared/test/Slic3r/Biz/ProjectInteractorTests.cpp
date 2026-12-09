@@ -10,6 +10,7 @@
 #include "Slic3r/Biz/AppInstance/AppInstanceMessageHandlerFactory.hpp"
 #include "Slic3r/Biz/Connect/ConnectMessageHandler.hpp"
 #include "Slic3r/Biz/Preset/PrinterPresetSelector.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 #include "Slic3r/Biz/JsonValueJson.hpp"
 #include "Slic3r/Biz/Network/MockHttp.hpp"
 #include "Slic3r/Biz/Network/MockHttpFactory.hpp"
@@ -843,3 +844,51 @@ TEST_CASE_METHOD(
     CHECK(selected_filament_type(0) == filament_type);
 }
 
+TEST_CASE_METHOD(
+    PhysicalPrinterFromProjectFixture,
+    "Physical printers written by another program are listed after reload_storage()",
+    "[PhysicalPrinterInteractor]"
+)
+{
+    const std::string selected = create_stored_printer("Selected printer", current_hw_config());
+    const auto listed          = [this](const std::string& uuid)
+    {
+        const auto& list = physical_printers().observable_list();
+        for (size_t i = 0; i < list.size(); ++i) {
+            if (list.at(i).uuid == uuid) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // Written as an import writes it: a new file in the folder of the stored printers.
+    Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage other{
+        Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()
+    };
+    PhysicalPrinterConfig printer;
+    printer.payload            = FileSystemExport{false};
+    printer.name               = "Imported printer";
+    printer.hw_config          = current_hw_config();
+    const std::string imported = other.save_or_create(printer).uuid;
+    stored_uuids.push_back(imported);
+    REQUIRE_FALSE(listed(imported));
+
+    physical_printers().reload_storage();
+    CHECK(listed(imported));
+    CHECK(listed(selected));
+    // Nothing is selected.
+    CHECK(physical_printers().selected_uuid() == selected);
+    const auto& list   = physical_printers().observable_list();
+    const size_t count = list.size();
+
+    // The file of the selected printer is gone: it is not listed, another printer is selected.
+    other.reload();
+    other.remove_one(selected);
+    std::erase(stored_uuids, selected);
+    physical_printers().reload_storage();
+    CHECK_FALSE(listed(selected));
+    CHECK(listed(imported));
+    CHECK(list.size() == count - 1);
+    CHECK(physical_printers().selected_uuid() != selected);
+}

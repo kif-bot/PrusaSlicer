@@ -234,6 +234,15 @@ public:
     void load_preset_bundle(const IO::BundlePaths& paths);
 
     /**
+     * @brief The paths of the last load_preset_bundle(), e.g. to write user presets where it reads
+     * them and to load the bundle again. Empty before the first load.
+     */
+    const IO::BundlePaths& bundle_paths() const
+    {
+        return m_bundle_paths;
+    }
+
+    /**
      * @brief Reads the presets stored by save_user_preset_state(), which the first project then
      * gets when it is created, before its listeners know it (e.g. the first undo snapshot): the
      * stored printer configuration and printer preset with their defaults, as a new project

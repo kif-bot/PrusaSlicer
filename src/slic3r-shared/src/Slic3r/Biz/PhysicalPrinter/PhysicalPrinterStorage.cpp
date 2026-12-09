@@ -43,6 +43,14 @@ boost::filesystem::path PhysicalPrinterStorage::default_dir()
 
 PhysicalPrinterStorage::~PhysicalPrinterStorage() {}
 
+void PhysicalPrinterStorage::reload()
+{
+    m_map.clear();
+    m_load_failures.clear();
+    m_untouchable.clear();
+    load_all();
+}
+
 void PhysicalPrinterStorage::load_all()
 {
     const fs::path dir_path = m_dir;

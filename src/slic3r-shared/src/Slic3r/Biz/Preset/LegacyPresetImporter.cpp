@@ -3617,6 +3617,29 @@ fs::path legacy_physical_printer_stage_dir(const fs::path& physical_printer_dir,
     return dir.parent_path() / ("." + dir.filename().string() + ".importing-" + import_id);
 }
 
+LegacyPresetImportPlan plan_legacy_preset_import(
+    const LegacyPresetImportSourceType type,
+    const fs::path& path,
+    const Domain::Preset::Bundle& bundle,
+    const std::vector<std::string>& physical_printer_names
+)
+{
+    if (type == LegacyPresetImportSourceType::ConfigBundle)
+        return plan_legacy_preset_import(
+            read_legacy_config_bundle(path),
+            bundle,
+            {},
+            physical_printer_names
+        );
+    const std::vector<LegacyPresetSource> sources{read_legacy_data_dir(path)};
+    return plan_legacy_preset_import(
+        sources,
+        bundle,
+        read_legacy_system_presets(path),
+        physical_printer_names
+    );
+}
+
 std::string format_legacy_preset_import_report(const std::vector<LegacyPresetImportEntry>& entries)
 {
     std::string result;

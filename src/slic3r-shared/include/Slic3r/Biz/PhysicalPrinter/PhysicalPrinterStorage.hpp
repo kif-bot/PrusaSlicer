@@ -33,6 +33,9 @@ public:
     /// {data_dir}/physical_printer, of the data directory when it was first asked for.
     static boost::filesystem::path default_dir();
 
+    /// Loads the printers of the folder again, e.g. after files were added by an import.
+    void reload();
+
     void remove_one(const std::string& uuid);
 
     const UuidPrinterMap& all_printers() const;
