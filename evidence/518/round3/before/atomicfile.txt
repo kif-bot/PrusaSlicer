@@ -1,0 +1,23 @@
+Filters: "A file which cannot be checked for a link is not taken as a file","The test hook acts only before the replacement of its file","A link to the file stays a link"
+Randomness seeded to: 292662741
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A file which cannot be checked for a link is not taken as a file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:188
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/AtomicFileTests.cpp:204: FAILED:
+  CHECK( error.category() == std::system_category() )
+with expansion:
+  {?} == {?}
+
+===============================================================================
+test cases:  3 |  2 passed | 1 failed
+assertions: 26 | 25 passed | 1 failed
+
+exit code: 42

@@ -1,0 +1,24 @@
+Filters: [FileLock]
+Randomness seeded to: 1258192101
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A file lock reports a file system without locks
+  No lock support reported by opening the lock file: not missing lock support
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:241
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Utils/FileLockTests.cpp:256: FAILED:
+  CHECK_FALSE( FileLock::is_unsupported(lock.error(), step) )
+with expansion:
+  !true
+
+===============================================================================
+test cases:  9 |  8 passed | 1 failed
+assertions: 99 | 98 passed | 1 failed
+
+exit code: 42

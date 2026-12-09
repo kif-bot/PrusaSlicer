@@ -1,0 +1,28 @@
+Filters: [ConcurrentSave]
+Randomness seeded to: 1051745213
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The saves before one exit wait for another instance once in all
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:298
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:334: FAILED:
+  CHECK( std::chrono::steady_clock::now() - start < std::chrono::seconds{1} )
+with expansion:
+  5000282182 ns < 1 s
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:335: FAILED:
+  CHECK( attempts == first_attempts )
+with expansion:
+  983 (0x3d7) == 489 (0x1e9)
+
+===============================================================================
+test cases:  6 |  5 passed | 1 failed
+assertions: 66 | 64 passed | 2 failed
+
+exit code: 42

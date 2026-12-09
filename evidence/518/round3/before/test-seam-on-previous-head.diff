@@ -1,0 +1,168 @@
+diff --git a/src/slic3r-shared/src/Slic3r/App/AppConfig.cpp b/src/slic3r-shared/src/Slic3r/App/AppConfig.cpp
+index 03e91f6b45..c6b30385c9 100644
+--- a/src/slic3r-shared/src/Slic3r/App/AppConfig.cpp
++++ b/src/slic3r-shared/src/Slic3r/App/AppConfig.cpp
+@@ -1215,7 +1215,8 @@ bool AppConfig::write(const std::string& content, const Biz::Utils::SaveAttempt
+         Biz::Utils::lock_budget(attempt),
+         &failed_step
+     );
+-    const bool unsupported = !lock && Biz::Utils::FileLock::is_unsupported(lock.error());
++    const bool unsupported =
++        !lock && Biz::Utils::FileLock::is_unsupported(lock.error(), failed_step);
+     // Names the lock file: a lock file which this user may not open (created by another user of
+     // a shared profile, say) keeps every change unsaved until its access is corrected.
+     const std::string lock_error = lock ?
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/Preset/PresetInteractor.cpp b/src/slic3r-shared/src/Slic3r/Biz/Preset/PresetInteractor.cpp
+index 2349d33a4a..791d3d2591 100644
+--- a/src/slic3r-shared/src/Slic3r/Biz/Preset/PresetInteractor.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/Preset/PresetInteractor.cpp
+@@ -1077,7 +1077,7 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state(const Utils::Save
+             Utils::FileLock::acquire(lock_file, Utils::lock_budget(attempt), &failed_step);
+         // Logged once while the same error stays. Names the lock file, see AppConfig::write().
+         std::string& lock_error = m_save_errors[lock_name];
+-        const bool unsupported  = !lock && Utils::FileLock::is_unsupported(lock.error());
++        const bool unsupported  = !lock && Utils::FileLock::is_unsupported(lock.error(), failed_step);
+         std::string message;
+         if (link_error) {
+             message = "unable to follow the link " + configs_link.string() + ": "
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/Utils/AtomicFile.cpp b/src/slic3r-shared/src/Slic3r/Biz/Utils/AtomicFile.cpp
+index 4d73687d37..c0adc792c3 100644
+--- a/src/slic3r-shared/src/Slic3r/Biz/Utils/AtomicFile.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/Utils/AtomicFile.cpp
+@@ -726,6 +726,12 @@ std::error_code resolve_link(const boost::filesystem::path& path, boost::filesys
+ {
+     namespace fs = boost::filesystem;
+     target       = path;
++    if (const TestHooks::LockAttempt& hook = TestHooks::lock_attempt(); hook.function != nullptr) {
++        if (const int error = hook.function(hook.context, TestHooks::LockOperation::ResolveLink)) {
++            // As the file system reports it below, converted the same way.
++            return std::error_code(error, std::generic_category());
++        }
++    }
+     for (int depth = 0; depth < 40; ++depth) {
+         boost::system::error_code error;
+         if (!fs::is_symlink(target, error)) {
+@@ -735,6 +741,8 @@ std::error_code resolve_link(const boost::filesystem::path& path, boost::filesys
+                 && error != boost::system::errc::no_such_file_or_directory
+                 && error != boost::system::errc::not_a_directory)
+             {
++                // Converted with its category: the same number means another error in another
++                // category, a Windows error code is no errno.
+                 return std::error_code(error.value(), std::generic_category());
+             }
+             return {};
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp b/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp
+index 3c3ae6ff28..7a87beb9c1 100644
+--- a/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/Utils/FileLock.cpp
+@@ -47,11 +47,11 @@ void report_step(FileLock::Step* const failed_step, const FileLock::Step step)
+     }
+ }
+ 
+-/** @brief The error the test hook reports for the next attempt, 0 to attempt. */
+-int test_hook_error()
++/** @brief The error the test hook reports for @p operation, 0 to go on. */
++int test_hook_error(const TestHooks::LockOperation operation)
+ {
+     const TestHooks::LockAttempt& hook = TestHooks::lock_attempt();
+-    return hook.function != nullptr ? hook.function(hook.context) : 0;
++    return hook.function != nullptr ? hook.function(hook.context, operation) : 0;
+ }
+ 
+ } // namespace
+@@ -75,6 +75,10 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
+ )
+ {
+     const auto deadline = std::chrono::steady_clock::now() + budget;
++    if (const int error = test_hook_error(TestHooks::LockOperation::Open)) {
++        report_step(failed_step, Step::Open);
++        return tl::unexpected(std::error_code(error, std::system_category()));
++    }
+     // Shared for everything, so that the lock file never stands in the way of another holder.
+     const HANDLE handle = ::CreateFileW(
+         boost::nowide::widen(path.string()).c_str(),
+@@ -92,7 +96,7 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
+         );
+     }
+     for (;;) {
+-        DWORD error = static_cast<DWORD>(test_hook_error());
++        DWORD error = static_cast<DWORD>(test_hook_error(TestHooks::LockOperation::Lock));
+         if (error == 0) {
+             OVERLAPPED overlapped{};
+             if (::LockFileEx(
+@@ -120,8 +124,9 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
+     }
+ }
+ 
+-bool FileLock::is_unsupported(const std::error_code& error)
++bool FileLock::is_unsupported(const std::error_code& error, const Step failed_step)
+ {
++    static_cast<void>(failed_step); // Test seam: the previous head ignores the step.
+     return error.category() == std::system_category()
+         && (error.value() == ERROR_NOT_SUPPORTED || error.value() == ERROR_INVALID_FUNCTION);
+ }
+@@ -152,6 +157,10 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
+ )
+ {
+     const auto deadline = std::chrono::steady_clock::now() + budget;
++    if (const int error = test_hook_error(TestHooks::LockOperation::Open)) {
++        report_step(failed_step, Step::Open);
++        return tl::unexpected(std::error_code(error, std::generic_category()));
++    }
+     // For reading and writing: on NFS, Linux emulates flock() with a byte-range lock, which needs
+     // a file open for writing. Not inherited by a program the process starts.
+     const int descriptor = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
+@@ -160,7 +169,7 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
+         return tl::unexpected(std::error_code(errno, std::generic_category()));
+     }
+     for (;;) {
+-        int error = test_hook_error();
++        int error = test_hook_error(TestHooks::LockOperation::Lock);
+         if (error == 0) {
+             if (::flock(descriptor, LOCK_EX | LOCK_NB) == 0) {
+                 return FileLock{descriptor};
+@@ -184,8 +193,9 @@ tl::expected<FileLock, std::error_code> FileLock::acquire(
+     }
+ }
+ 
+-bool FileLock::is_unsupported(const std::error_code& error)
++bool FileLock::is_unsupported(const std::error_code& error, const Step failed_step)
+ {
++    static_cast<void>(failed_step); // Test seam: the previous head ignores the step.
+     return error.category() == std::generic_category()
+         && (error.value() == ENOTSUP || error.value() == EOPNOTSUPP || error.value() == ENOSYS);
+ }
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/Utils/TestHooks.hpp b/src/slic3r-shared/src/Slic3r/Biz/Utils/TestHooks.hpp
+index ad9655dbbb..07a292ef10 100644
+--- a/src/slic3r-shared/src/Slic3r/Biz/Utils/TestHooks.hpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/Utils/TestHooks.hpp
+@@ -26,14 +26,25 @@ struct BeforeReplace
+ /** @brief The hook of the calling thread. */
+ BeforeReplace& before_replace();
+ 
++/** @brief An operation on the way to the lock of a shared file, which LockAttempt can make fail. */
++enum class LockOperation
++{
++    /// resolve_link() follows the links of the file which is locked.
++    ResolveLink,
++    /// FileLock::acquire() opens (or creates) the lock file.
++    Open,
++    /// FileLock::acquire() attempts to lock the open file; called before each attempt.
++    Lock,
++};
++
+ /**
+- * @brief Called by FileLock::acquire() before each attempt to lock the file. A non-zero result is
+- * taken as the error of the attempt (errno on POSIX systems, a Windows error code on Windows)
+- * instead of attempting; zero lets the attempt go on.
++ * @brief Called before each LockOperation with that operation. A non-zero result is taken as the
++ * error of the operation (errno on POSIX systems, a Windows error code on Windows) instead of
++ * doing it; zero lets the operation go on.
+  */
+ struct LockAttempt
+ {
+-    int (*function)(void* context){nullptr};
++    int (*function)(void* context, LockOperation operation){nullptr};
+     void* context{nullptr};
+ };
+ 

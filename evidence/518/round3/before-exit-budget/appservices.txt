@@ -1,0 +1,6 @@
+Filters: [AppServices]
+Randomness seeded to: 2511076339
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+exit code: 0

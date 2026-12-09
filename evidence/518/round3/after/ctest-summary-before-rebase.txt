@@ -1,0 +1,21 @@
+ 1/20 Test #20: sla_print_tests ....................   Passed
+ 2/20 Test #12: slic3r-app-launcher-tests ..........   Passed
+ 3/20 Test  #3: slic3r-biz-algorithms-tests ........   Passed
+ 4/20 Test #10: slic3r-biz-lua-tests ...............   Passed
+ 5/20 Test #18: libslic3r_tests ....................   Passed
+ 6/20 Test #16: slic3r-shared-wx-tests .............   Passed
+ 7/20 Test #15: slic3r-app-desktop-tests ...........   Passed
+ 8/20 Test  #9: slic3r-biz-arrange-tests ...........   Passed
+ 9/20 Test  #5: slic3r-biz-crypto-tests ............   Passed
+10/20 Test  #2: slic3r-domain-tests ................   Passed
+11/20 Test  #6: slic3r-biz-parser-tests ............   Passed
+12/20 Test  #1: slic3r-base-tests ..................   Passed
+13/20 Test  #7: libpgcode-tests ....................   Passed
+14/20 Test  #4: slic3r-biz-cgal-algorithms-tests ...   Passed
+15/20 Test #17: thumbnails_tests ...................   Passed
+16/20 Test  #8: libseqarrange_tests ................   Passed
+17/20 Test #13: slic3r-platform-tests ..............   Passed
+18/20 Test #19: fff_print_tests ....................   Passed
+19/20 Test #14: slic3r-shared-tests ................   Passed
+20/20 Test #11: slic3r-app-cli-tests ...............   Passed
+100% tests passed, 0 tests failed out of 20

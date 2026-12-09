@@ -96,3 +96,25 @@ These pass on the new head:
 The "no lock support" sections now inject `EOPNOTSUPP` and still save without the lock.
 
 `round2/after/ctest-summary.txt`: 20/20 test suites pass on the new head `0c575bce74`.
+
+# Review round 3, and the integration with #649
+
+**Head:** `386d85ad4f`, rebased on master `e6468f1e04` (with #649). Linux, Release. `scripts/run-round3-tests.sh` runs the tests.
+
+## Round-3 fixes (commit 10)
+**Before:** the previous head `0c575bce74` with only the extended test hook (`round3/before/test-seam-on-previous-head.diff`).
+
+| Test | before (`round3/before/`) | after (`round3/after/`) |
+|---|---|---|
+| `EOPNOTSUPP` from opening the lock file (`FileLock`) | **taken as missing lock support** | not missing lock support |
+| the same, for the settings save | **saved without the lock** | change pending, files unchanged |
+| the same, for the printer configurations | **stored without the lock** | change pending, files unchanged |
+| `EOPNOTSUPP` from the first link check of the printer configurations | **stored without the lock** | change pending, files unchanged |
+| error of a folder that may not be searched (`AtomicFile`) | **errno category** | system category, "permission denied" |
+
+## One exit budget (commit 11)
+**Before:** the rebased head without commit 11 (`dd6fef5555`), with the new test. "The saves before one exit wait for another instance once in all" fails there (`round3/before-exit-budget/appconfig.txt`): the second `save_before_exit()` waits another 5 s (`5000282182 ns < 1 s`) and attempts again (983 attempts instead of 489). It passes on the head (`round3/after/appconfig.txt`).
+
+## Full test suite
+- `round3/after/ctest-summary.txt`: 22/22 test suites pass on `386d85ad4f`, with the offscreen OpenGL context required (`SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`).
+- `round3/after/ctest-summary-before-rebase.txt`: 20/20 on the round-3 commit before the rebase (`e5c2979134`, on master `cd0dc6d60a`).
