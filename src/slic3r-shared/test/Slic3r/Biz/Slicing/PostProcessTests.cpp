@@ -10,6 +10,10 @@
 #include "Slic3r/App/Scene/IGizmoController.hpp"
 #include "Slic3r/App/Undo/Store.hpp"
 #include "Slic3r/Biz/FDMResultCache.hpp"
+#include "Slic3r/Biz/IMessageDialogProvider.hpp"
+#include "Slic3r/Biz/ResultExport/IGCodeExportHook.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
+#include "Slic3r/Biz/ResultExport/ResultExportInteractor.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
@@ -32,6 +36,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <functional>
+#include <optional>
+#include <thread>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -1062,6 +1070,236 @@ TEST_CASE(
         CHECK(hook->runs == 1);
     }
 
+    boost::system::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
+namespace {
+
+// Records the inputs of the on_export entry points and answers with a fixed decision.
+class RecordingExportHook : public Biz::ResultExport::IGCodeExportHook
+{
+public:
+    Biz::ResultExport::GCodeExportHookResult run_on_export(
+        const Biz::ResultExport::GCodeExportHookInput& input,
+        const std::function<bool()>&
+    ) const override
+    {
+        const std::lock_guard lock{mutex};
+        inputs.push_back(input);
+        Biz::ResultExport::GCodeExportHookResult result;
+        result.output_name = rename.empty() ? input.output_name : rename;
+        result.error       = error;
+        result.warnings.push_back("org.test.a: a warning");
+        return result;
+    }
+
+    std::vector<Biz::ResultExport::GCodeExportHookInput> recorded() const
+    {
+        const std::lock_guard lock{mutex};
+        return inputs;
+    }
+
+    // Set before the export.
+    std::string rename;
+    std::optional<std::string> error;
+
+private:
+    mutable std::mutex mutex;
+    mutable std::vector<Biz::ResultExport::GCodeExportHookInput> inputs;
+};
+
+// Answers every question to replace a file with `answer`.
+struct AnsweringDialogs final : Biz::IMessageDialogProvider
+{
+    void show_yesno_dialog(
+        const std::string&,
+        const std::string&,
+        const YesNoCallback& callback
+    ) override
+    {
+        ++questions;
+        callback(answer);
+    }
+
+    void show_rich_yesno_dialog(
+        const std::string&,
+        const std::string&,
+        const std::string&,
+        const YesNoCallback& callback,
+        const CheckBoxCheckedCallback&
+    ) override
+    {
+        ++questions;
+        callback(answer);
+    }
+
+    void show_yesnocancel_dialog(
+        const std::string&,
+        const std::string&,
+        const Button&,
+        const Button&,
+        const Button&
+    ) override
+    {
+        ++questions;
+    }
+
+    void show_info_dialog(const std::string&, const std::string&, bool) override {}
+
+    void show_warning_dialog(const std::string&, const std::string&) override {}
+
+    void show_error_dialog(const std::string&, const std::string&) override {}
+
+    std::optional<Biz::StepLoadDialogResult>
+    show_load_step_dialog(const std::string&, double, double, bool) override
+    {
+        return std::nullopt;
+    }
+
+    bool answer{false};
+    int questions{0};
+};
+
+struct FailureListener final : Biz::ResultExport::IResultExportFailedListener
+{
+    void on_result_export_failed(const std::string& message) override
+    {
+        messages.push_back(message);
+    }
+
+    std::vector<std::string> messages;
+};
+
+std::string read_text(const fs::path& path)
+{
+    boost::nowide::ifstream file{path.string(), std::ios::binary};
+    std::stringstream content;
+    content << file.rdbuf();
+    return content.str();
+}
+
+} // namespace
+
+TEST_CASE(
+    "An export runs the on_export entry points before it writes the file",
+    "[slicing][PostProcessor][export][timeout]"
+)
+{
+    using namespace std::chrono_literals;
+    // They outlive the project interactor, which keeps pointers to them.
+    AnsweringDialogs dialogs;
+    FailureListener failures;
+    const fs::path dir{fs::temp_directory_path() / fs::unique_path("on-export-%%%%-%%%%")};
+    fs::create_directories(dir);
+    {
+        const auto hook = std::make_shared<FakeHook>();
+        ProjectFixture fixture{hook, std::make_shared<FakeResolver>()};
+        Biz::ProjectInteractor& projects{fixture.project_interactor};
+        fixture.new_project({entry("org.test.a")});
+        const SlicingId plate{projects.selected_bed_slicing_id()};
+        fixture.slice(plate);
+
+        const auto export_hook = std::make_shared<RecordingExportHook>();
+        projects.set_gcode_export_hook(export_hook);
+        projects.set_dialog_provider(&dialogs);
+        projects.result_export_interactor()
+            .add_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+
+        // Runs the main thread until the condition holds.
+        const auto wait_until = [&fixture](const std::function<bool()>& done)
+        {
+            const auto start{std::chrono::steady_clock::now()};
+            while (!done()) {
+                if (std::chrono::steady_clock::now() - start > 60s) {
+                    return false;
+                }
+                fixture.dispatcher.dispatch_enqueued();
+                std::this_thread::sleep_for(1ms);
+            }
+            return true;
+        };
+        // Runs the main thread for a while: what was not written by then is not written at all.
+        const auto settle = [&fixture]
+        {
+            const auto start{std::chrono::steady_clock::now()};
+            while (std::chrono::steady_clock::now() - start < 1s) {
+                fixture.dispatcher.dispatch_enqueued();
+                std::this_thread::sleep_for(1ms);
+            }
+        };
+        const fs::path target{dir / "plate.gcode"};
+        const fs::path renamed{dir / "renamed.gcode"};
+        const std::string post_processed{"; post-processed by org.test.a"};
+
+        SECTION("the entry points get the export and the file is written")
+        {
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return fs::exists(target); }));
+            const std::vector<Biz::ResultExport::GCodeExportHookInput> inputs{
+                export_hook->recorded()
+            };
+            REQUIRE(inputs.size() == 1);
+            CHECK(inputs[0].target == "file");
+            CHECK(inputs[0].output_name == "plate.gcode");
+            CHECK(inputs[0].output_extension == ".gcode");
+            CHECK_FALSE(inputs[0].binary);
+            CHECK_FALSE(inputs[0].timestamp.empty());
+            CHECK(inputs[0].context != nullptr);
+            REQUIRE(inputs[0].gcode != nullptr);
+            CHECK((*inputs[0].gcode)[0] == post_processed + "\n");
+            CHECK(read_text(target).starts_with(post_processed));
+            CHECK(failures.messages.empty());
+        }
+        SECTION("a renamed output is written under the new name")
+        {
+            export_hook->rename = "renamed.gcode";
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return fs::exists(renamed); }));
+            CHECK(read_text(renamed).starts_with(post_processed));
+            settle();
+            CHECK_FALSE(fs::exists(target));
+            CHECK(dialogs.questions == 0);
+        }
+        SECTION("a rename to an existing file asks first")
+        {
+            {
+                boost::nowide::ofstream file{renamed.string(), std::ios::binary};
+                file << "old";
+            }
+            export_hook->rename = "renamed.gcode";
+            SECTION("declined: nothing is written, nothing fails")
+            {
+                dialogs.answer = false;
+                projects.do_result_export(plate, target);
+                REQUIRE(wait_until([&] { return dialogs.questions == 1; }));
+                settle();
+                CHECK(read_text(renamed) == "old");
+                CHECK_FALSE(fs::exists(target));
+                CHECK(failures.messages.empty());
+            }
+            SECTION("accepted: the file is replaced")
+            {
+                dialogs.answer = true;
+                projects.do_result_export(plate, target);
+                REQUIRE(wait_until([&] { return read_text(renamed) != "old"; }));
+                CHECK(dialogs.questions == 1);
+                CHECK(read_text(renamed).starts_with(post_processed));
+            }
+        }
+        SECTION("an error of an entry point aborts the export")
+        {
+            export_hook->error = "org.test.a: stopped";
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return !failures.messages.empty(); }));
+            CHECK(failures.messages == std::vector<std::string>{"org.test.a: stopped"});
+            settle();
+            CHECK_FALSE(fs::exists(target));
+        }
+        projects.result_export_interactor()
+            .remove_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+        projects.set_dialog_provider(nullptr);
+    }
     boost::system::error_code ec;
     fs::remove_all(dir, ec);
 }

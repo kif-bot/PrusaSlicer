@@ -9,6 +9,7 @@
 #include <fmt/format.h>
 
 #include <algorithm>
+#include <memory>
 #include <regex>
 #include <utility>
 
@@ -69,6 +70,11 @@ std::chrono::seconds GCodePostProcessorLimits::process_timeout_or_default() cons
     return process_timeout.value_or(DEFAULT_PROCESS_TIMEOUT);
 }
 
+std::chrono::seconds GCodePostProcessorLimits::export_timeout_or_default() const
+{
+    return export_timeout.value_or(DEFAULT_EXPORT_TIMEOUT);
+}
+
 std::size_t GCodePostProcessorLimits::memory_limit_for(const std::size_t input_size) const
 {
     if (memory_limit) {
@@ -88,12 +94,16 @@ std::size_t GCodePostProcessorLimits::output_limit_for(const std::size_t input_s
 GCodePostProcessorLimits limits_from_preferences(
     const int process_timeout_s,
     const int memory_limit_mib,
-    const int output_limit_mib
+    const int output_limit_mib,
+    const int export_timeout_s
 )
 {
     GCodePostProcessorLimits limits;
     if (process_timeout_s >= 0) {
         limits.process_timeout = std::chrono::seconds{process_timeout_s};
+    }
+    if (export_timeout_s >= 0) {
+        limits.export_timeout = std::chrono::seconds{export_timeout_s};
     }
     if (memory_limit_mib >= 0) {
         limits.memory_limit = std::size_t(memory_limit_mib) * GCodePostProcessorLimits::MIB;
@@ -106,8 +116,12 @@ GCodePostProcessorLimits limits_from_preferences(
 
 // ---- Runner -----------------------------------------------------------------------------------
 
-GCodePostProcessorRunner::GCodePostProcessorRunner(GCodePostProcessorLimits limits) :
-    m_limits(std::move(limits))
+GCodePostProcessorRunner::GCodePostProcessorRunner(
+    GCodePostProcessorLimits limits,
+    boost::filesystem::path store_directory
+) :
+    m_limits(std::move(limits)),
+    m_store_directory(std::move(store_directory))
 {}
 
 void GCodePostProcessorRunner::set_limits(GCodePostProcessorLimits limits)
@@ -285,6 +299,170 @@ GCode::PostProcessOutput GCodePostProcessorRunner::run(
     }
     output.body = body == &input.body ? input.body : std::move(current);
     return output;
+}
+
+Biz::ResultExport::GCodeExportHookResult GCodePostProcessorRunner::run_on_export(
+    const Biz::ResultExport::GCodeExportHookInput& input,
+    const std::function<bool()>& is_canceled
+) const
+{
+    using Biz::ResultExport::GCodeExportHookResult;
+    using Biz::ResultExport::PluginStoreTransaction;
+
+    GCodeExportHookResult result{.output_name = input.output_name};
+    if (!input.context || !input.gcode || input.context->plan.entries.empty()) {
+        return result;
+    }
+    const GCode::PostProcessExportContext& context{*input.context};
+    const Domain::PostProcessPlan& plan{context.plan};
+    const GCodePostProcessorLimits limits{this->limits()};
+
+    // Without a directory no bundle has a store: ctx.store raises.
+    std::vector<std::string> bundle_ids;
+    if (!m_store_directory.empty()) {
+        for (const Domain::PostProcessPlanEntry& entry : plan.entries) {
+            bundle_ids.push_back(entry.bundle_id);
+        }
+    }
+    const std::unique_ptr<PluginStoreTransaction> store{
+        PluginStoreTransaction::begin(m_store_directory, std::move(bundle_ids), is_canceled)
+    };
+    if (!store) {
+        result.canceled = true;
+        return result;
+    }
+
+    const Biz::libpgcode::LineView no_input;
+    const GCode::PostProcessInput chain_input{
+        .body               = context.input ? *context.input : no_input,
+        .config             = context.config,
+        .stats              = context.stats,
+        .layer_times        = context.layer_times,
+        .thumbnails         = context.thumbnails,
+        .slicing_id         = context.slicing_id,
+        .plate_name         = context.plate_name,
+        .slicing_time       = context.slicing_time,
+        .placeholder_parser = context.placeholder_parser.get(),
+    };
+    std::string output_name{input.output_name};
+    const PostProcessorExportSetup export_setup{
+        .target           = input.target,
+        .output_extension = input.output_extension,
+        .binary           = input.binary,
+        .timestamp        = input.timestamp,
+        .output_name      = output_name,
+        .store            = *store,
+    };
+    const size_t input_size{input.gcode->size_in_bytes()};
+    const std::chrono::seconds timeout{limits.export_timeout_or_default()};
+    const size_t memory_limit{limits.memory_limit_for(input_size)};
+    const size_t output_limit{limits.output_limit_for(input_size)};
+
+    for (size_t i = 0; i < plan.entries.size(); ++i) {
+        const Domain::PostProcessPlanEntry& entry{plan.entries[i]};
+        const auto fail = [&](const std::string& message, const std::string& location = {})
+        {
+            result.error = fmt::format(
+                "{}{}: {}",
+                entry.plugin_id,
+                location.empty() ? std::string{} : " " + location,
+                message
+            );
+            return result;
+        };
+        if (is_canceled && is_canceled()) {
+            result.canceled = true;
+            return result;
+        }
+        if (!entry.bundle_files) {
+            return fail("The files of the post-processor are not available.");
+        }
+        const auto script{entry.bundle_files->find(entry.script)};
+        if (script == entry.bundle_files->end()) {
+            return fail(fmt::format("The plugin bundle has no file {}.", entry.script));
+        }
+
+        const auto start{std::chrono::steady_clock::now()};
+        LuaEngine::PipelineOptions options{
+            .memory_limit     = memory_limit,
+            .output_limit     = output_limit,
+            .deadline         = timeout.count() > 0 ? std::optional{start + timeout} : std::nullopt,
+            .cancel_requested = is_canceled,
+            .random_seed      = post_processor_seed(entry.plugin_id, entry.params),
+            .log              = [&entry](const std::string_view message)
+            { SPDLOG_INFO("Post-processor {}: {}", entry.plugin_id, message); },
+        };
+        LuaEngine engine{std::move(options)};
+        PostProcessorRun run{PostProcessorRunSetup{
+            .plan         = plan,
+            .entry_index  = i,
+            .body         = *input.gcode,
+            .input        = chain_input,
+            .output_limit = output_limit,
+            .export_setup = &export_setup,
+        }};
+
+        std::optional<std::string> error;
+        try {
+            run.register_api(engine);
+            if (engine.poll() == AbortReason::None) {
+                const LuaEngine::LoadResult loaded{engine.load(script->second, "@" + entry.script)};
+                if (!loaded.error.empty()) {
+                    error = loaded.error;
+                } else {
+                    error = engine.call(loaded.function, {});
+                    if (!error && engine.poll() == AbortReason::None) {
+                        error = run.call_on_export(engine);
+                    }
+                }
+            }
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+
+        for (const std::string& warning : run.warnings()) {
+            result.warnings.push_back(fmt::format("{}: {}", entry.plugin_id, warning));
+        }
+        switch (engine.poll()) {
+        case AbortReason::Cancelled:
+            result.canceled = true;
+            return result;
+        case AbortReason::Timeout:
+            return fail(limit_message(
+                fmt::format("on_export() ran longer than the limit of {} s.", timeout.count())
+            ));
+        case AbortReason::MemoryLimit:
+            return fail(limit_message(
+                fmt::format(
+                    "on_export() used more memory than the limit of {} MiB.",
+                    (memory_limit + GCodePostProcessorLimits::MIB - 1)
+                        / GCodePostProcessorLimits::MIB
+                )
+            ));
+        case AbortReason::None:
+            break;
+        }
+        if (const std::optional<PostProcessorRun::Failure>& failure{run.failure()}) {
+            return fail(failure->message, failure->location);
+        }
+        if (error) {
+            const auto [message, location] = split_lua_error(*error);
+            return fail(message, location);
+        }
+    }
+
+    // A cancellation after the last entry: nothing is stored, as for one during an entry.
+    if (is_canceled && is_canceled()) {
+        result.canceled = true;
+        return result;
+    }
+    // The export goes on if a store cannot be written.
+    for (std::string& error : store->commit()) {
+        SPDLOG_ERROR("{}", error);
+        result.warnings.push_back(std::move(error));
+    }
+    result.output_name = std::move(output_name);
+    return result;
 }
 
 } // namespace Slic3r::App::Lua

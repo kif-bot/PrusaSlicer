@@ -633,13 +633,29 @@ run_post_process_chain(ProcessorResult&& generated, const PostProcessChainSetup&
     )};
     setup.throw_if_canceled();
 
+    // Kept with the result for the `on_export` entry points.
+    auto export_context = std::make_shared<PostProcessExportContext>(PostProcessExportContext{
+        .plan               = setup.plan,
+        .config             = setup.config,
+        .stats              = before.print_statistics,
+        .layer_times        = layer_times(before),
+        .input              = before.const_gcode(),
+        .thumbnails         = setup.thumbnails,
+        .slicing_id         = setup.slicing_id,
+        .plate_name         = setup.plate_name,
+        .slicing_time       = setup.slicing_time,
+        .placeholder_parser = setup.placeholder_parser != nullptr ?
+            std::make_shared<const Biz::Parser::PlaceholderParser>(*setup.placeholder_parser) :
+            nullptr,
+    });
+
     PostProcessOutput output;
     {
         const PostProcessInput input{
             .body               = sections.body,
             .config             = setup.config,
             .stats              = before.print_statistics,
-            .layer_times        = layer_times(before),
+            .layer_times        = export_context->layer_times,
             .thumbnails         = setup.thumbnails,
             .slicing_id         = setup.slicing_id,
             .plate_name         = setup.plate_name,
@@ -795,6 +811,7 @@ run_post_process_chain(ProcessorResult&& generated, const PostProcessChainSetup&
         .result          = std::move(after),
         .before          = std::move(before),
         .post_processors = std::move(output.run_info),
+        .export_context  = std::move(export_context),
     };
 }
 

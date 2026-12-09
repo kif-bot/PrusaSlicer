@@ -6,6 +6,9 @@
 #include "Slic3r/App/Lua/PluginSystem.hpp"
 #include "Slic3r/App/Lua/PostProcessPlanResolver.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Directories.hpp"
+
+#include <boost/filesystem/path.hpp>
 
 namespace Slic3r::App::Lua {
 
@@ -17,7 +20,8 @@ GCodePostProcessorLimits limits_from_app_config()
     return limits_from_preferences(
         config.get<int>(std::string{PROCESS_TIMEOUT_PREFERENCE}),
         config.get<int>(std::string{MEMORY_LIMIT_PREFERENCE}),
-        config.get<int>(std::string{OUTPUT_LIMIT_PREFERENCE})
+        config.get<int>(std::string{OUTPUT_LIMIT_PREFERENCE}),
+        config.get<int>(std::string{EXPORT_TIMEOUT_PREFERENCE})
     );
 }
 
@@ -27,14 +31,21 @@ PostProcessPlugins::
     PostProcessPlugins(PluginSystem& plugin_system, Biz::ProjectInteractor& project_interactor) :
     m_project_interactor(project_interactor),
     m_resolver(std::make_shared<PostProcessPlanResolver>()),
-    m_runner(std::make_shared<GCodePostProcessorRunner>(limits_from_app_config())),
+    m_runner(
+        std::make_shared<GCodePostProcessorRunner>(
+            limits_from_app_config(),
+            boost::filesystem::path{data_dir()} / "lua_store"
+        )
+    ),
     m_rescan_scope(plugin_system, *this)
 {
     m_project_interactor.slicing_interactor().set_post_processing(m_runner, m_resolver);
+    m_project_interactor.set_gcode_export_hook(m_runner);
 }
 
 PostProcessPlugins::~PostProcessPlugins()
 {
+    m_project_interactor.set_gcode_export_hook(nullptr);
     m_project_interactor.slicing_interactor().set_post_processing(nullptr, nullptr);
 }
 

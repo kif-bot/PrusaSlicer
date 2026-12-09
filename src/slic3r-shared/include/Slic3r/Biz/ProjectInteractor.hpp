@@ -20,6 +20,7 @@
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
 #include "Slic3r/Biz/ISelectedBedInstanceChangedListener.hpp"
 #include "Slic3r/Biz/Slicing/SlicingInteractor.hpp"
+#include "Slic3r/Biz/ResultExport/IGCodeExportHook.hpp"
 #include "Slic3r/Biz/ResultExport/ResultExportInteractor.hpp"
 #include "Slic3r/Biz/UserAccount/UserAccountInteractor.hpp"
 #include "Slic3r/Biz/UserAccount/IUserAccountListener.hpp"
@@ -732,6 +733,15 @@ public:
     void set_dialog_provider(IMessageDialogProvider* dialog_provider);
 
     /**
+     * @brief The hook which runs the `on_export` entry points of the G-code post-processors of a
+     * plate before its G-code is exported or uploaded (spec E06, 7.6); none by default.
+     */
+    void set_gcode_export_hook(std::shared_ptr<const ResultExport::IGCodeExportHook> hook)
+    {
+        m_gcode_export_hook = std::move(hook);
+    }
+
+    /**
      * @brief Whether the objects of a loaded 3MF without configuration are placed on the bed, see
      * FileLoadingLogic::place_geometry_on_bed(). On by default; the command line keeps them where
      * the file has them and places them by its own options.
@@ -831,6 +841,32 @@ private:
         PrintHost::PrintHostJobData&& job_data
     );
 
+    // An export waiting for the `on_export` entry points of its post-processors.
+    struct PendingGCodeExport
+    {
+        PhysicalPrinter::PhysicalPrinterConfig config;
+        PrintHost::PrintHostJobData data;
+    };
+
+    /**
+     * @brief Runs the `on_export` entry points in a job of the project, then exports or uploads
+     * the G-code unless they aborted.
+     */
+    void run_gcode_export_hook(
+        Domain::SlicingId id,
+        std::shared_ptr<const GCode::PostProcessExportContext> context,
+        std::shared_ptr<const libpgcode::LineView> gcode,
+        PendingGCodeExport&& pending
+    );
+
+    /**
+     * @brief Applies what the `on_export` entry points decided, on the main thread.
+     */
+    void finish_gcode_export(
+        std::shared_ptr<PendingGCodeExport> pending,
+        ResultExport::GCodeExportHookResult&& result
+    );
+
     void report_connect_upload_error(const std::string& msg);
 
     /**
@@ -910,6 +946,8 @@ private:
 
     ObservableProjectList m_project_list;
     IMessageDialogProvider* m_dialog_provider{ nullptr };
+    std::shared_ptr<const ResultExport::IGCodeExportHook> m_gcode_export_hook;
+    size_t m_gcode_export_job_counter{0};
     bool m_places_geometry_on_bed{true};
     std::unique_ptr<IUndoProvider> m_undo_provider;
     size_t m_file_load_job_counter{0};

@@ -28,12 +28,20 @@
 #include "Slic3r/Domain/TriangleSelector.hpp"
 
 #include <algorithm>
+#include <array>
+#include <ctime>
 #include <map>
 #include <memory>
 #include <optional>
 #include <set>
 
 #include "Slic3r/Directories.hpp"
+#include "Slic3r/LegacyFormat.hpp"
+#include "Slic3r/Log.hpp"
+
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/filesystem/operations.hpp>
+#include <fmt/format.h>
 
 #include <Slic3r/Biz/I18N/I18N.hpp> // translations
 #include <boost/filesystem/path.hpp>
@@ -1247,9 +1255,20 @@ void ProjectInteractor::do_result_export_inner(const Domain::SlicingId id, Physi
     ASSERT(config_container);
     Domain::PrinterTechnology tech = config_container->selected_preset().hw_config.technology;
     if (tech == Domain::PrinterTechnology::FFF) {
-        const std::optional<FDMResultRef> fdm_result{m_fdm_result_cache.get_result(id)};
+        const std::optional<FDMResultPayloadRef> fdm_result{m_fdm_result_cache.get_payload(id)};
         ASSERT(fdm_result);
-        job_data.data_ptr = fdm_result.value().get().const_gcode();
+        const Slicing::FDMResult& payload{fdm_result.value().get()};
+        std::shared_ptr<const libpgcode::LineView> gcode{payload.result.const_gcode()};
+        job_data.data_ptr = gcode;
+        if (m_gcode_export_hook && payload.export_context) {
+            run_gcode_export_hook(
+                id,
+                payload.export_context,
+                std::move(gcode),
+                PendingGCodeExport{std::move(print_host_config), std::move(job_data)}
+            );
+            return;
+        }
         m_result_export_interactor.perform(std::move(print_host_config), std::move(job_data));
     } else if (tech == Domain::PrinterTechnology::SLA) {
 
@@ -1261,6 +1280,182 @@ void ProjectInteractor::do_result_export_inner(const Domain::SlicingId id, Physi
     } else {
         ASSERT(false);
     }
+}
+
+namespace {
+
+/**
+ * @brief `info.target` of an export (spec E06, 7.6).
+ */
+std::string gcode_export_target(
+    const PhysicalPrinter::PhysicalPrinterConfig& config,
+    const boost::filesystem::path& dest_path,
+    const RemovableDrive::RemovableDriveService& drives
+)
+{
+    if (std::holds_alternative<PhysicalPrinter::FileSystemExport>(config.payload)) {
+        return drives.is_path_on_removable_drive(dest_path) ? "removable_media" : "file";
+    }
+    if (std::holds_alternative<PhysicalPrinter::ConnectUpload>(config.payload)) {
+        return "prusaconnect";
+    }
+    switch (std::get<PhysicalPrinter::PrinterUpload>(config.payload).type) {
+    case Domain::PrintHostType::PrusaLink:
+    case Domain::PrintHostType::PrusaLinkStorage:
+        return "prusalink";
+    case Domain::PrintHostType::SL1Host:
+        return "sl1host";
+    case Domain::PrintHostType::OctoPrint:
+        return "octoprint";
+    case Domain::PrintHostType::Moonraker:
+        return "moonraker";
+    case Domain::PrintHostType::Duet:
+        return "duet";
+    case Domain::PrintHostType::FlashAir:
+        return "flashair";
+    case Domain::PrintHostType::AstroBox:
+        return "astrobox";
+    case Domain::PrintHostType::Repetier:
+        return "repetier";
+    case Domain::PrintHostType::MKS:
+        return "mks";
+    }
+    return "unknown";
+}
+
+/**
+ * @brief A time as ISO 8601 local time with the offset from UTC, e.g. 2026-12-08T14:05:09+01:00.
+ */
+std::string iso8601_local_time(const std::time_t time)
+{
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &time);
+#else
+    localtime_r(&time, &local);
+#endif
+    std::array<char, 64> buffer{};
+    const size_t size{std::strftime(buffer.data(), buffer.size(), "%Y-%m-%dT%H:%M:%S%z", &local)};
+    std::string text{buffer.data(), size};
+    // strftime writes the offset as +hhmm.
+    if (text.size() >= 5 && (text[text.size() - 5] == '+' || text[text.size() - 5] == '-')) {
+        text.insert(text.size() - 2, ":");
+    }
+    return text;
+}
+
+} // namespace
+
+void ProjectInteractor::run_gcode_export_hook(
+    const Domain::SlicingId id,
+    std::shared_ptr<const GCode::PostProcessExportContext> context,
+    std::shared_ptr<const libpgcode::LineView> gcode,
+    PendingGCodeExport&& pending_export
+)
+{
+    auto pending = std::make_shared<PendingGCodeExport>(std::move(pending_export));
+    PrintHost::PrintHostJobData& data{pending->data};
+    // The format is decided by the extension of the original name, also after a rename.
+    const std::string extension{
+        data.format_extension.value_or(data.dest_path.extension().string())
+    };
+    data.format_extension = extension;
+    ResultExport::GCodeExportHookInput input{
+        .context = std::move(context),
+        .gcode   = std::move(gcode),
+        .target  = gcode_export_target(pending->config, data.dest_path, m_removable_drive_service),
+        .output_name      = data.dest_path.filename().string(),
+        .output_extension = extension,
+        .binary           = boost::iequals(extension, ".bgcode"),
+        .timestamp        = iso8601_local_time(std::time(nullptr)),
+    };
+    Platform::PlatformServices::instance()
+        .job_manager()
+        .create_job(
+            fmt::format("post_process_export_{}", m_gcode_export_job_counter++),
+            [hook = m_gcode_export_hook, input = std::move(input)](
+                Biz::JThread::StopToken stop_token
+            ) -> ResultExport::GCodeExportHookResult
+            {
+                return hook
+                    ->run_on_export(input, [&stop_token] { return stop_token.stop_requested(); });
+            }
+        )
+        .on_result([this, pending](ResultExport::GCodeExportHookResult result)
+                   { finish_gcode_export(pending, std::move(result)); })
+        .on_exception(
+            [this](const std::exception_ptr exception)
+            {
+                std::string message{"Unknown error"};
+                try {
+                    std::rethrow_exception(exception);
+                } catch (const std::exception& e) {
+                    message = e.what();
+                } catch (...) {
+                }
+                SPDLOG_ERROR(
+                    "The on_export entry points of the post-processors failed: {}",
+                    message
+                );
+                m_result_export_interactor.report_failure(message);
+            }
+        )
+        .set_project_id(id.project_id)
+        .start();
+}
+
+void ProjectInteractor::finish_gcode_export(
+    std::shared_ptr<PendingGCodeExport> pending,
+    ResultExport::GCodeExportHookResult&& result
+)
+{
+    for (const std::string& warning : result.warnings) {
+        SPDLOG_WARN("Post-processor {}", warning);
+    }
+    if (result.canceled) {
+        SPDLOG_INFO("The export was cancelled while its post-processors ran.");
+        return;
+    }
+    if (result.error) {
+        SPDLOG_ERROR("A post-processor aborted the export: {}", *result.error);
+        m_result_export_interactor.report_failure(*result.error);
+        return;
+    }
+    PrintHost::PrintHostJobData& data{pending->data};
+    const boost::filesystem::path original{data.dest_path};
+    if (result.output_name != original.filename().string()) {
+        data.dest_path = original.parent_path() / boost::filesystem::path{result.output_name};
+        SPDLOG_INFO("A post-processor renamed the output to {}.", result.output_name);
+        boost::system::error_code ec;
+        const bool file_target{
+            std::holds_alternative<PhysicalPrinter::FileSystemExport>(pending->config.payload)
+        };
+        if (file_target
+            && m_dialog_provider != nullptr
+            && boost::filesystem::exists(data.dest_path, ec))
+        {
+            m_dialog_provider->show_yesno_dialog(
+                Biz::_u8L("Replace file?"),
+                Slic3r::format(
+                    Biz::_u8L(
+                        "A post-processor renamed the output to %1%, which already exists. Do you want to replace it?"
+                    ),
+                    result.output_name
+                ),
+                [this, pending](const bool replace)
+                {
+                    if (!replace) {
+                        SPDLOG_INFO("The export was cancelled, the renamed output exists.");
+                        return;
+                    }
+                    m_result_export_interactor
+                        .perform(std::move(pending->config), std::move(pending->data));
+                }
+            );
+            return;
+        }
+    }
+    m_result_export_interactor.perform(std::move(pending->config), std::move(pending->data));
 }
 
 void ProjectInteractor::do_result_export(

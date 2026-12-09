@@ -162,6 +162,25 @@ public:
      */
     AbortReason poll();
 
+    /**
+     * @brief Checks, before a host function allocates `bytes` (in the Lua heap or for data it
+     * keeps while it runs), that they fit under the memory limit next to the Lua heap.
+     *
+     * If they do not, a full collection runs first, as before Lua refuses an allocation. If
+     * they still do not, the run is aborted with AbortReason::MemoryLimit (sticky, like an
+     * allocation the limit refuses) and LuaException is thrown. The objects the caller uses
+     * must be referenced (the collection frees what is not). Does nothing without the
+     * pipeline profile or without a memory limit.
+     */
+    void reserve_memory(std::uint64_t bytes);
+
+    /**
+     * @brief Throws LuaException if a result of `size` bytes that a host function produces (e.g.
+     * an encoded image) exceeds PipelineOptions::output_limit; `what` names the function.
+     * Does nothing without the pipeline profile or without an output limit.
+     */
+    void check_output_size(std::uint64_t size, std::string_view what) const;
+
     // ---- Host code with C++ objects in the pipeline profile ---------------------------------
     //
     // Lua is built as C, so a Lua error raised while C++ objects are alive skips their

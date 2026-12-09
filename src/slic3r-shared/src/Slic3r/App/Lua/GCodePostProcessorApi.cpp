@@ -1,5 +1,8 @@
 #include "GCodePostProcessorApi.hpp"
 
+#include "GCodePostProcessorModules.hpp"
+#include "LuaArguments.hpp"
+
 #include "Slic3r/App/Lua/ConfigValueToLua.hpp"
 #include "Slic3r/Biz/Lua/LuaException.hpp"
 #include "Slic3r/Biz/libpgcode/Types.hpp"
@@ -21,6 +24,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 
 namespace Slic3r::App::Lua {
@@ -112,48 +116,6 @@ std::optional<Domain::GCodeExtrusionRole> role_from_name(const std::string_view 
         return std::nullopt;
     }
     return static_cast<Domain::GCodeExtrusionRole>(it - ROLE_NAMES.begin());
-}
-
-// ---- Argument checks --------------------------------------------------------------------------
-
-bool is_nil(const sol::object& object)
-{
-    return !object.valid()
-        || object.get_type() == sol::type::lua_nil
-        || object.get_type() == sol::type::none;
-}
-
-std::string string_arg(const sol::object& object, const std::string_view what)
-{
-    if (object.get_type() != sol::type::string) {
-        throw LuaException{fmt::format("{} must be a string", what)};
-    }
-    return object.as<std::string>();
-}
-
-double number_arg(const sol::object& object, const std::string_view what)
-{
-    if (object.get_type() != sol::type::number) {
-        throw LuaException{fmt::format("{} must be a number", what)};
-    }
-    return object.as<double>();
-}
-
-int64_t integer_arg(const sol::object& object, const std::string_view what)
-{
-    const double value{number_arg(object, what)};
-    if (std::floor(value) != value || std::abs(value) > 9.0e15) {
-        throw LuaException{fmt::format("{} must be an integer", what)};
-    }
-    return static_cast<int64_t>(value);
-}
-
-sol::table table_arg(const sol::object& object, const std::string_view what)
-{
-    if (object.get_type() != sol::type::table) {
-        throw LuaException{fmt::format("{} must be a table", what)};
-    }
-    return object.as<sol::table>();
 }
 
 // ---- A G-code line as seen by Lua -------------------------------------------------------------
@@ -410,6 +372,141 @@ void fnv1a(std::uint64_t& hash, const std::string_view bytes)
 
 // ---- Public helpers ---------------------------------------------------------------------------
 
+namespace {
+
+// Strict UTF-8: no overlong forms, no surrogates, nothing above U+10FFFF.
+bool is_valid_utf8(const std::string_view text)
+{
+    size_t i{0};
+    while (i < text.size()) {
+        const auto byte{static_cast<unsigned char>(text[i])};
+        size_t length{0};
+        uint32_t code{0};
+        uint32_t minimum{0};
+        if (byte < 0x80) {
+            ++i;
+            continue;
+        } else if ((byte & 0xe0) == 0xc0) {
+            length  = 2;
+            code    = byte & 0x1f;
+            minimum = 0x80;
+        } else if ((byte & 0xf0) == 0xe0) {
+            length  = 3;
+            code    = byte & 0x0f;
+            minimum = 0x800;
+        } else if ((byte & 0xf8) == 0xf0) {
+            length  = 4;
+            code    = byte & 0x07;
+            minimum = 0x10000;
+        } else {
+            return false;
+        }
+        if (text.size() - i < length) {
+            return false;
+        }
+        for (size_t k = 1; k < length; ++k) {
+            const auto next{static_cast<unsigned char>(text[i + k])};
+            if ((next & 0xc0) != 0x80) {
+                return false;
+            }
+            code = (code << 6) | (next & 0x3f);
+        }
+        if (code < minimum || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+            return false;
+        }
+        i += length;
+    }
+    return true;
+}
+
+std::string ascii_lower(const std::string_view text)
+{
+    std::string lower{text};
+    for (char& c : lower) {
+        if (c >= 'A' && c <= 'Z') {
+            c = char(c - 'A' + 'a');
+        }
+    }
+    return lower;
+}
+
+bool is_reserved_device_name(const std::string_view name)
+{
+    // Windows ignores the extension and trailing spaces of a device name.
+    std::string base{ascii_lower(name.substr(0, name.find('.')))};
+    while (!base.empty() && base.back() == ' ') {
+        base.pop_back();
+    }
+    static const std::array<std::string_view, 4> devices{"con", "prn", "aux", "nul"};
+    if (std::ranges::find(devices, base) != devices.end()) {
+        return true;
+    }
+    return base.size() == 4
+        && (base.starts_with("com") || base.starts_with("lpt"))
+        && base[3] >= '0'
+        && base[3] <= '9';
+}
+
+} // namespace
+
+std::string
+post_processor_output_name(const std::string_view name, const std::string_view extension)
+{
+    constexpr size_t max_size{255};
+    if (name.empty()) {
+        throw std::invalid_argument("The output name is empty");
+    }
+    // Checked first, before anything is copied: with the extension the name only gets longer.
+    if (name.size() > max_size) {
+        throw std::invalid_argument(
+            fmt::format("The output name is longer than {} bytes", max_size)
+        );
+    }
+    if (!is_valid_utf8(name)) {
+        throw std::invalid_argument("The output name is not valid UTF-8");
+    }
+    for (const char c : name) {
+        const auto byte{static_cast<unsigned char>(c)};
+        if (byte < 0x20 || byte == 0x7f) {
+            throw std::invalid_argument("The output name contains a control character");
+        }
+        if (std::string_view{"/\\<>:\"|?*"}.find(c) != std::string_view::npos) {
+            throw std::invalid_argument(
+                fmt::format("The output name contains the character '{}'", c)
+            );
+        }
+    }
+    if (name.find("..") != std::string_view::npos) {
+        throw std::invalid_argument("The output name contains '..'");
+    }
+    if (name.front() == '.' || name.front() == ' ') {
+        throw std::invalid_argument("The output name starts with a dot or a space");
+    }
+    std::string result{name};
+    if (!ascii_lower(name).ends_with(ascii_lower(extension))) {
+        result += extension;
+    } else if (name.size() == extension.size()) {
+        throw std::invalid_argument("The output name has nothing before the extension");
+    }
+    const std::string_view stem{
+        std::string_view{result}.substr(0, result.size() - extension.size())
+    };
+    if (stem.empty() || stem.back() == '.' || stem.back() == ' ') {
+        throw std::invalid_argument(
+            "The output name ends with a dot or a space before the extension"
+        );
+    }
+    if (is_reserved_device_name(result)) {
+        throw std::invalid_argument("The output name is a reserved device name");
+    }
+    if (result.size() > max_size) {
+        throw std::invalid_argument(
+            fmt::format("The output name is longer than {} bytes", max_size)
+        );
+    }
+    return result;
+}
+
 std::string format_gcode_number(const double value, const int decimals)
 {
     if (!std::isfinite(value)) {
@@ -527,6 +624,8 @@ struct PostProcessorRun::Impl
     sol::table methods;
     sol::object input;
     sol::table ctx;
+    // The `info` argument of on_export().
+    sol::table info;
 
     std::optional<Biz::libpgcode::ModalStateIndex> state_index;
 
@@ -1556,6 +1655,135 @@ void PostProcessorRun::register_api(Biz::Lua::LuaEngine& engine)
     engine.run_native([this, &engine] { register_api_native(engine); });
 }
 
+namespace {
+
+using Biz::ResultExport::PluginStoreTransaction;
+using Biz::ResultExport::PluginStoreValue;
+
+sol::object store_value_to_lua(sol::state_view lua, const std::optional<PluginStoreValue>& value)
+{
+    if (!value) {
+        return sol::make_object(lua, sol::lua_nil);
+    }
+    return std::visit([&lua](const auto& v) { return sol::make_object(lua, v); }, *value);
+}
+
+std::optional<PluginStoreValue> store_value_from_lua(const sol::object& value)
+{
+    switch (value.get_type()) {
+    case sol::type::lua_nil:
+        return std::nullopt;
+    case sol::type::boolean:
+        return PluginStoreValue{value.as<bool>()};
+    case sol::type::string: {
+        // Checked before the copy: a larger string can never fit.
+        const std::string_view text{value.as<std::string_view>()};
+        if (text.size() > PluginStoreTransaction::QUOTA) {
+            throw LuaException{"The store of the plugin bundle would exceed its limit of 64 KiB."};
+        }
+        return PluginStoreValue{std::string{text}};
+    }
+    case sol::type::number: {
+        lua_State* L{value.lua_state()};
+        if (lua_checkstack(L, 1) == 0) {
+            throw LuaException{"The Lua stack is full"};
+        }
+        value.push(L);
+        const bool integer{lua_isinteger(L, -1) != 0};
+        const lua_Integer i{lua_tointeger(L, -1)};
+        const lua_Number n{lua_tonumber(L, -1)};
+        lua_pop(L, 1);
+        if (integer) {
+            return PluginStoreValue{std::int64_t{i}};
+        }
+        return PluginStoreValue{double{n}};
+    }
+    default:
+        throw LuaException{"A store value must be a string, a number, a boolean or nil"};
+    }
+}
+
+/**
+ * @brief The `info` argument of on_export() and `ctx.store` (spec E06, 7.6).
+ */
+void register_export_api(
+    PostProcessorRun::Impl& impl,
+    const PostProcessorExportSetup& setup,
+    sol::table& ctx
+)
+{
+    sol::state_view lua{impl.state()};
+    sol::table store{lua.create_table()};
+    impl.set_function(
+        store,
+        "get",
+        [&impl, &setup](const sol::object&, const sol::object& key) -> sol::object
+        {
+            std::optional<PluginStoreValue> value;
+            try {
+                const std::string_view key_view{string_view_arg(key, "The key")};
+                if (key_view.size() > PluginStoreTransaction::MAX_KEY_SIZE) {
+                    return store_value_to_lua(impl.state(), std::nullopt);
+                }
+                value = setup.store.get(impl.entry.bundle_id, std::string{key_view});
+            } catch (const LuaException&) {
+                throw;
+            } catch (const std::exception& e) {
+                throw LuaException{e.what()};
+            }
+            return store_value_to_lua(impl.state(), value);
+        }
+    );
+    impl.set_function(
+        store,
+        "set",
+        [&impl, &setup](const sol::object&, const sol::object& key, const sol::object& value)
+        {
+            const std::string_view key_view{string_view_arg(key, "The key")};
+            if (key_view.size() > PluginStoreTransaction::MAX_KEY_SIZE) {
+                throw LuaException{fmt::format(
+                    "A store key must be a non-empty string of at most {} bytes.",
+                    PluginStoreTransaction::MAX_KEY_SIZE
+                )};
+            }
+            const std::string name{key_view};
+            const std::optional<PluginStoreValue> converted{store_value_from_lua(value)};
+            try {
+                setup.store.set(impl.entry.bundle_id, name, converted);
+            } catch (const std::exception& e) {
+                throw LuaException{e.what()};
+            }
+        }
+    );
+    ctx["store"] = store;
+
+    sol::table info{lua.create_table()};
+    info.raw_set("target", setup.target);
+    info.raw_set("output_name", setup.output_name);
+    info.raw_set("binary", setup.binary);
+    info.raw_set("gcode", impl.input);
+    info.raw_set("timestamp", setup.timestamp);
+    impl.set_function(
+        info,
+        "set_output_name",
+        [&impl, &setup](const sol::object&, const sol::object& name_object)
+        {
+            // Not copied: the checks refuse a long name.
+            const std::string_view name{string_view_arg(name_object, "The output name")};
+            try {
+                setup.output_name = post_processor_output_name(name, setup.output_extension);
+            } catch (const std::invalid_argument& e) {
+                throw LuaException{fmt::format("info:set_output_name(): {}", e.what())};
+            }
+            impl.info.raw_set("output_name", setup.output_name);
+            return setup.output_name;
+        }
+    );
+    impl.info = info;
+}
+
+} // namespace
+
 void PostProcessorRun::register_api_native(Biz::Lua::LuaEngine& engine)
 {
     Impl& impl{*m_impl};
@@ -1682,6 +1910,8 @@ void PostProcessorRun::register_api_native(Biz::Lua::LuaEngine& engine)
         module.raw_set(key, value);
     }
     engine.globals().raw_set("gcode", module);
+    register_geom_module(engine);
+    register_image_module(engine);
 
     // The input: its methods and the functions of the module.
     sol::usertype<LuaInput> input_type{types.new_usertype<LuaInput>("GCode", sol::no_constructor)};
@@ -1775,6 +2005,8 @@ void PostProcessorRun::register_api_native(Biz::Lua::LuaEngine& engine)
                         thumbnail.image.width(),
                         "height",
                         thumbnail.image.height(),
+                        "image",
+                        make_lua_image(*impl.engine, thumbnail.image),
                         "in_gcode",
                         thumbnail.in_gcode
                     )
@@ -1784,6 +2016,7 @@ void PostProcessorRun::register_api_native(Biz::Lua::LuaEngine& engine)
         }
     );
 
+    const PostProcessorExportSetup* export_setup{impl.setup.export_setup};
     sol::table header{lua.create_table()};
     impl.set_function(
         header,
@@ -1803,7 +2036,9 @@ void PostProcessorRun::register_api_native(Biz::Lua::LuaEngine& engine)
             m_header_append.insert(m_header_append.end(), lines.begin(), lines.end());
         }
     );
-    ctx["header"] = header;
+    if (export_setup == nullptr) {
+        ctx["header"] = header;
+    }
 
     sol::table log{lua.create_table()};
     impl.set_function(
@@ -1878,10 +2113,31 @@ void PostProcessorRun::register_api_native(Biz::Lua::LuaEngine& engine)
         { impl.write(text, overrides); }
     );
     impl.set_function(output, "count", [&impl](const sol::object&) { return impl.out_lines; });
-    ctx["output"] = output;
+    if (export_setup == nullptr) {
+        ctx["output"] = output;
+    } else {
+        register_export_api(impl, *export_setup, ctx);
+    }
 
     impl.ctx = ctx;
     register_bundle_require(engine, impl.entry.bundle_files, impl.entry.script);
+}
+
+std::optional<std::string> PostProcessorRun::call_on_export(Biz::Lua::LuaEngine& engine)
+{
+    sol::object on_export;
+    engine.run_native(
+        [&engine, &on_export] { on_export = engine.globals().raw_get<sol::object>("on_export"); }
+    );
+    if (on_export.get_type() == sol::type::nil) {
+        return std::nullopt;
+    }
+    if (on_export.get_type() != sol::type::function) {
+        return "on_export is not a function.";
+    }
+    std::optional<std::string> error{engine.call(on_export, {m_impl->info, m_impl->ctx})};
+    engine.poll();
+    return error;
 }
 
 std::optional<std::string> PostProcessorRun::call_process(Biz::Lua::LuaEngine& engine)

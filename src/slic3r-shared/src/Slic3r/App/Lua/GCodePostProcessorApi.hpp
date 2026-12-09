@@ -2,6 +2,7 @@
 
 #include "Slic3r/Biz/Lua/LuaEngine.hpp"
 #include "Slic3r/Biz/Parser/PlaceholderParser.hpp"
+#include "Slic3r/Biz/ResultExport/PluginStore.hpp"
 #include "Slic3r/Biz/libpgcode/LineView.hpp"
 #include "Slic3r/Biz/libpgcode/ModalState.hpp"
 #include "libslic3r/GCode/PostProcessHook.hpp"
@@ -20,6 +21,25 @@
 namespace Slic3r::App::Lua {
 
 /**
+ * @brief What a run of the `on_export` entry point (spec E06, 7.6) of a post-processor adds to
+ * its setup.
+ */
+struct PostProcessorExportSetup
+{
+    // `info.target`: "file", "removable_media" or the type of the print host.
+    std::string target;
+    // The extension of the output format, forced on renamed outputs.
+    std::string output_extension;
+    bool binary{false};
+    // ISO 8601 local time.
+    std::string timestamp;
+    // `info.output_name`, changed by `info:set_output_name()`; shared by the chain.
+    std::string& output_name;
+    // The stores of the bundles of the plan.
+    Biz::ResultExport::PluginStoreTransaction& store;
+};
+
+/**
  * @brief What one run of a G-code post-processor works on.
  */
 struct PostProcessorRunSetup
@@ -34,6 +54,9 @@ struct PostProcessorRunSetup
     std::size_t output_limit{0};
     // Fraction [0, 1] of the input read so far.
     std::function<void(float)> progress;
+    // Set for a run of `on_export`: `body` is then the whole exported G-code, and `ctx` has no
+    // `output` and `header` but a `store`.
+    const PostProcessorExportSetup* export_setup{nullptr};
 };
 
 /**
@@ -71,6 +94,14 @@ public:
      * @return The error message of the call (with the Lua traceback) if it failed.
      */
     std::optional<std::string> call_process(Biz::Lua::LuaEngine& engine);
+
+    /**
+     * @brief Calls `on_export(info, ctx)` of the loaded plugin if it has one, like
+     * call_process(). Only for a run with PostProcessorRunSetup::export_setup.
+     *
+     * @return The error message of the call (with the Lua traceback) if it failed.
+     */
+    std::optional<std::string> call_on_export(Biz::Lua::LuaEngine& engine);
 
     /**
      * @brief The output, with the move kinds of the written lines derived from their text.
@@ -164,6 +195,18 @@ private:
     struct Data;
     std::unique_ptr<Data> m_data;
 };
+
+/**
+ * @brief The output name `info:set_output_name()` sets (spec E06, 7.6).
+ *
+ * `name` must be valid UTF-8 of 1 to 255 bytes, a plain file name: no path separators, no `..`,
+ * no control characters, none of `<>:"|?*`, no leading or trailing space, no trailing dot and no
+ * device name reserved on Windows (`CON`, `NUL`, `COM1`, ...). It keeps a name that ends with
+ * `extension` (in any case) and appends `extension` to any other.
+ *
+ * @throw std::invalid_argument with the reason if the name is rejected.
+ */
+std::string post_processor_output_name(std::string_view name, std::string_view extension);
 
 /**
  * @brief Formats a number like the G-code writer: rounded to `decimals` decimal places, without
