@@ -575,6 +575,45 @@ TEST_CASE("The last tool of a multi-tool printer ends retracted as a parked tool
         REQUIRE(tag != std::string::npos);
         CHECK(std::stod(gcode.substr(tag + restart_extra_tag.size())) == Approx(0.));
     }
+    SECTION("The last tool keeps no extra length on restart after a wipe")
+    {
+        // The wipe retracts the last tool while it moves. The last tool is not restarted, so the
+        // wipe leaves no extra length for its restart either.
+        TestConfig config{end_retraction_config(2)};
+        config.print.items.opt("wipe").set(true);
+        // The wipe does the whole retraction.
+        config.print.items.opt("retract_before_wipe").set(Percentage{0.});
+        for (auto& filament_settings : config.filament) {
+            filament_settings.overrides.set("retract_restart_extra_toolchange", 0.5);
+        }
+        config.printer.items.opt("end_gcode")
+            .set(std::string{end_marker} + "\n; RESTART EXTRA {e_restart_extra[current_extruder]}");
+        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
+        const EndState state{end_state(gcode, true)};
+        CHECK(state.printed == std::set<int>{0});
+        CHECK(state.retracted.at(0) == Approx(10.));
+        constexpr std::string_view restart_extra_tag{"; RESTART EXTRA "};
+        const size_t tag{gcode.find(restart_extra_tag)};
+        REQUIRE(tag != std::string::npos);
+        CHECK(std::stod(gcode.substr(tag + restart_extra_tag.size())) == Approx(0.));
+        // The end of the print wiped: a wipe follows the last extrusion of the print, not only an
+        // earlier travel.
+        const size_t end{gcode.find(end_marker)};
+        REQUIRE(end != std::string::npos);
+        size_t last_extrusion{gcode.rfind(";TYPE:", end)};
+        while (
+            last_extrusion != std::string::npos
+            && last_extrusion > 0
+            && gcode.compare(last_extrusion, 12, ";TYPE:Custom") == 0
+        )
+        {
+            last_extrusion = gcode.rfind(";TYPE:", last_extrusion - 1);
+        }
+        REQUIRE(last_extrusion != std::string::npos);
+        const size_t wipe_end{gcode.rfind(";WIPE_END", end)};
+        REQUIRE(wipe_end != std::string::npos);
+        CHECK(wipe_end > last_extrusion);
+    }
     SECTION("The end G-code starts from E0 with absolute E")
     {
         TestConfig config{end_retraction_config(2)};

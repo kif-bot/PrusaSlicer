@@ -523,8 +523,12 @@ std::string GCodeWriter::retract_for_toolchange(bool before_wipe, bool restart)
     );
 }
 
-void GCodeWriter::retracted_by_wipe(const bool toolchange)
+void GCodeWriter::retracted_by_wipe(const bool toolchange, const bool restart)
 {
+    if (!restart) {
+        m_extruder->set_restart_extra(0.);
+        return;
+    }
     double restart_extra = toolchange ?
         m_extruder->retract_restart_extra_toolchange() :
         m_extruder->retract_restart_extra();
