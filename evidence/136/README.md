@@ -1,7 +1,7 @@
 # #136: The first solid layer above a bridge ignores the bridge direction
 
 ## Result
-Reproduced on master `d77966b7fb` and fixed by the PR head `b0a87ae1e8`. 2.9.7 has the same code
+Reproduced on master `d77966b7fb` and fixed by #694 (`b0a87ae1e8`, and `a20ea155f8` after review round 1, the head). 2.9.7 has the same code
 and the same behaviour (see the triage on #136).
 
 An internal solid layer is filled at `fill_angle`, plus 90 degrees on every other layer. Its
@@ -19,8 +19,13 @@ bridges of the layer below:
   `MAX_LINE_LENGTH_TO_FILTER`), which then fills along the contour, so the part would end up
   parallel to the bridge anyway.
 
-The rest of the surface keeps the layer's direction. Parts over bridges of different directions
-each cross their own bridge. Solid parts are inset by half a spacing like every fill, so the parts
+The part of the surface resting on each bridge is reserved for that bridge, also when the layer
+already crosses it. A part laid across one bridge grows its margin only outside the other bridges
+(review round 1). The rest of the surface keeps the layer's direction. Parts over bridges of
+different directions each cross their own bridge.
+
+Owner decision (epic #15): the change covers the solid layer above both internal bridges (over
+sparse infill) and external bridges (over air). Solid parts are inset by half a spacing like every fill, so the parts
 tile without gaps.
 
 ## Tests
@@ -35,15 +40,32 @@ tile without gaps.
 - "Solid infill above bridges of different directions crosses each of them": two cavities with
   bridges at 90 and 0 degrees under one roof. Each part of the solid layer above must cross its own
   bridge.
+- "Solid infill above a bridge keeps crossing a neighbouring bridge" (round 1): two cavities whose
+  bridges, at 0 and 90 degrees, meet over a 3 mm wall, with fill angles 0 and 90. In each run, the
+  layer crosses one bridge and is split over the other. It checks the middle of each cavity and the
+  edge of each bridge along the wall. It is a guard: the solid layer of this model has a separate
+  surface over each cavity, so the margin of one part cannot reach the other bridge, and the test
+  passes on `b0a87ae1e8` too (`bridging-tests-on-previous-head.txt`). Two cavities closer together
+  are bridged as one area at a single angle. The case shows on the corpus, see below.
 
 `bridging-tests-on-master.txt`: the new tests on master. 7 of 126 assertions fail: the gyroid
 cases, grid at 45 degrees, the two monotonic cases, and both cavities (solid at 45 degrees over
-bridges at 90 and 0). `bridging-tests-on-head.txt`: all pass on the head. ctest on the head: 22 of 22
-suites pass.
+bridges at 90 and 0). `bridging-tests-on-head.txt`: all 150 assertions pass on the head `a20ea155f8`. ctest on the head:
+22 of 22 suites pass.
 
 ## G-code corpus
 The corpus and the general tools are in `../e15-corpus/` and are described in `../132/README.md`.
-Base is master `d77966b7fb` with the new tests (no code change); head is `b0a87ae1e8`.
+Base is master `d77966b7fb` with the new tests (no code change); head is `a20ea155f8`.
+`changed-layers.txt` is from the corpus sliced at the head. The corpus at `b0a87ae1e8` gives the
+same counts below; the reservation of the bridge parts changes the solid infill of 5 layers by
+under 12 mm each: `i131-BridgeTestQuad` z 2.8, `i132-2.5.2_main` and `i132-2.6.0_main` z 20.4,
+`i133-Saxhllare-Saxhllare` z 4.128, `i142-Overhang_Flower` z 7.4 and `i156-Issue_9047` z 4.4. On
+`i156`, the end of each arm of the E is a short bridge of its own: at `b0a87ae1e8` the part laid
+across the long arm bridge took it over (lines at 90 degrees), now it is crossed by its own part
+(about 86 degrees, across its 176-degree bridge). Both cross it (`sheets/4-neighbouring-bridges-i156.png`,
+left `b0a87ae1e8`, right the head). The other differences between the two corpus runs (bridge
+infill of `i134`, support of `i160-usbadustcoverextended-grip`, perimeters of `i151`) are in
+steps the change does not touch and vary from run to run.
 
 `../e15-corpus/tools/solidcross.py` (`changed-layers.txt`) looks at every layer whose solid infill
 changes. It takes the solid infill within 1 mm of a bridge line of the layer below and reports the
@@ -80,7 +102,8 @@ Out of the 105 reported layers:
     rest of the layer stays at 30–45 degrees. The 1 mm window of the tool catches mostly the edge
     pieces around the strip, not that part.
 
-  None of them puts solid infill along a bridge that was crossed before.
+  None of them puts solid infill along a bridge that was crossed before. These three layers were
+  accepted as measurement noise by the owner (epic #15).
 
 Unchanged by design (sheet 3):
 - `i150-PolyPearl_Tower` z 2.2: the bridge strips at z 2.0 are about 2 mm wide. The solid over them
