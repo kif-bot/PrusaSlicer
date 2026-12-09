@@ -1,0 +1,102 @@
+######## upstream project, as given
+### slic3r-app-launcher --export-gcode --complete-objects --no-binary-gcode small-tree-2.3mf
+Slicing result exported to before/project_bed1.gcode
+Slicing result exported to before/project_bed2.gcode
+exit code: 0
+project_bed1.gcode
+project_bed2.gcode
+
+######## upstream project objects, arranged
+### bed 1 of the project: --load project-config.json --merge --export-gcode  small-tree-1.stl small-tree-base.stl
+Slicing result exported to before-arrange/one-bed/arranged.gcode
+exit code: 0
+arranged.gcode
+
+### all three objects: --load project-config.json --merge --export-gcode  small-tree-1.stl small-tree-2.stl small-tree-base.stl
+Slicing result exported to before-arrange/all/arranged_bed1.gcode
+Slicing result exported to before-arrange/all/arranged_bed2.gcode
+exit code: 0
+arranged_bed1.gcode
+arranged_bed2.gcode
+######## tall box behind a short one
+### tall first, at their positions: --load project-config.json --dont-arrange --merge --export-gcode tall.stl short.stl
+Slicing result exported to before-boxes/placed/boxes.gcode
+exit code: 0
+boxes.gcode
+
+### arranged by the CLI: --load project-config.json --merge --export-gcode  tall.stl short.stl
+Slicing result exported to before-boxes/arranged/boxes.gcode
+exit code: 0
+boxes.gcode
+######## G-code order check (V4)
+== before/project_bed1.gcode
+Objects in G-code order (Z restarts):
+  1. small-tree-1: first layer Z 0.20, height 146.40 mm
+  2. small-tree-base: first layer Z 0.20, height 40.00 mm
+Closest approach of each slice to a finished object taller than the slice (mm, negative = hit; sampled points):
+  convex slice at 2 mm, small-tree-base printed after small-tree-1: 5.4
+  convex slice at 23 mm, small-tree-base printed after small-tree-1: 7.6
+  convex slice at 23 mm, small-tree-base printed after small-tree-1: 68.9
+  box slice at 33 mm, small-tree-base printed after small-tree-1: 18.9
+  box slice at 120 mm, small-tree-base printed after small-tree-1: 18.7
+V4: OK, no finished object is in the reach of a slice of the extruder or gantry model
+== before-arrange/one-bed/arranged.gcode
+Objects in G-code order (Z restarts):
+  1. small-tree-1.stl: first layer Z 0.20, height 146.40 mm
+  2. small-tree-base.stl: first layer Z 0.20, height 40.00 mm
+V4 VIOLATION: the box slice at 33 mm hits small-tree-1.stl (146.4 mm tall, point 185.9,125.3) while small-tree-base.stl is printed (nozzle at 51.1,76.3)
+V4 VIOLATION: the box slice at 120 mm hits small-tree-1.stl (146.4 mm tall, point 176.1,159.9) while small-tree-base.stl is printed (nozzle at 82.8,26.3)
+Closest approach of each slice to a finished object taller than the slice (mm, negative = hit; sampled points):
+  convex slice at 2 mm, small-tree-base.stl printed after small-tree-1.stl: 6.0
+  convex slice at 23 mm, small-tree-base.stl printed after small-tree-1.stl: 22.6
+  convex slice at 23 mm, small-tree-base.stl printed after small-tree-1.stl: 10.2
+  box slice at 33 mm, small-tree-base.stl printed after small-tree-1.stl: -9.7
+  box slice at 120 mm, small-tree-base.stl printed after small-tree-1.stl: -155.0
+V4: FAIL, 2 violation(s)
+== before-arrange/all/arranged_bed1.gcode
+Objects in G-code order (Z restarts):
+  1. small-tree-1.stl: first layer Z 0.20, height 146.40 mm
+  2. small-tree-base.stl: first layer Z 0.20, height 40.00 mm
+V4 VIOLATION: the box slice at 33 mm hits small-tree-1.stl (146.4 mm tall, point 185.9,125.3) while small-tree-base.stl is printed (nozzle at 51.1,76.3)
+V4 VIOLATION: the box slice at 120 mm hits small-tree-1.stl (146.4 mm tall, point 176.1,159.9) while small-tree-base.stl is printed (nozzle at 82.8,26.3)
+Closest approach of each slice to a finished object taller than the slice (mm, negative = hit; sampled points):
+  convex slice at 2 mm, small-tree-base.stl printed after small-tree-1.stl: 6.0
+  convex slice at 23 mm, small-tree-base.stl printed after small-tree-1.stl: 22.6
+  convex slice at 23 mm, small-tree-base.stl printed after small-tree-1.stl: 10.2
+  box slice at 33 mm, small-tree-base.stl printed after small-tree-1.stl: -9.7
+  box slice at 120 mm, small-tree-base.stl printed after small-tree-1.stl: -155.0
+V4: FAIL, 2 violation(s)
+== before-arrange/all/arranged_bed2.gcode
+Objects in G-code order (Z restarts):
+  1. small-tree-2.stl: first layer Z 0.20, height 146.40 mm
+Closest approach of each slice to a finished object taller than the slice (mm, negative = hit; sampled points):
+V4: OK, no finished object is in the reach of a slice of the extruder or gantry model
+== before-boxes/placed/boxes.gcode
+Objects in G-code order (Z restarts):
+  1. tall.stl: first layer Z 0.20, height 150.00 mm
+  2. short.stl: first layer Z 0.20, height 5.00 mm
+V4 VIOLATION: the convex slice at 2 mm hits tall.stl (150.0 mm tall, point 100.6,129.4) while short.stl is printed (nozzle at 100.9,79.1)
+V4 VIOLATION: the convex slice at 23 mm hits tall.stl (150.0 mm tall, point 100.6,129.4) while short.stl is printed (nozzle at 100.9,79.1)
+V4 VIOLATION: the convex slice at 23 mm hits tall.stl (150.0 mm tall, point 100.6,129.4) while short.stl is printed (nozzle at 100.9,79.1)
+V4 VIOLATION: the box slice at 33 mm hits tall.stl (150.0 mm tall, point 119.8,110.2) while short.stl is printed (nozzle at 100.9,79.1)
+V4 VIOLATION: the box slice at 120 mm hits tall.stl (150.0 mm tall, point 100.6,129.4) while short.stl is printed (nozzle at 100.9,79.1)
+Closest approach of each slice to a finished object taller than the slice (mm, negative = hit; sampled points):
+  convex slice at 2 mm, short.stl printed after tall.stl: -33.5
+  convex slice at 23 mm, short.stl printed after tall.stl: -21.6
+  convex slice at 23 mm, short.stl printed after tall.stl: -22.6
+  box slice at 33 mm, short.stl printed after tall.stl: -15.0
+  box slice at 120 mm, short.stl printed after tall.stl: -79.6
+V4: FAIL, 5 violation(s)
+== before-boxes/arranged/boxes.gcode
+Objects in G-code order (Z restarts):
+  1. tall.stl: first layer Z 0.20, height 150.00 mm
+  2. short.stl: first layer Z 0.20, height 5.00 mm
+V4 VIOLATION: the box slice at 33 mm hits tall.stl (150.0 mm tall, point 163.1,119.4) while short.stl is printed (nozzle at 67.7,100.2)
+V4 VIOLATION: the box slice at 120 mm hits tall.stl (150.0 mm tall, point 163.1,119.4) while short.stl is printed (nozzle at 68.4,119.1)
+Closest approach of each slice to a finished object taller than the slice (mm, negative = hit; sampled points):
+  convex slice at 2 mm, short.stl printed after tall.stl: 35.4
+  convex slice at 23 mm, short.stl printed after tall.stl: 31.4
+  convex slice at 23 mm, short.stl printed after tall.stl: 47.2
+  box slice at 33 mm, short.stl printed after tall.stl: -0.6
+  box slice at 120 mm, short.stl printed after tall.stl: -29.6
+V4: FAIL, 2 violation(s)
