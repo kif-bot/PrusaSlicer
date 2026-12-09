@@ -230,11 +230,14 @@ struct ExpansionZone {
 * Extract bridging surfaces from "surfaces", expand them into "shells" using expansion_params,
 * detect bridges.
 * Trim "shells" by the expanded bridges.
+* Bridge edges inside anchoring_area (the supported part of the layer below under this layer,
+* grown by a margin) are anchored, the same as the edges where a bridge expands into the shells.
 */
 Surfaces expand_bridges_detect_orientations(
     Surfaces &surfaces,
     std::vector<ExpansionZone>& expansion_zones,
-    const float closing_radius
+    const float closing_radius,
+    const Polygons& anchoring_area
 );
 
 /**

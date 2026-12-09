@@ -1,5 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
 #include <libslic3r/BridgeDetector.hpp>
 #include <libslic3r/Geometry.hpp>
 #include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
@@ -133,5 +139,203 @@ SCENARIO("Bridging integration", "[Bridging]") {
         auto it_longest_extrusion = std::max_element(extrusions.begin(), extrusions.end(), 
             [](const auto &e1, const auto &e2){ return e1.second < e2.second; });
         REQUIRE(it_longest_extrusion->first == 0);
+    }
+}
+
+namespace {
+
+// A mesh made of axis aligned boxes given by their minimum corner and size. Touching boxes are
+// united by slicing.
+Domain::TriangleMesh boxes_mesh(const std::vector<std::pair<Vec3d, Vec3d>>& boxes)
+{
+    indexed_triangle_set its;
+    for (const auto& [origin, size] : boxes) {
+        indexed_triangle_set box =
+            Biz::Algorithms::TriangleMesh::its_make_cube(size.x(), size.y(), size.z());
+        for (stl_vertex& vertex : box.vertices)
+            vertex += origin.cast<float>();
+        Domain::its_merge(its, std::move(box));
+    }
+    return Domain::TriangleMesh{std::move(its)};
+}
+
+// Length of extrusions per direction in whole degrees modulo 180.
+using DirectionHistogram = std::map<int, double>;
+
+// Directions of the extrusions of the given role per layer (print_z).
+std::map<double, DirectionHistogram>
+extrusion_directions(const std::string& gcode, const std::string& role)
+{
+    std::map<double, DirectionHistogram> out;
+    std::string current_role;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                current_role = std::string(comment.substr(5));
+            else if (line.cmd_is("G1")
+                     && current_role == role
+                     && line.extruding(self)
+                     && line.dist_XY(self) > 0)
+            {
+                const double angle =
+                    std::atan2(line.new_Y(self) - self.y(), line.new_X(self) - self.x());
+                const int degrees = (int(std::lround(rad2deg(angle))) % 180 + 180) % 180;
+                out[self.z()][degrees] += line.dist_XY(self);
+            }
+        }
+    );
+    return out;
+}
+
+// The direction (whole degrees modulo 180) with the longest extrusions.
+int dominant_direction(const DirectionHistogram& histogram)
+{
+    return std::max_element(
+               histogram.begin(),
+               histogram.end(),
+               [](const auto& l, const auto& r) { return l.second < r.second; }
+    )->first;
+}
+
+// Difference of two directions modulo 180 degrees, in <0, 90>.
+int direction_difference(int a, int b)
+{
+    const int d = std::abs(a - b) % 180;
+    return std::min(d, 180 - d);
+}
+
+} // namespace
+
+SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side", "[Bridging]")
+{
+    // A closed box with an elongated 40 x 10 mm cavity. Its walls are thinner than the two
+    // perimeters, so the perimeters of the ceiling reach over the cavity and the bridge of the
+    // ceiling borders them, with no shell to expand into. The perimeters rest on the walls.
+    // Bridging along the cavity would make 40 mm long bridges instead of 10 mm long ones.
+    Test::TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("bridge_angle").set(0.);
+
+    GIVEN("cavity along the X axis")
+    {
+        const double wall = 0.6, length = 40., width = 10.;
+        const Vec3d size{length + 2 * wall, width + 2 * wall, 10.};
+        const Domain::TriangleMesh mesh = boxes_mesh({
+            {{0., 0., 0.}, {size.x(), size.y(), 2.}},
+            {{0., 0., 8.}, {size.x(), size.y(), 2.}},
+            {{0., 0., 2.}, {size.x(), wall, 6.}},
+            {{0., size.y() - wall, 2.}, {size.x(), wall, 6.}},
+            {{0., 0., 2.}, {wall, size.y(), 6.}},
+            {{size.x() - wall, 0., 2.}, {wall, size.y(), 6.}},
+        });
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(Test::slice({mesh}, config), "Bridge infill");
+        THEN("the first layer of the ceiling bridges along the Y axis")
+        {
+            // The lower bridges are over the sparse infill of the floor.
+            const auto it_ceiling = bridges.lower_bound(8. - EPSILON);
+            REQUIRE(it_ceiling != bridges.end());
+            const int direction = dominant_direction(it_ceiling->second);
+            INFO("ceiling bridge " << direction << " deg at z " << it_ceiling->first);
+            CHECK(direction_difference(direction, 90) <= 10);
+        }
+    }
+}
+
+SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridging]")
+{
+    // A 28 x 8 mm roof on two posts at its ends, with a 20 mm gap between them. Rails at least as
+    // high as the posts run along both long sides of the roof, a narrow slot away from it, possibly
+    // joined to the roof and to a post at one end: they do not carry the roof along the gap, the
+    // bridge is to run from post to post.
+    struct Case
+    {
+        double clearance;
+        double rail_height;
+        bool joined;
+        int perimeters;
+        double nozzle;
+        double solid_infill_width;
+    };
+
+    const auto check = [](const Case& c)
+    {
+        Test::TestConfig config{1, c.nozzle};
+        config.print.items.opt("layer_height").set(0.2);
+        config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("bridge_angle").set(0.);
+        config.print.items.opt("thick_bridges").set(false);
+        config.print.items.opt("perimeters").set(c.perimeters);
+        config.print.items.opt("solid_infill_extrusion_width")
+            .set(Domain::FloatOrPercentage{c.solid_infill_width});
+
+        const double rail = 3., length = 28., width = 8.;
+        const double roof_y = rail + c.clearance, total_y = 2. * (rail + c.clearance) + width;
+        std::vector<std::pair<Vec3d, Vec3d>> boxes{
+            {{0., 0., 0.}, {length, total_y, 2.}},
+            {{0., roof_y, 2.}, {4., width, 4.}},
+            {{length - 4., roof_y, 2.}, {4., width, 4.}},
+            {{0., 0., 2.}, {length, rail, c.rail_height}},
+            {{0., total_y - rail, 2.}, {length, rail, c.rail_height}},
+            {{0., roof_y, 6.}, {length, width, 4.}},
+        };
+        if (c.joined) {
+            // Webs filling the slots at the left end, joining the rails to the post and the roof.
+            boxes.push_back({{0., rail, 2.}, {4., c.clearance, c.rail_height}});
+            boxes.push_back({{0., roof_y + width, 2.}, {4., c.clearance, c.rail_height}});
+        }
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(Test::slice({boxes_mesh(boxes)}, config), "Bridge infill");
+        const auto it_roof = bridges.lower_bound(6. - EPSILON);
+        REQUIRE(it_roof != bridges.end());
+        const int direction = dominant_direction(it_roof->second);
+        INFO(
+            "slot "
+            << c.clearance
+            << " mm, rails "
+            << c.rail_height
+            << " mm"
+            << (c.joined ? " joined" : "")
+            << ", "
+            << c.perimeters
+            << " perimeters, nozzle "
+            << c.nozzle
+            << ", solid infill "
+            << c.solid_infill_width
+            << " mm: roof bridge "
+            << direction
+            << " deg at z "
+            << it_roof->first
+        );
+        CHECK(direction_difference(direction, 0) <= 10);
+    };
+    WHEN("the rails end below the roof")
+    {
+        check({0.25, 4., false, 0, 0.4, 0.45});
+        check({0.25, 4., false, 2, 0.4, 0.45});
+    }
+    WHEN("the rails continue up along the roof")
+    {
+        check({0.25, 8., false, 0, 0.4, 0.45});
+        check({0.25, 8., false, 1, 0.4, 0.8});
+        check({0.25, 8., false, 2, 0.4, 0.45});
+    }
+    WHEN("the rails continue up along the roof, joined to it at one end")
+    {
+        check({0.25, 8., true, 0, 0.4, 0.45});
+        check({0.25, 8., true, 1, 0.4, 0.8});
+        check({0.25, 8., true, 2, 0.4, 0.45});
+    }
+    WHEN("the slots are 0.2 mm wide and the bridge flow 0.9 mm wide")
+    {
+        check({0.2, 8., false, 0, 0.8, 0.9});
+        check({0.2, 8., true, 0, 0.8, 0.9});
+        check({0.2, 8., false, 1, 0.8, 0.9});
+        check({0.2, 8., true, 1, 0.8, 0.9});
     }
 }

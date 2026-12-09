@@ -125,7 +125,8 @@ TEST_CASE_METHOD(LayerRegionFixture, "test the bridge expansion with the bridge 
     Surfaces result{expand_bridges_detect_orientations(
         surfaces,
         expansion_zones,
-        closing_radius
+        closing_radius,
+        {}
     )};
 
     if constexpr (export_svgs) {
