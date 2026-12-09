@@ -146,6 +146,7 @@ TextDialog::TextDialog() : GizmoWindow()
     add_row_with_combo_box(_u8L("Preset"), content(), &m_preset);
     m_preset->callbacks().selection_changed = [this](int index)
     {
+        m_preset->set_override_label({}); // the selected stored preset is shown
         if (m_callbacks.preset_selection_changed)
             m_callbacks.preset_selection_changed(index);
     };
@@ -493,10 +494,21 @@ void TextDialog::set_editor(const std::string& text)
     m_editor->set_text(text);
 }
 
-void TextDialog::set_presets(const std::vector<std::string>& presets, int selected_preset_id)
+void TextDialog::set_presets(
+    const std::vector<std::string>& presets,
+    int selected_preset_id,
+    const std::string& temporary_preset
+)
 {
     m_preset->set_items(presets);
     m_preset->set_current_index(selected_preset_id);
+    const bool stored =
+        selected_preset_id >= 0 && selected_preset_id < static_cast<int>(presets.size());
+    // No stored preset is selected for a text with its own preset, e.g. of a project from another
+    // profile. Any stored preset can still be selected.
+    m_preset->set_override_label(
+        stored ? std::string() : (temporary_preset.empty() ? _u8L("Custom") : temporary_preset)
+    );
 }
 
 void TextDialog::set_fonts(const Domain::FontList& fonts)

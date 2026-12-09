@@ -419,7 +419,8 @@ TextGizmo::TextGizmo(
         if (m_preset_manager.delete_preset()) {
             m_dialog->set_presets(
                 m_preset_manager.get_presets_names(),
-                m_preset_manager.get_preset_index()
+                m_preset_manager.get_preset_index(),
+                m_preset_manager.get_preset().emboss_style.descriptor.name
             );
             if (m_preset_manager.get_font_prop().per_glyph) { // new preset contain per_glyph
                 const std::string& text = m_proj_ctxs->selected().text;
@@ -771,7 +772,11 @@ void activate_preset(
     set_dialog_rotation(dialog, preset_manager);
 
     // NOTE: not neccessary to write pressets names every time when volume loads
-    dialog.set_presets(preset_manager.get_presets_names(), preset_manager.get_preset_index());
+    dialog.set_presets(
+        preset_manager.get_presets_names(),
+        preset_manager.get_preset_index(),
+        preset_manager.get_preset().emboss_style.descriptor.name
+    );
 
     dialog.show_part_specific_panel(is_part);
     if (is_part) {

@@ -94,7 +94,18 @@ public:
     void update_angle(bool use_radians);
 
     void set_editor(const std::string& text);
-    void set_presets(const std::vector<std::string>& presets, int selected_preset_id);
+    /**
+     * @brief Lists the stored presets.
+     * @param selected_preset_id Index of the active stored preset, out of range for a text without
+     * a stored preset.
+     * @param temporary_preset Name of the preset of a text without a stored preset, shown instead
+     * of a stored preset.
+     */
+    void set_presets(
+        const std::vector<std::string>& presets,
+        int selected_preset_id,
+        const std::string& temporary_preset = {}
+    );
     void set_fonts(const Domain::FontList& fonts);
     /**
      * @brief Selects the font of the text.

@@ -282,3 +282,44 @@ TEST_CASE_METHOD(
         CHECK(*selected == file_font);
     }
 }
+
+TEST_CASE_METHOD(
+    TextDialogFixture,
+    "Text dialog shows no stored preset for a text without a stored preset",
+    "[Emboss]"
+)
+{
+    const std::vector<std::string> presets{"NORMAL", "MODERN"};
+    const auto preset_combo = [this, &presets]() -> App::Yoga::ComboBox&
+    {
+        for (App::Yoga::ComboBox* combo : items_of<App::Yoga::ComboBox>(*dialog))
+            if (combo->items() == presets)
+                return *combo;
+        FAIL("no preset selector");
+        throw;
+    };
+    const int stored_count = static_cast<int>(presets.size());
+
+    // The preset manager gives the number of presets as the index of no stored preset.
+    dialog->set_presets(presets, stored_count);
+    CHECK_FALSE(preset_combo().override_label().empty());
+    CHECK(preset_combo().override_label() != "MODERN");
+
+    // The name of the preset of the text, e.g. of a project from another profile.
+    dialog->set_presets(presets, stored_count, "Shared preset");
+    CHECK(preset_combo().override_label() == "Shared preset");
+
+    // The user selects a stored preset, as the combo box does.
+    std::optional<int> selected_preset;
+    dialog->callbacks().preset_selection_changed = [&selected_preset](int index)
+    { selected_preset = index; };
+    preset_combo().set_current_index(0);
+    preset_combo().callbacks().selection_changed(0);
+    CHECK(selected_preset == 0);
+    CHECK(preset_combo().override_label().empty());
+
+    // A stored preset is shown as selected.
+    dialog->set_presets(presets, 1, "MODERN");
+    CHECK(preset_combo().override_label().empty());
+    CHECK(preset_combo().current_index() == 1);
+}
