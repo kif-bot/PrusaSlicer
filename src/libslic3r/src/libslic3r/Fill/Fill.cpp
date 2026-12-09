@@ -217,13 +217,27 @@ static std::vector<Surface> split_solid_over_bridges(
         const double angle_of_layer = fill_angle
             + (((layer_idx / std::max(1, int(surface.thickness_layers))) & 1) ? 0.5 * M_PI : 0.);
         const Polygons surface_polygons = Algorithms::ExPolygon::to_polygons(surface.expolygon);
+        // The part of the surface resting on each bridge. A part laid across one bridge grows over
+        // its edges, but not onto another bridge, which may already be crossed by the layer.
+        std::vector<Polygons> footprints;
+        footprints.reserve(lower_bridges.size());
+        for (const auto& [angle, polygons] : lower_bridges)
+            footprints.push_back(intersection(surface_polygons, polygons));
         Polygons over_bridges;
-        for (const auto& [angle, polygons] : lower_bridges) {
+        for (size_t bridge_idx = 0; bridge_idx < lower_bridges.size(); ++bridge_idx) {
+            const auto& [angle, polygons] = lower_bridges[bridge_idx];
             const double difference = std::fmod(std::abs(angle_of_layer - angle), M_PI);
             if (std::min(difference, M_PI - difference) >= M_PI / 3. - EPSILON)
                 continue;
             const double across = std::fmod(angle + 0.5 * M_PI, M_PI);
-            const Polygons zone = intersection(surface_polygons, expand(polygons, 3.f * spacing));
+            Polygons other_footprints;
+            for (size_t other_idx = 0; other_idx < footprints.size(); ++other_idx)
+                if (other_idx != bridge_idx)
+                    append(other_footprints, footprints[other_idx]);
+            const Polygons zone = diff(
+                intersection(surface_polygons, expand(polygons, 3.f * spacing)),
+                other_footprints
+            );
             for (ExPolygon& part :
                  over_bridges.empty() ? union_ex(zone) : diff_ex(zone, over_bridges))
                 if (!shrink_ex(Algorithms::ExPolygon::to_polygons(part), spacing).empty()

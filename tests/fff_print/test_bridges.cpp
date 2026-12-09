@@ -747,8 +747,8 @@ SCENARIO("Solid infill above a bridge over infill crosses the bridge", "[Bridgin
     }
 }
 
-// Directions of the extrusions of the given role on one layer (print_z) with their middle within
-// the given rectangle.
+// Directions of the extrusions of the given role on one layer (print_z), counting only their length
+// within the given rectangle.
 DirectionHistogram extrusion_directions_within(
     const std::string& gcode,
     const std::string& role,
@@ -772,17 +772,28 @@ DirectionHistogram extrusion_directions_within(
                      && line.extruding(self)
                      && line.dist_XY(self) > 0)
             {
-                const Vec2d middle =
-                    0.5 * Vec2d(self.x() + line.new_X(self), self.y() + line.new_Y(self));
-                if (middle.x() < min.x()
-                    || middle.y() < min.y()
-                    || middle.x() > max.x()
-                    || middle.y() > max.y())
+                const Vec2d from{self.x(), self.y()};
+                const Vec2d to{line.new_X(self), line.new_Y(self)};
+                // Clip the segment to the rectangle.
+                double t_min = 0.;
+                double t_max = 1.;
+                for (int axis = 0; axis < 2; ++axis) {
+                    const double d = to[axis] - from[axis];
+                    if (std::abs(d) < EPSILON) {
+                        if (from[axis] < min[axis] || from[axis] > max[axis])
+                            return;
+                        continue;
+                    }
+                    const double t0 = (min[axis] - from[axis]) / d;
+                    const double t1 = (max[axis] - from[axis]) / d;
+                    t_min           = std::max(t_min, std::min(t0, t1));
+                    t_max           = std::min(t_max, std::max(t0, t1));
+                }
+                if (t_max <= t_min)
                     return;
-                const double angle =
-                    std::atan2(line.new_Y(self) - self.y(), line.new_X(self) - self.x());
-                const int degrees = (int(std::lround(rad2deg(angle))) % 180 + 180) % 180;
-                out[degrees] += line.dist_XY(self);
+                const double angle = std::atan2(to.y() - from.y(), to.x() - from.x());
+                const int degrees  = (int(std::lround(rad2deg(angle))) % 180 + 180) % 180;
+                out[degrees] += (t_max - t_min) * (to - from).norm();
             }
         }
     );
@@ -854,5 +865,95 @@ SCENARIO("Solid infill above bridges of different directions crosses each of the
             << solid_z
         );
         CHECK(direction_difference(bridge_direction, solid_direction) >= 80);
+    }
+}
+
+SCENARIO("Solid infill above a bridge keeps crossing a neighbouring bridge", "[Bridging]")
+{
+    // Two cavities of a roof separated by a wall: cavity A, bridged along the X axis, and cavity B
+    // next to it, bridged along the Y axis, the two bridges meeting over the wall. A solid layer
+    // above them runs along one of the bridges and crosses the other. The part laid across the
+    // first bridge grows over its edges, but must not take the edge of the neighbouring bridge,
+    // which the layer already crosses. This guards the edges of the two bridges; the solid layer
+    // here has a separate surface over each cavity, so it passes without the guard too.
+    Test::TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    // Cavity A: x 4..16, y 4..36; cavity B: x 19..36, y 4..14; walls 2..8 mm high around them.
+    // The bridges meet at x 17.5.
+    const Domain::TriangleMesh mesh = boxes_mesh({
+        {{0., 0., 0.}, {40., 40., 2.}},
+        {{0., 0., 8.}, {40., 40., 3.}},
+        {{0., 0., 2.}, {4., 40., 6.}},
+        {{36., 0., 2.}, {4., 40., 6.}},
+        {{4., 0., 2.}, {32., 4., 6.}},
+        {{4., 36., 2.}, {32., 4., 6.}},
+        {{16., 4., 2.}, {3., 10., 6.}},
+        {{16., 14., 2.}, {20., 22., 6.}},
+    });
+    // The slicing helper centers the 40 x 40 mm object on the bed at (100, 100).
+    const Vec2d offset{80., 80.};
+    // The middle of each cavity, where its bridge direction is measured, and the areas checked:
+    // the middle and the edge of each cavity along the wall between them.
+    const Vec2d a_min{6., 20.}, a_max{14., 34.}, b_min{22., 6.}, b_max{34., 12.};
+    for (const double fill_angle : {0., 90.}) {
+        config.print.items.opt("fill_angle").set(fill_angle);
+        const std::string gcode = Test::slice({mesh}, config);
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        const auto it_roof = bridges.lower_bound(8. - EPSILON);
+        REQUIRE(it_roof != bridges.end());
+        const double bridge_z = it_roof->first;
+        const std::map<double, DirectionHistogram> solid =
+            extrusion_directions(gcode, "Solid infill");
+        const auto it_above = solid.upper_bound(bridge_z + EPSILON);
+        REQUIRE(it_above != solid.end());
+        const double solid_z        = it_above->first;
+        const auto bridge_direction = [&](const Vec2d& min, const Vec2d& max)
+        {
+            const DirectionHistogram directions = extrusion_directions_within(
+                gcode,
+                "Bridge infill",
+                bridge_z,
+                min + offset,
+                max + offset
+            );
+            REQUIRE(!directions.empty());
+            return dominant_direction(directions);
+        };
+        const int a_bridge = bridge_direction(a_min, a_max);
+        const int b_bridge = bridge_direction(b_min, b_max);
+        for (const auto& [name, min, max, bridge] :
+             {std::tuple{"A", a_min, a_max, a_bridge},
+              std::tuple{"edge of A along the wall", Vec2d{15.5, 5.}, Vec2d{17.2, 13.}, a_bridge},
+              std::tuple{"B", b_min, b_max, b_bridge},
+              std::tuple{"edge of B along the wall", Vec2d{17.8, 5.}, Vec2d{19.5, 13.}, b_bridge}})
+        {
+            const DirectionHistogram solid_directions = extrusion_directions_within(
+                gcode,
+                "Solid infill",
+                solid_z,
+                min + offset,
+                max + offset
+            );
+            REQUIRE(!solid_directions.empty());
+            const int solid_direction = dominant_direction(solid_directions);
+            INFO(
+                "fill angle "
+                << fill_angle
+                << ", "
+                << name
+                << ": bridge "
+                << bridge
+                << " deg at z "
+                << bridge_z
+                << ", solid infill above it "
+                << solid_direction
+                << " deg at z "
+                << solid_z
+            );
+            CHECK(direction_difference(bridge, solid_direction) >= 80);
+        }
     }
 }
