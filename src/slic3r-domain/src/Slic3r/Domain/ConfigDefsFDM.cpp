@@ -3173,7 +3173,11 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
         "Controls how the pressure advance value is emitted into G-code for this filament. "
              "'Disabled' does not emit any pressure advance command, leaving the printer to use the pressure advance value set in the filament's start G-code (or the firmware default). "
              "'Enabled' emits the configured pressure advance value. "
-             "'Automatic calibration' emits the configured pressure advance value and then triggers the firmware's automatic pressure advance calibration."
+             "'Automatic calibration' emits the configured pressure advance value and then triggers the firmware's automatic pressure advance calibration. "
+             "RepRapFirmware: the value is set on extruder drive 0 (M572 D0) for every tool. On a tool changer whose tools use "
+             "separate drives, use 'Disabled' and set the pressure advance in the firmware. "
+             "Klipper: the value is set for the active extruder (SET_PRESSURE_ADVANCE without EXTRUDER). On a machine where "
+             "Klipper cannot infer the active extruder, use 'Disabled' and set the pressure advance in the firmware."
     );
     def->init_fn = init_with(
         PressureAdvance::Disabled,
