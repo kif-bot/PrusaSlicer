@@ -1,5 +1,5 @@
 configs/printer_configs.json
-physical_printer/63a9dc92-e6e6-4c66-a9d9-b8114df234b0.json
+physical_printer/54489658-4732-4a17-89af-2876efb7020a.json
 presets/user/prusa-research-fff/PrusaResearch/filament-My Edge.yaml
 presets/user/prusa-research-fff/PrusaResearch/filament-My MK4S PLA.yaml
 presets/user/prusa-research-fff/PrusaResearch/filament-My PLA.yaml

@@ -1,6 +1,7 @@
 # #102 (desktop): import of 2.9 presets and config bundles from the File menu (E08 slice S4a)
 
-Head: `4c54e498e4d8de639144af622c437fe77ecc1471` (PR for E08 S4a), on master `d77966b7fb`.
+Head: `9aa7febb746c89cdcdee4b953d571a237049864a` (PR #691 after review round 1), on master `d77966b7fb`.
+The `after`, `after-restart` and `password-hint` screenshots are from this head; `before` is unchanged.
 The application runs headless (Xvfb, software OpenGL) with the GUI test server; the scripts are in
 `inputs/` (`run.sh` starts the application with a new profile, `gui.py` drives it through the test
 server). The folder picker is answered by the test dialog manager (`after/folder-picker-log.json`).
@@ -20,9 +21,10 @@ The imported data folder is a throwaway copy of the committed fixture
   Presets from PrusaSlicer 2.9..." and the folder picker. Summary "Presets to import: 12 (renamed: 0),
   skipped: 6, physical printers: 1, printer configurations to add: 1."; each row shows the kind, the
   name, the outcome (problems in the warning colour), the reason and the dropped values (indented).
-- `after/03-report-only-problems.png`: the "Only problems" filter (skipped rows and rows with dropped
-  values only).
-- `after/04-notification.png`: after Import, the dialog closes and the notification "Imported 12 presets
+- `after/03-report-only-problems.png`: the "Only problems" filter: skipped rows, rows with dropped
+  values, and (round 1) presets whose compatibility condition is not imported, e.g. "My Quality".
+- `after/04-notification.png`: after Import, the dialog closes, the import is written and loaded again
+  on the main thread, and the notification "Imported 12 presets
   and 1 physical printer from PrusaSlicer 2.9 (6 skipped)" with "Show report" and "Save report...".
 - `after/05-result-report.png`: "Show report": the same dialog, read only, on the result ("Imported"
   outcomes, Close instead of Cancel/Import). `06-after-close.png`: closed.
@@ -43,10 +45,11 @@ The imported data folder is a throwaway copy of the committed fixture
 A copy of the fixture where "My MK3S Link" keeps its password in the password store of the system
 (PrusaSlicer 2.9 writes `printhost_password = stored` then):
 
-- `password-hint/20-report-password-hint.png`: the hint under the summary, in the warning colour:
+- `password-hint/20-report-password-hint.png`: the hint, in the warning colour, as the first item of
+  the scrolling list (round 1: a long hint no longer pushes the buttons out of the dialog):
   "PrusaSlicer 2.9 kept the password of the physical printers "My MK3S Link" in the password store of
   the system, it is not imported. Enter the password again in the settings of the physical printer."
 - `password-hint/21-after-cancel.png`: Cancel closes the dialog, nothing is written.
 
-Tests on the head: `[legacy_import_dialog]` (7 cases) and `[PhysicalPrinterInteractor]` pass (122
-assertions in 8 cases); the whole `ctest` run passes (22 of 22).
+Tests on the head: `[legacy_import_dialog]` (12 cases), `[PhysicalPrinterInteractor]` and
+`[HwConfigMutation]` pass (988 assertions in 23 cases); the whole `ctest` run passes (22 of 22).
