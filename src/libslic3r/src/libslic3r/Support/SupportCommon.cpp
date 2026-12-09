@@ -336,24 +336,20 @@ std::pair<SupportGeneratorLayersPtr, SupportGeneratorLayersPtr> generate_interfa
     return base_and_interface_layers;
 }
 
-// Polygons of the support layers printed right above print_z, that is of the lowest support layers
-// above print_z.
-static Polygons support_printed_above(
+// Polygons of the support layers printed directly on top of the support layer ending at print_z: the
+// layers starting at print_z. Support layers of different columns may have different heights, so each
+// of them may end at another height. Layers starting higher above are not on top of it.
+static Polygons support_printed_on_top_of(
     const double print_z,
     std::initializer_list<const SupportGeneratorLayersPtr*> layer_lists
 )
 {
-    double next_print_z = std::numeric_limits<double>::max();
-    for (const SupportGeneratorLayersPtr* layers : layer_lists)
-        for (const SupportGeneratorLayer* layer : *layers)
-            if (layer != nullptr && layer->print_z > print_z + EPSILON && !layer->polygons.empty())
-                next_print_z = std::min(next_print_z, layer->print_z);
     Polygons out;
     for (const SupportGeneratorLayersPtr* layers : layer_lists)
         for (const SupportGeneratorLayer* layer : *layers)
             if (layer != nullptr
                 && layer->print_z > print_z + EPSILON
-                && layer->print_z < next_print_z + EPSILON)
+                && layer->bottom_print_z() < print_z + EPSILON)
                 Slic3r::append(out, layer->polygons);
     return out;
 }
@@ -565,9 +561,9 @@ SupportGeneratorLayersPtr generate_raft_base(
 
                 // Filter out unnecessary support base islands: keep an island only if some support is
                 // printed on top of it. That support is not necessarily a base layer: the interface or
-                // contact layers may start right above the first layer, leaving the second base layer
+                // contact layers may start right on top of the first layer, leaving the second base layer
                 // empty there.
-                const Polygons supported = support_printed_above(
+                const Polygons supported = support_printed_on_top_of(
                     columns_base->print_z,
                     {&base_layers, &interface_layers, &base_interface_layers, &top_contacts}
                 );
