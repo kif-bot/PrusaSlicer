@@ -134,11 +134,6 @@ const JobNotificationSpec* find_job_spec(const std::string& job_key)
             .key_prefix = "LegacyPresetImportPlan",
             // TRN Header of a notification while the presets of PrusaSlicer 2.9 are read for an import.
             .started_header = L("Reading presets of PrusaSlicer 2.9...")
-        },
-        JobNotificationSpec{
-            .key_prefix = "LegacyPresetImportCommit",
-            // TRN Header of a notification while the presets of PrusaSlicer 2.9 are imported.
-            .started_header = L("Importing presets of PrusaSlicer 2.9...")
         }
     };
 

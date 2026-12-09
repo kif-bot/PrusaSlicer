@@ -633,6 +633,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/OpenFiles/OpenFilesDialogModel.cpp
         include/Slic3r/App/OpenFiles/OpenFilesDialog.hpp
         src/Slic3r/App/OpenFiles/OpenFilesDialog.cpp
+        include/Slic3r/App/LegacyImport/LegacyImportFlow.hpp
+        src/Slic3r/App/LegacyImport/LegacyImportFlow.cpp
         include/Slic3r/App/LegacyImport/LegacyImportReportModel.hpp
         src/Slic3r/App/LegacyImport/LegacyImportReportModel.cpp
         include/Slic3r/App/LegacyImport/LegacyImportReportDialog.hpp
@@ -1783,6 +1785,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Browser/ConnectPageAuthTests.cpp
             test/Slic3r/App/Browser/ConnectNavigationLockTests.cpp
             test/Slic3r/App/OpenFiles/OpenFilesDialogModelTests.cpp
+            test/Slic3r/App/LegacyImport/LegacyImportFlowTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportReportModelTests.cpp
             test/Slic3r/App/WildcardsTests.cpp
 

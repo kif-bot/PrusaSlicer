@@ -2211,8 +2211,8 @@ LegacyImport::LegacyPresetImportController* MenuCommandRegistrar::legacy_preset_
 {
     LegacyImport::LegacyPresetImportController* import =
         AppServices::instance().legacy_preset_import();
-    // One import is written at a time.
-    return import != nullptr && !import->committing() ? import : nullptr;
+    // One import at a time: disabled while an import is planned or its report dialog is open.
+    return import != nullptr && !import->busy() ? import : nullptr;
 }
 
 void MenuCommandRegistrar::register_file_menu_export_commands()

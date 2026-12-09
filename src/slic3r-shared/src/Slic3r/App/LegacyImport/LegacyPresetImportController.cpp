@@ -149,10 +149,13 @@ void LegacyPresetImportController::import_data_dir(const boost::filesystem::path
 void LegacyPresetImportController::
     start(LegacyPresetImportSourceType type, const boost::filesystem::path& path)
 {
-    if (m_committing) {
+    // Busy while a plan job runs or its dialog is open: the menu items are disabled then. A running
+    // plan job is not replaced, as JobManager would join it on the main thread.
+    const std::optional<std::size_t> started = m_session.start();
+    if (!started) {
         return;
     }
-    const std::size_t generation = ++m_generation;
+    const std::size_t generation = *started;
     m_plan.reset();
     notification_center().close_notifications_of_type(
         PopNotification::PopNotificationType::LegacyPresetImport
@@ -188,10 +191,15 @@ void LegacyPresetImportController::
         .on_result(
             [this, generation, path](std::optional<LegacyPresetImportPlan> plan)
             {
-                if (generation != m_generation || !plan) {
+                if (!m_session.is_current(generation)) {
+                    return;
+                }
+                if (!plan) {
+                    m_session.finished(generation);
                     return;
                 }
                 if (plan->entries.empty()) {
+                    m_session.finished(generation);
                     notify_error(
                         fmt::format(
                             // TRN Error of an import of presets of PrusaSlicer 2.9. {} is a folder or a file.
@@ -209,9 +217,10 @@ void LegacyPresetImportController::
         .on_exception(
             [this, generation](std::exception_ptr exception)
             {
-                if (generation != m_generation) {
+                if (!m_session.is_current(generation)) {
                     return;
                 }
+                m_session.finished(generation);
                 notify_error(
                     fmt::format(
                         // TRN Error of an import of presets of PrusaSlicer 2.9. {} is the reason.
@@ -225,40 +234,23 @@ void LegacyPresetImportController::
         .start();
 }
 
-void LegacyPresetImportController::on_planned(std::size_t generation, LegacyPresetImportPlan plan)
+void LegacyPresetImportController::shut_down()
 {
-    ASSERT(generation == m_generation);
-    m_plan = std::move(plan);
-    show_plan();
+    // A plan job may still run; Biz::Platform::close() joins it. Its result is dropped, as is any
+    // callback already queued, so nothing opens on a navigator being torn down.
+    m_session.shut_down();
+    m_plan.reset();
 }
 
-void LegacyPresetImportController::show_plan()
+void LegacyPresetImportController::on_planned(std::size_t generation, LegacyPresetImportPlan plan)
 {
-    if (!m_plan || m_committing) {
+    m_plan = std::move(plan);
+    if (open_plan_dialog(generation)) {
+        m_session.planned(generation, true);
         return;
     }
-    const std::size_t generation = m_generation;
-    const bool shown             = m_navigator.show_legacy_import_report(
-        LegacyImportReportModel::from_plan(*m_plan),
-        [this, generation](bool import)
-        {
-            if (generation != m_generation) {
-                return;
-            }
-            if (import) {
-                commit();
-            } else {
-                m_plan.reset();
-            }
-        }
-    );
-    if (shown) {
-        notification_center().close_notifications_of_type(
-            PopNotification::PopNotificationType::LegacyPresetImport
-        );
-        return;
-    }
-    // Another dialog is open: the report waits.
+    // Another dialog is open: the report waits, and does not block a new import.
+    m_session.planned(generation, false);
     upsert_notification(
         PopNotification::PopNotificationLevel::Regular,
         PopNotification::PopNotificationLayoutTextButtons{
@@ -267,9 +259,9 @@ void LegacyPresetImportController::show_plan()
             {PopNotification::PopNotificationButtonData{
                 // TRN Button of a notification of an import of presets of PrusaSlicer 2.9.
                 Biz::_u8L("Show report"),
-                [this]()
+                [this, generation]()
                 {
-                    show_plan();
+                    show_pending_plan(generation);
                     return false;
                 }
             }}
@@ -277,72 +269,109 @@ void LegacyPresetImportController::show_plan()
     );
 }
 
-void LegacyPresetImportController::commit()
+void LegacyPresetImportController::show_pending_plan(std::size_t generation)
 {
-    if (!m_plan || m_committing) {
+    if (!m_plan
+        || m_session.state() != LegacyImportSession::State::Pending
+        || !m_session.is_current(generation))
+    {
         return;
     }
-    CommitInput input{std::move(*m_plan), m_project_interactor.preset_interactor().bundle_paths()};
-    m_plan.reset();
-    m_committing                             = true;
-    const std::size_t printer_configs        = input.plan.printer_configs.size();
-    const Biz::Preset::IO::BundlePaths paths = input.paths;
-
-    // Shown by the presets and physical printers loaded again.
-    const auto reload = [this, paths]()
-    {
-        m_project_interactor.preset_interactor().load_preset_bundle(paths);
-        m_project_interactor.physical_printer_interactor().reload_storage();
-    };
-
-    Biz::Platform::PlatformServices::instance()
-        .job_manager()
-        .create_job(
-            COMMIT_JOB_NAME,
-            [](Biz::JThread::StopToken, CommitInput input)
-            { return Biz::Preset::commit_legacy_preset_import(input.plan, input.paths); },
-            std::move(input)
-        )
-        .on_result(
-            [this, reload, printer_configs](LegacyPresetImportResult result)
-            {
-                m_committing = false;
-                reload();
-                on_committed(result, printer_configs);
-            }
-        )
-        .on_exception(
-            [this, reload](std::exception_ptr exception)
-            {
-                m_committing = false;
-                // Some files may be written.
-                reload();
-                notify_error(
-                    fmt::format(
-                        // TRN Error of an import of presets of PrusaSlicer 2.9. {} is the reason.
-                        fmt::runtime(
-                            Biz::_u8L("The import of the presets of PrusaSlicer 2.9 failed: {}")
-                        ),
-                        exception_message(exception)
-                    )
-                );
-            }
-        )
-        .start();
+    if (open_plan_dialog(generation)) {
+        m_session.reviewing(generation);
+        notification_center().close_notifications_of_type(
+            PopNotification::PopNotificationType::LegacyPresetImport
+        );
+    }
 }
 
-void LegacyPresetImportController::
-    on_committed(const LegacyPresetImportResult& result, std::size_t printer_configs)
+bool LegacyPresetImportController::open_plan_dialog(std::size_t generation)
+{
+    return m_navigator.show_legacy_import_report(
+        LegacyImportReportModel::from_plan(*m_plan),
+        [this, generation](bool import)
+        {
+            if (!m_session.is_current(generation)) {
+                return;
+            }
+            m_session.finished(generation);
+            if (!import) {
+                m_plan.reset();
+                return;
+            }
+            // After the dialog is gone, not from its button.
+            Biz::Platform::PlatformServices::instance()
+                .main_thread_dispatcher()
+                .dispatch_on_main_thread_after([this]() { commit(); });
+        }
+    );
+}
+
+void LegacyPresetImportController::commit()
+{
+    if (!m_plan) {
+        return;
+    }
+    const LegacyPresetImportPlan plan = std::move(*m_plan);
+    m_plan.reset();
+
+    // On the main thread, with the reload in the same step: the desktop saves the presets of the
+    // user on the main thread too (the settings timer, Save Preset, the save at exit), so no save
+    // runs between the commit (which reads, merges and writes printer_configs.json and the user
+    // presets) and the reload, and none can use preset names older than the import. The trade-off:
+    // the UI blocks while the files are written, which is small file IO.
+    const Biz::Preset::IO::BundlePaths paths =
+        m_project_interactor.preset_interactor().bundle_paths();
+    const LegacyImportCommitOutcome outcome = commit_and_reload(
+        plan,
+        paths,
+        [this, &paths]() { m_project_interactor.preset_interactor().load_preset_bundle(paths); },
+        [this]() { m_project_interactor.physical_printer_interactor().reload_storage(); }
+    );
+
+    if (outcome.result) {
+        on_committed(*outcome.result, plan.printer_configs.size(), outcome.reload_error);
+        return;
+    }
+    if (!outcome.reload_error.empty()) {
+        SPDLOG_ERROR("Legacy preset import: the reload failed: {}", outcome.reload_error);
+    }
+    notify_error(
+        fmt::format(
+            // TRN Error of an import of presets of PrusaSlicer 2.9. {} is the reason.
+            fmt::runtime(Biz::_u8L("The import of the presets of PrusaSlicer 2.9 failed: {}")),
+            outcome.commit_error
+        )
+    );
+}
+
+void LegacyPresetImportController::on_committed(
+    const LegacyPresetImportResult& result,
+    std::size_t printer_configs,
+    const std::string& reload_error
+)
 {
     m_result = LegacyImportReportModel::from_result(result, printer_configs);
     SPDLOG_INFO("Legacy preset import: {}", m_result->summary());
 
+    std::string text = m_result->result_notification_text();
+    if (!reload_error.empty()) {
+        SPDLOG_ERROR("Legacy preset import: the reload failed: {}", reload_error);
+        // TRN Notification of an import of presets of PrusaSlicer 2.9, after the presets were written but could not be loaded.
+        text +=
+            "\n"
+            + Biz::_u8L(
+                "The presets were written, but they cannot be loaded now. They appear after a restart "
+                "of PrusaSlicer."
+            );
+    }
+
     upsert_notification(
-        m_result->has_failures() ?
+        m_result->has_failures() || !reload_error.empty() ?
             PopNotification::PopNotificationLevel::Warning :
             PopNotification::PopNotificationLevel::Regular,
         PopNotification::PopNotificationLayoutTextButtons{
-            m_result->result_notification_text(),
+            std::move(text),
             {
                 PopNotification::PopNotificationButtonData{
                     // TRN Button of a notification of an import of presets of PrusaSlicer 2.9.

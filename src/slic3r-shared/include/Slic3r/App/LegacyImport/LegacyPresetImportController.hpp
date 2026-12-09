@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Slic3r/App/LegacyImport/LegacyImportFlow.hpp"
 #include "Slic3r/App/LegacyImport/LegacyImportReportModel.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 
@@ -20,18 +21,16 @@ class Navigator;
 
 namespace Slic3r::App::LegacyImport {
 
-/// The job that reads and plans an import (nothing is written); a newer import replaces it.
+/// The job that reads and plans an import (nothing is written).
 inline constexpr const char* PLAN_JOB_NAME = "LegacyPresetImportPlan";
-/// The job that writes the presets of a confirmed import.
-inline constexpr const char* COMMIT_JOB_NAME = "LegacyPresetImportCommit";
 
 /**
  * @brief The import of presets of PrusaSlicer 2.9 in the desktop application (File > Import).
  *
  * The source is read and the import planned in a job, against a copy of the preset bundle. The
- * report dialog shows the plan; Import writes it in another job. The application then loads its
- * presets and physical printers again (nothing is selected), and a notification offers the report.
- * Errors are notifications; nothing is written then. Use it on the main thread.
+ * report dialog shows the plan. Import writes it on the main thread and loads the presets and the
+ * physical printers again in the same step (commit_and_reload(), nothing is selected), then a
+ * notification offers the report. Errors are notifications. Use it on the main thread.
  */
 class LegacyPresetImportController
 {
@@ -44,31 +43,39 @@ public:
     void import_data_dir(const boost::filesystem::path& default_folder);
 
     /**
-     * @brief Reads and plans the import of the source in a job, then shows the report. An import
-     * still being planned is cancelled, its report is never shown.
+     * @brief Reads and plans the import of the source in a job, then shows the report. Does nothing
+     * while another import is busy (see LegacyImportSession).
      */
     void start(Biz::Preset::LegacyPresetImportSourceType type, const boost::filesystem::path& path);
 
-    /// Whether a confirmed import is being written. No other import starts meanwhile.
-    bool committing() const
+    /// Whether an import is planned or its report dialog is open; no other import starts then.
+    bool busy() const
     {
-        return m_committing;
+        return m_session.busy();
     }
+
+    /**
+     * @brief At application shutdown, before the navigator is torn down: a plan job still running
+     * is ignored when it ends (the job manager joins it at close), no import starts any more.
+     */
+    void shut_down();
 
 private:
     void on_planned(std::size_t generation, Biz::Preset::LegacyPresetImportPlan plan);
-    void show_plan();
+    bool open_plan_dialog(std::size_t generation);
+    void show_pending_plan(std::size_t generation);
     void commit();
-    void
-    on_committed(const Biz::Preset::LegacyPresetImportResult& result, std::size_t printer_configs);
+    void on_committed(
+        const Biz::Preset::LegacyPresetImportResult& result,
+        std::size_t printer_configs,
+        const std::string& reload_error
+    );
     void show_result();
     void notify_error(const std::string& message);
 
     Biz::ProjectInteractor& m_project_interactor;
     Navigator& m_navigator;
-    /// Of the last started import; the result of an older plan job is dropped.
-    std::size_t m_generation{0};
-    bool m_committing{false};
+    LegacyImportSession m_session;
     /// The plan the report dialog shows, until it is imported or cancelled.
     std::optional<Biz::Preset::LegacyPresetImportPlan> m_plan;
     /// The report of the last import.
