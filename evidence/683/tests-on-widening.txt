@@ -1,0 +1,24 @@
+Filters: "Scenario: Perimeters3","Scenario: Bridge over a void crosses its short span"
+Randomness seeded to: 568298060
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Bridge over a void crosses its short span
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:681
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:700: FAILED:
+  CHECK( direction_difference(direction, expected) <= 10 )
+with expansion:
+  88 <= 10
+with message:
+  long along the X axis: bridge 2 deg at z 7.4
+
+===============================================================================
+test cases: 2 | 1 passed | 1 failed
+assertions: 7 | 6 passed | 1 failed
+

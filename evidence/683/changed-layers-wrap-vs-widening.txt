@@ -1,0 +1,34 @@
+### i133-Saxhllare-onshape_tesselated_fine.gcode 1 layers
+ z 21.8 {'Solid infill': (1409, 1416), 'Bridge infill': (5507, 5510)}
+### i133-Saxhllare-Saxhllare.gcode 4 layers
+ z 3.52792 {'Solid infill': (1183, 1200), 'Internal infill': (1348, 1343)}
+ z 3.82792 {'Solid infill': (116, 82), 'Bridge infill': (41777, 41831), 'Internal infill': (566, 558)}
+ z 16.5926 {'Solid infill': (1731, 1730)}
+ z 16.8908 {'Bridge infill': (2551, 2548)}
+### i134-box-5x4-15-magnets-6x2.gcode 2 layers
+ z 2.2 {'Bridge infill': (8749, 8745)}
+ z 5.2 {'Bridge infill': (70252, 70304), 'Solid infill': (5488, 5482)}
+### i137-brueckengraddurcheinander.gcode 1 layers
+ z 4.6 {'Solid infill': (599, 596), 'Bridge infill': (8983, 8982)}
+### i149-hot-wheels-launcher-snug-bridges.gcode 1 layers
+ z 28.4 {'Solid infill': (72, 63), 'Bridge infill': (761, 782)}
+### i151-pi3b-hextop.gcode 19 layers
+ z 0.3 {'Support material': (904, 904)}
+ z 1.15 {'Support material': (891, 888)}
+ z 1.375 {'Support material': (889, 884)}
+ z 1.6 {'Support material': (889, 884)}
+ z 1.825 {'Support material': (889, 884)}
+ z 2.05 {'Support material': (889, 884)}
+### i151-pi3b-hextop-stl.gcode 5 layers
+ z 0.2 {'External perimeter': (271, 273), 'Perimeter': (113, 115)}
+ z 0.4 {'External perimeter': (309, 311), 'Perimeter': (140, 141), 'Overhang perimeter': (1, 0)}
+ z 0.6 {'External perimeter': (329, 328), 'Perimeter': (178, 180)}
+ z 0.8 {'External perimeter': (346, 347), 'Perimeter': (204, 206)}
+ z 1.4 {'External perimeter': (461, 462), 'Perimeter': (241, 243)}
+### i160-usbadustcoverextended-grip.gcode 8 layers
+ z 0.2 {'Support material': (271, 270)}
+ z 1.696 {'Support material': (44, 42)}
+ z 2.07 {'Support material': (44, 42)}
+ z 2.44 {'Support material': (44, 42)}
+ z 2.818 {'Support material': (44, 42)}
+ z 3.192 {'Support material interface': (36, 35)}
