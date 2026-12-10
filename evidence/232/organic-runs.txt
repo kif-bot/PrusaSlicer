@@ -1,0 +1,27 @@
+A_upsidedown with organic support and a 5 mm outer brim, three runs of master d77966b7fb and of the fix c75234368d
+plus the corpus run of each. runhash.py hashes the whole G-code; rolehash.py hashes only the support
+extrusions (support material and support interface) of each layer, independent of their order.
+
+master:
+    A_upsidedown-organic-1.gcode     layers  169  full 832b8d3be51e  from-layer-2 aad1e5802c09  unordered 0229edf93309
+    A_upsidedown-organic-2.gcode     layers  169  full 832b8d3be51e  from-layer-2 aad1e5802c09  unordered 0229edf93309
+    A_upsidedown-organic-3.gcode     layers  169  full 832b8d3be51e  from-layer-2 aad1e5802c09  unordered 0229edf93309
+    A_upsidedown-organic.gcode       layers  169  full 832b8d3be51e  from-layer-2 aad1e5802c09  unordered 0229edf93309
+fix:
+    A_upsidedown-organic-1.gcode     layers  169  full 393e1f21a0de  from-layer-2 979bb18e47a4  unordered 0991fd8a4d0c
+    A_upsidedown-organic-2.gcode     layers  169  full 3626cc9786bb  from-layer-2 133dff27d6f8  unordered 6c45e77f8579
+    A_upsidedown-organic-3.gcode     layers  169  full 0f195185a211  from-layer-2 3c930e5a6f34  unordered f0d9d2670175
+    A_upsidedown-organic.gcode       layers  169  full b0494aebc715  from-layer-2 9e5b191f19e8  unordered 2b8cad842f45
+
+support extrusions:
+    master A_upsidedown-organic-1.gcode     layers  169  Support material,Support material interface 810bd3c9ae3b
+    master A_upsidedown-organic-2.gcode     layers  169  Support material,Support material interface 810bd3c9ae3b
+    master A_upsidedown-organic-3.gcode     layers  169  Support material,Support material interface 810bd3c9ae3b
+    master A_upsidedown-organic.gcode       layers  169  Support material,Support material interface 810bd3c9ae3b
+    fix    A_upsidedown-organic-1.gcode     layers  169  Support material,Support material interface 810bd3c9ae3b
+    fix    A_upsidedown-organic-2.gcode     layers  169  Support material,Support material interface 810bd3c9ae3b
+    fix    A_upsidedown-organic-3.gcode     layers  169  Support material,Support material interface 810bd3c9ae3b
+    fix    A_upsidedown-organic.gcode       layers  169  Support material,Support material interface 810bd3c9ae3b
+
+The first differing layer of master run 1 vs fix run 1, layer 72, by role (layercmp-style multisets):
+    Support material, External perimeter, Perimeter: the same; Internal infill: the same lines, split at other points.

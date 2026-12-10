@@ -1,11 +1,11 @@
-fff_print_tests "[SupportMaterial]" on master d77966b7fb with the test of the fix 8110a22336:
+fff_print_tests "[SupportMaterial]" on master d77966b7fb with the tests of the fix c75234368d:
 
-tests/fff_print/test_support_material.cpp:265: FAILED:
-  REQUIRE( points_in_hole == 0 )
+tests/fff_print/test_support_material.cpp:292: FAILED:
+  CHECK( support_length_inside(first_layer, {centred_square(object, 5.8)}) == 0. )
 with expansion:
-  19 == 0
+  56.51247799999999444 == 0.0
 
 --
-test cases:  5 |  4 passed | 1 failed
-assertions: 15 | 14 passed | 1 failed
+test cases:  6 |  5 passed | 1 failed
+assertions: 48 | 47 passed | 1 failed
 

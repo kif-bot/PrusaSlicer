@@ -1,4 +1,4 @@
-Repeated slicing (master d77966b7fb, fix 8110a22336). Each run is hashed by runhash.py after dropping comments and M73/M117:
+Repeated slicing (master d77966b7fb, fix 8110a22336; the fix c75234368d only adds tests and releases memory). Each run is hashed by runhash.py after dropping comments and M73/M117:
   full = the whole G-code, layer2+ = from the third layer up, unordered = the set of extrusion segments.
 Each line: a distinct result and how many runs produced it.
 
