@@ -12,6 +12,7 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/Config/3mf_legacy.hpp"
 
+#include <algorithm>
 #include <limits>
 #include <stdexcept>
 #include <optional>
@@ -748,6 +749,13 @@ namespace Slic3rLegacy {
         bool _handle_end_config_metadata();
 
         bool _generate_volumes(Domain::ModelObject& object, const Geometry& geometry, const ObjectMetadata::VolumeMetadataList& volumes, Slic3rLegacy::ConfigSubstitutionContext& config_substitutions);
+        // Gives the parts of an object the values of its config that PrusaSlicer 3.0 keeps per part
+        // only (wipe_into_infill), as PrusaSlicer 2.x applied them.
+        static void _apply_object_values_kept_per_part(
+            const Slic3rLegacy::DynamicPrintConfig& object_config,
+            const ObjectMetadata::VolumeMetadataList& volumes,
+            Domain::ModelObject& object
+        );
 
         // callbacks to parse the .rels file
         static void XMLCALL _handle_start_relationships_element(void *userData, const char *name, const char **attributes);
@@ -1085,13 +1093,13 @@ namespace Slic3rLegacy {
 
             ObjectMetadata::VolumeMetadataList volumes;
             ObjectMetadata::VolumeMetadataList* volumes_ptr = nullptr;
+            Slic3rLegacy::DynamicPrintConfig dpc;
 
             IdToMetadataMap::iterator obj_metadata = m_objects_metadata.find(object.first.second);
             if (obj_metadata != m_objects_metadata.end()) {
                 // config data has been found, this model was saved using slic3r pe
 
                 // apply object's name and config data
-                Slic3rLegacy::DynamicPrintConfig dpc;
                 for (const Metadata& metadata : obj_metadata->second.metadata) {
                     if (metadata.key == "name")
                         model_object->name = metadata.value;
@@ -1120,6 +1128,7 @@ namespace Slic3rLegacy {
 
             if (!_generate_volumes(*model_object, obj_geometry->second, *volumes_ptr, config_substitutions))
                 return false;
+            _apply_object_values_kept_per_part(dpc, *volumes_ptr, *model_object);
 
             // The SLA points and holes are in object coordinates, they go to the volumes they sit on.
             // The volumes have identity matrices and meshes in object coordinates at this point, so
@@ -2947,6 +2956,51 @@ namespace Slic3rLegacy {
         }
 
         return true;
+    }
+
+    void _3MF_Importer::_apply_object_values_kept_per_part(
+        const Slic3rLegacy::DynamicPrintConfig& object_config,
+        const ObjectMetadata::VolumeMetadataList& volumes,
+        Domain::ModelObject& object
+    )
+    {
+        // The keys that the object settings do not hold, but the part settings do. The object
+        // settings got the other keys.
+        const Domain::ObjectSettings object_settings;
+        const Domain::SLAObjectSettings object_settings_sla;
+        const Domain::VolumeSettings volume_settings;
+        std::vector<std::string> part_keys;
+        for (const std::string& key : object_config.keys()) {
+            if (object_settings.find(key).item == nullptr
+                && object_settings_sla.find(key).item == nullptr
+                && volume_settings.find(key).item != nullptr)
+                part_keys.push_back(key);
+        }
+        if (part_keys.empty())
+            return;
+
+        // PrusaSlicer 2.x resolved the config of a part as the print config, then the object config,
+        // then the config of the part: a part without its own value took the value of the object.
+        // A modifier took the config of the region it modifies, not of the object, so a copy in a
+        // modifier would override the own value of the part under it. Negative volumes and support
+        // blockers and enforcers have no region.
+        assert(object.volumes.size() == volumes.size());
+        for (std::size_t i = 0; i < volumes.size() && i < object.volumes.size(); ++i) {
+            Domain::ModelVolume& volume{*object.volumes[i]};
+            if (!volume.is_model_part())
+                continue;
+            std::vector<std::string> inherited_keys;
+            for (const std::string& key : part_keys) {
+                if (std::ranges::none_of(
+                        volumes[i].metadata,
+                        [&key](const Metadata& metadata) { return metadata.key == key; }
+                    ))
+                    inherited_keys.push_back(key);
+            }
+            Slic3rLegacy::DynamicPrintConfig inherited;
+            inherited.apply_only(object_config, inherited_keys);
+            Biz::fill_config_box_from_legacy(inherited, volume.volume_settings);
+        }
     }
 
     void XMLCALL _3MF_Importer::_handle_start_model_xml_element(void* userData, const char* name, const char** attributes)
