@@ -2153,6 +2153,7 @@ std::vector<std::vector<ExPolygons>> segmentation_by_painting(const PrintObject 
                                                               const float                                                      segmentation_max_width,
                                                               const float                                                      segmentation_interlocking_depth,
                                                               const bool                                                       segmentation_interlocking_beam,
+                                                              const SegmentationCore                                           segmentation_core,
                                                               const IncludeTopAndBottomLayers                                  include_top_and_bottom_layers,
                                                               const std::function<void()>                                     &throw_on_cancel_callback)
 {
@@ -2266,6 +2267,8 @@ std::vector<std::vector<ExPolygons>> segmentation_by_painting(const PrintObject 
         && !segmentation_interlocking_beam;
 
     // For each expolygon, the extruder (color > 0) which covers most of it, or 0 to leave the default.
+    // With SegmentationCore::UnpaintedState it stays 0, so that the core of each island is unpainted.
+    const bool core_to_dominant_state = segmentation_core == SegmentationCore::DominantState;
     std::vector<std::vector<size_t>> dominant_color_per_expolygon;
     if (should_cut_segmented_layers) {
         dominant_color_per_expolygon.resize(num_layers);
@@ -2274,7 +2277,7 @@ std::vector<std::vector<ExPolygons>> segmentation_by_painting(const PrintObject 
     // Be aware that after the projection of the ColorPolygons and its postprocessing isn't
     // ensured that consistency of the color_prev. So, only color_next can be used.
     SPDLOG_DEBUG("Print object segmentation - Layers segmentation in parallel - Begin");
-    tbb::parallel_for(tbb::blocked_range<size_t>(0, num_layers), [&input_expolygons_projection_lines_layers, &segmented_regions, &input_expolygons, &num_facets_states, &dominant_color_per_expolygon, should_cut_segmented_layers, &throw_on_cancel_callback](const tbb::blocked_range<size_t> &range) {
+    tbb::parallel_for(tbb::blocked_range<size_t>(0, num_layers), [&input_expolygons_projection_lines_layers, &segmented_regions, &input_expolygons, &num_facets_states, &dominant_color_per_expolygon, should_cut_segmented_layers, core_to_dominant_state, &throw_on_cancel_callback](const tbb::blocked_range<size_t> &range) {
         for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++layer_idx) {
             throw_on_cancel_callback();
             if (should_cut_segmented_layers) {
@@ -2317,7 +2320,7 @@ std::vector<std::vector<ExPolygons>> segmentation_by_painting(const PrintObject 
                     segmented_regions[layer_idx][expolygon_color].emplace_back(expolygon);
 
                     // Color 0 is the default extruder, dropped after merging, so only real extruders are stored.
-                    if (should_cut_segmented_layers && expolygon_color > 0) {
+                    if (should_cut_segmented_layers && core_to_dominant_state && expolygon_color > 0) {
                         dominant_color_per_expolygon[layer_idx][expolygon_idx] = expolygon_color;
                     }
                 } else {
@@ -2333,7 +2336,7 @@ std::vector<std::vector<ExPolygons>> segmentation_by_painting(const PrintObject 
                         Slic3r::append(segmented_regions[layer_idx][state_idx], std::move(colored_segments_by_states[state_idx]));
                     }
 
-                    if (should_cut_segmented_layers && dominant_color > 0) {
+                    if (should_cut_segmented_layers && core_to_dominant_state && dominant_color > 0) {
                         dominant_color_per_expolygon[layer_idx][expolygon_idx] = dominant_color;
                     }
                 }
@@ -2404,7 +2407,7 @@ std::vector<std::vector<ExPolygons>> multi_material_segmentation_by_painting(con
         return {mv.mm_segmentation_facets, mv.is_mm_painted(), false};
     };
 
-    return segmentation_by_painting(print_object, extract_facets_info, num_facets_states, max_width, interlocking_depth, interlocking_beam, IncludeTopAndBottomLayers::Yes, throw_on_cancel_callback);
+    return segmentation_by_painting(print_object, extract_facets_info, num_facets_states, max_width, interlocking_depth, interlocking_beam, SegmentationCore::DominantState, IncludeTopAndBottomLayers::Yes, throw_on_cancel_callback);
 }
 
 // Returns fuzzy skin segmentation based on painting in fuzzy skin segmentation gizmo
@@ -2422,8 +2425,12 @@ std::vector<std::vector<ExPolygons>> fuzzy_skin_segmentation_by_painting(const P
         const PrintRegion &region = print_object.printing_region(region_idx);
         max_external_perimeter_width = std::max<float>(max_external_perimeter_width, region.flow(print_object, frExternalPerimeter, print_object.config().get<double>("layer_height")).width());
     }
+    // A negative XY size compensation shrinks the slices after the segmentation, which moves the external perimeter
+    // inwards by its amount, so the painted band has to reach that much deeper to still hold the external perimeter.
+    max_external_perimeter_width +=
+        float(std::max(0., -print_object.config().get<double>("xy_size_compensation")));
 
-    return segmentation_by_painting(print_object, extract_facets_info, num_facets_states, max_external_perimeter_width, 0.f, false, IncludeTopAndBottomLayers::No, throw_on_cancel_callback);
+    return segmentation_by_painting(print_object, extract_facets_info, num_facets_states, max_external_perimeter_width, 0.f, false, SegmentationCore::UnpaintedState, IncludeTopAndBottomLayers::No, throw_on_cancel_callback);
 }
 
 
