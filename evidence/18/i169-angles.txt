@@ -1,0 +1,48 @@
+### #169 project (master): line directions of solid layers
+  0.200 Solid infill       90deg:2107
+  0.400 Solid infill       0deg:1966  90deg:3
+  0.600 Top solid infill   90deg:553
+  0.600 Solid infill       90deg:1553
+  0.800 Solid infill       0deg:421  90deg:22
+  1.000 Top solid infill   90deg:488
+  1.200 Solid infill       0deg:421
+  1.400 Top solid infill   90deg:465
+  1.400 Solid infill       90deg:39  0deg:5
+  1.800 Solid infill       90deg:700
+  2.000 Top solid infill   0deg:773
+### #169 without the modifier fill_angle (master)
+  0.200 Solid infill       45deg:2059
+  0.400 Solid infill       135deg:1945  0deg:5
+  0.600 Top solid infill   45deg:538
+  0.600 Solid infill       45deg:1462  0deg:4
+  0.800 Solid infill       135deg:402  90deg:23
+  1.000 Top solid infill   45deg:477
+  1.200 Solid infill       135deg:400  90deg:2
+  1.400 Top solid infill   45deg:460
+  1.400 Solid infill       90deg:39  0deg:5
+  1.800 Solid infill       45deg:655  0deg:4
+  2.000 Top solid infill   135deg:757
+### #169 project (297): line directions of solid layers
+  0.200 Solid infill       90deg:2105
+  0.400 Solid infill       0deg:1947  90deg:3
+  0.600 Top solid infill   90deg:540
+  0.600 Solid infill       90deg:1551
+  0.800 Solid infill       0deg:421  90deg:22
+  1.000 Top solid infill   90deg:488
+  1.200 Solid infill       0deg:421
+  1.400 Top solid infill   90deg:465
+  1.400 Solid infill       90deg:39  0deg:5
+  1.800 Solid infill       90deg:699
+  2.000 Top solid infill   0deg:771
+### #169 without the modifier fill_angle (297)
+  0.200 Solid infill       45deg:2037
+  0.400 Solid infill       135deg:1942  0deg:5
+  0.600 Top solid infill   45deg:537
+  0.600 Solid infill       45deg:1459  0deg:4
+  0.800 Solid infill       135deg:401  90deg:23
+  1.000 Top solid infill   45deg:479
+  1.200 Solid infill       135deg:401  90deg:2
+  1.400 Top solid infill   45deg:461
+  1.400 Solid infill       90deg:39  0deg:5
+  1.800 Solid infill       45deg:654  0deg:4
+  2.000 Top solid infill   135deg:756
