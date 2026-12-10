@@ -920,7 +920,8 @@ namespace DoExport {
 	        // will need slower feedrates.
 	        volumetric_speed = *std::min_element(mm3_per_mm.begin(), mm3_per_mm.end()) * print.config().get<std::vector<double>>("max_print_speed").at(extruder_id);
 	        // limit such volumetric speed with max_volumetric_speed if set; the cap limits the volume
-	        // really extruded, which the extrusion multiplier scales
+	        // really extruded, which the extrusion multiplier scales, while volumetric_speed is the
+	        // nominal volume (mm3_per_mm without the multiplier), so the cap is divided by the multiplier
 	        const double max_volumetric_speed{print.config().get<std::vector<double>>("max_volumetric_speed").at(extruder_id)};
 	        if (max_volumetric_speed > 0)
 	            volumetric_speed = std::min(
