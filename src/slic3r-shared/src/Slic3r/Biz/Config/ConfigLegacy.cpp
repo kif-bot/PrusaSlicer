@@ -863,6 +863,7 @@ LegacyPresetMetadata extract_legacy_preset_metadata(Slic3rLegacy::DynamicPrintCo
     if (ret.technology == Domain::PrinterTechnology::FFF) {
         if (cfg.has("single_extruder_multi_material"))
             ret.single_extruder_multi_material = cfg.opt_bool("single_extruder_multi_material");
+        get_string("toolchange_gcode", ret.toolchange_gcode);
         get_string("print_settings_id", ret.print_settings_id);
         get_strings("filament_settings_id", ret.material_settings_id);
 

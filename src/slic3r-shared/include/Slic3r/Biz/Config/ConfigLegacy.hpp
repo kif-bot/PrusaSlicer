@@ -39,6 +39,8 @@ struct LegacyPresetMetadata
     std::string printer_inherits;
     // A multi-material printer with a single nozzle: an extruder per filament.
     bool single_extruder_multi_material{false};
+    // The G-code inserted before every tool change, decoded (real newlines).
+    std::string toolchange_gcode;
 };
 
 // Loads config from INI / GCODE / BGCODE produced by PrusaSlicer < 3.0.0 and converts

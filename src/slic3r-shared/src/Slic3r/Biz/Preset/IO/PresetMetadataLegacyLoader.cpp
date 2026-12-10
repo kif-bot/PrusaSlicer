@@ -1,14 +1,18 @@
 #include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
+#include "Slic3r/Domain/Constants.hpp"
+#include "Slic3r/Domain/Percentage.hpp"
 #include "Slic3r/Uuid.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <ranges>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <fmt/format.h>
@@ -124,20 +128,108 @@ static std::optional<std::string> fit_legacy_tools(
     return std::nullopt;
 }
 
+bool legacy_gcode_issues_m600(std::string_view gcode)
+{
+    // The G-code without its comments and the text of the macro language (blanked, so that the
+    // G-code around it stays in place). In the macro language `;` ends a statement and a string
+    // may hold any text: neither is G-code.
+    std::string code;
+    code.reserve(gcode.size());
+    int depth      = 0;
+    bool in_string = false;
+    bool escaped   = false;
+    bool comment   = false;
+    for (const char c : gcode) {
+        if (c == '\n' || c == '\r') {
+            comment = false;
+            code.push_back('\n');
+            continue;
+        }
+        if (comment)
+            continue;
+        if (depth > 0) {
+            if (in_string) {
+                if (escaped)
+                    escaped = false;
+                else if (c == '\\')
+                    escaped = true;
+                else if (c == '"')
+                    in_string = false;
+            } else if (c == '"') {
+                in_string = true;
+            } else if (c == '{' || c == '[') {
+                ++depth;
+            } else if (c == '}' || c == ']') {
+                --depth;
+            }
+            code.push_back(' ');
+        } else if (c == ';') {
+            comment = true;
+        } else if (c == '{' || c == '[') {
+            depth = 1;
+            code.push_back(' ');
+        } else {
+            code.push_back(c);
+        }
+    }
+
+    const auto is_space = [](char c) { return c == ' ' || c == '\t'; };
+    const auto is_digit = [](char c) { return c >= '0' && c <= '9'; };
+    size_t line_begin = 0;
+    while (line_begin < code.size()) {
+        size_t line_end = code.find('\n', line_begin);
+        if (line_end == std::string::npos)
+            line_end = code.size();
+        const std::string_view line{std::string_view{code}.substr(line_begin, line_end - line_begin)};
+        line_begin = line_end + 1;
+
+        size_t i = 0;
+        const auto skip_spaces = [&]() {
+            while (i < line.size() && is_space(line[i]))
+                ++i;
+        };
+        skip_spaces();
+        // A line number.
+        if (i + 1 < line.size() && (line[i] == 'N' || line[i] == 'n') && is_digit(line[i + 1])) {
+            for (++i; i < line.size() && is_digit(line[i]); ++i)
+                ;
+            skip_spaces();
+        }
+        if (i + 1 >= line.size() || (line[i] != 'M' && line[i] != 'm'))
+            continue;
+        const size_t number_begin = ++i;
+        while (i < line.size() && is_digit(line[i]))
+            ++i;
+        std::string_view number{line.substr(number_begin, i - number_begin)};
+        while (number.size() > 1 && number.front() == '0')
+            number.remove_prefix(1);
+        if (number == "600" && (i == line.size() || is_space(line[i])))
+            return true;
+    }
+    return false;
+}
+
 // The words of a text, upper case: "Original Prusa i3 MK3S MMU2S" -> ORIGINAL, PRUSA, I3, MK3S,
 // MMU2S; "PRINTER_MODEL_MK3SMMU3" -> PRINTER, MODEL, MK3SMMU3. A dot belongs to a word (MK3.5)
-// unless it ends or starts it.
+// unless it ends or starts it. MMU followed by 2, 2S or 3 is also a word: "MMU 2S", "MMU-2S" ->
+// MMU, 2S, MMU2S.
 static std::set<std::string> upper_words(const std::string& text)
 {
     std::set<std::string> words;
     std::string word;
-    const auto add = [&words, &word]
+    std::string previous;
+    const auto add = [&words, &word, &previous]
     {
         while (!word.empty() && word.back() == '.')
             word.pop_back();
         const size_t start = word.find_first_not_of('.');
-        if (start != std::string::npos)
-            words.insert(word.substr(start));
+        if (start != std::string::npos) {
+            std::string added = word.substr(start);
+            if (previous == "MMU" && (added == "2" || added == "2S" || added == "3"))
+                words.insert(previous + added);
+            words.insert(added);
+            previous = std::move(added);
+        }
         word.clear();
     };
     for (const char c : text) {
@@ -160,8 +252,6 @@ struct MmuCandidate
     // The words that name it: its multi-material unit (MMU3; MMU2S and MMU2), and its printer model
     // of PrusaSlicer 2.x (MK3SMMU3).
     std::set<std::string> names;
-    // Why its tool cannot have the nozzle of the 2.x printer.
-    std::optional<std::string> nozzle_issue;
 };
 
 // The candidate a text names: the one candidate one of whose names is a word of the text. None
@@ -234,11 +324,9 @@ std::optional<std::string> fit_printer_config(
 // It is used when it has a slot for each filament. Otherwise the 2.x printer is loaded as without
 // this rule (it is refused, see load_legacy_preset_metadata()): filaments are never dropped.
 //
-// None when the rule does not apply (or the candidate has too few slots); why the candidate cannot
-// be used otherwise (no candidate has the nozzle: the issue of the one that would be used).
-std::optional<
-    tl::expected<std::pair<Domain::Preset::HwPrinterConfig, LegacyMmuVariant>, std::string>>
-mmu_variant_of(
+// None when the rule does not apply, no candidate has the nozzle, or the candidate has too few
+// slots: the 2.x printer is then loaded as without this rule.
+std::optional<std::pair<Domain::Preset::HwPrinterConfig, LegacyMmuVariant>> mmu_variant_of(
     const LegacyPresetMetadata& legacy_preset,
     const Domain::Preset::HwPrinterConfigTemplate& matched,
     const Domain::Preset::HwPrinterConfig& matched_config,
@@ -254,6 +342,10 @@ mmu_variant_of(
         || legacy_preset.tools.size() < 2
         || !matched.feeders.empty()
         || filaments <= matched_config.material_slot_count())
+        return std::nullopt;
+    // A printer that changes the filament by hand at a tool change has no multi-material unit:
+    // it is refused with the advice to use color changes.
+    if (legacy_gcode_issues_m600(legacy_preset.toolchange_gcode))
         return std::nullopt;
 
     const Domain::Preset::VendorData& vendor_data = vendor_bundle.vendor_data;
@@ -283,23 +375,18 @@ mmu_variant_of(
             for (const std::string& word : upper_words(name))
                 names.insert(word);
         candidate.names = std::move(names);
-        // The extruders of the 2.x printer share the nozzle of the first one.
-        candidate.nozzle_issue =
-            fit_printer_config(candidate.hw_config, vendor_bundle, {legacy_preset.tools.front()});
+        // The extruders of the 2.x printer share the nozzle of the first one; a unit without it is
+        // no candidate.
+        if (fit_printer_config(candidate.hw_config, vendor_bundle, {legacy_preset.tools.front()}))
+            continue;
         candidates.push_back(std::move(candidate));
     }
     if (candidates.empty())
         return std::nullopt;
 
-    std::vector<size_t> with_nozzle;
+    std::vector<size_t> among(candidates.size());
     for (size_t i = 0; i < candidates.size(); ++i)
-        if (!candidates[i].nozzle_issue.has_value())
-            with_nozzle.push_back(i);
-    // Without a candidate of the nozzle, the one that would be used tells why.
-    std::vector<size_t> among = with_nozzle;
-    if (among.empty())
-        for (size_t i = 0; i < candidates.size(); ++i)
-            among.push_back(i);
+        among[i] = i;
 
     LegacyMmuVariant variant{.filament_count = filaments};
     std::optional<size_t> picked;
@@ -324,10 +411,8 @@ mmu_variant_of(
     MmuCandidate& candidate = candidates[*picked];
     if (filaments > candidate.hw_config.material_slot_count())
         return std::nullopt;
-    if (candidate.nozzle_issue.has_value())
-        return tl::unexpected{std::move(*candidate.nozzle_issue)};
     variant.printer_name = candidate.hw_config.name;
-    for (const size_t i : with_nozzle)
+    for (const size_t i : among)
         if (i != *picked && filaments <= candidates[i].hw_config.material_slot_count())
             variant.other_printer_names.push_back(candidates[i].hw_config.name);
     return std::make_pair(std::move(candidate.hw_config), std::move(variant));
@@ -434,11 +519,9 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
                 vendor_bundle
             );
             if (variant.has_value()) {
-                if (!variant->has_value())
-                    return tl::unexpected{std::move(variant->error())};
-                hw_config = std::move(variant->value().first);
+                hw_config = std::move(variant->first);
                 if (mmu_variant != nullptr)
-                    *mmu_variant = std::move(variant->value().second);
+                    *mmu_variant = std::move(variant->second);
             }
         }
     }
@@ -490,9 +573,24 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
             hw_config.name,
             slots
         );
-        // The advice depends on where the extra filaments come from: more extruders than slots
-        // (a multi-material printer), or more filament selections than extruders.
-        const std::string advice = extruders > slots ?
+        // The advice depends on where the extra filaments come from: a filament change by hand
+        // at each tool change, more extruders than slots (a multi-material printer), or more
+        // filament selections than extruders.
+        const bool m600_tool_change = legacy_preset.single_extruder_multi_material && extruders > slots
+            && legacy_gcode_issues_m600(legacy_preset.toolchange_gcode);
+        const std::string advice = m600_tool_change ?
+            fmt::format(
+                fmt::runtime(
+                    // TRN {0} is a number of extruders. M600 is a G-code command, Extruders the
+                    // name of a setting of PrusaSlicer 2.x.
+                    _u8L("Its tool change G-code changes the filament by hand (M600). In "
+                         "PrusaSlicer 3.0, print with one filament and use color changes instead: "
+                         "set Extruders to {0} in PrusaSlicer 2.x and save a copy of the project or "
+                         "export the configuration again.")
+                ),
+                slots
+            ) :
+            extruders > slots ?
             fmt::format(
                 fmt::runtime(
                     // TRN {0} is a number of extruders.
@@ -606,6 +704,44 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
     return ret;
 }
 
+void fit_legacy_project_to_slots(Domain::ConfigPackFDM& config, std::size_t slot_count)
+{
+    Domain::ConfigItems& project = config.project.items;
+
+    // A color per slot: the slots added get the color of the first one, as they get its filament.
+    std::vector<std::string> colors = project.opt("extruder_colour").get<std::vector<std::string>>();
+    if (!colors.empty() && colors.size() < slot_count) {
+        colors.resize(slot_count, colors.front());
+        project.opt("extruder_colour").set(std::move(colors));
+    }
+
+    // The purge volumes [from][to] of 2.x are for its extruders; the wipe tower reads a row per
+    // slot. The values of the extruders stay, the new ones are what PrusaSlicer 3.0 computes for a
+    // resized matrix (ProjectSettingsInteractor::get_wiping_volumes_data()).
+    const std::vector<double> old_matrix =
+        project.opt("wiping_volumes_matrix").get<std::vector<double>>();
+    const std::size_t old_count = std::size_t(std::sqrt(double(old_matrix.size())) + Domain::EPSILON);
+    if (old_count * old_count != old_matrix.size() || old_count >= slot_count)
+        return;
+    const double printer_purging = config.printer.items.opt("multimaterial_purging").get<double>();
+    std::vector<double> matrix;
+    matrix.reserve(slot_count * slot_count);
+    for (std::size_t from = 0; from < slot_count; ++from) {
+        for (std::size_t to = 0; to < slot_count; ++to) {
+            if (from < old_count && to < old_count) {
+                matrix.push_back(old_matrix[from * old_count + to]);
+            } else if (from == to || to >= config.filament.size()) {
+                matrix.push_back(0.);
+            } else {
+                const double multiplier =
+                    config.filament[to].items.opt("filament_purge_multiplier").get<Domain::Percentage>().value;
+                matrix.push_back(printer_purging * multiplier / 100.);
+            }
+        }
+    }
+    project.opt("wiping_volumes_matrix").set(std::move(matrix));
+}
+
 tl::expected<Biz::Config::PresetAndConfig, std::string> make_legacy_preset_and_config(
     const LegacyPresetMetadata& legacy_preset,
     Domain::ConfigPack config_pack,
@@ -644,6 +780,8 @@ tl::expected<Biz::Config::PresetAndConfig, std::string> make_legacy_preset_and_c
             while (fdm_config->filament.size() < slot_count)
                 fdm_config->filament.push_back(fdm_config->filament.front());
         }
+        if (auto* fdm_config = std::get_if<Domain::ConfigPackFDM>(&config_pack))
+            fit_legacy_project_to_slots(*fdm_config, slot_count);
     }
     // If there is a single material for a multi slot printer,
     // copy the first material to all the slots.
@@ -740,7 +878,7 @@ std::string describe_legacy_mmu_variant(
         );
         break;
     case LegacyMmuVariant::Source::Default:
-        why = _u8L("It names no multi-material unit, the newest one of its printer model is used.");
+        why = _u8L("It names no multi-material unit, so the newest one for its printer model is used.");
         if (!variant.other_printer_names.empty()) {
             std::string others;
             for (const std::string& name : variant.other_printer_names)

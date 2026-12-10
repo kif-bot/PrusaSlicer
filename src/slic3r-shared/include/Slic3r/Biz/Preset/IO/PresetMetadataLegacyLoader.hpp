@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "Slic3r/Domain/ConfigPack.hpp"
@@ -60,6 +61,22 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
 );
 
 /**
+ * @brief Whether a custom G-code of PrusaSlicer 2.x issues M600 (a filament change by hand), as
+ * the tool change G-code of a single extruder multi-material printer without a multi-material unit
+ * does: such a printer is not loaded with a multi-material unit (#695).
+ *
+ * A line issues it when its command (the first word, after an optional line number N<n>) is M600,
+ * in any case, followed by the end of the word: not M6000, M60 or M600.1. A comment (from `;` to
+ * the end of the line, as GCodeReader reads it) issues nothing. The macro language ({...} and
+ * [...], also over several lines: placeholders, conditions, blocks with their strings and `;`) is
+ * not G-code: the G-code around it counts, its text does not (G-code it writes as text is not
+ * seen).
+ *
+ * @param gcode The value as the 2.x configuration reader decodes it (real newlines).
+ */
+bool legacy_gcode_issues_m600(std::string_view gcode);
+
+/**
  * @brief How a printer of PrusaSlicer 2.x is loaded with a multi-material unit, and why that one:
  * a translated sentence for the user.
  */
@@ -67,6 +84,13 @@ std::string describe_legacy_mmu_variant(
     const LegacyPresetMetadata& legacy_preset,
     const LegacyMmuVariant& variant
 );
+
+/**
+ * @brief Fits the project settings of a PrusaSlicer 2.x configuration loaded with a multi-material
+ * unit to its `slot_count` filament slots: the extruder colors and the purge volume matrix (kept for
+ * the 2.x extruders, computed for the slots added). Call after the filaments are padded to the slots.
+ */
+void fit_legacy_project_to_slots(Domain::ConfigPackFDM& config, std::size_t slot_count);
 
 /**
  * @brief The preset and configuration of a PrusaSlicer 2.x configuration (of a project or a

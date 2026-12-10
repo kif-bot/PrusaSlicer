@@ -10,6 +10,7 @@
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
+#include "Slic3r/Domain/Percentage.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Biz/Expr/Parser.hpp"
@@ -216,7 +217,7 @@ TEST_CASE(
         CHECK(
             describe_legacy_mmu_variant(mk3s_semm(3), *variant)
             == "PrusaSlicer 3.0 loads the printer preset \"MMU\" (printer model MK3S, single extruder multi material "
-               "with 3 filaments) as Prusa MK3S & MK3S+ MMU3 0.4. It names no multi-material unit, the newest one of its "
+               "with 3 filaments) as Prusa MK3S & MK3S+ MMU3 0.4. It names no multi-material unit, so the newest one for its "
                "printer model is used. If the printer has another multi-material unit, switch the printer to Prusa MK3S "
                "& MK3S+ MMU2S 0.4."
         );
@@ -314,6 +315,35 @@ TEST_CASE(
         CHECK(result.error() == without.error());
     }
 
+    SECTION("A tool change by hand (M600): refused with the advice to use color changes")
+    {
+        LegacyPresetMetadata legacy_preset{mk3s_semm(3)};
+        legacy_preset.toolchange_gcode = "; swap the filament\nG1 E-2 F2400\nM600\nG1 E2 F2400";
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(legacy_preset, variant);
+        REQUIRE_FALSE(result.has_value());
+        CHECK_FALSE(variant.has_value());
+        CHECK(
+            result.error()
+            == "The configuration of the printer preset \"MMU\" lists 3 filaments. PrusaSlicer 3.0 loads it as "
+               "Prusa MK3S & MK3S+ 0.4, which has 1 filament slot, so it cannot be loaded. Its tool change G-code "
+               "changes the filament by hand (M600). In PrusaSlicer 3.0, print with one filament and use color "
+               "changes instead: set Extruders to 1 in PrusaSlicer 2.x and save a copy of the project or export "
+               "the configuration again."
+        );
+
+        // Also when the preset names a multi-material unit.
+        legacy_preset.printer_settings_id = "Original Prusa i3 MK3S & MK3S+ MMU2S";
+        REQUIRE_FALSE(load(legacy_preset, variant).has_value());
+        CHECK_FALSE(variant.has_value());
+
+        // M600 in a comment only: loaded with the multi-material unit.
+        legacy_preset.toolchange_gcode = "G1 E-2 ; not M600\nG1 E2";
+        const auto mapped = load(legacy_preset, variant);
+        REQUIRE(mapped.has_value());
+        CHECK(mapped->hw_config.name == "Prusa MK3S & MK3S+ MMU2S 0.4");
+    }
+
     SECTION("Without single extruder multi material: refused as before")
     {
         LegacyPresetMetadata legacy_preset{mk3s_semm(2)};
@@ -337,12 +367,18 @@ TEST_CASE(
 
     SECTION("A nozzle the multi-material unit does not offer")
     {
-        // The MK3S has a 0.8 mm nozzle, not with a multi-material unit (#705).
+        // The MK3S has a 0.8 mm nozzle, not with a multi-material unit (#705): no unit is a
+        // candidate, the printer is refused as without the rule.
         std::optional<LegacyMmuVariant> variant;
         const auto result = load(mk3s_semm(3, 0.8), variant);
         REQUIRE_FALSE(result.has_value());
         CHECK_FALSE(variant.has_value());
-        CHECK(result.error() == "The printer model has no 0.8 mm nozzle (extruder 1).");
+        CHECK(result.error().find("lists 3 filaments") != std::string::npos);
+        CHECK(result.error().find("loads it as Prusa MK3S & MK3S+ 0.8, which has 1 filament slot") != std::string::npos);
+        CHECK(result.error().find("nozzle") == std::string::npos);
+        LegacyPresetMetadata without{mk3s_semm(3, 0.8)};
+        without.single_extruder_multi_material = false;
+        CHECK(load(without, variant).error() == result.error());
         // Without the multi-material unit the nozzle is found.
         LegacyPresetMetadata single{mk3s_semm(1, 0.8)};
         const auto loaded = load(single, variant);
@@ -367,4 +403,76 @@ TEST_CASE(
         CHECK(result->preset_metadata().materials.at(1).name == "Prusament PETG");
         CHECK(result->preset_metadata().materials.at(3).name == "Prusament PLA");
     }
+
+    SECTION("The purge volumes and the colors of the extruders are fitted to the slots")
+    {
+        // 2 extruders with a custom purge volume matrix [from][to] of 2.x.
+        Slic3r::Domain::ConfigPackFDM pack{2};
+        pack.project.items.opt("wiping_volumes_matrix").set(std::vector<double>{0., 70., 80., 0.});
+        pack.project.items.opt("wiping_volumes_use_custom_matrix").set(true);
+        pack.project.items.opt("extruder_colour").set(std::vector<std::string>{"#FF0000", "#00FF00"});
+        pack.printer.items.opt("multimaterial_purging").set(140.);
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = make_legacy_preset_and_config(mk3s_semm(2), pack, application.bundle, &variant);
+        INFO((result.has_value() ? std::string{} : result.error()));
+        REQUIRE(result.has_value());
+        REQUIRE(variant.has_value());
+        const auto& fdm = std::get<Slic3r::Domain::ConfigPackFDM>(result->config_pack());
+        const auto matrix = fdm.project.items.opt("wiping_volumes_matrix").get<std::vector<double>>();
+        REQUIRE(matrix.size() == 25);
+        CHECK(fdm.project.items.opt("wiping_volumes_use_custom_matrix").get<bool>());
+        for (std::size_t from = 0; from < 5; ++from) {
+            for (std::size_t to = 0; to < 5; ++to) {
+                INFO(from << " -> " << to);
+                const double multiplier =
+                    fdm.filament[to].items.opt("filament_purge_multiplier").get<Slic3r::Domain::Percentage>().value;
+                const double expected = from == to ? 0. :
+                    from == 0 && to == 1           ? 70. :
+                    from == 1 && to == 0           ? 80. :
+                                                     140. * multiplier / 100.;
+                CHECK(matrix[from * 5 + to] == expected);
+            }
+        }
+        CHECK(
+            fdm.project.items.opt("extruder_colour").get<std::vector<std::string>>()
+            == std::vector<std::string>{"#FF0000", "#00FF00", "#FF0000", "#FF0000", "#FF0000"}
+        );
+    }
+}
+
+TEST_CASE("A 2.x custom G-code issues M600 when M600 is the command of a line", "[preset][legacy]")
+{
+    using Slic3r::Biz::Preset::IO::legacy_gcode_issues_m600;
+
+    // The command of a line, in any case, after spaces or a line number.
+    CHECK(legacy_gcode_issues_m600("M600"));
+    CHECK(legacy_gcode_issues_m600("m600"));
+    CHECK(legacy_gcode_issues_m600("G1 E-2\n  M600 ; change the filament\nG1 E2"));
+    CHECK(legacy_gcode_issues_m600("G1 E-2\r\n\tM600\r\n"));
+    CHECK(legacy_gcode_issues_m600("N10 M600"));
+    CHECK(legacy_gcode_issues_m600("M600 B5"));
+    CHECK(legacy_gcode_issues_m600("M0600"));
+    // Around placeholders and conditions of the macro language.
+    CHECK(legacy_gcode_issues_m600("{if next_extruder == 1}M600{endif}"));
+    CHECK(legacy_gcode_issues_m600("{if previous_extruder != next_extruder}\nM600\n{endif}"));
+    CHECK(legacy_gcode_issues_m600("M600 T[next_extruder]"));
+    CHECK(legacy_gcode_issues_m600("M600{if layer_num > 1} Z5{endif}"));
+    // After a block of the macro language over several lines, with `;` and strings in it.
+    CHECK(legacy_gcode_issues_m600("{\nlocal a = 1;\n\"; \" + a + \"\\n\";\n}\nM600"));
+
+    // Not M600.
+    CHECK_FALSE(legacy_gcode_issues_m600(""));
+    CHECK_FALSE(legacy_gcode_issues_m600("; M600"));
+    CHECK_FALSE(legacy_gcode_issues_m600("G1 E-2 ; then M600 by hand"));
+    CHECK_FALSE(legacy_gcode_issues_m600("M6000"));
+    CHECK_FALSE(legacy_gcode_issues_m600("M60"));
+    CHECK_FALSE(legacy_gcode_issues_m600("M600.1"));
+    CHECK_FALSE(legacy_gcode_issues_m600("G1 M600"));
+    CHECK_FALSE(legacy_gcode_issues_m600("M117 M600"));
+    CHECK_FALSE(legacy_gcode_issues_m600("T[next_extruder]"));
+    CHECK_FALSE(legacy_gcode_issues_m600("{\"M600\"}"));
+    CHECK_FALSE(legacy_gcode_issues_m600("{\n\"M600\\n\";\n}"));
+    CHECK_FALSE(legacy_gcode_issues_m600("{\nif a then\nM600\nendif\n}"));
+    CHECK_FALSE(legacy_gcode_issues_m600("M"));
+    CHECK_FALSE(legacy_gcode_issues_m600("N10"));
 }
