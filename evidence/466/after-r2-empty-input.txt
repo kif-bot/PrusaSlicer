@@ -1,0 +1,6 @@
+$ slic3r-app-launcher plugin post-process --plugin-dir <test bundles> --plugin org.test.cli.marker -o out.gcode empty.gcode
+Warning: The configuration of the G-code cannot be used (Not a PrusaSlicer / Slic3r PE generated g-code.), the default configuration is used.
+Error: The G-code file empty.gcode is empty.
+exit code: 1
+empty.gcode
+DONE

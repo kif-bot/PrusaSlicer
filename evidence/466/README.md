@@ -23,3 +23,15 @@ with the final check that assertion would pass on the base. The other four failu
 `post_process` is kept and the removal is not logged.
 
 Paths are shortened to `<src>`, `<tmp>` and `<deps>`.
+
+## Round 2 (review fixes)
+
+Head a2048f803c, rebased on master 0f0072fd7f. Release build, Linux.
+
+| File | Content |
+|---|---|
+| `after-r2-ctest.txt` | Full ctest of the new head: 22/22 suites pass. |
+| `after-r2-post-processor-tests.txt` | The same targeted runs as above. Now 19 CLI `[post_processor]` cases with 240 assertions, including the new "CLI warns that a bundle given by --plugin-dir replaces an installed copy" (an installed copy at 2.0.0 and at 0.5.0). All pass. |
+| `after-r2-empty-input.txt` | `plugin post-process` on an empty file: a clear error, exit code 1, no output. Round 1 failed with an internal LineView error. |
+
+Before the fix, round 1 printed no warning for an installed copy that a `--plugin-dir` bundle replaces. The reviewer checked this by hand on the round 1 head (review of PR #821, finding S1).

@@ -1,0 +1,351 @@
+== slic3r-app-cli-tests [post_processor] ==
+Filters: [post_processor]
+Randomness seeded to: 3984936208
+Slicing result exported to <tmp>/out/job.gcode
+1.843 s: CLI runs a post-processor on the G-code of a bed
+Slicing result exported to <tmp>/out/job.bgcode
+1.029 s: CLI runs the post-processors on the ASCII G-code before it is binarized
+File exported to <tmp>/project.3mf
+Slicing result exported to <tmp>/out/job.gcode
+1.032 s: The project lists are used
+1.660 s: CLI runs the post-processors of the print settings before those of the printer settings
+File exported to <tmp>/project.3mf
+Slicing result exported to <tmp>/out/job.gcode
+0.979 s: The lists given replace them, in the order of the options
+1.588 s: CLI runs the post-processors of the print settings before those of the printer settings
+File exported to <tmp>/project.3mf
+Slicing result exported to <tmp>/out/job.gcode
+1.003 s: An empty value gives an empty list
+1.628 s: CLI runs the post-processors of the print settings before those of the printer settings
+0.000 s: Without a version, the installed one
+Slicing result exported to <tmp>/out/job.gcode
+1.011 s: CLI completes the short form of a post-processor entry
+0.000 s: With a version
+Slicing result exported to <tmp>/out/job.gcode
+1.051 s: CLI completes the short form of a post-processor entry
+0.000 s: With the directory of the bundle itself
+Slicing result exported to <tmp>/out/job.gcode
+1.033 s: CLI completes the short form of a post-processor entry
+0.000 s: The post-processor fails
+1.023 s: CLI fails a bed whose post-processing fails
+0.000 s: The post-processor is not installed
+1.019 s: CLI fails a bed whose post-processing fails
+0.000 s: The entry is not valid
+1.122 s: CLI fails a bed whose post-processing fails
+0.000 s: on_export() aborts the export
+1.024 s: CLI fails a bed whose post-processing fails
+0.000 s: The post-processor runs longer than --post-process-timeout
+2.155 s: CLI fails a bed whose post-processing fails
+0.838 s: CLI fails before slicing for the short form of a post-processor that is not installed
+Slicing result exported to <tmp>/out/job.gcode
+1.041 s: CLI prints the warnings of the post-processors
+Slicing result exported to <tmp>/out/renamed.gcode
+1.079 s: --output names a directory
+1.079 s: CLI writes the file a post-processor renamed the output to
+Slicing result exported to <tmp>/in/renamed.gcode
+1.120 s: No --output
+1.120 s: CLI writes the file a post-processor renamed the output to
+Slicing result exported to <tmp>/out/job.gcode
+1.034 s: --output names a file, which wins with a warning
+1.034 s: CLI writes the file a post-processor renamed the output to
+Slicing result exported to <tmp>/out/renamed.gcode
+0.944 s: An existing file is overwritten
+0.944 s: CLI writes the file a post-processor renamed the output to
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/plate1.gcode
+Slicing result exported to <tmp>/out/plate2.gcode
+1.409 s: Each bed is renamed by its plate
+1.971 s: CLI post-processes every bed
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/same.gcode
+1.478 s: Two beds renamed to the same file fail the second one
+2.140 s: CLI post-processes every bed
+The PrusaSlicer 2.x configuration was imported with these differences:
+not imported: post_process = /usr/local/bin/script.py. External post-processing scripts are not supported by PrusaSlicer 3.0. Use G-code post-processor plugins (Lua) instead.
+1.168 s: CLI ignores the removed post_process of a PrusaSlicer 2.x configuration
+0.607 s: A configuration
+Slicing result exported to <tmp>/cube.gcode
+1.627 s: CLI ignores the removed post_process of a configuration and of a project
+File exported to <tmp>/project.3mf
+0.680 s: A project
+Slicing result exported to <tmp>/cube.gcode
+1.612 s: CLI ignores the removed post_process of a configuration and of a project
+0.000 s: ASCII
+Slicing result exported to <tmp>/sliced/job.gcode
+Post-processed G-code written to <tmp>/post-processed.gcode
+1.493 s: plugin post-process runs a post-processor on a G-code file
+0.000 s: Binary
+Slicing result exported to <tmp>/sliced/job.bgcode
+Post-processed G-code written to <tmp>/post-processed.gcode
+1.762 s: plugin post-process runs a post-processor on a G-code file
+0.000 s: An unknown plugin
+0.616 s: plugin post-process fails for invalid arguments
+0.000 s: An unknown parameter
+0.559 s: plugin post-process fails for invalid arguments
+0.000 s: A parameter of the wrong type
+0.568 s: plugin post-process fails for invalid arguments
+0.000 s: A binary output
+0.508 s: plugin post-process fails for invalid arguments
+0.000 s: A failing post-processor
+0.527 s: plugin post-process fails for invalid arguments
+Slicing result exported to <tmp>/out/job.gcode
+0.961 s: plugin init creates a bundle of a G-code post-processor
+0.002 s: CLI warns about a plugin directory without bundles
+0.002 s: CLI warns that a bundle given by --plugin-dir replaces an installed copy
+0.002 s: CLI warns that a bundle given by --plugin-dir replaces an installed copy
+0.001 s: The entries of a list of post-processors are completed
+0.000 s: --output naming the file wins with a warning
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Otherwise the renamed file is written
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Unless it is the output of another bed
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Or it cannot be created
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Valid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+===============================================================================
+All tests passed (240 assertions in 19 test cases)
+
+exit code: 0
+
+== slic3r-app-launcher-tests (the new options) ==
+Filters: "CLI reads a list of post-processors one entry per occurrence","CLI reads --plugin-dir and the limits of the post-processors","CLI reads plugin post-process","CLI reads the plugin type of plugin init"
+Randomness seeded to: 3818966562
+0.026 s: A JSON entry is not split at its commas, the short form is taken as it is
+0.027 s: CLI reads a list of post-processors one entry per occurrence
+0.012 s: An empty value gives an empty list
+0.012 s: CLI reads a list of post-processors one entry per occurrence
+0.012 s: An invalid JSON entry fails the bed at slicing, not the command line
+0.012 s: CLI reads a list of post-processors one entry per occurrence
+--print-post-processors: "marker" is neither a JSON entry nor a post-processor id of the form <bundle id>.<plugin id>[@<version>].
+Run with --help for more information.
+0.013 s: A short form that cannot be read is an error of the command line
+0.013 s: CLI reads a list of post-processors one entry per occurrence
+--print-post-processors: "" is not a version of the form MAJOR.MINOR.PATCH.
+Run with --help for more information.
+0.012 s: A short form that cannot be read is an error of the command line
+0.012 s: CLI reads a list of post-processors one entry per occurrence
+--print-post-processors: "1.x" is not a version of the form MAJOR.MINOR.PATCH.
+Run with --help for more information.
+0.012 s: A short form that cannot be read is an error of the command line
+0.012 s: CLI reads a list of post-processors one entry per occurrence
+--print-post-processors: "a b.c" is neither a JSON entry nor a post-processor id of the form <bundle id>.<plugin id>[@<version>].
+Run with --help for more information.
+0.012 s: A short form that cannot be read is an error of the command line
+0.012 s: CLI reads a list of post-processors one entry per occurrence
+0.012 s: --plugin-dir takes one existing directory per occurrence
+0.012 s: CLI reads --plugin-dir and the limits of the post-processors
+--plugin-dir: Directory does not exist: <tmp>/missing
+Run with --help for more information.
+--plugin-dir: Directory is actually a file: <tmp>/job.gcode
+Run with --help for more information.
+0.025 s: --plugin-dir must be an existing directory
+0.025 s: CLI reads --plugin-dir and the limits of the post-processors
+0.024 s: The limits
+0.024 s: CLI reads --plugin-dir and the limits of the post-processors
+--post-process-timeout: Value -2 not in range [-1 - 2147483647]
+Run with --help for more information.
+0.012 s: A limit is a whole number of at least -1
+0.012 s: CLI reads --plugin-dir and the limits of the post-processors
+--post-process-timeout: Value 1.5 not in range [-1 - 2147483647]
+Run with --help for more information.
+0.012 s: A limit is a whole number of at least -1
+0.013 s: CLI reads --plugin-dir and the limits of the post-processors
+--post-process-timeout: Value ten not in range [-1 - 2147483647]
+Run with --help for more information.
+0.012 s: A limit is a whole number of at least -1
+0.012 s: CLI reads --plugin-dir and the limits of the post-processors
+--post-process-timeout: Value  not in range [-1 - 2147483647]
+Run with --help for more information.
+0.012 s: A limit is a whole number of at least -1
+0.012 s: CLI reads --plugin-dir and the limits of the post-processors
+0.012 s: Valid arguments
+0.012 s: CLI reads plugin post-process
+--param: Expected <name>=<value>, got 'text'
+Run with --help for more information.
+0.013 s: Invalid arguments
+0.013 s: CLI reads plugin post-process
+--param: Expected <name>=<value>, got '=x'
+Run with --help for more information.
+0.016 s: Invalid arguments
+0.017 s: CLI reads plugin post-process
+input: File does not exist: <tmp>/job.gcode
+Run with --help for more information.
+0.014 s: Invalid arguments
+0.015 s: CLI reads plugin post-process
+input: File does not exist: <tmp>/missing.gcode
+Run with --help for more information.
+0.013 s: Invalid arguments
+0.013 s: CLI reads plugin post-process
+--plugin is required
+Run with --help for more information.
+0.012 s: The plugin is required
+0.013 s: CLI reads plugin post-process
+0.012 s: A project plugin by default
+0.012 s: CLI reads the plugin type of plugin init
+0.012 s: A G-code post-processor
+0.012 s: CLI reads the plugin type of plugin init
+--type: gcode.filter not in {project.plugin,gcode.post_processor}
+Run with --help for more information.
+0.012 s: An unknown type
+0.012 s: CLI reads the plugin type of plugin init
+===============================================================================
+All tests passed (67 assertions in 4 test cases)
+
+exit code: 0
+
+== slic3r-shared-tests (presets, legacy configs) ==
+Filters: "Preset Evaluator ignores the removed post_process of a profile"
+Randomness seeded to: 598365094
+0.007 s: Preset Evaluator ignores the removed post_process of a profile
+===============================================================================
+All tests passed (18 assertions in 1 test case)
+
+exit code: 0
+
+== slic3r-domain-tests [PostProcessorEntry] ==
+Filters: [PostProcessorEntry]
+Randomness seeded to: 1723367013
+0.000 s: A post-processor entry parses its fields
+0.000 s: defaults
+0.000 s: A post-processor entry round-trips through its JSON
+0.000 s: unknown keys are ignored
+0.000 s: A post-processor entry round-trips through its JSON
+0.000 s: a null character anywhere
+0.000 s: Invalid post-processor entries are rejected with a reason
+0.000 s: boundary values are valid
+0.000 s: Invalid post-processor entries are rejected with a reason
+0.000 s: an entry with a null character is invalid, also a disabled one
+0.000 s: The post-processor chain runs the print list before the printer list
+0.000 s: The post-processor options are lists of entries
+0.000 s: Without a version
+0.000 s: The short form of a post-processor entry is read strictly
+0.000 s: With a version
+0.000 s: The short form of a post-processor entry is read strictly
+0.000 s: Invalid text
+0.000 s: The short form of a post-processor entry is read strictly
+0.000 s: A post-processor entry on the command line is JSON when it starts with a brace
+0.000 s: post_process is a removed option
+0.000 s: a valid entry is changed
+0.000 s: An edited post-processor entry keeps what it does not know
+0.000 s: the keys of a newer version stay
+0.000 s: An edited post-processor entry keeps what it does not know
+0.000 s: an invalid entry cannot be edited
+0.000 s: An edited post-processor entry keeps what it does not know
+0.000 s: an edit which makes the entry invalid is refused
+0.000 s: An edited post-processor entry keeps what it does not know
+0.000 s: an invalid entry may be disabled
+0.000 s: An edited post-processor entry keeps what it does not know
+0.000 s: valid UTF-8 is stored
+0.000 s: A post-processor entry stores only UTF-8 texts and finite numbers
+0.000 s: a text which is not UTF-8 is refused, also in a name
+0.000 s: A post-processor entry stores only UTF-8 texts and finite numbers
+0.000 s: a number which is not finite is refused
+0.000 s: A post-processor entry stores only UTF-8 texts and finite numbers
+0.000 s: an edit to a value which cannot be stored is refused, not thrown
+0.000 s: A post-processor entry stores only UTF-8 texts and finite numbers
+===============================================================================
+All tests passed (382 assertions in 10 test cases)
+
+exit code: 0
+
+== libpgcode-tests [LineContext],[Sections] ==
+Filters: [LineContext],[Sections]
+Randomness seeded to: 1572373157
+0.000 s: Sections are found by the line sources
+0.000 s: Sections of a G-code without contexts are found by the placeholders
+0.000 s: Sections are assembled around a new body
+0.000 s: With the placeholders, as find_sections()
+0.000 s: Sections of a G-code file are found by the placeholders or the comment blocks
+0.000 s: With contexts, as find_sections()
+0.000 s: Sections of a G-code file are found by the placeholders or the comment blocks
+0.000 s: An exported file: the leading and the trailing comment blocks
+0.000 s: Sections of a G-code file are found by the placeholders or the comment blocks
+0.000 s: Only one placeholder: the comment blocks
+0.000 s: Sections of a G-code file are found by the placeholders or the comment blocks
+0.000 s: Comments only: an empty body
+0.000 s: Sections of a G-code file are found by the placeholders or the comment blocks
+0.000 s: LineView without contexts returns the unknown context
+0.000 s: LineView rejects contexts not matching its lines
+0.000 s: Edits propagate line contexts
+0.000 s: by a shorter line
+0.000 s: The last line can be replaced
+0.000 s: by longer lines, with other edits
+0.000 s: The last line can be replaced
+0.000 s: New lines which are not moves get the move kind Other
+0.000 s: Move commands are the ones the G-code processor reads
+0.000 s: Edits on a view without contexts keep it without contexts
+0.000 s: Pushed lines inherit the last context
+0.000 s: Slicing and appending keep line contexts
+0.000 s: Objects missing in the table are appended
+0.000 s: Appending a view with another object table remaps the object indices
+0.000 s: Objects present in the table are reused
+0.000 s: Appending a view with another object table remaps the object indices
+0.000 s: A shared context table is remapped as well
+0.000 s: Appending a view with another object table remaps the object indices
+0.000 s: Equal object tables keep the indices
+0.000 s: Appending a view with another object table remaps the object indices
+0.000 s: An empty view takes the object table of the appended view
+0.000 s: Appending a view with another object table remaps the object indices
+0.000 s: Clearing a view drops its contexts
+0.000 s: Move kinds with relative extrusion
+0.000 s: Move kinds with absolute extrusion and G92
+0.000 s: Move kinds keep the relative extrusion over a positioning change
+0.000 s: Move kinds of lines the processor does not read as moves
+0.000 s: Move kinds inside a wipe block and of firmware retractions
+0.000 s: Move kinds of lines ended by a lone carriage return
+0.000 s: Move kinds of a line with a null character
+0.000 s: Tool selection lines
+0.000 s: Tool selections agree with the processor
+0.000 s: Collector strips markers and stamps lines
+0.000 s: Collector refuses to attach to a different text
+0.000 s: the contexts of the source with the kinds of the analysis
+0.000 s: Contexts are attached from the line views a G-code was assembled from
+0.000 s: a source without contexts
+0.000 s: Contexts are attached from the line views a G-code was assembled from
+0.000 s: other numbers of lines or kinds
+0.000 s: Contexts are attached from the line views a G-code was assembled from
+0.000 s: Layer changes are counted like the processor counts them
+0.000 s: Without kinds, every line is MoveKind::Other
+0.000 s: Contexts of a G-code without them are derived from its tags
+0.000 s: Kinds of another G-code are refused
+0.000 s: Contexts of a G-code without them are derived from its tags
+0.000 s: Context marker round trip
+0.000 s: Context marker carries only the changed fields
+0.000 s: Context marker never carries the move kind
+0.000 s: Context marker z is formatted without locale and trailing zeros
+0.000 s: Context marker decoding ignores unknown keys and malformed values
+0.000 s: Context marker detection
+0.000 s: Spoofed context markers are escaped
+0.000 s: Masking context markers keeps their positions
+0.000 s: Text edits move the context markers with the text
+0.000 s: A context marker is never appended to an unterminated line
+0.000 s: Escaping masked text keeps the context markers on their lines
+0.000 s: Masking text without markers is a no-op
+0.000 s: Line contexts are interned by value
+No test cases matched '[Sections]'
+===============================================================================
+All tests passed (465 assertions in 42 test cases)
+
+exit code: 0
