@@ -1,39 +1,37 @@
-# Unordered hash (runhash.py: the extrusion segments regardless of their order and direction) of each grid output.
-g4s-base-1.gcode 25606c188d92
-g4s-base-2.gcode 25606c188d92
-g4s-base-3.gcode 25606c188d92
-g4s-pr-1.gcode 25606c188d92
-g4s-pr-2.gcode 25606c188d92
-g4s-pr-3.gcode 25606c188d92
-g5i-base-1.gcode b58cc37a2b43
-g5i-base-2.gcode b58cc37a2b43
-g5i-base-3.gcode b58cc37a2b43
-g5i-pr-1.gcode b58cc37a2b43
-g5i-pr-2.gcode b58cc37a2b43
-g5i-pr-3.gcode b58cc37a2b43
-g5o-base-1.gcode b58cc37a2b43
-g5o-base-2.gcode b58cc37a2b43
-g5o-base-3.gcode b58cc37a2b43
-g5o-pr-1.gcode b58cc37a2b43
-g5o-pr-2.gcode b58cc37a2b43
-g5o-pr-3.gcode b58cc37a2b43
-g5c-base-1.gcode f53045458d43
-g5c-base-2.gcode f53045458d43
-g5c-base-3.gcode f53045458d43
-g5c-pr-1.gcode c0e1cbd6a81f
-g5c-pr-2.gcode c0e1cbd6a81f
-g5c-pr-3.gcode c0e1cbd6a81f
+# r2 timing runs: unordered hash (scripts/runhash.py) per grid and build, number of runs with that hash.
+g10i base e652b80d47eex5
+g10i pr e652b80d47eex5
+g10o base e652b80d47eex5
+g10o pr e652b80d47eex5
+g4s base 25606c188d92x5
+g4s pr 25606c188d92x5
+g5c base f53045458d43x5
+g5c pr c0e1cbd6a81fx5
+g5i base b58cc37a2b43x5
+g5i pr b58cc37a2b43x5
+g5o base b58cc37a2b43x5
+g5o pr b58cc37a2b43x5
+
+[exited with code 0]
+
+# r2 grid and snug support (1 run each), and the project of #191 (2 runs each).
+g10o-base-grid-1.gcode 47b03d27ebef
+g10o-base-snug-1.gcode 50225f8ec3d6
+g10o-pr-grid-1.gcode 47b03d27ebef
+g10o-pr-snug-1.gcode 50225f8ec3d6
+g5c-base-grid-1.gcode 9790df70ab94
+g5c-base-snug-1.gcode 3085d39d26d0
+g5c-pr-grid-1.gcode 9790df70ab94
+g5c-pr-snug-1.gcode 3085d39d26d0
 i191-base-1.gcode f96d1f22818d
 i191-base-2.gcode f96d1f22818d
 i191-pr-1.gcode 763b73d6be29
 i191-pr-2.gcode 763b73d6be29
-g5c-base-1.gcode f53045458d43
-g5c-base-2.gcode f53045458d43
-g5c-base-3.gcode f53045458d43
-g5c-pr-1.gcode c0e1cbd6a81f
-g5c-pr-2.gcode c0e1cbd6a81f
-g5c-pr-3.gcode c0e1cbd6a81f
-i191-base-1.gcode f96d1f22818d
-i191-base-2.gcode f96d1f22818d
-i191-pr-1.gcode 763b73d6be29
-i191-pr-2.gcode 763b73d6be29
+
+# t2b.3mf: a table with two instances, a block next to the first only.
+t2b-base rc=0
+Warning: Conflicts in G-code paths have been detected at print height 0.20 mm. Please reposition the conflicting objects (t2b_2 <-> t2b_1) further apart.
+t2b-pr rc=0
+Warning: Conflicts in G-code paths have been detected at print height 0.20 mm. Please reposition the conflicting objects (t2b_2 <-> t2b_1) further apart.
+t2b-base.gcode db1e06c85af5
+t2b-pr.gcode db1e06c85af5

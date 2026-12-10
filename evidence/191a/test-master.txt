@@ -1,291 +1,596 @@
-# The new tests built against the master library files (master 701b134337). The test of sequential printing calls
-# the new obstacles function and is left out.
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+# r2: the new tests built against the master library files (master 701b134337). Lines with the new obstacles
+# function are left out (the sequential printing test keeps its invalidation check).
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   348.00000000000159162 == 0.0
 with message:
   print_z 0.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   97.11381281252120345 == 0.0
 with message:
   print_z 0.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   98.74933521056146901 == 0.0
 with message:
   print_z 0.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   103.95802963778251637 == 0.0
 with message:
   print_z 0.8, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   111.87046527021658449 == 0.0
 with message:
   print_z 1, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   116.47959133023914546 == 0.0
 with message:
   print_z 1.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   113.00433525057123063 == 0.0
 with message:
   print_z 1.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   108.49805841566802656 == 0.0
 with message:
   print_z 1.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   104.49004764243044008 == 0.0
 with message:
   print_z 1.8, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   98.88913969508293178 == 0.0
 with message:
   print_z 2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   94.27972324536331428 == 0.0
 with message:
   print_z 2.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   90.16882979959680711 == 0.0
 with message:
   print_z 2.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   86.80880475633929905 == 0.0
 with message:
   print_z 2.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   68.006653628749973 == 0.0
 with message:
   print_z 2.8, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   67.54851425568524803 == 0.0
 with message:
   print_z 3, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   71.94540158314838152 == 0.0
 with message:
   print_z 3.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   71.96835233460491565 == 0.0
 with message:
   print_z 3.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   72.540619602156724 == 0.0
 with message:
   print_z 3.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   78.12125898342199548 == 0.0
 with message:
   print_z 3.8, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   79.07773328774693766 == 0.0
 with message:
   print_z 4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   73.56403002524450585 == 0.0
 with message:
   print_z 4.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   75.84002977538678181 == 0.0
 with message:
   print_z 4.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   76.80108661068406661 == 0.0
 with message:
   print_z 4.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   65.31338003628735578 == 0.0
 with message:
   print_z 4.8, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   68.69735910954504732 == 0.0
 with message:
   print_z 5, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   68.95292530579537527 == 0.0
 with message:
   print_z 5.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   70.82340169436155008 == 0.0
 with message:
   print_z 5.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   72.16424794112909069 == 0.0
 with message:
   print_z 5.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   71.02173276338361063 == 0.0
 with message:
   print_z 5.8, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   71.29966969568722845 == 0.0
 with message:
   print_z 6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   72.31458793721986922 == 0.0
 with message:
   print_z 6.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   74.53400595880596313 == 0.0
 with message:
   print_z 6.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   75.60018984011000498 == 0.0
 with message:
   print_z 6.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   73.19206605201962645 == 0.0
 with message:
   print_z 6.8, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   72.92785151797716026 == 0.0
 with message:
   print_z 7, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   73.70275670159541903 == 0.0
 with message:
   print_z 7.2, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   79.20895741160229875 == 0.0
 with message:
   print_z 7.4, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   81.79639717433045121 == 0.0
 with message:
   print_z 7.6, height 0.2
 
-tests/fff_print/test_support_material.cpp:1230: FAILED:
+tests/fff_print/test_support_material.cpp:1241: FAILED:
   CHECK( support_length_inside(*layer, inside_block) == 0. )
 with expansion:
   71.323044296213709 == 0.0
 with message:
   print_z 7.8, height 0.2
 
+-------------------------------------------------------------------------------
+SupportMaterial: Moving an object invalidates the organic support of a nearby
 --
-tests/fff_print/test_support_material.cpp:1270: FAILED:
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1284: FAILED:
   CHECK( !table.is_step_done(posSupportMaterial) )
 with expansion:
   false
 
-tests/fff_print/test_support_material.cpp:1276: FAILED:
+tests/fff_print/test_support_material.cpp:1290: FAILED:
   CHECK( !table.is_step_done(posSupportMaterial) )
 with expansion:
   false
 
-No test cases matched '"SupportMaterial: Organic support has no obstacles in sequential printing"'
+tests/fff_print/test_support_material.cpp:1302: FAILED:
+  CHECK( !table.is_step_done(posSupportMaterial) )
+with expansion:
+  false
+
+tests/fff_print/test_support_material.cpp:1309: FAILED:
+  CHECK( !table.is_step_done(posSupportMaterial) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+SupportMaterial: Organic support has no obstacles in sequential printing
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:1312
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1328: FAILED:
+  CHECK( !table.is_step_done(posSupportMaterial) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+SupportMaterial: Organic support avoids an obstacle next to all instances
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:1369
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  348.00000000000159162 == 0.0
+with message:
+  print_z 0.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  97.11381281252120345 == 0.0
+with message:
+  print_z 0.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  98.74933521056146901 == 0.0
+with message:
+  print_z 0.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  103.95802963778251637 == 0.0
+with message:
+  print_z 0.8
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  111.87046527021658449 == 0.0
+with message:
+  print_z 1
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  116.47959133023914546 == 0.0
+with message:
+  print_z 1.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  113.00433525057123063 == 0.0
+with message:
+  print_z 1.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  108.49805841566802656 == 0.0
+with message:
+  print_z 1.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  104.49004764243044008 == 0.0
+with message:
+  print_z 1.8
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  98.88913969508293178 == 0.0
+with message:
+  print_z 2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  94.27972324536331428 == 0.0
+with message:
+  print_z 2.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  90.16882979959680711 == 0.0
+with message:
+  print_z 2.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  86.80880475633929905 == 0.0
+with message:
+  print_z 2.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  68.006653628749973 == 0.0
+with message:
+  print_z 2.8
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  67.54851425568524803 == 0.0
+with message:
+  print_z 3
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  71.94540158314838152 == 0.0
+with message:
+  print_z 3.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  71.96835233460491565 == 0.0
+with message:
+  print_z 3.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  72.540619602156724 == 0.0
+with message:
+  print_z 3.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  78.12125898342199548 == 0.0
+with message:
+  print_z 3.8
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  79.07773328774693766 == 0.0
+with message:
+  print_z 4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  73.56403002524450585 == 0.0
+with message:
+  print_z 4.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  75.84002977538678181 == 0.0
+with message:
+  print_z 4.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  76.80108661068406661 == 0.0
+with message:
+  print_z 4.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  65.31338003628735578 == 0.0
+with message:
+  print_z 4.8
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  68.69735910954504732 == 0.0
+with message:
+  print_z 5
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  68.95292530579537527 == 0.0
+with message:
+  print_z 5.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  70.82340169436155008 == 0.0
+with message:
+  print_z 5.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  72.16424794112909069 == 0.0
+with message:
+  print_z 5.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  71.02173276338361063 == 0.0
+with message:
+  print_z 5.8
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  71.29966969568722845 == 0.0
+with message:
+  print_z 6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  72.31458793721986922 == 0.0
+with message:
+  print_z 6.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  74.53400595880596313 == 0.0
+with message:
+  print_z 6.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  75.60018984011000498 == 0.0
+with message:
+  print_z 6.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  73.19206605201962645 == 0.0
+with message:
+  print_z 6.8
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  72.92785151797716026 == 0.0
+with message:
+  print_z 7
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  73.70275670159541903 == 0.0
+with message:
+  print_z 7.2
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  79.20895741160229875 == 0.0
+with message:
+  print_z 7.4
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  81.79639717433045121 == 0.0
+with message:
+  print_z 7.6
+
+tests/fff_print/test_support_material.cpp:1405: FAILED:
+  CHECK( support_length_inside(*layer, inside_block) == 0. )
+with expansion:
+  71.323044296213709 == 0.0
+with message:
+  print_z 7.8
+
 ===============================================================================
-test cases:  3 | 1 passed |  2 failed
-assertions: 50 | 9 passed | 41 failed
+test cases:   6 |  2 passed |  4 failed
+assertions: 102 | 19 passed | 83 failed
 

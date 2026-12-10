@@ -1,6 +1,8 @@
-| Grid | master time (s) | change time (s) | time | master peak RSS (MB) | change peak RSS (MB) |
-|---|---|---|---|---|---|
-| `g5o.3mf` 25 tables, 3 mm apart (25 objects) | 7.71, 7.29, 7.76 (mean 7.59) | 7.46, 7.68, 7.51 (mean 7.55) | -0.5 % | 2039 | 2015 |
-| `g5i.3mf` 25 tables, 3 mm apart (1 object, 25 instances) | 2.87, 2.79, 2.99 (mean 2.88) | 2.79, 2.80, 2.82 (mean 2.80) | -2.8 % | 1904 | 1892 |
-| `g4s.3mf` 16 tables, 15 mm apart (16 objects) | 5.07, 5.53, 5.20 (mean 5.27) | 5.06, 5.11, 5.08 (mean 5.08) | -3.5 % | 1812 | 1811 |
-| `g5c.3mf` 25 tables, each with a block under its plate, 3 mm apart (50 objects) | 8.75, 8.89, 8.98 (mean 8.87) | 8.87, 9.14, 9.16 (mean 9.06) | +2.1 % | 2119 | 2032 |
+| Grid | master median (s) | change median (s) | time | fastest master / change (s) | master runs | change runs | peak RSS master / change (MB) |
+|---|---|---|---|---|---|---|---|
+| `g5o.3mf` 25 tables 3 mm apart, 25 objects | 7.27 | 7.39 | +1.7 % | 7.08 / 7.02 (-0.8 %) | 12.90, 7.24, 11.45, 7.27, 7.08 | 7.02, 7.77, 7.39, 7.09, 7.54 | 2012 / 2015 |
+| `g5i.3mf` 25 tables 3 mm apart, 1 object x 25 instances | 2.65 | 2.79 | +5.3 % | 2.61 / 2.56 (-1.9 %) | 2.65, 2.65, 2.66, 2.61, 7.23 | 3.10, 2.79, 2.56, 2.69, 12.02 | 1862 / 1848 |
+| `g5c.3mf` 25 tables each with a block under the plate, 50 objects | 9.16 | 9.20 | +0.4 % | 8.60 / 8.66 (+0.7 %) | 9.16, 8.60, 18.64, 9.21, 9.13 | 19.63, 8.66, 15.06, 9.20, 8.91 | 2085 / 2030 |
+| `g10o.3mf` 100 half-size tables 3 mm apart (+-1 mm jitter), 100 objects | 16.65 | 14.86 | -10.8 % | 14.75 / 14.50 (-1.7 %) | 14.75, 16.65, 16.02, 17.24, 16.82 | 14.55, 21.41, 15.46, 14.86, 14.50 | 2309 / 2303 |
+| `g10i.3mf` 100 half-size tables 3 mm apart (+-1 mm jitter), 1 object x 100 instances | 2.73 | 3.01 | +10.3 % | 2.65 / 2.75 (+3.8 %) | 2.81, 2.73, 2.65, 2.70, 12.20 | 3.01, 2.75, 3.42, 2.77, 6.61 | 2075 / 2073 |
+| `g4s.3mf` 16 tables 15 mm apart, 16 objects | 4.99 | 5.27 | +5.6 % | 4.92 / 5.03 (+2.2 %) | 4.99, 8.54, 4.95, 5.64, 4.92 | 5.27, 5.33, 5.03, 11.22, 5.06 | 1781 / 1775 |

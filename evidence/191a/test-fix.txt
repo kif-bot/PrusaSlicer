@@ -1,18 +1,21 @@
-# The new tests and the support and apply tests with this change.
-== PR new tests
-All tests passed (52 assertions in 4 test cases)
+# r2: the new tests and the support and apply tests with this change, built before formatting (whitespace only).
+# The full build and ctest of the commit follow at the end.
+== r2 new tests
+Randomness seeded to: 2143823927
+===============================================================================
+All tests passed (107 assertions in 6 test cases)
 
-== PR [SupportMaterial]
-All tests passed (123 assertions in 15 test cases)
+== r2 [SupportMaterial]
+All tests passed (178 assertions in 17 test cases)
 
-== PR [PrintApply]
-All tests passed (38 assertions in 9 test cases)
+== r2 [PrintApply]
+All tests passed (47 assertions in 10 test cases)
 
 
-# Commit cfec49116b (formatted), full build: [SupportMaterial], [PrintApply], ctest -j8
-All tests passed (123 assertions in 15 test cases)
+# Commit 4878b759d8, full build: [SupportMaterial], [PrintApply], ctest -j8
+All tests passed (178 assertions in 17 test cases)
 
-All tests passed (38 assertions in 9 test cases)
+All tests passed (47 assertions in 10 test cases)
 
 100% tests passed, 0 tests failed out of 22
 
