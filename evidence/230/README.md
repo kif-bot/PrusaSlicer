@@ -6,7 +6,8 @@ painted blockers project to strips that may leave narrow residues of the overhan
 support those residues became contact areas, and branches grew from them. The fix expands the
 painted blockers by the same 0.1 mm in the organic support. Blocker volumes are subtracted as before.
 Fix: `43d78affa4` with the review change `25ab7b2669` (only painted blockers expanded; the issue
-projects give identical G-code with both), base master `d77966b7fb`.
+projects give identical G-code with both), base master `d77966b7fb`; all measurements here are on
+that base. Rebased on master `6e8c7ea3dc` as `780afe5f86` and `55aa8630df` (same diff).
 
 All issue projects use organic support (#230 and #233 with support on the build plate only).
 
