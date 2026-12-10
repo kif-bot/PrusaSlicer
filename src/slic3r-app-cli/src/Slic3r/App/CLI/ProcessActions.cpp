@@ -1209,12 +1209,13 @@ update_selected_bed_process(CLIRuntime& runtime, const BedExport& bed_export)
 }
 
 /**
- * @brief Prints the sequential collisions, and the failures of the sequential collision check,
- * of the sliced beds, also of those that failed later.
- * @return Whether there is any.
+ * @brief Prints the sequential collisions, the failures of the sequential collision check and the
+ * conflicts of G-code paths of different objects, of the sliced beds, also of those that failed
+ * later. The desktop app shows them as slicing warnings.
+ * @return Whether there is any sequential collision or failure of its check.
  */
 static bool
-report_sequential_collisions(CLIRuntime& runtime, const std::vector<ProjectExport>& project_exports)
+report_collision_warnings(CLIRuntime& runtime, const std::vector<ProjectExport>& project_exports)
 {
     ProjectInteractor& project_interactor = runtime.project_interactor();
     bool found                            = false;
@@ -1232,12 +1233,12 @@ report_sequential_collisions(CLIRuntime& runtime, const std::vector<ProjectExpor
                 continue;
             }
             for (const Slicing::Warning& warning : status->warrnings) {
-                if (warning.code != Slicing::WarningCode::SequentialCollision
-                    && warning.code != Slicing::WarningCode::SequentialCollisionCheckFailed)
-                {
+                const bool sequential = warning.code == Slicing::WarningCode::SequentialCollision
+                    || warning.code == Slicing::WarningCode::SequentialCollisionCheckFailed;
+                if (!sequential && warning.code != Slicing::WarningCode::GCodeConflict) {
                     continue;
                 }
-                found = true;
+                found = found || sequential;
                 boost::nowide::cerr << "Warning: ";
                 if (project_export.several_beds) {
                     boost::nowide::cerr << "Bed " << bed_export.label << ": ";
@@ -1405,8 +1406,9 @@ static int perform_slicing_exports(
     }
 
     // A sequential collision is a warning, as in the desktop app, unless the run is strict. It is
-    // checked first, so that no other failure of a bed hides it.
-    if (report_sequential_collisions(runtime, project_exports) && fail_on_sequential_collision) {
+    // checked first, so that no other failure of a bed hides it. A conflict of G-code paths is
+    // always only a warning.
+    if (report_collision_warnings(runtime, project_exports) && fail_on_sequential_collision) {
         boost::nowide::cerr
             << "Nothing was exported because of the sequential printing check "
                "(--fail-on-sequential-collision)."
