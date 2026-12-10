@@ -1,0 +1,19 @@
+# The new tests and the support and apply tests with this change.
+== PR new tests
+All tests passed (52 assertions in 4 test cases)
+
+== PR [SupportMaterial]
+All tests passed (123 assertions in 15 test cases)
+
+== PR [PrintApply]
+All tests passed (38 assertions in 9 test cases)
+
+
+# Commit cfec49116b (formatted), full build: [SupportMaterial], [PrintApply], ctest -j8
+All tests passed (123 assertions in 15 test cases)
+
+All tests passed (38 assertions in 9 test cases)
+
+100% tests passed, 0 tests failed out of 22
+
+[exited with code 0]

@@ -1,0 +1,20 @@
+# Support printed inside another object.
+# i191.3mf (the project of #191): crossobj.py, support of one object inside the outer perimeters of another, per layer.
+## i191-base-1.gcode
+z 0.20: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 136.4 mm
+z 0.40: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 9.1 mm
+z 0.60: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 8.9 mm
+z 0.80: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 8.4 mm
+z 1.00: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 7.8 mm
+z 1.20: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 7.0 mm
+z 1.40: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 5.9 mm
+z 1.60: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 4.6 mm
+z 1.80: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 2.4 mm
+z 2.00: support of lid_art.stl id:0 copy 0 inside Case.stl id:1 copy 0: 1.6 mm
+total 192.1 mm
+## i191-pr-1.gcode
+total 0.0 mm
+
+# g5c.3mf (grid with a block under each plate): inbox.py, support inside the 25 blocks (shrunk by 0.5 mm) below their top.
+g5c-base-1.gcode: support inside blocks below z 8: 89093.3 mm on 39 layers
+g5c-pr-1.gcode: support inside blocks below z 8: 0.0 mm on 0 layers
