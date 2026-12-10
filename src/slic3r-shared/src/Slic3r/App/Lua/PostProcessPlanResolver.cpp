@@ -213,12 +213,21 @@ Domain::PostProcessPlan PostProcessPlanResolver::resolve(
     const Domain::PostProcessorChain chain{
         Domain::chain_post_processor_entries(print_list, printer_list)
     };
+    // The config value of an entry, so that an action on the issue can tell it is still there.
+    const auto source_value = [&print_list, &printer_list](const Domain::PostProcessorEntryRef& ref)
+    {
+        const std::vector<std::string>& list{
+            ref.list == Domain::PostProcessorList::Print ? print_list : printer_list
+        };
+        return ref.index < list.size() ? list[ref.index] : std::string{};
+    };
     for (const Domain::InvalidPostProcessorEntry& invalid : chain.invalid) {
         plan.errors.push_back(
             {invalid.ref,
              {},
              "Invalid entry: " + invalid.message,
-             Domain::PostProcessorIssueKind::InvalidEntry}
+             Domain::PostProcessorIssueKind::InvalidEntry,
+             source_value(invalid.ref)}
         );
     }
 
@@ -228,7 +237,9 @@ Domain::PostProcessPlan PostProcessPlanResolver::resolve(
             [&](std::string message,
                 Domain::PostProcessorIssueKind kind = Domain::PostProcessorIssueKind::Other)
             -> Domain::PostProcessPlanIssue
-        { return {chained.ref, entry.plugin, std::move(message), kind}; };
+        {
+            return {chained.ref, entry.plugin, std::move(message), kind, source_value(chained.ref)};
+        };
 
         const auto it{installed->find(entry.plugin)};
         if (it == installed->end()) {

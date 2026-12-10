@@ -56,6 +56,9 @@ struct PostProcessPlanIssue
     std::string plugin_id;
     std::string message;
     PostProcessorIssueKind kind{PostProcessorIssueKind::Other};
+    // The config value of the entry, as the list stores it, if `source` is set. It tells this
+    // entry apart from another entry of the same post-processor which takes its place later.
+    std::string source_value;
 
     bool operator==(const PostProcessPlanIssue&) const = default;
 };

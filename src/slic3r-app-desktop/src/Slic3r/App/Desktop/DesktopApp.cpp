@@ -31,6 +31,7 @@
 #include <Slic3r/App/Plater/ThumbnailImageGenerator.hpp>
 #include <Slic3r/App/WX/StringConversions.hpp>
 #include <Slic3r/App/WX/DialogManager.hpp>
+#include "Slic3r/App/Browser/BrowserLogicPluginMarketplace.hpp"
 #include <Slic3r/App/WX/WindowMetrics.hpp>
 #include <Slic3r/App/WX/UrlProtocolRegistration.hpp>
 #include <Slic3r/App/ProjectSaver.hpp>
@@ -752,6 +753,18 @@ void DesktopApp::finish_init()
     );
     app_services.pop_notification_center().set_open_invalid_data_dialog_fn(
         [&navigator]() { navigator.set_modal_dialog(ModalDialog::InvalidData); }
+    );
+    app_services.pop_notification_center().set_open_plugin_marketplace_fn(
+        [this]()
+        {
+            AppServices::instance().dialog_manager().show_webview_dialog(
+                std::make_unique<Browser::BrowserLogicPluginMarketplace>(
+                    *m_project_interactor,
+                    m_plater_module->plugin_system()
+                ),
+                m_project_interactor.get()
+            );
+        }
     );
 
     m_plater_module->plugin_system().add_listener<Lua::IPluginInstallationListener>(

@@ -119,7 +119,8 @@ Biz::Slicing::Exception post_processor_error(
     std::string plugin_id                              = {},
     std::optional<Domain::PostProcessorEntryRef> entry = std::nullopt,
     std::string location                               = {},
-    Domain::PostProcessorIssueKind kind                = Domain::PostProcessorIssueKind::Other
+    Domain::PostProcessorIssueKind kind                = Domain::PostProcessorIssueKind::Other,
+    std::string entry_value                            = {}
 );
 
 /**

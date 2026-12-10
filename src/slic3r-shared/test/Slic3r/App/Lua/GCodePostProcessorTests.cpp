@@ -91,6 +91,8 @@ TEST_CASE("The plan reports the entries which cannot run", "[PostProcessor]")
         );
         CHECK_THAT(plan.errors[0].message, ContainsSubstring("is not installed"));
         CHECK(plan.errors[0].kind == Domain::PostProcessorIssueKind::NotInstalled);
+        // Tells the entry apart from another entry of the same post-processor.
+        CHECK(plan.errors[0].source_value == entry("org.test.missing.plugin"));
     }
     SECTION("a post-processor of a bundle requiring a later API is not installed")
     {
@@ -111,6 +113,7 @@ TEST_CASE("The plan reports the entries which cannot run", "[PostProcessor]")
         );
         CHECK_THAT(plan.errors[0].message, ContainsSubstring("Invalid entry"));
         CHECK(plan.errors[0].kind == Domain::PostProcessorIssueKind::InvalidEntry);
+        CHECK(plan.errors[0].source_value == R"({"plugin":"x","version":"1.2."})");
     }
     SECTION("the condition of the post-processor must match the printer")
     {

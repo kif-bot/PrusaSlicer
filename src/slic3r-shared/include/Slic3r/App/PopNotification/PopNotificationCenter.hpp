@@ -123,6 +123,12 @@ public:
         m_open_invalid_data_dialog_fn = open_dialog_fn;
     }
 
+    // Opens the plugin marketplace, for *Find in marketplace* of a missing post-processor.
+    void set_open_plugin_marketplace_fn(std::function<void()> open_marketplace_fn)
+    {
+        m_open_plugin_marketplace_fn = std::move(open_marketplace_fn);
+    }
+
     // Connect Message Hander
     void on_connect_handler_error(const std::string& msg) override;
     void on_printer_preset_selection_warning(const std::string& msg) override;
@@ -153,8 +159,17 @@ private:
         const Biz::Platform::JobManager::Progress& progress
     );
 
+
     void on_job_print_host(const std::string& job_key, const Biz::Platform::JobManager::Progress& progress);
     void on_download_job_status_changed(const std::string& string, const Biz::Platform::JobManager::Progress& progress);
+
+    // *Find in marketplace* and *Disable this entry* for the error of a post-processor which is
+    // not installed or does not match the printer (spec E06, 9).
+    void append_post_processor_error_buttons(
+        const Biz::Slicing::Error& error,
+        Domain::SlicingId slicing_id,
+        std::vector<PopNotificationButtonData>& buttons
+    );
 
     PopNotificationLayout download_finished_layout(
         const std::string& body,
@@ -170,6 +185,7 @@ private:
     Biz::ProjectInteractor& m_project_interactor;
     std::function<void(LeftBarTabs, const std::string&)> m_switch_left_tab_fn;
     std::function<void()> m_open_invalid_data_dialog_fn;
+    std::function<void()> m_open_plugin_marketplace_fn;
 };
 
 } // namespace Slic3r::App::PopNotification

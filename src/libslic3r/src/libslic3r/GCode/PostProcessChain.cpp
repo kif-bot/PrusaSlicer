@@ -25,7 +25,8 @@ Biz::Slicing::Exception post_processor_error(
     std::string plugin_id,
     std::optional<Domain::PostProcessorEntryRef> entry,
     std::string location,
-    Domain::PostProcessorIssueKind kind
+    Domain::PostProcessorIssueKind kind,
+    std::string entry_value
 )
 {
     std::vector<std::string> item_keys;
@@ -36,11 +37,12 @@ Biz::Slicing::Exception post_processor_error(
         .code      = Biz::Slicing::ErrorCode::PostProcessor,
         .item_keys = std::move(item_keys),
         .payload   = Biz::Slicing::PostProcessorErrorPayload{
-              .plugin_id = std::move(plugin_id),
-              .entry     = entry,
-              .message   = std::move(message),
-              .location  = std::move(location),
-              .kind      = kind,
+              .plugin_id   = std::move(plugin_id),
+              .entry       = entry,
+              .message     = std::move(message),
+              .location    = std::move(location),
+              .kind        = kind,
+              .entry_value = std::move(entry_value),
         },
     }};
 }
@@ -589,7 +591,14 @@ void check_post_process_plan(const Domain::PostProcessPlan& plan, const IPostPro
 {
     if (!plan.errors.empty()) {
         const Domain::PostProcessPlanIssue& error{plan.errors.front()};
-        throw post_processor_error(error.message, error.plugin_id, error.source, {}, error.kind);
+        throw post_processor_error(
+            error.message,
+            error.plugin_id,
+            error.source,
+            {},
+            error.kind,
+            error.source_value
+        );
     }
     if (!plan.entries.empty() && hook == nullptr) {
         throw post_processor_error("G-code post-processing is not available.");
