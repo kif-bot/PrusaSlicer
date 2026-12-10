@@ -977,10 +977,11 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
     const SurfaceCollection surfaces{
         Surfaces{Surface(stInternalSolid, ExPolygon(rectangle(0., 0., 20., 20.)))}
     };
-    const auto split = [&](double edge)
+    // The bridge along the X axis spans from y = bottom.
+    const auto split = [&](double edge, double bottom = -1.)
     {
         const std::vector<std::pair<float, Polygons>> bridges{
-            {0.f, {rectangle(-1., -1., edge, 21.)}},
+            {0.f, {rectangle(-1., bottom, edge, 21.)}},
             {float(0.5 * M_PI), {rectangle(edge, -1., 21., 21.)}},
         };
         return split_solid_over_bridges(surfaces, bridges, scaled<float>(spacing), 0., 0);
@@ -1039,9 +1040,10 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
             std::fmod(std::abs(std::atan2(to.y() - from.y(), to.x() - from.x()) - axis), M_PI);
         return std::min(angle, M_PI - angle) < M_PI / 6.;
     };
-    // Number of the rows of lines, between y = 1 and y = 19, crossing the strip between x0 and x1: lines at least
-    // 4 mm long within 30 degrees of the X axis that reach into the strip, counted once per row of a spacing.
-    const auto crossings = [&](const ThickPolylines& polylines, double x0, double x1)
+    // Number of the rows of lines, between y0 and y1, crossing the strip between x0 and x1: lines at least 4 mm long
+    // within 30 degrees of the X axis that reach into the strip, counted once per row of a spacing.
+    const auto crossings =
+        [&](const ThickPolylines& polylines, double x0, double x1, double y0 = 1., double y1 = 19.)
     {
         std::set<long> rows;
         for_each_segment(
@@ -1051,8 +1053,8 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
                 const double y = 0.5 * (from.y() + to.y());
                 if (std::min(from.x(), to.x()) < x1
                     && std::max(from.x(), to.x()) > x0
-                    && y > 1.
-                    && y < 19.
+                    && y > y0
+                    && y < y1
                     && (to - from).norm() >= 4.
                     && within_30_degrees(from, to, 0.))
                     rows.insert(std::lround(y / spacing));
@@ -1129,6 +1131,22 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
                 CHECK(along_y > 0.8 * 8. * 18. / spacing);
                 CHECK(along_x < 2.);
             }
+        }
+    }
+    // The rest of the surface beside the part over the bridge along the X axis is L-shaped: the full width below the
+    // bridge, and a strip 4.2 mm wide over the bridge along the Y axis. The long rows below must not stand in for the
+    // short ones over the strip.
+    SECTION("When the bridge along the X axis starts at y = 8 mm, beside a strip 4.2 mm wide")
+    {
+        const std::vector<Surface> parts = split(15.8, 8.);
+        const ThickPolylines polylines   = fill(parts);
+        THEN("the solid infill over the strip above y = 8 mm crosses the bridge along the Y axis")
+        {
+            const int count      = crossings(polylines, 15.8, 20., 9., 19.);
+            const double along_y = length_along(polylines, {15.8, 9.}, {20., 19.}, 0.5 * M_PI);
+            INFO(count << " rows of lines across it, " << along_y << " mm along it");
+            CHECK(count > 0.8 * 10. / spacing);
+            CHECK(along_y < 2.);
         }
     }
 }

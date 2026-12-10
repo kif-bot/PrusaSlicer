@@ -177,32 +177,40 @@ static std::vector<std::pair<float, Polygons>> lower_layer_bridges(const Layer& 
     return bridges;
 }
 
-// Whether the filler of internal solid infill (FillEnsuring.cpp) keeps lines of the given direction in the area. It
-// lays them in the area opened by two spacings and inset by half a spacing, and drops runs of lines shorter than
-// 4 mm (MAX_LINE_LENGTH_TO_FILTER), filling what is left along its length. Here most of the length of the lines has
-// to be in lines that long.
-static bool
-lays_long_lines(const ExPolygon& expolygon, const double direction, const coord_t spacing)
+// Whether the filler of internal solid infill (make_fill_polylines() in FillEnsuring.cpp) keeps lines of the given
+// direction over the area `over` when it fills the expolygon. It cuts the expolygon, opened by two spacings and inset
+// by half a spacing, with lines a spacing apart, the first one at the edge of its bounding box across the lines. It
+// keeps the pieces longer than a spacing, and drops runs of those shorter than 4 mm (MAX_LINE_LENGTH_TO_FILTER),
+// filling what is left along its length. Here at least half of the length of the lines over `over`, as they would be
+// in the inset area without the opening, has to be in pieces at least 4 mm long.
+static bool lays_long_lines(
+    const ExPolygon& expolygon,
+    const double direction,
+    const coord_t spacing,
+    Polygons over
+)
 {
     Polygons area = Algorithms::ExPolygon::to_polygons(expolygon);
     Algorithms::Polygon::rotate(area, -direction);
-    area = shrink(
+    Algorithms::Polygon::rotate(over, -direction);
+    const BoundingBox bbox = get_extents(area);
+    Polylines lines;
+    for (coord_t y = bbox.max.y(); y > bbox.min.y(); y -= spacing)
+        lines.emplace_back(Point{bbox.min.x() - 1, y}, Point{bbox.max.x() + 1, y});
+    const Polygons inner = shrink(
         intersection(area, opening(area, float(2 * spacing), float(3 * spacing))),
         float(0.5 * spacing)
     );
-    if (area.empty())
-        return false;
-    const BoundingBox bbox = get_extents(area);
-    Polylines lines;
-    for (coord_t y = bbox.min.y() + spacing / 2; y < bbox.max.y(); y += spacing)
-        lines.emplace_back(Point{bbox.min.x() - 1, y}, Point{bbox.max.x() + 1, y});
+    Polylines long_lines;
+    for (Polyline& piece : intersection_pl(lines, inner))
+        if (piece.length() >= scaled<double>(4.))
+            long_lines.push_back(std::move(piece));
     double total = 0., in_long_lines = 0.;
-    for (const Polyline& line : intersection_pl(lines, area)) {
-        const double length = line.length();
-        total += length;
-        if (length >= scaled<double>(4.))
-            in_long_lines += length;
-    }
+    for (const Polyline& line :
+         intersection_pl(lines, intersection(shrink(area, float(0.5 * spacing)), over)))
+        total += line.length();
+    for (const Polyline& line : intersection_pl(long_lines, over))
+        in_long_lines += line.length();
     return total > 0. && in_long_lines >= 0.5 * total;
 }
 
@@ -231,9 +239,22 @@ std::vector<Surface> split_solid_over_bridges(
     // Whether the filler of internal solid infill lays lines in the area, see FillEnsuring.cpp.
     const auto fillable = [spacing](const ExPolygon& expolygon)
     { return !shrink_ex(Algorithms::ExPolygon::to_polygons(expolygon), 2.f * spacing).empty(); };
-    // Whether it lays lines of the given direction there that are long enough to be kept.
-    const auto lays_lines = [spacing](const ExPolygon& expolygon, const double direction)
-    { return lays_long_lines(expolygon, direction, coord_t(spacing)); };
+    // Whether it lays lines of the given direction there that are long enough to be kept, over all of it or over the
+    // given part of it.
+    const auto lays_lines =
+        [spacing](
+            const ExPolygon& expolygon,
+            const double direction,
+            const Polygons* over = nullptr
+        )
+    {
+        return lays_long_lines(
+            expolygon,
+            direction,
+            coord_t(spacing),
+            over ? *over : Algorithms::ExPolygon::to_polygons(expolygon)
+        );
+    };
     std::vector<Surface> out;
     out.reserve(fill_surfaces.size());
     for (const Surface& surface : fill_surfaces) {
@@ -283,13 +304,14 @@ std::vector<Surface> split_solid_over_bridges(
         for (const Polygons& footprint : footprints)
             append(under_rest, footprint);
         under_rest           = diff(under_rest, over_bridges);
+        // The part of a piece of the rest resting on a bridge.
         const auto on_bridge = [&under_rest](const ExPolygon& rest)
-        { return !intersection(Algorithms::ExPolygon::to_polygons(rest), under_rest).empty(); };
+        { return intersection(Algorithms::ExPolygon::to_polygons(rest), under_rest); };
         Polygons widened;
         for (const ExPolygon& rest : diff_ex(surface_polygons, over_bridges)) {
             const Polygons rest_polygons = Algorithms::ExPolygon::to_polygons(rest);
-            if (on_bridge(rest)) {
-                if (!lays_lines(rest, angle_of_layer))
+            if (const Polygons resting = on_bridge(rest); !resting.empty()) {
+                if (!lays_lines(rest, angle_of_layer, &resting))
                     append(widened, expand(rest_polygons, scaled<float>(4.) + 3.f * spacing));
             } else if (!fillable(rest))
                 append(widened, expand(rest_polygons, 2.5f * spacing));
@@ -311,7 +333,8 @@ std::vector<Surface> split_solid_over_bridges(
             rests = diff_ex(surface_polygons, over_bridges);
             Polygons too_small;
             for (const ExPolygon& rest : rests)
-                if (on_bridge(rest) && !lays_lines(rest, angle_of_layer))
+                if (const Polygons resting = on_bridge(rest);
+                    !resting.empty() && !lays_lines(rest, angle_of_layer, &resting))
                     append(too_small, expand(Algorithms::ExPolygon::to_polygons(rest), spacing));
             if (too_small.empty())
                 break;
