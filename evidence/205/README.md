@@ -18,3 +18,5 @@ Prusa MK4 0.4, `0.20mm SPEED @MK4 0.4`, `Prusament PLA @MK4 0.4`, a 20 mm cube (
 2.9.7 gives the same 12 wrong `int(layer_z)` values on this model (it has no `ceil()`).
 
 Round 2 (head `61454efea5`): the test case gains sections for `ceil()` of a negative value near an integer and for the 1e-8 tolerance boundary. `[PlaceholderParser]` on the head: all tests passed (226 assertions in 5 test cases).
+- `before/unit-test-r2.txt`: the round 2 test case on the base commit: 7 sections fail (the five above plus `ceil()` of a negative value near an integer and the 5e-9 snapping case).
+- `after/unit-test-r2.txt`: `[PlaceholderParser]` on the head `61454efea5`: all pass.

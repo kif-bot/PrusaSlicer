@@ -1,0 +1,96 @@
+Filters: "int() and ceil() of a value equal to an integer return that integer"
+Randomness seeded to: 3266962333
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-parser-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  int() of a value just below an integer
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:382
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:382: FAILED:
+  REQUIRE( parser.process("{int(below_two)}") == "2" )
+with expansion:
+  "1" == "2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  int() of a negative value just above an integer
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:383
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:383: FAILED:
+  REQUIRE( parser.process("{int(minus_below_two)}") == "-2" )
+with expansion:
+  "-1" == "-2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  ceil() of a value just above an integer
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:385
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:385: FAILED:
+  REQUIRE( parser.process("{ceil(above_three)}") == "3" )
+with expansion:
+  "4" == "3"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  ceil() of a negative value just above an integer
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:387
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:388: FAILED:
+  REQUIRE( parser.process("{ceil(minus_below_two)}") == "-2" )
+with expansion:
+  "-1" == "-2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  values closer to an integer than the equality tolerance of 1e-8 snap to it
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:390
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:391: FAILED:
+  REQUIRE( parser.process("{int(1.999999995)}") == "2" )
+with expansion:
+  "1" == "2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  assigning a value just below an integer to an integer variable
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:398
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:399: FAILED:
+  REQUIRE( parser.process("{local i = 0}{i = below_two}{i}", 0, nullptr, nullptr, nullptr) == "2" )
+with expansion:
+  "1" == "2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  int() equals the value it was computed from (upstream report)
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:401
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:402: FAILED:
+  REQUIRE( parser.process("{if int(below_two) != below_two}failed{endif}").empty() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 41 | 34 passed | 7 failed
+
+EXIT=42
