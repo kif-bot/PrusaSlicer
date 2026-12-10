@@ -1,0 +1,4 @@
+# roletool.py: support length per layer, role and tool (T0 support, T1 interface), master 80209e5523 vs fix
+z 36.2: before {('S', 0): 110, ('S', 1): 0, ('S interface', 1): 8606}  after {('S', 0): 617, ('S', 1): 0, ('S interface', 1): 4220}
+before {('S', 0): 113535, ('S', 1): 0, ('S interface', 0): 0, ('S interface', 1): 12826}
+after {('S', 0): 114042, ('S', 1): 0, ('S interface', 0): 0, ('S interface', 1): 8440}

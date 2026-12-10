@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Coarse world-space footprint of painted support facets in a (2.x) 3MF.
 usage: paint.py file.3mf [state=2]   (1 = enforcer, 2 = blocker)
-Prints painted triangle count and world bbox; writes nothing. Triangles count as painted if any leaf has the state."""
+Prints painted triangle count and world bbox and writes the painted triangles (world coordinates,
+the item transform applied) to <file>.o<object>.s<state>.npy. Also applies the volume metadata transform;
+on the three issue projects this gives the same coordinates as the item transform alone, on other
+projects with a moved or scaled painted volume it may not. Triangles count as painted if any leaf has the state."""
 import sys, re, zipfile
 import numpy as np
 def states(s):

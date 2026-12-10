@@ -7,7 +7,7 @@ support those residues became contact areas, and branches grew from them. The fi
 painted blockers by the same 0.1 mm in the organic support. Blocker volumes are subtracted as before.
 Fix: `43d78affa4` with the review change `25ab7b2669` (only painted blockers expanded; the issue
 projects give identical G-code with both), base master `d77966b7fb`; all measurements here are on
-that base. Rebased on master `6e8c7ea3dc` as `780afe5f86` and `55aa8630df` (same diff).
+that base. Rebased on master `6e8c7ea3dc` as `780afe5f86` and `d7c06d62b1` (same diff).
 
 All issue projects use organic support (#230 and #233 with support on the build plate only).
 
@@ -36,8 +36,9 @@ painted triangle can count and one under a large triangle with a distant centroi
   27,636 mm, is close to the project without mirroring (27,607 mm, `i231nm`: the same project with
   the mirroring removed from the item transform).
 - **#233**: partly fixed. Support under blockers goes from 544 to 352 mm (0.15 mm cells); 2.9.7 has
-  662 mm. `png/i233n-{master,fix}-z{32.15,32.85}.png`, at the same heights: master has a branch
-  ending under the left painted region (about x 85.5, y 91.7), the fix has none. The branch along the
+  662 mm. `png/i233n-{master,fix}-z{32.15,32.85}.png`, at the same heights: a branch cross-section
+  inside the left painted region on master (about x 85.5, y 91.7) is gone with the fix in both
+  slices. The slices don't show where that branch ends or attaches. The branch along the
   left edge of that region is the same in both. Blockers remove contact areas, not branch paths, so
   a possible explanation of the remainder is branches to unpainted overhangs passing near or under
   painted regions; where they attach was not traced. The project as saved fails to load on 3.0

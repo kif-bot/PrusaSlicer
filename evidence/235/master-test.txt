@@ -1,0 +1,27 @@
+Filters: [SupportMaterial]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Without bottom interface layers the bottom contact is not an
+                 interface
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:606
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:666: FAILED:
+  CHECK( bottom_contact_support > 0. )
+with expansion:
+  0.0 > 0.0
+
+tests/fff_print/test_support_material.cpp:667: FAILED:
+  CHECK( interface_over_block == 0. )
+with expansion:
+  234.0 == 0.0
+
+===============================================================================
+test cases:  5 |  4 passed | 1 failed
+assertions: 15 | 13 passed | 2 failed
+
