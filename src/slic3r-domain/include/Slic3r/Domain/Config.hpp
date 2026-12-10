@@ -331,6 +331,12 @@ public:
 
     const std::map<std::string, ConfigValue>& values() const;
 
+    /**
+     * @brief The values as they are set, in the units of their definitions: before the
+     * percentages are resolved and the values of the tools are reduced to the used ones.
+     */
+    const std::map<std::string, ConfigValue>& declared_values() const;
+
     const EffectiveValueMap& effective_values() const;
 
     std::size_t hash() const;
@@ -345,6 +351,7 @@ protected:
     std::vector<PartialConfig> m_partial_configs;
     std::vector<std::string> m_keys;
     std::map<std::string, ConfigValue> m_values;
+    std::map<std::string, ConfigValue> m_declared_values;
     EffectiveValueMap m_effective_values;
     Domain::Preset::HwPrinterConfig m_hw_config;
 

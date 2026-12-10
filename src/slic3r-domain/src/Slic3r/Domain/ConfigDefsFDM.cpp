@@ -3739,6 +3739,7 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->gui_type = ConfigItemDef::GUIType::spinbox;
     def->tooltip = L("Height of skirt expressed in layers.");
     def->units = {L("layers")};
+    def->min = 0;
     def->init_fn = init_with(1);
 
     def = defs.add("draft_shield", typeid(EnumWrapper));

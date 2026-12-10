@@ -1,5 +1,9 @@
 #include "Slic3r/Domain/ConfigDef.hpp"
 
+#include <algorithm>
+#include <limits>
+#include <optional>
+
 static const std::string& L(const std::string& s)
 {
     return s;
@@ -389,6 +393,55 @@ std::string get_location_name(const ConfigLocation& location)
             [](const AppConfigLocation location) { return "app_config_settings"; },
         },
         location
+    );
+}
+
+namespace {
+template <typename T>
+std::optional<double> range_number(const T& value)
+{
+    if constexpr (std::is_same_v<T, int> || std::is_same_v<T, double>) {
+        return static_cast<double>(value);
+    } else if constexpr (std::is_same_v<T, std::optional<int>>) {
+        return value.has_value() ? std::optional<double>{*value} : std::nullopt;
+    } else if constexpr (std::is_same_v<T, Percentage>) {
+        return value.value;
+    } else if constexpr (std::is_same_v<T, FloatOrPercentage>) {
+        return value.is_percentage() ? value.percentage().value : value.float_value();
+    } else {
+        return std::nullopt;
+    }
+}
+} // namespace
+
+bool is_in_range(const ConfigItemDef& def, const ConfigValue& value)
+{
+    if (!def.min.has_value() && !def.max.has_value()) {
+        return true;
+    }
+    const auto in_range = [&def](const std::optional<double> number)
+    {
+        // NaN is not in any range.
+        return !number.has_value()
+            || (*number >= def.min.value_or(-std::numeric_limits<double>::infinity())
+                && *number <= def.max.value_or(std::numeric_limits<double>::infinity()));
+    };
+    return value.visit(
+        [&in_range]<typename T>(const T& typed_value)
+        {
+            if constexpr (is_std_vector_v<T>) {
+                if constexpr (std::is_same_v<T, std::vector<bool>>) {
+                    return true;
+                } else {
+                    return std::ranges::all_of(
+                        typed_value,
+                        [&in_range](const auto& element) { return in_range(range_number(element)); }
+                    );
+                }
+            } else {
+                return in_range(range_number(typed_value));
+            }
+        }
     );
 }
 
