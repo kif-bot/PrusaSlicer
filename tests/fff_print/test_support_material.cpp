@@ -10,6 +10,9 @@
 
 #include "test_data.hpp" // get access to init_print, etc
 
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
+
 using namespace Slic3r::Test;
 using namespace Slic3r;
 using Domain::FloatOrPercentage;
@@ -801,3 +804,113 @@ Old Perl tests, which were disabled by Vojtech at the time of first Support Gene
 }
 
 */
+
+// A box whose bottom face is split along x into strips of the given widths, each of two triangles.
+// Returns the indices of the bottom triangles of each strip in strip_facets.
+static TriangleMesh make_box_with_bottom_strips(
+    const std::vector<float>& widths,
+    const float size_y,
+    const float height,
+    std::vector<std::array<int, 2>>& strip_facets
+)
+{
+    std::vector<float> xs{0.f};
+    for (const float width : widths)
+        xs.push_back(xs.back() + width);
+    const int n = int(xs.size());
+    indexed_triangle_set its;
+    // Bottom vertices, front row (y = 0) followed by the back row.
+    for (const float x : xs)
+        its.vertices.emplace_back(x, 0.f, 0.f);
+    for (const float x : xs)
+        its.vertices.emplace_back(x, size_y, 0.f);
+    // Top corners: front left, front right, back left, back right.
+    const int top = int(its.vertices.size());
+    its.vertices.emplace_back(xs.front(), 0.f, height);
+    its.vertices.emplace_back(xs.back(), 0.f, height);
+    its.vertices.emplace_back(xs.front(), size_y, height);
+    its.vertices.emplace_back(xs.back(), size_y, height);
+    auto add_triangle = [&its](const int a, const int b, const int c)
+    {
+        its.indices.push_back({a, b, c});
+        return int(its.indices.size()) - 1;
+    };
+    for (int i = 0; i + 1 < n; ++i) {
+        strip_facets.push_back(
+            {add_triangle(i, n + i, n + i + 1), add_triangle(i, n + i + 1, i + 1)}
+        );
+        add_triangle(i, i + 1, top);
+        add_triangle(n + i + 1, n + i, top + 2);
+    }
+    add_triangle(n - 1, top + 1, top);
+    add_triangle(2 * n - 1, top + 2, top + 3);
+    add_triangle(0, top, top + 2);
+    add_triangle(0, top + 2, n);
+    add_triangle(n - 1, 2 * n - 1, top + 3);
+    add_triangle(n - 1, top + 3, top + 1);
+    add_triangle(top, top + 1, top + 3);
+    add_triangle(top, top + 3, top + 2);
+    return TriangleMesh{std::move(its)};
+}
+
+TEST_CASE(
+    "SupportMaterial: Organic support respects painted blockers with narrow gaps",
+    "[SupportMaterial]"
+)
+{
+    // A slab tilted by 20 degrees, its bottom of 2 mm wide strips painted as support blockers. Between the
+    // strips are 0.1 mm wide unpainted gaps, as left by brush painting. The other support styles close
+    // such gaps of the blockers, organic support has to as well. As a check that the slab needs
+    // support at all, one of the strips is left unpainted.
+    const int num_strips = 12;
+    std::vector<float> widths;
+    for (int i = 0; i < num_strips; ++i) {
+        if (i > 0)
+            widths.push_back(0.1f);
+        widths.push_back(2.f);
+    }
+    std::vector<std::array<int, 2>> strip_facets;
+    TriangleMesh mesh = make_box_with_bottom_strips(widths, 20.f, 2.f, strip_facets);
+    // The strips are at the even indices, the gaps at the odd ones. The control strip is in the middle.
+    const size_t control_strip = 2 * (num_strips / 2);
+    REQUIRE(widths[control_strip] == 2.f);
+    mesh.rotate(float(20. * M_PI / 180.), Domain::Axis::Y);
+
+    auto support_length = [&](const bool paint_all_strips)
+    {
+        TestConfig config;
+        config.print.items.opt("support_material").set(SupportMode::Everywhere);
+        config.print.items.opt("support_material_style")
+            .set(Domain::SupportMaterialStyle::smsOrganic);
+        // The test configuration leaves the XY separation at 0, which the organic support doesn't handle
+        // with the other test defaults.
+        config.print.items.opt("support_material_xy_spacing").set(FloatOrPercentage{0.6});
+        config.print.items.opt("layer_height").set(0.2);
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Domain::ModelVolume* volume = Biz::Algorithms::ModelObject::add_volume(object, mesh);
+        Biz::Algorithms::TriangleSelector selector{volume->mesh()};
+        for (size_t i = 0; i < strip_facets.size(); ++i)
+            // The 2 mm strips, all of them or all but the control strip.
+            if (i % 2 == 0 && (paint_all_strips || i != control_strip))
+                for (const int facet : strip_facets[i])
+                    selector.set_facet(facet, Domain::TriangleSelector::TriangleStateType::BLOCKER);
+        volume->supported_facets.triangle_splitting_data = selector.serialize();
+        object->add_instance();
+        Print print;
+        Test::init_print(std::vector<TriangleMesh>{}, print, model, config);
+        print.process();
+        double length = 0.;
+        for (const SupportLayer* layer : print.objects().front()->support_layers()) {
+            Polylines polylines;
+            for (const ExtrusionEntity* entity : layer->support_fills.entities)
+                entity->collect_polylines(polylines);
+            for (const Polyline& polyline : polylines)
+                length += unscaled(polyline.length());
+        }
+        return length;
+    };
+    CHECK(support_length(false) > 0.);
+    CHECK(support_length(true) == 0.);
+}
