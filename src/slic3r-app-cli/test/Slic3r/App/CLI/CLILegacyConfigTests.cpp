@@ -308,7 +308,7 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x printer whose nozzle its model does not
     );
     CHECK(errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"MINI\"")
           != std::string::npos);
-    CHECK(errors.text().find("has no 0.2 mm nozzle") != std::string::npos);
+    CHECK(errors.text().find("has no 0.2 mm standard flow nozzle (extruder 1)") != std::string::npos);
     CHECK_FALSE(fs::exists(gcode_path));
 }
 

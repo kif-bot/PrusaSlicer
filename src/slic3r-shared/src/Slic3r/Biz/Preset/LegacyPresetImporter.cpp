@@ -1556,8 +1556,8 @@ bool legacy_tool_matches(const Domain::Preset::HwToolConfig& tool, const LegacyH
 }
 
 // The nozzle of an extruder of a 2.x printer that PrusaSlicer 3.0 has no tool for on the printer
-// model the printer is loaded as (load_legacy_preset_metadata() would make one from scratch, which
-// its vendor profile cannot name). Tool by tool, as load_legacy_preset_metadata() matches them.
+// model the printer is loaded as (load_legacy_preset_metadata() refuses such a printer). Tool by
+// tool, as load_legacy_preset_metadata() matches them.
 std::optional<std::string> missing_nozzle(const LegacyPresetMetadata& metadata, const Domain::Preset::Bundle& bundle)
 {
     const HwConfigEvaluator evaluator;
