@@ -1,6 +1,7 @@
 # #713: The same input sliced twice gives different G-code
 
-Two independent causes, one fix each. 2.9.7 has both causes and is not deterministic either.
+Two independent causes, one fix each. 2.9.7 has both causes and is not deterministic either, so
+both fixes go beyond parity.
 
 - **Fix 1**: `TriangleMeshSlicer: Sort the intersection lines of a slice before chaining them`
   (`9de4e29077`, base master `b1872db96b`).
@@ -26,8 +27,9 @@ Two independent causes, one fix each. 2.9.7 has both causes and is not determini
   - Master fails in 3 of 3 runs (`before/slicer-test-master.txt`).
   - Fix 1 passes in 5 of 5 runs (`after/slicer-test-head.txt`).
 - `[launcher][determinism]` "Launcher slices the same input to the same G-code in every run":
-  `A_upsidedown.obj` with support everywhere, grid and snug styles. Six processes run concurrently
+  `tests/data/overhang.obj` with support everywhere, grid and snug styles. Six processes run concurrently
   and their G-code must be identical, ignoring comments.
+  - Master fails in 3 of 3 runs (`before/launcher-test-master.txt`).
   - Fix 1 without fix 2 fails in 3 of 3 runs (`before/launcher-test-without-fix.txt`).
   - Fix 1 with fix 2 passes in 3 of 3 runs (`after/launcher-test-head.txt`). ctest 22/22 at that head.
 
