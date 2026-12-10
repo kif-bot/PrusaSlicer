@@ -13,10 +13,12 @@
 #include <string>
 #include <string_view>
 #include <fstream>
+#include <map>
 #include <span>
 #include <vector>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "libslic3r/GCode.hpp"
 #include "libslic3r/Geometry/ConvexHull.hpp"
 #include "test_data.hpp"
@@ -489,5 +491,90 @@ TEST_CASE("The max volumetric speed limits the flow including the extrusion mult
         CHECK(flow <= volumetric_cap * tolerance);
         // The cap is reached, otherwise the test would not test anything.
         CHECK(flow >= volumetric_cap * 0.9);
+    }
+}
+
+namespace {
+// Feed rates (mm/min) of the extrusions above the first layer, by the extrusion role.
+std::map<std::string, std::set<double>> feed_rates_above_first_layer(
+    const std::string &gcode, const double first_layer_height
+) {
+    std::map<std::string, std::set<double>> result;
+    std::string role;
+    GCodeReader parser;
+    parser.parse_buffer(gcode, [&](GCodeReader &self, const GCodeReader::GCodeLine &line) {
+        if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+            role = std::string(comment.substr(5));
+        } else if (line.extruding(self) && line.dist_XY(self) > 0 && self.z() > first_layer_height + EPSILON) {
+            result[role].insert(line.new_F(self));
+        }
+    });
+    return result;
+}
+} // namespace
+
+TEST_CASE("The small perimeter speed does not speed up a slower perimeter", "[GCode]")
+{
+    TestConfig config;
+    // to prevent speeds from being altered
+    config.filament.at(0).items.opt("cooling").set(false);
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("perimeter_speed").set(60.0);
+    config.print.items.opt("small_perimeter_speed").set(FloatOrPercentage{45.0});
+    // to prevent speeds from being capped
+    config.print.items.opt("max_volumetric_speed").set(0.);
+    config.filament.at(0).items.opt("filament_max_volumetric_speed").set(0.);
+    const double first_layer_height{config.print.items.opt("first_layer_height").get<FloatOrPercentage>().float_value()};
+
+    SECTION("An external perimeter slower than the small perimeter speed keeps its speed")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        // All loops of a 5 mm cube are small perimeters.
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        INFO("The faster perimeter is slowed down to the small perimeter speed.");
+        CHECK(feed_rates.at("Perimeter") == std::set<double>{45. * 60.});
+    }
+    SECTION("An external perimeter faster than the small perimeter speed is slowed down")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{50.0});
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{45. * 60.});
+        CHECK(feed_rates.at("Perimeter") == std::set<double>{45. * 60.});
+    }
+    SECTION("An automatic small perimeter speed does not speed up a slower perimeter")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        config.print.items.opt("small_perimeter_speed").set(FloatOrPercentage{0.0});
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(*feed_rates.at("Perimeter").rbegin() <= 60. * 60. + EPSILON);
+    }
+    SECTION("An automatic role speed limits the small perimeter speed")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        config.print.items.opt("perimeter_speed").set(0.);
+        // The automatic speed is at most the max print speed, below the small perimeter speed.
+        config.print.items.opt("max_print_speed").set(30.);
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(*feed_rates.at("Perimeter").rbegin() <= 30. * 60. + EPSILON);
+    }
+    SECTION("A perimeter which is not small keeps the speed of its role")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        const auto feed_rates{
+            feed_rates_above_first_layer(slice({TestMesh::cube_20x20x20}, config), first_layer_height)
+        };
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(feed_rates.at("Perimeter") == std::set<double>{60. * 60.});
     }
 }

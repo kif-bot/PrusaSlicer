@@ -4095,27 +4095,46 @@ std::string GCodeGenerator::_extrude(
     const auto solid_infill_speed = config.solid_infill_speed
                                         .at(extruder_id)
                                         .get_abs_value(infill_speed);
-    // set speed
-    if (speed == -1) {
+    // The speed configured for the role of the path.
+    const auto role_speed = [&]() -> double {
         if (path_attr.role == ExtrusionRole::Perimeter) {
-            speed = perimeter_speed;
+            return perimeter_speed;
         } else if (path_attr.role == ExtrusionRole::ExternalPerimeter) {
-            speed = config.external_perimeter_speed.at(extruder_id).get_abs_value(perimeter_speed);
+            return config.external_perimeter_speed.at(extruder_id).get_abs_value(perimeter_speed);
         } else if (path_attr.role.is_bridge()) {
             assert(path_attr.role.is_perimeter() || path_attr.role == ExtrusionRole::BridgeInfill);
-            speed = config.bridge_speed.at(extruder_id);
+            return config.bridge_speed.at(extruder_id);
         } else if (path_attr.role == ExtrusionRole::InternalInfill) {
-            speed = infill_speed;
+            return infill_speed;
         } else if (path_attr.role == ExtrusionRole::SolidInfill) {
-            speed = solid_infill_speed;
+            return solid_infill_speed;
         } else if (path_attr.role == ExtrusionRole::TopSolidInfill) {
-            speed = config.top_solid_infill_speed.at(extruder_id).get_abs_value(solid_infill_speed);
+            return config.top_solid_infill_speed.at(extruder_id).get_abs_value(solid_infill_speed);
         } else if (path_attr.role == ExtrusionRole::Ironing) {
-            speed = config.ironing_speed;
+            return config.ironing_speed;
         } else if (path_attr.role == ExtrusionRole::GapFill) {
-            speed = config.gap_fill_speed.at(extruder_id);
-        } else {
-            throw Slic3r::InvalidArgument("Invalid speed");
+            return config.gap_fill_speed.at(extruder_id);
+        }
+        throw Slic3r::InvalidArgument("Invalid speed");
+    };
+    // set speed
+    if (speed == -1) {
+        speed = role_speed();
+    } else if (path_attr.role.is_perimeter()) {
+        // The speed given for a perimeter is the small perimeter speed, which only slows down: a small
+        // perimeter is not printed faster than its role (an external perimeter, an overhang).
+        // A zero speed is the automatic speed, for the small perimeter speed and for the role speed.
+        const auto resolve_automatic = [&](const double value) {
+            return value == 0 && m_volumetric_speed.at(extruder_id) != 0. ?
+                m_volumetric_speed.at(extruder_id) / path_attr.mm3_per_mm :
+                value;
+        };
+        const double small_perimeter_speed{resolve_automatic(speed)};
+        const double speed_of_role{resolve_automatic(role_speed())};
+        if (small_perimeter_speed > 0 && speed_of_role > 0) {
+            speed = std::min(small_perimeter_speed, speed_of_role);
+        } else if (speed_of_role > 0) {
+            speed = speed_of_role;
         }
     }
     if (m_volumetric_speed.at(extruder_id) != 0. && speed == 0)
