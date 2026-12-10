@@ -61,6 +61,48 @@ SectionBounds find_sections(const LineView& gcode)
     return bounds;
 }
 
+namespace {
+
+bool is_comment_or_blank(std::string_view line)
+{
+    while (
+        !line.empty()
+        && (line.front() == ' '
+            || line.front() == '\t'
+            || line.front() == '\r'
+            || line.front() == '\n')
+    )
+        line.remove_prefix(1);
+    return line.empty() || line.front() == ';';
+}
+
+bool has_tag_line(const LineView& gcode, const Tags tag)
+{
+    for (size_t i = 0; i < gcode.size(); ++i) {
+        if (is_tag_line(gcode[i], tag))
+            return true;
+    }
+    return false;
+}
+
+} // namespace
+
+SectionBounds find_file_sections(const LineView& gcode)
+{
+    if (gcode.has_contexts()
+        || (has_tag_line(gcode, Tags::First_Line_M73_Placeholder)
+            && has_tag_line(gcode, Tags::Last_Line_M73_Placeholder)))
+        return find_sections(gcode);
+
+    const size_t count = gcode.size();
+    SectionBounds bounds{0, count};
+    while (bounds.body_begin < count && is_comment_or_blank(gcode[bounds.body_begin]))
+        ++bounds.body_begin;
+    while (bounds.body_end > bounds.body_begin && is_comment_or_blank(gcode[bounds.body_end - 1]))
+        --bounds.body_end;
+    return bounds;
+}
+
 Sections split_sections(const LineView& gcode)
 {
     const SectionBounds bounds = find_sections(gcode);
