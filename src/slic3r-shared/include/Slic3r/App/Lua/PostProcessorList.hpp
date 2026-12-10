@@ -62,7 +62,7 @@ std::vector<PostProcessorListRow> post_processor_list_rows(
 
 /**
  * @brief The post-processors *Add* offers: the installed ones whose condition matches the
- * printer, by title.
+ * printer and whose id and version an entry can store, by title.
  */
 std::vector<InstalledPostProcessor> addable_post_processors(
     const PostProcessPlanResolver& resolver,
@@ -71,7 +71,8 @@ std::vector<InstalledPostProcessor> addable_post_processors(
 
 /**
  * @brief The list with a new enabled entry of the post-processor at its end, without parameters
- * (all defaults) and with the version of its bundle.
+ * (all defaults) and with the version of its bundle. The list is unchanged for a post-processor
+ * whose id or version an entry cannot store.
  */
 std::vector<std::string>
 add_post_processor(std::vector<std::string> values, const InstalledPostProcessor& post_processor);
@@ -121,8 +122,9 @@ PluginParamValueMap post_processor_dialog_values(
  *
  * The entry keeps only the values which differ from the defaults (spec E06, 6.2) and the
  * parameters the post-processor does not declare; its version becomes the version of the
- * installed bundle. An entry of another post-processor is not changed: the list changed while
- * the dialog was open.
+ * installed bundle. A value an entry cannot store (a text which is not UTF-8, a number which is
+ * not finite) keeps the configured value. An entry of another post-processor is not changed: the
+ * list changed while the dialog was open.
  */
 tl::expected<std::vector<std::string>, std::string> set_post_processor_params(
     std::vector<std::string> values,

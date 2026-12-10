@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -107,6 +108,13 @@ struct PostProcessorEntry
      */
     std::string serialize() const;
 };
+
+/**
+ * @brief Why a parameter cannot be stored in an entry, nothing if it can: its name and a text
+ * value must be valid UTF-8 (JSON text) and a number finite (JSON has no NaN or infinity).
+ */
+std::optional<std::string>
+post_processor_param_problem(std::string_view name, const PostProcessorParamValue& value);
 
 /**
  * @brief True if the text is a JSON object with "enabled": false, also when it is not a valid

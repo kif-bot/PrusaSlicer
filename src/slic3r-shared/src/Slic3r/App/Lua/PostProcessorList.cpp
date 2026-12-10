@@ -50,6 +50,15 @@ PluginParamValue to_plugin_value(const PostProcessorParamValue& value)
     return std::visit([](const auto& v) -> PluginParamValue { return v; }, value);
 }
 
+// The entry which adds the post-processor, with its defaults.
+Domain::PostProcessorEntry new_entry(const InstalledPostProcessor& post_processor)
+{
+    Domain::PostProcessorEntry entry;
+    entry.plugin  = post_processor.id;
+    entry.version = post_processor.bundle_version;
+    return entry;
+}
+
 } // namespace
 
 std::vector<PostProcessorListRow> post_processor_list_rows(
@@ -130,7 +139,11 @@ std::vector<InstalledPostProcessor> addable_post_processors(
 )
 {
     std::vector<InstalledPostProcessor> result{resolver.installed(hw_config)};
-    std::erase_if(result, [](const InstalledPostProcessor& p) { return !p.compatible; });
+    // A plugin whose id or version an entry cannot store would only add an invalid entry.
+    std::erase_if(
+        result,
+        [](const InstalledPostProcessor& p) { return !p.compatible || !new_entry(p).validate(); }
+    );
     std::ranges::stable_sort(
         result,
         [](const InstalledPostProcessor& a, const InstalledPostProcessor& b)
@@ -142,10 +155,10 @@ std::vector<InstalledPostProcessor> addable_post_processors(
 std::vector<std::string>
 add_post_processor(std::vector<std::string> values, const InstalledPostProcessor& post_processor)
 {
-    Domain::PostProcessorEntry entry;
-    entry.plugin  = post_processor.id;
-    entry.version = post_processor.bundle_version;
-    values.push_back(entry.serialize());
+    const Domain::PostProcessorEntry entry{new_entry(post_processor)};
+    if (entry.validate()) {
+        values.push_back(entry.serialize());
+    }
     return values;
 }
 
@@ -286,9 +299,11 @@ tl::expected<std::vector<std::string>, std::string> set_post_processor_params(
                 };
                 if (!value || *value == *default_value) {
                     entry.params.erase(def.name);
-                } else {
+                } else if (!Domain::post_processor_param_problem(def.name, *value)) {
                     entry.params.insert_or_assign(def.name, *value);
                 }
+                // Otherwise the configured value stays: an entry cannot store e.g. a choice which
+                // is not UTF-8 or the result of 0/0 in a number field.
             }
             entry.version = post_processor.bundle_version;
         }

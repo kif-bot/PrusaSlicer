@@ -6,6 +6,7 @@
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -333,6 +334,90 @@ TEST_CASE("An edited post-processor entry keeps what it does not know", "[PostPr
         CHECK_FALSE(is_disabled_post_processor_entry(R"({"plugin":"x","enabled":"no"})"));
         CHECK_FALSE(is_disabled_post_processor_entry("[1]"));
         CHECK_FALSE(is_disabled_post_processor_entry("not json"));
+    }
+}
+
+TEST_CASE(
+    "A post-processor entry stores only UTF-8 texts and finite numbers",
+    "[PostProcessorEntry]"
+)
+{
+    PostProcessorEntry entry{*PostProcessorEntry::parse(valid_entry)};
+    REQUIRE(entry.validate());
+
+    SECTION("valid UTF-8 is stored")
+    {
+        // "°C", "€", "𝄞" and a text with every length of a UTF-8 sequence.
+        for (const char* text :
+             {"\xC2\xB0"
+              "C",
+              "\xE2\x82\xAC",
+              "\xF0\x9D\x84\x9E",
+              "a\xC3\xA9\xE2\x82\xAC\xF0\x9D\x84\x9E"})
+        {
+            entry.params.insert_or_assign("text", std::string{text});
+            CHECK(entry.validate());
+            CHECK(PostProcessorEntry::parse(entry.serialize())->params == entry.params);
+        }
+    }
+    SECTION("a text which is not UTF-8 is refused, also in a name")
+    {
+        // Latin-1 "°C", a lone continuation byte, an overlong '/', a surrogate, above U+10FFFF and
+        // a truncated sequence.
+        for (const char* text :
+             {"\xB0"
+              "C",
+              "\x80",
+              "\xC0\xAF",
+              "\xED\xA0\x80",
+              "\xF4\x90\x80\x80",
+              "\xE2\x82"})
+        {
+            INFO(text);
+            entry.params.insert_or_assign("text", std::string{text});
+            CHECK_FALSE(entry.validate());
+            CHECK(post_processor_param_problem("text", std::string{text}));
+            // Serialising never throws.
+            CHECK_NOTHROW(entry.serialize());
+            entry.params.erase("text");
+            entry.params.insert_or_assign(std::string{text}, 1);
+            CHECK_FALSE(entry.validate());
+            entry.params.erase(std::string{text});
+        }
+        CHECK(entry.validate());
+    }
+    SECTION("a number which is not finite is refused")
+    {
+        for (const double number :
+             {std::numeric_limits<double>::quiet_NaN(),
+              std::numeric_limits<double>::infinity(),
+              -std::numeric_limits<double>::infinity()})
+        {
+            entry.params.insert_or_assign("z", number);
+            CHECK_FALSE(entry.validate());
+        }
+    }
+    SECTION("an edit to a value which cannot be stored is refused, not thrown")
+    {
+        tl::expected<std::string, std::string> edited;
+        CHECK_NOTHROW(
+            edited = edit_post_processor_entry(
+                valid_entry,
+                [](PostProcessorEntry& e)
+                { e.params.insert_or_assign("text", std::string{"\xB0"}); }
+            )
+        );
+        REQUIRE_FALSE(edited);
+        CHECK(edited.error().find("UTF-8") != std::string::npos);
+        CHECK_NOTHROW(
+            edited = edit_post_processor_entry(
+                valid_entry,
+                [](PostProcessorEntry& e)
+                { e.params.insert_or_assign("z", std::numeric_limits<double>::quiet_NaN()); }
+            )
+        );
+        REQUIRE_FALSE(edited);
+        CHECK(edited.error().find("finite") != std::string::npos);
     }
 }
 

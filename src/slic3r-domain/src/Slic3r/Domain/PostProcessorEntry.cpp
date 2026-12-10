@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <limits>
 #include <optional>
@@ -149,6 +150,46 @@ tl::expected<PostProcessorParamValue, std::string> param_value(const json& value
     return tl::unexpected{std::string{"is not a boolean, a number or a string"}};
 }
 
+// Well-formed UTF-8 (RFC 3629): no overlong form, no surrogate, nothing above U+10FFFF.
+bool is_valid_utf8(const std::string_view text)
+{
+    std::size_t i{0};
+    while (i < text.size()) {
+        const auto byte = [&text](const std::size_t at)
+        { return static_cast<unsigned char>(text[at]); };
+        const unsigned char lead{byte(i)};
+        std::size_t length{0};
+        unsigned char min_second{0x80};
+        unsigned char max_second{0xBF};
+        if (lead < 0x80) {
+            ++i;
+            continue;
+        } else if (lead >= 0xC2 && lead <= 0xDF) {
+            length = 2;
+        } else if (lead >= 0xE0 && lead <= 0xEF) {
+            length     = 3;
+            min_second = lead == 0xE0 ? 0xA0 : 0x80;
+            max_second = lead == 0xED ? 0x9F : 0xBF;
+        } else if (lead >= 0xF0 && lead <= 0xF4) {
+            length     = 4;
+            min_second = lead == 0xF0 ? 0x90 : 0x80;
+            max_second = lead == 0xF4 ? 0x8F : 0xBF;
+        } else {
+            return false;
+        }
+        if (i + length > text.size() || byte(i + 1) < min_second || byte(i + 1) > max_second) {
+            return false;
+        }
+        for (std::size_t k{2}; k < length; ++k) {
+            if (byte(i + k) < 0x80 || byte(i + k) > 0xBF) {
+                return false;
+            }
+        }
+        i += length;
+    }
+    return true;
+}
+
 // The JSON parser ends the input at a null character, the text after it would be ignored.
 bool has_null_character(const std::string_view text)
 {
@@ -169,6 +210,24 @@ bool is_disabled_post_processor_entry(const std::string_view text)
     }
     const auto enabled_it{root.find("enabled")};
     return enabled_it != root.end() && enabled_it->is_boolean() && !enabled_it->get<bool>();
+}
+
+std::optional<std::string>
+post_processor_param_problem(const std::string_view name, const PostProcessorParamValue& value)
+{
+    if (name.empty()) {
+        return std::string{"A parameter has an empty name."};
+    }
+    if (!is_valid_utf8(name)) {
+        return std::string{"The name of a parameter is not valid UTF-8."};
+    }
+    if (const std::string* text{std::get_if<std::string>(&value)}; text && !is_valid_utf8(*text)) {
+        return "The parameter \"" + std::string{name} + "\" is not valid UTF-8.";
+    }
+    if (const double* number{std::get_if<double>(&value)}; number && !std::isfinite(*number)) {
+        return "The parameter \"" + std::string{name} + "\" is not a finite number.";
+    }
+    return std::nullopt;
 }
 
 tl::expected<std::string, std::string> edit_post_processor_entry(
@@ -192,7 +251,7 @@ tl::expected<std::string, std::string> edit_post_processor_entry(
             result[key] = value;
         }
     }
-    return result.dump();
+    return result.dump(-1, ' ', false, ordered_json::error_handler_t::replace);
 }
 
 std::string_view config_key(const PostProcessorList list)
@@ -226,8 +285,8 @@ tl::expected<void, std::string> PostProcessorEntry::validate() const
         return tl::unexpected{"\"version\" is not a version: \"" + version + "\""};
     }
     for (const auto& [name, value] : params) {
-        if (name.empty()) {
-            return tl::unexpected{std::string{"A parameter has an empty name."}};
+        if (std::optional<std::string> problem{post_processor_param_problem(name, value)}) {
+            return tl::unexpected{std::move(*problem)};
         }
     }
     return {};
@@ -297,7 +356,8 @@ std::string PostProcessorEntry::serialize() const
     root["version"]   = version;
     root["enabled"]   = enabled;
     root["params"]    = std::move(params_json);
-    return root.dump();
+    // Never throws: a text which is not UTF-8 is replaced, validate() reports it.
+    return root.dump(-1, ' ', false, ordered_json::error_handler_t::replace);
 }
 
 PostProcessorChain chain_post_processor_entries(

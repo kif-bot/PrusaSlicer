@@ -10,6 +10,7 @@
 #include "Slic3r/Domain/Preset/HwConfig.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -168,6 +169,14 @@ TEST_CASE("The list editor adds, removes and moves entries", "[PostProcessorList
 
     // Duplicates are allowed (spec E06, D8).
     CHECK(App::Lua::add_post_processor(values, installed(plugins, "edit")).size() == 4);
+
+    // A plugin id or version an entry cannot store adds nothing instead of an invalid entry.
+    InstalledPostProcessor bad_id{installed(plugins, "edit")};
+    bad_id.id = BUNDLE + ".with space";
+    CHECK(App::Lua::add_post_processor(values, bad_id) == values);
+    InstalledPostProcessor bad_version{installed(plugins, "edit")};
+    bad_version.bundle_version = "1.2.";
+    CHECK(App::Lua::add_post_processor(values, bad_version) == values);
 
     const std::vector<std::string> up{App::Lua::move_post_processor(values, 2, true)};
     CHECK(up == std::vector<std::string>{values[0], values[2], values[1]});
@@ -387,6 +396,80 @@ TEST_CASE("The parameters dialog leaves out a choice without choices", "[PostPro
     CHECK(
         entry->params
         == Domain::PostProcessorParams{{"empty", std::string{"b"}}, {"mode", std::string{"slow"}}}
+    );
+}
+
+TEST_CASE(
+    "The parameters dialog keeps a value an entry cannot store as configured",
+    "[PostProcessorList]"
+)
+{
+    using App::Lua::PluginParamDef;
+    using App::Lua::PluginParamValue;
+    // E.g. a plugin file saved in Latin-1: its "°C" is the single byte 0xB0.
+    const std::string latin1_degrees{
+        "\xB0"
+        "C"
+    };
+    InstalledPostProcessor post_processor{
+        .id             = "org.test.params.unit",
+        .title          = "Unit",
+        .bundle_version = "1.0.0",
+        .params         = {
+            PluginParamDef{
+                        .name           = "unit",
+                        .type           = "combobox",
+                        .default_value  = std::string{"plain"},
+                        .allowed_values = {"plain", "mm", latin1_degrees}
+            },
+            PluginParamDef{
+                        .name           = "latin",
+                        .type           = "combobox",
+                        .default_value  = latin1_degrees,
+                        .allowed_values = {"plain", latin1_degrees}
+            },
+            PluginParamDef{.name = "ratio", .type = "float", .default_value = 0.5},
+        },
+    };
+    Domain::PostProcessorEntry configured;
+    configured.plugin  = post_processor.id;
+    configured.version = "1.0.0";
+    configured.params.insert_or_assign("unit", std::string{"mm"});
+    configured.params.insert_or_assign("latin", std::string{"plain"});
+    configured.params.insert_or_assign("ratio", 0.25);
+    const std::vector<std::string> values{configured.serialize()};
+
+    const auto apply = [&](const App::Lua::PluginParamValueMap& dialog)
+    {
+        tl::expected<std::vector<std::string>, std::string> applied;
+        REQUIRE_NOTHROW(
+            applied = App::Lua::set_post_processor_params(values, 0, dialog, post_processor)
+        );
+        REQUIRE(applied);
+        const auto entry{Domain::PostProcessorEntry::parse((*applied)[0])};
+        REQUIRE(entry);
+        return entry->params;
+    };
+    // A choice which is not UTF-8 and the result of 0/0 or 1/0 in a number field: the entry
+    // keeps what it had and stays valid.
+    for (const double number :
+         {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()})
+    {
+        CHECK(
+            apply({{"unit", PluginParamValue{latin1_degrees}}, {"ratio", PluginParamValue{number}}})
+            == configured.params
+        );
+    }
+    // The default is not stored, also when it is not UTF-8: choosing it removes the value.
+    const Domain::PostProcessorParams chosen_default{
+        apply({{"latin", PluginParamValue{latin1_degrees}}})
+    };
+    CHECK_FALSE(chosen_default.contains("latin"));
+    CHECK(chosen_default.at("unit") == Domain::PostProcessorParamValue{std::string{"mm"}});
+    // Other values are stored as usual.
+    CHECK(
+        apply({{"unit", PluginParamValue{std::string{"plain"}}}, {"ratio", PluginParamValue{0.75}}})
+        == Domain::PostProcessorParams{{"latin", std::string{"plain"}}, {"ratio", 0.75}}
     );
 }
 
