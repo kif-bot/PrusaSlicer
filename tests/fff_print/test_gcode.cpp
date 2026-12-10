@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <numbers>
 #include <regex>
 #include <fstream>
 #include <span>
@@ -419,4 +420,59 @@ TEST_CASE(
             );
         }
     }
+}
+
+namespace {
+// Returns the highest volumetric flow (mm^3/s of filament fed into the hot end) of the extrusions in @p gcode
+// longer than 0.5 mm.
+double max_volumetric_flow(const std::string &gcode, const double filament_diameter)
+{
+    const double filament_area{std::numbers::pi * filament_diameter * filament_diameter / 4.};
+    double result{0.};
+    GCodeReader parser;
+    parser.parse_buffer(gcode, [&](GCodeReader &self, const GCodeReader::GCodeLine &line) {
+        if (line.extruding(self) && line.dist_XY(self) > 0.5) {
+            const double mm3_per_mm{line.dist_E(self) * filament_area / line.dist_XY(self)};
+            result = std::max(result, mm3_per_mm * line.new_F(self) / 60.);
+        }
+    });
+    return result;
+}
+} // namespace
+
+TEST_CASE("The max volumetric speed limits the flow including the extrusion multiplier", "[GCode]")
+{
+    constexpr double volumetric_cap{2.};
+    constexpr double tolerance{1.01};
+    TestConfig config;
+    const double filament_diameter{config.filament.at(0).items.opt("filament_diameter").get<double>()};
+
+    SECTION("Filament max volumetric speed")
+    {
+        config.filament.at(0).items.opt("filament_max_volumetric_speed").set(volumetric_cap);
+    }
+    SECTION("Print max volumetric speed")
+    {
+        config.print.items.opt("max_volumetric_speed").set(volumetric_cap);
+    }
+    SECTION("Print max volumetric speed with the automatic speed")
+    {
+        config.print.items.opt("max_volumetric_speed").set(volumetric_cap);
+        config.print.items.opt("perimeter_speed").set(0.);
+        config.print.items.opt("infill_speed").set(0.);
+    }
+
+    INFO("The cap applies to the flow without an extrusion multiplier.");
+    const double flow{max_volumetric_flow(slice({TestMesh::cube_20x20x20}, config), filament_diameter)};
+    CHECK(flow <= volumetric_cap * tolerance);
+    // The cap is reached, otherwise the test would not test anything.
+    CHECK(flow >= volumetric_cap * 0.9);
+
+    INFO("The cap applies to the flow with an extrusion multiplier.");
+    config.filament.at(0).items.opt("extrusion_multiplier").set(1.5);
+    const double multiplied_flow{
+        max_volumetric_flow(slice({TestMesh::cube_20x20x20}, config), filament_diameter)
+    };
+    CHECK(multiplied_flow <= volumetric_cap * tolerance);
+    CHECK(multiplied_flow >= volumetric_cap * 0.9);
 }
