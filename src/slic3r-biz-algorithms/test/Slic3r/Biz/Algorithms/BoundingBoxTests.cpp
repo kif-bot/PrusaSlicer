@@ -48,6 +48,20 @@ TEST_CASE("Bounding box point distance", "[algorithms][algorithms-bounding-box]"
     CHECK(bb::distance(box, other_box) == Approx(1.5));
 }
 
+TEST_CASE(
+    "Bounding box distance of scaled coordinates far apart",
+    "[algorithms][algorithms-bounding-box]"
+)
+{
+    // The square of a 3 mm difference of scaled coordinates does not fit in 32 bits.
+    const BoundingBox2crd box{{0, 0}, {scaled(1.), scaled(1.)}};
+    CHECK(bb::distance_squared(box, Vec2crd{scaled(0.5), scaled(4.)}) == Approx(9e12));
+    CHECK(bb::distance(box, Vec2crd{scaled(4.), scaled(5.)}) == Approx(5e6));
+
+    const BoundingBox2crd other_box{{scaled(4.), 0}, {scaled(5.), scaled(1.)}};
+    CHECK(bb::distance(box, other_box) == Approx(3e6));
+}
+
 TEST_CASE("Bounding box merge with bounding box", "[algorithms][algorithms-bounding-box]") {
     const BoundingBox2d a{{-1, -2}, {1, 2}};
     const BoundingBox2d b{{-2, -1}, {2, 1}};
