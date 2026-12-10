@@ -1758,30 +1758,36 @@ TEST_CASE(
     CHECK(compared > 1000);
 }
 
-// The hulls of the comparison above, convex hulls of random points and regular polygons.
+// A number in [0, 1) from the generator, the same with every standard library (unlike the
+// distributions of <random>).
+static double draw_Unit(std::mt19937& generator)
+{
+    return double(generator()) / 4294967296.;
+}
+
+// Convex hulls of random points and regular polygons, as in the comparison above.
 static std::vector<Slic3r::Polygon> make_RandomHulls(int count)
 {
     const coord_t mm = 1000000;
     std::mt19937 generator(98);
-    std::uniform_real_distribution<double> unit(0., 1.);
+    const auto unit = [&generator]() { return draw_Unit(generator); };
     std::vector<Slic3r::Polygon> hulls;
     for (int i = 0; i < count; ++i) {
-        const double width    = 1. + 299. * unit(generator);
-        const double height   = 1. + 299. * unit(generator);
-        const double offset_x = 300. * unit(generator) - 150.;
-        const double offset_y = 300. * unit(generator) - 150.;
+        const double width    = 1. + 299. * unit();
+        const double height   = 1. + 299. * unit();
+        const double offset_x = 300. * unit() - 150.;
+        const double offset_y = 300. * unit() - 150.;
         Slic3r::Points points;
         if (i % 2 == 0) {
-            const int vertices = 3 + int(37 * unit(generator));
+            const int vertices = 3 + int(37 * unit());
             for (int j = 0; j < vertices; ++j) {
-                points.emplace_back(
-                    coord_t((offset_x + width * (unit(generator) - 0.5)) * mm),
-                    coord_t((offset_y + height * (unit(generator) - 0.5)) * mm)
-                );
+                const double x = offset_x + width * (unit() - 0.5);
+                const double y = offset_y + height * (unit() - 0.5);
+                points.emplace_back(coord_t(x * mm), coord_t(y * mm));
             }
         } else {
-            const int vertices    = 5 + int(124 * unit(generator));
-            const double rotation = 2. * M_PI * unit(generator);
+            const int vertices    = 5 + int(124 * unit());
+            const double rotation = 2. * M_PI * unit();
             for (int j = 0; j < vertices; ++j) {
                 const double angle = rotation + 2. * M_PI * j / vertices;
                 points.emplace_back(
@@ -1804,10 +1810,13 @@ static std::vector<Slic3r::Polygon> make_RandomHulls(int count)
 static Slic3r::Polygon
 jitter_Polygon(const Slic3r::Polygon& polygon, std::mt19937& generator, coord_t amplitude)
 {
-    std::uniform_int_distribution<coord_t> offset(-amplitude, amplitude);
+    const auto offset = [&]()
+    { return coord_t(generator() % uint32_t(2 * amplitude + 1)) - amplitude; };
     Slic3r::Polygon jittered = polygon;
     for (Point& point : jittered.points) {
-        point += Point(offset(generator), offset(generator));
+        const coord_t x = offset();
+        const coord_t y = offset();
+        point += Point(x, y);
     }
     return jittered;
 }
@@ -1865,7 +1874,7 @@ TEST_CASE(
     std::mt19937 generator(707);
 
     int hulls = 0, compared = 0, beyond_envelope = 0, across_noise_outside = 0, round_hulls = 0;
-    double max_across_noise_mm = 0.;
+    double max_across_noise_mm = 0., max_margin_change = 0.;
     std::vector<double> envelope_ratios, decimation_ratios, check_ratios, beyond_mm, beyond_ratios;
     for (const Slic3r::Polygon& hull : make_RandomHulls(4000)) {
         ++hulls;
@@ -1938,8 +1947,12 @@ TEST_CASE(
                 calc_PolygonSequentialEnvelope(tolerance, polygon);
             // The support lines move by at most the growth of the largest move of a vertex
             // (amplitude * sqrt(2)), and the center of the bounding box by half a unit more, and by
-            // the change of the margin: SEQ_POLYGON_ENVELOPE_MARGIN times the change of the
-            // distance of a vertex from the chord between its neighbors (2 * sqrt(2) * amplitude).
+            // the change of the margin, measured here.
+            const double margin_change = std::abs(
+                calc_PolygonSequentialEnvelopeMargin(tolerance, polygon)
+                - calc_PolygonSequentialEnvelopeMargin(tolerance, hull)
+            );
+            max_margin_change = std::max(max_margin_change, margin_change);
             for (int k = 0; k < SEQ_POLYGON_ENVELOPE_DIRECTIONS; ++k) {
                 const double angle = 2. * M_PI * (k + 0.5) / SEQ_POLYGON_ENVELOPE_DIRECTIONS;
                 CHECK(
@@ -1947,9 +1960,7 @@ TEST_CASE(
                         calc_PolygonSupport(jittered_envelope, angle)
                         - calc_PolygonSupport(envelope, angle)
                     )
-                    <= 1.01 * (1.5 * amplitude + 2.)
-                        + 4.
-                        + SEQ_POLYGON_ENVELOPE_MARGIN * 2.83 * amplitude
+                    <= 1.01 * (1.5 * amplitude + 2.) + 4. + margin_change
                 );
             }
 
@@ -2018,6 +2029,13 @@ TEST_CASE(
             values->back()
         );
     }
+    std::printf(
+        "Largest change of the margin under noise of %ld units: %.6f mm\n",
+        long(amplitude),
+        max_margin_change / mm
+    );
+    // The margin changes continuously: noise of 1e-4 mm moves it by far less than the margin.
+    CHECK(max_margin_change < 0.05 * mm);
     CHECK(compared > 10000);
     CHECK(round_hulls > 200);
 }

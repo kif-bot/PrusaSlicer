@@ -402,23 +402,85 @@ Slic3r::Polygon scaleDown_PolygonForSequentialSolver(coord_t scale_factor, const
 }
 
 
-// The convex hull of the polygon as the solver truncates it. The truncation moves the vertices of a
-// convex polygon by less than one step, so that vertices closer than a few steps, as of a round
-// corner, may coincide or turn the polygon non-convex, and the solver tests points against convex
-// polygons.
-static Slic3r::Polygon scaleDown_ConvexPolygonForSequentialSolver(const Slic3r::Polygon &polygon)
+// The largest step of the solver grid not above x, and the smallest not below it.
+static coord_t floor_StepForSequentialSolver(coord_t x)
 {
-    Slic3r::Polygon scale_down_polygon = scaleDown_PolygonForSequentialSolver(SEQ_SLICER_SCALE_FACTOR, polygon);
-    Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(scale_down_polygon.points);
-    Algorithms::Polygon::make_counter_clockwise(hull);
-    return hull;
+    const coord_t step = x / SEQ_SLICER_SCALE_FACTOR;
+    return (x % SEQ_SLICER_SCALE_FACTOR != 0 && x < 0) ? step - 1 : step;
+}
+
+static coord_t ceil_StepForSequentialSolver(coord_t x)
+{
+    const coord_t step = x / SEQ_SLICER_SCALE_FACTOR;
+    return (x % SEQ_SLICER_SCALE_FACTOR != 0 && x > 0) ? step + 1 : step;
 }
 
 
-void scaleUp_PositionForSlicer(const Rational &position_X,
-			       const Rational &position_Y,			       
-			       coord_t        &scaled_position_X,
-			       coord_t        &scaled_position_Y)
+// The bounding box of the points.
+static BoundingBox get_PointsExtents(const Slic3r::Points& points)
+{
+    BoundingBox box;
+    box.min = box.max = points.front();
+    for (const Point& point : points) {
+        box.min = Point(std::min(box.min.x(), point.x()), std::min(box.min.y(), point.y()));
+        box.max = Point(std::max(box.max.x(), point.x()), std::max(box.max.y(), point.y()));
+    }
+    box.defined = true;
+    return box;
+}
+
+Slic3r::Polygon convert_PointsForSequentialSolver(const Slic3r::Points& points)
+{
+    if (points.empty()) {
+        return {};
+    }
+    Slic3r::Points truncated_points;
+    truncated_points.reserve(points.size());
+    for (const Point& point : points) {
+        truncated_points
+            .emplace_back(point.x() / SEQ_SLICER_SCALE_FACTOR, point.y() / SEQ_SLICER_SCALE_FACTOR);
+    }
+    Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(truncated_points);
+    Algorithms::Polygon::make_counter_clockwise(hull);
+
+    bool contains = hull.points.size() >= 3;
+    for (size_t i = 0; contains && i < truncated_points.size(); ++i) {
+        contains = Algorithms::Polygon::contains(hull, truncated_points[i], true);
+    }
+    if (contains) {
+        return hull;
+    }
+    // A point or a line on the grid, which the solver would skip: the rectangle of the grid steps
+    // around the points, at least one step wide, which contains the points before and after the
+    // truncation (toward zero).
+    const BoundingBox box = get_PointsExtents(points);
+    const coord_t min_x   = floor_StepForSequentialSolver(box.min.x());
+    const coord_t min_y   = floor_StepForSequentialSolver(box.min.y());
+    const coord_t max_x   = std::max(ceil_StepForSequentialSolver(box.max.x()), min_x + 1);
+    const coord_t max_y   = std::max(ceil_StepForSequentialSolver(box.max.y()), min_y + 1);
+
+    return Slic3r::Polygon({{min_x, min_y}, {max_x, min_y}, {max_x, max_y}, {min_x, max_y}});
+}
+
+// The points of the polygon and of the references, whose conversion contains all of them.
+static Slic3r::Points collect_PolygonPoints(
+    const Slic3r::Polygon& polygon,
+    const std::vector<Slic3r::Polygon>& references
+)
+{
+    Slic3r::Points points = polygon.points;
+    for (const Slic3r::Polygon& reference : references) {
+        points.insert(points.end(), reference.points.begin(), reference.points.end());
+    }
+    return points;
+}
+
+void scaleUp_PositionForSlicer(
+    const Rational& position_X,
+    const Rational& position_Y,
+    coord_t& scaled_position_X,
+    coord_t& scaled_position_Y
+)
 {
     scaleUp_PositionForSlicer(SEQ_SLICER_SCALE_FACTOR, position_X, position_Y, scaled_position_X, scaled_position_Y);
 }
@@ -704,35 +766,53 @@ void decimate_PolygonForSequentialSolver(const SolverConfiguration &solver_confi
 }
 
     
+// The convex hull of the points; their bounding rectangle where the hull degenerates, so that the
+// extreme points stay for the checks of the range.
+static Slic3r::Polygon calc_PolygonHullOrBox(const Slic3r::Points& points)
+{
+    Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(points);
+    if (hull.points.size() < 3 && !points.empty()) {
+        const BoundingBox box = get_PointsExtents(points);
+        hull                  = Slic3r::Polygon(
+            {box.min, {box.max.x(), box.min.y()}, box.max, {box.min.x(), box.max.y()}}
+        );
+    }
+    Algorithms::Polygon::make_counter_clockwise(hull);
+    return hull;
+}
+
 // The decimation of the source polygon, grown until it contains the polygon, which contains the
-// source polygon; the fallbacks of the growth are those of the polygon.
-static void decimate_PolygonForContainedness(double                 DP_tolerance,
-					     const Slic3r::Polygon &source_polygon,
-					     const Slic3r::Polygon &polygon,
-					     Slic3r::Polygon       &decimated_polygon,
-					     bool                   extra_safety)
+// source polygon. The growth is about the center of the source polygon and within its bounds, as
+// for the source polygon alone; where it cannot contain the polygon, the hull of the polygon.
+static void decimate_PolygonForContainedness(
+    double DP_tolerance,
+    const Slic3r::Polygon& source_polygon,
+    const Slic3r::Polygon& polygon,
+    Slic3r::Polygon& decimated_polygon,
+    bool extra_safety
+)
 {
     decimated_polygon = source_polygon;
     Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
 
     Algorithms::DouglasPeucker::douglas_peucker(decimated_polygon, DP_tolerance);
 
-    BoundingBox polygon_box = get_extents(polygon);
-    
+    const BoundingBox target_box = get_extents(polygon);
+    BoundingBox polygon_box      = get_extents(source_polygon);
+
     coord_t center_x = coord_t((int64_t{polygon_box.min.x()} + polygon_box.max.x()) / 2);
     coord_t center_y = coord_t((int64_t{polygon_box.min.y()} + polygon_box.max.y()) / 2);
-    
+
     if (std::max(
-            {-int64_t{polygon_box.min.x()},
-             -int64_t{polygon_box.min.y()},
-             int64_t{polygon_box.max.x()},
-             int64_t{polygon_box.max.y()}}
+            {-int64_t{target_box.min.x()},
+             -int64_t{target_box.min.y()},
+             int64_t{target_box.max.x()},
+             int64_t{target_box.max.y()}}
         )
         > SEQ_POLYGON_DECIMATION_MAX_COORDINATE)
     {
         // Out of the range of the growth; the unreachable zones reject such a polygon.
-        decimated_polygon = Algorithms::Geometry::convex_hull(polygon.points);
-        Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
+        decimated_polygon = calc_PolygonHullOrBox(polygon.points);
     } else if (decimated_polygon.points.size() >= 4) {
         // The growth is about the center of the bounding box of the original polygon. When that
         // center lies on or close to an edge that the decimation kept, the edge stays on or near
@@ -754,8 +834,7 @@ static void decimate_PolygonForContainedness(double                 DP_tolerance
             contains = contains_PolygonPoints(decimated_polygon, polygon);
         }
         if (!contains) {
-            decimated_polygon = Algorithms::Geometry::convex_hull(polygon.points);
-            Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
+            decimated_polygon = calc_PolygonHullOrBox(polygon.points);
         }
 
         if (extra_safety) {
@@ -807,12 +886,10 @@ static void decimate_PolygonForContainedness(double                 DP_tolerance
     }
     else
     {
-	BoundingBox polygon_box = get_extents(polygon);
-	
-	decimated_polygon = { { polygon_box.min.x(), polygon_box.min.y() },
-			      { polygon_box.max.x(), polygon_box.min.y() },
-			      { polygon_box.max.x(), polygon_box.max.y() },
-			      { polygon_box.min.x(), polygon_box.max.y() } };
+	decimated_polygon = { { target_box.min.x(), target_box.min.y() },
+			      { target_box.max.x(), target_box.min.y() },
+			      { target_box.max.x(), target_box.max.y() },
+			      { target_box.min.x(), target_box.max.y() } };
     }
     
     #ifdef SEQ_DEBUG
@@ -830,36 +907,124 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
     decimate_PolygonForContainedness(DP_tolerance, polygon, polygon, decimated_polygon, extra_safety);
 }
 
+double calc_PolygonSequentialCutDepth(double DP_tolerance, const Slic3r::Polygon& polygon)
+{
+    const size_t count = polygon.points.size();
+    if (count < 3 || DP_tolerance <= 0.) {
+        return 0.;
+    }
+    const BoundingBox box = get_extents(polygon);
+    const Vec2d center(
+        0.5 * (double(box.min.x()) + box.max.x()),
+        0.5 * (double(box.min.y()) + box.max.y())
+    );
+    std::vector<Vec2d> points;
+    points.reserve(count);
+    for (const Point& point : polygon.points) {
+        points.push_back(point.cast<double>() - center);
+    }
+    const auto support = [&points](const Vec2d& direction)
+    {
+        double value = -std::numeric_limits<double>::infinity();
+        for (const Vec2d& point : points) {
+            value = std::max(value, direction.dot(point));
+        }
+        return value;
+    };
+    const auto unit = [](double angle) { return Vec2d(std::cos(angle), std::sin(angle)); };
+
+    // The points within SEQ_POLYGON_CUT_SUPPORT_BAND of the support line in a direction, weighted
+    // by how close they are to it; the weights change continuously with the points, whether a point
+    // is a vertex of the hull or just inside it.
+    struct Candidate
+    {
+        size_t index;
+        double weight;
+    };
+
+    const auto candidates = [&](double angle)
+    {
+        const Vec2d direction = unit(angle);
+        const double value    = support(direction);
+        std::vector<Candidate> result;
+        double sum = 0.;
+        for (size_t i = 0; i < points.size(); ++i) {
+            const double weight =
+                1. - (value - direction.dot(points[i])) / SEQ_POLYGON_CUT_SUPPORT_BAND;
+            if (weight > 0.) {
+                result.push_back({i, weight});
+                sum += weight;
+            }
+        }
+        for (Candidate& candidate : result) {
+            candidate.weight /= sum;
+        }
+        return result;
+    };
+    // The depth of a cut is counted fully up to the tolerance, then less, down to none at twice
+    // the tolerance, which the decimation never cuts.
+    const auto counted_depth = [DP_tolerance](double depth)
+    {
+        if (depth <= 0.) {
+            return 0.;
+        }
+        if (depth <= DP_tolerance) {
+            return depth;
+        }
+        return std::max(0., depth * (2. - depth / DP_tolerance));
+    };
+
+    double cut_depth = 0.;
+    for (int k = 0; k < SEQ_POLYGON_CUT_DIRECTIONS; ++k) {
+        const double angle = 2. * M_PI * (k + 0.5) / SEQ_POLYGON_CUT_DIRECTIONS;
+        for (double half_span : SEQ_POLYGON_CUT_HALF_SPANS) {
+            const std::vector<Candidate> starts = candidates(angle - half_span);
+            const std::vector<Candidate> ends   = candidates(angle + half_span);
+            double depth                        = 0.;
+            for (const Candidate& start : starts) {
+                for (const Candidate& end : ends) {
+                    // The chord from the support point at one side of the span to that at the other,
+                    // and how deep the polygon reaches beyond it, measured along its normal, which
+                    // lies within the span.
+                    const Vec2d chord = points[end.index] - points[start.index];
+                    double normal_angle =
+                        chord.squaredNorm() > 0. ? std::atan2(-chord.x(), chord.y()) : angle;
+                    double offset      = std::remainder(normal_angle - angle, 2. * M_PI);
+                    offset             = std::clamp(offset, -half_span, half_span);
+                    normal_angle       = angle + offset;
+                    const Vec2d normal = unit(normal_angle);
+                    // Where the normal is clamped, the nearer end of the chord bounds the cut.
+                    const double chord_offset =
+                        std::max(normal.dot(points[start.index]), normal.dot(points[end.index]));
+                    depth += start.weight * end.weight * counted_depth(support(normal) - chord_offset);
+                }
+            }
+            cut_depth = std::max(cut_depth, depth);
+        }
+    }
+    return cut_depth;
+}
 
 double calc_PolygonSequentialEnvelopeMargin(double DP_tolerance, const Slic3r::Polygon& polygon)
 {
-    // The decimation drops a vertex of the hull only within the tolerance of the chord that spans
-    // it, at least as far as the chord between its neighbors. The margin is full where the closest
-    // vertex to that chord is within the tolerance, and decreases to none at twice the tolerance,
-    // so that it changes continuously with the vertices.
-    Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(polygon.points);
-    const size_t count   = hull.points.size();
-    if (count < 3) {
+    // The decimation drops points of the polygon within the tolerance of a chord between kept
+    // points, so its polygon may lie inside the hull by up to the depth of such a cut, and the
+    // growth that covers the cut may shift it as far. The margin is full where the polygon allows
+    // cuts of half the tolerance, and decreases with the depth of the cuts to none, as for a box:
+    // the depth changes continuously with the points, and so does the margin.
+    if (DP_tolerance <= 0.) {
         return 0.;
     }
-    double closest = std::numeric_limits<double>::infinity();
-    for (size_t i = 0; i < count; ++i) {
-        const Vec2d previous = hull.points[(i + count - 1) % count].cast<double>();
-        const Vec2d vertex   = hull.points[i].cast<double>();
-        const Vec2d next     = hull.points[(i + 1) % count].cast<double>();
-        const Vec2d chord    = next - previous;
-        const double length  = chord.norm();
-        if (length == 0.) {
-            return DP_tolerance * SEQ_POLYGON_ENVELOPE_MARGIN;
-        }
-        const Vec2d offset = vertex - previous;
-        const double distance = std::abs(chord.x() * offset.y() - chord.y() * offset.x()) / length;
-        closest               = std::min(closest, distance);
-    }
-    const double weight = std::clamp((2. * DP_tolerance - closest) / DP_tolerance, 0., 1.);
+    const double cut_depth = calc_PolygonSequentialCutDepth(DP_tolerance, polygon);
+    // Cuts shallower than SEQ_POLYGON_CUT_DEPTH_NOISE are rounding of the arithmetic.
+    const double weight = std::clamp(
+        (cut_depth - SEQ_POLYGON_CUT_DEPTH_NOISE)
+            / (0.5 * DP_tolerance - SEQ_POLYGON_CUT_DEPTH_NOISE),
+        0.,
+        1.
+    );
     return weight * DP_tolerance * SEQ_POLYGON_ENVELOPE_MARGIN;
 }
-
 
 Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r::Polygon& polygon)
 {
@@ -881,9 +1046,7 @@ Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r
         > SEQ_POLYGON_DECIMATION_MAX_COORDINATE)
     {
         // Out of the range; the unreachable zones reject such a polygon.
-        Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(polygon.points);
-        Algorithms::Polygon::make_counter_clockwise(hull);
-        return hull;
+        return calc_PolygonHullOrBox(polygon.points);
     }
 
     const double center_x = std::floor((double(polygon_box.min.x()) + polygon_box.max.x()) / 2);
@@ -932,31 +1095,52 @@ void prepare_PolygonForSequentialSolver(
     const SolverConfiguration& solver_configuration,
     const Slic3r::Polygon& polygon,
     Slic3r::Polygon& prepared_polygon,
+    std::vector<Slic3r::Polygon>& references,
     bool extra_safety
 )
 {
+    references.clear();
+    if (solver_configuration.decimation_precision == SEQ_DECIMATION_PRECISION_UNDEFINED) {
+        prepared_polygon = polygon;
+        Algorithms::Polygon::make_counter_clockwise(prepared_polygon);
+        return;
+    }
     const double DP_tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
         solver_configuration.decimation_precision
     );
     const Slic3r::Polygon envelope = calc_PolygonSequentialEnvelope(DP_tolerance, polygon);
 
-    // Where the growth of the decimation goes further than the envelope (the center of the growth
-    // close to a kept edge, or the bounding box of a polygon that the decimation reduces to fewer
-    // than 4 vertices), the decimated polygon is kept as well.
+    // The decimated polygon of the check before the envelope. Where its growth goes further than
+    // the envelope (the center of the growth close to a kept edge, or the bounding box of a polygon
+    // that the decimation reduces to fewer than 4 vertices), it widens the polygon of the check,
+    // and the solver polygons contain it after the conversion to the grid as well.
     Slic3r::Polygon decimated_polygon;
     decimate_PolygonForSequentialSolver(DP_tolerance, polygon, decimated_polygon, false);
     Slic3r::Points points = envelope.points;
     points.insert(points.end(), decimated_polygon.points.begin(), decimated_polygon.points.end());
-    Slic3r::Polygon check_polygon = Algorithms::Geometry::convex_hull(points);
-    Algorithms::Polygon::make_counter_clockwise(check_polygon);
+    const Slic3r::Polygon check_polygon = calc_PolygonHullOrBox(points);
 
     if (extra_safety) {
         // The decimation of the polygon, which has as few vertices as before the envelope, grown to
-        // contain the polygon of the check.
+        // contain the polygon of the check; its solver polygons contain those of the check.
         decimate_PolygonForContainedness(DP_tolerance, polygon, check_polygon, prepared_polygon, true);
+        references = {check_polygon, decimated_polygon};
     } else {
         prepared_polygon = check_polygon;
+        references       = {decimated_polygon};
     }
+}
+
+
+void prepare_PolygonForSequentialSolver(
+    const SolverConfiguration& solver_configuration,
+    const Slic3r::Polygon& polygon,
+    Slic3r::Polygon& prepared_polygon,
+    bool extra_safety
+)
+{
+    std::vector<Slic3r::Polygon> references;
+    prepare_PolygonForSequentialSolver(solver_configuration, polygon, prepared_polygon, references, extra_safety);
 }
 
 
@@ -1015,6 +1199,8 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 			      const ObjectToPrint                        &object_to_print,
 			      std::vector<Slic3r::Polygon>               &convex_level_polygons,
 			      std::vector<Slic3r::Polygon>               &box_level_polygons,
+			      std::vector<std::vector<Slic3r::Polygon> > &convex_level_references,
+			      std::vector<std::vector<Slic3r::Polygon> > &box_level_references,
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
 			      bool                                        extra_safety)
@@ -1022,28 +1208,28 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
     for (unsigned int j = 0; j < object_to_print.pgns_at_height.size(); ++j)
     {
 	coord_t height = object_to_print.pgns_at_height[j].first;
+	const Polygon &polygon = object_to_print.pgns_at_height[j].second;
 
-	if (!object_to_print.pgns_at_height[j].second.points.empty())
+	if (!polygon.points.empty())
 	{
-	    Polygon decimated_polygon;
+	    // The unreachable zones add the extruder slices to the polygon in coordinates that must
+	    // stay within the range of the 32-bit Clipper; checked on the polygon as given, before any
+	    // hull or decimation, and on the polygon of the solver below.
+	    std::map<coord_t, std::vector<Polygon> >::const_iterator range_slice = printer_geometry.extruder_slices.find(height);
+	    if (range_slice != printer_geometry.extruder_slices.end()
+		&& !check_PolygonUnreachableZoneRange(polygon, range_slice->second))
+	    {
+		throw ObjectTooLargeException("OBJECT TOO LARGE");
+	    }
 
-	    if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
-	    {
-		prepare_PolygonForSequentialSolver(solver_configuration,
-						   object_to_print.pgns_at_height[j].second,
-						   decimated_polygon,
-						   extra_safety);
-	    }
-	    else
-	    {
-		decimated_polygon = object_to_print.pgns_at_height[j].second;
-        Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
-	    }
+	    Polygon decimated_polygon;
+	    std::vector<Polygon> references;
+	    prepare_PolygonForSequentialSolver(solver_configuration, polygon, decimated_polygon, references, extra_safety);
 	    
 	    // The decimated polygon is grown to contain the original one. Objects placed by the caller
 	    // (no extra safety) are checked to fit the plate by their own polygon, so that an object
 	    // that fits is not rejected by this growth. The arrangement keeps the grown polygon.
-	    const Polygon &fit_polygon = extra_safety ? decimated_polygon : object_to_print.pgns_at_height[j].second;
+	    const Polygon &fit_polygon = extra_safety ? decimated_polygon : polygon;
 	    if (!check_PolygonSizeFitToPlate(solver_configuration, SEQ_SLICER_SCALE_FACTOR, fit_polygon))
 	    {
 		#ifdef SEQ_DEBUG
@@ -1054,9 +1240,6 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 		throw ObjectTooLargeException("OBJECT TOO LARGE");
 	    }
 	    
-	    // The unreachable zones add the extruder slices to the polygon in coordinates that must
-	    // stay within the range of the 32-bit Clipper.
-	    std::map<coord_t, std::vector<Polygon> >::const_iterator range_slice = printer_geometry.extruder_slices.find(height);
 	    if (range_slice != printer_geometry.extruder_slices.end()
 		&& !check_PolygonUnreachableZoneRange(decimated_polygon, range_slice->second))
 	    {
@@ -1069,6 +1252,7 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 		assert(extruder_slice != printer_geometry.extruder_slices.end());
 		
 		convex_level_polygons.push_back(decimated_polygon);
+		convex_level_references.push_back(references);
 		extruder_convex_level_polygons.push_back(extruder_slice->second);
 	    }
 	    else if (printer_geometry.box_heights.find(height) != printer_geometry.box_heights.end())
@@ -1077,6 +1261,7 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 		assert(extruder_slice != printer_geometry.extruder_slices.end());
 		
 		box_level_polygons.push_back(decimated_polygon);
+		box_level_references.push_back(references);
 		extruder_box_level_polygons.push_back(extruder_slice->second);
 	    }
 	    else
@@ -1088,9 +1273,43 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 }
 
 
+void prepare_ExtruderPolygons(const SolverConfiguration                  &solver_configuration,
+			      const PrinterGeometry                      &printer_geometry,
+			      const ObjectToPrint                        &object_to_print,
+			      std::vector<Slic3r::Polygon>               &convex_level_polygons,
+			      std::vector<Slic3r::Polygon>               &box_level_polygons,
+			      std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
+			      std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
+			      bool                                        extra_safety)
+{
+    std::vector<std::vector<Slic3r::Polygon> > convex_level_references;
+    std::vector<std::vector<Slic3r::Polygon> > box_level_references;
+
+    prepare_ExtruderPolygons(solver_configuration,
+			     printer_geometry,
+			     object_to_print,
+			     convex_level_polygons,
+			     box_level_polygons,
+			     convex_level_references,
+			     box_level_references,
+			     extruder_convex_level_polygons,
+			     extruder_box_level_polygons,
+			     extra_safety);
+}
+
+
+Slic3r::Polygon prepare_ObjectPolygonForSequentialSolver(const Slic3r::Polygon              &polygon,
+							 const std::vector<Slic3r::Polygon> &references)
+{
+    return convert_PointsForSequentialSolver(collect_PolygonPoints(polygon, references));
+}
+
+
 void prepare_ObjectPolygons(const SolverConfiguration                        &solver_configuration,
 			    const std::vector<Slic3r::Polygon>               &convex_level_polygons,
 			    const std::vector<Slic3r::Polygon>               &box_level_polygons,
+			    const std::vector<std::vector<Slic3r::Polygon> > &convex_level_references,
+			    const std::vector<std::vector<Slic3r::Polygon> > &box_level_references,
 			    const std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
 			    const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
 			    Slic3r::Polygon                                  &object_polygon,
@@ -1099,14 +1318,79 @@ void prepare_ObjectPolygons(const SolverConfiguration                        &so
     prepare_UnreachableZonePolygons(solver_configuration,
 				    convex_level_polygons,
 				    box_level_polygons,
+				    convex_level_references,
+				    box_level_references,
 				    extruder_convex_level_polygons,
 				    extruder_box_level_polygons,
 				    unreachable_polygons);
 
     assert(convex_level_polygons.size() >= 1);
-    Polygon raw_polygon = convex_level_polygons[0];
+    object_polygon = prepare_ObjectPolygonForSequentialSolver(
+        convex_level_polygons[0],
+        convex_level_references.empty() ? std::vector<Slic3r::Polygon>{} : convex_level_references[0]
+    );
+}
 
-    object_polygon = scaleDown_ConvexPolygonForSequentialSolver(raw_polygon);
+
+void prepare_ObjectPolygons(const SolverConfiguration                        &solver_configuration,
+			    const std::vector<Slic3r::Polygon>               &convex_level_polygons,
+			    const std::vector<Slic3r::Polygon>               &box_level_polygons,
+			    const std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
+			    const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
+			    Slic3r::Polygon                                  &object_polygon,
+			    std::vector<Slic3r::Polygon>                     &unreachable_polygons)
+{
+    prepare_ObjectPolygons(solver_configuration,
+			   convex_level_polygons,
+			   box_level_polygons,
+			   std::vector<std::vector<Slic3r::Polygon> >(convex_level_polygons.size()),
+			   std::vector<std::vector<Slic3r::Polygon> >(box_level_polygons.size()),
+			   extruder_convex_level_polygons,
+			   extruder_box_level_polygons,
+			   object_polygon,
+			   unreachable_polygons);
+}
+
+
+// The unreachable zone of the polygon and of its references with one extruder polygon, in the
+// coordinates of the solver: the Minkowski sums at a convex level (the paths of Clipper, as the
+// zones without references were, and the sums of the vertices, whose hull contains them), the sums
+// of the bounding boxes at a box level.
+static Slic3r::Polygon prepare_UnreachableZoneForSequentialSolver(const Slic3r::Polygon              &polygon,
+								  const std::vector<Slic3r::Polygon> &references,
+								  const Slic3r::Polygon              &extruder_polygon,
+								  bool                                convex_level)
+{
+    Slic3r::Points points;
+    const auto add = [&](const Slic3r::Polygon &source) {
+	if (source.points.empty() || extruder_polygon.points.empty()) {
+	    return;
+	}
+	if (convex_level) {
+	    ClipperLib::Paths paths;
+	    ClipperLib::MinkowskiSum(extruder_polygon.points, source.points, paths, true);
+	    for (const auto &path : paths) {
+		const Slic3r::Polygon path_polygon(path);
+		points.insert(points.end(), path_polygon.points.begin(), path_polygon.points.end());
+	    }
+	    for (const Point &point : source.points) {
+		for (const Point &extruder_point : extruder_polygon.points) {
+		    points.push_back(point + extruder_point);
+		}
+	    }
+	} else {
+	    const BoundingBox box          = get_extents(source);
+	    const BoundingBox extruder_box = get_extents(extruder_polygon);
+	    const Point min = box.min + extruder_box.min;
+	    const Point max = box.max + extruder_box.max;
+	    points.insert(points.end(), {min, {max.x(), min.y()}, max, {min.x(), max.y()}});
+	}
+    };
+    add(polygon);
+    for (const Slic3r::Polygon &reference : references) {
+	add(reference);
+    }
+    return convert_PointsForSequentialSolver(points);
 }
 
 
@@ -1116,36 +1400,66 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
 				     const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,					
 				     std::vector<Slic3r::Polygon>                     &unreachable_polygons)
 {
-    std::vector<std::vector<Slic3r::Polygon> > scaled_unreachable_polygons;
+    prepare_UnreachableZonePolygons(solver_configuration,
+				    std::vector<Slic3r::Polygon>(extruder_convex_level_polygons.size(), polygon),
+				    std::vector<Slic3r::Polygon>(extruder_box_level_polygons.size(), polygon),
+				    extruder_convex_level_polygons,
+				    extruder_box_level_polygons,
+				    unreachable_polygons);
+}
 
+
+void prepare_UnreachableZonePolygons(const SolverConfiguration                        &solver_configuration,
+				     const std::vector<Slic3r::Polygon>               &convex_level_polygons,
+				     const std::vector<Slic3r::Polygon>               &box_level_polygons,
+				     const std::vector<std::vector<Slic3r::Polygon> > &convex_level_references,
+				     const std::vector<std::vector<Slic3r::Polygon> > &box_level_references,
+				     const std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
+				     const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
+				     std::vector<Slic3r::Polygon>                     &unreachable_polygons)
+{
+    assert(extruder_convex_level_polygons.size() == convex_level_polygons.size());
+    assert(extruder_box_level_polygons.size() == box_level_polygons.size());
+    static const std::vector<Slic3r::Polygon> no_references;
+
+    // The zones of every level in the coordinates of the solver, so that the levels that other
+    // levels consume are found among the polygons that the solver receives.
+    std::vector<std::vector<Slic3r::Polygon> > level_unreachable_polygons;
+    const auto add_level = [&](const Slic3r::Polygon              &polygon,
+			       const std::vector<Slic3r::Polygon> &references,
+			       const std::vector<Slic3r::Polygon> &extruder_polygons,
+			       bool                                convex_level) {
+	std::vector<Slic3r::Polygon> level_polygons;
+	if (!polygon.points.empty()) {
+	    for (const Slic3r::Polygon &extruder_polygon : extruder_polygons) {
+		Slic3r::Polygon zone = prepare_UnreachableZoneForSequentialSolver(polygon, references, extruder_polygon, convex_level);
+		if (!zone.points.empty()) {
+		    level_polygons.push_back(std::move(zone));
+		}
+	    }
+	}
+	level_unreachable_polygons.push_back(std::move(level_polygons));
+    };
     for (unsigned int i = 0; i < extruder_convex_level_polygons.size(); ++i)
     {
-	std::vector<Slic3r::Polygon> scaled_level_unreachable_polygons;	
-	extend_PolygonConvexUnreachableZone(solver_configuration,
-					    polygon,
-					    extruder_convex_level_polygons[i],
-					    scaled_level_unreachable_polygons);	
-	scaled_unreachable_polygons.push_back(scaled_level_unreachable_polygons);
+	add_level(convex_level_polygons[i],
+		  i < convex_level_references.size() ? convex_level_references[i] : no_references,
+		  extruder_convex_level_polygons[i],
+		  true);
     }
-
     for (unsigned int i = 0; i < extruder_box_level_polygons.size(); ++i)
     {
-	std::vector<Slic3r::Polygon> scaled_level_unreachable_polygons;	
-	extend_PolygonBoxUnreachableZone(solver_configuration,
-					 polygon,
-					 extruder_box_level_polygons[i],
-					 scaled_level_unreachable_polygons);
-	scaled_unreachable_polygons.push_back(scaled_level_unreachable_polygons);
+	add_level(box_level_polygons[i],
+		  i < box_level_references.size() ? box_level_references[i] : no_references,
+		  extruder_box_level_polygons[i],
+		  false);
     }
-    scaled_unreachable_polygons = simplify_UnreachableZonePolygons(scaled_unreachable_polygons);
+    level_unreachable_polygons = simplify_UnreachableZonePolygons(level_unreachable_polygons);
 
-    for (unsigned int i = 0; i < scaled_unreachable_polygons.size(); ++i)
+    for (const std::vector<Slic3r::Polygon> &level_polygons : level_unreachable_polygons)
     {
-	for (unsigned int j = 0; j < scaled_unreachable_polygons[i].size(); ++j)
-	{	
-	    unreachable_polygons.push_back(scaleDown_ConvexPolygonForSequentialSolver(scaled_unreachable_polygons[i][j]));
-	}
-    }    
+	unreachable_polygons.insert(unreachable_polygons.end(), level_polygons.begin(), level_polygons.end());
+    }
 }
 
 
@@ -1156,39 +1470,16 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
 				     const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,					
 				     std::vector<Slic3r::Polygon>                     &unreachable_polygons)
 {
-    std::vector<std::vector<Slic3r::Polygon> > scaled_unreachable_polygons;    
-    assert(extruder_convex_level_polygons.size() == convex_level_polygons.size());
-
-    for (unsigned int i = 0; i < extruder_convex_level_polygons.size(); ++i)
-    {
-	std::vector<Slic3r::Polygon> scaled_level_unreachable_polygons;
-	extend_PolygonConvexUnreachableZone(solver_configuration,
-					    convex_level_polygons[i],
-					    extruder_convex_level_polygons[i],
-					    scaled_level_unreachable_polygons);
-	scaled_unreachable_polygons.push_back(scaled_level_unreachable_polygons);
-    }
-    assert(extruder_box_level_polygons.size() == box_level_polygons.size());
-
-    for (unsigned int i = 0; i < extruder_box_level_polygons.size(); ++i)
-    {
-	std::vector<Slic3r::Polygon> scaled_level_unreachable_polygons;
-	extend_PolygonBoxUnreachableZone(solver_configuration,
-					 box_level_polygons[i],
-					 extruder_box_level_polygons[i],
-					 scaled_level_unreachable_polygons);
-	scaled_unreachable_polygons.push_back(scaled_level_unreachable_polygons);
-    }
-    scaled_unreachable_polygons = simplify_UnreachableZonePolygons(scaled_unreachable_polygons);    
-
-    for (unsigned int i = 0; i < scaled_unreachable_polygons.size(); ++i)
-    {
-	for (unsigned int j = 0; j < scaled_unreachable_polygons[i].size(); ++j)
-	{	
-	    unreachable_polygons.push_back(scaleDown_ConvexPolygonForSequentialSolver(scaled_unreachable_polygons[i][j]));
-	}
-    }
+    prepare_UnreachableZonePolygons(solver_configuration,
+				    convex_level_polygons,
+				    box_level_polygons,
+				    std::vector<std::vector<Slic3r::Polygon> >(convex_level_polygons.size()),
+				    std::vector<std::vector<Slic3r::Polygon> >(box_level_polygons.size()),
+				    extruder_convex_level_polygons,
+				    extruder_box_level_polygons,
+				    unreachable_polygons);
 }
+
 
 
 bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration, const Slic3r::Polygon &polygon)

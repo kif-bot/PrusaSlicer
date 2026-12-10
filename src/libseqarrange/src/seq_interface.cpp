@@ -209,6 +209,8 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
 
     std::vector<Slic3r::Polygon> convex_level_polygons;
     std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> convex_level_references;
+    std::vector<std::vector<Slic3r::Polygon>> box_level_references;
     std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
     std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
 
@@ -219,6 +221,8 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
         object_to_print,
         convex_level_polygons,
         box_level_polygons,
+        convex_level_references,
+        box_level_references,
         extruder_convex_level_polygons,
         extruder_box_level_polygons,
         false
@@ -229,6 +233,8 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
         solver_configuration,
         convex_level_polygons,
         box_level_polygons,
+        convex_level_references,
+        box_level_references,
         extruder_convex_level_polygons,
         extruder_box_level_polygons,
         unreachable_polygons
@@ -260,6 +266,8 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 
 	std::vector<std::vector<Slic3r::Polygon> > extruder_convex_level_polygons;	    
 	std::vector<std::vector<Slic3r::Polygon> > extruder_box_level_polygons;	
+	std::vector<std::vector<Slic3r::Polygon> > convex_level_references;
+	std::vector<std::vector<Slic3r::Polygon> > box_level_references;
 	
 	std::vector<Slic3r::Polygon> scale_down_unreachable_polygons;		
 
@@ -272,6 +280,8 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 				 objects_to_print[i],
 				 convex_level_polygons,
 				 box_level_polygons,
+				 convex_level_references,
+				 box_level_references,
 				 extruder_convex_level_polygons,
 				 extruder_box_level_polygons,
 				 false);
@@ -279,6 +289,8 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 	prepare_ObjectPolygons(solver_configuration,
 			       convex_level_polygons,
 			       box_level_polygons,
+			       convex_level_references,
+			       box_level_references,
 			       extruder_convex_level_polygons,
 			       extruder_box_level_polygons,
 			       scale_down_object_polygon,
@@ -445,6 +457,8 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
 	std::vector<std::vector<Slic3r::Polygon> > extruder_convex_level_polygons;	    
 	std::vector<std::vector<Slic3r::Polygon> > extruder_box_level_polygons;	
+	std::vector<std::vector<Slic3r::Polygon> > convex_level_references;
+	std::vector<std::vector<Slic3r::Polygon> > box_level_references;
 
 	SolvableObject solvable_object;
 	original_index_map[i] = objects_to_print[i].id;
@@ -454,6 +468,8 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 				 objects_to_print[i],
 				 convex_level_polygons,
 				 box_level_polygons,
+				 convex_level_references,
+				 box_level_references,
 				 extruder_convex_level_polygons,
 				 extruder_box_level_polygons,
 				 true);
@@ -461,6 +477,8 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 	prepare_ObjectPolygons(solver_configuration,
 			       convex_level_polygons,
 			       box_level_polygons,
+			       convex_level_references,
+			       box_level_references,
 			       extruder_convex_level_polygons,
 			       extruder_box_level_polygons,
 			       solvable_object.polygon,
@@ -682,6 +700,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
     for (unsigned int i = 0; i < objects_to_print.size(); ++i)
     {
 	Polygon nozzle_polygon;
+	std::vector<Polygon> nozzle_references, extruder_references, hose_references, gantry_references;
 	Polygon extruder_polygon;
 	Polygon hose_polygon;
 	Polygon gantry_polygon;
@@ -695,12 +714,14 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    if (!objects_to_print[i].pgns_at_height[j].second.points.empty())
 	    {
 		Polygon decimated_polygon;
+		std::vector<Polygon> decimated_references;
 
 		if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
 		{
 		    prepare_PolygonForSequentialSolver(solver_configuration,
 						       objects_to_print[i].pgns_at_height[j].second,
 						       decimated_polygon,
+						       decimated_references,
 						       true);
 		}
 		else
@@ -727,21 +748,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 		    case SEQ_PRUSA_MK3S_NOZZLE_LEVEL:    // nozzle
 		    {
 			nozzle_polygon = decimated_polygon;		    
+			nozzle_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK3S_EXTRUDER_LEVEL:  // extruder
 		    {
 			extruder_polygon = decimated_polygon;		    		    
+			extruder_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK3S_HOSE_LEVEL:      // hose
 		    {
 			hose_polygon = decimated_polygon;		    		    		    
+			hose_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK3S_GANTRY_LEVEL:    // gantry
 		    {
 			gantry_polygon = decimated_polygon;
+			gantry_references = decimated_references;
 			break;
 		    }
 		    default:
@@ -759,21 +784,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 		    case SEQ_PRUSA_MK4_NOZZLE_LEVEL:    // nozzle
 		    {
 			nozzle_polygon = decimated_polygon;		    
+			nozzle_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK4_EXTRUDER_LEVEL:  // extruder
 		    {
 			extruder_polygon = decimated_polygon;		    		    
+			extruder_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK4_HOSE_LEVEL:      // hose
 		    {
 			hose_polygon = decimated_polygon;		    		    		    
+			hose_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK4_GANTRY_LEVEL:    // gantry
 		    {
 			gantry_polygon = decimated_polygon;
+			gantry_references = decimated_references;
 			break;
 		    }
 		    default:
@@ -791,21 +820,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 		    case SEQ_PRUSA_XL_NOZZLE_LEVEL:    // nozzle
 		    {
 			nozzle_polygon = decimated_polygon;		    
+			nozzle_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_XL_EXTRUDER_LEVEL:  // extruder
 		    {
 			extruder_polygon = decimated_polygon;		    		    
+			extruder_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_XL_HOSE_LEVEL:      // hose (no hose in XL)
 		    {
 			hose_polygon = decimated_polygon;		    		    		    
+			hose_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_XL_GANTRY_LEVEL:    // gantry
 		    {
 			gantry_polygon = decimated_polygon;
+			gantry_references = decimated_references;
 			break;
 		    }
 		    default:
@@ -826,7 +859,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	}
 	SolvableObject solvable_object;
 	
-	scaleDown_PolygonForSequentialSolver(nozzle_polygon, solvable_object.polygon);
+	solvable_object.polygon = prepare_ObjectPolygonForSequentialSolver(nozzle_polygon, nozzle_references);
 
 	std::vector<Slic3r::Polygon> convex_level_polygons;
 	convex_level_polygons.push_back(nozzle_polygon);
@@ -844,6 +877,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    prepare_UnreachableZonePolygons(solver_configuration,
 					    convex_level_polygons,
 					    box_level_polygons,
+					    {nozzle_references, extruder_references},
+					    {hose_references, gantry_references},
 					    SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK3S,
 					    SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK3S,
 					    solvable_object.unreachable_polygons);
@@ -854,6 +889,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    prepare_UnreachableZonePolygons(solver_configuration,
 					    convex_level_polygons,
 					    box_level_polygons,
+					    {nozzle_references, extruder_references},
+					    {hose_references, gantry_references},
 					    SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK4,
 					    SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK4,
 					    solvable_object.unreachable_polygons);					    
@@ -864,6 +901,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    prepare_UnreachableZonePolygons(solver_configuration,
 					    convex_level_polygons,
 					    box_level_polygons,
+					    {nozzle_references, extruder_references},
+					    {hose_references, gantry_references},
 					    SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_XL,
 					    SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_XL,
 					    solvable_object.unreachable_polygons);
@@ -1132,6 +1171,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
     for (unsigned int i = 0; i < objects_to_print.size(); ++i)
     {	
 	Polygon nozzle_polygon;
+	std::vector<Polygon> nozzle_references, extruder_references, hose_references, gantry_references;
 	Polygon extruder_polygon;
 	Polygon hose_polygon;
 	Polygon gantry_polygon;
@@ -1145,12 +1185,14 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	    if (!objects_to_print[i].pgns_at_height[j].second.points.empty())
 	    {
 		Polygon decimated_polygon;
+		std::vector<Polygon> decimated_references;
 
 		if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
 		{
 		    prepare_PolygonForSequentialSolver(solver_configuration,
 						       objects_to_print[i].pgns_at_height[j].second,
 						       decimated_polygon,
+						       decimated_references,
 						       true);
 		}
 		else
@@ -1174,21 +1216,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 		case 0:    // nozzle
 		{
 		    nozzle_polygon = decimated_polygon;		    
+		    nozzle_references = decimated_references;
 		    break;
 		}
 		case 1:    // extruder
 		{
 		    extruder_polygon = decimated_polygon;		    		    
+		    extruder_references = decimated_references;
 		    break;
 		}
 		case 2:    // hose
 		{
 		    hose_polygon = decimated_polygon;		    		    		    
+		    hose_references = decimated_references;
 		    break;
 		}
 		case 3:    // gantry
 		{
 		    gantry_polygon = decimated_polygon;
+		    gantry_references = decimated_references;
 		    break;
 		}
 		default:
@@ -1202,7 +1248,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	}
 	SolvableObject solvable_object;
 	
-	scaleDown_PolygonForSequentialSolver(nozzle_polygon, solvable_object.polygon);
+	solvable_object.polygon = prepare_ObjectPolygonForSequentialSolver(nozzle_polygon, nozzle_references);
 
 	std::vector<Slic3r::Polygon> convex_level_polygons;
 	convex_level_polygons.push_back(nozzle_polygon);	
@@ -1217,6 +1263,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	prepare_UnreachableZonePolygons(solver_configuration,
 				       convex_level_polygons,
 				       box_level_polygons,
+				       {nozzle_references, extruder_references},
+				       {hose_references, gantry_references},
 				       convex_unreachable_zones,
 				       box_unreachable_zones,
 				       solvable_object.unreachable_polygons);

@@ -13,11 +13,14 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/matchers/catch_matchers_vector.hpp>
 
+#include <algorithm>
 #include <sstream>
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include <chrono>
 #include <cmath>
+#include <optional>
 #include <random>
 #include <string>
 
@@ -29,6 +32,7 @@
 #include "libseqarrange/seq_interface.hpp"
 #include "seq_utilities.hpp"
 #include "seq_preprocess.hpp"
+#include "seq_sequential.hpp"
 
 #include "seq_test_interface.hpp"
 
@@ -1334,38 +1338,211 @@ std::vector<ObjectToPrint> make_TallAndShortObjects()
     return {tall, short_object};
 }
 
-// Whether the check reports a conflict, with the short object moved by (dx, dy) mm and every
-// vertex moved by noise of up to +-amplitude units from the seed (none for seed 0). With
-// "decimated", the objects are checked with the decimated polygons as the check used them before
-// the envelope.
-bool
-check_TallAndShortConflict(double dx, double dy, unsigned seed, coord_t amplitude, bool decimated)
+// The polygons that the solver receives for an object: the object polygon and the unreachable
+// zones, in the coordinates of the solver.
+struct SolverPolygons
 {
-    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
-    SolverConfiguration solver_configuration(printer_geometry);
+    Slic3r::Polygon footprint;
+    std::vector<Slic3r::Polygon> zones;
+};
+
+// As the check (extra_safety false) or the arrangement (true) prepare an object.
+SolverPolygons prepare_SolverPolygons(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object,
+    bool extra_safety
+)
+{
+    std::vector<Slic3r::Polygon> convex_level_polygons, box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> convex_level_references, box_level_references;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons,
+        extruder_box_level_polygons;
+    prepare_ExtruderPolygons(
+        solver_configuration,
+        printer_geometry,
+        object,
+        convex_level_polygons,
+        box_level_polygons,
+        convex_level_references,
+        box_level_references,
+        extruder_convex_level_polygons,
+        extruder_box_level_polygons,
+        extra_safety
+    );
+    SolverPolygons polygons;
+    prepare_ObjectPolygons(
+        solver_configuration,
+        convex_level_polygons,
+        box_level_polygons,
+        convex_level_references,
+        box_level_references,
+        extruder_convex_level_polygons,
+        extruder_box_level_polygons,
+        polygons.footprint,
+        polygons.zones
+    );
+    return polygons;
+}
+
+// As the check prepared an object before the envelope (and as 2.9.7 does): the decimated
+// polygons, the zones of Clipper, without the levels that others consume, and the object polygon,
+// every polygon truncated to the grid without a hull.
+SolverPolygons prepare_LegacySolverPolygons(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object
+)
+{
     const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
         solver_configuration.decimation_precision
     );
+    std::vector<Slic3r::Polygon> convex_level_polygons, box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons,
+        extruder_box_level_polygons;
+    for (const auto& [height, polygon] : object.pgns_at_height) {
+        if (polygon.points.empty()) {
+            continue;
+        }
+        Slic3r::Polygon decimated_polygon = polygon;
+        Slic3r::Biz::Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
+        if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED) {
+            decimate_PolygonForSequentialSolver(tolerance, polygon, decimated_polygon, false);
+        }
+        if (printer_geometry.convex_heights.count(height) > 0) {
+            convex_level_polygons.push_back(decimated_polygon);
+            extruder_convex_level_polygons.push_back(printer_geometry.extruder_slices.at(height));
+        } else {
+            box_level_polygons.push_back(decimated_polygon);
+            extruder_box_level_polygons.push_back(printer_geometry.extruder_slices.at(height));
+        }
+    }
+    std::vector<std::vector<Slic3r::Polygon>> level_polygons;
+    for (size_t i = 0; i < convex_level_polygons.size(); ++i) {
+        std::vector<Slic3r::Polygon> level;
+        extend_PolygonConvexUnreachableZone(
+            solver_configuration,
+            convex_level_polygons[i],
+            extruder_convex_level_polygons[i],
+            level
+        );
+        level_polygons.push_back(level);
+    }
+    for (size_t i = 0; i < box_level_polygons.size(); ++i) {
+        std::vector<Slic3r::Polygon> level;
+        extend_PolygonBoxUnreachableZone(
+            solver_configuration,
+            box_level_polygons[i],
+            extruder_box_level_polygons[i],
+            level
+        );
+        level_polygons.push_back(level);
+    }
+    SolverPolygons polygons;
+    for (const auto& level : simplify_UnreachableZonePolygons(level_polygons)) {
+        for (const Slic3r::Polygon& zone : level) {
+            Slic3r::Polygon scale_down_zone;
+            scaleDown_PolygonForSequentialSolver(zone, scale_down_zone);
+            polygons.zones.push_back(scale_down_zone);
+        }
+    }
+    scaleDown_PolygonForSequentialSolver(convex_level_polygons[0], polygons.footprint);
+    return polygons;
+}
+
+// The verdict of the check on solver polygons of the objects, placed as in the plate; as
+// check_ScheduledObjectsForSequentialConflict() runs it.
+std::optional<std::pair<int, int>> check_SolverPolygonsConflict(
+    const SolverConfiguration& solver_configuration,
+    const std::vector<ObjectToPrint>& objects,
+    const std::vector<SolverPolygons>& polygons,
+    const ScheduledPlate& plate
+)
+{
+    std::vector<Slic3r::Polygon> plate_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> plate_unreachable_polygons;
+    std::vector<Rational> dec_values_X, dec_values_Y, dec_values_T;
+    int time = SEQ_GROUND_PRESENCE_TIME;
+    for (const auto& scheduled_object : plate.scheduled_objects) {
+        size_t index = 0;
+        while (objects[index].id != scheduled_object.id) {
+            ++index;
+        }
+        plate_polygons.push_back(polygons[index].footprint);
+        plate_unreachable_polygons.push_back(polygons[index].zones);
+        dec_values_X.push_back(scaleDown_CoordinateForSequentialSolver(scheduled_object.x));
+        dec_values_Y.push_back(scaleDown_CoordinateForSequentialSolver(scheduled_object.y));
+        time += 2 * solver_configuration.temporal_spread * solver_configuration.object_group_size;
+        dec_values_T.push_back(Rational(time));
+    }
+    if (auto conflict = check_PointsOutsidePolygons(
+            dec_values_X,
+            dec_values_Y,
+            dec_values_T,
+            plate_polygons,
+            plate_unreachable_polygons
+        ))
+    {
+        return conflict;
+    }
+    return check_PolygonLineIntersections(
+        dec_values_X,
+        dec_values_Y,
+        dec_values_T,
+        plate_polygons,
+        plate_unreachable_polygons
+    );
+}
+
+// The verdict of the check before the envelope (as of 2.9.7) on the objects in the plate.
+std::optional<std::pair<int, int>> check_LegacyConflict(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const std::vector<ObjectToPrint>& objects,
+    const ScheduledPlate& plate
+)
+{
+    std::vector<SolverPolygons> polygons;
+    for (const ObjectToPrint& object : objects) {
+        polygons.push_back(
+            prepare_LegacySolverPolygons(solver_configuration, printer_geometry, object)
+        );
+    }
+    return check_SolverPolygonsConflict(solver_configuration, objects, polygons, plate);
+}
+
+// Whether the polygons together cover the polygon (Clipper, exactly on the grid).
+bool cover_Polygon(const std::vector<Slic3r::Polygon>& polygons, const Slic3r::Polygon& polygon)
+{
+    return check_PolygonConsumation({polygon}, polygons);
+}
+
+// A noise of up to +-amplitude units from the generator, the same with every standard library.
+coord_t draw_Noise(std::mt19937& generator, coord_t amplitude)
+{
+    return coord_t(generator() % uint32_t(2 * amplitude + 1)) - amplitude;
+}
+
+// Whether the check reports a conflict, with the short object moved by (dx, dy) mm and every
+// vertex moved by noise of up to +-amplitude units from the seed (none for seed 0). With "legacy",
+// the check as it was before the envelope (as of 2.9.7).
+bool check_TallAndShortConflict(double dx, double dy, unsigned seed, coord_t amplitude, bool legacy)
+{
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
 
     std::vector<ObjectToPrint> objects = make_TallAndShortObjects();
     std::mt19937 generator(seed);
-    std::uniform_int_distribution<coord_t> noise(-amplitude, amplitude);
     for (ObjectToPrint& object : objects) {
         for (auto& [height, polygon] : object.pgns_at_height) {
             if (seed != 0) {
                 for (Point& point : polygon.points) {
-                    point += Point(noise(generator), noise(generator));
+                    const coord_t x = draw_Noise(generator, amplitude);
+                    const coord_t y = draw_Noise(generator, amplitude);
+                    point += Point(x, y);
                 }
             }
-            if (decimated && !polygon.points.empty()) {
-                Slic3r::Polygon decimated_polygon;
-                decimate_PolygonForSequentialSolver(tolerance, polygon, decimated_polygon, false);
-                polygon = decimated_polygon;
-            }
         }
-    }
-    if (decimated) {
-        solver_configuration.decimation_precision = SEQ_DECIMATION_PRECISION_UNDEFINED;
     }
     ScheduledPlate plate;
     plate.scheduled_objects.emplace_back(0, 86 * SEQ_TEST_MM, coord_t(82.4 * SEQ_TEST_MM));
@@ -1374,6 +1551,10 @@ check_TallAndShortConflict(double dx, double dy, unsigned seed, coord_t amplitud
         coord_t(std::llround((181.906428 + dx) * SEQ_TEST_MM)),
         coord_t(std::llround((156.1 + dy) * SEQ_TEST_MM))
     );
+    if (legacy) {
+        return check_LegacyConflict(solver_configuration, printer_geometry, objects, plate)
+            .has_value();
+    }
     return check_ScheduledObjectsForSequentialConflict(
                solver_configuration,
                printer_geometry,
@@ -1383,6 +1564,33 @@ check_TallAndShortConflict(double dx, double dy, unsigned seed, coord_t amplitud
         .has_value();
 }
 
+// An object of the polygon at the convex heights of the CORE One, none above.
+ObjectToPrint make_LowObject(int id, const Slic3r::Polygon& polygon)
+{
+    const coord_t mm = SEQ_TEST_MM;
+    ObjectToPrint object;
+    object.id             = id;
+    object.total_height   = 10 * mm;
+    object.pgns_at_height = {
+        {0, polygon},
+        {2 * mm, polygon},
+        {23 * mm, Slic3r::Polygon{}},
+        {33 * mm, Slic3r::Polygon{}},
+        {120 * mm, Slic3r::Polygon{}},
+        {170 * mm, Slic3r::Polygon{}},
+    };
+    return object;
+}
+
+Slic3r::Polygon make_UnitPolygon(std::initializer_list<std::pair<coord_t, coord_t>> points)
+{
+    Slic3r::Polygon polygon;
+    for (const auto& [x, y] : points) {
+        polygon.points.emplace_back(x, y);
+    }
+    return polygon;
+}
+
 } // namespace
 
 TEST_CASE(
@@ -1390,10 +1598,11 @@ TEST_CASE(
     "[Sequential Arrangement Interface]"
 )
 {
-    // The short object moves away from the tall one along X or Y, from -2 to 4 mm in steps of 0.1 mm. For every
-    // position, the check runs on the polygons as given and with noise of up to 1e-4 mm on every
-    // vertex (7 seeds), and so does the check with the decimated polygons. Printed per position:
-    // "C" all the checks report the conflict, "-" none does, or the number that do.
+    // The short object moves away from the tall one along X or Y, from -2 to 4 mm in steps of 0.1
+    // mm. For every position, the check runs on the polygons as given and with noise of up to 1e-4
+    // mm on every vertex (7 seeds), and so does the check as it was before the envelope (as of
+    // 2.9.7). Printed per position: "C" all the checks report the conflict, "-" none does, or the
+    // number that do.
     const coord_t amplitude = 100;
     const int seeds         = 8;
     const int steps         = 20; // from -2 mm
@@ -1440,13 +1649,21 @@ TEST_CASE(
             envelope_row.c_str()
         );
         std::printf(
-            "Shift along %s from -2 to 4 mm, decimation:%s\n",
+            "Shift along %s from -2 to 4 mm, before:    %s\n",
             along_x ? "X" : "Y",
             decimation_row.c_str()
         );
 
-        // The reported position: the decimated polygons give the conflict only with some noise,
-        // the envelope always.
+        // The check before the envelope changes its verdict with the noise near its boundary
+        // (0.3 to 0.5 mm closer than the reported position), the check now does not; it reports
+        // the conflict at the reported position with any noise.
+        CHECK(
+            std::any_of(
+                decimation_conflicts.begin(),
+                decimation_conflicts.end(),
+                [seeds](int conflicts) { return conflicts > 0 && conflicts < seeds; }
+            )
+        );
         CHECK(envelope_conflicts[steps] == seeds);
         // Wherever the decimation reports the conflict with some noise, the envelope reports it
         // with any; it changes its verdict once, at most at one position (within the rounding of
@@ -1472,4 +1689,454 @@ TEST_CASE(
         // margin for each of the two polygons.
         CHECK(last_envelope <= last_decimation + 30);
     }
+}
+
+TEST_CASE(
+    "The solver polygons of the arrangement contain those of the check, which contain the old ones",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // On the grid of the solver: the object polygon and the zones of the arrangement cover those
+    // of the check, and those of the check cover those of the check before the envelope. The hulls
+    // are the cases where a truncated vertex crossed an oblique edge (the arrangement) and where a
+    // vertex of the old polygon inside the new raw polygon became extreme after the truncation.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const std::vector<Slic3r::Polygon> hulls = {
+        make_UnitPolygon(
+            {{397061, 3106216},
+             {3699078, 587098},
+             {9391335, 9726242},
+             {4791154, 9749242},
+             {1479927, 9200449}}
+        ),
+        make_UnitPolygon(
+            {{894094, 8394147},
+             {1547941, 4997201},
+             {4993242, 3311818},
+             {7653735, 3174391},
+             {7874605, 4065683},
+             {7240525, 6293051},
+             {6358660, 8489662},
+             {1788476, 9661079}}
+        ),
+        make_EllipsePolygon(128, 5., 5., 0.1),
+        make_EllipsePolygon(101, 33.95, 33.95, 0.3),
+        make_RectanglePolygon(-10., -10., 10., 10.),
+    };
+    std::mt19937 generator(736);
+    int compared = 0;
+    for (size_t h = 0; h < hulls.size() + 200; ++h) {
+        // The fixed hulls, then random hulls of 3 to 40 points of up to 30 mm.
+        Slic3r::Polygon hull;
+        if (h < hulls.size()) {
+            hull = hulls[h];
+        } else {
+            Slic3r::Points points;
+            const int count = 3 + int(generator() % 38);
+            for (int i = 0; i < count; ++i) {
+                const coord_t x = coord_t(generator() % 30000000);
+                const coord_t y = coord_t(generator() % 30000000);
+                points.emplace_back(x - 15000000, y - 15000000);
+            }
+            hull = Slic3r::Biz::Algorithms::Geometry::convex_hull(points);
+            if (hull.points.size() < 3) {
+                continue;
+            }
+        }
+        INFO("hull " << h);
+        const ObjectToPrint object = make_LowObject(0, hull);
+        const SolverPolygons legacy =
+            prepare_LegacySolverPolygons(solver_configuration, printer_geometry, object);
+        const SolverPolygons check =
+            prepare_SolverPolygons(solver_configuration, printer_geometry, object, false);
+        const SolverPolygons arrange =
+            prepare_SolverPolygons(solver_configuration, printer_geometry, object, true);
+        ++compared;
+        CHECK(cover_Polygon({check.footprint}, legacy.footprint));
+        CHECK(cover_Polygon({arrange.footprint}, check.footprint));
+        for (const Slic3r::Polygon& zone : legacy.zones) {
+            CHECK(cover_Polygon(check.zones, zone));
+        }
+        for (const Slic3r::Polygon& zone : check.zones) {
+            CHECK(cover_Polygon(arrange.zones, zone));
+        }
+        // Every truncated vertex of the old polygon is within the polygon of the check.
+        for (const Point& point : legacy.footprint.points) {
+            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check.footprint, point, true));
+        }
+    }
+    CHECK(compared > 150);
+
+    // Two objects of the oblique hull, arranged, pass the check.
+    std::vector<ObjectToPrint> objects = {make_LowObject(0, hulls[0]), make_LowObject(1, hulls[0])};
+    std::vector<ScheduledPlate> plates;
+    schedule_ObjectsForSequentialPrint(solver_configuration, printer_geometry, objects, plates);
+    REQUIRE(!plates.empty());
+    CHECK(
+        !check_ScheduledObjectsForSequentialConflict(
+             solver_configuration,
+             printer_geometry,
+             objects,
+             plates
+        )
+             .has_value()
+    );
+}
+
+TEST_CASE(
+    "A point or a line keeps an area on the grid of the solver and the range is checked first",
+    "[Sequential Arrangement Interface]"
+)
+{
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    SolverConfiguration solver_configuration(printer_geometry);
+
+    // Points and lines become a rectangle at least a step wide, which contains them.
+    for (const Slic3r::Points& points :
+         std::vector<Slic3r::Points>{
+             {Point(0, 0)},
+             {Point(-10000000, -75000),
+              Point(10000000, -75000),
+              Point(10000000, 75000),
+              Point(-10000000, 75000)},
+             {Point(-10000000, 0), Point(10000000, 0)},
+             {Point(-12345, 99999), Point(-12345, 99999)},
+         })
+    {
+        const Slic3r::Polygon polygon = convert_PointsForSequentialSolver(points);
+        REQUIRE(polygon.points.size() >= 3);
+        CHECK(calc_PolygonArea(polygon) > 0.);
+        for (const Point& point : points) {
+            CHECK(
+                Slic3r::Biz::Algorithms::Polygon::contains(
+                    polygon,
+                    Point(point.x() / SEQ_SLICER_SCALE_FACTOR, point.y() / SEQ_SLICER_SCALE_FACTOR),
+                    true
+                )
+            );
+        }
+    }
+
+    // A rectangle of 20 x 0.15 mm on the axis, without decimation, printed after a box that it
+    // overlaps: the check reports the conflict.
+    solver_configuration.decimation_precision = SEQ_DECIMATION_PRECISION_UNDEFINED;
+    const Slic3r::Polygon thin                = make_RectanglePolygon(-10., -0.075, 10., 0.075);
+    const SolverPolygons thin_polygons        = prepare_SolverPolygons(
+        solver_configuration,
+        printer_geometry,
+        make_LowObject(1, thin),
+        false
+    );
+    REQUIRE(thin_polygons.footprint.points.size() >= 3);
+    CHECK(calc_PolygonArea(thin_polygons.footprint) > 0.);
+    const SolverPolygons old_thin = prepare_LegacySolverPolygons(
+        solver_configuration,
+        printer_geometry,
+        make_LowObject(1, thin)
+    );
+    std::printf(
+        "Rectangle of 20 x 0.15 mm on the grid: %zu vertices, before: %zu vertices of area %.1f\n",
+        thin_polygons.footprint.points.size(),
+        old_thin.footprint.points.size(),
+        calc_PolygonArea(old_thin.footprint)
+    );
+    std::vector<ObjectToPrint> objects =
+        {make_LowObject(0, make_RectanglePolygon(-15., -15., 15., 15.)), make_LowObject(1, thin)};
+    ScheduledPlate plate;
+    plate.scheduled_objects.emplace_back(0, 100 * SEQ_TEST_MM, 100 * SEQ_TEST_MM);
+    plate.scheduled_objects.emplace_back(1, 100 * SEQ_TEST_MM, 100 * SEQ_TEST_MM);
+    CHECK(
+        check_ScheduledObjectsForSequentialConflict(
+            solver_configuration,
+            printer_geometry,
+            objects,
+            {plate}
+        )
+            .has_value()
+    );
+
+    // Three points on a line about X = 1080 mm: out of the range of the zones, rejected before any
+    // hull drops points.
+    solver_configuration.decimation_precision = SolverConfiguration().decimation_precision;
+    const Slic3r::Polygon far_line =
+        make_UnitPolygon({{1079000000, 0}, {1080000000, 0}, {1081000000, 0}});
+    std::vector<Slic3r::Polygon> convex_level_polygons, box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons,
+        extruder_box_level_polygons;
+    CHECK_THROWS_AS(
+        prepare_ExtruderPolygons(
+            solver_configuration,
+            printer_geometry,
+            make_LowObject(2, far_line),
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            false
+        ),
+        ObjectTooLargeException
+    );
+}
+
+TEST_CASE(
+    "The margin of the check changes continuously with the points",
+    "[Sequential Arrangement Interface]"
+)
+{
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+    const coord_t mm = SEQ_TEST_MM;
+
+    // A square of 20 mm with a point at the middle of the top edge, inside, on it and outside by
+    // a unit: the margin and the polygon of the check stay (they jumped by 1.11 mm before).
+    std::vector<double> margins;
+    std::vector<BoundingBox> boxes;
+    for (const coord_t offset : {-1, 0, 1, 1000}) {
+        Slic3r::Polygon polygon = make_UnitPolygon(
+            {{-10 * mm, -10 * mm},
+             {10 * mm, -10 * mm},
+             {10 * mm, 10 * mm},
+             {0, 10 * mm + offset},
+             {-10 * mm, 10 * mm}}
+        );
+        margins.push_back(calc_PolygonSequentialEnvelopeMargin(tolerance, polygon));
+        Slic3r::Polygon check_polygon;
+        prepare_PolygonForSequentialSolver(solver_configuration, polygon, check_polygon, false);
+        boxes.push_back(get_extents(check_polygon));
+        std::printf(
+            "Square with a point %ld units off the top edge: margin %.6f mm, check box %.6f mm\n",
+            long(offset),
+            margins.back() / mm,
+            boxes.back().max.y() / double(mm)
+        );
+    }
+    for (size_t i = 1; i < margins.size(); ++i) {
+        // A point a micrometer off the edge cuts a micrometer deep: 3.4 micrometers of margin.
+        CHECK(std::abs(margins[i] - margins[0]) <= 0.005 * mm);
+        CHECK(std::abs(boxes[i].max.y() - boxes[0].max.y()) <= 0.007 * mm);
+    }
+    CHECK(margins[0] == 0.);
+
+    // Boxes of sides of at least 2 sqrt(2) tolerances get no margin at any rotation, round hulls
+    // with vertices closer than the decimation keeps (so not a 24-gon of 150 mm) the full one; a
+    // box of 1.5 mm, whose corners the decimation can cut (each within 1.06 mm of the chord of its
+    // neighbors), the full one too.
+    for (int step = 0; step < 24; ++step) {
+        const double rotation = M_PI / 2. * step / 24.;
+        for (const double side : {2., 20., 150.}) {
+            Slic3r::Polygon box;
+            for (int i = 0; i < 4; ++i) {
+                const double angle = rotation + M_PI / 4. + M_PI / 2. * i;
+                box.points.emplace_back(
+                    coord_t(std::llround(side / std::sqrt(2.) * std::cos(angle) * mm)),
+                    coord_t(std::llround(side / std::sqrt(2.) * std::sin(angle) * mm))
+                );
+            }
+            INFO("box of " << side << " mm rotated by " << rotation);
+            CHECK(calc_PolygonSequentialEnvelopeMargin(tolerance, box) == 0.);
+        }
+    }
+    const double full = tolerance * SEQ_POLYGON_ENVELOPE_MARGIN;
+    CHECK(
+        calc_PolygonSequentialEnvelopeMargin(
+            tolerance,
+            make_RectanglePolygon(-0.75, -0.75, 0.75, 0.75)
+        )
+        == Catch::Approx(full)
+    );
+    for (const int vertices : {64, 101, 154}) {
+        for (const double radius : {5., 33.95, 52.5, 150.}) {
+            INFO(vertices << " vertices of radius " << radius);
+            CHECK(
+                calc_PolygonSequentialEnvelopeMargin(
+                    tolerance,
+                    make_EllipsePolygon(vertices, radius, radius, 0.2)
+                )
+                == Catch::Approx(full)
+            );
+        }
+    }
+
+    // Without margin, the check still contains the old polygon on the grid, which may be a step
+    // smaller: a square of half side 10.049749 mm is 10.0 mm before and 10.1 mm now.
+    const ObjectToPrint grid_box =
+        make_LowObject(0, make_RectanglePolygon(-10.049749, -10.049749, 10.049749, 10.049749));
+    const SolverPolygons check =
+        prepare_SolverPolygons(solver_configuration, printer_geometry, grid_box, false);
+    const SolverPolygons legacy =
+        prepare_LegacySolverPolygons(solver_configuration, printer_geometry, grid_box);
+    CHECK(cover_Polygon({check.footprint}, legacy.footprint));
+    const BoundingBox
+        check_box  = get_extents(check.footprint),
+        legacy_box = get_extents(legacy.footprint);
+    std::printf(
+        "Square of half side 10.049749 mm on the grid: before %ld..%ld, now %ld..%ld steps\n",
+        long(legacy_box.min.x()),
+        long(legacy_box.max.x()),
+        long(check_box.min.x()),
+        long(check_box.max.x())
+    );
+    CHECK(check_box.max.x() - legacy_box.max.x() <= 1);
+}
+
+TEST_CASE(
+    "The arrangement grows within the bounds of the object",
+    "[Sequential Arrangement Interface]"
+)
+{
+    const coord_t mm                       = SEQ_TEST_MM;
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+
+    // The growth of the arrangement is about the center of the object and bounded by its box, as
+    // before the envelope (it reached 11.98 mm beyond the object, when the box of the check bounded
+    // it, against 2.70 mm before).
+    const Slic3r::Polygon hull = make_UnitPolygon(
+        {{251379, 6669346},
+         {3720978, 7023338},
+         {6604696, 8058875},
+         {9780977, 9835543},
+         {2516155, 8384562},
+         {442403, 6949029}}
+    );
+    Slic3r::Polygon arrange_polygon, old_arrange_polygon;
+    prepare_PolygonForSequentialSolver(solver_configuration, hull, arrange_polygon, true);
+    decimate_PolygonForSequentialSolver(solver_configuration, hull, old_arrange_polygon, true);
+    const BoundingBox hull_box = get_extents(hull);
+    const double extension = double(get_extents(arrange_polygon).max.x() - hull_box.max.x()) / mm;
+    const double old_extension =
+        double(get_extents(old_arrange_polygon).max.x() - hull_box.max.x()) / mm;
+    std::printf(
+        "Right edge of the arrangement beyond the object: %.3f mm, before %.3f mm\n",
+        extension,
+        old_extension
+    );
+    CHECK(extension <= double(calc_PolygonDecimationMaxExtension(hull_box)) / mm + 0.2);
+
+    // The polygon of the check is larger than before, so its zones reach the range of Clipper
+    // sooner: a rectangle of 20 x 1 mm at X = 1020 mm with a slice reaching 43.626288 mm passed the
+    // range exactly before and is out of it by 0.51 mm now, 1073 mm from the origin.
+    PrinterGeometry far_geometry;
+    far_geometry.plate              = make_RectanglePolygon(0., 0., 2000., 2000.);
+    far_geometry.convex_heights     = {0};
+    far_geometry.extruder_slices[0] = {make_RectanglePolygon(-43.626288, -10., 10., 10.)};
+    const SolverConfiguration far_configuration(far_geometry);
+    ObjectToPrint far_object;
+    far_object.id             = 0;
+    far_object.total_height   = mm;
+    far_object.pgns_at_height = {{0, make_RectanglePolygon(1010., -0.5, 1030., 0.5)}};
+    std::vector<Slic3r::Polygon> convex_level_polygons, box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons,
+        extruder_box_level_polygons;
+    CHECK_THROWS_AS(
+        prepare_ExtruderPolygons(
+            far_configuration,
+            far_geometry,
+            far_object,
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            false
+        ),
+        ObjectTooLargeException
+    );
+}
+
+TEST_CASE(
+    "The solver polygons are convex and the preparation is reported",
+    "[Sequential Arrangement Interface]"
+)
+{
+    const coord_t mm = SEQ_TEST_MM;
+    // Close vertices along an oblique line near the grid: the conversion keeps a convex polygon.
+    Slic3r::Points points;
+    for (int i = 0; i < 40; ++i) {
+        points.emplace_back(coord_t(i * 70001 + 3), coord_t(i * 29999 + 99997));
+    }
+    points.emplace_back(0, 5 * mm);
+    const Slic3r::Polygon polygon = convert_PointsForSequentialSolver(points);
+    REQUIRE(polygon.points.size() >= 3);
+    for (size_t i = 0; i < polygon.points.size(); ++i) {
+        const Point& a = polygon.points[i];
+        const Point& b = polygon.points[(i + 1) % polygon.points.size()];
+        const Point& c = polygon.points[(i + 2) % polygon.points.size()];
+        CHECK(
+            int64_t(b.x() - a.x()) * (c.y() - b.y()) - int64_t(b.y() - a.y()) * (c.x() - b.x()) > 0
+        );
+    }
+
+    // Vertex counts and times of the preparation and of the check for dense circles and the
+    // objects of the reported project.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    std::vector<ObjectToPrint> objects = make_TallAndShortObjects();
+    objects.push_back(make_LowObject(2, make_EllipsePolygon(128, 5., 5., 0.)));
+    objects.push_back(make_LowObject(3, make_EllipsePolygon(128, 33.95, 33.95, 0.)));
+    for (const ObjectToPrint& object : objects) {
+        const auto start = std::chrono::steady_clock::now();
+        const SolverPolygons check =
+            prepare_SolverPolygons(solver_configuration, printer_geometry, object, false);
+        const auto middle = std::chrono::steady_clock::now();
+        const SolverPolygons arrange =
+            prepare_SolverPolygons(solver_configuration, printer_geometry, object, true);
+        const auto end = std::chrono::steady_clock::now();
+        const SolverPolygons legacy =
+            prepare_LegacySolverPolygons(solver_configuration, printer_geometry, object);
+        const auto count = [](const SolverPolygons& polygons)
+        {
+            size_t zone_vertices = 0;
+            for (const Slic3r::Polygon& zone : polygons.zones) {
+                zone_vertices += zone.points.size();
+            }
+            return std::to_string(polygons.footprint.points.size())
+                + " + "
+                + std::to_string(polygons.zones.size())
+                + " zones of "
+                + std::to_string(zone_vertices);
+        };
+        std::printf(
+            "Object %d: vertices before %s, check %s (%.2f ms), arrangement %s (%.2f ms)\n",
+            object.id,
+            count(legacy).c_str(),
+            count(check).c_str(),
+            std::chrono::duration<double, std::milli>(middle - start).count(),
+            count(arrange).c_str(),
+            std::chrono::duration<double, std::milli>(end - middle).count()
+        );
+    }
+    ScheduledPlate plate;
+    plate.scheduled_objects.emplace_back(0, 86 * mm, coord_t(82.4 * mm));
+    plate.scheduled_objects.emplace_back(1, coord_t(181.906428 * mm), coord_t(156.1 * mm));
+    const auto start = std::chrono::steady_clock::now();
+    const bool conflict =
+        check_ScheduledObjectsForSequentialConflict(
+            solver_configuration,
+            printer_geometry,
+            make_TallAndShortObjects(),
+            {plate}
+        )
+            .has_value();
+    const auto middle = std::chrono::steady_clock::now();
+    const bool legacy_conflict =
+        check_LegacyConflict(
+            solver_configuration,
+            printer_geometry,
+            make_TallAndShortObjects(),
+            plate
+        )
+            .has_value();
+    const auto end = std::chrono::steady_clock::now();
+    std::printf(
+        "Check of the reported plate: %.2f ms (conflict %d), before %.2f ms (conflict %d)\n",
+        std::chrono::duration<double, std::milli>(middle - start).count(),
+        int(conflict),
+        std::chrono::duration<double, std::milli>(end - middle).count(),
+        int(legacy_conflict)
+    );
+    CHECK(conflict);
 }
