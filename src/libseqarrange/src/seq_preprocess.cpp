@@ -369,6 +369,15 @@ Rational scaleDown_CoordinateForSequentialSolver(coord_t x)
 }
 
 
+Rational scaleDown_CoordinateForSequentialSolver(int64_t x)
+{
+    Rational scale_down_x(x, SEQ_SLICER_SCALE_FACTOR);
+    scale_down_x.normalize();
+
+    return scale_down_x;
+}
+
+
 void scaleDown_PolygonForSequentialSolver(const Slic3r::Polygon &polygon,
 					  Slic3r::Polygon       &scale_down_polygon)
 {
@@ -1166,39 +1175,7 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
 
 bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration, const Slic3r::Polygon &polygon)
 {
-    BoundingBox polygon_box = get_extents(polygon);
-
-    if (solver_configuration.plate_bounding_polygon.points.size() == 0)
-    {
-	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
-	if (x_size > (int64_t{solver_configuration.plate_bounding_box.max.x()} - solver_configuration.plate_bounding_box.min.x()))
-	{
-	    return false;
-	}
-	
-	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
-	if (y_size > (int64_t{solver_configuration.plate_bounding_box.max.y()} - solver_configuration.plate_bounding_box.min.y()))
-	{
-	    return false;
-	}
-    }
-    else
-    {
-	BoundingBox plate_box = get_extents(solver_configuration.plate_bounding_polygon);
-
-	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
-	if (x_size > (int64_t{plate_box.max.x()} - plate_box.min.x()))
-	{
-	    return false;
-	}
-	
-	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
-	if (y_size > (int64_t{plate_box.max.y()} - plate_box.min.y()))
-	{
-	    return false;
-	}
-    }
-    return true;
+    return check_PolygonSizeFitToPlate(solver_configuration, 1, polygon);
 }
 
 bool check_PolygonPositionWithinPlate(const SolverConfiguration &solver_configuration, coord_t x, coord_t y, const Slic3r::Polygon &polygon)
@@ -1236,39 +1213,18 @@ bool check_PolygonPositionWithinPlate(const SolverConfiguration &solver_configur
 
 bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration, coord_t scale_factor, const Slic3r::Polygon &polygon)
 {
-    BoundingBox polygon_box = get_extents(polygon);
+    // The extents in 64 bits: those of a polygon spanning coord_t do not fit it.
+    const BoundingBox polygon_box = get_extents(polygon);
+    const BoundingBox plate_box   = solver_configuration.plate_bounding_polygon.points.empty() ?
+          solver_configuration.plate_bounding_box :
+          get_extents(solver_configuration.plate_bounding_polygon);
 
-    if (solver_configuration.plate_bounding_polygon.points.size() == 0)
-    {
-	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
-	if (x_size > (int64_t{solver_configuration.plate_bounding_box.max.x()} - solver_configuration.plate_bounding_box.min.x()) * scale_factor)
-	{
-	    return false;
-	}    
-	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
-	if (y_size > (int64_t{solver_configuration.plate_bounding_box.max.y()} - solver_configuration.plate_bounding_box.min.y()) * scale_factor)
-	{
-	    return false;
-	}
-    }
-    else
-    {
-	BoundingBox plate_box = get_extents(solver_configuration.plate_bounding_polygon);
+    const int64_t polygon_width  = int64_t{polygon_box.max.x()} - polygon_box.min.x();
+    const int64_t polygon_height = int64_t{polygon_box.max.y()} - polygon_box.min.y();
+    const int64_t plate_width    = (int64_t{plate_box.max.x()} - plate_box.min.x()) * scale_factor;
+    const int64_t plate_height   = (int64_t{plate_box.max.y()} - plate_box.min.y()) * scale_factor;
 
-	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
-	if (x_size > (int64_t{plate_box.max.x()} - plate_box.min.x()) * scale_factor)
-	{
-	    return false;
-	}
-	
-	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
-	if (y_size > (int64_t{plate_box.max.y()} - plate_box.min.y()) * scale_factor)
-	{
-	    return false;
-	}
-    }    
-
-    return true;    
+    return polygon_width <= plate_width && polygon_height <= plate_height;
 }
 
 

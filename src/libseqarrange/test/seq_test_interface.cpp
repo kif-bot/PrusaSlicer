@@ -19,6 +19,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include "seq_slic3r_types.hpp"
@@ -1708,16 +1710,18 @@ TEST_CASE(
     const ObjectToPrint two_level_far =
         two_levels(1, Point(1000 * mm, 30 * mm + 70000), Point(1200 * mm, 50 * mm));
     const ObjectShift two_level_shift{1100 * mm, 40 * mm};
+    // Its mesh translated by the shift, built independently at the translated coordinates.
+    const ObjectToPrint two_level_translated =
+        two_levels(1, Point(-100 * mm, -10 * mm + 70000), Point(100 * mm, 10 * mm));
+    SolverConfiguration level_configuration(level_geometry);
+    level_configuration.optimization_timeout = "0";
 
     SECTION("A later level out of the range drops the levels prepared before the retry")
     {
-        // Prepared independently, at the translated coordinates, after another object.
-        const ObjectToPrint two_level_translated =
-            two_levels(1, Point(-100 * mm, -10 * mm + 70000), Point(100 * mm, 10 * mm));
+        // Prepared after another object.
         REQUIRE(calc_ObjectCenterShift(two_level_far) == two_level_shift);
         for (const bool extra_safety : {false, true}) {
             CAPTURE(extra_safety);
-            const SolverConfiguration level_configuration(level_geometry);
             std::vector<Slic3r::Polygon> convex, box, expected_convex, expected_box;
             std::vector<std::vector<Slic3r::Polygon>> extruder_convex, extruder_box,
                 expected_extruder_convex, expected_extruder_box;
@@ -1816,9 +1820,105 @@ TEST_CASE(
         CHECK(int64_t{first_level.max.x()} + placed.x <= 2120 * mm);
         CHECK(int64_t{first_level.min.y()} + placed.y >= 0);
         CHECK(int64_t{first_level.max.y()} + placed.y <= 200 * mm);
+        // The check takes the schedule that the arrange returns.
+        std::optional<std::pair<int, int>> conflict;
+        REQUIRE_NOTHROW(
+            conflict = check_ScheduledObjectsForSequentialConflict(
+                far_plate_configuration,
+                far_plate_geometry,
+                {two_level_far},
+                plates
+            )
+        );
+        CHECK_FALSE(conflict.has_value());
     }
 
-    SECTION("A position that leaves coord_t when moved back is out of the range")
+    SECTION("An object moved in X and Y is checked and arranged as its translated mesh")
+    {
+        // The check, at the same physical placements: the translated mesh at P with the small
+        // object at P + offset, the far one at P - shift.
+        const Point position(175 * mm, 115 * mm);
+        int conflicts = 0;
+        int clear     = 0;
+        for (const Point& offset :
+             {Point(-100 * mm, -10 * mm),
+              Point(-70 * mm, -10 * mm),
+              Point(-100 * mm, 40 * mm),
+              Point(100 * mm, 10 * mm),
+              Point(0, 0),
+              Point(0, 80 * mm)})
+        {
+            CAPTURE(offset);
+            const auto conflict = [&](const ObjectToPrint& first, const int64_t x, const int64_t y)
+            {
+                ScheduledPlate plate;
+                plate.scheduled_objects.emplace_back(1, coord_t(x), coord_t(y));
+                plate.scheduled_objects
+                    .emplace_back(2, position.x() + offset.x(), position.y() + offset.y());
+                return check_ScheduledObjectsForSequentialConflict(
+                    level_configuration,
+                    level_geometry,
+                    {first, small},
+                    {plate}
+                );
+            };
+            const auto far_conflict = conflict(
+                two_level_far,
+                position.x() - two_level_shift.x,
+                position.y() - two_level_shift.y
+            );
+            CHECK(far_conflict == conflict(two_level_translated, position.x(), position.y()));
+            (far_conflict.has_value() ? conflicts : clear) += 1;
+        }
+        CHECK(conflicts > 0);
+        CHECK(clear > 0);
+
+        // The arrange places the far one as the translated mesh, moved back by the shift in X and
+        // in Y, and the check takes that schedule.
+        const std::vector<ScheduledPlate> far_plates = schedule_ObjectsForSequentialPrint(
+            level_configuration,
+            level_geometry,
+            {two_level_far, small}
+        );
+        const std::vector<ScheduledPlate> translated_plates = schedule_ObjectsForSequentialPrint(
+            level_configuration,
+            level_geometry,
+            {two_level_translated, small}
+        );
+        REQUIRE(far_plates.size() == 1);
+        REQUIRE(translated_plates.size() == 1);
+        REQUIRE(far_plates[0].scheduled_objects.size() == 2);
+        REQUIRE(translated_plates[0].scheduled_objects.size() == 2);
+        for (unsigned int i = 0; i < 2; ++i) {
+            const ScheduledObject& far_object        = far_plates[0].scheduled_objects[i];
+            const ScheduledObject& translated_object = translated_plates[0].scheduled_objects[i];
+            REQUIRE(far_object.id == translated_object.id);
+            const ObjectShift shift = far_object.id == 1 ? two_level_shift : ObjectShift{};
+            CHECK(int64_t{far_object.x} == translated_object.x - shift.x);
+            CHECK(int64_t{far_object.y} == translated_object.y - shift.y);
+        }
+        std::optional<std::pair<int, int>> far_conflict;
+        REQUIRE_NOTHROW(
+            far_conflict = check_ScheduledObjectsForSequentialConflict(
+                level_configuration,
+                level_geometry,
+                {two_level_far, small},
+                far_plates
+            )
+        );
+        CHECK_FALSE(far_conflict.has_value());
+        CHECK_FALSE(
+            check_ScheduledObjectsForSequentialConflict(
+                level_configuration,
+                level_geometry,
+                {two_level_translated, small},
+                translated_plates
+            )
+                .has_value()
+        );
+    }
+
+    SECTION("An arranged position that leaves coord_t when moved back is out of the range")
     {
         // 2140 mm left of its origin: placed on the plate, the origin is at about 2265 mm, beyond
         // the range of coord_t (about 2147 mm).
@@ -1829,21 +1929,22 @@ TEST_CASE(
         } catch (const ObjectOutOfRangeException& error) {
             CHECK(error.object_id == 1);
         }
-        // A scheduled position whose sum with the shift leaves coord_t.
+        // The check takes any scheduled position in coord_t: its sum with the shift, here
+        // -4140 mm, is exact, also when it leaves coord_t. The object then lies about 4180 mm from
+        // the small one.
         ScheduledPlate plate;
         plate.scheduled_objects.emplace_back(1, -2000 * mm, 105 * mm);
         plate.scheduled_objects.emplace_back(2, 40 * mm, 40 * mm);
-        try {
-            check_ScheduledObjectsForSequentialConflict(
+        std::optional<std::pair<int, int>> conflict;
+        REQUIRE_NOTHROW(
+            conflict = check_ScheduledObjectsForSequentialConflict(
                 solver_configuration,
                 printer_geometry,
                 {far_left, small},
                 {plate}
-            );
-            FAIL("The check did not fail");
-        } catch (const ObjectOutOfRangeException& error) {
-            CHECK(error.object_id == 1);
-        }
+            )
+        );
+        CHECK_FALSE(conflict.has_value());
     }
 
     SECTION("An object out of the range also when translated is reported with its id")

@@ -181,8 +181,8 @@ void SolverConfiguration::set_ObjectGroupSize(int _object_group_size)
 /*----------------------------------------------------------------*/
 
 
-// A coordinate of an object moved by whole steps of the solver, carried by the shift in 64 bits; an
-// object whose coordinate then leaves coord_t is out of the range of the solver.
+// An arranged coordinate of an object moved by whole steps of the solver, carried back by the shift
+// in 64 bits; an object whose coordinate then leaves coord_t is out of the range of the solver.
 static coord_t shift_Coordinate(const int object_id, const int64_t coordinate, const int64_t shift)
 {
     const int64_t shifted = coordinate + shift;
@@ -344,10 +344,12 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 	    plate_polygons.push_back(polygons[flat_index]);
 	    plate_unreachable_polygons.push_back(unreachable_polygons[flat_index]);
 
+	    // The scheduled position plus the shift of the object, exactly: any position in coord_t,
+	    // such as one that the arrange returns, is checked, also when the sum leaves coord_t.
 	    dec_values_X.push_back(scaleDown_CoordinateForSequentialSolver(
-		shift_Coordinate(scheduled_object.id, scheduled_object.x, shifts[flat_index].x)));
+		int64_t{scheduled_object.x} + shifts[flat_index].x));
 	    dec_values_Y.push_back(scaleDown_CoordinateForSequentialSolver(
-		shift_Coordinate(scheduled_object.id, scheduled_object.y, shifts[flat_index].y)));
+		int64_t{scheduled_object.y} + shifts[flat_index].y));
 
 	    time += 2 * solver_configuration.temporal_spread * solver_configuration.object_group_size;	    
 	    dec_values_T.push_back(Rational(time));
