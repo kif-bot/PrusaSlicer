@@ -107,6 +107,8 @@ enum class ErrorCode
     FirmwareRetractionWithWipe,
     // A full fill density with a sparse fill pattern, which does not fill the volume.
     FillPatternNotSolid,
+    // No valid extrusion flow results from the settings.
+    InvalidFlow,
     FatalError,
 
     // FDM

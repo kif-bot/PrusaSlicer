@@ -521,7 +521,17 @@ Biz::Slicing::UpdateResult Print::update(
             std::holds_alternative<ApplyStatus::Changed>(result.status)
             || (m_invalid && std::holds_alternative<ApplyStatus::Unchanged>(result.status))
         ) {
-            Biz::Slicing::ValidationResult validation_result{validate()};
+            Biz::Slicing::ValidationResult validation_result;
+            try {
+                validation_result = validate();
+            } catch (const FlowError& error) {
+                // Settings the checks of the configuration let through may still give no valid
+                // flow. It is an error of these settings, not a reason to end the update.
+                SPDLOG_ERROR("Validation failed on an invalid flow: {}", error.what());
+                validation_result.errors.push_back(
+                    Biz::Slicing::Error{Biz::Slicing::ErrorCode::InvalidFlow}
+                );
+            }
             if (!validation_result.errors.empty()) {
                 result = Biz::Slicing::UpdateResult{
                     ApplyStatus::InvalidData{std::move(validation_result.errors)}};
@@ -1775,7 +1785,7 @@ void Print::slice(
     IThumbnailImageGenerator& thumbnail_generator,
     const std::optional<SliceUntilStep> slice_until_step
 )
-{
+try {
     if (this->is_step_done(psGCodeExport)) {
         // This is a special case. Print::slice is not in most cases called when
         // GCodeExport is finished, but in a special case of invalid
@@ -1855,6 +1865,11 @@ void Print::slice(
     }
 
     m_on_fdm_result(std::move(payload));
+} catch (const FlowError& error) {
+    // Settings the validation lets through may still give no valid flow. It is a slicing error
+    // of these settings, not a reason to end the application.
+    SPDLOG_ERROR("Slicing failed on an invalid flow: {}", error.what());
+    throw Biz::Slicing::Exception{Biz::Slicing::Error{Biz::Slicing::ErrorCode::InvalidFlow}};
 }
 
 void Print::_make_skirt()

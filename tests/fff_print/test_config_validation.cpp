@@ -24,6 +24,19 @@ using Domain::SupportMode;
 
 namespace {
 
+class NoThumbnailGenerator : public Biz::Slicing::IThumbnailImageGenerator
+{
+    std::future<Biz::Slicing::ThumbnailImageResults>
+    enqueue_thumbnail_requests(const Biz::Slicing::ThumbnailImageRequests&) override
+    {
+        std::promise<Biz::Slicing::ThumbnailImageResults> promise;
+        promise.set_value(Biz::Slicing::ThumbnailImageResults{});
+        return promise.get_future();
+    }
+
+    void handle_enqueued_requests() override {}
+};
+
 /**
  * @brief Updates the print as the slicing does before it starts, the errors of the update.
  */
@@ -275,6 +288,19 @@ TEST_CASE("The validation rejects the values that 2.x rejected", "[ConfigValidat
     }
 }
 
+TEST_CASE("A flow error of the validation is an error of the settings", "[ConfigValidation]")
+{
+    // A support width in its range but below the layer height gives no flow, the check of the
+    // organic supports computes the flow before the width is checked against the layer height.
+    TestConfig config{1};
+    set_value(config, "support_material", SupportMode::Everywhere);
+    set_value(config, "support_material_style", SupportMaterialStyle::smsOrganic);
+    set_value(config, "support_material_extrusion_width", FloatOrPercentage{0.01});
+    std::vector<Error> errors;
+    REQUIRE_NOTHROW(errors = update_errors(config));
+    CHECK(has_error(errors, ErrorCode::InvalidFlow, ""));
+}
+
 TEST_CASE(
     "The settings of a wipe tower the print does not have are not checked",
     "[ConfigValidation]"
@@ -456,4 +482,42 @@ TEST_CASE("The vase mode macro overrides pass the validation", "[ConfigValidatio
     TestConfig config{1};
     config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
     CHECK(update_errors(config).empty());
+}
+
+TEST_CASE("A flow error of the slicing is a slicing error", "[ConfigValidation]")
+{
+    // The validation rejects a zero bridge flow ratio, it is applied without it here, as settings
+    // the validation does not know may still give no valid flow.
+    TestConfig config{1};
+    Print print;
+    Domain::Model model;
+    init_print({TestMesh::cube_20x20x20}, print, model, config);
+
+    set_value(config, "bridge_flow_ratio", 0.);
+    const auto full_config{prepare_slicing_input(config, {}, config.hw_config)};
+    REQUIRE(full_config.has_value());
+    const Domain::Preset::SelectedPresetMetadata preset_metadata{
+        create_dummy_selected_preset_metadata(config.hw_config)
+    };
+    const auto gcode_metadata{Biz::Slicing::build_gcode_metadata({}, preset_metadata, config)};
+    print.apply(
+        model,
+        *full_config,
+        Domain::PartialConfig{},
+        preset_metadata,
+        "bed1",
+        Biz::Slicing::build_metadata_serializer(gcode_metadata, preset_metadata, config),
+        Domain::ModelWipeTower{},
+        std::nullopt,
+        {0},
+        Domain::PostProcessPlan{}
+    );
+
+    NoThumbnailGenerator thumbnail_generator;
+    try {
+        print.slice(Domain::SlicingId{0, 0}, thumbnail_generator, std::nullopt);
+        FAIL("The slicing did not fail.");
+    } catch (const Biz::Slicing::Exception& exception) {
+        CHECK(exception.error().code == ErrorCode::InvalidFlow);
+    }
 }

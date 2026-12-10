@@ -1940,6 +1940,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/PostProcessTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessViewTests.cpp
             test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp
+            test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp
             test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
             test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp

@@ -215,6 +215,11 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L("Firmware retraction is not compatible with wipe while retracting.");
     case ErrorCode::FillPatternNotSolid:
         return _u8L("The selected fill pattern is not supposed to work at 100% density.");
+    case ErrorCode::InvalidFlow:
+        return _u8L(
+            "No valid extrusion flow results from the current settings. Check the extrusion "
+            "widths, the layer height and the flow ratios."
+        );
     case ErrorCode::UnsupportedOutputFormat:
         return _u8L("Unsupported output format.");
     case ErrorCode::PostProcessor:
