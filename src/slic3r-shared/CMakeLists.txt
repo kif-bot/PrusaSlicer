@@ -1899,6 +1899,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/SlaPointsOperationsTests.cpp
             test/Slic3r/Biz/Scene/VirtualBedPreviewTests.cpp
             test/Slic3r/Biz/ObjectList/ObjectListSelectionTests.cpp
+            test/Slic3r/Biz/ObjectSettingsObservableListTests.cpp
             test/Slic3r/Biz/WeakerPointerTests.cpp
             test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp
             test/Slic3r/Biz/ObservableListSortFilterTests.cpp

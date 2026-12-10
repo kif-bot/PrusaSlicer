@@ -45,6 +45,7 @@ public:
     ) override;
 
     void on_reset() override;
+    void on_updated(const Biz::IndexRange& index_range) override;
 
     void active_tool_changed(Scene::IToolGizmo* active_tool) override;
 
@@ -56,6 +57,7 @@ private:
     void update_volume_type_selector();
     void update_object_name();
     void update_enable_modifiers();
+    void update_unused_extruder_note();
 
 private:
     using ConfigItemListViewFactory =
@@ -94,6 +96,8 @@ private:
         m_osi_observer_scope;
 
     Item* m_extruder_picker{nullptr};
+    Item* m_extruder_dropdown{nullptr};
+    Yoga::Text* m_unused_extruder_note{nullptr};
     ConfigItemListView* m_wipe_options_list_view{nullptr};
     Item* m_scale_section{nullptr};
     OverrideGroupListView* m_override_group_list_view{nullptr};

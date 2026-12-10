@@ -3,6 +3,7 @@
 #include "Slic3r/App/ColorDropdown.hpp"
 #include "Slic3r/App/Plater/ScaleDialog.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/ObjectSettingsObservableList.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
@@ -292,7 +293,14 @@ SidebarObject::SidebarObject(Biz::ProjectInteractor& project_interactor) :
     m_extruder_picker->set_gap(gap);
     auto picker_label{m_extruder_picker->emplace_back<Text>(Biz::_u8L("Extruder"))};
     picker_label->set_font_type(Render::ImguiFontType::Bold);
-    m_extruder_picker->emplace_back<ExtruderDropdown>(m_project_interactor);
+    m_extruder_dropdown = m_extruder_picker->emplace_back<ExtruderDropdown>(m_project_interactor);
+    m_unused_extruder_note = m_extruder_picker->emplace_back<Text>(Biz::_u8L(
+        "With \"Wipe into this object\" and the wipe tower, the extruder settings of this "
+        "object do not decide which tool prints it: it is printed by the tools that are active "
+        "or need purging."
+    ));
+    m_unused_extruder_note->set_wrap_mode(Text::WrapMode::Wrap);
+    m_unused_extruder_note->set_visible(false);
     m_wipe_options_list_view = m_extruder_picker->emplace_back<ConfigItemListView>(
         m_project_interactor.preset_interactor()
     );
@@ -405,6 +413,31 @@ void SidebarObject::on_reset()
     m_selection = m_project_interactor.scene_interactor().object_selection();
     update_volume_type_selector();
     update_enable_modifiers();
+    update_unused_extruder_note();
+}
+
+void SidebarObject::on_updated(const Biz::IndexRange& index_range)
+{
+    update_unused_extruder_note();
+}
+
+void SidebarObject::update_unused_extruder_note()
+{
+    const std::shared_ptr<Biz::ObjectSettingsObservableList> list{
+        m_project_interactor.preset_interactor()
+            .object_settings_interactor()
+            .object_observable_list()
+            .lock()
+    };
+    bool unused{false};
+    for (size_t index = 0; list && index < list->size(); ++index) {
+        if (list->at(index).name == "extruder") {
+            unused = list->at(index).unused_by_wipe_into_objects;
+            break;
+        }
+    }
+    m_extruder_dropdown->set_enabled(!unused);
+    m_unused_extruder_note->set_visible(unused);
 }
 
 void SidebarObject::active_tool_changed(Scene::IToolGizmo* active_tool)
