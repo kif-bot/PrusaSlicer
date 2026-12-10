@@ -346,6 +346,55 @@ TEST_CASE("CLI converts a configuration value for the technology of its printer"
     }
 }
 
+TEST_CASE("CLI reads an empty value of a list option as an empty list", "[cli]")
+{
+    // As in PrusaSlicer 2.x: an empty value is no G-code substitutions, not a list of one empty
+    // value.
+    {
+        const App::InitParams params = read_export_cli({"--gcode-substitutions", ""});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(convert_only_option(params, Domain::PrinterTechnology::FFF)
+                  .get<std::vector<std::string>>()
+                  .empty());
+    }
+
+    // A value is still read as it is.
+    const App::InitParams params = read_export_cli({"--gcode-substitutions", "a"});
+    REQUIRE_FALSE(params.exit_code.has_value());
+    CHECK(
+        convert_only_option(params, Domain::PrinterTechnology::FFF).get<std::vector<std::string>>()
+        == std::vector<std::string>{"a"}
+    );
+
+    // The occurrences of the option are joined, an empty one adds no item.
+    const std::vector<std::string> printers{"Prusa MK3 0.4"};
+    const auto converted = [&printers](const std::vector<std::string>& args)
+    {
+        INFO(CLI::detail::join(args, " "));
+        const auto items = convert_options(args, printers);
+        INFO((items.has_value() ? std::string{} : items.error()));
+        REQUIRE(items.has_value());
+        REQUIRE(items->size() == 1);
+        return items->front().get<std::vector<std::string>>();
+    };
+    CHECK(
+        converted(
+            {"--gcode-substitutions", "", "--gcode-substitutions", "M107,M107 ; replaced,i,n"}
+        )
+        == std::vector<std::string>{"M107", "M107 ; replaced", "i", "n"}
+    );
+    CHECK(
+        converted(
+            {"--gcode-substitutions", "M107,M107 ; replaced,i,n", "--gcode-substitutions", ""}
+        )
+        == std::vector<std::string>{"M107", "M107 ; replaced", "i", "n"}
+    );
+    CHECK(converted({"--gcode-substitutions", "", "--gcode-substitutions", ""}).empty());
+
+    // A missing value is still an error of the command line.
+    CHECK(read_export_cli({"--gcode-substitutions"}).exit_code.has_value());
+}
+
 TEST_CASE("CLI reads a list in brackets also after a printer name", "[cli]")
 {
     const std::vector<std::string> printers{"Prusa MK4 0.4", "XL"};

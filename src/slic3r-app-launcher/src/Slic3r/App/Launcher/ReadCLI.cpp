@@ -942,6 +942,36 @@ struct ConfigOptionDefs
     std::optional<Def> sla;
 };
 
+/**
+ * @brief Tells whether an empty value of the option of @p def is an empty list, as in
+ * PrusaSlicer 2.x: for a list of strings whose default is the empty list, e.g.
+ * --gcode-substitutions "".
+ */
+bool empty_value_is_empty_list(const ConfigOptionDefs::Def& def)
+{
+    bool result = false;
+    ConfigItem{*def.def, def.location}.visit(
+        [&result](const auto& default_value)
+        {
+            if constexpr (std::is_same_v<
+                              std::remove_cvref_t<decltype(default_value)>,
+                              std::vector<std::string>>)
+            {
+                result = default_value.empty();
+            }
+        }
+    );
+    return result;
+}
+
+/**
+ * @brief Tells whether @p arguments of one occurrence of an option are its empty value.
+ */
+bool is_empty_value(const std::vector<std::string>& arguments)
+{
+    return arguments.size() == 1 && arguments.front().empty();
+}
+
 template <typename T>
 struct IsVector : std::false_type
 {};
@@ -1029,6 +1059,14 @@ ConfigItem convert_config_option(
                     value = parse_flag_value(option_name, argument);
                 }
                 result.set(value);
+            } else if constexpr (std::is_same_v<ValueType, std::vector<std::string>>) {
+                // As in PrusaSlicer 2.x, an empty value is an empty list for an option whose
+                // default is an empty list, e.g. --gcode-substitutions "".
+                if (item_value.empty() && (arguments.empty() || is_empty_value(arguments))) {
+                    result.set(ValueType{});
+                } else {
+                    result.set(convert.template operator()<ValueType>());
+                }
             } else {
                 result.set(convert.template operator()<ValueType>());
             }
@@ -1197,6 +1235,17 @@ std::vector<std::string> split_config_option_value(
     const bool first_argument_read
 )
 {
+    // An empty value of a list whose empty value is the empty list has no items, so that it adds
+    // none when the occurrences of the option are joined, as in PrusaSlicer 2.x.
+    if (is_empty_value(arguments)
+        && std::ranges::any_of(
+            std::array{&option.defs.fff, &option.defs.sla},
+            [](const std::optional<ConfigOptionDefs::Def>* def)
+            { return def->has_value() && empty_value_is_empty_list(def->value()); }
+        ))
+    {
+        return {};
+    }
     return option.arguments.has_value() ?
         split_config_arguments(option.arguments.value(), arguments, first_argument_read) :
         arguments;
