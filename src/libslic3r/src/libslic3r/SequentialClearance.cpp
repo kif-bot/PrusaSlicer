@@ -19,6 +19,7 @@ namespace Slic3r {
 
 using namespace Slic3r::Biz;
 using Biz::Algorithms::Scaling::scaled;
+using Biz::Algorithms::Scaling::unscaled;
 
 std::vector<const Domain::ModelInstance*>
 sequential_print_order(const Domain::Model& model, const Domain::BedInstance& bed)
@@ -48,7 +49,22 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
         .radius = items.opt("extruder_clearance_radius").get<double>(),
     };
     if (!shape.nozzle_polygons.empty()) {
-        shape.plate = sequential_printer_geometry(config).plate;
+        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+        shape.plate                                = geometry.plate;
+        // The slices of the check above its nozzle level, the lowest convex height.
+        const auto nozzle_height = geometry.convex_heights.begin();
+        for (const auto& [height, polygons] : geometry.extruder_slices) {
+            if (nozzle_height != geometry.convex_heights.end() && height == *nozzle_height) {
+                continue;
+            }
+            shape.higher_slices.push_back(
+                SequentialGantrySlice{
+                    .height   = height,
+                    .box      = geometry.box_heights.contains(height),
+                    .polygons = polygons,
+                }
+            );
+        }
     }
     return shape;
 }
@@ -65,14 +81,15 @@ SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialCle
     return reversed;
 }
 
-Domain::Polygon sequential_clearance_hull(const Domain::ModelInstance& instance)
+Domain::Polygon
+sequential_clearance_hull(const Domain::ModelInstance& instance, const Domain::coord_t height)
 {
-    // As sequential_objects_to_print() builds the hull at the height of the nozzle slice: in the
-    // instance coordinates without the offset, where the bed is at -offset.z().
+    // As sequential_objects_to_print() builds the hull at the height of a slice: in the instance
+    // coordinates without the offset, where the bed is at -offset.z().
     return Algorithms::TriangleMesh::its_convex_hull_2d_above(
         instance.get_object()->raw_mesh().its,
         instance.get_matrix_no_offset().cast<float>(),
-        float(-instance.get_offset().z())
+        float(unscaled(height) - instance.get_offset().z())
     );
 }
 
@@ -140,6 +157,34 @@ sequential_clearance_outline(const Domain::Polygon& hull, const SequentialCleara
         sums.emplace_back(Algorithms::Geometry::convex_hull(std::move(points)));
     }
     return Algorithms::ClipperUtils::union_(sums);
+}
+
+Domain::Polygons sequential_gantry_zone(
+    const Domain::Polygon& hull,
+    const SequentialGantrySlice& slice,
+    const Domain::Polygon& plate
+)
+{
+    if (hull.points.empty() || slice.polygons.empty()) {
+        return {};
+    }
+
+    // The check prepares the hull of each slice in the same way, whatever its height, so the slice
+    // is given to calc_NozzleUnreachableZone() as the only one, at the height of the nozzle, with
+    // its type.
+    Sequential::PrinterGeometry printer_geometry;
+    printer_geometry.plate = plate;
+    (slice.box ? printer_geometry.box_heights : printer_geometry.convex_heights).insert(0);
+    printer_geometry.extruder_slices = {{0, slice.polygons}};
+    try {
+        const Sequential::SolverConfiguration solver_configuration(printer_geometry);
+        const std::vector<Domain::Polygon> zone =
+            Sequential::calc_NozzleUnreachableZone(solver_configuration, printer_geometry, hull);
+        return Algorithms::ClipperUtils::union_(Domain::Polygons(zone.begin(), zone.end()));
+    } catch (const Sequential::ObjectTooLargeException&) {
+        // The check rejects the object; the nozzle-level outline shows the zone of its hull.
+    }
+    return {};
 }
 
 } // namespace Slic3r

@@ -29,6 +29,7 @@ add_executable(${_TEST_NAME}_tests
 	test_sequential_arrange.cpp
 	test_sequential_clearance.cpp
 	test_sequential_collision.cpp
+	test_sequential_gantry_zones.cpp
 	test_sequential_print.cpp
     test_layers.cpp
     test_line_context.cpp
