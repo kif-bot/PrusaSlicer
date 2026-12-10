@@ -975,9 +975,10 @@ double calc_PolygonSequentialCutDepth(
             normal_angles.push_back(angle);
         }
     }
-    // Points on a line (a hull of fewer than 3 vertices): the support of the two extreme points,
-    // the same maximum as over all of them (all points within a unit of the line through the
-    // extremes), else of all points.
+    // Points on a line (a hull of fewer than 3 vertices): the support of the two extreme points.
+    // When all points are within a unit of the line through the extremes, it is the maximum over
+    // all of them up to that unit (1e-6 mm, far below the tolerance). Otherwise, the support of
+    // all points, a safety net: a hull of fewer than 3 vertices has all its points on a line.
     std::vector<Vec2d> support_points;
     if (normal_angles.empty()) {
         const auto [first, last] = std::minmax_element(

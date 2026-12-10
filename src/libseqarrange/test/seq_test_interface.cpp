@@ -2496,7 +2496,7 @@ TEST_CASE(
              .has_value()
     );
 
-    // An object glued to another one shares its plate, so it is too large still.
+    // A glued chain of which only some objects fit only alone would be split, so it is too large.
     std::vector<ObjectToPrint> glued =
         {round, make_LowObject(0, make_RectanglePolygon(-10., -10., 10., 10.))};
     glued[0].glued_to_next = true;
@@ -2518,4 +2518,121 @@ TEST_CASE(
         ),
         ObjectTooLargeException
     );
+}
+
+TEST_CASE(
+    "Objects that fit the plate only alone: chains, plate size, origin and range",
+    "[Sequential Arrangement Interface]"
+)
+{
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const coord_t mm = SEQ_TEST_MM;
+    const auto round{
+        [](int id) { return make_LowObject(id, make_EllipsePolygon(128, 108., 108., 0.)); }
+    };
+    const auto schedule{
+        [&](const PrinterGeometry& geometry, const std::vector<ObjectToPrint>& objects)
+        {
+            std::vector<ScheduledPlate> plates;
+            schedule_ObjectsForSequentialPrint(
+                SolverConfiguration(geometry),
+                geometry,
+                objects,
+                plates
+            );
+            return plates;
+        }
+    };
+    const auto ids{
+        [](const std::vector<ScheduledPlate>& plates)
+        {
+            std::vector<int> out;
+            for (const ScheduledPlate& plate : plates) {
+                REQUIRE(plate.scheduled_objects.size() == 1);
+                out.push_back(plate.scheduled_objects[0].id);
+            }
+            return out;
+        }
+    };
+
+    SECTION("Two objects alone, and no other: a plate each, in the order of the input")
+    {
+        const std::vector<ScheduledPlate> plates = schedule(printer_geometry, {round(7), round(5)});
+        CHECK(ids(plates) == std::vector<int>{7, 5});
+    }
+
+    SECTION("A glued chain of objects that fit only alone: consecutive plates after the others")
+    {
+        std::vector<ObjectToPrint> objects = {
+            round(1),
+            round(2),
+            make_LowObject(9, make_RectanglePolygon(-10., -10., 10., 10.)),
+            round(3),
+        };
+        objects[0].glued_to_next = true;
+        objects[1].glued_to_next = true;
+        objects[2].glued_to_next = false;
+        // The chain is 1, 2 and the square 9: mixed, so too large.
+        CHECK_THROWS_AS(schedule(printer_geometry, objects), ObjectTooLargeException);
+        // The chain 1, 2, 3 without the square, which goes to the solver.
+        std::swap(objects[2], objects[3]);
+        const std::vector<ScheduledPlate> plates = schedule(printer_geometry, objects);
+        REQUIRE(plates.size() == 4);
+        REQUIRE(plates[0].scheduled_objects.size() == 1);
+        CHECK(plates[0].scheduled_objects[0].id == 9);
+        CHECK(ids({plates.begin() + 1, plates.end()}) == std::vector<int>{1, 2, 3});
+        CHECK(
+            !check_ScheduledObjectsForSequentialConflict(
+                 solver_configuration,
+                 printer_geometry,
+                 objects,
+                 plates
+            )
+                 .has_value()
+        );
+    }
+
+    SECTION("An object of exactly the plate size fits, one unit more does not")
+    {
+        const ObjectToPrint exact =
+            make_LowObject(1, make_RectanglePolygon(-125., -110., 125., 110.));
+        const std::vector<ScheduledPlate> plates = schedule(printer_geometry, {exact});
+        REQUIRE(ids(plates) == std::vector<int>{1});
+        CHECK(plates[0].scheduled_objects[0].x == 125 * mm);
+        CHECK(plates[0].scheduled_objects[0].y == 110 * mm);
+
+        Slic3r::Polygon wider = make_RectanglePolygon(-125., -110., 125., 110.);
+        wider.points[1].x() += 1;
+        wider.points[2].x() += 1;
+        CHECK_THROWS_AS(
+            schedule(printer_geometry, {make_LowObject(1, wider)}),
+            ObjectTooLargeException
+        );
+    }
+
+    SECTION("A plate off the origin: centred on it")
+    {
+        PrinterGeometry offset_geometry          = printer_geometry;
+        offset_geometry.plate                    = make_RectanglePolygon(100., 50., 350., 270.);
+        const std::vector<ScheduledPlate> plates = schedule(offset_geometry, {round(1)});
+        REQUIRE(ids(plates) == std::vector<int>{1});
+        const BoundingBox box = get_extents(round(1).pgns_at_height.front().second);
+        CHECK(
+            std::abs(plates[0].scheduled_objects[0].x + (box.min.x() + box.max.x()) / 2 - 225 * mm)
+            <= 1
+        );
+        CHECK(
+            std::abs(plates[0].scheduled_objects[0].y + (box.min.y() + box.max.y()) / 2 - 160 * mm)
+            <= 1
+        );
+    }
+
+    SECTION("An object out of the range of the unreachable zones is not placed alone")
+    {
+        // A box of 20 mm fits the plate, but at 1070 mm from the origin its zones leave the range
+        // of the coordinates of Clipper.
+        const ObjectToPrint far = make_LowObject(1, make_RectanglePolygon(1070., 0., 1090., 20.));
+        CHECK_THROWS_AS(schedule(printer_geometry, {far}), ObjectTooLargeException);
+    }
 }

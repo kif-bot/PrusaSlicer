@@ -9,6 +9,9 @@
  */
 /*================================================================*/
 
+#include <algorithm>
+#include <optional>
+
 #include "seq_defs.hpp"
 
 #include "seq_sequential.hpp"
@@ -492,6 +495,33 @@ bool place_ObjectAloneOnPlate(
     return true;
 }
 
+bool check_ObjectFitsSharedPlate(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print
+)
+{
+    std::vector<Slic3r::Polygon> convex_level_polygons;
+    std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
+    try {
+        prepare_ExtruderPolygons(
+            solver_configuration,
+            printer_geometry,
+            object_to_print,
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            true
+        );
+    } catch (const ObjectTooLargeException&) {
+        return false;
+    }
+    return true;
+}
+
 void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_configuration,
 					const PrinterGeometry            &printer_geometry,
 					const std::vector<ObjectToPrint> &objects_to_print,
@@ -521,59 +551,90 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     // The objects that fit the plate only alone, each on a plate of its own after the others.
     std::vector<ScheduledPlate> alone_plates;
 
-    for (unsigned int i = 0; i < objects_to_print.size(); ++i)
+    // A chain of glued objects (each glued to the next) stays contiguous in the order of printing:
+    // either all of it goes to the solver, or all of it goes alone, on consecutive plates.
+    for (unsigned int first = 0; first < objects_to_print.size(); )
     {
-	std::vector<Slic3r::Polygon> convex_level_polygons;	    
-	std::vector<Slic3r::Polygon> box_level_polygons;
-
-	std::vector<std::vector<Slic3r::Polygon> > extruder_convex_level_polygons;	    
-	std::vector<std::vector<Slic3r::Polygon> > extruder_box_level_polygons;	
-	std::vector<std::vector<Slic3r::Polygon> > convex_level_references;
-	std::vector<std::vector<Slic3r::Polygon> > box_level_references;
-
-	SolvableObject solvable_object;
-
-	try
+	unsigned int last = first;
+	while (last + 1 < objects_to_print.size() && objects_to_print[last].glued_to_next)
 	{
-	    prepare_ExtruderPolygons(solver_configuration,
-				     printer_geometry,
-				     objects_to_print[i],
-				     convex_level_polygons,
-				     box_level_polygons,
-				     convex_level_references,
-				     box_level_references,
-				     extruder_convex_level_polygons,
-				     extruder_box_level_polygons,
-				     true);
+	    ++last;
 	}
-	catch (const ObjectTooLargeException &)
+	std::vector<std::optional<SolvableObject> > chain_objects;
+
+	for (unsigned int i = first; i <= last; ++i)
 	{
-	    // An object glued to another one shares its plate, so it cannot be alone.
-	    const bool glued = objects_to_print[i].glued_to_next || (i > 0 && objects_to_print[i - 1].glued_to_next);
-	    ScheduledPlate alone_plate;
-	    if (glued || !place_ObjectAloneOnPlate(solver_configuration, printer_geometry, objects_to_print[i], alone_plate))
+	    std::vector<Slic3r::Polygon> convex_level_polygons;	    
+	    std::vector<Slic3r::Polygon> box_level_polygons;
+
+	    std::vector<std::vector<Slic3r::Polygon> > extruder_convex_level_polygons;	    
+	    std::vector<std::vector<Slic3r::Polygon> > extruder_box_level_polygons;	
+	    std::vector<std::vector<Slic3r::Polygon> > convex_level_references;
+	    std::vector<std::vector<Slic3r::Polygon> > box_level_references;
+
+	    try
 	    {
-		throw;
+		prepare_ExtruderPolygons(solver_configuration,
+					 printer_geometry,
+					 objects_to_print[i],
+					 convex_level_polygons,
+					 box_level_polygons,
+					 convex_level_references,
+					 box_level_references,
+					 extruder_convex_level_polygons,
+					 extruder_box_level_polygons,
+					 true);
 	    }
-	    alone_plates.push_back(alone_plate);
-	    continue;
+	    catch (const ObjectTooLargeException &)
+	    {
+		chain_objects.push_back(std::nullopt);
+		continue;
+	    }
+	    SolvableObject solvable_object;
+
+	    prepare_ObjectPolygons(solver_configuration,
+				   convex_level_polygons,
+				   box_level_polygons,
+				   convex_level_references,
+				   box_level_references,
+				   extruder_convex_level_polygons,
+				   extruder_box_level_polygons,
+				   solvable_object.polygon,
+				   solvable_object.unreachable_polygons);
+
+	    solvable_object.id = objects_to_print[i].id;
+	    solvable_object.lepox_to_next = objects_to_print[i].glued_to_next;
+
+	    chain_objects.push_back(solvable_object);
 	}
-	original_index_map[solvable_objects.size()] = objects_to_print[i].id;
+	const size_t too_large = std::count(chain_objects.begin(), chain_objects.end(), std::nullopt);
 
-	prepare_ObjectPolygons(solver_configuration,
-			       convex_level_polygons,
-			       box_level_polygons,
-			       convex_level_references,
-			       box_level_references,
-			       extruder_convex_level_polygons,
-			       extruder_box_level_polygons,
-			       solvable_object.polygon,
-			       solvable_object.unreachable_polygons);
-
-	solvable_object.id = objects_to_print[i].id;
-	solvable_object.lepox_to_next = objects_to_print[i].glued_to_next;
-
-    	solvable_objects.push_back(solvable_object);
+	if (too_large == 0)
+	{
+	    for (const std::optional<SolvableObject> &solvable_object : chain_objects)
+	    {
+		original_index_map[solvable_objects.size()] = solvable_object->id;
+		solvable_objects.push_back(*solvable_object);
+	    }
+	}
+	else
+	{
+	    // Too large for the polygons of the arrangement: alone, if the whole chain is.
+	    if (too_large != chain_objects.size())
+	    {
+		throw ObjectTooLargeException("OBJECT TOO LARGE");
+	    }
+	    for (unsigned int i = first; i <= last; ++i)
+	    {
+		ScheduledPlate alone_plate;
+		if (!place_ObjectAloneOnPlate(solver_configuration, printer_geometry, objects_to_print[i], alone_plate))
+		{
+		    throw ObjectTooLargeException("OBJECT TOO LARGE");
+		}
+		alone_plates.push_back(alone_plate);
+	    }
+	}
+	first = last + 1;
     }
 
     std::vector<int> remaining_polygons;
