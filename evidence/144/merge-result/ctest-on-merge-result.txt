@@ -1,0 +1,237 @@
+Test project build-prusaslicer3-u26
+      Start 16: slic3r-shared-tests
+      Start 11: slic3r-app-cli-tests
+      Start 21: fff_print_tests
+      Start 12: slic3r-app-launcher-tests
+ 1/22 Test #12: slic3r-app-launcher-tests ............   Passed   35.72 sec
+      Start  8: libseqarrange_tests
+ 2/22 Test  #8: libseqarrange_tests ..................   Passed   33.06 sec
+      Start 22: sla_print_tests
+ 3/22 Test #22: sla_print_tests ......................   Passed   18.96 sec
+      Start 10: slic3r-biz-lua-tests
+ 4/22 Test #10: slic3r-biz-lua-tests .................   Passed   11.13 sec
+      Start  3: slic3r-biz-algorithms-tests
+ 5/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    5.19 sec
+      Start 13: slic3r-platform-tests
+ 6/22 Test #13: slic3r-platform-tests ................   Passed    2.57 sec
+      Start 20: libslic3r_tests
+ 7/22 Test #20: libslic3r_tests ......................   Passed    2.62 sec
+      Start 18: slic3r-shared-wx-tests
+ 8/22 Test #18: slic3r-shared-wx-tests ...............   Passed    0.23 sec
+      Start 17: slic3r-app-desktop-tests
+ 9/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.33 sec
+      Start 19: thumbnails_tests
+10/22 Test #19: thumbnails_tests .....................   Passed    0.13 sec
+      Start  9: slic3r-biz-arrange-tests
+11/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.06 sec
+      Start 14: slic3r-platform-tests-no-shaders
+12/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.15 sec
+      Start  5: slic3r-biz-crypto-tests
+13/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.07 sec
+      Start  2: slic3r-domain-tests
+14/22 Test  #2: slic3r-domain-tests ..................   Passed    0.03 sec
+      Start  1: slic3r-base-tests
+15/22 Test  #1: slic3r-base-tests ....................   Passed    0.01 sec
+      Start  6: slic3r-biz-parser-tests
+16/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.01 sec
+      Start  7: libpgcode-tests
+17/22 Test  #7: libpgcode-tests ......................   Passed    0.01 sec
+      Start 15: slic3r-platform-tests-no-gl-driver
+18/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.00 sec
+      Start  4: slic3r-biz-cgal-algorithms-tests
+19/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.04 sec
+20/22 Test #21: fff_print_tests ......................   Passed  230.53 sec
+21/22 Test #16: slic3r-shared-tests ..................***Failed  942.72 sec
+Randomness seeded to: 1456162251
+CASE 0 [Connect / MMU3] feeder at 0.0
+RESULT 0 reported: The printer "Connect MMU3" cannot be selected: The feeder at "0.0" is not attached to a slot of a feeder.
+CASE 1 [Connect / single tool] tool 255
+RESULT 1 reported: The printer "Connect single tool" cannot be selected: The printer has 256 tools, it can have at most 255 tools.
+CASE 2 [Connect / single tool] unknown vendor
+RESULT 2 reported: The printer "Connect single tool" cannot be selected: Cannot find vendor bundle 'UnknownVendor'
+CASE 3 [Connect / single tool] vendor without the technology
+RESULT 3 reported: The printer "Connect single tool" cannot be selected: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+CASE 4 [3MF / SLA] two tools
+RESULT 4 reported: Loading file failed: An SLA printer has to have one tool and no feeder.
+CASE 5 [--load / SLA] two tools
+RESULT 5 reported: An SLA printer has to have one tool and no feeder.
+CASE 6 [stored printer / MMU3] unknown feeder type
+RESULT 6 reported: Invalid hw_config: Invalid tools: Invalid feeder "0": 'unknown' is not a valid enum value
+CASE 7 [3MF / MMU3] feeder under a missing parent
+RESULT 7 reported: Loading file failed: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 8 [3MF / MMU3] slot count 2^32 + 5
+RESULT 8 reported: Loading file failed: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 9 [--load / MMU3] slot count 2^32 + 5
+RESULT 9 reported: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 10 [3MF / single tool] unmodified
+RESULT 10 completed: 
+CASE 11 [--load / single tool] unmodified
+RESULT 11 completed: 
+CASE 12 [3MF / MMU3] unmodified
+RESULT 12 completed: 
+CASE 13 [--load / MMU3] unmodified
+RESULT 13 completed: 
+CASE 14 [3MF / XL multi-tool] unmodified
+RESULT 14 completed: 
+CASE 15 [--load / XL multi-tool] unmodified
+RESULT 15 completed: 
+CASE 16 [3MF / INDX] unmodified
+RESULT 16 completed: 
+CASE 17 [--load / INDX] unmodified
+RESULT 17 completed: 
+CASE 18 [3MF / SLA] unmodified
+RESULT 18 completed: 
+CASE 19 [--load / SLA] unmodified
+RESULT 19 completed: 
+CASE 20 [3MF / MMU3] feeder under a missing parent
+RESULT 20 reported: Loading file failed: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 21 [--load / MMU3] feeder under a missing parent
+RESULT 21 reported: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 22 [3MF / MMU3] feeder moved to a missing tool
+RESULT 22 reported: Loading file failed: The feeder at "1" is not attached to a tool.
+CASE 23 [--load / MMU3] feeder moved to a missing tool
+RESULT 23 reported: The feeder at "1" is not attached to a tool.
+CASE 24 [3MF / single tool] tool count one more
+RESULT 24 reported: Loading file failed: Invalid tool count stored, expecting 2 but found 1
+CASE 25 [--load / single tool] tool count one more
+RESULT 25 reported: Invalid tool count stored, expecting 2 but found 1
+CASE 26 [3MF / XL multi-tool] tool count one less
+RESULT 26 reported: Loading file failed: Invalid tool count stored, expecting 4 but found 5
+CASE 27 [--load / XL multi-tool] tool count one less
+RESULT 27 reported: Invalid tool count stored, expecting 4 but found 5
+CASE 28 [3MF / XL multi-tool] last tool at 255
+RESULT 28 reported: Loading file failed: Invalid address "255" for tools, expecting a distinct address lower than the tool count 5
+CASE 29 [--load / XL multi-tool] last tool at 255
+RESULT 29 reported: Invalid address "255" for tools, expecting a distinct address lower than the tool count 5
+CASE 30 [3MF / MMU3] slot count 2^32 + 5
+RESULT 30 reported: Loading file failed: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 31 [--load / MMU3] slot count 2^32 + 5
+RESULT 31 reported: Invalid tools: Invalid feeder "0": 'slot_count' 4294967301 is not from 1 to 256
+CASE 32 [3MF / MMU3] slot count 256
+RESULT 32 reported: Loading file failed: The number of materials does not match the material slot count.
+CASE 33 [--load / MMU3] slot count 256
+RESULT 33 reported: The number of materials does not match the material slot count.
+CASE 34 [3MF / XL multi-tool] feeder of 5 slots at the first tool
+RESULT 34 reported: Loading file failed: A printer with several tools and a feeder of several slots is not supported.
+CASE 35 [--load / XL multi-tool] feeder of 5 slots at the first tool
+RESULT 35 reported: A printer with several tools and a feeder of several slots is not supported.
+CASE 36 [3MF / single tool] nozzle diameter of a string
+RESULT 36 reported: Loading file failed: A tool has no nozzle diameter.
+CASE 37 [--load / single tool] nozzle diameter of a string
+RESULT 37 reported: A tool has no nozzle diameter.
+CASE 38 [3MF / SLA] two tools
+RESULT 38 reported: Loading file failed: An SLA printer has to have one tool and no feeder.
+CASE 39 [--load / SLA] two tools
+RESULT 39 reported: An SLA printer has to have one tool and no feeder.
+CASE 40 [3MF / single tool] second container with a tool count one more
+RESULT 40 reported: Loading file failed: Invalid tool count stored, expecting 2 but found 1
+CASE 41 [stored printer / single tool] unmodified
+RESULT 41 completed: 
+CASE 42 [stored printer / MMU3] unmodified
+RESULT 42 completed: 
+CASE 43 [stored printer / XL multi-tool] unmodified
+RESULT 43 completed: 
+CASE 44 [stored printer / INDX] unmodified
+RESULT 44 completed: 
+CASE 45 [stored printer / SLA] unmodified
+RESULT 45 completed: 
+CASE 46 [stored printer / MMU3] feeder under a missing parent
+RESULT 46 reported: Invalid hw_config: The feeder at "0.7.0" is not attached to a slot of a feeder.
+CASE 47 [stored printer / XL multi-tool] tool count one less
+RESULT 47 reported: Invalid hw_config: Invalid tool count stored, expecting 4 but found 5
+CASE 48 [stored printer / MMU3] slot count 257
+RESULT 48 reported: Invalid hw_config: Invalid tools: Invalid feeder "0": 'slot_count' 257 is not from 1 to 256
+CASE 49 [stored printer / MMU3] unknown feeder type
+RESULT 49 reported: Invalid hw_config: Invalid tools: Invalid feeder "0": 'unknown' is not a valid enum value
+CASE 50 [Connect / MMU3] unmodified
+RESULT 50 completed: 
+CASE 51 [Connect automatic / MMU3] unmodified
+RESULT 51 completed: 
+CASE 52 [Connect / XL multi-tool] unmodified
+RESULT 52 completed: 
+CASE 53 [Connect automatic / XL multi-tool] unmodified
+RESULT 53 completed: 
+CASE 54 [Connect / INDX] unmodified
+RESULT 54 completed: 
+CASE 55 [Connect automatic / INDX] unmodified
+RESULT 55 completed: 
+CASE 56 [Connect / SLA] unmodified
+RESULT 56 completed: 
+CASE 57 [Connect automatic / SLA] unmodified
+RESULT 57 completed: 
+CASE 58 [Connect / single tool] unmodified
+RESULT 58 completed: 
+CASE 59 [Connect automatic / single tool] unmodified
+RESULT 59 completed: 
+CASE 60 [Connect / MMU3] feeder at 0.0
+RESULT 60 reported: The printer "Connect MMU3" cannot be selected: The feeder at "0.0" is not attached to a slot of a feeder.
+CASE 61 [Connect automatic / MMU3] feeder at 0.0
+RESULT 61 reported: The feeder at "0.0" is not attached to a slot of a feeder.
+CASE 62 [Connect / single tool] model without a printer definition
+RESULT 62 reported: The printer "Connect single tool" cannot be selected: Cannot find vendor bundle for model: 'UNKNOWNMODEL'  base_model: 'UNKNOWNMODEL'
+CASE 63 [Connect automatic / single tool] model without a printer definition
+RESULT 63 reported: Cannot find vendor bundle for model: 'UNKNOWNMODEL'  base_model: 'UNKNOWNMODEL'
+CASE 64 [Connect / single tool] tool 255
+RESULT 64 reported: The printer "Connect single tool" cannot be selected: The printer has 256 tools, it can have at most 255 tools.
+CASE 65 [Connect automatic / single tool] tool 255
+RESULT 65 reported: The printer has 256 tools, it can have at most 255 tools.
+CASE 66 [Connect / single tool] unknown vendor
+RESULT 66 reported: The printer "Connect single tool" cannot be selected: Cannot find vendor bundle 'UnknownVendor'
+CASE 67 [Connect automatic / single tool] unknown vendor
+RESULT 67 reported: Cannot find vendor bundle 'UnknownVendor'
+CASE 68 [Connect / single tool] vendor without the technology
+RESULT 68 reported: The printer "Connect single tool" cannot be selected: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+CASE 69 [Connect automatic / single tool] vendor without the technology
+RESULT 69 reported: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+CASE 70 [Connect / single tool] unreadable tool features of another model
+RESULT 70 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+CASE 71 [Connect automatic / single tool] unreadable tool features of another model
+RESULT 71 reported: [json.exception.type_error.302] type must be object, but is null
+CASE 72 [Connect / single tool] unreadable tool features, tool count 257
+RESULT 72 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+CASE 73 [Connect automatic / single tool] unreadable tool features, tool count 257
+RESULT 73 reported: [json.exception.type_error.302] type must be object, but is null
+CASE 74 [Connect / single tool] unreadable tool features, tool count 1e300
+RESULT 74 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+CASE 75 [Connect automatic / single tool] unreadable tool features, tool count 1e300
+RESULT 75 reported: [json.exception.type_error.302] type must be object, but is null
+CASE 76 [Connect / single tool] unreadable tool features
+RESULT 76 completed: 
+CASE 77 [Connect automatic / single tool] unreadable tool features
+RESULT 77 completed: 
+CASE 78 [Connect / single tool] no model
+RESULT 78 completed: 
+CASE 79 [Connect automatic / single tool] no model
+RESULT 79 completed: 
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Discovery stops a script at its limits and the scan goes on
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1051
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Lua/GCodePostProcessorTests.cpp:1123: FAILED:
+  CHECK( error_of("org.test.bomb") == "main.lua exceeded the memory limit of 16 MiB of the plugin discovery" )
+with expansion:
+  "main.lua exceeded the time limit of 0.5 s of the plugin discovery"
+  ==
+  "main.lua exceeded the memory limit of 16 MiB of the plugin discovery"
+
+===============================================================================
+test cases:    1437 |    1436 passed | 1 failed
+assertions: 2430732 | 2430731 passed | 1 failed
+
+
+22/22 Test #11: slic3r-app-cli-tests .................   Passed  1036.93 sec
+
+95% tests passed, 1 tests failed out of 22
+
+Total Test time (real) = 1036.94 sec
+
+The following tests FAILED:
+	 16 - slic3r-shared-tests (Failed)
+Errors while running CTest

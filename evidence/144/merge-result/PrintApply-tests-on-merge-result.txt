@@ -1,0 +1,6 @@
+Filters: [PrintApply]
+Randomness seeded to: 1866790797
+[2026-12-10 22:01:57.537] [error] [TriangleMesh.cpp:1401] its_convex_hull: Unable to create convex hull
+===============================================================================
+All tests passed (54 assertions in 10 test cases)
+

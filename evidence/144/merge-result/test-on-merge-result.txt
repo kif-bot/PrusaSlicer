@@ -1,0 +1,5 @@
+Filters: "Scenario: With soluble support only the overhangs reached by the support are not bridged"
+Randomness seeded to: 1653732617
+===============================================================================
+All tests passed (28 assertions in 1 test case)
+

@@ -79,3 +79,16 @@ After #777 (#141) merged, the branch was rebased onto master `d15093b9bc`. The o
 - `test-on-head.txt`: the scenario, 20 assertions pass;
 - `bridging-tests-on-head.txt`: `[Bridging]`, 234 pass (with the scenario of #777);
 - `ctest-on-head.txt`: all 22 test suites pass.
+
+## Merge result on master `0f0072fd7f`
+Master gained #803 after the rebase. #803 changes `StepsInvalidation.cpp` too: `complete_objects` now also invalidates the support. With soluble support, the hook of this PR then also invalidates the preparation of the infill. The head `a4de76ebdf` was merged locally onto master `0f0072fd7f` (no conflict) and built once, -j8. In `merge-result/`:
+- `test-on-merge-result.txt`: the scenario, 28 assertions pass. This includes a local probe that is not part of the PR:
+  - on the print already sliced with soluble support, `complete_objects` is turned on and the print updated in place;
+  - `posPrepareInfill` is then no longer done, and after slicing both gaps are bridged as before (292 and 285 mm);
+  - with contact distance 0.2 (no soluble interface), the same toggle leaves `posPrepareInfill` done.
+- `Bridging-tests-on-merge-result.txt`: `[Bridging]`, 242 pass (234 + the probe);
+- `SupportMaterial-tests-on-merge-result.txt`: `[SupportMaterial]`, 189 pass;
+- `PrintApply-tests-on-merge-result.txt`: `[PrintApply]`, 54 pass;
+- `ctest-on-merge-result.txt`: ctest `-j4`, 21 of 22 suites pass.
+
+`slic3r-shared-tests` failed one assertion in a Lua plugin-discovery test. A memory-bomb script hit the time limit before the memory limit, on a loaded server. Run alone on the same build, that test passes 3 times out of 3. It is unrelated to this PR and filed as #827.
