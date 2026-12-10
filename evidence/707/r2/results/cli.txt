@@ -1,0 +1,26 @@
+repro96    exit 3 crash into repro96_1 while printing repro96_2.
+bs-round   exit 3 crash into bs-round_1 while printing bs-round_2.
+bs-x-2     exit 3 crash into bs-x-2_1 while printing bs-x-2_2.
+bs-y-2     exit 3 crash into bs-y-2_1 while printing bs-y-2_2.
+bs-x-1     exit 3 crash into bs-x-1_1 while printing bs-x-1_2.
+bs-y-1     exit 3 crash into bs-y-1_1 while printing bs-y-1_2.
+bs-x-0.5   exit 3 crash into bs-x-0.5_1 while printing bs-x-0.5_2.
+bs-y-0.5   exit 3 crash into bs-y-0.5_1 while printing bs-y-0.5_2.
+bs-x-0.2   exit 3 crash into bs-x-0.2_1 while printing bs-x-0.2_2.
+bs-y-0.2   exit 3 crash into bs-y-0.2_1 while printing bs-y-0.2_2.
+bs-x-0.1   exit 3 crash into bs-x-0.1_1 while printing bs-x-0.1_2.
+bs-y-0.1   exit 3 crash into bs-y-0.1_1 while printing bs-y-0.1_2.
+bs-x-0.05  exit 3 crash into bs-x-0.05_1 while printing bs-x-0.05_2.
+bs-y-0.05  exit 3 crash into bs-y-0.05_1 while printing bs-y-0.05_2.
+bs-x+0.05  exit 3 crash into bs-x+0.05_1 while printing bs-x+0.05_2.
+bs-y+0.05  exit 3 crash into bs-y+0.05_1 while printing bs-y+0.05_2.
+bs-x+0.1   exit 3 crash into bs-x+0.1_1 while printing bs-x+0.1_2.
+bs-y+0.1   exit 3 crash into bs-y+0.1_1 while printing bs-y+0.1_2.
+bs-x+0.2   exit 3 crash into bs-x+0.2_1 while printing bs-x+0.2_2.
+bs-y+0.2   exit 3 crash into bs-y+0.2_1 while printing bs-y+0.2_2.
+bs-x+0.5   exit 3 crash into bs-x+0.5_1 while printing bs-x+0.5_2.
+bs-y+0.5   exit 3 crash into bs-y+0.5_1 while printing bs-y+0.5_2.
+bs-x+1     exit 3 crash into bs-x+1_1 while printing bs-x+1_2.
+bs-y+1     exit 3 crash into bs-y+1_1 while printing bs-y+1_2.
+bs-x+2     exit 0 
+bs-y+2     exit 3 crash into bs-y+2_1 while printing bs-y+2_2.
