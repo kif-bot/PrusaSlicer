@@ -58,3 +58,16 @@ Base: `master` `7a5c142bc5`. Head: `5e5fd04d0a` (`epic/703-config-validation`).
 - `r1/before-master/shared-*.txt`: the new `BackgroundProcess` tests on master. A throwing update escapes the `BackgroundProcess` constructor, both organic support widths throw `FlowErrorNegativeSpacing` out of `SlicingInteractor::update_process()`, and a `std::runtime_error` in the slicing thread aborts the test binary (exit 134, #723).
 - `r1/tests/`: on the head, fff `[ConfigValidation]` (95 assertions, 9 test cases), CLI `[config_validation]` (56 assertions, 6 test cases), shared `[ConfigValidation]` (4 test cases: the shipped presets with 71106 raw preset checks and 203 printer/print compositions through `Print::update()`, no preset rejected; the three `BackgroundProcess` tests), domain (74 test cases) and the full ctest with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` (22 of 22 suites pass).
 - `r1/scripts/`: the scripts of the runs (`DEPS_PREFIX` is the prefix of the dependencies).
+
+## Round 2 (`r2/`)
+
+Base: `master` `28e1fe1444` (includes #733). Head: `7e551ec21e`.
+
+- `r2/tests/fff-config-validation.txt`: fff `[ConfigValidation]`, 135 assertions in 12 test cases. New in this round:
+  - "The values of a tool the print does not use are not checked": tool 2 overrides `fill_density` with a sparse pattern. On an unused tool, `100%` and `150%` pass and `100%` slices. When tool 2 prints the infill, they are rejected with `tool_indices` {1} (tool 2).
+  - "A print value invalid for every tool names no tool".
+  - "A change of a value as it is set only is checked on the next update": `10%` to `-10%` of an automatic solid infill speed.
+  - Firmware retraction with a filament `wipe` override is rejected.
+- `r2/tests/`: CLI `[config_validation]` 56 assertions in 6 test cases, shared `[ConfigValidation]` 4 test cases (shipped presets: 71106 raw preset checks, 203 compositions, none rejected), domain 74 test cases. All pass.
+- `r2/tests/ctest-full.txt`: the full ctest with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`, run separately with `-j2` (the run inside `r2/scripts/r2.sh` was stopped by the memory limit of the build server): 22 of 22 suites pass.
+- `r2/after/cli/`: the round 1 CLI cases on the head, unchanged from round 1.
