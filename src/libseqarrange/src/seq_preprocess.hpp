@@ -180,11 +180,24 @@ bool check_PolygonUnreachableZoneRange(
     const Slic3r::Polygon& polygon,
     const std::vector<Slic3r::Polygon>& extruder_polygons
 );
-// The center of the bounding box of the polygons of the object, rounded to a multiple of
+
+// A shift of an object by a whole number of steps of the solver (multiples of
+// SEQ_SLICER_SCALE_FACTOR). It is kept in 64 bits: rounded to a step, the center of an object close
+// to an end of the range of coord_t can leave that range.
+struct ObjectShift
+{
+    int64_t x = 0;
+    int64_t y = 0;
+
+    bool operator==(const ObjectShift&) const = default;
+};
+
+// The center of the bounding box of the polygons of the object, rounded to the nearest multiple of
 // SEQ_SLICER_SCALE_FACTOR; zero for an object without polygons.
-Slic3r::Point calc_ObjectCenterShift(const ObjectToPrint& object_to_print);
-// The object with its polygons moved by -shift, a multiple of SEQ_SLICER_SCALE_FACTOR.
-ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const Slic3r::Point& shift);
+ObjectShift calc_ObjectCenterShift(const ObjectToPrint& object_to_print);
+// The object with its polygons moved by -shift, computed in 64 bits. Throws
+// ObjectOutOfRangeException with the id of the object when a moved vertex leaves coord_t.
+ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const ObjectShift& shift);
 
 void decimate_PolygonForSequentialSolver(const SolverConfiguration &solver_configuration,
 					 const Slic3r::Polygon     &polygon,
@@ -221,11 +234,11 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 			      bool                                        extra_safety);
 
 // As prepare_ExtruderPolygons(). An object that it rejects because its unreachable zones leave
-// SEQ_CLIPPER_MAX_COORDINATE where it is (ObjectOutOfRangeException) is prepared again about its
-// center, moved by -calc_ObjectCenterShift(): exactly as the same object centred on its origin.
-// Returns the shift: zero for any other object, which is prepared exactly as by
-// prepare_ExtruderPolygons().
-Slic3r::Point prepare_ExtruderPolygonsAboutCenter(
+// SEQ_CLIPPER_MAX_COORDINATE where it is (ObjectOutOfRangeException) is prepared again moved by
+// -calc_ObjectCenterShift(), a whole number of steps of the solver: exactly as that mesh translated
+// by the shift, whose bounding box is centred on its origin within half a step. Returns the shift:
+// zero for any other object, which is prepared exactly as by prepare_ExtruderPolygons().
+ObjectShift prepare_ExtruderPolygonsAboutCenter(
     const SolverConfiguration& solver_configuration,
     const PrinterGeometry& printer_geometry,
     const ObjectToPrint& object_to_print,

@@ -608,10 +608,11 @@ TEST_CASE_METHOD(
 {
     // A 10 mm square that fits the CORE One bed, but whose mesh lies about 1045 mm from its
     // origin: its hull, relative to the instance, plus the nozzle slice (at most 37 mm) would leave
-    // the range of the 32-bit Clipper (about 1073.7 mm). The solver takes it as the same square
-    // centred on its origin, so the check and the arrange are those of the centred square, moved by
-    // 1045 mm. The outline of the plater, in the coordinates of the instance,
-    // stays out of that range, so the plater draws none.
+    // the range of the 32-bit Clipper (about 1073.7 mm). The solver takes it exactly as its mesh
+    // translated by 1045 mm, a whole number of its steps (here the square centred on its origin), so
+    // the check and the arrange are those of the translated square, moved back by 1045 mm. The
+    // outline of the plater, in the coordinates of the instance, stays out of that range, so the
+    // plater draws none.
     const TestConfig config              = printer("COREONE");
     const SequentialClearanceShape shape = sequential_clearance_shape(config);
     REQUIRE_FALSE(shape.nozzle_polygons.empty());
@@ -620,11 +621,11 @@ TEST_CASE_METHOD(
     // On the bed at X 120..130, Y 105..115.
     const Vec2d bed_position{125., 110.};
 
-    // The square far from its origin, or centred, followed by a small square.
-    const auto make_model = [&](const bool centred, const Vec2d& square_position)
+    // The square far from its origin, or translated, followed by a small square.
+    const auto make_model = [&](const bool translated, const Vec2d& square_position)
     {
         Domain::Model model;
-        if (centred) {
+        if (translated) {
             add_prism(model, "square", square_mm(5.), bed_position);
         } else {
             add_prism(model, "square", far, bed_position - distance);
@@ -633,7 +634,7 @@ TEST_CASE_METHOD(
         return model;
     };
 
-    SECTION("The check gives the verdicts of the centred square")
+    SECTION("The check gives the verdicts of the translated square")
     {
         // Far from the square, and close to it on each side.
         int conflicts = 0;
@@ -648,9 +649,9 @@ TEST_CASE_METHOD(
             CAPTURE(square_position);
             const auto far_conflict =
                 check_sequential_conflict(make_model(false, square_position), config.get_view());
-            const auto centred_conflict =
+            const auto translated_conflict =
                 check_sequential_conflict(make_model(true, square_position), config.get_view());
-            CHECK(far_conflict == centred_conflict);
+            CHECK(far_conflict == translated_conflict);
             conflicts += far_conflict.has_value() ? 1 : 0;
         }
         // Both verdicts are tested.
@@ -658,7 +659,7 @@ TEST_CASE_METHOD(
         CHECK(conflicts < 6);
     }
 
-    SECTION("The arrange places it as the centred square")
+    SECTION("The arrange places it as the translated square")
     {
         const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
         const auto arrange                         = [&](const Domain::Model& model)
@@ -675,30 +676,32 @@ TEST_CASE_METHOD(
                 []() { return false; }
             );
         };
-        const Domain::Model far_model                = make_model(false, Vec2d{40., 40.});
-        const Domain::Model centred_model            = make_model(true, Vec2d{40., 40.});
-        const SequentialArrangeResult far_result     = arrange(far_model);
-        const SequentialArrangeResult centred_result = arrange(centred_model);
+        const Domain::Model far_model                   = make_model(false, Vec2d{40., 40.});
+        const Domain::Model translated_model            = make_model(true, Vec2d{40., 40.});
+        const SequentialArrangeResult far_result        = arrange(far_model);
+        const SequentialArrangeResult translated_result = arrange(translated_model);
         REQUIRE(far_result.status == SequentialArrangeStatus::Done);
-        REQUIRE(centred_result.status == SequentialArrangeStatus::Done);
+        REQUIRE(translated_result.status == SequentialArrangeStatus::Done);
         REQUIRE(far_result.placements.size() == 2);
-        REQUIRE(centred_result.placements.size() == 2);
+        REQUIRE(translated_result.placements.size() == 2);
         const std::size_t far_square_id = far_model.objects.front()->instances.front()->id().id;
         for (std::size_t i = 0; i < 2; ++i) {
             const SequentialArrangePlacement& far_placement     = far_result.placements[i];
-            const SequentialArrangePlacement& centred_placement = centred_result.placements[i];
+            const SequentialArrangePlacement& translated_placement =
+                translated_result.placements[i];
             const bool square = far_placement.instance_id == far_square_id;
             CHECK(
-                (centred_placement.instance_id
-                 == centred_model.objects.front()->instances.front()->id().id)
+                (translated_placement.instance_id
+                 == translated_model.objects.front()->instances.front()->id().id)
                 == square
             );
-            const Vec2d expected =
-                square ? Vec2d{centred_placement.position - distance} : centred_placement.position;
+            const Vec2d expected = square ?
+                Vec2d{translated_placement.position - distance} :
+                translated_placement.position;
             CHECK(far_placement.position.x() == Approx(expected.x()).margin(1e-6));
             CHECK(far_placement.position.y() == Approx(expected.y()).margin(1e-6));
-            CHECK(far_placement.bed == centred_placement.bed);
-            CHECK(far_placement.rotation == centred_placement.rotation);
+            CHECK(far_placement.bed == translated_placement.bed);
+            CHECK(far_placement.rotation == translated_placement.rotation);
         }
         // The square is on the bed.
         for (const SequentialArrangePlacement& placement : far_result.placements) {
@@ -781,8 +784,9 @@ TEST_CASE_METHOD(
 {
     // A 1000 mm bed without gantry data: the generic gantry spans the bed in X on both sides of
     // the nozzle (1000 mm). A 300 mm square taller than the clearance height fits the bed, but
-    // even about its center, its hull at the gantry height plus the gantry leaves the range of the
-    // 32-bit Clipper (about 1073.7 mm). The check and the arrange report the range, not the bed.
+    // even translated near its origin, its hull at the gantry height plus the gantry leaves the
+    // range of the 32-bit Clipper (about 1073.7 mm). The check and the arrange report the range,
+    // not the bed.
     const TestConfig config = printer("", 10., Vec2d{1000., 1000.});
     Domain::Model model;
     add_prism(model, "wide", square_mm(150.), Vec2d{300., 300.}, 30.);

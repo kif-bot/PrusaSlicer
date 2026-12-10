@@ -181,8 +181,8 @@ void SolverConfiguration::set_ObjectGroupSize(int _object_group_size)
 /*----------------------------------------------------------------*/
 
 
-// A coordinate of an object moved about its center, carried by the shift in 64 bits; an object
-// whose coordinate then leaves coord_t is out of the range of the solver.
+// A coordinate of an object moved by whole steps of the solver, carried by the shift in 64 bits; an
+// object whose coordinate then leaves coord_t is out of the range of the solver.
 static coord_t shift_Coordinate(const int object_id, const int64_t coordinate, const int64_t shift)
 {
     const int64_t shifted = coordinate + shift;
@@ -271,7 +271,7 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
     std::map<int, int> flat_index_map;
     // Objects out of the range where they are are checked about their center, at positions moved
     // along.
-    std::vector<Point> shifts;
+    std::vector<ObjectShift> shifts;
 
     for (unsigned int i = 0; i < objects_to_print.size(); ++i)
     {
@@ -345,9 +345,9 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 	    plate_unreachable_polygons.push_back(unreachable_polygons[flat_index]);
 
 	    dec_values_X.push_back(scaleDown_CoordinateForSequentialSolver(
-		shift_Coordinate(scheduled_object.id, scheduled_object.x, shifts[flat_index].x())));
+		shift_Coordinate(scheduled_object.id, scheduled_object.x, shifts[flat_index].x)));
 	    dec_values_Y.push_back(scaleDown_CoordinateForSequentialSolver(
-		shift_Coordinate(scheduled_object.id, scheduled_object.y, shifts[flat_index].y())));
+		shift_Coordinate(scheduled_object.id, scheduled_object.y, shifts[flat_index].y)));
 
 	    time += 2 * solver_configuration.temporal_spread * solver_configuration.object_group_size;	    
 	    dec_values_T.push_back(Rational(time));
@@ -455,7 +455,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     std::vector<SolvableObject> solvable_objects;
     // Objects out of the range where they are are arranged about their center, by the id of the
     // object.
-    std::map<int, Point> shifts;
+    std::map<int, ObjectShift> shifts;
 
     #ifdef SEQ_DEBUG
     {
@@ -607,12 +607,12 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 					  X,
 					  Y);
 		const auto& original_index = original_index_map.find(scheduled_polygon.second);
-		const Point& shift = shifts[original_index->second];
+		const ObjectShift& shift = shifts[original_index->second];
 
 		scheduled_plate.scheduled_objects.push_back(ScheduledObject(
 		    original_index->second,
-		    shift_Coordinate(original_index->second, X, -int64_t{shift.x()}),
-		    shift_Coordinate(original_index->second, Y, -int64_t{shift.y()})));
+		    shift_Coordinate(original_index->second, X, -shift.x),
+		    shift_Coordinate(original_index->second, Y, -shift.y)));
 	    }
 	}
 	else

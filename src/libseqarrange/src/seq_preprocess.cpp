@@ -667,7 +667,7 @@ bool check_PolygonUnreachableZoneRange(
     return true;
 }
 
-Slic3r::Point calc_ObjectCenterShift(const ObjectToPrint& object_to_print)
+ObjectShift calc_ObjectCenterShift(const ObjectToPrint& object_to_print)
 {
     int64_t min_x = std::numeric_limits<int64_t>::max();
     int64_t min_y = std::numeric_limits<int64_t>::max();
@@ -682,32 +682,48 @@ Slic3r::Point calc_ObjectCenterShift(const ObjectToPrint& object_to_print)
         }
     }
     if (min_x > max_x) {
-        return Point(0, 0);
+        return ObjectShift{};
     }
+    // In 64 bits: the rounded center of an object close to an end of the range of coord_t can
+    // leave it (2147.46 mm rounds to 2147.5 mm).
     const auto round_to_step = [](const int64_t value)
     {
         const int64_t half  = SEQ_SLICER_SCALE_FACTOR / 2;
         const int64_t steps = value >= 0 ?
             (value + half) / SEQ_SLICER_SCALE_FACTOR :
             -((half - value) / SEQ_SLICER_SCALE_FACTOR);
-        return coord_t(steps * SEQ_SLICER_SCALE_FACTOR);
+        return steps * SEQ_SLICER_SCALE_FACTOR;
     };
-    return Point(round_to_step((min_x + max_x) / 2), round_to_step((min_y + max_y) / 2));
+    return ObjectShift{round_to_step((min_x + max_x) / 2), round_to_step((min_y + max_y) / 2)};
 }
 
-ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const Slic3r::Point& shift)
+ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const ObjectShift& shift)
 {
-    // A plain translation by whole steps of the solver: the moved object is the same object
-    // centred, so the solver prepares it exactly as that one (the decimation, its growth and the
-    // truncation toward zero depend on where the polygon is).
+    // A plain translation by whole steps of the solver, so that the solver prepares the moved
+    // object exactly as that translated mesh (the decimation, its growth and the truncation toward
+    // zero depend on where the polygon is). Subtracted in 64 bits and checked before the vertex is
+    // stored back as coord_t.
+    const auto shift_coordinate = [&](const coord_t coordinate, const int64_t by)
+    {
+        const int64_t shifted = int64_t{coordinate} - by;
+        if (shifted < std::numeric_limits<coord_t>::min()
+            || shifted > std::numeric_limits<coord_t>::max())
+        {
+            throw ObjectOutOfRangeException(object_to_print.id);
+        }
+        return coord_t(shifted);
+    };
     ObjectToPrint shifted = object_to_print;
     for (auto& [height, polygon] : shifted.pgns_at_height) {
-        polygon.translate(Point(-shift.x(), -shift.y()));
+        for (Point& point : polygon.points) {
+            point =
+                Point(shift_coordinate(point.x(), shift.x), shift_coordinate(point.y(), shift.y));
+        }
     }
     return shifted;
 }
 
-Slic3r::Point prepare_ExtruderPolygonsAboutCenter(
+ObjectShift prepare_ExtruderPolygonsAboutCenter(
     const SolverConfiguration& solver_configuration,
     const PrinterGeometry& printer_geometry,
     const ObjectToPrint& object_to_print,
@@ -731,7 +747,7 @@ Slic3r::Point prepare_ExtruderPolygonsAboutCenter(
             extruder_box_level_polygons,
             extra_safety
         );
-        return Point(0, 0);
+        return ObjectShift{};
     } catch (const ObjectOutOfRangeException&) {
         // Only an object rejected where it is gets moved; the levels it prepared are dropped.
         convex_level_polygons.resize(convex_count);
@@ -739,7 +755,7 @@ Slic3r::Point prepare_ExtruderPolygonsAboutCenter(
         extruder_convex_level_polygons.resize(convex_count);
         extruder_box_level_polygons.resize(box_count);
     }
-    const Point shift = calc_ObjectCenterShift(object_to_print);
+    const ObjectShift shift = calc_ObjectCenterShift(object_to_print);
     prepare_ExtruderPolygons(
         solver_configuration,
         printer_geometry,

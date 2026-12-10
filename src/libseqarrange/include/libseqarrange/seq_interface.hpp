@@ -40,9 +40,10 @@ namespace Sequential
 const int64_t SEQ_CLIPPER_MAX_COORDINATE = int64_t{65536} * 16383;
 
 // An object rejected because its unreachable zones leave SEQ_CLIPPER_MAX_COORDINATE. The check
-// and the arrange then take the object about its center, and throw it only when the zones leave
-// the range there too: the object with the extruder slices is larger than the range, even when it
-// fits the plate. object_id is the id of its ObjectToPrint.
+// and the arrange then translate the object by a whole number of steps of the solver to about its
+// origin, and throw it only when the zones leave the range there too (the object with the extruder
+// slices is larger than the range, even when it fits the plate) or when a coordinate moved by that
+// translation leaves coord_t. object_id is the id of its ObjectToPrint.
 class ObjectOutOfRangeException : public ObjectTooLargeException
 {
 public:
