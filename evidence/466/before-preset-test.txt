@@ -1,0 +1,301 @@
+Filters: "Preset Evaluator ignores the removed post_process of a profile"
+Randomness seeded to: 2946047052
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Preset Evaluator ignores the removed post_process of a profile
+-------------------------------------------------------------------------------
+<src>/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:380
+...............................................................................
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:412: FAILED:
+  CHECK( print_values.find("post_process").item == nullptr )
+with expansion:
+  0x0000654436f9ac80 == nullptr
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:412: FAILED:
+  CHECK( print_values.find("post_process").item == nullptr )
+with expansion:
+  0x0000654436eb4e60 == nullptr
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:412: FAILED:
+  CHECK( print_values.find("post_process").item == nullptr )
+with expansion:
+  0x0000654436f973b0 == nullptr
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:417: FAILED:
+  CHECK( lines.find("The removed option post_process is ignored") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:209] [:0:0]: Type
+  mismatched for item post_process: source type: std::__cxx11::basic_string
+  <char, std::char_traits<char>, std::allocator<char> >  dest type: std::vector
+  <std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator
+  <char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits
+  <char>, std::allocator<char> > > >
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_unload_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_load_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:209] [:0:0]: Type
+  mismatched for item post_process: source type: std::__cxx11::basic_string
+  <char, std::char_traits<char>, std::allocator<char> >  dest type: std::vector
+  <std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator
+  <char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits
+  <char>, std::allocator<char> > > >
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_unload_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_load_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:209] [:0:0]: Type
+  mismatched for item post_process: source type: std::__cxx11::basic_string
+  <char, std::char_traits<char>, std::allocator<char> >  dest type: std::vector
+  <std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator
+  <char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits
+  <char>, std::allocator<char> > > >
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_unload_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_load_time for Slic3r::Domain::FilamentSettings
+
+<src>/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:418: FAILED:
+  CHECK( lines.find("Invalid key") == std::string::npos )
+with expansion:
+  472 (0x1d8)
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:209] [:0:0]: Type
+  mismatched for item post_process: source type: std::__cxx11::basic_string
+  <char, std::char_traits<char>, std::allocator<char> >  dest type: std::vector
+  <std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator
+  <char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits
+  <char>, std::allocator<char> > > >
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_unload_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_load_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.399] [error] [PresetEvaluator.cpp:209] [:0:0]: Type
+  mismatched for item post_process: source type: std::__cxx11::basic_string
+  <char, std::char_traits<char>, std::allocator<char> >  dest type: std::vector
+  <std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator
+  <char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits
+  <char>, std::allocator<char> > > >
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_unload_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.400] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_load_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:209] [:0:0]: Type
+  mismatched for item post_process: source type: std::__cxx11::basic_string
+  <char, std::char_traits<char>, std::allocator<char> >  dest type: std::vector
+  <std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator
+  <char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits
+  <char>, std::allocator<char> > > >
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_interface_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_extruder for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key nozzle_diameter for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_auto for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key support_material_buildplate_only for Slic3r::Domain::ToolPrintSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_unload_time for Slic3r::Domain::FilamentSettings
+  [2026-12-10 17:37:28.401] [error] [PresetEvaluator.cpp:348] [:0:0]: Invalid
+  key filament_load_time for Slic3r::Domain::FilamentSettings
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 18 | 13 passed | 5 failed
+
+EXIT=42

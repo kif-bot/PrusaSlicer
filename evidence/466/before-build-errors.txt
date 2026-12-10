@@ -1,0 +1,52 @@
+Base f8926ab4f7 with only the new and changed tests of the PR copied in (the test overlay), Release, Linux.
+Build of the test targets with -k 0; the compiler errors only (the command lines are left out).
+
+<src>/src/slic3r-domain/test/Slic3r/Domain/PostProcessorEntryTests.cpp:7:10: fatal error: Slic3r/Domain/RemovedConfigOptions.hpp: No such file or directory
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/SectionsTests.cpp:115:38: error: ‘find_file_sections’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/SectionsTests.cpp:122:38: error: ‘find_file_sections’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/SectionsTests.cpp:136:38: error: ‘find_file_sections’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/SectionsTests.cpp:144:38: error: ‘find_file_sections’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/SectionsTests.cpp:151:38: error: ‘find_file_sections’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/LineContextCollectorTests.cpp:615:13: error: ‘set_tag_contexts’ was not declared in this scope
+<src>/src/libpgcode/test/Slic3r/Biz/libpgcode/LineContextCollectorTests.cpp:615:13: error: ‘set_tag_contexts’ was not declared in this scope
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIPostProcessorTests.cpp:7:10: fatal error: Slic3r/App/CLI/CLIPostProcessing.hpp: No such file or directory
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1162:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘plugin_dirs’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1162:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘plugin_dirs’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1162:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘plugin_dirs’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1187:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1187:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1187:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1188:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_export_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1188:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_export_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1188:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_export_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1189:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_memory_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1189:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_memory_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1189:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_memory_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1190:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_output_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1190:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_output_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1190:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_output_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1193:35: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1193:35: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1193:35: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1194:35: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_output_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1194:35: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_output_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1194:35: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_output_limit’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1234:30: error: ‘PluginPostProcessActionParams’ is not a member of ‘Slic3r::App’; did you mean ‘PluginKeygenActionParams’?
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1234:60: error: no matching function for call to ‘get_if<<expression error> >(const std::variant<Slic3r::App::PluginInitActionParams, Slic3r::App::PluginKeygenActionParams, Slic3r::App::PluginSignActionParams, std::monostate>*)’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1234:60: error: template argument 1 is invalid
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1234:60: error: template argument 1 is invalid
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1234:60: error: template argument 1 is invalid
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1234:60: error: template argument 1 is invalid
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1240:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘plugin_dirs’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1240:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘plugin_dirs’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1240:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘plugin_dirs’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1241:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1241:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1241:27: error: ‘const struct Slic3r::App::MiscParams’ has no member named ‘post_process_timeout’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1280:23: error: ‘const struct Slic3r::App::PluginInitActionParams’ has no member named ‘type’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1280:23: error: ‘const struct Slic3r::App::PluginInitActionParams’ has no member named ‘type’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1280:23: error: ‘const struct Slic3r::App::PluginInitActionParams’ has no member named ‘type’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1290:23: error: ‘const struct Slic3r::App::PluginInitActionParams’ has no member named ‘type’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1290:23: error: ‘const struct Slic3r::App::PluginInitActionParams’ has no member named ‘type’
+<src>/src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:1290:23: error: ‘const struct Slic3r::App::PluginInitActionParams’ has no member named ‘type’
+ninja: build stopped: cannot make progress due to previous errors.
