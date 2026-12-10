@@ -430,6 +430,17 @@ TEST_CASE("CLI names the bed outputs by the output filename format", "[cli][time
         );
     }
 
+    SECTION("The physical printer placeholder is empty without a physical printer")
+    {
+        slice_params.config_options.push_back(
+            make_output_filename_format("part{physical_printer_preset}{bed_number}.gcode")
+        );
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        CHECK(
+            list_file_names(output_dir) == std::vector<std::string>{"part1.gcode", "part2.gcode"}
+        );
+    }
+
     SECTION("The format without the bed number gets the suffix")
     {
         slice_params.config_options.push_back(make_output_filename_format("part.gcode"));
