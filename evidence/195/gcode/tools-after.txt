@@ -1,0 +1,15 @@
+i195-notower-t3.gcode
+  object 0: T0 433.2
+  object 1: T2 444.8
+  object 2: T1 444.0
+  object 3: T0 146.5, T2 982.5
+i195-nowipe.gcode
+  object 0: T0 433.2
+  object 1: T2 444.8
+  object 2: T1 444.0
+  object 3: T0 1108.5
+i195-wipe.gcode
+  object 0: T0 432.8
+  object 1: T2 457.6
+  object 2: T1 456.8
+  object 3: T0 3.5, T1 536.7, T2 544.6
