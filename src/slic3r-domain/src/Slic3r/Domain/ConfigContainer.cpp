@@ -28,16 +28,24 @@ std::unique_ptr<ConfigContainer> ConfigContainer::copy(
     return cc;
 }
 
-ConfigPack ConfigContainer::build_print_config() const
+ConfigPack ConfigContainer::build_saved_config() const
 {
     ConfigPack pack = m_preset.config();
     if (auto* fdm = std::get_if<ConfigPackFDM>(&pack)) {
         fdm->project           = m_project_settings;
         fdm->virtual_extruders = m_virtual_extruders;
-        // Spiral vase from a preset, a 3MF project or the command line slices in vase mode.
-        apply_vase_mode_layer(*fdm);
     } else if (auto* sla = std::get_if<ConfigPackSLA>(&pack)) {
         sla->sla_project_settings = m_sla_project_settings;
+    }
+    return pack;
+}
+
+ConfigPack ConfigContainer::build_print_config() const
+{
+    ConfigPack pack = build_saved_config();
+    if (auto* fdm = std::get_if<ConfigPackFDM>(&pack)) {
+        // Spiral vase from a preset, a 3MF project or the command line slices in vase mode.
+        apply_vase_mode_layer(*fdm);
     }
     return pack;
 }

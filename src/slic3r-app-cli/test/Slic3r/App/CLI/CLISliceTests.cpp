@@ -365,7 +365,43 @@ TEST_CASE("CLI slices spiral vase of a configuration file in vase mode", "[cli][
     INFO("layers: " << gcode.layers.size());
     CHECK(gcode.flat_layers_in_spiral() == std::vector<std::size_t>{});
 
-    // A project saved with the configuration carries the vase mode layer.
+    // Saved files keep what the user set: the plain print value, without the vase mode layer that
+    // is added for slicing only.
+    const std::string macro_overrides{
+        Domain::get_location_name(Domain::FDMConfigLocation::MacroOverrides)
+    };
+    const auto has_vase_mode_layer = [&macro_overrides](const auto& configuration)
+    {
+        return configuration.contains(macro_overrides)
+            && configuration.at(macro_overrides).contains(Domain::vase_mode_layer_id());
+    };
+    const std::string print_location{Domain::get_location_name(Domain::FDMConfigLocation::Print)};
+
+    // --save of the loaded configuration (the file of Export Config).
+    const fs::path saved_config_path = temp_dir.path() / "saved.json";
+    App::InitParams resave_params;
+    resave_params.input.config_files        = {config_path.string()};
+    resave_params.action.configuration_save = true;
+    resave_params.misc.output               = saved_config_path.string();
+    REQUIRE(App::CLI::run(resave_params) == EXIT_SUCCESS);
+    nlohmann::ordered_json saved_config_file;
+    {
+        boost::nowide::ifstream file(saved_config_path.string());
+        saved_config_file = nlohmann::ordered_json::parse(file);
+    }
+    const nlohmann::ordered_json& saved_configuration{saved_config_file.at(CONFIGURATION)};
+    CHECK(saved_configuration.at(print_location).at("spiral_vase") == true);
+    CHECK(saved_configuration.at(print_location).at("perimeters") == 3);
+    CHECK_FALSE(has_vase_mode_layer(saved_configuration));
+
+    // The saved configuration slices the same toolpaths.
+    const fs::path resaved_gcode_path = temp_dir.path() / "vase-saved.gcode";
+    slice_params.input.config_files = {saved_config_path.string()};
+    slice_params.misc.output        = resaved_gcode_path.string();
+    REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+    CHECK(read_gcode_commands(resaved_gcode_path) == read_gcode_commands(gcode_path));
+
+    // The 3MF project stores the plain print value as well, and slices the same toolpaths.
     const fs::path project_path = temp_dir.path() / "vase.3mf";
     App::InitParams export_params;
     export_params.input.config_files = {config_path.string()};
@@ -380,12 +416,17 @@ TEST_CASE("CLI slices spiral vase of a configuration file in vase mode", "[cli][
     };
     REQUIRE(project_json.has_value());
     const nlohmann::json project = nlohmann::json::parse(*project_json);
-    const nlohmann::json& saved_config{
+    const nlohmann::json& project_configuration{
         project.at(std::string{CONFIG_CONTAINERS}).front().at(std::string{CONFIGURATION})
     };
-    CHECK(
-        saved_config
-            .at(Domain::get_location_name(Domain::FDMConfigLocation::MacroOverrides))
-            .contains(Domain::vase_mode_layer_id())
-    );
+    CHECK(project_configuration.at(print_location).at("spiral_vase") == true);
+    CHECK_FALSE(has_vase_mode_layer(project_configuration));
+
+    const fs::path project_gcode_path = temp_dir.path() / "vase-project.gcode";
+    App::InitParams project_slice_params;
+    project_slice_params.input.input_files.push_back(project_path.string());
+    project_slice_params.action.export_gcode = true;
+    project_slice_params.misc.output         = project_gcode_path.string();
+    REQUIRE(App::CLI::run(project_slice_params) == EXIT_SUCCESS);
+    CHECK(read_gcode_commands(project_gcode_path) == read_gcode_commands(gcode_path));
 }

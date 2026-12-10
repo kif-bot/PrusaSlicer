@@ -725,7 +725,8 @@ TEST_CASE("Spiral vase set as a print value gets the vase mode layer", "[FDMConf
 TEST_CASE("The print configuration of a printer slices spiral vase in vase mode", "[FDMConfig]")
 {
     // A print preset with spiral vase, as read from a configuration file, a 3MF project or the
-    // command line: the configuration to slice has the vase mode layer, the presets do not change.
+    // command line: the configuration to slice has the vase mode layer. The presets do not change,
+    // and the configuration to save is what the user set, without the layer.
     ConfigPackFDM config_pack{1};
     config_pack.print.items.opt("spiral_vase").set(true);
     Preset::SelectedPresetMetadata metadata;
@@ -745,4 +746,8 @@ TEST_CASE("The print configuration of a printer slices spiral vase in vase mode"
     const ConfigPack selected{config_container.selected_preset().config()};
     CHECK(std::get<ConfigPackFDM>(selected).print.items.opt("spiral_vase").get<bool>());
     CHECK(std::get<ConfigPackFDM>(selected).macro_overrides.empty());
+
+    const ConfigPack saved{config_container.build_saved_config()};
+    CHECK(std::get<ConfigPackFDM>(saved).print.items.opt("spiral_vase").get<bool>());
+    CHECK(std::get<ConfigPackFDM>(saved).macro_overrides.empty());
 }
