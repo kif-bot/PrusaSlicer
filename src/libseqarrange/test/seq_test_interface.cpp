@@ -2496,15 +2496,17 @@ TEST_CASE(
              .has_value()
     );
 
-    // A glued chain of which only some objects fit only alone would be split, so it is too large.
+    // A glued chain of which only some objects fit only alone goes alone as a whole, in order.
     std::vector<ObjectToPrint> glued =
         {round, make_LowObject(0, make_RectanglePolygon(-10., -10., 10., 10.))};
     glued[0].glued_to_next = true;
     plates.clear();
-    CHECK_THROWS_AS(
-        schedule_ObjectsForSequentialPrint(solver_configuration, printer_geometry, glued, plates),
-        ObjectTooLargeException
-    );
+    schedule_ObjectsForSequentialPrint(solver_configuration, printer_geometry, glued, plates);
+    REQUIRE(plates.size() == 2);
+    REQUIRE(plates[0].scheduled_objects.size() == 1);
+    REQUIRE(plates[1].scheduled_objects.size() == 1);
+    CHECK(plates[0].scheduled_objects[0].id == 3);
+    CHECK(plates[1].scheduled_objects[0].id == 0);
 
     // An object larger than the plate is too large alone as well.
     const ObjectToPrint larger = make_LowObject(4, make_EllipsePolygon(128, 110.5, 110.5, 0.));
@@ -2573,8 +2575,15 @@ TEST_CASE(
         objects[0].glued_to_next = true;
         objects[1].glued_to_next = true;
         objects[2].glued_to_next = false;
-        // The chain is 1, 2 and the square 9: mixed, so too large.
-        CHECK_THROWS_AS(schedule(printer_geometry, objects), ObjectTooLargeException);
+        // The chain is 1, 2 and the square 9: alone as a whole, then 3 alone.
+        CHECK(ids(schedule(printer_geometry, objects)) == std::vector<int>{1, 2, 9, 3});
+        // A chain with an object that does not fit alone is too large.
+        std::vector<ObjectToPrint> larger = {
+            round(1),
+            make_LowObject(2, make_EllipsePolygon(128, 110.5, 110.5, 0.)),
+        };
+        larger[0].glued_to_next = true;
+        CHECK_THROWS_AS(schedule(printer_geometry, larger), ObjectTooLargeException);
         // The chain 1, 2, 3 without the square, which goes to the solver.
         std::swap(objects[2], objects[3]);
         const std::vector<ScheduledPlate> plates = schedule(printer_geometry, objects);
@@ -2582,6 +2591,34 @@ TEST_CASE(
         REQUIRE(plates[0].scheduled_objects.size() == 1);
         CHECK(plates[0].scheduled_objects[0].id == 9);
         CHECK(ids({plates.begin() + 1, plates.end()}) == std::vector<int>{1, 2, 3});
+        CHECK(
+            !check_ScheduledObjectsForSequentialConflict(
+                 solver_configuration,
+                 printer_geometry,
+                 objects,
+                 plates
+            )
+                 .has_value()
+        );
+    }
+
+    SECTION("A glued chain of instances that differ: one fits only alone, so all go alone")
+    {
+        // The instances of a box of 217 x 20 mm on the plate of 250 x 220 mm, the second one
+        // rotated by 90 degrees: along Y, it is within the band where it fits only alone.
+        std::vector<ObjectToPrint> objects = {
+            make_LowObject(1, make_RectanglePolygon(-108.5, -10., 108.5, 10.)),
+            make_LowObject(2, make_RectanglePolygon(-10., -108.5, 10., 108.5)),
+            make_LowObject(9, make_RectanglePolygon(-10., -10., 10., 10.)),
+        };
+        objects[0].glued_to_next = true;
+        CHECK(check_ObjectFitsSharedPlate(solver_configuration, printer_geometry, objects[0]));
+        CHECK(!check_ObjectFitsSharedPlate(solver_configuration, printer_geometry, objects[1]));
+        const std::vector<ScheduledPlate> plates = schedule(printer_geometry, objects);
+        REQUIRE(plates.size() == 3);
+        REQUIRE(plates[0].scheduled_objects.size() == 1);
+        CHECK(plates[0].scheduled_objects[0].id == 9);
+        CHECK(ids({plates.begin() + 1, plates.end()}) == std::vector<int>{1, 2});
         CHECK(
             !check_ScheduledObjectsForSequentialConflict(
                  solver_configuration,
@@ -2635,4 +2672,46 @@ TEST_CASE(
         const ObjectToPrint far = make_LowObject(1, make_RectanglePolygon(1070., 0., 1090., 20.));
         CHECK_THROWS_AS(schedule(printer_geometry, {far}), ObjectTooLargeException);
     }
+}
+
+TEST_CASE(
+    "An object fits a shared plate exactly when the solver places it with another one",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // check_ObjectFitsSharedPlate() against the schedule of the object with a small square: true
+    // when both share the first plate, false when the object goes alone or is too large.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const std::vector<std::pair<std::string, Slic3r::Polygon>> shapes = {
+        {"round of 100 mm", make_EllipsePolygon(128, 50., 50., 0.)},
+        {"round of 216 mm", make_EllipsePolygon(128, 108., 108., 0.)},
+        {"round of 221 mm", make_EllipsePolygon(128, 110.5, 110.5, 0.)},
+        {"box of 100 x 20 mm", make_RectanglePolygon(-50., -10., 50., 10.)},
+        {"box of 248 x 20 mm", make_RectanglePolygon(-124., -10., 124., 10.)},
+        {"box of 251 x 20 mm", make_RectanglePolygon(-125.5, -10., 125.5, 10.)},
+        {"box of 20 mm far from the origin", make_RectanglePolygon(1070., 0., 1090., 20.)},
+    };
+    std::vector<bool> fits;
+    for (const auto& [name, shape] : shapes) {
+        INFO(name);
+        const ObjectToPrint object = make_LowObject(1, shape);
+        const bool shared =
+            check_ObjectFitsSharedPlate(solver_configuration, printer_geometry, object);
+        bool together = false;
+        try {
+            std::vector<ScheduledPlate> plates;
+            schedule_ObjectsForSequentialPrint(
+                solver_configuration,
+                printer_geometry,
+                {object, make_LowObject(2, make_RectanglePolygon(-5., -5., 5., 5.))},
+                plates
+            );
+            together = !plates.empty() && plates[0].scheduled_objects.size() == 2;
+        } catch (const ObjectTooLargeException&) {
+        }
+        CHECK(shared == together);
+        fits.push_back(shared);
+    }
+    CHECK(fits == std::vector<bool>{true, false, false, true, false, false, false});
 }

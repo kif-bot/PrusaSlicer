@@ -607,9 +607,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
 	    chain_objects.push_back(solvable_object);
 	}
-	const size_t too_large = std::count(chain_objects.begin(), chain_objects.end(), std::nullopt);
-
-	if (too_large == 0)
+	if (std::find(chain_objects.begin(), chain_objects.end(), std::nullopt) == chain_objects.end())
 	{
 	    for (const std::optional<SolvableObject> &solvable_object : chain_objects)
 	    {
@@ -619,11 +617,10 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 	}
 	else
 	{
-	    // Too large for the polygons of the arrangement: alone, if the whole chain is.
-	    if (too_large != chain_objects.size())
-	    {
-		throw ObjectTooLargeException("OBJECT TOO LARGE");
-	    }
+	    // An object of the chain is too large for the polygons of the arrangement: the whole chain
+	    // goes alone, so that it stays contiguous. The other objects of the chain fit alone too
+	    // (their own polygons are within those of the arrangement), unless the plate is not a
+	    // rectangle.
 	    for (unsigned int i = first; i <= last; ++i)
 	    {
 		ScheduledPlate alone_plate;

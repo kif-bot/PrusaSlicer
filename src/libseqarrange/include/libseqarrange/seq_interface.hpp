@@ -195,9 +195,9 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
   An object that fits the plate by its own polygons, but not with the
   clearance and growth of the polygons of the arrangement, is placed
   alone on a plate of its own, centred, after the other plates. A chain
-  of glued objects goes alone in that way, on consecutive plates, if
-  all of its objects fit only alone; if only some of them do, it is too
-  large.
+  of glued objects of which any object fits only alone goes alone in
+  that way as a whole, an object per plate, on consecutive plates; it is
+  too large if one of its objects does not fit alone.
 
   The trans_bed_glue parameter should be set to false when scheduling
   all objects. If only objects on a separate bed are scheduled, then
@@ -219,9 +219,11 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
 /*
   Whether the object fits the plate with the clearance and growth of the
-  polygons of the arrangement, so that it can share a plate with other
-  objects. schedule_ObjectsForSequentialPrint() places an object that
-  does not, but fits by its own polygons, alone on a plate.
+  polygons of the arrangement, its unreachable zones within the range of
+  the coordinates, so that it can share a plate with other objects: then
+  schedule_ObjectsForSequentialPrint() gives it to the solver. It places
+  an object that does not, but fits by its own polygons, alone on a
+  plate.
 */
 bool check_ObjectFitsSharedPlate(const SolverConfiguration &solver_configuration,
 				 const PrinterGeometry     &printer_geometry,
