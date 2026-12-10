@@ -1,0 +1,5 @@
+Filters: "Sequential clearance\, check and arrange of an object far from its origin"
+Randomness seeded to: 3200951743
+===============================================================================
+All tests passed (26 assertions in 1 test case)
+

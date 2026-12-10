@@ -1,0 +1,694 @@
+Filters: "An object out of the range where it is is solved about its center"
+Randomness seeded to: 237201179
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+An object out of the range where it is is solved about its center
+  An object that is checked where it is keeps its solver input
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:1353
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:1364: PASSED:
+  CHECK( about_center.shift == Point(0, 0) )
+with expansion:
+  0
+  0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1365: PASSED:
+  CHECK( about_center.polygon.points == as_given.polygon.points )
+with expansion:
+  { 10350
+    -50, 10450
+    -50, 10450
+     49, 10350
+     49 }
+  ==
+  { 10350
+    -50, 10450
+    -50, 10450
+     49, 10350
+     49 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1366: PASSED:
+  CHECK( about_center.zones == as_given.zones )
+with expansion:
+  { { 10150
+    249, 10150
+   -250, 10650
+   -250, 10650
+    249 }, { 10250
+   -150, 10550
+   -150, 10550
+    149, 10250
+    149 } }
+  ==
+  { { 10150
+    249, 10150
+   -250, 10650
+   -250, 10650
+    249 }, { 10250
+   -150, 10550
+   -150, 10550
+    149, 10250
+    149 } }
+
+src/libseqarrange/test/seq_test_interface.cpp:1364: PASSED:
+  CHECK( about_center.shift == Point(0, 0) )
+with expansion:
+  0
+  0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1365: PASSED:
+  CHECK( about_center.polygon.points == as_given.polygon.points )
+with expansion:
+  { 10349
+    -51, 10451
+    -51, 10451
+     50, 10349
+     50 }
+  ==
+  { 10349
+    -51, 10451
+    -51, 10451
+     50, 10349
+     50 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1366: PASSED:
+  CHECK( about_center.zones == as_given.zones )
+with expansion:
+  { { 10149
+    250, 10149
+   -251, 10651
+   -251, 10651
+    250 }, { 10251
+   -149, 10549
+   -149, 10549
+    148, 10251
+    148 } }
+  ==
+  { { 10149
+    250, 10149
+   -251, 10651
+   -251, 10651
+    250 }, { 10251
+   -149, 10549
+   -149, 10549
+    148, 10251
+    148 } }
+
+src/libseqarrange/test/seq_test_interface.cpp:1364: PASSED:
+  CHECK( about_center.shift == Point(0, 0) )
+with expansion:
+  0
+  0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1365: PASSED:
+  CHECK( about_center.polygon.points == as_given.polygon.points )
+with expansion:
+  { -50
+  -50,  50
+  -50, 50
+  50, -50
+   50 }
+  ==
+  { -50
+  -50,  50
+  -50, 50
+  50, -50
+   50 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1366: PASSED:
+  CHECK( about_center.zones == as_given.zones )
+with expansion:
+  { { -250
+   250, -250
+  -250,  250
+  -250, 250
+  250 }, { -149
+  -149,  149
+  -149, 149
+  149, -149
+   149 } }
+  ==
+  { { -250
+   250, -250
+  -250,  250
+  -250, 250
+  250 }, { -149
+  -149,  149
+  -149, 149
+  149, -149
+   149 } }
+
+src/libseqarrange/test/seq_test_interface.cpp:1364: PASSED:
+  CHECK( about_center.shift == Point(0, 0) )
+with expansion:
+  0
+  0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1365: PASSED:
+  CHECK( about_center.polygon.points == as_given.polygon.points )
+with expansion:
+  { -51
+  -51,  51
+  -51, 51
+  51, -51
+   51 }
+  ==
+  { -51
+  -51,  51
+  -51, 51
+  51, -51
+   51 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1366: PASSED:
+  CHECK( about_center.zones == as_given.zones )
+with expansion:
+  { { -251
+   251, -251
+  -251,  251
+  -251, 251
+  251 }, { -148
+  -148,  148
+  -148, 148
+  148, -148
+   148 } }
+  ==
+  { { -251
+   251, -251
+  -251,  251
+  -251, 251
+  251 }, { -148
+  -148,  148
+  -148, 148
+  148, -148
+   148 } }
+
+src/libseqarrange/test/seq_test_interface.cpp:1364: PASSED:
+  CHECK( about_center.shift == Point(0, 0) )
+with expansion:
+  0
+  0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1365: PASSED:
+  CHECK( about_center.polygon.points == as_given.polygon.points )
+with expansion:
+  { -20
+  -20,  20
+  -20, 20
+  20, -20
+   20 }
+  ==
+  { -20
+  -20,  20
+  -20, 20
+  20, -20
+   20 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1366: PASSED:
+  CHECK( about_center.zones == as_given.zones )
+with expansion:
+  { { -220
+   220, -220
+  -220,  220
+  -220, 220
+  220 }, { -179
+  -179,  179
+  -179, 179
+  179, -179
+   179 } }
+  ==
+  { { -220
+   220, -220
+  -220,  220
+  -220, 220
+  220 }, { -179
+  -179,  179
+  -179, 179
+  179, -179
+   179 } }
+
+src/libseqarrange/test/seq_test_interface.cpp:1364: PASSED:
+  CHECK( about_center.shift == Point(0, 0) )
+with expansion:
+  0
+  0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1365: PASSED:
+  CHECK( about_center.polygon.points == as_given.polygon.points )
+with expansion:
+  { -21
+  -21,  21
+  -21, 21
+  21, -21
+   21 }
+  ==
+  { -21
+  -21,  21
+  -21, 21
+  21, -21
+   21 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1366: PASSED:
+  CHECK( about_center.zones == as_given.zones )
+with expansion:
+  { { -221
+   221, -221
+  -221,  221
+  -221, 221
+  221 }, { -178
+  -178,  178
+  -178, 178
+  178, -178
+   178 } }
+  ==
+  { { -221
+   221, -221
+  -221,  221
+  -221, 221
+  221 }, { -178
+  -178,  178
+  -178, 178
+  178, -178
+   178 } }
+
+-------------------------------------------------------------------------------
+An object out of the range where it is is solved about its center
+  An object out of the range is moved and its zone contains the centred one
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:1371
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:1373: PASSED:
+  REQUIRE_THROWS_AS( prepare(solver_configuration, printer_geometry, far, false, false), ObjectOutOfRangeException )
+
+src/libseqarrange/test/seq_test_interface.cpp:1381: PASSED:
+  CHECK( calc_ObjectCenterShift(off_grid) == Point(distance.x(), -SEQ_SLICER_SCALE_FACTOR) )
+with expansion:
+  1060000000
+     -100000
+  ==
+  1060000000
+     -100000
+
+src/libseqarrange/test/seq_test_interface.cpp:1391: PASSED:
+  CHECK( shifted.shift == shift )
+with expansion:
+  1060000000
+           0
+  ==
+  1060000000
+           0
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1401: PASSED:
+  REQUIRE_FALSE( reference_prepared.zones.empty() )
+with expansion:
+  !false
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1391: PASSED:
+  CHECK( shifted.shift == shift )
+with expansion:
+  1060000000
+           0
+  ==
+  1060000000
+           0
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1401: PASSED:
+  REQUIRE_FALSE( reference_prepared.zones.empty() )
+with expansion:
+  !false
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1391: PASSED:
+  CHECK( shifted.shift == shift )
+with expansion:
+  1060000000
+     -100000
+  ==
+  1060000000
+     -100000
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1401: PASSED:
+  REQUIRE_FALSE( reference_prepared.zones.empty() )
+with expansion:
+  !false
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1391: PASSED:
+  CHECK( shifted.shift == shift )
+with expansion:
+  1060000000
+     -100000
+  ==
+  1060000000
+     -100000
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1396: PASSED:
+  CHECK( Slic3r::Biz::Algorithms::Polygon:: contains(shifted.polygon, point + back, true) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1401: PASSED:
+  REQUIRE_FALSE( reference_prepared.zones.empty() )
+with expansion:
+  !false
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+src/libseqarrange/test/seq_test_interface.cpp:1404: PASSED:
+  CHECK( std::ranges::any_of( shifted.zones, [&](const Slic3r::Polygon& shifted_zone) { return Slic3r::Biz::Algorithms::Polygon:: contains(shifted_zone, point + back, true); } ) )
+with expansion:
+  true
+
+-------------------------------------------------------------------------------
+An object out of the range where it is is solved about its center
+  The check is at least as strict as for the centred object
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:1420
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:1451: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+
+src/libseqarrange/test/seq_test_interface.cpp:1451: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+
+src/libseqarrange/test/seq_test_interface.cpp:1455: PASSED:
+  CHECK( conflicts > 0 )
+with expansion:
+  2 > 0
+
+src/libseqarrange/test/seq_test_interface.cpp:1456: PASSED:
+  CHECK( conflicts < 4 )
+with expansion:
+  2 < 4
+
+-------------------------------------------------------------------------------
+An object out of the range where it is is solved about its center
+  The arrange places it where the centred object does not conflict
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:1459
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:1466: PASSED:
+  REQUIRE( plates.size() == 1 )
+with expansion:
+  1 == 1
+
+src/libseqarrange/test/seq_test_interface.cpp:1467: PASSED:
+  REQUIRE( plates[0].scheduled_objects.size() == 2 )
+with expansion:
+  2 == 2
+
+src/libseqarrange/test/seq_test_interface.cpp:1468: PASSED:
+  CHECK_FALSE( check_ScheduledObjectsForSequentialConflict( solver_configuration, printer_geometry, {far, small}, plates ) .has_value() )
+with expansion:
+  !false
+
+src/libseqarrange/test/seq_test_interface.cpp:1484: PASSED:
+  CHECK( scheduled_object.x - 5 * mm >= plate_box.min.x() )
+with expansion:
+  130400000 (0x7c5bf00)
+  >=
+  25000000 (0x17d7840)
+
+src/libseqarrange/test/seq_test_interface.cpp:1485: PASSED:
+  CHECK( scheduled_object.x + 5 * mm <= plate_box.max.x() )
+with expansion:
+  140400000 (0x85e5580)
+  <=
+  225000000 (0xd693a40)
+
+src/libseqarrange/test/seq_test_interface.cpp:1488: PASSED:
+  CHECK_FALSE( check_ScheduledObjectsForSequentialConflict( solver_configuration, printer_geometry, {centred, small}, centred_plates ) .has_value() )
+with expansion:
+  !false
+
+-------------------------------------------------------------------------------
+An object out of the range where it is is solved about its center
+  An object out of the range about its center is reported with its id
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:1499
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:1512: PASSED:
+  CHECK( error.object_id == 7 )
+with expansion:
+  7 == 7
+
+===============================================================================
+All tests passed (87 assertions in 1 test case)
+

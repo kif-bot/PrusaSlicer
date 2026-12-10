@@ -1,0 +1,136 @@
+Filters: [probe709]
+Randomness seeded to: 349078055
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Probe 709 boundary object
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:1396
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:1430: 
+warning:
+  extra_safety 0: the range check of the base accepts it: 1;
+  calc_ObjectRangeShift() = (1040000000, 0)
+
+src/libseqarrange/test/seq_test_interface.cpp:1433: FAILED:
+  CHECK( shift == Point(0, 0) )
+with expansion:
+  1040000000
+           0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1449: warning:
+  object polygon in solver steps: base x 10350..10450 y -50..49; moved x 10351.
+  .10450 y -50..49
+
+src/libseqarrange/test/seq_test_interface.cpp:1452: warning:
+  zone in solver steps: base x 10150..10650 y -250..249; moved x 10151..10650 y
+  -250..249
+
+src/libseqarrange/test/seq_test_interface.cpp:1455: FAILED:
+  CHECK( moved_polygon.points == base_polygon.points )
+with expansion:
+  { 10351
+    -50, 10450
+    -50, 10450
+     49, 10351
+     49 }
+  ==
+  { 10350
+    -50, 10450
+    -50, 10450
+     49, 10350
+     49 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1456: FAILED:
+  CHECK( moved_zones == base_zones )
+with expansion:
+  { { 10151
+    249, 10151
+   -250, 10650
+   -250, 10650
+    249 }, { 10251
+   -150, 10550
+   -150, 10550
+    149, 10251
+    149 } }
+  ==
+  { { 10150
+    249, 10150
+   -250, 10650
+   -250, 10650
+    249 }, { 10250
+   -150, 10550
+   -150, 10550
+    149, 10250
+    149 } }
+
+src/libseqarrange/test/seq_test_interface.cpp:1430: warning:
+  extra_safety 1: the range check of the base accepts it: 1;
+  calc_ObjectRangeShift() = (1040000000, 0)
+
+src/libseqarrange/test/seq_test_interface.cpp:1433: FAILED:
+  CHECK( shift == Point(0, 0) )
+with expansion:
+  1040000000
+           0
+  ==
+  0
+  0
+
+src/libseqarrange/test/seq_test_interface.cpp:1449: warning:
+  object polygon in solver steps: base x 10349..10451 y -51..50; moved x 10350.
+  .10451 y -51..50
+
+src/libseqarrange/test/seq_test_interface.cpp:1452: warning:
+  zone in solver steps: base x 10149..10651 y -251..250; moved x 10150..10651 y
+  -251..250
+
+src/libseqarrange/test/seq_test_interface.cpp:1455: FAILED:
+  CHECK( moved_polygon.points == base_polygon.points )
+with expansion:
+  { 10350
+    -51, 10451
+    -51, 10451
+     50, 10350
+     50 }
+  ==
+  { 10349
+    -51, 10451
+    -51, 10451
+     50, 10349
+     50 }
+
+src/libseqarrange/test/seq_test_interface.cpp:1456: FAILED:
+  CHECK( moved_zones == base_zones )
+with expansion:
+  { { 10150
+    250, 10150
+   -251, 10651
+   -251, 10651
+    250 }, { 10252
+   -149, 10549
+   -149, 10549
+    148, 10252
+    148 } }
+  ==
+  { { 10149
+    250, 10149
+   -251, 10651
+   -251, 10651
+    250 }, { 10251
+   -149, 10549
+   -149, 10549
+    148, 10251
+    148 } }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 2 passed | 6 failed
+

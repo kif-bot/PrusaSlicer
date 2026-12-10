@@ -1,0 +1,19 @@
+Filters: "Sequential check of an object close to the range keeps its verdicts"
+Randomness seeded to: 3679469860
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check of an object close to the range keeps its verdicts
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:721
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:759: warning:
+  first free step right 530, left 651, up 370, down 729
+
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+
