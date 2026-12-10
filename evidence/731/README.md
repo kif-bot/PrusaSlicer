@@ -1,25 +1,33 @@
 # #731: Organic support SIGFPE with a support XY distance of 0
 
-`TreeModelVolumes::calculateAvoidance` divides the maximum move by the step `1.9 * max(radius, min XY distance)`
-as integers. For the avoidance of radius 0 with an XY distance of 0 the step is 0 and the division traps.
-The fix keeps the step at least 1.9 * 0.05 mm. The code is the same in 2.9.7 (not run: no 2.9.7 build at hand).
-Fix `2f735fc2ee` on master `b1872db96b`.
+`support_material_xy_spacing` allows 0 (minimum 0 in the configuration definition, no other validation), and grid
+and snug support handle it. Organic support divided by zero:
+- Avoidance: `TreeModelVolumes::calculateAvoidance` divides the maximum move by `1.9 * max(radius, min XY distance)`
+  as integers. For the avoidance of radius 0 with XY 0 that is 0.
+- Branch movement: `TreeSupport.cpp` divides by, and `safe_offset_inc` steps by, the minimum XY distance plus the
+  minimum feature size, which is added only when both contact gaps are at least one layer. With XY 0 and, for
+  example, a bottom contact distance of 0.05 mm at 0.2 mm layers, that is 0.
+2.9.7 has the same code and crashes the same way (`cli.txt`).
+
+Fix `870b1e0045` on master `b1872db96b`: `TreeSupportSettings` treats an XY distance below 0.01 mm as 0.01 mm, next to the
+0.1 mm minimum it already applies to soluble supports. Both steps derive from it. The clearance only grows.
+The first revision of the PR (r1) put a minimum on the avoidance step instead; that leaves the branch movement case
+(`test-stepfloor.txt`, `cli.txt`).
 
 ## Test
-"SupportMaterial: Organic support with a zero XY separation": a sphere (radius 20 mm, 36 x 18 segments) with
-organic support and XY separation 0. Master (`master-test.txt`): SIGFPE. Fix (`head-test.txt`): passes, and
-`[SupportMaterial]` and ctest (22/22) pass.
+"SupportMaterial: Organic support with a zero XY separation": a sphere (radius 20 mm, 36 x 18 segments), organic
+support, XY 0, with a bottom contact distance of 0.2 mm and of 0.05 mm. Master: SIGFPE in the first case
+(`test-master.txt`). r1 fix: SIGFPE in the second (`test-stepfloor.txt`). Fix: both pass (`test-fix.txt`);
+`[SupportMaterial]` and ctest 22/22 pass (`head-test.txt`).
 
-## CLI
-`sphere.py N` writes the sphere; sliced with `slice.sh` and `--support-material everywhere
---support-material-style organic --support-material-xy-spacing 0`. Master: "Floating point exception" (exit 136)
-for N = 36, 72 and 360; with XY 0.01 mm it slices. Fix: all three slice; the support length is close to master's
-with XY 0.01 mm (`cli-support-lengths.txt`: 4,203 vs 4,358 mm for N = 36, 2,649 vs 2,648 mm for N = 72).
-
-## G-code corpus
-`corpus-hashes.txt` (`corpus.sh`, `runhash.py`): master against the fix, one run each. 45 of 46 outputs are
-identical. `overhang-grid` differs: grid support doesn't use this code, and its two hashes are the two results
-master itself produces between runs (#713, `evidence/235/repeat-runs.txt`). The step changes only when both the
-branch radius and the XY distance are below 0.05 mm, which the corpus settings never have.
+## Output changes
+- `xy-sweep.txt` (`xy731.sh`): nine standard models with organic support at XY 0.005, 0.01, 0.02 and 0.05 mm.
+  At 0.005 mm six models change, and each now gives the result of 0.01 mm. At 0.01 mm and above all are identical
+  except `A_upsidedown` (0.01 and 0.05 mm). Six repeated runs (`rep731.sh`) give 5 to 6 different results for
+  `A_upsidedown` on master and on the fix, with shared results (#713).
+- `corpus-hashes.txt` (`corpus.sh`, `runhash.py`, default settings): 44 of 46 outputs identical. `A_upsidedown-grid`
+  and `i234` (grid) differ. Grid support doesn't use `TreeSupportSettings`, and both vary between master runs (#713,
+  `evidence/235/repeat-runs.txt`).
+Hashes cover the normalized G-code from the first layer (comments, M73 and M117 dropped).
 
 Print test: not done (label `needs-print-test`).

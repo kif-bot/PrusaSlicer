@@ -1,0 +1,47 @@
+# fff_print_tests -s, the #731 test, at 870b1e0045 (on master b1872db96b)
+Filters: "SupportMaterial: Organic support with a zero XY separation"
+Randomness seeded to: 3645856026
+[2026-12-10 07:54:17.578] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:17.579] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:17.583] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:17.583] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:17.584] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:17.584] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:17.585] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:17.585] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:17.586] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:17.586] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:17.587] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:17.587] [error] [MutablePolygon.cpp:253] Invalid parameter!
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Organic support with a zero XY separation
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:1030
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1060: PASSED:
+  CHECK( support_length(0.2) > 0. )
+with expansion:
+  5753.39263103437497193 > 0.0
+
+[2026-12-10 07:54:18.249] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:18.249] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:18.250] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:18.250] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:18.250] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:18.251] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:54:18.253] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:54:18.253] [error] [MutablePolygon.cpp:253] Invalid parameter!
+tests/fff_print/test_support_material.cpp:1063: PASSED:
+  CHECK( support_length(0.05) > 0. )
+with expansion:
+  5876.27641551613305637 > 0.0
+
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+

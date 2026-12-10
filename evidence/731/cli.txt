@@ -1,0 +1,7 @@
+# CLI runs, sphere.py N (radius 20 mm), --support-material everywhere --support-material-style organic; exit code
+2.9.7, XY 0:                          N=36 136 (SIGFPE), N=72 136
+2.9.7, XY 0.01:                       N=36 0, N=72 0
+master b1872db96b, XY 0:              N=36 136, N=72 136, N=360 136
+fix, XY 0:                            N=36 0
+fix, XY 0, bottom contact 0.05 mm:    N=36 0
+r1 fix (minimum avoidance step), XY 0, bottom contact 0.05 mm: N=36 136

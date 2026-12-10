@@ -1,6 +1,6 @@
-# fff_print_tests on master b1872db96b (TreeModelVolumes.cpp of master in the same build tree): the #731 test
+# fff_print_tests -s, the #731 test, on master b1872db96b: the first case crashes
 Filters: "SupportMaterial: Organic support with a zero XY separation"
-Randomness seeded to: 2682782073
+Randomness seeded to: 1045716089
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 fff_print_tests is a Catch2 v3.8.0 host application.
@@ -9,10 +9,10 @@ Run with -? for options
 -------------------------------------------------------------------------------
 SupportMaterial: Organic support with a zero XY separation
 -------------------------------------------------------------------------------
-tests/fff_print/test_support_material.cpp:1031
+tests/fff_print/test_support_material.cpp:1030
 ...............................................................................
 
-tests/fff_print/test_support_material.cpp:1031: FAILED:
+tests/fff_print/test_support_material.cpp:1030: FAILED:
 due to a fatal error condition:
   SIGFPE - Floating point error signal
 

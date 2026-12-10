@@ -1,0 +1,36 @@
+# fff_print_tests -s, the #731 test, with the r1 fix (minimum avoidance step in TreeModelVolumes.cpp, master TreeSupportCommon.cpp): the second case crashes
+Filters: "SupportMaterial: Organic support with a zero XY separation"
+Randomness seeded to: 1310862794
+[2026-12-10 07:59:47.594] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:59:47.594] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:59:47.607] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:59:47.607] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:59:47.609] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:59:47.609] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:59:47.612] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:59:47.612] [error] [MutablePolygon.cpp:253] Invalid parameter!
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Organic support with a zero XY separation
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:1030
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1060: PASSED:
+  CHECK( support_length(0.2) > 0. )
+with expansion:
+  5947.95573920976312365 > 0.0
+
+tests/fff_print/test_support_material.cpp:1060: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGFPE - Floating point error signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+

@@ -1,6 +1,0 @@
-# Support extrusion length (mm) of the sphere (radius 20 mm, n x n/2 segments), organic support, CLI; head = fix, xy01 = master with XY 0.01 mm
-head-s36-xy0.gcode {'Support material': 4203}
-head-s360-xy0.gcode {'Support material interface': 99, 'Support material': 2834}
-head-s72-xy0.gcode {'Support material interface': 127, 'Support material': 2649}
-s36-xy01.gcode {'Support material': 4358}
-s72-xy01.gcode {'Support material interface': 115, 'Support material': 2648}
