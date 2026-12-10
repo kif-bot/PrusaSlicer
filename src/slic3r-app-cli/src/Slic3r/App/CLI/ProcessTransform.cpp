@@ -22,7 +22,6 @@
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Math.hpp"
-#include "libslic3r/SequentialArrange.hpp"
 
 #include <algorithm>
 #include <array>
@@ -502,11 +501,11 @@ static bool arrange_or_check(
                 reporter.failed = true;
                 break;
             }
-            // False also for a result with nothing to place, which changes nothing and is no
-            // refusal. Every other false is a refusal, reported or not: the result was not
-            // applied.
-            const bool nothing_to_place{found->result && found->result->placements.empty()};
-            if (!arrange_interactor.apply_checked_sequential_arrange(*found) && !nothing_to_place) {
+            // A valid result with nothing to place changes nothing and is no refusal. A refusal,
+            // reported or not, means that the result was not applied.
+            if (arrange_interactor.apply_checked_sequential_arrange_outcome(*found)
+                == CheckedSequentialArrangeOutcome::Refused)
+            {
                 SPDLOG_ERROR(
                     "The checked sequential arrange of the config container {} was not applied.",
                     config_container_id

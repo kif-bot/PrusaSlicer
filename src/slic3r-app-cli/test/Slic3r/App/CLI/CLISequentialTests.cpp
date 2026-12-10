@@ -1075,6 +1075,20 @@ TEST_CASE(
             }
         );
     }
+    SECTION("The checked result has nothing to place but names another project")
+    {
+        // Found under the keys of the project and of its printer, but the interactor refuses
+        // it: it must not pass as a result with nothing to place.
+        hooks.on_checked = [](App::CLI::CheckedSequentialArranges& checked)
+        {
+            CHECK(checked.size() == 1);
+            if (checked.empty()) {
+                return;
+            }
+            checked.front().result     = std::make_shared<const SequentialArrangeResult>();
+            checked.front().project_id = Domain::INVALID_ID;
+        };
+    }
 
     const HookedRun run = run_center_and_slice(std::move(hooks));
     CAPTURE(run.errors, run.output_files);
