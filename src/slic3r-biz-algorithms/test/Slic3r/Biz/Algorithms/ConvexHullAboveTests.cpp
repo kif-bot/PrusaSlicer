@@ -358,8 +358,10 @@ TEST_CASE(
     "[algorithms][convex_hull]"
 )
 {
-    // 1800 triangles: the production split has several ranges, and at the height of the rim most of
-    // them have fewer than 3 distinct points.
+    // 1800 triangles: the production split has several ranges, none of them degenerate at the rim
+    // (each covers 21 or more segments of the ring). The cases of the hook with 1, 2 and 3 triangles
+    // per range make degenerate ranges there: at the height of the rim most of them have fewer than
+    // 3 distinct points.
     const indexed_triangle_set its = rim_ring(300);
     REQUIRE(its.indices.size() == 1800);
     Transform3d rotation = Transform3d::Identity();
