@@ -170,6 +170,8 @@ enum class WarningCode
     PostProcessor,
     SequentialCollision,
     // The sequential collision check could not be done, e.g. for an object larger than the bed.
+    // With SequentialCheckOutOfRangeWarningPayload when an object was out of the range of the
+    // check.
     SequentialCollisionCheckFailed
 };
 
@@ -213,6 +215,13 @@ struct SequentialCollisionWarningPayload
     std::array<std::string, 2> object_names;
 };
 
+// Sequential printing: the collision check could not be done because the object with the extruder
+// and gantry is larger than the range of coordinates of the check, although it may fit the bed.
+struct SequentialCheckOutOfRangeWarningPayload
+{
+    std::string object_name;
+};
+
 using WarningPayload = std::variant<
     std::monostate,
     StabilityWarningPayload,
@@ -221,7 +230,8 @@ using WarningPayload = std::variant<
     InvalidToolchangeWarningPayload,
     GCodeConflictWarningPayload,
     PostProcessorWarningPayload,
-    SequentialCollisionWarningPayload>;
+    SequentialCollisionWarningPayload,
+    SequentialCheckOutOfRangeWarningPayload>;
 
 enum class WarningSeverity {
     LOW,

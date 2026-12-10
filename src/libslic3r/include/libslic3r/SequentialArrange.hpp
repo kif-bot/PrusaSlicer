@@ -43,6 +43,9 @@ enum class SequentialArrangeStatus
     Canceled,
     // An object does not fit on the bed (with the allowed rotations).
     ObjectTooLarge,
+    // An object with the extruder and gantry is larger than the range of coordinates of the
+    // solver (Sequential::ObjectOutOfRangeException), even if it fits on the bed.
+    ObjectOutOfRange,
     // The solver placed an object outside the contour of a custom bed, which it sees as the
     // bounding rectangle of the contour.
     OutsideBed,

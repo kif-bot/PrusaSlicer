@@ -407,6 +407,18 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
     }
 
     case WarningCode::SequentialCollisionCheckFailed:
+        if (const auto* detail = std::get_if<
+                Biz::Slicing::SequentialCheckOutOfRangeWarningPayload>(&warning.payload))
+        {
+            // TRN: Placeholder contains the name of the object.
+            return fmt::format(
+                fmt::runtime(_u8L(
+                    "Sequential printing could not be checked for collisions: {0} with the "
+                    "extruder and gantry exceeds the coordinate range of the check."
+                )),
+                detail->object_name
+            );
+        }
         return _u8L(
             "Sequential printing could not be checked for collisions of the extruder with the "
             "printed objects. Check that every object fits the bed."
@@ -541,6 +553,11 @@ std::string to_display_string(Biz::SequentialArrangeError error)
         );
     case SequentialArrangeError::ObjectTooLarge:
         return _u8L("One of the objects is too large to fit the bed.");
+    case SequentialArrangeError::ObjectOutOfRange:
+        return _u8L(
+            "One of the objects with the extruder and gantry exceeds the coordinate range of the "
+            "arrange for sequential print."
+        );
     case SequentialArrangeError::OutsideBed:
         return _u8L(
             "The arrange for sequential print cannot place the objects inside the shape of this "

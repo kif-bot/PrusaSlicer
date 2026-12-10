@@ -1155,6 +1155,12 @@ void ArrangeInteractor::arrange_sequential(
                             SequentialArrangeError::ObjectTooLarge
                         );
                         break;
+                    case SequentialArrangeStatus::ObjectOutOfRange:
+                        notify_sequential_arrange_failed(
+                            project_id,
+                            SequentialArrangeError::ObjectOutOfRange
+                        );
+                        break;
                     case SequentialArrangeStatus::OutsideBed:
                         notify_sequential_arrange_failed(
                             project_id,

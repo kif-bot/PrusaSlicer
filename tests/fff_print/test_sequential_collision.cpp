@@ -9,6 +9,7 @@
 #include <sstream>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
@@ -472,6 +473,26 @@ TEST_CASE_METHOD(
         REQUIRE(warnings.size() == 1);
         CHECK(warnings.front().code == Biz::Slicing::WarningCode::SequentialCollisionCheckFailed);
         CHECK(warnings.front().severity == Biz::Slicing::WarningSeverity::HIGH);
+        CHECK(std::holds_alternative<std::monostate>(warnings.front().payload));
+    }
+    SECTION("A check that cannot be done for the range of the coordinates")
+    {
+        // On a 1000 mm bed, the generic gantry spans 1000 mm on each side of the nozzle. A 300 mm
+        // box taller than the clearance height fits the bed, but with the gantry it leaves the
+        // range of the coordinates of the check. The warning names it.
+        TestConfig config = generic_printer(10., 20.);
+        config.printer.items.opt("bed_shape")
+            .set(std::vector<Vec2d>{{0., 0.}, {1000., 0.}, {1000., 1000.}, {0., 1000.}});
+        const std::vector<Biz::Slicing::Warning> warnings =
+            warnings_of(config, {{"Wide", {100., 100.}, 30., 300.}, {"Small", {700., 700.}, 10.}});
+        REQUIRE(warnings.size() == 1);
+        CHECK(warnings.front().code == Biz::Slicing::WarningCode::SequentialCollisionCheckFailed);
+        CHECK(warnings.front().severity == Biz::Slicing::WarningSeverity::HIGH);
+        const auto* payload = std::get_if<Biz::Slicing::SequentialCheckOutOfRangeWarningPayload>(
+            &warnings.front().payload
+        );
+        REQUIRE(payload != nullptr);
+        CHECK(payload->object_name == "Wide");
     }
     SECTION("Not a sequential print")
     {

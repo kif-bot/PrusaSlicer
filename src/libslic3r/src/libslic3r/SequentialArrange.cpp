@@ -242,6 +242,10 @@ SequentialArrangeResult sequential_arrange(
     } catch (const CanceledException&) {
         result.status = SequentialArrangeStatus::Canceled;
         return result;
+    } catch (const Sequential::ObjectOutOfRangeException& error) {
+        result.status = SequentialArrangeStatus::ObjectOutOfRange;
+        result.error  = error.what();
+        return result;
     } catch (const Sequential::ObjectTooLargeException& error) {
         result.status = SequentialArrangeStatus::ObjectTooLarge;
         result.error  = error.what();

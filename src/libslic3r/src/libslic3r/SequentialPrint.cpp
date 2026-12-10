@@ -337,6 +337,18 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
     return objects;
 }
 
+std::string sequential_object_name(const Domain::Model& model, const int instance_id)
+{
+    for (const Domain::ModelObject* model_object : model.objects) {
+        for (const Domain::ModelInstance* instance : model_object->instances) {
+            if (int(instance->id().id) == instance_id) {
+                return model_object->name;
+            }
+        }
+    }
+    return {};
+}
+
 std::optional<std::pair<std::string, std::string>>
 check_sequential_conflict(const Domain::Model& model, const PrintConfigView& config)
 {
@@ -380,18 +392,10 @@ std::optional<std::pair<std::string, std::string>> check_sequential_conflict(
         return std::nullopt;
     }
 
-    std::pair<std::string, std::string> names;
-    for (const Domain::ModelObject* model_object : model.objects) {
-        for (const Domain::ModelInstance* instance : model_object->instances) {
-            if (int(instance->id().id) == conflict->first) {
-                names.first = model_object->name;
-            }
-            if (int(instance->id().id) == conflict->second) {
-                names.second = model_object->name;
-            }
-        }
-    }
-    return names;
+    return std::pair{
+        sequential_object_name(model, conflict->first),
+        sequential_object_name(model, conflict->second)
+    };
 }
 
 } // namespace Slic3r

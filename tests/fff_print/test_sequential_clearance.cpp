@@ -772,3 +772,61 @@ TEST_CASE_METHOD(
     CHECK(up == 370);
     CHECK(down == 729);
 }
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential check and arrange of an object whose zone leaves the range of Clipper",
+    "[SequentialPrint]"
+)
+{
+    // A 1000 mm bed without gantry data: the generic gantry spans the bed in X on both sides of
+    // the nozzle (1000 mm). A 300 mm square taller than the clearance height fits the bed, but
+    // even about its center, its hull at the gantry height plus the gantry leaves the range of the
+    // 32-bit Clipper (about 1073.7 mm). The check and the arrange report the range, not the bed.
+    const TestConfig config = printer("", 10., Vec2d{1000., 1000.});
+    Domain::Model model;
+    add_prism(model, "wide", square_mm(150.), Vec2d{300., 300.}, 30.);
+    add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+
+    SECTION("The check fails for the range, naming the object")
+    {
+        try {
+            check_sequential_conflict(model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(model, error.object_id) == "wide");
+        }
+    }
+
+    SECTION("The arrange fails for the range")
+    {
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+        const SequentialArrangeResult result       = sequential_arrange(
+            sequential_arrange_input(instances, geometry),
+            geometry,
+            SequentialArrangeOptions{},
+            [](int) {},
+            []() { return false; }
+        );
+        CHECK(result.status == SequentialArrangeStatus::ObjectOutOfRange);
+    }
+
+    SECTION("An object larger than the bed is still reported as too large")
+    {
+        Domain::Model large;
+        add_prism(large, "large", square_mm(600.), Vec2d{500., 500.}, 30.);
+        add_prism(large, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(large, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException&) {
+            FAIL("Reported as out of range");
+        } catch (const Sequential::ObjectTooLargeException&) {
+            SUCCEED();
+        }
+    }
+}

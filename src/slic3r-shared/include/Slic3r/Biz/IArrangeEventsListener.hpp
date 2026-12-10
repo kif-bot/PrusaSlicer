@@ -16,6 +16,8 @@ enum class SequentialArrangeError
     ScattersObject,
     // An object does not fit on the bed.
     ObjectTooLarge,
+    // An object with the extruder and gantry exceeds the range of coordinates of the solver.
+    ObjectOutOfRange,
     // An object would not lie inside the contour of a custom bed.
     OutsideBed,
     // The new print order would change the order of the objects on a bed of another printer,
