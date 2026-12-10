@@ -1,0 +1,12 @@
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:407: FAILED:
+  CHECK( run.errors.find("Warning: Conflicts in G-code paths have been detected at print height") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+--
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:412: FAILED:
+  CHECK( (run.errors.find("(first.stl <-> second.stl)") != std::string::npos || run.errors.find("(second.stl <-> first.stl)") != std::string::npos) )
+with expansion:
+  false
+test cases:  17 |  16 passed | 1 failed
+assertions: 248 | 246 passed | 2 failed
+

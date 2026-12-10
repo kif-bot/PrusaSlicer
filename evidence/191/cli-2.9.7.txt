@@ -1,0 +1,18 @@
+10 => Processing triangulated mesh
+10 => Processing triangulated mesh
+20 => Generating perimeters
+30 => Preparing infill
+20 => Generating perimeters
+30 => Preparing infill
+45 => Making infill
+45 => Making infill
+65 => Searching support spots
+65 => Searching support spots
+69 => Alert if supports needed
+70 => Generating support material
+70 => Generating support material
+89 => Calculating overhanging perimeters
+89 => Calculating overhanging perimeters
+88 => Generating skirt and brim
+[error]   gcode path conflicts found between Case.stl and lid_art.stl
+90 => Exporting G-code to out/i191.gcode

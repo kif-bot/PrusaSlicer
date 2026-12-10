@@ -1,0 +1,12 @@
+[error] [TreeModelVolumes.cpp:352] Had to calculate Avoidance at radius 3900000, layer 7, but precalculate was called. Performance may suffer!
+[error] [TreeModelVolumes.cpp:352] Had to calculate Avoidance at radius 3900000, layer 7, but precalculate was called. Performance may suffer!
+[error] [TreeModelVolumes.cpp:302] Had to calculate collision at radius 3900000 and layer 7, but precalculate was called. Performance may suffer!
+[error] [TreeModelVolumes.cpp:302] Had to calculate collision at radius 3900000 and layer 7, but precalculate was called. Performance may suffer!
+[error] [TreeModelVolumes.cpp:302] Had to calculate collision at radius 3900000 and layer 7, but precalculate was called. Performance may suffer!
+Error: Not precalculated Avoidance(to buildplate) requested., critical: 0
+Error: Not precalculated Avoidance(to buildplate) requested., critical: 0
+Error: Not precalculated Collision requested., critical: 0
+Error: Not precalculated Collision requested., critical: 0
+Error: Not precalculated Collision requested., critical: 0
+Warning: Conflicts in G-code paths have been detected at print height 0.20 mm. Please reposition the conflicting objects (Case.stl <-> lid_art.stl) further apart.
+Slicing result exported to out/i191.gcode
