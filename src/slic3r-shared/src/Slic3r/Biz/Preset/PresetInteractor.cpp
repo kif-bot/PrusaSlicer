@@ -13,6 +13,7 @@
 #include "Slic3r/Biz/Yaml/Yaml.hpp"
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
+#include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 #include "Slic3r/Biz/Preset/IPresetChangedListener.hpp"
 #include "Slic3r/Biz/Preset/ProjectPresetView.hpp"
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
@@ -1281,7 +1282,36 @@ std::vector<std::string> save_preset(
         if (contains_system_preset(bundle.vendor_bundles.at(vendor_id).presets, t.kind, based_id))
             saved.variants.front().unconditional_inherits = {based_id};
     }
-    if (boost::filesystem::exists(path)) {
+    // A file at the path replaces only a user preset of that kind and name the application knows
+    // (loaded from that file, whose name is made of the kind and the name).
+    // A file it does not know (written by an import whose presets are not loaded yet, or by another
+    // program) is never replaced: the save fails.
+    const auto& known_nodes = bundle.vendor_bundles.at(vendor_id).presets;
+    const auto known_kind   = known_nodes.find(t.kind);
+    const bool replaces_known =
+        known_kind != known_nodes.end()
+        && std::ranges::any_of(
+            known_kind->second,
+            [&path](const Domain::Preset::RootPresetNode& n)
+            {
+                return n.origin == Domain::Preset::PresetOrigin::User
+                    && n.user_file.has_value()
+                    && boost::filesystem::path{*n.user_file}.filename() == path.filename();
+            }
+        );
+    if (!replaces_known && boost::filesystem::exists(path)) {
+        throw std::runtime_error(
+            fmt::format(
+                fmt::runtime(_u8L(
+                    "The file {} exists already and is not a preset loaded by "
+                    "PrusaSlicer, it is not replaced. Use another name, or restart "
+                    "PrusaSlicer to load it."
+                )),
+                path.filename().string()
+            )
+        );
+    }
+    if (replaces_known && boost::filesystem::exists(path)) {
         // The saved preset replaces a user preset: other saved presets may apply only with it.
         try {
             if (const auto replaced = load_user_preset(path))
@@ -1303,7 +1333,12 @@ std::vector<std::string> save_preset(
         loaded = load_user_preset(staged);
         if (!loaded.has_value())
             throw std::runtime_error(fmt::format("Cannot read back {}", staged.string()));
-        boost::filesystem::rename(staged, path);
+        if (replaces_known) {
+            boost::filesystem::rename(staged, path);
+        } else {
+            // Also when another program creates the file meanwhile.
+            publish_new_file(staged, path);
+        }
     } catch (...) {
         boost::system::error_code ec;
         boost::filesystem::remove(staged, ec);
