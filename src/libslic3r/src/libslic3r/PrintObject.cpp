@@ -2206,27 +2206,29 @@ void PrintObject::bridge_over_infill()
             double dir_acc            = 0;
             double window_start_angle = dir.first - PI * 0.1;
             double window_end_angle   = dir.first + PI * 0.1;
-            for (auto dirs_window = counted_directions.lower_bound(window_start_angle);
-                 dirs_window != counted_directions.upper_bound(window_end_angle); dirs_window++) {
-                dir_acc += dirs_window->first * dirs_window->second;
-                score_acc += dirs_window->second;
-            }
-            // current span of directions is 0.5 PI to 1.5 PI (due to the aproach.). Edge values should also account for the
-            //  opposite direction.
-            if (window_start_angle < 0.5 * PI) {
-                for (auto dirs_window = counted_directions.lower_bound(1.5 * PI - (0.5 * PI - window_start_angle));
-                     dirs_window != counted_directions.end(); dirs_window++) {
-                    dir_acc += dirs_window->first * dirs_window->second;
+            // Accumulate the directions in <first_angle, last_angle>, shifted by angle_shift.
+            auto accumulate =
+                [&counted_directions,
+                 &dir_acc,
+                 &score_acc](double first_angle, double last_angle, double angle_shift)
+            {
+                for (auto dirs_window = counted_directions.lower_bound(first_angle);
+                     dirs_window != counted_directions.upper_bound(last_angle);
+                     dirs_window++)
+                {
+                    dir_acc += (dirs_window->first + angle_shift) * dirs_window->second;
                     score_acc += dirs_window->second;
                 }
-            }
-            if (window_start_angle > 1.5 * PI) {
-                for (auto dirs_window = counted_directions.begin();
-                     dirs_window != counted_directions.upper_bound(window_start_angle - 1.5 * PI); dirs_window++) {
-                    dir_acc += dirs_window->first * dirs_window->second;
-                    score_acc += dirs_window->second;
-                }
-            }
+            };
+            accumulate(window_start_angle, window_end_angle, 0.);
+            // The span of the directions is 0.5 PI to 1.5 PI (due to the approach), and they are periodic with PI: a
+            // window reaching over one end of the span continues at the other end. The directions there are shifted by
+            // PI to be averaged with the rest of the window.
+            // A window ending right at one end of the span takes the directions at the other end too.
+            if (window_start_angle <= 0.5 * PI)
+                accumulate(window_start_angle + PI, 1.5 * PI, -PI);
+            if (window_end_angle >= 1.5 * PI)
+                accumulate(0.5 * PI, window_end_angle - PI, PI);
 
             if (score_acc > best_dir.second) {
                 best_dir = {dir_acc / score_acc, score_acc};
