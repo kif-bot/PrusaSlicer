@@ -399,13 +399,14 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     ResourcesFixture,
-    "Sequential arrange rotates a glued group that shares a bed only rotated, when allowed",
+    "Sequential arrange rotates a glued group that can share a bed only rotated, when allowed",
     "[SequentialArrange]"
 )
 {
     // Two instances (a glued group) of a thin bar 1 mm shorter than the bed. As they are, each
     // fits the bed only alone: the polygon of the arrangement is wider than the bed. Rotated, it
-    // can share a bed, so the arrange rotates the group rather than putting each alone.
+    // can share a bed, so the arrange rotates the group. With this printer, the solver still puts
+    // the two rotated bars on two beds: the test pins the rotation, not a gain of beds.
     const TestConfig config   = generic_printer({250., 210.});
     const Domain::Model model = make_model({{"Bar", 2., 20., 2, true, 249.}});
 
