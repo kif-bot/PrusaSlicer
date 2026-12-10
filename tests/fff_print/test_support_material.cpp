@@ -1,7 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
+#include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Layer.hpp"
+#include "libslic3r/Support/SupportCommon.hpp"
+#include "libslic3r/Support/SupportParameters.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
 
@@ -205,6 +209,106 @@ TEST_CASE("SupportMaterial: Raft under a levitating edge-balanced object", "[Sup
     }
 
     REQUIRE(pure_raft_interface_layer);
+}
+
+TEST_CASE("SupportMaterial: Brim keeps the first layer under interface layers", "[SupportMaterial]")
+{
+    // With a brim, the islands of the first support layer are kept only if some support is printed
+    // on top of them. The support printed on top may be an interface or a contact layer, and the
+    // support layers of separate columns may have different heights.
+    TestConfig config;
+    config.print.items.opt("brim_type").set(Domain::BrimType::OuterOnly);
+    config.print.items.opt("brim_width").set(5.);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    Print print;
+    Test::init_and_process_print({TestMesh::cube_20x20x20}, print, config);
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(object.has_brim());
+
+    // 10x10 mm squares next to the object, outside of its brim and 10 mm apart, so they stay apart
+    // after the first layer expansion.
+    const BoundingBox object_bbox = get_extents(object.layers().front()->lslices);
+    auto square                   = [&object_bbox](const int idx)
+    {
+        const coord_t x = object_bbox.max.x() + scaled<coord_t>(15. + 20. * idx);
+        const coord_t y = object_bbox.min.y();
+        return Polygon{
+            {x, y},
+            {x + scaled<coord_t>(10.), y},
+            {x + scaled<coord_t>(10.), y + scaled<coord_t>(10.)},
+            {x, y + scaled<coord_t>(10.)}
+        };
+    };
+    // The layout of #236: interface layers start on top of the first layer, the second base layer is
+    // empty.
+    const Polygon under_interfaces = square(0);
+    // A thin top contact on top of the first layer, ending at 0.3 mm.
+    const Polygon under_contact = square(1);
+    // A thick base layer on top of the first layer, ending at 0.475 mm.
+    const Polygon under_base = square(2);
+    // Nothing on top of the first layer, only an interface higher above.
+    const Polygon stray = square(3);
+
+    using namespace FFFSupport;
+    SupportGeneratorLayerStorage layer_storage;
+    auto add_layer =
+        [&layer_storage](
+            SupportGeneratorLayersPtr& layers,
+            SupporLayerType type,
+            double print_z,
+            double height,
+            Polygons polygons
+        )
+    {
+        SupportGeneratorLayer& layer = layer_storage.allocate_unguarded(type);
+        layer.print_z                = print_z;
+        layer.height                 = height;
+        layer.bottom_z               = print_z - height;
+        layer.polygons               = std::move(polygons);
+        layers.push_back(&layer);
+    };
+    SupportGeneratorLayersPtr top_contacts;
+    SupportGeneratorLayersPtr interface_layers;
+    SupportGeneratorLayersPtr base_interface_layers;
+    SupportGeneratorLayersPtr base_layers;
+    add_layer(
+        base_layers,
+        SupporLayerType::Base,
+        0.2,
+        0.2,
+        {under_interfaces, under_contact, under_base, stray}
+    );
+    add_layer(base_layers, SupporLayerType::Base, 0.4, 0.2, {});
+    add_layer(base_layers, SupporLayerType::Base, 0.475, 0.275, {under_base});
+    add_layer(top_contacts, SupporLayerType::TopContact, 0.3, 0.1, {under_contact});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.4, 0.2, {under_interfaces});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.6, 0.2, {under_interfaces});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.8, 0.2, {stray});
+    add_layer(top_contacts, SupporLayerType::TopContact, 0.8, 0.2, {under_interfaces});
+
+    const SupportParameters support_params(object);
+    const SupportGeneratorLayersPtr raft_layers = FFFSupport::generate_raft_base(
+        object,
+        support_params,
+        object.slicing_parameters(),
+        top_contacts,
+        interface_layers,
+        base_interface_layers,
+        base_layers,
+        layer_storage
+    );
+    REQUIRE(raft_layers.empty());
+    const Polygons& first_layer = base_layers.front()->polygons;
+    auto covered                = [&first_layer](const Polygon& square)
+    {
+        return Biz::Algorithms::Polygon::area(intersection(first_layer, Polygons{square}))
+            / square.area();
+    };
+    CHECK(covered(under_interfaces) > 0.9);
+    CHECK(covered(under_contact) > 0.9);
+    CHECK(covered(under_base) > 0.9);
+    CHECK(covered(stray) == 0.);
 }
 
 #if 0
