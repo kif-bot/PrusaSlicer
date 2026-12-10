@@ -1650,6 +1650,20 @@ void PopNotificationCenter::on_fatal_arrange_error(
 void PopNotificationCenter::
     on_sequential_arrange_failed(Domain::SelectionId project_id, Biz::SequentialArrangeError error)
 {
+    show_sequential_arrange_failed(project_id, to_display_string(error));
+}
+
+void PopNotificationCenter::on_sequential_arrange_object_out_of_range(
+    Domain::SelectionId project_id,
+    const std::string& object_name
+)
+{
+    show_sequential_arrange_failed(project_id, sequential_arrange_out_of_range_text(object_name));
+}
+
+void PopNotificationCenter::
+    show_sequential_arrange_failed(Domain::SelectionId project_id, const std::string& text)
+{
     // TRN Header of the notification shown when the arrange for sequential print changed nothing.
     const std::string header{_u8L("Arrange failed")};
 
@@ -1658,7 +1672,7 @@ void PopNotificationCenter::
             PopNotificationType::ArrangeEvent,
             PopNotificationLevel::Error,
             0s,
-            PopNotificationLayoutHeaderText{header, to_display_string(error)},
+            PopNotificationLayoutHeaderText{header, text},
             ArrangeEventType::SequentialArrangeFailed,
             project_id,
         },

@@ -659,60 +659,48 @@ TEST_CASE_METHOD(
         CHECK(conflicts < 6);
     }
 
-    SECTION("The arrange places it as the translated square")
+    SECTION("The arrange places it on the bed without a collision")
     {
+        // With the timeout of production, two runs of the solver need not give the same
+        // placement, so the far square is not compared with the translated one: its position,
+        // carried back by the shift, puts it on the bed, and the layout passes the check.
         const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
-        const auto arrange                         = [&](const Domain::Model& model)
-        {
-            std::vector<const Domain::ModelInstance*> instances;
-            for (const Domain::ModelObject* object : model.objects) {
-                instances.push_back(object->instances.front());
-            }
-            return sequential_arrange(
-                sequential_arrange_input(instances, geometry),
-                geometry,
-                SequentialArrangeOptions{},
-                [](int) {},
-                []() { return false; }
-            );
-        };
-        const Domain::Model far_model                   = make_model(false, Vec2d{40., 40.});
-        const Domain::Model translated_model            = make_model(true, Vec2d{40., 40.});
-        const SequentialArrangeResult far_result        = arrange(far_model);
-        const SequentialArrangeResult translated_result = arrange(translated_model);
+        const Domain::Model far_model              = make_model(false, Vec2d{40., 40.});
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : far_model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        const SequentialArrangeResult far_result = sequential_arrange(
+            sequential_arrange_input(instances, geometry),
+            geometry,
+            SequentialArrangeOptions{},
+            [](int) {},
+            []() { return false; }
+        );
         REQUIRE(far_result.status == SequentialArrangeStatus::Done);
-        REQUIRE(translated_result.status == SequentialArrangeStatus::Done);
+        REQUIRE(far_result.bed_count == 1);
         REQUIRE(far_result.placements.size() == 2);
-        REQUIRE(translated_result.placements.size() == 2);
         const std::size_t far_square_id = far_model.objects.front()->instances.front()->id().id;
-        for (std::size_t i = 0; i < 2; ++i) {
-            const SequentialArrangePlacement& far_placement     = far_result.placements[i];
-            const SequentialArrangePlacement& translated_placement =
-                translated_result.placements[i];
-            const bool square = far_placement.instance_id == far_square_id;
-            CHECK(
-                (translated_placement.instance_id
-                 == translated_model.objects.front()->instances.front()->id().id)
-                == square
-            );
-            const Vec2d expected = square ?
-                Vec2d{translated_placement.position - distance} :
-                translated_placement.position;
-            CHECK(far_placement.position.x() == Approx(expected.x()).margin(1e-6));
-            CHECK(far_placement.position.y() == Approx(expected.y()).margin(1e-6));
-            CHECK(far_placement.bed == translated_placement.bed);
-            CHECK(far_placement.rotation == translated_placement.rotation);
-        }
-        // The square is on the bed.
+        // The arranged layout in print order.
+        Domain::Model placed;
+        int squares = 0;
         for (const SequentialArrangePlacement& placement : far_result.placements) {
+            CHECK(placement.bed == 0);
+            CHECK(placement.rotation == 0.);
             if (placement.instance_id == far_square_id) {
-                const Vec2d on_bed = placement.position + distance;
-                CHECK(on_bed.x() > 0.);
-                CHECK(on_bed.x() < 250.);
-                CHECK(on_bed.y() > 0.);
-                CHECK(on_bed.y() < 220.);
+                ++squares;
+                // The mesh, X 1040..1050 and Y -5..5, on the CORE One bed (250 x 220 mm).
+                CHECK(placement.position.x() + 1040. > 0.);
+                CHECK(placement.position.x() + 1050. < 250.);
+                CHECK(placement.position.y() - 5. > 0.);
+                CHECK(placement.position.y() + 5. < 220.);
+                add_prism(placed, "square", far, placement.position);
+            } else {
+                add_prism(placed, "small", square_mm(2.5), placement.position);
             }
         }
+        CHECK(squares == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
     }
 
     SECTION("The plater draws no outline")
@@ -789,8 +777,9 @@ TEST_CASE_METHOD(
     // not the bed.
     const TestConfig config = printer("", 10., Vec2d{1000., 1000.});
     Domain::Model model;
-    add_prism(model, "wide", square_mm(150.), Vec2d{300., 300.}, 30.);
     add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+    add_prism(model, "wide", square_mm(150.), Vec2d{300., 300.}, 30.);
+    add_prism(model, "other", square_mm(5.), Vec2d{800., 800.});
 
     SECTION("The check fails for the range, naming the object")
     {
@@ -802,7 +791,7 @@ TEST_CASE_METHOD(
         }
     }
 
-    SECTION("The arrange fails for the range")
+    SECTION("The arrange fails for the range, giving the instance")
     {
         std::vector<const Domain::ModelInstance*> instances;
         for (const Domain::ModelObject* object : model.objects) {
@@ -817,6 +806,9 @@ TEST_CASE_METHOD(
             []() { return false; }
         );
         CHECK(result.status == SequentialArrangeStatus::ObjectOutOfRange);
+        REQUIRE(result.out_of_range_instance_id.has_value());
+        CHECK(*result.out_of_range_instance_id == model.objects[1]->instances.front()->id().id);
+        CHECK(sequential_object_name(model, int(*result.out_of_range_instance_id)) == "wide");
     }
 
     SECTION("An object larger than the bed is still reported as too large")

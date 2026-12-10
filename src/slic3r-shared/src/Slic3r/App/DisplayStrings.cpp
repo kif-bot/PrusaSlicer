@@ -414,7 +414,8 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
             return fmt::format(
                 fmt::runtime(_u8L(
                     "Sequential printing could not be checked for collisions: {0} with the "
-                    "extruder and gantry exceeds the coordinate range of the check."
+                    "extruder and gantry, or its position relative to the origin of its mesh, "
+                    "exceeds the coordinate range of the check."
                 )),
                 detail->object_name
             );
@@ -535,6 +536,18 @@ std::string to_display_string(Biz::Slicing::ProgressInfo info)
     return _u8L("Unknown progress");
 }
 
+std::string sequential_arrange_out_of_range_text(const std::string& object_name)
+{
+    // TRN: Placeholder contains the name of the object.
+    return fmt::format(
+        fmt::runtime(_u8L(
+            "{0} with the extruder and gantry, or its position relative to the origin of its "
+            "mesh, exceeds the coordinate range of the arrange for sequential print."
+        )),
+        object_name
+    );
+}
+
 std::string to_display_string(Biz::SequentialArrangeError error)
 {
     using Biz::SequentialArrangeError;
@@ -555,8 +568,8 @@ std::string to_display_string(Biz::SequentialArrangeError error)
         return _u8L("One of the objects is too large to fit the bed.");
     case SequentialArrangeError::ObjectOutOfRange:
         return _u8L(
-            "One of the objects with the extruder and gantry exceeds the coordinate range of the "
-            "arrange for sequential print."
+            "One of the objects with the extruder and gantry, or its position relative to the "
+            "origin of its mesh, exceeds the coordinate range of the arrange for sequential print."
         );
     case SequentialArrangeError::OutsideBed:
         return _u8L(

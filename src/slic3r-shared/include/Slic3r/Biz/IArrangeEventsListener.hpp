@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "Slic3r/Domain/ElementRef.hpp"
 #include "Slic3r/Domain/SelectionId.hpp"
 namespace Slic3r::Biz {
@@ -16,7 +18,8 @@ enum class SequentialArrangeError
     ScattersObject,
     // An object does not fit on the bed.
     ObjectTooLarge,
-    // An object with the extruder and gantry exceeds the range of coordinates of the solver.
+    // An object with the extruder and gantry, or its position relative to the origin of its mesh,
+    // exceeds the range of coordinates of the solver.
     ObjectOutOfRange,
     // An object would not lie inside the contour of a custom bed.
     OutsideBed,
@@ -43,6 +46,19 @@ public:
     virtual void
     on_sequential_arrange_failed(Domain::SelectionId project_id, SequentialArrangeError error)
     {}
+
+    /**
+     * @brief A sequential arrange was not applied because the object named @p object_name is out
+     * of the range of coordinates of the solver (SequentialArrangeError::ObjectOutOfRange). By
+     * default, reported as on_sequential_arrange_failed() with that error.
+     */
+    virtual void on_sequential_arrange_object_out_of_range(
+        Domain::SelectionId project_id,
+        const std::string& object_name
+    )
+    {
+        on_sequential_arrange_failed(project_id, SequentialArrangeError::ObjectOutOfRange);
+    }
 
     /**
      * @brief A sequential arrange was applied, but some arranged objects also have instances on

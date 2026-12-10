@@ -202,6 +202,13 @@ private:
     void
     notify_sequential_arrange_failed(Domain::SelectionId project_id, SequentialArrangeError error);
 
+    // SequentialArrangeError::ObjectOutOfRange, naming the object of @p instance_id when the
+    // project has it.
+    void notify_sequential_arrange_out_of_range(
+        Domain::SelectionId project_id,
+        std::optional<std::size_t> instance_id
+    );
+
     void apply_local_arrange_result(
         const Domain::SelectionId project_id,
         const std::vector<std::pair<Domain::BedRef, Pack>>& packs,
