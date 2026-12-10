@@ -1,0 +1,23 @@
+#96 bed 0, polygons of the check before the fix.
+Left: the 2.9.7 dump (verdict: collision). Right: the 3.0 dump (verdict: none). Both replayed by the same code.
+object  polygon  vertices(2.9.7)  vertices(3.0)  max_vertex_diff_mm  hausdorff_mm
+tree  input@0mm  88  88  0.000004  0.000004
+tree  input@2mm  88  88  0.000004  0.000004
+tree  input@23mm  77  77  0.000008  0.000008
+tree  input@33mm  88  88  0.000004  0.000004
+tree  input@120mm  154  154  0.000004  0.000004
+tree  convex_level  22  22  0.000005  0.000005
+tree  convex_level  22  22  0.000005  0.000005
+tree  convex_level  22  22  0.000003  0.000002
+tree  box_level  22  22  0.000004  0.000004
+tree  box_level  16  16  0.000004  0.000004
+tree  object_polygon  22  22  0.000000  0.000000
+base  input@0mm  101  101  0.000004  0.000004
+base  input@2mm  101  101  0.000004  0.000004
+base  input@23mm  84  82  -  0.000004
+base  input@33mm  94  92  -  0.000004
+base  convex_level  21  21  15.271715  0.607724
+base  convex_level  21  21  15.271715  0.607724
+base  convex_level  16  16  0.000004  0.000004
+base  box_level  16  16  0.000004  0.000004
+base  object_polygon  21  21  15.300000  0.608114

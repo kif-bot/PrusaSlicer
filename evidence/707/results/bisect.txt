@@ -1,0 +1,105 @@
+== S3 4c89c0940d
+build exit 0
+repro96    exit 0 
+bs-round   exit 3 crash into bs-round_1 while printing bs-round_2.
+bs-x-2     exit 3 crash into bs-x-2_1 while printing bs-x-2_2.
+bs-y-2     exit 3 crash into bs-y-2_1 while printing bs-y-2_2.
+bs-x-1     exit 3 crash into bs-x-1_1 while printing bs-x-1_2.
+bs-y-1     exit 3 crash into bs-y-1_1 while printing bs-y-1_2.
+bs-x-0.5   exit 3 crash into bs-x-0.5_1 while printing bs-x-0.5_2.
+bs-y-0.5   exit 0 
+bs-x-0.2   exit 0 
+bs-y-0.2   exit 0 
+bs-x-0.1   exit 0 
+bs-y-0.1   exit 0 
+bs-x-0.05  exit 0 
+bs-y-0.05  exit 0 
+bs-x+0.05  exit 0 
+bs-y+0.05  exit 0 
+bs-x+0.1   exit 0 
+bs-y+0.1   exit 0 
+bs-x+0.2   exit 0 
+bs-y+0.2   exit 0 
+bs-x+0.5   exit 0 
+bs-y+0.5   exit 0 
+bs-x+1     exit 0 
+bs-y+1     exit 0 
+bs-x+2     exit 0 
+bs-y+2     exit 0 
+verdict none
+X dec: C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - -
+X nodec: C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+X noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 12 12 12 12 12 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Y dec: C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Y nodec: C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Y noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 12 12 12 12 12 12 12 12 10 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+== S4 f0c0a1611a
+build exit 0
+repro96    exit 0 
+bs-round   exit 3 crash into bs-round_1 while printing bs-round_2.
+bs-x-2     exit 3 crash into bs-x-2_1 while printing bs-x-2_2.
+bs-y-2     exit 3 crash into bs-y-2_1 while printing bs-y-2_2.
+bs-x-1     exit 3 crash into bs-x-1_1 while printing bs-x-1_2.
+bs-y-1     exit 3 crash into bs-y-1_1 while printing bs-y-1_2.
+bs-x-0.5   exit 3 crash into bs-x-0.5_1 while printing bs-x-0.5_2.
+bs-y-0.5   exit 0 
+bs-x-0.2   exit 0 
+bs-y-0.2   exit 0 
+bs-x-0.1   exit 0 
+bs-y-0.1   exit 0 
+bs-x-0.05  exit 0 
+bs-y-0.05  exit 0 
+bs-x+0.05  exit 0 
+bs-y+0.05  exit 0 
+bs-x+0.1   exit 0 
+bs-y+0.1   exit 0 
+bs-x+0.2   exit 0 
+bs-y+0.2   exit 0 
+bs-x+0.5   exit 0 
+bs-y+0.5   exit 0 
+bs-x+1     exit 0 
+bs-y+1     exit 0 
+bs-x+2     exit 0 
+bs-y+2     exit 0 
+verdict none
+X dec: C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - -
+X nodec: C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+X noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 12 12 12 12 12 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Y dec: C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Y nodec: C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Y noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 12 12 12 12 12 12 12 12 10 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+== S5 776c6f8b7d
+build exit 0
+repro96    exit 0 
+bs-round   exit 3 crash into bs-round_1 while printing bs-round_2.
+bs-x-2     exit 3 crash into bs-x-2_1 while printing bs-x-2_2.
+bs-y-2     exit 3 crash into bs-y-2_1 while printing bs-y-2_2.
+bs-x-1     exit 3 crash into bs-x-1_1 while printing bs-x-1_2.
+bs-y-1     exit 3 crash into bs-y-1_1 while printing bs-y-1_2.
+bs-x-0.5   exit 3 crash into bs-x-0.5_1 while printing bs-x-0.5_2.
+bs-y-0.5   exit 0 
+bs-x-0.2   exit 0 
+bs-y-0.2   exit 0 
+bs-x-0.1   exit 0 
+bs-y-0.1   exit 0 
+bs-x-0.05  exit 0 
+bs-y-0.05  exit 0 
+bs-x+0.05  exit 0 
+bs-y+0.05  exit 0 
+bs-x+0.1   exit 0 
+bs-y+0.1   exit 0 
+bs-x+0.2   exit 0 
+bs-y+0.2   exit 0 
+bs-x+0.5   exit 0 
+bs-y+0.5   exit 0 
+bs-x+1     exit 0 
+bs-y+1     exit 0 
+bs-x+2     exit 0 
+bs-y+2     exit 0 
+verdict none
+X dec: C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - -
+X nodec: C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+X noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 12 12 12 12 12 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Y dec: C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Y nodec: C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Y noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 12 12 12 12 12 12 12 12 10 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

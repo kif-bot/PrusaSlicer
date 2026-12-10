@@ -1,0 +1,9 @@
+build exit 0
+ctest exit 0
+19/22 Test  #8: libseqarrange_tests ..................   Passed   47.12 sec
+20/22 Test #21: fff_print_tests ......................   Passed  203.62 sec
+21/22 Test #16: slic3r-shared-tests ..................   Passed  799.97 sec
+22/22 Test #11: slic3r-app-cli-tests .................   Passed  804.11 sec
+
+100% tests passed, 0 tests failed out of 22
+

@@ -98,6 +98,8 @@ All arranges are stable (run 1 = run 2) on both sides.
 
 So the layout is near the boundary, and 3.0 is less conservative than 2.9.7 there. Its verdict also depends on vertex coordinates at the 1e-5 mm level. The root cause is not identified; #707 lists the candidates.
 
+**Update (#707, evidence `evidence/707/`):** the root cause is float noise, not a 3.0 regression. 2.9.7 and 3.0 compute the same hulls up to 8e-6 mm. That noise changes which vertices the decimation keeps on the nearly round base, and the decimated polygon moves by up to 0.6 mm. Both versions collide on only part of the noise seeds (12 of 20, and 7 of 10, at the given position); 2.9.7's report on this project was a lucky draw. The S3, S4 and S5 trees of epic #7 behave the same as master. The boundary difference in the scan above is the same noise, not a version difference. The fix on branch `epic/7-707-check-parity` reports the collision for all noise seeds. With the fix, V3 matches 2.9.7 on all 30 layouts (`evidence/707/results/v3-rerun/`).
+
 ### Expected (deliberate or benign)
 
 - **Arrange positions.** Arrange positions differ between versions on many layouts, from 0.1 mm to a different packing, and once in bed count: `custom-mixed6` needs 2 beds on 2.9.7 and 1 bed on 3.0.
@@ -129,7 +131,7 @@ So the layout is near the boundary, and 3.0 is less conservative than 2.9.7 ther
 
 ## Reproduce
 
-1. **Corpus.** Run `python3 tools/gen_corpus.py corpus`. Then download `small-tree-2.zip` (https://github.com/user-attachments/files/24313042/small-tree-2.zip, sha256 `797d4d270946dd17188fce26d4974b75143c0500f6ef35c3cb56a156576cb0a6`) and run `python3 tools/add_issue96.py small-tree-2.3mf corpus`.
+1. **Corpus.** Run `python3 tools/gen_corpus.py corpus`. Then run `tools/fetch_issue96.sh corpus`. It downloads `small-tree-2.zip` (https://github.com/user-attachments/files/24313042/small-tree-2.zip), checks its sha256 `797d4d270946dd17188fce26d4974b75143c0500f6ef35c3cb56a156576cb0a6` and runs `tools/add_issue96.py`. The #96 project is a permanent part of the corpus: every V3 re-run must include it.
 2. **2.9.7 driver.** Build it from `version_2.9.7` with `tools/build297.sh` (see its header).
 3. **2.9.7 configs.** Save the full 2.9.7 printer configs with `--save` and `--complete-objects`, one INI per printer key (see `tools/run297.sh`).
 4. **2.9.7 run.** `P297=... SEQDRIVER=... RES297=<2.9.7 resources> CFG297=<configs> tools/run297.sh corpus out297`. The driver stage and the CLI stage can run on different machines (`STAGE=driver|gcode`).

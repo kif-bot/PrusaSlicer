@@ -1,0 +1,33 @@
+mk4s-short-far exit 0 dumps 2
+mk4s-short-close exit 0 dumps 2
+mk4s-short-medium exit 0 dumps 2
+mk4s-tall-first exit 0 dumps 2
+mk4s-short-first exit 0 dumps 2
+mk4s-two-tall exit 0 dumps 2
+mk4s-instances-far exit 0 dumps 2
+mk4s-instances-close exit 0 dumps 2
+mk4s-near-bed exit 0 dumps 2
+mk4s-near-bed-plus exit 0 dumps 3
+mk4s-rotated exit 0 dumps 2
+mk4s-mixed8 exit 0 dumps 3
+c1-tall-first exit 0 dumps 2
+c1-short-first exit 0 dumps 2
+c1-two-medium exit 0 dumps 2
+c1-mixed10 exit 0 dumps 3
+c1l-close exit 0 dumps 2
+c1l-tall-first exit 0 dumps 2
+xl-close exit 0 dumps 2
+xl-tall-first exit 0 dumps 2
+xl-mixed6 exit 0 dumps 2
+mini-tall-first exit 0 dumps 2
+mini-close exit 0 dumps 2
+mk39-tall-first exit 0 dumps 2
+mk39-close exit 0 dumps 2
+custom-close exit 0 dumps 2
+custom-far exit 0 dumps 2
+custom-tall-first exit 0 dumps 2
+custom-mixed6 exit 0 dumps 3
+issue96-small-tree exit 0 dumps 4
+  278 i707/excess_a100.txt
+  278 i707/excess_a5.txt
+  556 total

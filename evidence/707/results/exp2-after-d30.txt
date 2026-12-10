@@ -1,0 +1,6 @@
+X dec: C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C
+X nodec: C C C C C C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+X noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+Y dec: C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C
+Y nodec: C C C C - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Y noise: 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20

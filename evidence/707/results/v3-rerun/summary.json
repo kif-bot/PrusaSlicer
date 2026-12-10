@@ -1,0 +1,3735 @@
+[
+ {
+  "layout": "mk4s-short-far",
+  "printer": "mk4s",
+  "note": "two short boxes far apart",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "B",
+      0,
+      97.8,
+      83.7,
+      0.0
+     ],
+     [
+      "A",
+      0,
+      152.0,
+      126.0,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "B",
+      "A"
+     ],
+     "positions": [
+      [
+       "A",
+       152.0,
+       126.0
+      ],
+      [
+       "B",
+       97.8,
+       83.7
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "A",
+       "B"
+      ],
+      "positions": [
+       [
+        "A",
+        97.6,
+        83.8
+       ],
+       [
+        "B",
+        152.1,
+        126.0
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-short-close",
+  "printer": "mk4s",
+  "note": "two short boxes 3 mm apart",
+  "2.9.7": {
+   "verdict": [
+    "A|B"
+   ],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "B",
+      0,
+      97.8,
+      83.7,
+      0.0
+     ],
+     [
+      "A",
+      0,
+      152.0,
+      126.0,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "B",
+      "A"
+     ],
+     "positions": [
+      [
+       "A",
+       152.0,
+       126.0
+      ],
+      [
+       "B",
+       97.8,
+       83.7
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "A|B"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "B",
+       "A"
+      ],
+      "positions": [
+       [
+        "A",
+        152.1,
+        126.1
+       ],
+       [
+        "B",
+        97.6,
+        84.6
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-short-medium",
+  "printer": "mk4s",
+  "note": "two short boxes 40 mm apart in X",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "B",
+      0,
+      97.8,
+      83.7,
+      0.0
+     ],
+     [
+      "A",
+      0,
+      152.0,
+      126.0,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "B",
+      "A"
+     ],
+     "positions": [
+      [
+       "A",
+       152.0,
+       126.0
+      ],
+      [
+       "B",
+       97.8,
+       83.7
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "B",
+       "A"
+      ],
+      "positions": [
+       [
+        "A",
+        152.1,
+        126.1
+       ],
+       [
+        "B",
+        97.6,
+        84.6
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-tall-first",
+  "printer": "mk4s",
+  "note": "tall box first in the object list, short box later, same Y",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "tall",
+    "short"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "tall",
+      0,
+      97.7,
+      84.8,
+      0.0
+     ],
+     [
+      "short",
+      0,
+      151.9,
+      126.0,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "tall",
+      "short"
+     ],
+     "positions": [
+      [
+       "short",
+       151.9,
+       126.0
+      ],
+      [
+       "tall",
+       97.7,
+       84.8
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "tall",
+    "short"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "short",
+       "tall"
+      ],
+      "positions": [
+       [
+        "short",
+        97.7,
+        83.8
+       ],
+       [
+        "tall",
+        152.2,
+        125.3
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-short-first",
+  "printer": "mk4s",
+  "note": "same as tall-first, short box first in the object list",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "short",
+    "tall"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "tall",
+      0,
+      97.8,
+      83.7,
+      0.0
+     ],
+     [
+      "short",
+      0,
+      152.0,
+      124.9,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "tall",
+      "short"
+     ],
+     "positions": [
+      [
+       "short",
+       152.0,
+       124.9
+      ],
+      [
+       "tall",
+       97.8,
+       83.7
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "short",
+    "tall"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "tall",
+       "short"
+      ],
+      "positions": [
+       [
+        "short",
+        152.1,
+        126.1
+       ],
+       [
+        "tall",
+        97.6,
+        84.6
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-two-tall",
+  "printer": "mk4s",
+  "note": "two boxes taller than the gantry",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "tall1",
+    "tall2"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "tall2",
+      0,
+      97.8,
+      84.8,
+      0.0
+     ],
+     [
+      "tall1",
+      0,
+      152.0,
+      126.0,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "tall2",
+      "tall1"
+     ],
+     "positions": [
+      [
+       "tall1",
+       152.0,
+       126.0
+      ],
+      [
+       "tall2",
+       97.8,
+       84.8
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "tall1",
+    "tall2"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "tall1",
+       "tall2"
+      ],
+      "positions": [
+       [
+        "tall1",
+        97.6,
+        83.6
+       ],
+       [
+        "tall2",
+        152.1,
+        125.1
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-instances-far",
+  "printer": "mk4s",
+  "note": "one object, four instances far apart",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "mk4s-instances-far",
+    "mk4s-instances-far",
+    "mk4s-instances-far",
+    "mk4s-instances-far"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "mk4s-instances-far",
+      0,
+      159.1,
+      138.6,
+      0.0
+     ],
+     [
+      "mk4s-instances-far",
+      0,
+      90.9,
+      138.4,
+      0.0
+     ],
+     [
+      "mk4s-instances-far",
+      0,
+      151.1,
+      71.4,
+      0.0
+     ],
+     [
+      "mk4s-instances-far",
+      0,
+      82.9,
+      71.2,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "mk4s-instances-far",
+      "mk4s-instances-far",
+      "mk4s-instances-far",
+      "mk4s-instances-far"
+     ],
+     "positions": [
+      [
+       "mk4s-instances-far",
+       82.9,
+       71.2
+      ],
+      [
+       "mk4s-instances-far",
+       90.9,
+       138.4
+      ],
+      [
+       "mk4s-instances-far",
+       151.1,
+       71.4
+      ],
+      [
+       "mk4s-instances-far",
+       159.1,
+       138.6
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "part",
+    "part",
+    "part",
+    "part"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "part",
+       "part",
+       "part",
+       "part"
+      ],
+      "positions": [
+       [
+        "part",
+        82.7,
+        138.8
+       ],
+       [
+        "part",
+        106.6,
+        71.1
+       ],
+       [
+        "part",
+        167.1,
+        71.3
+       ],
+       [
+        "part",
+        167.1,
+        138.8
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": false,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-instances-close",
+  "printer": "mk4s",
+  "note": "one object, two instances 3 mm apart",
+  "2.9.7": {
+   "verdict": [
+    "mk4s-instances-close|mk4s-instances-close"
+   ],
+   "order_as_given": [
+    "mk4s-instances-close",
+    "mk4s-instances-close"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "mk4s-instances-close",
+      0,
+      97.8,
+      83.7,
+      0.0
+     ],
+     [
+      "mk4s-instances-close",
+      0,
+      152.0,
+      126.0,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "mk4s-instances-close",
+      "mk4s-instances-close"
+     ],
+     "positions": [
+      [
+       "mk4s-instances-close",
+       97.8,
+       83.7
+      ],
+      [
+       "mk4s-instances-close",
+       152.0,
+       126.0
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "part|part"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "part",
+    "part"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "part",
+       "part"
+      ],
+      "positions": [
+       [
+        "part",
+        97.6,
+        83.8
+       ],
+       [
+        "part",
+        152.1,
+        126.0
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": false,
+   "strict_consistent": true,
+   "order_as_given_same": false,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-near-bed",
+  "printer": "mk4s",
+  "note": "one flat object almost the size of the bed",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "mk4s-near-bed"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "mk4s-near-bed",
+      0,
+      124.8,
+      103.2,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "mk4s-near-bed"
+     ],
+     "positions": [
+      [
+       "mk4s-near-bed",
+       124.8,
+       103.2
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "plate"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "plate"
+      ],
+      "positions": [
+       [
+        "plate",
+        125.0,
+        105.0
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": false,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-near-bed-plus",
+  "printer": "mk4s",
+  "note": "almost-bed-size plate plus a cube placed on top of it (arrange needs two beds)",
+  "2.9.7": {
+   "verdict": [
+    "plate|cube"
+   ],
+   "order_as_given": [
+    "plate",
+    "cube"
+   ],
+   "asis_exit": 139,
+   "arrange": {
+    "ok": true,
+    "beds": 2,
+    "verdict": [],
+    "instances": [
+     [
+      "plate",
+      0,
+      124.8,
+      103.2,
+      0.0
+     ],
+     [
+      "cube",
+      1,
+      123.4,
+      104.9,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0,
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "plate"
+     ],
+     "positions": [
+      [
+       "plate",
+       124.8,
+       103.2
+      ]
+     ]
+    },
+    {
+     "order": [
+      "cube"
+     ],
+     "positions": [
+      [
+       "cube",
+       123.4,
+       104.9
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "plate|cube"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "plate",
+    "cube"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "plate"
+      ],
+      "positions": [
+       [
+        "plate",
+        125.0,
+        106.6
+       ]
+      ]
+     },
+     {
+      "order": [
+       "cube"
+      ],
+      "positions": [
+       [
+        "cube",
+        125.0,
+        105.0
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-rotated",
+  "printer": "mk4s",
+  "note": "a bar rotated 45 degrees next to a cube",
+  "2.9.7": {
+   "verdict": [
+    "bar|cube"
+   ],
+   "order_as_given": [
+    "bar",
+    "cube"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "bar",
+      0,
+      102.9,
+      118.2,
+      0.0
+     ],
+     [
+      "cube",
+      0,
+      168.6,
+      69.6,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "bar",
+      "cube"
+     ],
+     "positions": [
+      [
+       "bar",
+       102.9,
+       118.2
+      ],
+      [
+       "cube",
+       168.6,
+       69.6
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "bar|cube"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "bar",
+    "cube"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "cube",
+       "bar"
+      ],
+      "positions": [
+       [
+        "bar",
+        147.2,
+        91.5
+       ],
+       [
+        "cube",
+        80.6,
+        140.7
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk4s-mixed8",
+  "printer": "mk4s",
+  "note": "8 mixed objects, for arrange",
+  "2.9.7": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6",
+    "m7",
+    "m8"
+   ],
+   "asis_exit": 139,
+   "arrange": {
+    "ok": true,
+    "beds": 2,
+    "verdict": [],
+    "instances": [
+     [
+      "m6",
+      0,
+      21.595,
+      36.795,
+      0.0
+     ],
+     [
+      "m1",
+      0,
+      173.2,
+      61.7,
+      0.0
+     ],
+     [
+      "m7",
+      0,
+      241.005,
+      69.195,
+      0.0
+     ],
+     [
+      "m3",
+      0,
+      184.2,
+      152.9,
+      0.0
+     ],
+     [
+      "m4",
+      0,
+      85.7,
+      153.0,
+      0.0
+     ],
+     [
+      "m2",
+      0,
+      89.6,
+      80.5,
+      0.0
+     ],
+     [
+      "m5",
+      0,
+      238.7,
+      198.8,
+      0.0
+     ],
+     [
+      "m8",
+      1,
+      121.0,
+      104.8,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0,
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "m6",
+      "m1",
+      "m7",
+      "m3",
+      "m4",
+      "m2",
+      "m5"
+     ],
+     "positions": [
+      [
+       "m1",
+       173.2,
+       61.7
+      ],
+      [
+       "m2",
+       89.6,
+       80.5
+      ],
+      [
+       "m3",
+       184.2,
+       152.9
+      ],
+      [
+       "m4",
+       85.7,
+       153.0
+      ],
+      [
+       "m5",
+       238.7,
+       198.8
+      ],
+      [
+       "m6",
+       21.6,
+       36.8
+      ],
+      [
+       "m7",
+       241.0,
+       69.2
+      ]
+     ]
+    },
+    {
+     "order": [
+      "m8"
+     ],
+     "positions": [
+      [
+       "m8",
+       121.0,
+       104.8
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6",
+    "m7",
+    "m8"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "m5",
+       "m6",
+       "m4",
+       "m1",
+       "m2",
+       "m7",
+       "m3"
+      ],
+      "positions": [
+       [
+        "m1",
+        82.7,
+        61.6
+       ],
+       [
+        "m2",
+        159.7,
+        71.6
+       ],
+       [
+        "m3",
+        65.3,
+        153.2
+       ],
+       [
+        "m4",
+        164.0,
+        145.5
+       ],
+       [
+        "m5",
+        16.9,
+        11.4
+       ],
+       [
+        "m6",
+        237.2,
+        23.8
+       ],
+       [
+        "m7",
+        242.3,
+        120.3
+       ]
+      ]
+     },
+     {
+      "order": [
+       "m8"
+      ],
+      "positions": [
+       [
+        "m8",
+        120.7,
+        104.8
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "c1-tall-first",
+  "printer": "c1",
+  "note": "tower taller than 170 mm printed first, #96-like",
+  "2.9.7": {
+   "verdict": [
+    "tower|base"
+   ],
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "base",
+      0,
+      101.2,
+      125.8,
+      0.0
+     ],
+     [
+      "tower",
+      0,
+      153.4,
+      89.1,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "base",
+      "tower"
+     ],
+     "positions": [
+      [
+       "base",
+       101.2,
+       125.8
+      ],
+      [
+       "tower",
+       153.4,
+       89.1
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "tower|base"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "base",
+       "tower"
+      ],
+      "positions": [
+       [
+        "base",
+        101.2,
+        129.1
+       ],
+       [
+        "tower",
+        153.7,
+        85.9
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "c1-short-first",
+  "printer": "c1",
+  "note": "same, short object first",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "base",
+    "tower"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "base",
+      0,
+      101.4,
+      97.6,
+      0.0
+     ],
+     [
+      "tower",
+      0,
+      153.6,
+      127.4,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "base",
+      "tower"
+     ],
+     "positions": [
+      [
+       "base",
+       101.4,
+       97.6
+      ],
+      [
+       "tower",
+       153.6,
+       127.4
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "base",
+    "tower"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "base",
+       "tower"
+      ],
+      "positions": [
+       [
+        "base",
+        101.3,
+        90.9
+       ],
+       [
+        "tower",
+        153.8,
+        134.1
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "c1-two-medium",
+  "printer": "c1",
+  "note": "two objects between the 120 and 170 mm boxes",
+  "2.9.7": {
+   "verdict": [
+    "mid1|mid2"
+   ],
+   "order_as_given": [
+    "mid1",
+    "mid2"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "mid2",
+      0,
+      106.4,
+      88.2,
+      0.0
+     ],
+     [
+      "mid1",
+      0,
+      150.4,
+      131.4,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "mid2",
+      "mid1"
+     ],
+     "positions": [
+      [
+       "mid1",
+       150.4,
+       131.4
+      ],
+      [
+       "mid2",
+       106.4,
+       88.2
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "mid1|mid2"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "mid1",
+    "mid2"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "mid2",
+       "mid1"
+      ],
+      "positions": [
+       [
+        "mid1",
+        149.9,
+        131.7
+       ],
+       [
+        "mid2",
+        100.1,
+        88.2
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "c1-mixed10",
+  "printer": "c1",
+  "note": "10 mixed objects, for arrange",
+  "2.9.7": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6",
+    "m7",
+    "m8",
+    "m9",
+    "m10"
+   ],
+   "asis_exit": 139,
+   "arrange": {
+    "ok": true,
+    "beds": 2,
+    "verdict": [],
+    "instances": [
+     [
+      "m5",
+      0,
+      170.3,
+      26.9,
+      0.0
+     ],
+     [
+      "m7",
+      0,
+      223.2,
+      32.097,
+      0.0
+     ],
+     [
+      "m6",
+      0,
+      31.3,
+      56.72,
+      0.0
+     ],
+     [
+      "m4",
+      0,
+      101.3,
+      73.997,
+      0.0
+     ],
+     [
+      "m2",
+      0,
+      86.3,
+      119.497,
+      0.0
+     ],
+     [
+      "m3",
+      0,
+      168.7,
+      72.897,
+      0.0
+     ],
+     [
+      "m1",
+      0,
+      158.6,
+      142.3,
+      0.0
+     ],
+     [
+      "m8",
+      0,
+      62.957,
+      182.7,
+      0.0
+     ],
+     [
+      "m9",
+      1,
+      145.4,
+      94.8,
+      0.0
+     ],
+     [
+      "m10",
+      1,
+      94.4,
+      145.1,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0,
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "m5",
+      "m7",
+      "m6",
+      "m4",
+      "m2",
+      "m3",
+      "m1",
+      "m8"
+     ],
+     "positions": [
+      [
+       "m1",
+       158.6,
+       142.3
+      ],
+      [
+       "m2",
+       86.3,
+       119.5
+      ],
+      [
+       "m3",
+       168.7,
+       72.9
+      ],
+      [
+       "m4",
+       101.3,
+       74.0
+      ],
+      [
+       "m5",
+       170.3,
+       26.9
+      ],
+      [
+       "m6",
+       31.3,
+       56.7
+      ],
+      [
+       "m7",
+       223.2,
+       32.1
+      ],
+      [
+       "m8",
+       63.0,
+       182.7
+      ]
+     ]
+    },
+    {
+     "order": [
+      "m9",
+      "m10"
+     ],
+     "positions": [
+      [
+       "m10",
+       94.4,
+       145.1
+      ],
+      [
+       "m9",
+       145.4,
+       94.8
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6",
+    "m7",
+    "m8",
+    "m9",
+    "m10"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "m6",
+       "m8",
+       "m1",
+       "m2",
+       "m4",
+       "m3",
+       "m7",
+       "m5"
+      ],
+      "positions": [
+       [
+        "m1",
+        90.8,
+        102.2
+       ],
+       [
+        "m2",
+        154.8,
+        78.7
+       ],
+       [
+        "m3",
+        169.1,
+        128.6
+       ],
+       [
+        "m4",
+        101.1,
+        147.6
+       ],
+       [
+        "m5",
+        214.3,
+        190.2
+       ],
+       [
+        "m6",
+        33.3,
+        44.1
+       ],
+       [
+        "m7",
+        52.2,
+        185.4
+       ],
+       [
+        "m8",
+        94.8,
+        39.9
+       ]
+      ]
+     },
+     {
+      "order": [
+       "m9",
+       "m10"
+      ],
+      "positions": [
+       [
+        "m10",
+        141.2,
+        145.2
+       ],
+       [
+        "m9",
+        104.2,
+        94.8
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "c1l-close",
+  "printer": "c1l",
+  "note": "two boxes 3 mm apart",
+  "2.9.7": {
+   "verdict": [
+    "A|B"
+   ],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "B",
+      0,
+      132.6,
+      127.4,
+      0.0
+     ],
+     [
+      "A",
+      0,
+      172.6,
+      172.6,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "B",
+      "A"
+     ],
+     "positions": [
+      [
+       "A",
+       172.6,
+       172.6
+      ],
+      [
+       "B",
+       132.6,
+       127.4
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "A|B"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "B",
+       "A"
+      ],
+      "positions": [
+       [
+        "A",
+        172.7,
+        172.8
+       ],
+       [
+        "B",
+        127.3,
+        127.3
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "c1l-tall-first",
+  "printer": "c1l",
+  "note": "tower taller than 185 mm printed first",
+  "2.9.7": {
+   "verdict": [
+    "tower|base"
+   ],
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "base",
+      0,
+      129.7,
+      129.7,
+      0.0
+     ],
+     [
+      "tower",
+      0,
+      161.7,
+      174.9,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "base",
+      "tower"
+     ],
+     "positions": [
+      [
+       "base",
+       129.7,
+       129.7
+      ],
+      [
+       "tower",
+       161.7,
+       174.9
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "tower|base"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "base",
+       "tower"
+      ],
+      "positions": [
+       [
+        "base",
+        153.5,
+        129.8
+       ],
+       [
+        "tower",
+        141.5,
+        175.3
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "xl-close",
+  "printer": "xl",
+  "note": "two boxes 3 mm apart",
+  "2.9.7": {
+   "verdict": [
+    "A|B"
+   ],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "A",
+      0,
+      197.6,
+      197.6,
+      0.0
+     ],
+     [
+      "B",
+      0,
+      162.4,
+      162.3,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "A",
+      "B"
+     ],
+     "positions": [
+      [
+       "A",
+       197.6,
+       197.6
+      ],
+      [
+       "B",
+       162.4,
+       162.3
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "A|B"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "B",
+       "A"
+      ],
+      "positions": [
+       [
+        "A",
+        162.3,
+        164.6
+       ],
+       [
+        "B",
+        197.8,
+        195.4
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "xl-tall-first",
+  "printer": "xl",
+  "note": "tower taller than 220 mm printed first",
+  "2.9.7": {
+   "verdict": [
+    "tower|base"
+   ],
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "base",
+      0,
+      195.0,
+      193.0,
+      0.0
+     ],
+     [
+      "tower",
+      0,
+      159.8,
+      161.9,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "base",
+      "tower"
+     ],
+     "positions": [
+      [
+       "base",
+       195.0,
+       193.0
+      ],
+      [
+       "tower",
+       159.8,
+       161.9
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "tower|base"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "base",
+       "tower"
+      ],
+      "positions": [
+       [
+        "base",
+        195.3,
+        192.9
+       ],
+       [
+        "tower",
+        159.8,
+        162.1
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "xl-mixed6",
+  "printer": "xl",
+  "note": "6 mixed objects, for arrange",
+  "2.9.7": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6"
+   ],
+   "asis_exit": 139,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "m6",
+      0,
+      258.115,
+      247.215,
+      0.0
+     ],
+     [
+      "m4",
+      0,
+      205.2,
+      225.4,
+      0.0
+     ],
+     [
+      "m1",
+      0,
+      144.6,
+      208.859,
+      0.0
+     ],
+     [
+      "m2",
+      0,
+      214.748,
+      152.9,
+      0.0
+     ],
+     [
+      "m3",
+      0,
+      154.8,
+      136.659,
+      0.0
+     ],
+     [
+      "m5",
+      0,
+      99.5,
+      99.3,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "m6",
+      "m4",
+      "m1",
+      "m2",
+      "m3",
+      "m5"
+     ],
+     "positions": [
+      [
+       "m1",
+       144.6,
+       208.9
+      ],
+      [
+       "m2",
+       214.7,
+       152.9
+      ],
+      [
+       "m3",
+       154.8,
+       136.7
+      ],
+      [
+       "m4",
+       205.2,
+       225.4
+      ],
+      [
+       "m5",
+       99.5,
+       99.3
+      ],
+      [
+       "m6",
+       258.1,
+       247.2
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "m6",
+       "m1",
+       "m5",
+       "m4",
+       "m3",
+       "m2"
+      ],
+      "positions": [
+       [
+        "m1",
+        196.2,
+        232.3
+       ],
+       [
+        "m2",
+        230.8,
+        132.0
+       ],
+       [
+        "m3",
+        155.6,
+        217.9
+       ],
+       [
+        "m4",
+        143.0,
+        122.7
+       ],
+       [
+        "m5",
+        261.9,
+        261.4
+       ],
+       [
+        "m6",
+        98.7,
+        213.6
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mini-tall-first",
+  "printer": "mini",
+  "note": "cylinder taller than 100 mm printed first",
+  "2.9.7": {
+   "verdict": [
+    "tower|base"
+   ],
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "base",
+      0,
+      108.3,
+      105.5,
+      0.0
+     ],
+     [
+      "tower",
+      0,
+      69.3,
+      72.1,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "base",
+      "tower"
+     ],
+     "positions": [
+      [
+       "base",
+       108.3,
+       105.5
+      ],
+      [
+       "tower",
+       69.3,
+       72.1
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "tower|base"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "tower",
+    "base"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "base",
+       "tower"
+      ],
+      "positions": [
+       [
+        "base",
+        109.6,
+        107.7
+       ],
+       [
+        "tower",
+        69.3,
+        73.4
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mini-close",
+  "printer": "mini",
+  "note": "two cylinders 3 mm apart",
+  "2.9.7": {
+   "verdict": [
+    "A|B"
+   ],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "A",
+      0,
+      108.182,
+      71.4,
+      0.0
+     ],
+     [
+      "B",
+      0,
+      71.4,
+      108.4,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "A",
+      "B"
+     ],
+     "positions": [
+      [
+       "A",
+       108.2,
+       71.4
+      ],
+      [
+       "B",
+       71.4,
+       108.4
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "A|B"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "B",
+       "A"
+      ],
+      "positions": [
+       [
+        "A",
+        70.4,
+        109.5
+       ],
+       [
+        "B",
+        109.3,
+        70.4
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk39-tall-first",
+  "printer": "mk39",
+  "note": "tall box first, short later",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "tall",
+    "short"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "short",
+      0,
+      139.5,
+      94.4,
+      0.0
+     ],
+     [
+      "tall",
+      0,
+      110.3,
+      115.3,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "short",
+      "tall"
+     ],
+     "positions": [
+      [
+       "short",
+       139.5,
+       94.4
+      ],
+      [
+       "tall",
+       110.3,
+       115.3
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "tall",
+    "short"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "short",
+       "tall"
+      ],
+      "positions": [
+       [
+        "short",
+        139.7,
+        94.6
+       ],
+       [
+        "tall",
+        110.2,
+        115.2
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "mk39-close",
+  "printer": "mk39",
+  "note": "two short boxes 3 mm apart",
+  "2.9.7": {
+   "verdict": [
+    "A|B"
+   ],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "B",
+      0,
+      139.4,
+      94.2,
+      0.0
+     ],
+     [
+      "A",
+      0,
+      110.2,
+      115.5,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "B",
+      "A"
+     ],
+     "positions": [
+      [
+       "A",
+       110.2,
+       115.5
+      ],
+      [
+       "B",
+       139.4,
+       94.2
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "A|B"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "A",
+       "B"
+      ],
+      "positions": [
+       [
+        "A",
+        139.6,
+        94.1
+       ],
+       [
+        "B",
+        110.1,
+        101.6
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "custom-close",
+  "printer": "custom",
+  "note": "two boxes 10 mm apart (inside extruder_clearance_radius)",
+  "2.9.7": {
+   "verdict": [
+    "A|B"
+   ],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "B",
+      0,
+      92.2,
+      125.5,
+      0.0
+     ],
+     [
+      "A",
+      0,
+      157.4,
+      80.5,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "B",
+      "A"
+     ],
+     "positions": [
+      [
+       "A",
+       157.4,
+       80.5
+      ],
+      [
+       "B",
+       92.2,
+       125.5
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "A|B"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "A",
+       "B"
+      ],
+      "positions": [
+       [
+        "A",
+        145.2,
+        100.3
+       ],
+       [
+        "B",
+        104.7,
+        120.3
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "custom-far",
+  "printer": "custom",
+  "note": "two boxes far apart",
+  "2.9.7": {
+   "verdict": [],
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "B",
+      0,
+      92.2,
+      125.5,
+      0.0
+     ],
+     [
+      "A",
+      0,
+      157.4,
+      80.5,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "B",
+      "A"
+     ],
+     "positions": [
+      [
+       "A",
+       157.4,
+       80.5
+      ],
+      [
+       "B",
+       92.2,
+       125.5
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [],
+   "asis_exit": 0,
+   "strict_exit": 0,
+   "order_as_given": [
+    "A",
+    "B"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "A",
+       "B"
+      ],
+      "positions": [
+       [
+        "A",
+        145.2,
+        100.3
+       ],
+       [
+        "B",
+        104.7,
+        120.3
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "custom-tall-first",
+  "printer": "custom",
+  "note": "tall box (above extruder_clearance_height) first",
+  "2.9.7": {
+   "verdict": [
+    "tall|short"
+   ],
+   "order_as_given": [
+    "tall",
+    "short"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 1,
+    "verdict": [],
+    "instances": [
+     [
+      "short",
+      0,
+      92.4,
+      129.2,
+      0.0
+     ],
+     [
+      "tall",
+      0,
+      157.6,
+      80.5,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "short",
+      "tall"
+     ],
+     "positions": [
+      [
+       "short",
+       92.4,
+       129.2
+      ],
+      [
+       "tall",
+       157.6,
+       80.5
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "tall|short"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "tall",
+    "short"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "short",
+       "tall"
+      ],
+      "positions": [
+       [
+        "short",
+        145.2,
+        114.4
+       ],
+       [
+        "tall",
+        104.7,
+        94.4
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "custom-mixed6",
+  "printer": "custom",
+  "note": "6 mixed objects, for arrange",
+  "2.9.7": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6"
+   ],
+   "asis_exit": 139,
+   "arrange": {
+    "ok": true,
+    "beds": 2,
+    "verdict": [],
+    "instances": [
+     [
+      "m1",
+      0,
+      91.9,
+      67.1,
+      0.0
+     ],
+     [
+      "m4",
+      0,
+      92.3,
+      137.9,
+      0.0
+     ],
+     [
+      "m2",
+      0,
+      172.5,
+      67.4,
+      0.0
+     ],
+     [
+      "m3",
+      0,
+      177.8,
+      147.8,
+      0.0
+     ],
+     [
+      "m6",
+      1,
+      92.1,
+      109.6,
+      0.0
+     ],
+     [
+      "m5",
+      1,
+      160.0,
+      77.0,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0,
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "m1",
+      "m4",
+      "m2",
+      "m3"
+     ],
+     "positions": [
+      [
+       "m1",
+       91.9,
+       67.1
+      ],
+      [
+       "m2",
+       172.5,
+       67.4
+      ],
+      [
+       "m3",
+       177.8,
+       147.8
+      ],
+      [
+       "m4",
+       92.3,
+       137.9
+      ]
+     ]
+    },
+    {
+     "order": [
+      "m6",
+      "m5"
+     ],
+     "positions": [
+      [
+       "m5",
+       160.0,
+       77.0
+      ],
+      [
+       "m6",
+       92.1,
+       109.6
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "m1|m2"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "order_as_given": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "m6",
+       "m1",
+       "m4",
+       "m5",
+       "m2",
+       "m3"
+      ],
+      "positions": [
+       [
+        "m1",
+        94.3,
+        92.1
+       ],
+       [
+        "m2",
+        151.3,
+        78.8
+       ],
+       [
+        "m3",
+        84.2,
+        137.5
+       ],
+       [
+        "m4",
+        145.2,
+        137.5
+       ],
+       [
+        "m5",
+        85.3,
+        30.6
+       ],
+       [
+        "m6",
+        41.2,
+        64.3
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": true,
+   "arrange_beds_same": false,
+   "arrange_order_same": false,
+   "arrange_positions_same": false
+  }
+ },
+ {
+  "layout": "issue96-small-tree",
+  "printer": "c1",
+  "note": "public project of upstream issue 15101 (fork #96): two trees and a base, one tree on a second bed",
+  "2.9.7": {
+   "verdict": [
+    "small-tree-1|small-tree-base"
+   ],
+   "order_as_given": [
+    "small-tree-1",
+    "small-tree-base"
+   ],
+   "asis_exit": 0,
+   "arrange": {
+    "ok": true,
+    "beds": 2,
+    "verdict": [],
+    "instances": [
+     [
+      "small-tree-1",
+      0,
+      69.2,
+      67.6,
+      0.0
+     ],
+     [
+      "small-tree-2",
+      0,
+      180.306,
+      152.2,
+      0.0
+     ],
+     [
+      "small-tree-base",
+      1,
+      120.3,
+      109.9,
+      0.0
+     ]
+    ]
+   },
+   "arrange_stable": true,
+   "arrange_gcode_exit": [
+    0,
+    0
+   ],
+   "arrange_beds": [
+    {
+     "order": [
+      "small-tree-1",
+      "small-tree-2"
+     ],
+     "positions": [
+      [
+       "small-tree-1",
+       69.2,
+       67.6
+      ],
+      [
+       "small-tree-2",
+       180.3,
+       152.2
+      ]
+     ]
+    },
+    {
+     "order": [
+      "small-tree-base"
+     ],
+     "positions": [
+      [
+       "small-tree-base",
+       120.3,
+       109.9
+      ]
+     ]
+    }
+   ],
+   "cli_arrange_exit": 139
+  },
+  "3.0": {
+   "verdict": [
+    "small-tree-1|small-tree-base"
+   ],
+   "asis_exit": 0,
+   "strict_exit": 3,
+   "profiles_asis_exit": 1,
+   "order_as_given": [
+    "small-tree-1",
+    "small-tree-base",
+    "small-tree-2"
+   ],
+   "arrange": {
+    "arrange_exit": 0,
+    "slice_exit": 0,
+    "verdict": [],
+    "beds": [
+     {
+      "order": [
+       "small-tree-1",
+       "small-tree-2"
+      ],
+      "positions": [
+       [
+        "small-tree-1",
+        67.7,
+        66.5
+       ],
+       [
+        "small-tree-2",
+        181.8,
+        153.0
+       ]
+      ]
+     },
+     {
+      "order": [
+       "small-tree-base"
+      ],
+      "positions": [
+       [
+        "small-tree-base",
+        129.8,
+        109.9
+       ]
+      ]
+     }
+    ]
+   },
+   "arrange_stable": true
+  },
+  "compare": {
+   "verdict_same": true,
+   "verdict_pair_same": true,
+   "strict_consistent": true,
+   "order_as_given_same": false,
+   "arrange_beds_same": true,
+   "arrange_order_same": true,
+   "arrange_positions_same": false
+  }
+ }
+]
