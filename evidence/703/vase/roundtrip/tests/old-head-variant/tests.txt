@@ -1,0 +1,90 @@
+### build-prusaslicer3-u26/src/slic3r-domain/slic3r-domain-tests [FDMConfig]
+Filters: [FDMConfig]
+Randomness seeded to: 4245607579
+===============================================================================
+All tests passed (103 assertions in 26 test cases)
+
+### exit 0
+### build-prusaslicer3-u26/tests/fff_print/fff_print_tests [SpiralVase]
+Filters: [SpiralVase]
+Randomness seeded to: 4076291340
+===============================================================================
+All tests passed (126 assertions in 5 test cases)
+
+### exit 0
+### build-prusaslicer3-u26/src/slic3r-app-cli/slic3r-app-cli-tests CLI slices spiral vase of a configuration file in vase mode
+Filters: "CLI slices spiral vase of a configuration file in vase mode"
+Randomness seeded to: 375247756
+Slicing result exported to /tmp/slic3r-cli-test-5529-a17a/vase.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI slices spiral vase of a configuration file in vase mode
+-------------------------------------------------------------------------------
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:323
+...............................................................................
+
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:395: FAILED:
+  CHECK_FALSE( has_vase_mode_layer(saved_configuration) )
+with expansion:
+  !true
+with message:
+  layers: 101
+
+Slicing result exported to /tmp/slic3r-cli-test-5529-a17a/vase-saved.gcode
+File exported to /tmp/slic3r-cli-test-5529-a17a/vase.3mf
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:423: FAILED:
+  CHECK_FALSE( has_vase_mode_layer(project_configuration) )
+with expansion:
+  !true
+with message:
+  layers: 101
+
+Slicing result exported to /tmp/slic3r-cli-test-5529-a17a/vase-project.gcode
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 868 | 866 passed | 2 failed
+
+### exit 42
+### build-prusaslicer3-u26/src/slic3r-app-cli/slic3r-app-cli-tests CLI saves the vase mode of a PrusaSlicer 2.x configuration as the vase mode layer
+Filters: "CLI saves the vase mode of a PrusaSlicer 2.x configuration as the vase mode layer"
+Randomness seeded to: 3154991200
+Slicing result exported to /tmp/slic3r-cli-test-2af6-d512/vase.gcode
+Slicing result exported to /tmp/slic3r-cli-test-2af6-d512/vase-saved.gcode
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+### exit 0
+### build-prusaslicer3-u26/src/slic3r-app-cli/slic3r-app-cli-tests [legacy_config]
+Filters: [legacy_config]
+Randomness seeded to: 373643623
+Slicing result exported to /tmp/slic3r-cli-test-3d99-3f3a/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-cd60-66d7/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-7a3d-8b64/vase.gcode
+Slicing result exported to /tmp/slic3r-cli-test-7a3d-8b64/vase-saved.gcode
+Slicing result exported to /tmp/slic3r-cli-test-a589-b219/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-3f27-bc88/cube.gcode
+File exported to /tmp/slic3r-cli-test-abbd-7e9e/out.3mf
+Slicing result exported to /tmp/slic3r-cli-test-7670-ebbe/ender.gcode
+Slicing result exported to /tmp/slic3r-cli-test-643f-8992/cube.gcode
+===============================================================================
+All tests passed (235 assertions in 19 test cases)
+
+### exit 0
+### build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests Legacy spiral_vase is converted to the vase mode layer
+Filters: "Legacy spiral_vase is converted to the vase mode layer"
+Randomness seeded to: 404711647
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
+### exit 0
+### build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests [3mf]
+Filters: [3mf]
+Randomness seeded to: 3397300319
+===============================================================================
+All tests passed (232 assertions in 17 test cases)
+
+### exit 0
