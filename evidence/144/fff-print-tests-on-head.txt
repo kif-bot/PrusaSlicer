@@ -1,0 +1,28 @@
+Randomness seeded to: 3856886132
+[2026-12-10 19:18:56.284] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:56.284] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:56.287] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:56.287] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:56.289] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:56.289] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:56.290] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:56.290] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:56.291] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:56.291] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:56.291] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:56.291] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:57.833] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:57.833] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:57.847] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:57.847] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:57.850] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:57.850] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:18:57.869] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 19:18:57.869] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 19:19:38.920] [error] [TriangleMesh.cpp:1401] its_convex_hull: Unable to create convex hull
+[2026-12-10 19:23:55.381] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-10 19:23:59.603] [error] [Print.cpp:1549] The sequential collision check failed: OBJECT TOO LARGE
+[2026-12-10 19:24:02.045] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+===============================================================================
+All tests passed (376084 assertions in 272 test cases)
+

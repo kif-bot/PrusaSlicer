@@ -1,6 +1,7 @@
 # #144: With soluble support, overhangs the support does not reach are not bridged
 
-Fixed on branch `epic/16-soluble-bridges`, head `9ba8cb2fe2` (on master `28e1fe1444`).
+Fixed on branch `epic/16-soluble-bridges`, head `627f1dd6cf` (on master `28e1fe1444`): `9ba8cb2fe2`
+(round 0) and `627f1dd6cf` (round 1, review of PR #784).
 
 ## Cause
 `PrintObject::detect_surfaces_type` (`PrintObject.cpp`) types the part of a layer hanging over the
@@ -37,8 +38,25 @@ distance 0. The bridge infill is measured on the first layer of the roof (z 6.2)
   master (no bridge at all).
 - Support everywhere: neither gap is bridged (a guard, passes on master).
 
-`test-on-master.txt` (2 assertions fail), `test-on-head.txt` (6 pass),
-`bridging-tests-on-head.txt` (`[Bridging]`, 190 pass), `ctest-on-head.txt` (22 of 22 suites).
+Round 1 (the roof is split in two halves, so that the bottom of the left one can be painted):
+- Support on enforcers only, enforced in the layers up to the roof: neither gap is bridged; enforced
+  in the first 2 layers only: both gaps are bridged. The latter fails on master.
+- Support on enforcers only, with an enforcer painted on the bottom of the left half: only the right
+  gap is bridged. Fails on master.
+- On a print already sliced with both gaps bridged, an enforcer painted under the left gap, or the
+  support enforced up to the roof, followed by `Print::apply`: the bridges follow. Both fail on
+  round 0, which kept the old surface types.
+- A bridge over both gaps runs along X across the middle post; its lines are split at the middle
+  between the gaps.
+
+Round 1 transcripts, each built with the test of the head: `test-on-master.txt` (6 of 13
+assertions fail; the in-place case stops at its first requirement), `test-on-round-0.txt` (3 of
+20 fail: the two in-place changes), `test-on-head.txt` (20 pass), `bridging-tests-on-head.txt`
+(`[Bridging]`, 204 pass), `fff-print-tests-on-head.txt` (all of `fff_print_tests`, 376084 pass).
+`ctest-on-head.txt` is the full ctest on the head's code with the test before its last two fixes
+(the split of the bridge over both gaps, and painting through `set_data()`, which touches the
+timestamp `Print::apply` compares): 21 of 22 suites pass, `fff_print_tests` failing on those two
+test faults only; `fff-print-tests-on-head.txt` reruns that suite with the fixed test.
 
 ## G-code corpus
 The 54 models of the E15 corpus (`../e15-corpus/`), sliced with the XL profile, `--arc-fitting
@@ -51,3 +69,7 @@ file. `i135` and `i148` fail to slice with this profile on both.
   infill to bridge infill over the overhangs no support is under (with small shifts of the top
   solid infill above some of them). `sheets/enforcers-only.png`
   (master left, head right): `i153-Overhang` z 3.8 and `i156-Issue_9047` z 4.2.
+
+The corpus was not rerun for round 1: its runs have no support enforced in layers
+(`support_material_enforce_layers` 0, where the blockers are not affected) and no change of a print
+already sliced (the command line slices once).

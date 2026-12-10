@@ -1,49 +1,99 @@
 Test project build-prusaslicer3-u26
       Start  1: slic3r-base-tests
- 1/22 Test  #1: slic3r-base-tests ....................   Passed    0.01 sec
+ 1/22 Test  #1: slic3r-base-tests ....................   Passed    1.63 sec
       Start  2: slic3r-domain-tests
- 2/22 Test  #2: slic3r-domain-tests ..................   Passed    0.05 sec
+ 2/22 Test  #2: slic3r-domain-tests ..................   Passed    0.53 sec
       Start  3: slic3r-biz-algorithms-tests
- 3/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    4.63 sec
+ 3/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    7.00 sec
       Start  4: slic3r-biz-cgal-algorithms-tests
- 4/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.01 sec
+ 4/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.77 sec
       Start  5: slic3r-biz-crypto-tests
- 5/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.11 sec
+ 5/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    1.85 sec
       Start  6: slic3r-biz-parser-tests
  6/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.01 sec
       Start  7: libpgcode-tests
  7/22 Test  #7: libpgcode-tests ......................   Passed    0.01 sec
       Start  8: libseqarrange_tests
- 8/22 Test  #8: libseqarrange_tests ..................   Passed   39.20 sec
+ 8/22 Test  #8: libseqarrange_tests ..................   Passed   48.02 sec
       Start  9: slic3r-biz-arrange-tests
- 9/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.04 sec
+ 9/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.16 sec
       Start 10: slic3r-biz-lua-tests
-10/22 Test #10: slic3r-biz-lua-tests .................   Passed   10.13 sec
+10/22 Test #10: slic3r-biz-lua-tests .................   Passed   12.17 sec
       Start 11: slic3r-app-cli-tests
-11/22 Test #11: slic3r-app-cli-tests .................   Passed  638.24 sec
+11/22 Test #11: slic3r-app-cli-tests .................   Passed  1252.27 sec
       Start 12: slic3r-app-launcher-tests
-12/22 Test #12: slic3r-app-launcher-tests ............   Passed   22.68 sec
+12/22 Test #12: slic3r-app-launcher-tests ............   Passed   37.68 sec
       Start 13: slic3r-platform-tests
-13/22 Test #13: slic3r-platform-tests ................   Passed    0.20 sec
+13/22 Test #13: slic3r-platform-tests ................   Passed    0.53 sec
       Start 14: slic3r-platform-tests-no-shaders
-14/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.10 sec
+14/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.09 sec
       Start 15: slic3r-platform-tests-no-gl-driver
 15/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.00 sec
       Start 16: slic3r-shared-tests
-16/22 Test #16: slic3r-shared-tests ..................   Passed  522.05 sec
+16/22 Test #16: slic3r-shared-tests ..................   Passed  2095.64 sec
       Start 17: slic3r-app-desktop-tests
-17/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.16 sec
+17/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.33 sec
       Start 18: slic3r-shared-wx-tests
-18/22 Test #18: slic3r-shared-wx-tests ...............   Passed    0.16 sec
+18/22 Test #18: slic3r-shared-wx-tests ...............   Passed    0.63 sec
       Start 19: thumbnails_tests
-19/22 Test #19: thumbnails_tests .....................   Passed    0.04 sec
+19/22 Test #19: thumbnails_tests .....................   Passed    0.07 sec
       Start 20: libslic3r_tests
-20/22 Test #20: libslic3r_tests ......................   Passed    1.87 sec
+20/22 Test #20: libslic3r_tests ......................   Passed    3.43 sec
       Start 21: fff_print_tests
-21/22 Test #21: fff_print_tests ......................   Passed  148.02 sec
+21/22 Test #21: fff_print_tests ......................***Failed  471.34 sec
+Randomness seeded to: 1646578125
+[2026-12-10 18:50:26.890] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 18:50:26.891] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 18:50:26.900] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 18:50:26.900] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 18:50:30.345] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 18:50:30.345] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 18:50:30.347] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 18:50:30.347] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 18:50:30.347] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 18:50:30.347] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 18:50:30.361] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 18:50:30.361] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 18:50:30.373] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 18:50:30.373] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 18:51:43.101] [error] [TriangleMesh.cpp:1401] its_convex_hull: Unable to create convex hull
+[2026-12-10 18:56:13.379] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-10 18:56:15.076] [error] [Print.cpp:1549] The sequential collision check failed: OBJECT TOO LARGE
+[2026-12-10 18:56:16.655] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: With soluble support only the overhangs reached by the support are
+          not bridged
+       When: the support changes on a print already sliced
+       Then: the bridges follow an enforcer painted under the left gap
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:567
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:575: FAILED:
+  CHECK( left < 0.1 * gap_bridge )
+with expansion:
+  292.47696685791015625 < 28.0
+with messages:
+  before: 292.477 mm over the left gap, 285.214 mm over the right one
+  292.477 mm of bridge infill over the left gap, 285.214 over the right one
+
+===============================================================================
+test cases:    272 |    271 passed | 1 failed
+assertions: 376084 | 376083 passed | 1 failed
+
+
       Start 22: sla_print_tests
-22/22 Test #22: sla_print_tests ......................   Passed   13.58 sec
+22/22 Test #22: sla_print_tests ......................   Passed   65.83 sec
 
-100% tests passed, 0 tests failed out of 22
+95% tests passed, 1 tests failed out of 22
 
-Total Test time (real) = 1401.32 sec
+Total Test time (real) = 4002.40 sec
+
+The following tests FAILED:
+	 21 - fff_print_tests (Failed)
+Errors while running CTest
