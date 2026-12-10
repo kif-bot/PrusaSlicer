@@ -1,4 +1,4 @@
-# Repeated runs (runhash.py full and unordered hash) of the outputs that differ in corpus-hashes.txt besides issue-i235
+# Repeated runs (runhash.py full and unordered hash) of the outputs that differ in corpus-hashes.txt besides issue-i235; master and fix on 80209e5523
 overhang-grid:
       1     fix  02b179a15ee7 86a7176da6e1
       3     fix  aef3b7e4a019 a7b311f84a51
@@ -11,3 +11,11 @@ A_upsidedown-snug:
       2     master  d9c2db0aeaa1 8754e1446181
       1     master  fadc80439297 8b36c206e7b4
     corpus run: master 3fb6d9b78158 9d30a781cd72, fix d9c2db0aeaa1 8754e1446181
+
+# Eight more runs on master 6e8c7ea3dc with #710 (which changes only organic support):
+overhang-grid:
+      1     master  02b179a15ee7 86a7176da6e1
+      7     master  aef3b7e4a019 a7b311f84a51
+A_upsidedown-snug:
+      1     master  2a139fadaa97 27c7a5fe2620
+      7     master  d9c2db0aeaa1 8754e1446181
