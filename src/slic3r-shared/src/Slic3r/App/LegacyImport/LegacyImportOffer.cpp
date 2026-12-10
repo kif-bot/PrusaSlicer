@@ -30,12 +30,16 @@ bool has_user_presets(const Domain::Preset::Bundle& bundle)
 }
 
 bool should_offer_legacy_preset_import(
-    const bool has_user_presets,
-    const std::vector<boost::filesystem::path>& legacy_datadirs,
-    const bool dismissed
+    const Domain::Preset::Bundle* bundle,
+    const bool dismissed,
+    const std::function<std::vector<boost::filesystem::path>()>& find_legacy_datadirs
 )
 {
-    return !has_user_presets && !legacy_datadirs.empty() && !dismissed;
+    // Without a loaded bundle it is not known whether the user has presets: no offer.
+    if (bundle == nullptr || dismissed || has_user_presets(*bundle)) {
+        return false;
+    }
+    return !find_legacy_datadirs().empty();
 }
 
 bool run_legacy_preset_import_command(const Platform::CommandRegistry& registry)
@@ -50,6 +54,16 @@ bool run_legacy_preset_import_command(const Platform::CommandRegistry& registry)
     }
     command.execute();
     return true;
+}
+
+DeferredLegacyPresetImport::Outcome
+DeferredLegacyPresetImport::run(const std::function<bool()>& start)
+{
+    if (!m_requested) {
+        return Outcome::NotRequested;
+    }
+    m_requested = false;
+    return start() ? Outcome::Started : Outcome::NotStarted;
 }
 
 } // namespace Slic3r::App::LegacyImport

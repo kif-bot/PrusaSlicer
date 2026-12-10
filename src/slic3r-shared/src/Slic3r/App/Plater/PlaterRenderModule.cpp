@@ -580,7 +580,7 @@ void PlaterRenderModule::init_scene_layout()
         m_project_interactor,
         *m_render_module_navigator,
         // The same command as File > Import > Import Presets from PrusaSlicer 2.9.
-        [this]() { LegacyImport::run_legacy_preset_import_command(m_command_registry); }
+        [this]() { return LegacyImport::run_legacy_preset_import_command(m_command_registry); }
     );
 
     m_invalid_data_dialog = std::make_unique<InvalidDataDialog>(

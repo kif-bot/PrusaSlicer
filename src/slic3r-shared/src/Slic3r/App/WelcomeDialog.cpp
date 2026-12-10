@@ -17,6 +17,7 @@
 #include "Slic3r/App/AddPrinterPanel.hpp"
 #include "Slic3r/App/WarningPanel.hpp"
 #include "Slic3r/App/LegacyImport/LegacyImportOffer.hpp"
+#include "Slic3r/App/PopNotification/PopNotificationCenter.hpp"
 #include "Slic3r/App/Navigator.hpp"
 #include "Slic3r/Biz/ConnectPrinter/ConnectPrinter.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
@@ -31,6 +32,8 @@
 #include <nlohmann/json.hpp>
 
 #include <fmt/format.h>
+
+#include <chrono>
 
 namespace Slic3r::App {
 
@@ -296,55 +299,81 @@ private:
 
 /**
  * @brief The offer to import the presets of PrusaSlicer 2.x: an explicit button and a "Don't show
- * again" button. Nothing is imported until the user clicks the import button.
+ * again" button. The import button only records that the user wants the import, which starts when
+ * the welcome dialog is finished (LegacyImport::DeferredLegacyPresetImport).
  */
-static ItemPtr create_legacy_import_offer(
-    const Theme& theme,
-    std::function<void()> import_presets,
-    std::function<void()> dismiss
-)
+class LegacyImportOfferItem : public Item
 {
-    auto result{std::make_unique<Item>()};
-    result->set_object_name("LegacyImportOffer");
-    result->set_orientation(Orientation::Vertical);
-    result->set_align_items(YGAlignCenter);
-    result->set_flex_shrink(0);
-    result->set_gap(10_fpx);
-    result->set_width(500_fpx);
+public:
+    LegacyImportOfferItem(
+        const Theme& theme,
+        std::function<void()> request_import,
+        std::function<void()> dismiss
+    )
+    {
+        set_object_name("LegacyImportOffer");
+        set_orientation(Orientation::Vertical);
+        set_align_items(YGAlignCenter);
+        set_flex_shrink(0);
+        set_gap(10_fpx);
+        set_width(500_fpx);
 
-    const ImColor secondary_color{
-        theme.color_imgui(Platform::Color::Text, Platform::ColorGroup::Disabled)
-    };
-    const std::string text_label{Biz::_u8L(
+        const ImColor secondary_color{
+            theme.color_imgui(Platform::Color::Text, Platform::ColorGroup::Disabled)
+        };
+        m_text = emplace_back<Paragraph>(offer_text(), 18_fpx, secondary_color);
+        m_text->set_justify_content(YGJustifyCenter);
+        m_text->set_width_percent(100);
+
+        auto buttons{emplace_back<Item>()};
+        buttons->set_flex_shrink(0);
+        buttons->set_gap(10_fpx);
+        buttons->set_align_items(YGAlignCenter);
+
+        // TRN Welcome dialog button. It opens the import of the presets of PrusaSlicer 2.x when the dialog is finished.
+        const std::string import_label{Biz::_u8L("Import presets from PrusaSlicer 2.x...")};
+        m_import_button = buttons->emplace_back<LayoutButton>(import_label);
+        m_import_button->set_object_name("LegacyImportOfferButton");
+        m_import_button->set_content_padding({23_fpx, 10_fpx, 23_fpx, 10_fpx});
+        m_import_button->callbacks().action = std::move(request_import);
+
+        // TRN Welcome dialog button. It hides the offer to import the presets of PrusaSlicer 2.x for good.
+        auto dismiss_button{buttons->emplace_back<LayoutButton>(Biz::_u8L("Don't show again"))};
+        dismiss_button->set_object_name("LegacyImportOfferDismissButton");
+        dismiss_button->set_background_color(Platform::Color::ButtonTransparent);
+        dismiss_button->set_content_padding({23_fpx, 10_fpx, 23_fpx, 10_fpx});
+        dismiss_button->callbacks().action = std::move(dismiss);
+    }
+
+    /// Whether the user asked for the import: the text says when it opens, the button is disabled.
+    void set_requested(const bool requested)
+    {
+        m_text->set_text(requested ? requested_text() : offer_text());
+        m_import_button->set_enabled(!requested);
+    }
+
+private:
+    static std::string offer_text()
+    {
+        // clang-format off: the TRN comment and the text start on the line of _u8L, for xgettext.
         // TRN Welcome dialog, above the button that imports the presets of PrusaSlicer 2.x.
-        "Presets of PrusaSlicer 2.x were found on this computer. "
-        "You can import them now, or later with File > Import."
-    )};
-    auto text{result->emplace_back<Paragraph>(text_label, 18_fpx, secondary_color)};
-    text->set_justify_content(YGJustifyCenter);
-    text->set_width_percent(100);
+        return Biz::_u8L("Presets of PrusaSlicer 2.x were found on this computer. "
+                         "You can import them now, or later with File > Import.");
+        // clang-format on
+    }
 
-    auto buttons{result->emplace_back<Item>()};
-    buttons->set_flex_shrink(0);
-    buttons->set_gap(10_fpx);
-    buttons->set_align_items(YGAlignCenter);
+    static std::string requested_text()
+    {
+        // clang-format off
+        // TRN Welcome dialog, after the user clicked the button that imports the presets of PrusaSlicer 2.x.
+        return Biz::_u8L("The import of your PrusaSlicer 2.x presets opens when you finish this "
+                         "dialog. Nothing is imported before you confirm its report.");
+        // clang-format on
+    }
 
-    // TRN Welcome dialog button. It opens the import of the presets of PrusaSlicer 2.x.
-    const std::string import_label{Biz::_u8L("Import presets from PrusaSlicer 2.x...")};
-    auto import_button{buttons->emplace_back<LayoutButton>(import_label)};
-    import_button->set_object_name("LegacyImportOfferButton");
-    import_button->set_content_padding({23_fpx, 10_fpx, 23_fpx, 10_fpx});
-    import_button->callbacks().action = std::move(import_presets);
-
-    // TRN Welcome dialog button. It hides the offer to import the presets of PrusaSlicer 2.x for good.
-    auto dismiss_button{buttons->emplace_back<LayoutButton>(Biz::_u8L("Don't show again"))};
-    dismiss_button->set_object_name("LegacyImportOfferDismissButton");
-    dismiss_button->set_background_color(Platform::Color::ButtonTransparent);
-    dismiss_button->set_content_padding({23_fpx, 10_fpx, 23_fpx, 10_fpx});
-    dismiss_button->callbacks().action = std::move(dismiss);
-
-    return result;
-}
+    Paragraph* m_text{nullptr};
+    LayoutButton* m_import_button{nullptr};
+};
 
 /**
  * @param legacy_import_offer Shown right after the introduction, so that it is seen without
@@ -352,7 +381,7 @@ static ItemPtr create_legacy_import_offer(
  */
 static ItemPtr create_changelog_screen(
     const Theme& theme,
-    ItemPtr legacy_import_offer,
+    std::unique_ptr<LegacyImportOfferItem> legacy_import_offer,
     std::function<void()> go_to_next
 )
 {
@@ -1431,10 +1460,11 @@ private:
 WelcomeDialog::WelcomeDialog(
     Biz::ProjectInteractor& project_interactor,
     Navigator& navigator,
-    std::function<void()> import_legacy_presets
+    std::function<bool()> import_legacy_presets
 ) :
     m_project_interactor{project_interactor},
-    m_navigator(navigator)
+    m_navigator(navigator),
+    m_import_legacy_presets(std::move(import_legacy_presets))
 {
     set_object_name("WelcomePopup");
     WindowPtr window{std::make_unique<Window>("WelcomeDialog")};
@@ -1461,11 +1491,14 @@ WelcomeDialog::WelcomeDialog(
     m_content = content_item()->emplace_back<Item>();
     m_content->set_align_items(YGAlignStretch);
     m_content->set_flex_grow(1);
-    ItemPtr legacy_import_offer{create_legacy_import_offer(
+    auto legacy_import_offer{std::make_unique<LegacyImportOfferItem>(
         *m_theme,
-        std::move(import_legacy_presets),
+        [this]() { request_legacy_import(); },
         [this]() { dismiss_legacy_import_offer(); }
     )};
+    // Evaluated when the dialog is about to be shown: the dialog is made at every start, also when
+    // it is not shown, and the evaluation searches folders.
+    legacy_import_offer->set_visible(false);
     m_legacy_import_offer = legacy_import_offer.get();
     m_changelog_screen    = append_item(
         m_content,
@@ -1560,7 +1593,6 @@ WelcomeDialog::WelcomeDialog(
         child->set_flex_shrink(0);
     }
 
-    update_legacy_import_offer();
     go_to_screen(m_changelog_screen);
 }
 
@@ -1572,32 +1604,58 @@ void WelcomeDialog::on_about_to_show()
 
 void WelcomeDialog::update_legacy_import_offer()
 {
-    const bool dismissed{
-        AppServices::instance().app_config().get<bool>(LegacyImport::OFFER_DISMISSED_KEY)
-    };
-    const bool user_presets{
-        m_project_interactor.workbench().has_preset_bundle()
-        && LegacyImport::has_user_presets(m_project_interactor.workbench().preset_bundle())
-    };
-    // The folders of PrusaSlicer 2.x are searched only when nothing else hides the offer.
-    const std::vector<boost::filesystem::path> legacy_datadirs{
-        dismissed || user_presets ?
-            std::vector<boost::filesystem::path>{} :
-            legacy_datadir_candidates()
-    };
-    m_legacy_import_offer->set_visible(
-        LegacyImport::should_offer_legacy_preset_import(user_presets, legacy_datadirs, dismissed)
-    );
+    const Domain::Workbench& workbench{m_project_interactor.workbench()};
+    const bool offered{LegacyImport::should_offer_legacy_preset_import(
+        workbench.has_preset_bundle() ? &workbench.preset_bundle() : nullptr,
+        AppServices::instance().app_config().get<bool>(LegacyImport::OFFER_DISMISSED_KEY),
+        []() { return legacy_datadir_candidates(); }
+    )};
+    if (!offered) {
+        m_legacy_import.cancel();
+    }
+    m_legacy_import_offer->set_visible(offered);
+    m_legacy_import_offer->set_requested(m_legacy_import.requested());
+}
+
+void WelcomeDialog::request_legacy_import()
+{
+    m_legacy_import.request();
+    m_legacy_import_offer->set_requested(true);
 }
 
 void WelcomeDialog::dismiss_legacy_import_offer()
 {
+    m_legacy_import.cancel();
     AppServices::instance().app_config_interactor().set_item_value(
         LegacyImport::OFFER_DISMISSED_KEY,
         Domain::ConfigValue{true}
     );
     AppServices::instance().app_config().save();
     update_legacy_import_offer();
+}
+
+void WelcomeDialog::start_requested_legacy_import()
+{
+    using Outcome = LegacyImport::DeferredLegacyPresetImport::Outcome;
+    if (m_legacy_import.run(m_import_legacy_presets) != Outcome::NotStarted) {
+        return;
+    }
+    // Not lost silently: the user asked for it.
+    // clang-format off
+    // TRN Notification after the welcome dialog, when the import of the presets of PrusaSlicer 2.x the user asked for cannot start.
+    std::string message{Biz::_u8L("The import of your PrusaSlicer 2.x presets could not start because "
+                                  "another import is running. Use File > Import > Import Presets from "
+                                  "PrusaSlicer 2.9 when it is finished.")};
+    // clang-format on
+    AppServices::instance().pop_notification_center().upsert_notification(
+        PopNotification::PopNotificationData{
+            PopNotification::PopNotificationType::LegacyPresetImport,
+            PopNotification::PopNotificationLevel::Warning,
+            std::chrono::seconds{0},
+            PopNotification::PopNotificationLayoutText{std::move(message)}
+        },
+        PopNotification::always_equal_matcher
+    );
 }
 
 void WelcomeDialog::finalize(const std::vector<PrinterToAdd>& printers)
@@ -1649,6 +1707,9 @@ void WelcomeDialog::finalize(const std::vector<PrinterToAdd>& printers)
     app_config_interactor.set_item_value("initialized", Domain::ConfigValue{true});
     AppServices::instance().app_config().save();
     m_navigator.set_modal_dialog(ModalDialog::None);
+    // After the dialog is closed and its printers are added: the plan of the import sees them, and
+    // its report can open.
+    start_requested_legacy_import();
 }
 
 void WelcomeDialog::reload_top_bar()
