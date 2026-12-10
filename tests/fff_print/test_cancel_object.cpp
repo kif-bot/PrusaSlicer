@@ -1,6 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <algorithm>
+#include <functional>
+#include <map>
 #include <sstream>
+#include <string>
+#include <vector>
 #include <fstream>
 
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
@@ -242,4 +247,132 @@ TEST_CASE_METHOD(CancelObjectFixture, "Sequential print", "[CancelObject]") {
         // First retraction is not compensated - set offset.
         check_retraction(removed_all_gcode, retract_length);
     }
+}
+
+TEST_CASE_METHOD(
+    CancelObjectFixture,
+    "Object labels follow the order of the model objects",
+    "[CancelObject]"
+)
+{
+    Domain::Model model;
+    add_object(model, "", 0);
+    add_object(model, "", 0, {30.0, 0.0, 0.0});
+    add_object(model, "", 0, {0.0, 30.0, 0.0});
+
+    Print print;
+    const auto preset_metadata = create_dummy_selected_preset_metadata(create_dummy_hw_config());
+    const auto metadata        = Biz::Slicing::build_gcode_metadata({}, preset_metadata, config);
+    const auto update          = [&]()
+    {
+        Domain::BedInstance bed{model_bed};
+        for (const Domain::ModelObject* object : model.objects)
+            for (Domain::ModelInstance* instance : object->instances)
+                bed.model_instances.push_back(instance);
+        print.update(
+            model,
+            config,
+            bed,
+            preset_metadata,
+            Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+            Domain::PostProcessPlan{}
+        );
+        print.validate();
+    };
+    update();
+
+    // The print keeps its copies of the model objects when the objects are reordered, as in the
+    // object list. Reorder them in the reverse order of the addresses of these copies, so that
+    // labels in the order of the addresses do not follow the order of the model.
+    std::map<Domain::ObjectID, const Domain::ModelObject*> copies;
+    for (const Domain::ModelObject* copy : print.model().objects)
+        copies.emplace(copy->id(), copy);
+    std::sort(
+        model.objects.begin(),
+        model.objects.end(),
+        [&copies](const Domain::ModelObject* left, const Domain::ModelObject* right)
+        {
+            return std::greater<
+                const Domain::ModelObject*>{}(copies.at(left->id()), copies.at(right->id()));
+        }
+    );
+    for (size_t i = 0; i < model.objects.size(); ++i)
+        model.objects[i]->name = "object " + std::to_string(i);
+    update();
+    for (size_t i = 0; i < model.objects.size(); ++i)
+        REQUIRE(print.model().objects[i] == copies.at(model.objects[i]->id()));
+    const std::string gcode{Test::gcode(print)};
+
+    // The labels of the header define the objects with their ids and names, in the order of the labels.
+    std::vector<std::string> labels;
+    std::istringstream lines{gcode};
+    std::string id;
+    for (std::string line; std::getline(lines, line);) {
+        if (line.starts_with("M486 A"))
+            labels.emplace_back(id + " " + line.substr(6));
+        id = line;
+    }
+    CHECK(
+        labels
+        == std::vector<std::string>{"M486 S0 object 0", "M486 S1 object 1", "M486 S2 object 2"}
+    );
+}
+
+TEST_CASE_METHOD(
+    CancelObjectFixture,
+    "Object labels follow the order of the instances of an object",
+    "[CancelObject]"
+)
+{
+    // Instances with different rotations end up in different PrintObjects, in the order of their
+    // transformations.
+    Domain::Model model;
+    add_object(model, "cube", 0);
+    Domain::ModelObject& object = *model.objects.front();
+    const Vec3d offset          = object.instances.front()->get_offset();
+    object.instances.front()->set_rotation(Domain::Z, PI / 2.);
+    object.add_instance()->set_offset(offset + Vec3d{30.0, 0.0, 0.0});
+    object.add_instance()->set_offset(offset + Vec3d{0.0, 30.0, 0.0});
+    object.instances.back()->set_rotation(Domain::Z, PI);
+
+    for (Domain::ModelInstance* instance : object.instances)
+        bed_instance.model_instances.push_back(instance);
+    Print print;
+    const auto preset_metadata = create_dummy_selected_preset_metadata(create_dummy_hw_config());
+    const auto metadata        = Biz::Slicing::build_gcode_metadata({}, preset_metadata, config);
+    print.update(
+        model,
+        config,
+        bed_instance,
+        preset_metadata,
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
+    );
+    print.validate();
+    const std::string gcode{Test::gcode(print)};
+
+    // The order of the instances in the PrintObjects differs from their order in the model.
+    std::vector<size_t> print_object_order;
+    for (const PrintObject* print_object : print.objects())
+        for (const PrintInstance& instance : print_object->instances())
+            print_object_order.push_back(instance.model_instance_index);
+    REQUIRE(print_object_order.size() == 3);
+    REQUIRE(print_object_order != std::vector<size_t>{0, 1, 2});
+
+    std::vector<std::string> labels;
+    std::istringstream lines{gcode};
+    std::string id;
+    for (std::string line; std::getline(lines, line);) {
+        if (line.starts_with("M486 A"))
+            labels.emplace_back(id + " " + line.substr(6));
+        id = line;
+    }
+    CHECK(
+        labels
+        == std::vector<std::string>{
+            "M486 S0 cube (Instance 1)",
+            "M486 S1 cube (Instance 2)",
+            "M486 S2 cube (Instance 3)"
+        }
+    );
 }
