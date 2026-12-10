@@ -200,8 +200,10 @@ static double mean_line_length(const ExPolygon& expolygon, const double directio
 // The filler of internal solid infill lays lines only in areas wider than four spacings, and fills narrower ones
 // along their length (FillEnsuring.cpp). So parts narrower than that stay with the rest of the surface, and so do
 // parts where the lines across the bridge would be shorter than 4 mm, which the filler drops too
-// (MAX_LINE_LENGTH_TO_FILTER). Where the split leaves a narrower piece of the rest of the surface, the piece is
-// widened into the parts around it, to be filled with lines of the layer's direction.
+// (MAX_LINE_LENGTH_TO_FILTER). The rest of the surface keeps the layer's direction. Where a piece of it would be
+// too narrow for lines, it is widened into the parts around it. A piece resting on a bridge, which the layer crosses,
+// is widened until its lines are long enough to be kept, or the filler would lay it along the bridge. Where such a
+// piece is still too small, the parts next to it are given up, and the area is filled as without the split.
 std::vector<Surface> split_solid_over_bridges(
     const SurfaceCollection& fill_surfaces,
     const std::vector<std::pair<float, Polygons>>& lower_bridges,
@@ -213,6 +215,9 @@ std::vector<Surface> split_solid_over_bridges(
     // Whether the filler of internal solid infill lays lines in the area, see FillEnsuring.cpp.
     const auto fillable = [spacing](const ExPolygon& expolygon)
     { return !shrink_ex(Algorithms::ExPolygon::to_polygons(expolygon), 2.f * spacing).empty(); };
+    // Whether it lays lines of the given direction there that are long enough to be kept.
+    const auto lays_lines = [&fillable](const ExPolygon& expolygon, const double direction)
+    { return fillable(expolygon) && mean_line_length(expolygon, direction) >= scaled<double>(4.); };
     std::vector<Surface> out;
     out.reserve(fill_surfaces.size());
     for (const Surface& surface : fill_surfaces) {
@@ -248,7 +253,7 @@ std::vector<Surface> split_solid_over_bridges(
             );
             for (ExPolygon& part :
                  over_bridges.empty() ? union_ex(zone) : diff_ex(zone, over_bridges))
-                if (fillable(part) && mean_line_length(part, across) >= scaled<double>(4.)) {
+                if (lays_lines(part, across)) {
                     append(over_bridges, Algorithms::ExPolygon::to_polygons(part));
                     parts.emplace_back(std::move(part), across);
                 }
@@ -257,24 +262,65 @@ std::vector<Surface> split_solid_over_bridges(
             out.push_back(surface);
             continue;
         }
+        // The bridges under the rest of the surface.
+        Polygons under_rest;
+        for (const Polygons& footprint : footprints)
+            append(under_rest, footprint);
+        under_rest           = diff(under_rest, over_bridges);
+        const auto on_bridge = [&under_rest](const ExPolygon& rest)
+        { return !intersection(Algorithms::ExPolygon::to_polygons(rest), under_rest).empty(); };
         Polygons widened;
-        for (const ExPolygon& rest : diff_ex(surface_polygons, over_bridges))
-            if (!fillable(rest))
-                append(widened, expand(Algorithms::ExPolygon::to_polygons(rest), 2.5f * spacing));
-        over_bridges.clear();
+        for (const ExPolygon& rest : diff_ex(surface_polygons, over_bridges)) {
+            const Polygons rest_polygons = Algorithms::ExPolygon::to_polygons(rest);
+            if (on_bridge(rest)) {
+                if (!lays_lines(rest, angle_of_layer))
+                    append(widened, expand(rest_polygons, scaled<float>(4.) + 3.f * spacing));
+            } else if (!fillable(rest))
+                append(widened, expand(rest_polygons, 2.5f * spacing));
+        }
+        std::vector<std::pair<ExPolygon, double>> trimmed;
         for (auto& [part, across] : parts)
             for (ExPolygon& piece :
                  widened.empty() ? ExPolygons{std::move(part)} : diff_ex(part, widened))
-                if (fillable(piece) && mean_line_length(piece, across) >= scaled<double>(4.)) {
-                    append(over_bridges, Algorithms::ExPolygon::to_polygons(piece));
-                    out.emplace_back(surface, std::move(piece));
-                    out.back().bridge_angle = across;
+                if (lays_lines(piece, across))
+                    trimmed.emplace_back(std::move(piece), across);
+        // A piece of the rest on a bridge still too small for lines takes back the parts next to it, which are then
+        // filled at the layer's direction as without the split.
+        ExPolygons rests;
+        // Each pass gives up at least one part, so it ends after as many passes as there are parts.
+        while (!trimmed.empty()) {
+            over_bridges.clear();
+            for (const auto& [part, across] : trimmed)
+                append(over_bridges, Algorithms::ExPolygon::to_polygons(part));
+            rests = diff_ex(surface_polygons, over_bridges);
+            Polygons too_small;
+            for (const ExPolygon& rest : rests)
+                if (on_bridge(rest) && !lays_lines(rest, angle_of_layer))
+                    append(too_small, expand(Algorithms::ExPolygon::to_polygons(rest), spacing));
+            if (too_small.empty())
+                break;
+            const size_t count = trimmed.size();
+            std::erase_if(
+                trimmed,
+                [&too_small](const auto& part)
+                {
+                    return !intersection(Algorithms::ExPolygon::to_polygons(part.first), too_small)
+                                .empty();
                 }
-        if (over_bridges.empty())
+            );
+            if (trimmed.size() == count)
+                trimmed.clear();
+        }
+        if (trimmed.empty()) {
             out.push_back(surface);
-        else
-            for (ExPolygon& rest : diff_ex(surface_polygons, over_bridges))
-                out.emplace_back(surface, std::move(rest));
+            continue;
+        }
+        for (auto& [part, across] : trimmed) {
+            out.emplace_back(surface, std::move(part));
+            out.back().bridge_angle = across;
+        }
+        for (ExPolygon& rest : rests)
+            out.emplace_back(surface, std::move(rest));
     }
     return out;
 }

@@ -9,6 +9,7 @@
 
 #include <libslic3r/BridgeDetector.hpp>
 #include <libslic3r/ClipperUtils.hpp>
+#include <libslic3r/Fill/FillBase.hpp>
 #include <libslic3r/Fill/SolidOverBridges.hpp>
 #include <Slic3r/Biz/Algorithms/ExPolygon.hpp>
 #include <Slic3r/Biz/Algorithms/Geometry/Geometry.hpp>
@@ -957,11 +958,12 @@ SCENARIO("Solid infill above a bridge keeps crossing a neighbouring bridge", "[B
 SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "[Bridging]")
 {
     // One internal solid surface of 20 x 20 mm, filled along the X axis on this layer, over a
-    // bridge along the X axis and a bridge along the Y axis at one of its edges. The part over the
-    // first bridge is laid across it; the part over the second, which the layer already crosses,
-    // keeps the layer's direction. The filler of internal solid infill lays lines only in areas
-    // wider than four spacings and fills narrower ones along their length, along the second bridge.
-    const float spacing  = scaled<float>(0.45);
+    // bridge along the X axis and, from x = edge on, a bridge along the Y axis. The part over the
+    // first bridge is laid across it; the second one the layer already crosses. The filler of
+    // internal solid infill lays lines only in areas wider than four spacings, drops lines shorter
+    // than 4 mm, and fills what is left along its length: along the second bridge, if the piece of
+    // the surface over it is left too small.
+    const double spacing = 0.45;
     const auto rectangle = [](double x0, double y0, double x1, double y1)
     {
         return Polygon{
@@ -980,45 +982,146 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
             {0.f, {rectangle(-1., -1., edge, 21.)}},
             {float(0.5 * M_PI), {rectangle(edge, -1., 21., 21.)}},
         };
-        return split_solid_over_bridges(surfaces, bridges, spacing, 0., 0);
+        return split_solid_over_bridges(surfaces, bridges, scaled<float>(spacing), 0., 0);
     };
-    // The angle the solid infill takes at the given point: the bridge angle of its part, or the
-    // direction of the layer (0) for the rest.
-    const auto angle_at = [](const std::vector<Surface>& parts, double x, double y)
+    // The extrusions of the filler of internal solid infill in the parts.
+    const auto fill = [&](const std::vector<Surface>& parts)
     {
-        const Point point{scaled<coord_t>(x), scaled<coord_t>(y)};
-        for (const Surface& part : parts)
-            if (Biz::Algorithms::ExPolygon::contains(part.expolygon, point))
-                return part.bridge_angle < 0. ? 0. : part.bridge_angle;
-        return -1.;
-    };
-    const auto check_fillable = [spacing](const std::vector<Surface>& parts)
-    {
+        const Test::TestConfig config;
+        const auto full_config{
+            std::make_shared<const Domain::FullConfigFDM>(config.get_full_config())
+        };
+        const Domain::ObjectSettings object_settings;
+        const Domain::VolumeSettings volume_settings;
+        const Domain::PartialConfig object_config{{object_settings}, full_config->hw_config()};
+        const Domain::PartialConfig volume_config{{volume_settings}, full_config->hw_config()};
+        PrintRegionConfigView region_config{full_config, object_config, {volume_config}};
+        region_config.finalize();
+        ThickPolylines out;
         for (const Surface& part : parts) {
-            INFO("part of " << unscaled<double>(unscaled<double>(part.expolygon.area())) << " mm2");
-            CHECK(!shrink_ex(ExPolygons{part.expolygon}, 2.f * spacing).empty());
+            std::unique_ptr<Fill> filler(Fill::new_from_type(Domain::InfillPattern::ipEnsuring));
+            filler->region_config = region_config;
+            filler->set_bounding_box(
+                Domain::BoundingBox2crd{{0, 0}, {scaled<coord_t>(20.), scaled<coord_t>(20.)}}
+            );
+            filler->layer_id = 0;
+            filler->z        = 1.;
+            filler->angle    = 0.f;
+            filler->spacing  = spacing;
+            FillParams params;
+            params.density     = 1.f;
+            params.dont_adjust = false;
+            params.extruder_id = 0;
+            append(out, filler->fill_surface_arachne(&part, params));
         }
+        return out;
+    };
+    // The segments of the extrusions, unscaled, with their angle to the given axis.
+    const auto for_each_segment = [](const ThickPolylines& polylines, auto&& visit)
+    {
+        for (const ThickPolyline& polyline : polylines)
+            for (size_t i = 1; i < polyline.points.size(); ++i)
+                visit(
+                    Vec2d{
+                        unscaled<double>(polyline.points[i - 1].x()),
+                        unscaled<double>(polyline.points[i - 1].y())
+                    },
+                    Vec2d{
+                        unscaled<double>(polyline.points[i].x()),
+                        unscaled<double>(polyline.points[i].y())
+                    }
+                );
+    };
+    const auto within_30_degrees = [](const Vec2d& from, const Vec2d& to, double axis)
+    {
+        const double angle =
+            std::fmod(std::abs(std::atan2(to.y() - from.y(), to.x() - from.x()) - axis), M_PI);
+        return std::min(angle, M_PI - angle) < M_PI / 6.;
+    };
+    // Number of the extrusions within 30 degrees of the X axis that reach between x0 and x1.
+    const auto crossings = [&](const ThickPolylines& polylines, double x0, double x1)
+    {
+        int count = 0;
+        for_each_segment(
+            polylines,
+            [&](const Vec2d& from, const Vec2d& to)
+            {
+                if (std::min(from.x(), to.x()) < x1
+                    && std::max(from.x(), to.x()) > x0
+                    && within_30_degrees(from, to, 0.))
+                    ++count;
+            }
+        );
+        return count;
+    };
+    // Length of the extrusions within the box and within 30 degrees of the given axis.
+    const auto length_along =
+        [&](const ThickPolylines& polylines, const Vec2d& min, const Vec2d& max, double axis)
+    {
+        double length = 0.;
+        for_each_segment(
+            polylines,
+            [&](const Vec2d& from, const Vec2d& to)
+            {
+                std::pair<double, double> interval;
+                if (within_30_degrees(from, to, axis)
+                    && Biz::Algorithms::Geometry::liang_barsky_line_clipping_interval(
+                        from,
+                        Vec2d(to - from),
+                        Domain::BoundingBox2d(min, max),
+                        interval
+                    )
+                    && interval.second > interval.first)
+                    length += (interval.second - interval.first) * (to - from).norm();
+            }
+        );
+        return length;
     };
 
-    WHEN("the bridge along the Y axis takes 0.8 mm of the edge of the surface")
-    {
-        const std::vector<Surface> parts = split(19.2);
-        check_fillable(parts);
-        THEN("the edge crosses the bridge along the Y axis, the rest the bridge along the X axis")
+    for (const double edge : {19.6, 19.2, 14.}) {
+        DYNAMIC_SECTION(
+            "When the bridge along the Y axis takes "
+            << 20. - edge
+            << " mm of the edge of the surface"
+        )
         {
-            CHECK(std::abs(angle_at(parts, 19.6, 10.)) < EPSILON);
-            CHECK(std::abs(angle_at(parts, 10., 10.) - 0.5 * M_PI) < EPSILON);
-        }
-    }
-    WHEN("the bridge along the Y axis takes 6 mm of the edge of the surface")
-    {
-        const std::vector<Surface> parts = split(14.);
-        check_fillable(parts);
-        THEN("the part over the bridge along the Y axis keeps crossing it up to its edge")
-        {
-            CHECK(std::abs(angle_at(parts, 14.2, 10.)) < EPSILON);
-            CHECK(std::abs(angle_at(parts, 17., 10.)) < EPSILON);
-            CHECK(std::abs(angle_at(parts, 10., 10.) - 0.5 * M_PI) < EPSILON);
+            const std::vector<Surface> parts = split(edge);
+            const ThickPolylines polylines   = fill(parts);
+            THEN("the surface is split, with no part too narrow to fill")
+            {
+                CHECK(parts.size() > 1);
+                for (const Surface& part : parts) {
+                    INFO(
+                        "part of "
+                        << unscaled<double>(unscaled<double>(part.expolygon.area()))
+                        << " mm2"
+                    );
+                    CHECK(
+                        !shrink_ex(ExPolygons{part.expolygon}, scaled<float>(2. * spacing)).empty()
+                    );
+                }
+            }
+            // The lines are joined at their ends by short extrusions along the edges of their area,
+            // which are left out of the lengths below.
+            THEN(
+                "the solid infill over the bridge along the Y axis crosses it, and does not run along it"
+            )
+            {
+                const int count = crossings(polylines, edge, 20.);
+                const double along_y =
+                    length_along(polylines, {edge + spacing, 1.}, {20. - spacing, 19.}, 0.5 * M_PI);
+                INFO(count << " lines across it, " << along_y << " mm along it");
+                CHECK(count > 0.8 * 20. / spacing);
+                CHECK(along_y < 2.);
+            }
+            THEN("the solid infill over the middle of the bridge along the X axis crosses it")
+            {
+                const double along_x = length_along(polylines, {2., 1.}, {10., 19.}, 0.);
+                const double along_y = length_along(polylines, {2., 1.}, {10., 19.}, 0.5 * M_PI);
+                INFO(along_y << " mm across it, " << along_x << " mm along it");
+                CHECK(along_y > 0.8 * 8. * 18. / spacing);
+                CHECK(along_x < 2.);
+            }
         }
     }
 }
