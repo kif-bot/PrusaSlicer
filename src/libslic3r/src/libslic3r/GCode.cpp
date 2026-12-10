@@ -919,9 +919,14 @@ namespace DoExport {
 	        // smallest cross-section at the maximum speed: any larger cross-section
 	        // will need slower feedrates.
 	        volumetric_speed = *std::min_element(mm3_per_mm.begin(), mm3_per_mm.end()) * print.config().get<std::vector<double>>("max_print_speed").at(extruder_id);
-	        // limit such volumetric speed with max_volumetric_speed if set
-	        if (print.config().get<std::vector<double>>("max_volumetric_speed").at(extruder_id) > 0)
-	            volumetric_speed = std::min(volumetric_speed, print.config().get<std::vector<double>>("max_volumetric_speed").at(extruder_id));
+	        // limit such volumetric speed with max_volumetric_speed if set; the cap limits the volume
+	        // really extruded, which the extrusion multiplier scales, while volumetric_speed is the
+	        // nominal volume (mm3_per_mm without the multiplier), so the cap is divided by the multiplier
+	        const double max_volumetric_speed{print.config().get<std::vector<double>>("max_volumetric_speed").at(extruder_id)};
+	        if (max_volumetric_speed > 0)
+	            volumetric_speed = std::min(
+	                volumetric_speed,
+	                max_volumetric_speed / print.config().get<std::vector<double>>("extrusion_multiplier").at(extruder_id));
 	    }
 	    return volumetric_speed;
 	}
@@ -3956,13 +3961,15 @@ std::string GCodeGenerator::travel_to_first_position(
 double cap_speed(
     double speed, const Biz::Slicing::ExtrudeConfig &config, int extruder_id, const ExtrusionAttributes &path_attr
 ) {
+    // The volumetric caps limit the volume really extruded, which the extrusion multiplier scales.
+    const double extruded_mm3_per_mm{path_attr.mm3_per_mm * config.extrusion_multiplier.at(extruder_id)};
     const double general_volumetric_cap{config.max_volumetric_speed.at(extruder_id)};
     if (general_volumetric_cap > 0) {
-        speed = std::min(speed, general_volumetric_cap / path_attr.mm3_per_mm);
+        speed = std::min(speed, general_volumetric_cap / extruded_mm3_per_mm);
     }
     const double filament_volumetric_cap{config.filament_max_volumetric_speed.at(extruder_id)};
     if (filament_volumetric_cap > 0) {
-        speed = std::min(speed, filament_volumetric_cap / path_attr.mm3_per_mm);
+        speed = std::min(speed, filament_volumetric_cap / extruded_mm3_per_mm);
     }
     if (path_attr.role == ExtrusionRole::InternalInfill) {
         const double infill_cap{

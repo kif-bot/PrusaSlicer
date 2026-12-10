@@ -43,6 +43,7 @@ ExtrudeConfig::ExtrudeConfig(const Domain::ConfigView& config) :
         config.get<std::vector<double>>("filament_infill_max_crossing_speed")
     },
     filament_infill_max_speed{config.get<std::vector<double>>("filament_infill_max_speed")},
+    extrusion_multiplier{config.get<std::vector<double>>("extrusion_multiplier")},
     enable_dynamic_overhang_speeds{config.get<std::vector<bool>>("enable_dynamic_overhang_speeds")},
     overhang_speed_0{config.get<std::vector<Domain::FloatOrPercentage>>("overhang_speed_0")},
     overhang_speed_1{config.get<std::vector<Domain::FloatOrPercentage>>("overhang_speed_1")},

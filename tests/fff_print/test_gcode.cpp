@@ -7,7 +7,11 @@
 
 #include <algorithm>
 #include <memory>
+#include <numbers>
 #include <regex>
+#include <set>
+#include <string>
+#include <string_view>
 #include <fstream>
 #include <span>
 #include <vector>
@@ -418,5 +422,72 @@ TEST_CASE(
                 == emitted_travel_accelerations.end()
             );
         }
+    }
+}
+
+namespace {
+// Returns the highest volumetric flow (mm^3/s of filament fed into the hot end) of the extrusions in @p gcode
+// longer than 0.5 mm, of the roles @p roles (all roles if empty) and above the height @p min_z.
+double max_volumetric_flow(
+    const std::string &gcode, const double filament_diameter, const std::set<std::string> &roles = {},
+    const double min_z = 0.
+) {
+    const double filament_area{std::numbers::pi * filament_diameter * filament_diameter / 4.};
+    double result{0.};
+    std::string role;
+    GCodeReader parser;
+    parser.parse_buffer(gcode, [&](GCodeReader &self, const GCodeReader::GCodeLine &line) {
+        if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+            role = std::string(comment.substr(5));
+        } else if (line.extruding(self) && line.dist_XY(self) > 0.5 && self.z() > min_z + EPSILON
+                   && (roles.empty() || roles.contains(role))) {
+            const double mm3_per_mm{line.dist_E(self) * filament_area / line.dist_XY(self)};
+            result = std::max(result, mm3_per_mm * line.new_F(self) / 60.);
+        }
+    });
+    return result;
+}
+} // namespace
+
+TEST_CASE("The max volumetric speed limits the flow including the extrusion multiplier", "[GCode]")
+{
+    constexpr double volumetric_cap{2.};
+    constexpr double tolerance{1.01};
+    TestConfig config;
+    const double filament_diameter{config.filament.at(0).items.opt("filament_diameter").get<double>()};
+
+    SECTION("Filament max volumetric speed")
+    {
+        config.filament.at(0).items.opt("filament_max_volumetric_speed").set(volumetric_cap);
+    }
+    SECTION("Print max volumetric speed")
+    {
+        config.print.items.opt("max_volumetric_speed").set(volumetric_cap);
+    }
+    // The roles and layers measured: all, or only those printed at the automatic speed.
+    std::set<std::string> roles;
+    double min_z{0.};
+    SECTION("Print max volumetric speed with the automatic speed")
+    {
+        config.print.items.opt("max_volumetric_speed").set(volumetric_cap);
+        config.print.items.opt("perimeter_speed").set(0.);
+        config.print.items.opt("infill_speed").set(0.);
+        // The other roles have speeds of their own, which only the final cap limits, and the first
+        // layer has speeds of its own.
+        roles = {"Perimeter", "Internal infill"};
+        min_z = config.print.items.opt("first_layer_height").get<FloatOrPercentage>().float_value();
+    }
+
+    // A multiplier above 1 checks that the cap is not exceeded. A multiplier below 1 checks that the
+    // cap is still reached, also by the automatic speed, which the final cap does not raise.
+    for (const double extrusion_multiplier : {1., 1.5, 0.8}) {
+        INFO("Extrusion multiplier " << extrusion_multiplier);
+        config.filament.at(0).items.opt("extrusion_multiplier").set(extrusion_multiplier);
+        const double flow{
+            max_volumetric_flow(slice({TestMesh::cube_20x20x20}, config), filament_diameter, roles, min_z)
+        };
+        CHECK(flow <= volumetric_cap * tolerance);
+        // The cap is reached, otherwise the test would not test anything.
+        CHECK(flow >= volumetric_cap * 0.9);
     }
 }
