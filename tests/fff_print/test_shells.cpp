@@ -471,6 +471,8 @@ struct VaseRetractions
     unsigned at_spiral_start{0};
     // The retractions inside the spiral, followed by another extrusion of the spiral.
     unsigned in_spiral{0};
+    // The retractions after the last extrusion, the one at the end of the print among them.
+    unsigned after_last_extrusion{0};
 };
 
 // The retractions are G1 moves with a negative E or the G10 of firmware retraction.
@@ -503,6 +505,7 @@ VaseRetractions vase_retractions(const std::string& gcode)
         }
     );
     REQUIRE(is_spiral);
+    result.after_last_extrusion = pending;
     return result;
 }
 
@@ -559,4 +562,28 @@ TEST_CASE(
         CHECK(retractions.at_spiral_start <= 1);
     }
     CHECK(retractions.in_spiral == 0);
+    // The retraction at the end of the print.
+    CHECK(retractions.after_last_extrusion == 1);
+}
+
+TEST_CASE(
+    "A print with a single spiral vase layer repeats no retraction after it",
+    "[Shells][SpiralVase]"
+)
+{
+    // Three solid bottom layers and a single vase layer: the vase layer both starts and ends the
+    // spiral. It retracts at its start, and at the end of the print only.
+    TestConfig config{vase_retraction_config()};
+    const bool firmware{GENERATE(false, true)};
+    config.printer.items.opt("use_firmware_retraction").set(firmware);
+    CAPTURE(firmware);
+    const VaseRetractions retractions{vase_retractions(
+        Slic3r::Test::slice(
+            {Slic3r::Test::mesh(TestMesh::cube_20x20x20, Vec3d::Zero(), Vec3d{1., 1., 0.04})},
+            config
+        )
+    )};
+    CHECK(retractions.at_spiral_start == 1);
+    CHECK(retractions.in_spiral == 0);
+    CHECK(retractions.after_last_extrusion == 1);
 }
