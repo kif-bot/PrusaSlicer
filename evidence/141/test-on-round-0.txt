@@ -1,0 +1,77 @@
+Filters: "Scenario: Extra perimeters on overhangs leave a bridge anchored on the walls"
+Randomness seeded to: 4044057965
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Extra perimeters on overhangs leave a bridge anchored on the walls
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:1179
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:1368: FAILED:
+  CHECK( lip_bridge < 0.1 * lip_overhang )
+with expansion:
+  58.98999786376953125 < 5.02559814453125053
+with messages:
+  classic, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  classic, band
+  0 mm of bridge infill, 198.988 mm of overhang perimeters
+  classic, rim
+  0 mm of bridge infill, 405.461 mm of overhang perimeters
+  classic, lip beyond walls 0.6 mm
+  58.99 mm of bridge infill
+  50.256 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1368: FAILED:
+  CHECK( lip_bridge < 0.1 * lip_overhang )
+with expansion:
+  60.79300689697265625 < 5.14560241699218768
+with messages:
+  classic, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  classic, band
+  0 mm of bridge infill, 198.988 mm of overhang perimeters
+  classic, rim
+  0 mm of bridge infill, 405.461 mm of overhang perimeters
+  classic, lip beyond walls 0.9 mm
+  60.793 mm of bridge infill
+  51.456 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1368: FAILED:
+  CHECK( lip_bridge < 0.1 * lip_overhang )
+with expansion:
+  58.98999786376953125 < 5.02559814453125053
+with messages:
+  arachne, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  arachne, band
+  0 mm of bridge infill, 198.988 mm of overhang perimeters
+  arachne, rim
+  0 mm of bridge infill, 411.116 mm of overhang perimeters
+  arachne, lip beyond walls 0.6 mm
+  58.99 mm of bridge infill
+  50.256 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1368: FAILED:
+  CHECK( lip_bridge < 0.1 * lip_overhang )
+with expansion:
+  60.79300689697265625 < 5.14560241699218768
+with messages:
+  arachne, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  arachne, band
+  0 mm of bridge infill, 198.988 mm of overhang perimeters
+  arachne, rim
+  0 mm of bridge infill, 411.116 mm of overhang perimeters
+  arachne, lip beyond walls 0.9 mm
+  60.793 mm of bridge infill
+  51.456 mm of overhang perimeters
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 30 | 26 passed | 4 failed
+

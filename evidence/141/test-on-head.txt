@@ -1,5 +1,5 @@
 Filters: "Scenario: Extra perimeters on overhangs leave a bridge anchored on the walls"
-Randomness seeded to: 3160841261
+Randomness seeded to: 3869408491
 ===============================================================================
-All tests passed (22 assertions in 1 test case)
+All tests passed (30 assertions in 1 test case)
 
