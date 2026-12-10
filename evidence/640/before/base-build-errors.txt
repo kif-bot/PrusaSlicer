@@ -1,0 +1,8 @@
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:182:83: error: expected ‘)’ before ‘hooks’
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:189:19: error: ‘set_sequential_arrange_test_hooks’ is not a member of ‘Slic3r::App::CLI’
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:958:19: error: ‘SequentialArrangeTestHooks’ is not a member of ‘Slic3r::App::CLI’; did you mean ‘SequentialArrangeFailure’?
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:958:45: error: expected ‘}’ before ‘{’ token
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:959:5: error: cannot convert ‘<type error>’ to ‘const {anonymous}::ScopedSequentialArrangeTestHooks&’
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:993:60: error: ‘SequentialArrangeTestHooks’ is not a member of ‘Slic3r::App::CLI’; did you mean ‘SequentialArrangeFailure’?
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:993:86: error: expected ‘}’ before ‘{’ token
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:995:6: error: cannot convert ‘<type error>’ to ‘const {anonymous}::ScopedSequentialArrangeTestHooks&’

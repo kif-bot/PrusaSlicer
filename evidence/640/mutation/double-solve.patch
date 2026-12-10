@@ -1,0 +1,11 @@
+--- a/src/slic3r-app-cli/src/Slic3r/App/CLI/ProcessActions.cpp	2026-12-09 22:36:11.009754650 +0100
++++ b/src/slic3r-app-cli/src/Slic3r/App/CLI/ProcessActions.cpp	2026-12-09 22:36:11.008556888 +0100
+@@ -1299,6 +1299,8 @@
+                     allow_rotations,
+                     checked->second
+                 );
++                // MUTATION (evidence only): solve again after applying the checked result.
++                arranged = arranged && arrange_and_wait(runtime, project_id, allow_rotations);
+             } else if (std::ranges::find(arranged_project_ids, project_id)
+                        == arranged_project_ids.end())
+             {

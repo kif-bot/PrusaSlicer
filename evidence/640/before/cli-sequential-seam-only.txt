@@ -1,0 +1,105 @@
+Filters: [sequential]
+Randomness seeded to: 1529402623
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.stl
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/bar.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+Slicing result exported to <tmp>/out/print_bed3.gcode
+Slicing result exported to <tmp>/out/print_bed4.gcode
+File exported to <tmp>/out/tall.3mf
+Slicing result exported to <tmp>/out/tall_0.2mm_PLA_COREONE_2h18m.gcode
+File exported to <tmp>/out/tall.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+File exported to <tmp>/out/cube.3mf
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:980
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:998: FAILED:
+  CHECK( exit_code != App::CLI::exit_code_sequential_arrange_failed )
+with expansion:
+  4 != 4
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:999: FAILED:
+  CHECK( exit_code == 1 )
+with expansion:
+  4 == 1
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1000: FAILED:
+  CHECK( errors.text().find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+===============================================================================
+test cases:  13 |  12 passed | 1 failed
+assertions: 200 | 197 passed | 3 failed
+
+exit 42

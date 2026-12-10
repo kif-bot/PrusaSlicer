@@ -1,0 +1,93 @@
+Filters: [sequential]
+Randomness seeded to: 2085871621
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.stl
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/bar.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+Slicing result exported to <tmp>/out/print_bed3.gcode
+Slicing result exported to <tmp>/out/print_bed4.gcode
+File exported to <tmp>/out/tall.3mf
+Slicing result exported to <tmp>/out/tall_0.2mm_PLA_COREONE_2h18m.gcode
+File exported to <tmp>/out/tall.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI slices with the sequential arrange checked before the model exports,
+without solving again
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:942
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:961: FAILED:
+  CHECK( solves == 1 )
+with expansion:
+  2 == 1
+
+File exported to <tmp>/out/cube.3mf
+===============================================================================
+test cases:  13 |  12 passed | 1 failed
+assertions: 200 | 199 passed | 1 failed
+
+exit 42
