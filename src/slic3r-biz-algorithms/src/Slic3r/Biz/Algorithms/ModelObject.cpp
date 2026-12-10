@@ -111,6 +111,33 @@ void normalize_instance_handedness(Domain::ModelObject& model_object)
     model_object.invalidate_bounding_box();
 }
 
+int object_extruder(const Domain::ModelObject& model_object)
+{
+    if (model_object.volumes.size() == 1) {
+        const std::optional<Domain::ConfigItem> volume_extruder{
+            model_object.volumes.front()->volume_settings.overrides.get("extruder")
+        };
+        // 0 means "inherit the object value", like in the slicing.
+        if (volume_extruder && volume_extruder->get<int>() != 0) {
+            return volume_extruder->get<int>();
+        }
+    }
+    return model_object.object_settings.items.opt("extruder").get<int>();
+}
+
+bool clear_single_volume_extruder(Domain::ModelObject& model_object)
+{
+    if (model_object.volumes.size() != 1) {
+        return false;
+    }
+    Domain::ConfigOverrides& overrides{model_object.volumes.front()->volume_settings.overrides};
+    if (!overrides.get("extruder")) {
+        return false;
+    }
+    overrides.disable("extruder");
+    return true;
+}
+
 void mirror(Domain::ModelObject& model_object, Domain::Axis axis)
 {
     for (Domain::ModelVolume* v : model_object.volumes) {

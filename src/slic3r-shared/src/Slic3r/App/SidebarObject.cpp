@@ -2,6 +2,7 @@
 
 #include "Slic3r/App/ColorDropdown.hpp"
 #include "Slic3r/App/Plater/ScaleDialog.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
@@ -74,14 +75,14 @@ public:
 
             Domain::Project& project{m_project_interactor.selected_project()};
             for (const Domain::ElementRef& element : selection.elements) {
-                const Domain::ModelObject* model_object{
-                    project.find_object_by_id(element.object_id)
-                };
+                Domain::ModelObject* model_object{project.find_object_by_id(element.object_id)};
                 if (!model_object) {
                     continue;
                 }
 
                 if (selection.mode == Biz::Scene::SelectionMode::Instance) {
+                    // The volume value would win over the object value set below.
+                    Biz::Algorithms::ModelObject::clear_single_volume_extruder(*model_object);
                     const Domain::ConfigItem& item{
                         model_object->object_settings.items.opt("extruder")
                     };
@@ -194,7 +195,7 @@ public:
                 continue;
             }
             if (selection.mode == Biz::Scene::SelectionMode::Instance) {
-                extruder_ids.insert(object->object_settings.items.opt("extruder").get<int>());
+                extruder_ids.insert(Biz::Algorithms::ModelObject::object_extruder(*object));
             } else if (selection.mode == Biz::Scene::SelectionMode::Volume) {
                 const Domain::ModelVolume* model_volume{
                     project.find_volume_by_id(element.object_id, element.volume_id)};
