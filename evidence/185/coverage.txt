@@ -1,0 +1,78 @@
+## 3.0, MK4 profile
+### run 1
+z     0-10    overhang     34.8 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.6 mm2 ( 71.0 %)
+z    40-50    overhang    140.8 mm2 covered    115.3 mm2 ( 81.9 %)
+z    50-60    overhang      0.3 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 200.8 mm2, covered 132.8 mm2 (66.1 %)
+### run 2
+z     0-10    overhang     34.8 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.6 mm2 ( 71.0 %)
+z    40-50    overhang    140.8 mm2 covered    115.3 mm2 ( 81.9 %)
+z    50-60    overhang      0.3 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 200.8 mm2, covered 132.8 mm2 (66.1 %)
+### run 3
+z     0-10    overhang     34.8 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.6 mm2 ( 71.0 %)
+z    40-50    overhang    140.8 mm2 covered    115.3 mm2 ( 81.9 %)
+z    50-60    overhang      0.3 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 200.8 mm2, covered 132.8 mm2 (66.1 %)
+
+## 2.9.7, MK4 profile
+### run 1
+z     0-10    overhang     34.7 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.5 mm2 ( 70.7 %)
+z    40-50    overhang    140.8 mm2 covered    115.3 mm2 ( 81.9 %)
+z    50-60    overhang      0.3 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 200.8 mm2, covered 132.8 mm2 (66.1 %)
+### run 2
+z     0-10    overhang     34.7 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.5 mm2 ( 70.7 %)
+z    40-50    overhang    140.8 mm2 covered    115.3 mm2 ( 81.9 %)
+z    50-60    overhang      0.3 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 200.8 mm2, covered 132.8 mm2 (66.1 %)
+
+## 3.0, project settings
+### run 1
+z     0-10    overhang     23.6 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.2 mm2 ( 69.6 %)
+z    40-50    overhang    140.9 mm2 covered    116.6 mm2 ( 82.7 %)
+z    50-60    overhang      0.4 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 189.7 mm2, covered 133.8 mm2 (70.5 %)
+### run 2
+z     0-10    overhang     23.6 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.2 mm2 ( 69.6 %)
+z    40-50    overhang    140.9 mm2 covered    116.6 mm2 ( 82.7 %)
+z    50-60    overhang      0.4 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 189.7 mm2, covered 133.8 mm2 (70.5 %)
+### run 3
+z     0-10    overhang     23.6 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.2 mm2 ( 69.6 %)
+z    40-50    overhang    140.9 mm2 covered    116.6 mm2 ( 82.7 %)
+z    50-60    overhang      0.4 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 189.7 mm2, covered 133.8 mm2 (70.5 %)
+
+## 2.9.7, project settings
+### run 1
+z     0-10    overhang     23.6 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.2 mm2 ( 69.5 %)
+z    40-50    overhang    140.9 mm2 covered    116.6 mm2 ( 82.8 %)
+z    50-60    overhang      0.4 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 189.7 mm2, covered 133.8 mm2 (70.5 %)
+### run 2
+z     0-10    overhang     23.6 mm2 covered      0.0 mm2 (  0.0 %)
+z    10-20    overhang      0.2 mm2 covered      0.0 mm2 (  0.0 %)
+z    30-40    overhang     24.7 mm2 covered     17.2 mm2 ( 69.5 %)
+z    40-50    overhang    140.9 mm2 covered    116.6 mm2 ( 82.8 %)
+z    50-60    overhang      0.4 mm2 covered      0.0 mm2 (  0.0 %)
+total overhang 189.7 mm2, covered 133.8 mm2 (70.5 %)
+

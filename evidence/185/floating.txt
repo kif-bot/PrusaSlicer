@@ -1,0 +1,11 @@
+## 3.0, MK4 profile
+total floating support 0.0 mm
+total floating support 0.0 mm
+total floating support 0.0 mm
+## 3.0, project settings
+total floating support 0.5 mm
+total floating support 0.5 mm
+total floating support 0.5 mm
+## 2.9.7, project settings
+total floating support 0.5 mm
+total floating support 0.5 mm
