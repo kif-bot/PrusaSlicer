@@ -1,0 +1,17 @@
+##### CLI reports a failed sequential arrange after the model exports as an internal error / The checked result has nothing to place but names another project
+Filters: "CLI reports a failed sequential arrange after the model exports as an internal error"
+Randomness seeded to: 1727862118
+File exported to <tmp>/out/cube.3mf
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
+exit 0
+##### CLI applies a checked sequential arrange with nothing to place as no change
+Filters: "CLI applies a checked sequential arrange with nothing to place as no change"
+Randomness seeded to: 500431214
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit 0

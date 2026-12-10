@@ -1,0 +1,57 @@
+##### CLI reports a failed sequential arrange after the model exports as an internal error / The checked result has nothing to place but names another project
+Filters: "CLI reports a failed sequential arrange after the model exports as an internal error"
+Randomness seeded to: 1764606708
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1033
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1096: FAILED:
+  CHECK( run.exit_code == 1 )
+with expansion:
+  0 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1098: FAILED:
+  CHECK( run.errors.find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1100: FAILED:
+  REQUIRE( run.output_files.size() == 1 )
+with expansion:
+  2 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 3 passed | 3 failed
+
+exit 42
+##### CLI applies a checked sequential arrange with nothing to place as no change
+Filters: "CLI applies a checked sequential arrange with nothing to place as no change"
+Randomness seeded to: 1981707798
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit 0

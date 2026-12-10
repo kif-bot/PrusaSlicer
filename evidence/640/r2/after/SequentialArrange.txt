@@ -1,0 +1,60 @@
+--- libpgcode-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- libseqarrange_tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-app-cli-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-app-desktop-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-app-launcher-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-base-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-biz-algorithms-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-biz-arrange-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-biz-cgal-algorithms-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-biz-crypto-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-biz-lua-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-biz-parser-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-domain-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-platform-tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- slic3r-shared-wx-tests
+The GUI toolkit can not start without a display, the tests are skipped.
+exit 4
+--- slic3r-shared-tests
+All tests passed (491 assertions in 17 test cases)
+exit 0
+--- fff_print_tests
+All tests passed (110 assertions in 12 test cases)
+exit 0
+--- libslic3r_tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- sla_print_tests
+No test cases matched '[SequentialArrange]'
+exit 2
+--- thumbnails_tests
+No test cases matched '[SequentialArrange]'
+exit 2

@@ -1,0 +1,81 @@
+Filters: [sequential]
+Randomness seeded to: 1534212336
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.stl
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/bar.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+Slicing result exported to <tmp>/out/print_bed3.gcode
+Slicing result exported to <tmp>/out/print_bed4.gcode
+File exported to <tmp>/out/tall.3mf
+Slicing result exported to <tmp>/out/tall_0.2mm_PLA_COREONE_2h18m.gcode
+File exported to <tmp>/out/tall.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+File exported to <tmp>/out/cube.3mf
+File exported to <tmp>/out/cube.3mf
+File exported to <tmp>/out/cube.3mf
+File exported to <tmp>/out/cube.3mf
+File exported to <tmp>/out/cube.3mf
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+===============================================================================
+All tests passed (239 assertions in 15 test cases)
+
+exit 0
