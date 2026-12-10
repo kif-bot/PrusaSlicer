@@ -265,3 +265,23 @@ good as master):
 - `i133-Saxhllare-onshape_tesselated_fine` z 22.0: 26 % (was 27 %).
 - `i132-2.5.2_main` and `i132-2.6.0_main` z 20.0 are listed again with 0 % on both sides (no bridge
   below, see above).
+
+## Merge with master (`6477c3caef`)
+After round 6 (approved at `66988cd2f9`), master gained #714 (a bridge over a void widened over the
+layers above it) and #715 (bridge directions at both ends of their range). Both add a test
+scenario at the same place in `tests/fff_print/test_bridges.cpp`, the only conflict; the merge
+keeps both. No other file conflicts.
+
+- `bridging-tests-on-merge-with-master.txt`: all 184 `[Bridging]` assertions pass (13 test cases,
+  with the one from #715).
+- `ctest-on-merge-with-master.txt`: 22 of 22 suites pass.
+- `changed-layers-merge-vs-master.txt`: the corpus sliced at the merge, judged against master
+  `01f85b6718` sliced in the same tree. 82 layers: 74 improve by 5 points or more, 7 stay within 5
+  points, and 1 gets worse, the accepted `i142-Overhang_Flower` z 7.8 (54 -> 47 %). No other layer
+  is worse than master.
+
+Against round 5 (judged against the older master), the differences come from the bridges that #714
+widens, which changes the base too: e.g. `i138-part` z 9.6 is now 58 -> 62 % (was 84 -> 89 %),
+`i133-Saxhllare-Saxhllare` z 17.165 43 -> 62 % (was 44 -> 90 %), while
+`i133-Saxhllare-onshape_tesselated_fine` z 22.0 is now 15 -> 91 % (was 12 -> 26 %) and
+`i149-hot-wheels-launcher-snug-bridges` z 28.6 3 -> 90 % (was as on master).
