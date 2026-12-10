@@ -1,0 +1,14 @@
+== input (2.9.7 INI)
+avoid_crossing_perimeters_max_detour = 20%
+filament_load_time = 7
+filament_unload_time = 3.5
+== $ slic3r --load legacy_2_9_7_mk4s_e2e.ini --export-gcode cube.stl -o out.gcode
+The PrusaSlicer 2.x configuration was imported with these differences:
+approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+approximated: filament_load_time = 7 -> filament_change_time = 10.5. PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.
+approximated: filament_unload_time = 3.5 -> filament_change_time = 10.5. PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.
+Slicing result exported to out.gcode
+exit 0
+== the values in the G-code configuration block
+; avoid_crossing_perimeters_max_detour = 0
+; filament_change_time = 10.5
