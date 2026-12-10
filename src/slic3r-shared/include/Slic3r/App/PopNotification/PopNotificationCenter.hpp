@@ -12,6 +12,7 @@
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 #include "Slic3r/Biz/PrintHost/PrintHostJobInfoTag.hpp"
 #include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportWarningsListener.hpp"
 #include "Slic3r/Biz/Connect/IConnectHandlerListener.hpp"
 #include "Slic3r/Biz/Preset/IPrinterPresetSelectorListener.hpp"
 #include "Slic3r/App/Platform/IFileExplorerErrorListener.hpp"
@@ -37,6 +38,7 @@ class PopNotificationCenter :
     public Biz::Connect::IConnectHandlerListener,
     public Biz::Preset::IPrinterPresetSelectorListener,
     public Biz::ResultExport::IResultExportFailedListener,
+    public Biz::ResultExport::IResultExportWarningsListener,
     public Platform::IFileExplorerErrorListener,
     public Lua::IPluginInstallationListener
 {
@@ -63,6 +65,7 @@ public:
     void on_print_host_done(size_t id);
     void on_print_host_info(size_t id, const Biz::PrintHost::PrintHostJobInfoTag& tag, const std::string& msg);
     void on_result_export_failed(const std::string& message) override;
+    void on_result_export_warnings(const std::vector<std::string>& warnings) override;
 
     // Removable Drive
     void on_removable_drive_status_changed(const boost::filesystem::path& drive_path, Biz::RemovableDrive::RemovableDriveStatus status) override;
@@ -159,6 +162,12 @@ private:
         const Biz::Platform::JobManager::Progress& progress
     );
 
+    // The `on_export` entry points of the post-processors of an export run: the notification
+    // can cancel the export.
+    void on_gcode_export_hook_job_progress(
+        const std::string& job_key,
+        const Biz::Platform::JobManager::Progress& progress
+    );
 
     void on_job_print_host(const std::string& job_key, const Biz::Platform::JobManager::Progress& progress);
     void on_download_job_status_changed(const std::string& string, const Biz::Platform::JobManager::Progress& progress);

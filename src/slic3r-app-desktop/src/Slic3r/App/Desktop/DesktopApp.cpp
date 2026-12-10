@@ -490,6 +490,10 @@ bool DesktopApp::OnInit()
         .add_listener<Biz::ResultExport::IResultExportFailedListener>(
             &app_services.pop_notification_center()
         );
+    m_project_interactor->result_export_interactor()
+        .add_listener<Biz::ResultExport::IResultExportWarningsListener>(
+            &app_services.pop_notification_center()
+        );
     m_project_interactor->physical_printer_interactor()
         .printer_preset_selector()
         .add_listener<Biz::Preset::IPrinterPresetSelectorListener>(

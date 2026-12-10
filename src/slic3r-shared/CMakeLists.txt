@@ -1071,6 +1071,7 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/ResultExport/ResultExportInteractor.hpp
         include/Slic3r/Biz/ResultExport/IResultExportBinarizeListener.hpp
         include/Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp
+        include/Slic3r/Biz/ResultExport/IResultExportWarningsListener.hpp
         include/Slic3r/Biz/ResultExport/IGCodeExportHook.hpp
         include/Slic3r/Biz/ResultExport/PluginStore.hpp
         src/Slic3r/Biz/ResultExport/PluginStore.cpp

@@ -14,6 +14,7 @@
 #include "Slic3r/Biz/IMessageDialogProvider.hpp"
 #include "Slic3r/Biz/ResultExport/IGCodeExportHook.hpp"
 #include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportWarningsListener.hpp"
 #include "Slic3r/Biz/ResultExport/ResultExportInteractor.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
@@ -1156,12 +1157,19 @@ public:
         const std::function<bool()>&
     ) const override
     {
-        const std::lock_guard lock{mutex};
-        inputs.push_back(input);
+        {
+            const std::lock_guard lock{mutex};
+            inputs.push_back(input);
+        }
+        while (hold) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+        }
         Biz::ResultExport::GCodeExportHookResult result;
         result.output_name = rename.empty() ? input.output_name : rename;
         result.error       = error;
         result.warnings.push_back("org.test.a: a warning");
+        result.canceled = cancel;
+        finished        = true;
         return result;
     }
 
@@ -1174,6 +1182,11 @@ public:
     // Set before the export.
     std::string rename;
     std::optional<std::string> error;
+    bool cancel{false};
+    // While set, the entry points do not finish.
+    std::atomic<bool> hold{false};
+    // Set when the entry points return their result.
+    mutable std::atomic<bool> finished{false};
 
 private:
     mutable std::mutex mutex;
@@ -1242,6 +1255,16 @@ struct FailureListener final : Biz::ResultExport::IResultExportFailedListener
     std::vector<std::string> messages;
 };
 
+struct WarningsListener final : Biz::ResultExport::IResultExportWarningsListener
+{
+    void on_result_export_warnings(const std::vector<std::string>& warnings) override
+    {
+        reports.push_back(warnings);
+    }
+
+    std::vector<std::vector<std::string>> reports;
+};
+
 std::string read_text(const fs::path& path)
 {
     boost::nowide::ifstream file{path.string(), std::ios::binary};
@@ -1261,6 +1284,7 @@ TEST_CASE(
     // They outlive the project interactor, which keeps pointers to them.
     AnsweringDialogs dialogs;
     FailureListener failures;
+    WarningsListener warnings;
     const fs::path dir{fs::temp_directory_path() / fs::unique_path("on-export-%%%%-%%%%")};
     fs::create_directories(dir);
     {
@@ -1276,6 +1300,9 @@ TEST_CASE(
         projects.set_dialog_provider(&dialogs);
         projects.result_export_interactor()
             .add_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+        projects.result_export_interactor()
+            .add_listener<Biz::ResultExport::IResultExportWarningsListener>(&warnings);
+        const std::vector<std::vector<std::string>> reported{{"org.test.a: a warning"}};
 
         // Runs the main thread until the condition holds.
         const auto wait_until = [&fixture](const std::function<bool()>& done)
@@ -1321,6 +1348,8 @@ TEST_CASE(
             CHECK((*inputs[0].gcode)[0] == post_processed + "\n");
             CHECK(read_text(target).starts_with(post_processed));
             CHECK(failures.messages.empty());
+            // The warnings of the entry points are shown (spec E06, D26).
+            CHECK(warnings.reports == reported);
         }
         SECTION("a renamed output is written under the new name")
         {
@@ -1348,6 +1377,8 @@ TEST_CASE(
                 CHECK(read_text(renamed) == "old");
                 CHECK_FALSE(fs::exists(target));
                 CHECK(failures.messages.empty());
+                // Nothing is exported, so nothing is shown (D26).
+                CHECK(warnings.reports.empty());
             }
             SECTION("accepted: the file is replaced")
             {
@@ -1356,6 +1387,7 @@ TEST_CASE(
                 REQUIRE(wait_until([&] { return read_text(renamed) != "old"; }));
                 CHECK(dialogs.questions == 1);
                 CHECK(read_text(renamed).starts_with(post_processed));
+                CHECK(warnings.reports == reported);
             }
         }
         SECTION("an error of an entry point aborts the export")
@@ -1364,11 +1396,63 @@ TEST_CASE(
             projects.do_result_export(plate, target);
             REQUIRE(wait_until([&] { return !failures.messages.empty(); }));
             CHECK(failures.messages == std::vector<std::string>{"org.test.a: stopped"});
+            CHECK(warnings.reports == reported);
             settle();
             CHECK_FALSE(fs::exists(target));
         }
+        SECTION("a cancelled export ends silently")
+        {
+            export_hook->cancel = true;
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return !export_hook->recorded().empty(); }));
+            settle();
+            CHECK_FALSE(fs::exists(target));
+            CHECK(failures.messages.empty());
+            CHECK(warnings.reports.empty());
+        }
+        SECTION("a cancel after the entry points finished, before their result is applied")
+        {
+            // The job of the first export of the interactor.
+            const std::string job{
+                fmt::format("{}0", Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)
+            };
+            export_hook->hold = true;
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return !export_hook->recorded().empty(); }));
+            // The entry points succeed, the main thread does not run until the cancel.
+            export_hook->hold = false;
+            const auto start{std::chrono::steady_clock::now()};
+            while (!export_hook->finished && std::chrono::steady_clock::now() - start < 60s) {
+                std::this_thread::sleep_for(1ms);
+            }
+            REQUIRE(export_hook->finished);
+            std::this_thread::sleep_for(100ms);
+            CHECK(projects.is_gcode_export_pending(job));
+            CHECK(projects.cancel_gcode_export(job));
+            // Its progress is not shown any more, even before the job ends.
+            CHECK_FALSE(projects.is_gcode_export_pending(job));
+            settle();
+            CHECK_FALSE(fs::exists(target));
+            CHECK(failures.messages.empty());
+            CHECK(warnings.reports.empty());
+            // Nothing is left to cancel.
+            CHECK_FALSE(projects.cancel_gcode_export(job));
+        }
+        SECTION("an export which has started cannot be cancelled")
+        {
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return fs::exists(target); }));
+            CHECK_FALSE(projects.is_gcode_export_pending(
+                fmt::format("{}0", Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)
+            ));
+            CHECK_FALSE(projects.cancel_gcode_export(
+                fmt::format("{}0", Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)
+            ));
+        }
         projects.result_export_interactor()
             .remove_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+        projects.result_export_interactor()
+            .remove_listener<Biz::ResultExport::IResultExportWarningsListener>(&warnings);
         projects.set_dialog_provider(nullptr);
     }
     boost::system::error_code ec;

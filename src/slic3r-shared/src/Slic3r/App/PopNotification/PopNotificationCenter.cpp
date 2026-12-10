@@ -7,6 +7,9 @@
 #include "Slic3r/App/Lua/PostProcessorEntryActions.hpp"
 
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
+#include "Slic3r/Biz/Platform/PlatformServices.hpp"
+#include "Slic3r/Biz/ResultExport/IGCodeExportHook.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/App/ConnectServiceName.hpp"
 
@@ -205,6 +208,8 @@ void PopNotificationCenter::on_job_manager_status_changed(const JobManagerStatus
             on_download_job_status_changed(job_name, progress);
         } else if (job_name.starts_with("arrange")) {
             on_arrange_job_progress(job_name, progress);
+        } else if (job_name.starts_with(Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)) {
+            on_gcode_export_hook_job_progress(job_name, progress);
         } else if (job_name.starts_with(Biz::FileOpen::FILE_LOAD_JOB_PREFIX)) {
             // Shown by LoadingProgressDialog.
         } else if (const JobNotificationSpec* spec{find_job_spec(job_name)}) {
@@ -295,6 +300,58 @@ void PopNotificationCenter::on_job_progress(
     m_notification_list.upsert_notification(std::move(notification), matcher);
 }
 
+void PopNotificationCenter::on_gcode_export_hook_job_progress(
+    const std::string& job_key,
+    const Biz::Platform::JobManager::Progress& progress
+)
+{
+    using Payload = JobProgressNotificationData;
+    const auto matcher{cmp<Payload>( //
+        [](const Payload& a, const Payload& b) { return a.job_name == b.job_name; }
+    )};
+    if (progress.status != JobStatus::Started
+        || !m_project_interactor.is_gcode_export_pending(job_key))
+    {
+        // The export goes on with its own notification, a failure is reported as a failed export
+        // and a cancelled export stays silent, also while its job is still stopping.
+        m_notification_list.erase_notification_by_predicate(
+            [&job_key](const PopNotificationData& data)
+            {
+                const auto* payload{std::get_if<Payload>(&data.payload)};
+                return payload != nullptr && payload->job_name == job_key;
+            }
+        );
+        return;
+    }
+    if (progress.project_id != Domain::INVALID_ID
+        && !m_project_interactor.project_exists(progress.project_id))
+    {
+        return;
+    }
+    m_notification_list.upsert_notification(
+        PopNotificationData{
+            PopNotificationType::JobProgress,
+            PopNotificationLevel::ProgressNoClose,
+            0s,
+            PopNotificationLayoutHeaderTextButtons{
+                // TRN Header of a notification while the G-code post-processors prepare an export.
+                _u8L("Running post-processors..."),
+                _u8L("The G-code is exported when they finish."),
+                {PopNotificationButtonData{
+                    _u8L("Cancel"),
+                    [this, job_key]()
+                    {
+                        // False if the export has already started: its notification follows.
+                        return m_project_interactor.cancel_gcode_export(job_key);
+                    }
+                }}
+            },
+            Payload{job_key, progress},
+            progress.project_id
+        },
+        matcher
+    );
+}
 
 void PopNotificationCenter::on_arrange_job_progress(
     const std::string& job_key,
@@ -1128,6 +1185,24 @@ void PopNotificationCenter::on_result_export_failed(const std::string& message)
     );
 }
 
+void PopNotificationCenter::on_result_export_warnings(const std::vector<std::string>& warnings)
+{
+    std::string text;
+    for (const std::string& warning : warnings) {
+        text += (text.empty() ? "" : "\n") + _u8L("Post-processor") + " " + warning;
+    }
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::ResultExportWarning,
+            PopNotificationLevel::Warning,
+            0s,
+            // TRN Header of a notification of the warnings of the G-code post-processors which
+            // ran for an export.
+            PopNotificationLayoutHeaderText{_u8L("Export warnings"), std::move(text)}
+        },
+        never_equal_matcher
+    );
+}
 
 void PopNotificationCenter::on_print_host_cancel(size_t print_host_id)
 {
