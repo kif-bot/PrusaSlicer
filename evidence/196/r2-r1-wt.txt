@@ -1,0 +1,6 @@
+Filters: "The filament end G-code ends the extruder of the wipe tower only"
+Randomness seeded to: 1148653811
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
+EXIT=0

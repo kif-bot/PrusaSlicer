@@ -1,0 +1,6 @@
+Filters: "The filament end G-code is emitted for the used extruders only"
+Randomness seeded to: 353869795
+===============================================================================
+All tests passed (12 assertions in 1 test case)
+
+EXIT=0

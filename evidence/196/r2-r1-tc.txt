@@ -1,0 +1,28 @@
+Filters: "The filament end G-code ends a tool started by a tool change of the custom G-codes"
+Randomness seeded to: 1928399094
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The filament end G-code ends a tool started by a tool change of the custom G-
+codes
+-------------------------------------------------------------------------------
+tests/fff_print/test_line_context.cpp:1582
+...............................................................................
+
+tests/fff_print/test_line_context.cpp:1598: FAILED:
+  CHECK( block.find("\n; END_FILAMENT_1\n") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  The extruder started by the tool change ends its filament.
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 5 passed | 1 failed
+
+EXIT=42

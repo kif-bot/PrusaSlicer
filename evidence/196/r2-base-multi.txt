@@ -1,0 +1,36 @@
+Filters: "The filament end G-code is emitted for the used extruders only"
+Randomness seeded to: 2898311038
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The filament end G-code is emitted for the used extruders only
+  An unused extruder gets no filament end G-code
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:683
+...............................................................................
+
+tests/fff_print/test_multi.cpp:689: FAILED:
+  CHECK( count_lines(block, "; END_FILAMENT_1") == 0 )
+with expansion:
+  1 == 0
+
+-------------------------------------------------------------------------------
+The filament end G-code is emitted for the used extruders only
+  A support extruder without support gets no filament end G-code
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:691
+...............................................................................
+
+tests/fff_print/test_multi.cpp:702: FAILED:
+  CHECK( count_lines(block, "; END_FILAMENT_1") == 0 )
+with expansion:
+  1 == 0
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 12 | 10 passed | 2 failed
+
+EXIT=42
