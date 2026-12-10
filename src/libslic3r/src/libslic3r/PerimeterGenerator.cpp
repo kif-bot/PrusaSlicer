@@ -884,6 +884,28 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
             )
         ));
         double  unbridgeable_area     = Algorithms::Polygon::area(diff(real_overhang, {anchoring_convex_hull}));
+        // A piece of the overhang next to an anchored one, e.g. a band hanging out beside the ceiling of a box with thin
+        // walls, falls in the hull of their anchors together. Each piece is to be held by the anchors around itself.
+        bool pieces_held = true;
+        if (const ExPolygons pieces = union_ex(real_overhang); pieces.size() > 1) {
+            const Polygons all_anchors = union_(anchoring, bridge_anchors);
+            for (const ExPolygon& piece : pieces) {
+                const Polygons piece_polygons = Algorithms::ExPolygon::to_polygons(piece);
+                const double piece_area       = Algorithms::Polygon::area(piece_polygons);
+                if (piece_area < sqr(double(overhang_flow.scaled_spacing())))
+                    continue; // A sliver left over by the offsets.
+                const Polygon piece_hull = Geometry::convex_hull(intersection(
+                    expand(piece_polygons, float(anchors_size + overhang_flow.scaled_spacing())),
+                    all_anchors
+                ));
+                if (Algorithms::Polygon::area(diff(piece_polygons, {piece_hull}))
+                    >= 0.2 * piece_area)
+                {
+                    pieces_held = false;
+                    break;
+                }
+            }
+        }
 
         auto [dir, unsupp_dist] = detect_bridging_direction(real_overhang, edge_anchors);
 
@@ -903,7 +925,10 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
         }
 #endif
 
-        if (unbridgeable_area < 0.2 * Algorithms::Polygon::area(real_overhang) && unsupp_dist < Algorithms::Polygon::total_length(real_overhang) * 0.2) {
+        if (pieces_held
+            && unbridgeable_area < 0.2 * Algorithms::Polygon::area(real_overhang)
+            && unsupp_dist < Algorithms::Polygon::total_length(real_overhang) * 0.2)
+        {
             inset_overhang_area_left_unfilled.insert(inset_overhang_area_left_unfilled.end(),overhang_to_cover.begin(),overhang_to_cover.end());
             perimeter_polygon.clear();
         } else {

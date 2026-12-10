@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cmath>
 #include <functional>
 #include <limits>
@@ -1181,28 +1182,68 @@ SCENARIO("Extra perimeters on overhangs leave a bridge anchored on the walls", "
     // walls thinner than the two perimeters only the perimeters of the ceiling rest on them,
     // the infill does not reach them. The bridge holds all the same and is not to be replaced by
     // overhang perimeters going around the cavity. A slab sticking out from one post, far or by a
-    // narrow band held on one side only, and the narrowing rim of a hole are still covered by them.
+    // narrow band held on one side only, the narrowing rim of a hole and a lip of the ceiling of a
+    // box sticking out beyond a wall are still covered by them.
 
-    // Lengths of the bridge infill and of the overhang perimeters on the first layer above z.
-    const auto lengths_above = [](const std::string& gcode, double z)
+    // Lengths of the bridge infill and of the overhang perimeters on the first layer above z, in the
+    // given rectangle of the object (x0, y0, x1, y1). The object is placed on the bed: its corner is
+    // taken as the lowest x and y extruded on the layer.
+    const auto lengths_above =
+        [](const std::string& gcode,
+           double z,
+           const std::array<double, 4>& region = {-1e3, -1e3, 1e3, 1e3})
     {
-        const std::map<double, DirectionHistogram> bridges =
-            extrusion_directions(gcode, "Bridge infill");
-        const std::map<double, DirectionHistogram> overhangs =
-            extrusion_directions(gcode, "Overhang perimeter");
-        double layer = std::numeric_limits<double>::max();
-        for (const auto* paths : {&bridges, &overhangs})
-            if (const auto it = paths->lower_bound(z + EPSILON); it != paths->end())
-                layer = std::min(layer, it->first);
-        const auto length = [layer](const std::map<double, DirectionHistogram>& paths)
+        struct Line
         {
-            double out = 0.;
-            if (const auto it = paths.find(layer); it != paths.end())
-                for (const auto& [degrees, l] : it->second)
-                    out += l;
-            return out;
+            std::string role;
+            double x, y, length;
         };
-        return std::pair{length(bridges), length(overhangs)};
+        std::vector<Line> lines;
+        double layer = std::numeric_limits<double>::max();
+        std::string role;
+        GCodeReader parser;
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                    role = std::string(comment.substr(5));
+                else if (line.cmd_is("G1")
+                         && self.z() > z + EPSILON
+                         && self.z() < layer + EPSILON
+                         && line.extruding(self)
+                         && line.dist_XY(self) > 0)
+                {
+                    if (self.z() < layer - EPSILON) {
+                        layer = self.z();
+                        lines.clear();
+                    }
+                    lines.push_back(
+                        {role,
+                         0.5 * (self.x() + line.new_X(self)),
+                         0.5 * (self.y() + line.new_Y(self)),
+                         line.dist_XY(self)}
+                    );
+                }
+            }
+        );
+        double x_min = std::numeric_limits<double>::max();
+        double y_min = std::numeric_limits<double>::max();
+        for (const Line& line : lines) {
+            x_min = std::min(x_min, line.x);
+            y_min = std::min(y_min, line.y);
+        }
+        std::pair<double, double> out{0., 0.};
+        for (const Line& line : lines)
+            if (const double x = line.x - x_min, y = line.y - y_min;
+                x > region[0] && x < region[2] && y > region[1] && y < region[3])
+            {
+                if (line.role == "Bridge infill")
+                    out.first += line.length;
+                else if (line.role == "Overhang perimeter")
+                    out.second += line.length;
+            }
+        return out;
     };
     for (const auto generator :
          {Domain::PerimeterGeneratorType::Classic, Domain::PerimeterGeneratorType::Arachne})
@@ -1262,14 +1303,15 @@ SCENARIO("Extra perimeters on overhangs leave a bridge anchored on the walls", "
                 })},
                 config
             ),
-            8.
+            8.,
+            {-1e3, 10.5, 1e3, 1e3} // the band
         );
         INFO(generator_name << ", band");
         INFO(
             band_bridge << " mm of bridge infill, " << band_overhang << " mm of overhang perimeters"
         );
-        CHECK(band_overhang > 0.5 * 40. * 3. / 0.5);
-        CHECK(band_bridge < 0.5 * band_overhang);
+        CHECK(band_overhang > 0.5 * 40. * 2. / 0.5);
+        CHECK(band_bridge < 0.1 * band_overhang);
 
         // A 20 x 20 mm hole through a block narrowing to 16 x 16 mm: a band 2 mm wide hanging into
         // the hole, held on its outer side only, as the rim of a lid. The block around anchors a
@@ -1288,7 +1330,8 @@ SCENARIO("Extra perimeters on overhangs leave a bridge anchored on the walls", "
                 })},
                 config
             ),
-            8.
+            8.,
+            {9.5, 9.5, 30.5, 30.5} // the hole
         );
         INFO(generator_name << ", rim");
         INFO(
@@ -1296,6 +1339,33 @@ SCENARIO("Extra perimeters on overhangs leave a bridge anchored on the walls", "
         );
         // The band takes some (20 * 20 - 16 * 16) / 0.5 mm.
         CHECK(rim_overhang > 0.5 * (20. * 20. - 16. * 16.) / 0.5);
-        CHECK(rim_bridge < 0.5 * rim_overhang);
+        CHECK(rim_bridge < 0.1 * rim_overhang);
+
+        // A closed box with walls thinner than the perimeters, its ceiling sticking out 3 mm beyond
+        // one wall: a band held on one side only, next to the bridge over the cavity. The band
+        // falls in the hull of the anchors of that bridge, it is still not to be bridged.
+        for (const double wall : {0.6, 0.9}) {
+            const double side                     = 20. + 2 * wall;
+            const auto [lip_bridge, lip_overhang] = lengths_above(
+                Test::slice(
+                    {boxes_mesh({
+                        {{0., 0., 0.}, {side, side, 2.}},
+                        {{0., 0., 8.}, {side, side + 3., 2.}},
+                        {{0., 0., 2.}, {side, wall, 6.}},
+                        {{0., side - wall, 2.}, {side, wall, 6.}},
+                        {{0., 0., 2.}, {wall, side, 6.}},
+                        {{side - wall, 0., 2.}, {wall, side, 6.}},
+                    })},
+                    config
+                ),
+                8.,
+                {-1e3, side + 0.5, 1e3, 1e3} // the lip
+            );
+            INFO(generator_name << ", lip beyond walls " << wall << " mm");
+            INFO(lip_bridge << " mm of bridge infill");
+            INFO(lip_overhang << " mm of overhang perimeters");
+            CHECK(lip_overhang > 0.5 * side * 2. / 0.5);
+            CHECK(lip_bridge < 0.1 * lip_overhang);
+        }
     }
 }
