@@ -5,6 +5,8 @@
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
+#include "Slic3r/Domain/RemovedConfigOptions.hpp"
+#include "Slic3r/Log.hpp"
 
 
 namespace Slic3r::Biz::Config {
@@ -295,6 +297,10 @@ load_box_impl(const ordered_json& json, Domain::ConfigBox& result, const bool nu
     }
 
     for (const std::string& key : json_keys) {
+        if (const std::optional<std::string_view> reason{Domain::removed_config_option_reason(key)})
+        {
+            SPDLOG_INFO("The removed option {} is ignored: {}", key, *reason);
+        }
         issues[key] = {ItemParsingIssueType::ExtraKey};
     }
 

@@ -105,7 +105,7 @@ namespace {
                 "overhang_fan_speed_0", "overhang_fan_speed_1", "overhang_fan_speed_2", "overhang_fan_speed_3", "overhang_speed_0",
                 "overhang_speed_1", "overhang_speed_2", "overhang_speed_3", "overhangs", "parking_pos_retraction",
                 "pause_print_gcode", "perimeter_acceleration", "perimeter_extruder", "perimeter_extrusion_width",
-                "perimeter_generator", "perimeter_speed", "perimeters", "physical_printer_settings_id", "post_process",
+                "perimeter_generator", "perimeter_speed", "perimeters", "physical_printer_settings_id",
                 "prefer_clockwise_movements", "print_post_processors", "print_settings_id", "printer_model", "printer_notes",
                 "printer_post_processors", "printer_settings_id",
                 "printer_technology", "printer_variant", "printer_vendor", "raft_contact_distance", "raft_expansion",

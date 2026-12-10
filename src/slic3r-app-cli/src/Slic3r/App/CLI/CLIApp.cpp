@@ -249,10 +249,6 @@ int run(InitParams& init_params)
         return EXIT_FAILURE;
     }
 
-    if (is_needed_post_processing(runtime, project_ids)) {
-        return EXIT_SUCCESS;
-    }
-
     if (!process_transform(runtime, init_params, project_ids)) {
         return EXIT_FAILURE;
     }

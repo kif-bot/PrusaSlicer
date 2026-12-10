@@ -51,7 +51,6 @@ using Slic3r::Domain::ConfigLocation;
 using Slic3r::Domain::ConfigPack;
 using Slic3r::Domain::ConfigPackFDM;
 using Slic3r::Domain::ConfigPackSLA;
-using Slic3r::Domain::ConstFindResult;
 using Slic3r::Domain::FDMConfigLocation;
 using Slic3r::Domain::Model;
 using Slic3r::Domain::PrinterTechnology;
@@ -1143,54 +1142,6 @@ bool load_print_data(
     }
 
     return true;
-}
-
-bool
-is_needed_post_processing(const CLIRuntime& runtime, const std::vector<SelectionId>& project_ids)
-{
-    const ProjectInteractor& project_interactor = runtime.project_interactor();
-
-    std::vector<std::string> post_process_scripts;
-    for (const SelectionId project_id : project_ids) {
-        const Project& project = project_interactor.project(project_id);
-        for (const std::unique_ptr<ConfigContainer>& config_container : project.config_containers())
-        {
-            const ConfigPack config_pack = config_container->build_print_config();
-            if (!std::holds_alternative<ConfigPackFDM>(config_pack)) {
-                continue;
-            }
-
-            const ConstFindResult result =
-                std::get<ConfigPackFDM>(config_pack).print.find("post_process");
-            if (result.item == nullptr) {
-                continue;
-            }
-
-            for (const std::string& script : result.item->get<std::vector<std::string>>()) {
-                if (std::find(post_process_scripts.begin(), post_process_scripts.end(), script)
-                    == post_process_scripts.end())
-                {
-                    post_process_scripts.push_back(script);
-                }
-            }
-        }
-    }
-
-    if (post_process_scripts.empty()) {
-        return false;
-    }
-
-    boost::nowide::cout << "\nA post-processing script has been detected in the config data:\n\n";
-    for (const std::string& post_process_script : post_process_scripts) {
-        boost::nowide::cout << "> " << post_process_script << "\n";
-    }
-
-    boost::nowide::cout << "\nContinue(Y/N) ? ";
-
-    char user_answer = 0;
-    boost::nowide::cin >> user_answer;
-
-    return user_answer != 'Y' && user_answer != 'y';
 }
 
 } // namespace Slic3r::App::CLI
