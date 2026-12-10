@@ -1063,4 +1063,29 @@ TEST_CASE("--help tells what --save writes", "[cli]")
     CHECK(help.find("File > Export > Export Config") != std::string::npos);
     CHECK(help.find("PrusaSlicer 3.0 loads it with --load") != std::string::npos);
     CHECK(help.find("PrusaSlicer 2.x cannot load it") != std::string::npos);
+    CHECK(help.find("the virtual extruders") != std::string::npos);
+    CHECK(help.find("--output, when given, is written instead of FILE") != std::string::npos);
+}
+
+TEST_CASE("--output is written instead of the FILE of --save", "[cli]")
+{
+    SECTION("--save alone")
+    {
+        const InitParams params = read_arguments({"--save", "saved.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.action.configuration_save);
+        CHECK(params.misc.output == std::optional<std::string>{"saved.json"});
+    }
+    SECTION("--output after --save")
+    {
+        const InitParams params = read_arguments({"--save", "saved.json", "--output", "out.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == std::optional<std::string>{"out.json"});
+    }
+    SECTION("--output before --save")
+    {
+        const InitParams params = read_arguments({"--output", "out.json", "--save", "saved.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == std::optional<std::string>{"out.json"});
+    }
 }
