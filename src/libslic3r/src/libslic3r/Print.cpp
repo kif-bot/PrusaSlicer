@@ -70,7 +70,6 @@ using Slic3r::Domain::ModelObject;
 using Slic3r::Domain::ModelVolume;
 using Slic3r::Domain::ObjectID;
 using Slic3r::Domain::SlicingId;
-using Slic3r::Domain::SupportMode;
 using Slic3r::Domain::VirtualExtruder;
 using Slic3r::Domain::VolumeSettings;
 
@@ -2159,24 +2158,8 @@ void Print::alert_when_supports_needed()
         // vector of pairs of object and its issues, where each issue is a pair of type and critical flag
         std::vector<std::pair<const PrintObject *, std::vector<std::pair<SupportSpotsGenerator::SupportPointCause, bool>>>> objects_isssues;
 
-        // True when support material actually is generated for the object.
-        const auto is_support_generated = [](const PrintObject& print_object) -> bool
-        {
-            const PrintObjectConfigView& config = print_object.config();
-            const SupportMode support_mode      = config.get<SupportMode>("support_material");
-            if (support_mode == SupportMode::Everywhere) {
-                return true;
-            } else if (config.get<int>("support_material_enforce_layers") > 0) {
-                return true;
-            } else if (support_mode == SupportMode::EnforcersOnly) {
-                return print_object.has_support_enforcers();
-            }
-
-            return false;
-        };
-
         for (const PrintObject* object : m_objects) {
-            if (is_support_generated(*object)) {
+            if (object->is_support_generated()) {
                 continue;
             } else if (!object->m_shared_regions->generated_support_points.has_value()) {
                 continue;

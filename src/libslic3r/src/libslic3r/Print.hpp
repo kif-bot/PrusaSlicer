@@ -389,6 +389,9 @@ public:
     bool                        has_support()           const { return m_config.get<Domain::SupportMode>("support_material") != Domain::SupportMode::None || m_config.get<int>("support_material_enforce_layers") > 0; }
     // Whether the object has any support enforcer (an enforcer volume or painted enforcer facets).
     bool                        has_support_enforcers() const;
+    // Whether support material is generated for the object: support everywhere, enforced layers, or
+    // support from enforcers only and the object has an enforcer. The raft is not included.
+    bool                        is_support_generated()  const;
     bool                        has_raft()              const { return m_config.get<int>("raft_layers") > 0; }
     bool                        has_support_material()  const { return this->has_support() || this->has_raft(); }
     // Checks if the model object is painted using the multi-material painting gizmo.

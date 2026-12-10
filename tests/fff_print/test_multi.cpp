@@ -711,3 +711,206 @@ TEST_CASE("The filament end G-code is emitted for the used extruders only", "[Mu
         CHECK(count_lines(block, "; END_FILAMENT_1") == 1);
     }
 }
+
+namespace {
+
+// A 20 mm cube printed by the first extruder beside a 30 mm cube printed by the second one: the
+// layers up to 20 mm print with both extruders, the layers above with the second one only.
+// @p support_object: the object (0 or 1) that enables the support in its object settings, -1 none.
+std::string slice_cubes_of_two_heights_with_different_extruders(
+    const TestConfig& config,
+    const int support_object = -1
+)
+{
+    Domain::Model model;
+
+    for (int object_index = 0; object_index < 2; ++object_index) {
+        Domain::ModelObject* object = model.add_object();
+        object->name                = "object.stl";
+        Domain::ModelVolume* volume = add_volume(
+            object,
+            Test::mesh(
+                Test::TestMesh::cube_20x20x20,
+                Vec3d::Zero(),
+                Vec3d{1., 1., object_index == 0 ? 1. : 1.5}
+            )
+        );
+        translate(*volume, object_index * 40., 0., 0.);
+        VolumeSettings volume_settings;
+        volume_settings.overrides.set("extruder", object_index + 1);
+        volume->volume_settings = volume_settings;
+        if (object_index == support_object) {
+            object->object_settings.overrides
+                .set("support_material", Domain::SupportMode::Everywhere);
+        }
+        object->add_instance();
+        ensure_on_bed(*object);
+    }
+
+    return slice_model(model, config);
+}
+
+struct SkirtTools
+{
+    // Per layer (0 = the first layer): the tools that extrude the skirt and the tools that extrude
+    // anything.
+    std::vector<std::set<int>> skirt;
+    std::vector<std::set<int>> printing;
+    // The number of tool changes after the initial tool selection.
+    int tool_changes{0};
+};
+
+SkirtTools collect_skirt_tools(const std::string& gcode)
+{
+    SkirtTools result;
+    int tool{-1};
+    bool is_skirt{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const std::string_view comment{line.comment()};
+            if (comment.starts_with("LAYER_CHANGE")) {
+                result.skirt.emplace_back();
+                result.printing.emplace_back();
+            } else if (comment.starts_with("TYPE:")) {
+                is_skirt = comment.starts_with("TYPE:Skirt/Brim");
+            }
+            if (boost::starts_with(line.cmd(), "T")) {
+                const int new_tool{atoi(line.cmd().data() + 1)};
+                if (tool != -1 && new_tool != tool) {
+                    ++result.tool_changes;
+                }
+                tool = new_tool;
+            } else if (
+                // An extrusion that moves, not the deretraction after a tool change.
+                !result.printing.empty() && line.dist_E(self) > 0 &&
+                ((line.cmd_is("G1") && line.dist_XY(self) > 0) || line.cmd_is("G2") || line.cmd_is("G3"))
+            ) {
+                result.printing.back().insert(tool);
+                if (is_skirt) {
+                    result.skirt.back().insert(tool);
+                }
+            }
+        }
+    );
+    return result;
+}
+
+} // namespace
+
+TEST_CASE(
+    "With support, the skirt above the first layer uses the support material/raft/skirt extruder",
+    "[Multi]"
+)
+{
+    TestConfig config{2};
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("skirts").set(2);
+    config.print.items.opt("skirt_height").set(1000);
+
+    const std::set<int> both_tools{0, 1};
+
+    // The skirt is split between the extruders of every layer, as without the skirt extruder rule.
+    const auto check_split = [](const SkirtTools& tools)
+    {
+        REQUIRE(tools.skirt.size() > 2);
+        for (size_t layer = 0; layer < tools.skirt.size(); ++layer) {
+            INFO("layer " << layer);
+            CHECK(tools.skirt[layer] == tools.printing[layer]);
+        }
+    };
+
+    SECTION("The skirt extruder takes the whole skirt on the layers it prints")
+    {
+        // The cubes need no support, the support is only enabled.
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const int skirt_tool{GENERATE(0, 1)};
+        config.print.items.opt("support_material_extruder").set(skirt_tool + 1);
+
+        const SkirtTools tools{
+            collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config))
+        };
+        REQUIRE(tools.skirt.size() > 2);
+
+        // The first layer primes all its extruders over the skirt loops.
+        CHECK(tools.printing.front() == both_tools);
+        CHECK(tools.skirt.front() == both_tools);
+
+        bool layer_with_both_tools{false};
+        bool layer_without_first_tool{false};
+        for (size_t layer = 1; layer < tools.skirt.size(); ++layer) {
+            INFO("layer " << layer);
+            REQUIRE(!tools.skirt[layer].empty());
+            if (tools.printing[layer].count(skirt_tool) > 0) {
+                CHECK(tools.skirt[layer] == std::set<int>{skirt_tool});
+            } else {
+                // The skirt extruder does not print on this layer: the skirt does not add a tool change.
+                CHECK(tools.skirt[layer] == tools.printing[layer]);
+            }
+            layer_with_both_tools |= tools.printing[layer] == both_tools;
+            layer_without_first_tool |= tools.printing[layer] == std::set<int>{1};
+        }
+        // Both kinds of layers were checked.
+        CHECK(layer_with_both_tools);
+        CHECK(layer_without_first_tool);
+
+        // The skirt adds no tool change.
+        config.print.items.opt("skirts").set(0);
+        CHECK(
+            tools.tool_changes
+            == collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config))
+                   .tool_changes
+        );
+    }
+    SECTION("Without support or without a skirt extruder the skirt stays split")
+    {
+        const int variant{GENERATE(0, 1, 2, 3)};
+        INFO("variant " << variant);
+        if (variant == 0) {
+            // No support, the default skirt extruder 1.
+            config.print.items.opt("support_material").set(Domain::SupportMode::None);
+        } else if (variant == 1) {
+            // A raft alone, printed by the skirt extruder: only generated support counts.
+            config.print.items.opt("support_material").set(Domain::SupportMode::None);
+            config.print.items.opt("raft_layers").set(3);
+            config.print.items.opt("support_material_extruder").set(2);
+        } else if (variant == 2) {
+            // Support from enforcers only, but the objects have no enforcer: no support is generated.
+            config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+            config.print.items.opt("support_material_extruder").set(2);
+        } else {
+            // Support with the current extruder.
+            config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+            config.print.items.opt("support_material_extruder").set(0);
+        }
+        check_split(
+            collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config))
+        );
+    }
+    SECTION("The first object decides when the objects differ")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::None);
+        config.print.items.opt("support_material_extruder").set(2);
+        SECTION("Support on the first object")
+        {
+            // The second extruder prints on every layer, so it takes the skirt above the first layer.
+            const SkirtTools tools{
+                collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config, 0))
+            };
+            REQUIRE(tools.skirt.size() > 2);
+            CHECK(tools.skirt.front() == both_tools);
+            for (size_t layer = 1; layer < tools.skirt.size(); ++layer) {
+                INFO("layer " << layer);
+                CHECK(tools.skirt[layer] == std::set<int>{1});
+            }
+        }
+        SECTION("Support on the second object only")
+        {
+            check_split(
+                collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config, 1))
+            );
+        }
+    }
+}

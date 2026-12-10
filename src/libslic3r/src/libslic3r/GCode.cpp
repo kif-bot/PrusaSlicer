@@ -2601,14 +2601,33 @@ namespace Skirt {
             // FIXME: The skirt_done should not be empty at this point. The check is a workaround
             // of https://github.com/prusa3d/PrusaSlicer/issues/5652, but it deserves a real fix.
             if (valid) {
-#if 0
-                // Prime just the first printing extruder. This is original Slic3r's implementation.
-                skirt_loops_per_extruder_out[layer_tools.extruders.front()] = std::pair<size_t, size_t>(0, print.config().skirts.value);
-#else
-                // Prime all extruders planned for this layer, see
-                // https://github.com/prusa3d/PrusaSlicer/issues/469#issuecomment-322450619
-                skirt_loops_per_extruder_all_printing(print, layer_tools, skirt_loops_per_extruder_out);
-#endif
+                // Above the first layer, the whole skirt goes to the "Support material/raft/skirt
+                // extruder" when support material is generated (a raft alone does not count), the
+                // extruder is set (not 0) and it prints on this layer anyway, so that no tool change is
+                // added. When the objects differ, the first object decides, as in Print::skirt_flow().
+                const PrintObject& first_object{*print.objects().front()};
+                const int skirt_extruder{
+                    first_object.config().get<int>("support_material_extruder") - 1
+                };
+                if (first_object.is_support_generated()
+                    && skirt_extruder >= 0
+                    && std::find(
+                           layer_tools.extruders.begin(),
+                           layer_tools.extruders.end(),
+                           (unsigned int) skirt_extruder
+                       ) != layer_tools.extruders.end())
+                {
+                    skirt_loops_per_extruder_out[skirt_extruder] =
+                        std::pair<size_t, size_t>(0, print.skirt().entities.size());
+                } else {
+                    // Prime all extruders planned for this layer, see
+                    // https://github.com/prusa3d/PrusaSlicer/issues/469#issuecomment-322450619
+                    skirt_loops_per_extruder_all_printing(
+                        print,
+                        layer_tools,
+                        skirt_loops_per_extruder_out
+                    );
+                }
                 assert(!skirt_done.empty());
                 skirt_done.emplace_back(layer_tools.print_z);
             }
