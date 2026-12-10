@@ -34,6 +34,8 @@ ConfigPack ConfigContainer::build_print_config() const
     if (auto* fdm = std::get_if<ConfigPackFDM>(&pack)) {
         fdm->project           = m_project_settings;
         fdm->virtual_extruders = m_virtual_extruders;
+        // Spiral vase from a preset, a 3MF project or the command line slices in vase mode.
+        apply_vase_mode_layer(*fdm);
     } else if (auto* sla = std::get_if<ConfigPackSLA>(&pack)) {
         sla->sla_project_settings = m_sla_project_settings;
     }

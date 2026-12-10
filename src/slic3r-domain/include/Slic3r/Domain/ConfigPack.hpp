@@ -60,4 +60,17 @@ using ConfigPack = std::variant<ConfigPackFDM, ConfigPackSLA>;
  * the item is left unchanged then.
  */
 bool fit_to_tool_count(ConfigItem& item, std::size_t tool_count);
+
+/**
+ * @brief Adds the vase mode layer (make_vase_mode_layer()) when spiral vase is set as a print
+ * value, as the vase mode of the desktop app does. An existing vase mode layer is kept.
+ *
+ * Spiral vase needs one perimeter, no infill, no top solid layers and no supports. The vase mode
+ * layer sets them; a print value alone, from a configuration file, a 3MF project, the command line
+ * or a plugin, would slice with the other print values, and the spiral would be left out on every
+ * layer they make incompatible.
+ *
+ * @return True if spiral vase is set as a print value.
+ */
+bool apply_vase_mode_layer(ConfigPackFDM& config_pack);
 } // namespace Slic3r::Domain

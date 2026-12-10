@@ -1,4 +1,5 @@
 #include "Slic3r/Domain/ConfigBoxesFDM.hpp"
+#include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/FullConfigFDM.hpp"
 #include "Slic3r/Domain/TestUtils.hpp"
@@ -670,4 +671,78 @@ TEST_CASE_METHOD(FullConfigFDMFixture, "Vase mode layer overrides every slot", "
     const FullConfigFDM full_config{config_pack, extruder_candidates, hw_config};
     CHECK(full_config.get<bool>("spiral_vase"));
     CHECK(full_config.get<std::vector<int>>("perimeters") == std::vector<int>{1, 1, 1});
+}
+
+TEST_CASE("Spiral vase set as a print value gets the vase mode layer", "[FDMConfig]")
+{
+    ConfigPackFDM config_pack{2};
+    config_pack.print.items.opt("perimeters").set(3);
+    config_pack.print.items.opt("fill_density").set(Percentage{20});
+
+    SECTION("without spiral vase the pack is not changed")
+    {
+        const ConfigPackFDM original{config_pack};
+        CHECK_FALSE(apply_vase_mode_layer(config_pack));
+        CHECK(config_pack == original);
+    }
+
+    SECTION("the vase mode layer is added for every material slot")
+    {
+        config_pack.print.items.opt("spiral_vase").set(true);
+        CHECK(apply_vase_mode_layer(config_pack));
+        REQUIRE(config_pack.macro_overrides.size() == 1);
+        CHECK(
+            config_pack.macro_overrides.at(vase_mode_layer_id())
+            == make_vase_mode_layer(config_pack.filament.size())
+        );
+        // The print values stay, the layer overrides them.
+        CHECK(config_pack.print.items.opt("perimeters").get<int>() == 3);
+
+        const Preset::HwPrinterConfig hw_config{build_fff_printer_config(2, {})};
+        const FullConfigFDM full_config{config_pack, {0, 1}, hw_config};
+        CHECK(full_config.get<bool>("spiral_vase"));
+        CHECK(full_config.get<std::vector<int>>("perimeters") == std::vector<int>{1, 1});
+        CHECK(full_config.get<std::vector<int>>("top_solid_layers") == std::vector<int>{0, 0});
+        CHECK(
+            full_config.get<std::vector<Percentage>>("fill_density")
+            == std::vector<Percentage>{Percentage{0}, Percentage{0}}
+        );
+        CHECK(full_config.get<SupportMode>("support_material") == SupportMode::None);
+    }
+
+    SECTION("an existing vase mode layer is kept")
+    {
+        MacroOverridesLayerFDM layer{make_vase_mode_layer(2)};
+        layer.params["kept"]                              = PrintModeParam{"Kept", true};
+        config_pack.macro_overrides[vase_mode_layer_id()] = layer;
+        config_pack.print.items.opt("spiral_vase").set(true);
+        CHECK(apply_vase_mode_layer(config_pack));
+        REQUIRE(config_pack.macro_overrides.size() == 1);
+        CHECK(config_pack.macro_overrides.at(vase_mode_layer_id()) == layer);
+    }
+}
+
+TEST_CASE("The print configuration of a printer slices spiral vase in vase mode", "[FDMConfig]")
+{
+    // A print preset with spiral vase, as read from a configuration file, a 3MF project or the
+    // command line: the configuration to slice has the vase mode layer, the presets do not change.
+    ConfigPackFDM config_pack{1};
+    config_pack.print.items.opt("spiral_vase").set(true);
+    Preset::SelectedPresetMetadata metadata;
+    metadata.hw_config = build_fff_printer_config(1, {});
+    metadata.tools.resize(1);
+    metadata.materials.resize(1);
+    ConfigContainer config_container;
+    config_container.mutable_selected_preset() =
+        Preset::SelectedPreset::make(metadata, config_pack);
+
+    const ConfigPack print_config{config_container.build_print_config()};
+    const ConfigPackFDM& print_config_fdm{std::get<ConfigPackFDM>(print_config)};
+    CHECK(print_config_fdm.print.items.opt("spiral_vase").get<bool>());
+    REQUIRE(print_config_fdm.macro_overrides.contains(vase_mode_layer_id()));
+    CHECK(print_config_fdm.macro_overrides.at(vase_mode_layer_id()) == make_vase_mode_layer(1));
+
+    const ConfigPack selected{config_container.selected_preset().config()};
+    CHECK(std::get<ConfigPackFDM>(selected).print.items.opt("spiral_vase").get<bool>());
+    CHECK(std::get<ConfigPackFDM>(selected).macro_overrides.empty());
 }

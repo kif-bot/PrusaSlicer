@@ -3,6 +3,9 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
+#include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
+#include "Slic3r/Domain/MacroOverrides.hpp"
+#include "libslic3r/Print.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
 
@@ -11,6 +14,7 @@ using namespace Slic3r;
 using Biz::GCodeReader::GCodeReader;
 using Domain::FloatOrPercentage;
 using Domain::Percentage;
+using Domain::SupportMode;
 
 SCENARIO("Shells", "[Shells]") {
     GIVEN("20mm box") {
@@ -586,4 +590,92 @@ TEST_CASE(
     CHECK(retractions.at_spiral_start == 1);
     CHECK(retractions.in_spiral == 0);
     CHECK(retractions.after_last_extrusion == 1);
+}
+
+namespace {
+
+// The print values spiral vase cannot print: the vase mode layer replaces them.
+TestConfig vase_conflict_config()
+{
+    TestConfig config;
+    config.print.items.opt("perimeters").set(3);
+    config.print.items.opt("fill_density").set(Percentage{20});
+    config.print.items.opt("top_solid_layers").set(4);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.printer.items.opt("start_gcode").set("");
+    config.printer.items.opt("end_gcode").set("");
+    return config;
+}
+
+// The error codes of Print::update() for a 20 mm cube.
+std::vector<Biz::Slicing::ErrorCode> update_errors(const TestConfig& config)
+{
+    Print print;
+    Domain::Model model;
+    Slic3r::Test::init_print({TestMesh::cube_20x20x20}, print, model, TestConfig{});
+    Domain::Bed bed;
+    Domain::BedInstance bed_instance{bed};
+    bed_instance.model_instances = {model.objects.front()->instances.front()};
+    const auto preset_metadata{create_dummy_selected_preset_metadata(config.hw_config)};
+    const auto metadata{Biz::Slicing::build_gcode_metadata({}, preset_metadata, config)};
+    const Biz::Slicing::UpdateResult result{print.update(
+        model,
+        config,
+        bed_instance,
+        preset_metadata,
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
+    )};
+    std::vector<Biz::Slicing::ErrorCode> codes;
+    if (const auto* invalid{std::get_if<Biz::Slicing::ApplyStatus::InvalidData>(&result.status)}) {
+        for (const Biz::Slicing::Error& error : invalid->errors) {
+            codes.push_back(error.code);
+        }
+    }
+    return codes;
+}
+
+// The extrusions without a Z after the spiral started, below the top layer: they belong to the
+// layers on which the spiral was left out.
+unsigned extrusions_outside_spiral(const std::string& gcode, double top_z)
+{
+    bool is_spiral{false};
+    unsigned result{0};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (!line.extruding(self) || line.dist_XY(self) == 0.f) {
+                return;
+            }
+            if (line.has_z()) {
+                // The spiral vase filter raises Z along the extrusions of the spiral.
+                is_spiral = true;
+            } else if (is_spiral && self.z() < top_z) {
+                ++result;
+            }
+        }
+    );
+    REQUIRE(is_spiral);
+    return result;
+}
+
+} // namespace
+
+TEST_CASE(
+    "The vase mode layer prints a spiral over incompatible print values",
+    "[Shells][SpiralVase]"
+)
+{
+    TestConfig config{vase_conflict_config()};
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+    CHECK(update_errors(config).empty());
+    CHECK(
+        extrusions_outside_spiral(Slic3r::Test::slice({TestMesh::cube_20x20x20}, config), 19.8) == 0
+    );
 }

@@ -38,6 +38,12 @@ public:
     {
         return m_preset;
     }
+
+    /**
+     * @brief The configuration the beds of this printer are sliced with: the selected presets,
+     * the project settings and the macro overrides. Spiral vase set as a print value slices in
+     * vase mode (apply_vase_mode_layer()).
+     */
     ConfigPack build_print_config() const;
 
     Domain::ProjectSettings& project_settings()
