@@ -1,0 +1,24 @@
+items-fw 297 r1: box @60,140 | cube15 @110,110 | box @60,60 | box @60,100 | cube10 @110,60
+items-fw 297 r2: box @60,140 | cube15 @110,110 | box @60,60 | box @60,100 | cube10 @110,60
+items-fw 297 r3: box @60,140 | cube15 @110,110 | box @60,60 | box @60,100 | cube10 @110,60
+items-fw head r1: box (Instance 1) @60,60 | box (Instance 2) @60,140 | box @60,100 | cube10 @110,60 | cube15 @110,110
+items-fw head r2: box (Instance 1) @60,60 | box (Instance 2) @60,140 | box @60,100 | cube10 @110,60 | cube15 @110,110
+items-fw head r3: box (Instance 1) @60,60 | box (Instance 2) @60,140 | box @60,100 | cube10 @110,60 | cube15 @110,110
+items-op 297 r1: box id:3 copy 0 @60,140 | cube15 id:2 copy 0 @110,110 | box id:0 copy 0 @60,60 | box id:4 copy 0 @60,100 | cube10 id:1 copy 0 @110,60
+items-op 297 r2: box id:3 copy 0 @60,140 | cube15 id:2 copy 0 @110,110 | box id:0 copy 0 @60,60 | box id:4 copy 0 @60,100 | cube10 id:1 copy 0 @110,60
+items-op 297 r3: box id:3 copy 0 @60,140 | cube15 id:2 copy 0 @110,110 | box id:0 copy 0 @60,60 | box id:4 copy 0 @60,100 | cube10 id:1 copy 0 @110,60
+items-op head r1: box id:0 copy 0 @60,60 | box id:0 copy 1 @60,140 | box id:1 copy 0 @60,100 | cube10 id:2 copy 0 @110,60 | cube15 id:3 copy 0 @110,110
+items-op head r2: box id:0 copy 0 @60,60 | box id:0 copy 1 @60,140 | box id:1 copy 0 @60,100 | cube10 id:2 copy 0 @110,60 | cube15 id:3 copy 0 @110,110
+items-op head r3: box id:0 copy 0 @60,60 | box id:0 copy 1 @60,140 | box id:1 copy 0 @60,100 | cube10 id:2 copy 0 @110,60 | cube15 id:3 copy 0 @110,110
+dup-fw 297 r1: cube10 (Instance 1) @148,53 | cube10 (Instance 2) @105,95 | cube15 (Instance 1) @148,103 | cube15 (Instance 2) @105,145 | box (Instance 1) @98,53 | box (Instance 2) @55,95
+dup-fw 297 r2: cube10 (Instance 1) @148,53 | cube10 (Instance 2) @105,95 | cube15 (Instance 1) @148,103 | cube15 (Instance 2) @105,145 | box (Instance 1) @98,53 | box (Instance 2) @55,95
+dup-fw 297 r3: cube10 (Instance 1) @148,53 | cube10 (Instance 2) @105,95 | cube15 (Instance 1) @148,103 | cube15 (Instance 2) @105,145 | box (Instance 1) @98,53 | box (Instance 2) @55,95
+dup-fw head r1: box (Instance 1) @116,94 | box (Instance 2) @142,94 | cube10 (Instance 1) @145,110 | cube10 (Instance 2) @145,126 | cube15 (Instance 1) @126,112 | cube15 (Instance 2) @106,112
+dup-fw head r2: box (Instance 1) @116,94 | box (Instance 2) @142,94 | cube10 (Instance 1) @145,110 | cube10 (Instance 2) @145,126 | cube15 (Instance 1) @126,112 | cube15 (Instance 2) @106,112
+dup-fw head r3: box (Instance 1) @116,94 | box (Instance 2) @142,94 | cube10 (Instance 1) @145,110 | cube10 (Instance 2) @145,126 | cube15 (Instance 1) @126,112 | cube15 (Instance 2) @106,112
+dup-op 297 r1: cube10 id:1 copy 0 @148,53 | cube10 id:1 copy 1 @105,95 | cube15 id:2 copy 0 @148,103 | cube15 id:2 copy 1 @105,145 | box id:0 copy 0 @98,53 | box id:0 copy 1 @55,95
+dup-op 297 r2: cube10 id:1 copy 0 @148,53 | cube10 id:1 copy 1 @105,95 | cube15 id:2 copy 0 @148,103 | cube15 id:2 copy 1 @105,145 | box id:0 copy 0 @98,53 | box id:0 copy 1 @55,95
+dup-op 297 r3: cube10 id:1 copy 0 @148,53 | cube10 id:1 copy 1 @105,95 | cube15 id:2 copy 0 @148,103 | cube15 id:2 copy 1 @105,145 | box id:0 copy 0 @98,53 | box id:0 copy 1 @55,95
+dup-op head r1: box id:0 copy 0 @116,94 | box id:0 copy 1 @142,94 | cube10 id:1 copy 0 @145,110 | cube10 id:1 copy 1 @145,126 | cube15 id:2 copy 0 @126,112 | cube15 id:2 copy 1 @106,112
+dup-op head r2: box id:0 copy 0 @116,94 | box id:0 copy 1 @142,94 | cube10 id:1 copy 0 @145,110 | cube10 id:1 copy 1 @145,126 | cube15 id:2 copy 0 @126,112 | cube15 id:2 copy 1 @106,112
+dup-op head r3: box id:0 copy 0 @116,94 | box id:0 copy 1 @142,94 | cube10 id:1 copy 0 @145,110 | cube10 id:1 copy 1 @145,126 | cube15 id:2 copy 0 @126,112 | cube15 id:2 copy 1 @106,112

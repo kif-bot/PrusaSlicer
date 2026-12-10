@@ -1,0 +1,69 @@
+### run 1
+tests/fff_print/test_cancel_object.cpp:315: FAILED:
+  CHECK( labels == std::vector<std::string>{"M486 S0 object 0", "M486 S1 object 1", "M486 S2 object 2"} )
+with expansion:
+  { "M486 S0 object 2", "M486 S1 object 1", "M486 S2 object 0" }
+  ==
+  { "M486 S0 object 0", "M486 S1 object 1", "M486 S2 object 2" }
+-------------------------------------------------------------------------------
+Object labels follow the order of the instances of an object
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:321
+...............................................................................
+tests/fff_print/test_cancel_object.cpp:370: FAILED:
+  CHECK( labels == std::vector<std::string>{ "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube (Instance 3)" } )
+with expansion:
+  { "M486 S0 cube (Instance 3)", "M486 S1 cube (Instance 1)", "M486 S2 cube
+  (Instance 2)" }
+  ==
+  { "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube
+  (Instance 3)" }
+===============================================================================
+test cases: 2 | 2 failed
+assertions: 7 | 5 passed | 2 failed
+### run 2
+tests/fff_print/test_cancel_object.cpp:315: FAILED:
+  CHECK( labels == std::vector<std::string>{"M486 S0 object 0", "M486 S1 object 1", "M486 S2 object 2"} )
+with expansion:
+  { "M486 S0 object 2", "M486 S1 object 1", "M486 S2 object 0" }
+  ==
+  { "M486 S0 object 0", "M486 S1 object 1", "M486 S2 object 2" }
+-------------------------------------------------------------------------------
+Object labels follow the order of the instances of an object
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:321
+...............................................................................
+tests/fff_print/test_cancel_object.cpp:370: FAILED:
+  CHECK( labels == std::vector<std::string>{ "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube (Instance 3)" } )
+with expansion:
+  { "M486 S0 cube (Instance 3)", "M486 S1 cube (Instance 1)", "M486 S2 cube
+  (Instance 2)" }
+  ==
+  { "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube
+  (Instance 3)" }
+===============================================================================
+test cases: 2 | 2 failed
+assertions: 7 | 5 passed | 2 failed
+### run 3
+tests/fff_print/test_cancel_object.cpp:315: FAILED:
+  CHECK( labels == std::vector<std::string>{"M486 S0 object 0", "M486 S1 object 1", "M486 S2 object 2"} )
+with expansion:
+  { "M486 S0 object 2", "M486 S1 object 1", "M486 S2 object 0" }
+  ==
+  { "M486 S0 object 0", "M486 S1 object 1", "M486 S2 object 2" }
+-------------------------------------------------------------------------------
+Object labels follow the order of the instances of an object
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:321
+...............................................................................
+tests/fff_print/test_cancel_object.cpp:370: FAILED:
+  CHECK( labels == std::vector<std::string>{ "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube (Instance 3)" } )
+with expansion:
+  { "M486 S0 cube (Instance 3)", "M486 S1 cube (Instance 1)", "M486 S2 cube
+  (Instance 2)" }
+  ==
+  { "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube
+  (Instance 3)" }
+===============================================================================
+test cases: 2 | 2 failed
+assertions: 7 | 5 passed | 2 failed

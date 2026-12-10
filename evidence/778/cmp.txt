@@ -1,0 +1,16 @@
+project | changed lines | changed lines that are not labels | layers with other geometry
+i134-box-5x4-15-magnets-6x2 | 0 | 0 | 0 of 439
+i137-brueckengraddurcheinander | 0 | 0 | 0 of 102
+i151-PVCOctagonLock-FloatingBridge | 0 | 0 | 0 of 25
+i151-pi3b-hextop-stl | 0 | 0 | 0 of 75
+i151-pi3b-hextop | 0 | 0 | 0 of 138
+i160-03chamferaddedSWSpacerRevB | 6 | 0 | 0 of 256
+i160-ClamptopRamped | 0 | 0 | 0 of 290
+i160-SWSpacerRevB | 0 | 0 | 0 of 256
+i160-magnet_bar | 0 | 0 | 0 of 41
+i160-usbadustcoverextended-grip | 0 | 0 | 0 of 56
+i168 | 6 | 0 | 0 of 285
+i169 | 0 | 0 | 0 of 120
+i170-vlh-range | 0 | 0 | 0 of 258
+i171 | 9014 | 0 | 0 of 750
+i172 | 2536 | 0 | 0 of 180

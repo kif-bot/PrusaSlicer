@@ -1,0 +1,63 @@
+### run 1
+Filters: "Object labels follow the order of*"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+-------------------------------------------------------------------------------
+Object labels follow the order of the instances of an object
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:321
+...............................................................................
+tests/fff_print/test_cancel_object.cpp:370: FAILED:
+  CHECK( labels == std::vector<std::string>{ "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube (Instance 3)" } )
+with expansion:
+  { "M486 S0 cube (Instance 3)", "M486 S1 cube (Instance 1)", "M486 S2 cube
+  (Instance 2)" }
+  ==
+  { "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube
+  (Instance 3)" }
+===============================================================================
+test cases: 2 | 1 passed | 1 failed
+assertions: 7 | 6 passed | 1 failed
+### run 2
+Filters: "Object labels follow the order of*"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+-------------------------------------------------------------------------------
+Object labels follow the order of the instances of an object
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:321
+...............................................................................
+tests/fff_print/test_cancel_object.cpp:370: FAILED:
+  CHECK( labels == std::vector<std::string>{ "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube (Instance 3)" } )
+with expansion:
+  { "M486 S0 cube (Instance 3)", "M486 S1 cube (Instance 1)", "M486 S2 cube
+  (Instance 2)" }
+  ==
+  { "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube
+  (Instance 3)" }
+===============================================================================
+test cases: 2 | 1 passed | 1 failed
+assertions: 7 | 6 passed | 1 failed
+### run 3
+Filters: "Object labels follow the order of*"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+-------------------------------------------------------------------------------
+Object labels follow the order of the instances of an object
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:321
+...............................................................................
+tests/fff_print/test_cancel_object.cpp:370: FAILED:
+  CHECK( labels == std::vector<std::string>{ "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube (Instance 3)" } )
+with expansion:
+  { "M486 S0 cube (Instance 3)", "M486 S1 cube (Instance 1)", "M486 S2 cube
+  (Instance 2)" }
+  ==
+  { "M486 S0 cube (Instance 1)", "M486 S1 cube (Instance 2)", "M486 S2 cube
+  (Instance 3)" }
+===============================================================================
+test cases: 2 | 1 passed | 1 failed
+assertions: 7 | 6 passed | 1 failed

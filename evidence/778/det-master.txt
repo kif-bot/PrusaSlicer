@@ -1,0 +1,15 @@
+i134-box-5x4-15-magnets-6x2: r1-vs-r2=0 r1-vs-r3=0
+i137-brueckengraddurcheinander: r1-vs-r2=0 r1-vs-r3=0
+i151-PVCOctagonLock-FloatingBridge: r1-vs-r2=0 r1-vs-r3=0
+i151-pi3b-hextop-stl: r1-vs-r2=0 r1-vs-r3=0
+i151-pi3b-hextop: r1-vs-r2=0 r1-vs-r3=0
+i160-03chamferaddedSWSpacerRevB: r1-vs-r2=0 r1-vs-r3=0
+i160-ClamptopRamped: r1-vs-r2=0 r1-vs-r3=0
+i160-SWSpacerRevB: r1-vs-r2=0 r1-vs-r3=0
+i160-magnet_bar: r1-vs-r2=0 r1-vs-r3=0
+i160-usbadustcoverextended-grip: r1-vs-r2=0 r1-vs-r3=0
+i168: r1-vs-r2=0 r1-vs-r3=0
+i169: r1-vs-r2=0 r1-vs-r3=0
+i170-vlh-range: r1-vs-r2=0 r1-vs-r3=0
+i171: r1-vs-r2=0 r1-vs-r3=3006
+i172: r1-vs-r2=1812 r1-vs-r3=1812
