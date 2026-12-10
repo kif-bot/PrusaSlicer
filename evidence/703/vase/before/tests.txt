@@ -1,0 +1,93 @@
+### build-prusaslicer3-u26/src/slic3r-domain/slic3r-domain-tests [FDMConfig]
+Filters: [FDMConfig]
+Randomness seeded to: 2273424212
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-domain-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The print configuration of a printer slices spiral vase in vase mode
+-------------------------------------------------------------------------------
+src/slic3r-domain/test/Slic3r/Domain/FDMConfigTests.cpp:676
+...............................................................................
+
+src/slic3r-domain/test/Slic3r/Domain/FDMConfigTests.cpp:693: FAILED:
+  REQUIRE( print_config_fdm.macro_overrides.contains(vase_mode_layer_id()) )
+with expansion:
+  false
+
+===============================================================================
+test cases: 25 | 24 passed | 1 failed
+assertions: 84 | 83 passed | 1 failed
+
+### exit 42
+### build-prusaslicer3-u26/tests/fff_print/fff_print_tests [SpiralVase]
+Filters: [SpiralVase]
+Randomness seeded to: 245925542
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Base: spiral vase rejects a print mode that prints what the spiral cannot
+  spiral vase only, with the print values
+-------------------------------------------------------------------------------
+tests/fff_print/test_shells.cpp:690
+...............................................................................
+
+tests/fff_print/test_shells.cpp:693: FAILED:
+  CHECK_FALSE( update_errors(config).empty() )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+Base: spiral vase rejects a print mode that prints what the spiral cannot
+  over the vase mode layer
+-------------------------------------------------------------------------------
+tests/fff_print/test_shells.cpp:695
+...............................................................................
+
+tests/fff_print/test_shells.cpp:700: FAILED:
+  CHECK_FALSE( update_errors(config).empty() )
+with expansion:
+  !true
+
+===============================================================================
+test cases:   5 |   4 passed | 1 failed
+assertions: 120 | 118 passed | 2 failed
+
+### exit 42
+### build-prusaslicer3-u26/src/slic3r-app-cli/slic3r-app-cli-tests CLI slices spiral vase of a configuration file in vase mode
+Filters: "CLI slices spiral vase of a configuration file in vase mode"
+Randomness seeded to: 3433595860
+Slicing result exported to <tmp>/vase.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI slices spiral vase of a configuration file in vase mode
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:322
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISliceTests.cpp:363: FAILED:
+  CHECK( gcode.spiral_layers() > gcode.layers.size() / 2 )
+with expansion:
+  0 > 50
+
+===============================================================================
+test cases:    1 |    0 passed | 1 failed
+assertions: 4063 | 4062 passed | 1 failed
+
+### exit 42
+### build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests Legacy spiral_vase is converted to the vase mode layer
+Filters: "Legacy spiral_vase is converted to the vase mode layer"
+Randomness seeded to: 2055584798
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
+### exit 0

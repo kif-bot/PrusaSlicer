@@ -1,0 +1,16 @@
+59346 triangles
+save default.json: exit 0
+print values: perimeters=2 fill_density={'value': 15.0, 'is_percent': True} top_solid_layers=5 support_material=enforcers_only
+== 1-legacy-config-naca: exit 0
+   config block: spiral_vase=0 perimeters=3 fill_density=20% top_solid_layers=3 support_material=none support_material_enforce_layers=0 bottom_solid_layers=3
+   layers: 721, spiral layers: 717, first spiral layer: 3, flat layers between the first spiral layer and the last layer: 0
+== 2-native-config-naca: exit 0
+   config block: spiral_vase=1 perimeters=2 fill_density=15% top_solid_layers=5 support_material=enforcers_only support_material_enforce_layers=0 bottom_solid_layers=3
+   layers: 1201, spiral layers: 1197, first spiral layer: 3, flat layers between the first spiral layer and the last layer: 0
+== 2-native-config-cube: exit 0
+   config block: spiral_vase=1 perimeters=2 fill_density=15% top_solid_layers=5 support_material=enforcers_only support_material_enforce_layers=0 bottom_solid_layers=3
+   layers: 101, spiral layers: 97, first spiral layer: 3, flat layers between the first spiral layer and the last layer: 0
+export native-spiral-vase.3mf: exit 0
+== 3-native-3mf: exit 0
+   config block: spiral_vase=1 perimeters=2 fill_density=15% top_solid_layers=5 support_material=enforcers_only support_material_enforce_layers=0 bottom_solid_layers=3
+   layers: 1201, spiral layers: 1197, first spiral layer: 3, flat layers between the first spiral layer and the last layer: 0
