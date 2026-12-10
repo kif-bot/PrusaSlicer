@@ -1,0 +1,69 @@
+Filters: "Scenario: Extra perimeters on overhangs leave a bridge anchored on the walls"
+Randomness seeded to: 3455578249
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Extra perimeters on overhangs leave a bridge anchored on the walls
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:1178
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:1298: FAILED:
+  CHECK( rim_overhang > 0.5 * (20. * 20. - 16. * 16.) / 0.5 )
+with expansion:
+  134.56798553466796875 > 144.0
+with messages:
+  classic, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  classic, band
+  0 mm of bridge infill, 328.354 mm of overhang perimeters
+  classic, rim
+  375.994 mm of bridge infill, 134.568 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1299: FAILED:
+  CHECK( rim_bridge < 0.5 * rim_overhang )
+with expansion:
+  375.99369049072265625
+  <
+  67.28399276733398438
+with messages:
+  classic, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  classic, band
+  0 mm of bridge infill, 328.354 mm of overhang perimeters
+  classic, rim
+  375.994 mm of bridge infill, 134.568 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1298: FAILED:
+  CHECK( rim_overhang > 0.5 * (20. * 20. - 16. * 16.) / 0.5 )
+with expansion:
+  133.18790331482887268 > 144.0
+with messages:
+  arachne, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  arachne, band
+  0 mm of bridge infill, 328.354 mm of overhang perimeters
+  arachne, rim
+  375.082 mm of bridge infill, 133.188 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1299: FAILED:
+  CHECK( rim_bridge < 0.5 * rim_overhang )
+with expansion:
+  375.08182361721992493
+  <
+  66.59395165741443634
+with messages:
+  arachne, slab
+  144.358 mm of bridge infill, 486.263 mm of overhang perimeters
+  arachne, band
+  0 mm of bridge infill, 328.354 mm of overhang perimeters
+  arachne, rim
+  375.082 mm of bridge infill, 133.188 mm of overhang perimeters
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 22 | 18 passed | 4 failed
+

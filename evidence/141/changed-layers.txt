@@ -1,0 +1,107 @@
+== classic i132-2.5.2_main
+ z 20 {'Solid infill': (145, 136)}
+ z 20.2 {'Overhang perimeter': (6635, 0), 'Solid infill': (1, 0), 'Bridge infill': (429, 7085)}
+ z 20.4 {'Solid infill': (7043, 7056)}
+ z 20.8 {'Internal infill': (0, 85), 'Solid infill': (6862, 6674)}
+== classic i132-2.6.0_main
+ z 20 {'Solid infill': (145, 136)}
+ z 20.2 {'Overhang perimeter': (6635, 0), 'Bridge infill': (429, 7085), 'Solid infill': (1, 0)}
+ z 20.4 {'Solid infill': (7043, 7053)}
+ z 20.8 {'Solid infill': (6862, 6674), 'Internal infill': (0, 85)}
+== classic i132-Subframe
+ z 3.6 {'Internal infill': (951, 935), 'Overhang perimeter': (15162, 179), 'Bridge infill': (0, 15346)}
+ z 3.8 {'Internal infill': (920, 923), 'Solid infill': (14997, 15342)}
+ z 4 {'Internal infill': (925, 929), 'Solid infill': (15241, 15177)}
+ z 4.2 {'Internal infill': (938, 999), 'Solid infill': (14602, 13512)}
+== classic i134-box-5x4-15-magnets-6x2
+ z 2.2 {'Solid infill': (10012, 10014)}
+ z 5.2 {'Bridge infill': (70288, 70319), 'Solid infill': (7098, 7097)}
+ z 5.4 {'Solid infill': (84657, 84644)}
+== classic i141-extra_perimeters_on_overhangs
+ z 24 {'Bridge infill': (0, 4388), 'Overhang perimeter': (4415, 0)}
+ z 24.2 {'Solid infill': (4369, 4429)}
+ z 24.6 {'Solid infill': (4331, 4084), 'Internal infill': (0, 158)}
+== classic i142-bridge-test-4-6-8-10
+ z 7.6 {'Overhang perimeter': (3398, 1113), 'Bridge infill': (0, 2289)}
+== classic i142-bridge-test-dynamic-overhang-speed_prusa
+ z 7.6 {'Bridge infill': (0, 2289), 'Overhang perimeter': (3398, 1113)}
+== classic i150-PolyPearl_Tower
+ z 3.2 {'Internal infill': (15, 19), 'Solid infill': (60, 43)}
+ z 3.4 {'Internal infill': (15, 18), 'Solid infill': (56, 43)}
+ z 4 {'Internal infill': (12, 11), 'Bridge infill': (0, 246), 'Overhang perimeter': (311, 61)}
+ z 4.2 {'Solid infill': (280, 276)}
+ z 4.4 {'Internal infill': (8, 8), 'Solid infill': (204, 200)}
+ z 4.6 {'Solid infill': (224, 212)}
+== classic i151-pi3b-hextop-stl
+ z 0.2 {'External perimeter': (295, 293)}
+ z 0.4 {'Perimeter': (167, 166), 'External perimeter': (312, 310), 'Overhang perimeter': (0, 1)}
+ z 0.6 {'Perimeter': (185, 184), 'External perimeter': (329, 328)}
+ z 0.8 {'External perimeter': (348, 346), 'Perimeter': (171, 170)}
+ z 1 {'External perimeter': (367, 366), 'Perimeter': (166, 165)}
+ z 1.4 {'Perimeter': (226, 225), 'External perimeter': (461, 460)}
+ z 3.2 {'Perimeter': (424, 425)}
+ z 3.4 {'Perimeter': (450, 451), 'Gap fill': (19, 18)}
+== classic i156-BridgingInThinAir
+ z 2.2 {'Solid infill': (35, 27), 'Overhang perimeter': (91, 4), 'Bridge infill': (0, 88)}
+ z 2.4 {'Solid infill': (120, 123)}
+ z 2.6 {'Top solid infill': (106, 110)}
+ z 2.8 {'Solid infill': (15, 10), 'Bridge infill': (506, 501)}
+== classic i160-ClamptopRamped
+ z 88.6 {'Bridge infill': (0, 306), 'Overhang perimeter': (425, 95), 'Internal infill': (74, 80)}
+ z 88.8 {'Solid infill': (312, 328)}
+== arachne i132-2.5.2_main
+ z 19.4 {'Internal infill': (124, 126), 'Solid infill': (7, 0)}
+ z 19.6 {'Internal infill': (125, 126), 'Solid infill': (7, 0)}
+ z 19.8 {'Internal infill': (126, 127), 'Solid infill': (6, 0)}
+ z 20 {'Internal infill': (95, 96), 'Solid infill': (151, 131)}
+ z 20.2 {'Bridge infill': (448, 7121), 'Solid infill': (1, 0), 'Overhang perimeter': (6724, 0)}
+ z 20.4 {'Solid infill': (7094, 7276)}
+ z 20.8 {'Internal infill': (0, 85), 'Solid infill': (6911, 6721)}
+== arachne i132-2.6.0_main
+ z 19.4 {'Internal infill': (124, 126), 'Solid infill': (7, 0)}
+ z 19.6 {'Internal infill': (125, 126), 'Solid infill': (7, 0)}
+ z 19.8 {'Internal infill': (126, 127), 'Solid infill': (6, 0)}
+ z 20 {'Internal infill': (95, 96), 'Solid infill': (151, 131)}
+ z 20.2 {'Overhang perimeter': (6724, 0), 'Bridge infill': (448, 7121), 'Solid infill': (1, 0)}
+ z 20.4 {'Solid infill': (7094, 7276)}
+ z 20.8 {'Internal infill': (0, 85), 'Solid infill': (6911, 6721)}
+== arachne i132-Subframe
+ z 3.4 {'Solid infill': (108, 0), 'Internal infill': (963, 980)}
+ z 3.6 {'Bridge infill': (0, 15383), 'Overhang perimeter': (15199, 179), 'Internal infill': (990, 969)}
+ z 3.8 {'Bridge infill': (611, 609), 'Solid infill': (15020, 15348), 'Internal infill': (953, 957)}
+ z 4 {'Solid infill': (15254, 15187), 'Internal infill': (957, 962)}
+ z 4.2 {'Solid infill': (14634, 13630), 'Internal infill': (970, 1028)}
+== arachne i134-box-5x4-15-magnets-6x2
+ z 2 {'Bridge infill': (9456, 9457)}
+ z 2.2 {'Solid infill': (9654, 9653)}
+ z 5.2 {'Bridge infill': (70481, 70477)}
+== arachne i141-extra_perimeters_on_overhangs
+ z 24 {'Bridge infill': (0, 4444), 'Overhang perimeter': (4443, 0)}
+ z 24.2 {'Solid infill': (4399, 4442)}
+ z 24.6 {'Internal infill': (0, 159), 'Solid infill': (4362, 4086)}
+== arachne i142-bridge-test-4-6-8-10
+ z 7.6 {'Bridge infill': (0, 2293), 'Overhang perimeter': (3699, 1113)}
+== arachne i142-bridge-test-dynamic-overhang-speed_prusa
+ z 7.6 {'Bridge infill': (0, 2293), 'Overhang perimeter': (3699, 1113)}
+== arachne i150-PolyPearl_Tower
+ z 3.2 {'Solid infill': (61, 43), 'Internal infill': (16, 20)}
+ z 3.4 {'Solid infill': (60, 43), 'Internal infill': (15, 19)}
+ z 3.6 {'Solid infill': (31, 19), 'Internal infill': (11, 14)}
+ z 3.8 {'Solid infill': (32, 20), 'Internal infill': (12, 14)}
+ z 4 {'Overhang perimeter': (318, 61), 'Internal infill': (12, 11), 'Bridge infill': (0, 249)}
+ z 4.2 {'Solid infill': (285, 281)}
+ z 4.4 {'Solid infill': (207, 202), 'Internal infill': (8, 9)}
+ z 4.6 {'Solid infill': (229, 215)}
+== arachne i156-BridgingInThinAir
+ z 1.4 {'Top solid infill': (730, 728), 'Solid infill': (11, 0), 'Internal infill': (186, 189)}
+ z 1.8 {'Solid infill': (28, 20)}
+ z 2 {'Solid infill': (49, 45)}
+ z 2.2 {'Overhang perimeter': (93, 4), 'Solid infill': (34, 26), 'Bridge infill': (0, 88)}
+ z 2.6 {'Top solid infill': (104, 103), 'Solid infill': (16, 15)}
+ z 2.8 {'Solid infill': (17, 11), 'Bridge infill': (501, 495)}
+== arachne i160-ClamptopRamped
+ z 88.6 {'Overhang perimeter': (442, 95), 'Bridge infill': (0, 306), 'Internal infill': (74, 88)}
+ z 88.8 {'Solid infill': (318, 335)}
+ z 89.2 {'Solid infill': (274, 273)}
+== arachne i160-usbadustcoverextended-grip
+ z 0.2 {'Support material': (336, 339)}

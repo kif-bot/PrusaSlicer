@@ -1,0 +1,23 @@
+c i132-2.5.2_main.gcode Bridge infill: 3601->10257  Internal infill: 20750->20835  Overhang perimeter: 6635->0  Solid infill: 34963->34778
+c i132-2.6.0_main.gcode Bridge infill: 3601->10257  Internal infill: 20750->20835  Overhang perimeter: 6635->0  Solid infill: 34963->34775
+c i132-Subframe.gcode Bridge infill: 51732->67078  Internal infill: 78810->78861  Overhang perimeter: 15198->215  Solid infill: 409043->408232
+c i134-box-5x4-15-magnets-6x2.gcode Bridge infill: 90882->90914  Solid infill: 539614->539602
+c i141-extra_perimeters_on_overhangs.gcode Bridge infill: 3785->8174  Internal infill: 19934->20092  Overhang perimeter: 4415->0  Solid infill: 36145->35957
+c i142-bridge-test-4-6-8-10.gcode Bridge infill: 0->2289  Overhang perimeter: 3398->1113
+c i142-bridge-test-dynamic-overhang-speed_prusa.gcode Bridge infill: 0->2289  Overhang perimeter: 3398->1113
+c i150-PolyPearl_Tower.gcode Bridge infill: 4046->4293  Internal infill: 12625->12632  Overhang perimeter: 654->404  Solid infill: 37868->37818
+c i151-pi3b-hextop-stl.gcode External perimeter: 37355->37346  Gap fill: 928->926  Overhang perimeter: 2950->2952  Perimeter: 32975->32970
+c i156-BridgingInThinAir.gcode Bridge infill: 1411->1494  Overhang perimeter: 260->174  Solid infill: 12380->12369  Top solid infill: 2218->2222
+c i160-ClamptopRamped.gcode Bridge infill: 10343->10648  Internal infill: 264525->264531  Overhang perimeter: 543->214  Solid infill: 90667->90682
+a i132-2.5.2_main.gcode Bridge infill: 3685->10358  Internal infill: 27188->27277  Overhang perimeter: 6724->0  Solid infill: 36046->35999
+a i132-2.6.0_main.gcode Bridge infill: 3685->10358  Internal infill: 27188->27277  Overhang perimeter: 6724->0  Solid infill: 36046->35999
+a i132-Subframe.gcode Bridge infill: 52127->67507  Internal infill: 80308->80371  Overhang perimeter: 15235->215  Solid infill: 411601->410749
+a i134-box-5x4-15-magnets-6x2.gcode Bridge infill: 90695->90692
+a i141-extra_perimeters_on_overhangs.gcode Bridge infill: 3805->8248  Internal infill: 19876->20035  Overhang perimeter: 4443->0  Solid infill: 36828->36595
+a i142-bridge-test-4-6-8-10.gcode Bridge infill: 0->2293  Overhang perimeter: 3699->1113
+a i142-bridge-test-dynamic-overhang-speed_prusa.gcode Bridge infill: 0->2293  Overhang perimeter: 3699->1113
+a i150-PolyPearl_Tower.gcode Bridge infill: 3945->4194  Internal infill: 12942->12956  Overhang perimeter: 670->413  Solid infill: 38408->38327
+a i156-BridgingInThinAir.gcode Bridge infill: 1414->1497  Internal infill: 2188->2192  Overhang perimeter: 309->221  Solid infill: 12512->12474  Top solid infill: 2262->2258
+a i160-ClamptopRamped.gcode Bridge infill: 10457->10763  Internal infill: 268747->268761  Overhang perimeter: 561->215  Solid infill: 90974->90989
+a i160-usbadustcoverextended-grip.gcode Support material: 870->873
+same 86 changed 22

@@ -1,0 +1,81 @@
+Filters: "Scenario: Extra perimeters on overhangs leave a bridge anchored on the walls"
+Randomness seeded to: 3973019254
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Extra perimeters on overhangs leave a bridge anchored on the walls
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:1178
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:1238: FAILED:
+  CHECK( bridge > 0.5 * cavity * cavity / 0.5 )
+with expansion:
+  0.0 > 400.0
+with messages:
+  classic, walls 0.6 mm
+  0 mm of bridge infill, 864.824 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1239: FAILED:
+  CHECK( overhang < 0.5 * bridge )
+with expansion:
+  864.82393050193786621 < 0.0
+with messages:
+  classic, walls 0.6 mm
+  0 mm of bridge infill, 864.824 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1238: FAILED:
+  CHECK( bridge > 0.5 * cavity * cavity / 0.5 )
+with expansion:
+  0.0 > 400.0
+with messages:
+  classic, walls 0.9 mm
+  0 mm of bridge infill, 898.856 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1239: FAILED:
+  CHECK( overhang < 0.5 * bridge )
+with expansion:
+  898.85592818260192871 < 0.0
+with messages:
+  classic, walls 0.9 mm
+  0 mm of bridge infill, 898.856 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1238: FAILED:
+  CHECK( bridge > 0.5 * cavity * cavity / 0.5 )
+with expansion:
+  0.0 > 400.0
+with messages:
+  arachne, walls 0.6 mm
+  0 mm of bridge infill, 864.824 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1239: FAILED:
+  CHECK( overhang < 0.5 * bridge )
+with expansion:
+  864.82393050193786621 < 0.0
+with messages:
+  arachne, walls 0.6 mm
+  0 mm of bridge infill, 864.824 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1238: FAILED:
+  CHECK( bridge > 0.5 * cavity * cavity / 0.5 )
+with expansion:
+  0.0 > 400.0
+with messages:
+  arachne, walls 0.9 mm
+  0 mm of bridge infill, 898.856 mm of overhang perimeters
+
+tests/fff_print/test_bridges.cpp:1239: FAILED:
+  CHECK( overhang < 0.5 * bridge )
+with expansion:
+  898.85592818260192871 < 0.0
+with messages:
+  arachne, walls 0.9 mm
+  0 mm of bridge infill, 898.856 mm of overhang perimeters
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 22 | 14 passed | 8 failed
+
