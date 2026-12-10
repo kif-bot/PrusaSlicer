@@ -1653,7 +1653,7 @@ tl::expected<Domain::Preset::HwPrinterConfig, std::string> legacy_hw_config(
     if (metadata.technology == Domain::PrinterTechnology::FFF)
         if (std::optional<std::string> missing = missing_nozzle(metadata, bundle))
             return tl::unexpected{std::move(*missing)};
-    tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> loaded;
+    tl::expected<Domain::Preset::SelectedPresetMetadata, IO::LegacyPresetError> loaded;
     std::optional<IO::LegacyMmuVariant> mmu_variant;
     try {
         loaded = IO::load_legacy_preset_metadata(metadata, config, bundle, &mmu_variant);
@@ -1661,9 +1661,9 @@ tl::expected<Domain::Preset::HwPrinterConfig, std::string> legacy_hw_config(
         return tl::unexpected{std::string{e.what()}};
     }
     if (!loaded) {
-        if (loaded.error() == "Cannot find compatible printer HW config")
+        if (loaded.error().kind == IO::LegacyPresetError::Kind::NoPrinterProfile)
             return tl::unexpected{"PrusaSlicer 3.0 has no printer model \"" + metadata.printer_model + "\"."};
-        return tl::unexpected{loaded.error()};
+        return tl::unexpected{std::move(loaded.error().message)};
     }
     Domain::Preset::HwPrinterConfig hw_config{std::move(loaded->hw_config)};
     if (!bundle.vendor_bundles.contains(hw_config.vendor_id))

@@ -319,9 +319,9 @@ TEST_CASE(
         const auto result = load(legacy_preset, variant);
         REQUIRE_FALSE(result.has_value());
         CHECK_FALSE(variant.has_value());
-        CHECK(result.error().find("6 filaments") != std::string::npos);
-        CHECK(result.error().find("Prusa MK3S & MK3S+") != std::string::npos);
-        CHECK(result.error().find("MMU3") == std::string::npos);
+        CHECK(result.error().message.find("6 filaments") != std::string::npos);
+        CHECK(result.error().message.find("Prusa MK3S & MK3S+") != std::string::npos);
+        CHECK(result.error().message.find("MMU3") == std::string::npos);
         // The message of a printer without single extruder multi material.
         legacy_preset.single_extruder_multi_material = false;
         const auto without                           = load(legacy_preset, variant);
@@ -338,7 +338,7 @@ TEST_CASE(
         REQUIRE_FALSE(result.has_value());
         CHECK_FALSE(variant.has_value());
         CHECK(
-            result.error()
+            result.error().message
             == "The configuration of the printer preset \"MMU\" lists 3 filaments. PrusaSlicer 3.0 loads it as "
                "Prusa MK3S & MK3S+ 0.4, which has 1 filament slot, so it cannot be loaded. Its tool change G-code "
                "changes the filament by hand (M600). In PrusaSlicer 3.0, print with one filament and use color "
@@ -359,9 +359,9 @@ TEST_CASE(
             mmu_preset.toolchange_gcode = "M600";
             const auto refused          = load(mmu_preset, variant);
             REQUIRE_FALSE(refused.has_value());
-            CHECK(refused.error().find("which has 5 filament slots") != std::string::npos);
-            CHECK(refused.error().find("set Extruders to 5 or fewer") != std::string::npos);
-            CHECK(refused.error().find("print with one filament") == std::string::npos);
+            CHECK(refused.error().message.find("which has 5 filament slots") != std::string::npos);
+            CHECK(refused.error().message.find("set Extruders to 5 or fewer") != std::string::npos);
+            CHECK(refused.error().message.find("print with one filament") == std::string::npos);
         }
 
         // M600 in a comment only: loaded with the multi-material unit.
@@ -379,8 +379,8 @@ TEST_CASE(
         const auto result = load(legacy_preset, variant);
         REQUIRE_FALSE(result.has_value());
         CHECK_FALSE(variant.has_value());
-        CHECK(result.error().find("2 filaments") != std::string::npos);
-        CHECK(result.error().find("1 filament slot") != std::string::npos);
+        CHECK(result.error().message.find("2 filaments") != std::string::npos);
+        CHECK(result.error().message.find("1 filament slot") != std::string::npos);
     }
 
     SECTION("A single extruder with a filament: the printer of its model")
@@ -400,9 +400,13 @@ TEST_CASE(
         const auto result = load(mk3s_semm(3, 0.8), variant);
         REQUIRE_FALSE(result.has_value());
         CHECK_FALSE(variant.has_value());
-        CHECK(result.error().find("lists 3 filaments") != std::string::npos);
-        CHECK(result.error().find("loads it as Prusa MK3S & MK3S+ 0.8, which has 1 filament slot") != std::string::npos);
-        CHECK(result.error().find("nozzle") == std::string::npos);
+        CHECK(result.error().message.find("lists 3 filaments") != std::string::npos);
+        CHECK(
+            result.error()
+                .message.find("loads it as Prusa MK3S & MK3S+ 0.8, which has 1 filament slot")
+            != std::string::npos
+        );
+        CHECK(result.error().message.find("nozzle") == std::string::npos);
         LegacyPresetMetadata without{mk3s_semm(3, 0.8)};
         without.single_extruder_multi_material = false;
         CHECK(load(without, variant).error() == result.error());
@@ -420,7 +424,7 @@ TEST_CASE(
         std::optional<LegacyMmuVariant> variant;
         const auto result =
             make_legacy_preset_and_config(mk3s_semm(3), pack, application.bundle, &variant);
-        INFO((result.has_value() ? std::string{} : result.error()));
+        INFO((result.has_value() ? std::string{} : result.error().message));
         REQUIRE(result.has_value());
         REQUIRE(variant.has_value());
         const auto& fdm = std::get<Slic3r::Domain::ConfigPackFDM>(result->config_pack());
@@ -441,7 +445,7 @@ TEST_CASE(
         pack.printer.items.opt("multimaterial_purging").set(140.);
         std::optional<LegacyMmuVariant> variant;
         const auto result = make_legacy_preset_and_config(mk3s_semm(2), pack, application.bundle, &variant);
-        INFO((result.has_value() ? std::string{} : result.error()));
+        INFO((result.has_value() ? std::string{} : result.error().message));
         REQUIRE(result.has_value());
         REQUIRE(variant.has_value());
         const auto& fdm = std::get<Slic3r::Domain::ConfigPackFDM>(result->config_pack());
@@ -502,4 +506,100 @@ TEST_CASE("A 2.x custom G-code issues M600 when M600 is the command of a line", 
     CHECK_FALSE(legacy_gcode_issues_m600("{\nif a then\nM600\nendif\n}"));
     CHECK_FALSE(legacy_gcode_issues_m600("M"));
     CHECK_FALSE(legacy_gcode_issues_m600("N10"));
+}
+
+TEST_CASE(
+    "A 2.x printer without a printer profile of PrusaSlicer 3.0 is refused by its name",
+    "[preset][legacy]"
+)
+{
+    using namespace Slic3r::Biz::Preset::IO;
+    const ApplicationBundle application;
+    const Slic3r::Domain::ConfigPackFDM config;
+
+    // A user printer of PrusaSlicer 2.x on a printer of another vendor (#658).
+    LegacyPresetMetadata legacy_preset{
+        .technology    = Slic3r::Domain::PrinterTechnology::FFF,
+        .printer_model = "ENDER3V2",
+        .printer_notes =
+            "Don't remove the following keywords!\nPRINTER_VENDOR_CREALITY\nPRINTER_MODEL_ENDER3V2\n",
+        .tools                = {LegacyHwToolConfig{.nozzle_diameter = 0.4}},
+        .printer_settings_id  = "Ender Dev",
+        .print_settings_id    = "0.20mm SPEED",
+        .material_settings_id = {"Generic PLA"},
+        .printer_inherits     = "Creality Ender-3 V2",
+    };
+    const auto refused = [&]()
+    {
+        const auto result = load_legacy_preset_metadata(legacy_preset, config, application.bundle);
+        REQUIRE_FALSE(result.has_value());
+        CHECK(result.error().kind == LegacyPresetError::Kind::NoPrinterProfile);
+        return result.error().message;
+    };
+
+    SECTION("An unknown printer model: its name, printer model and vendor")
+    {
+        CHECK(
+            refused()
+            == "The printer preset \"Ender Dev\" of PrusaSlicer 2.x is for the printer model \"ENDER3V2\" by "
+               "CREALITY, for which PrusaSlicer 3.0 has no printer profile."
+        );
+        legacy_preset.printer_notes = "";
+        CHECK(
+            refused()
+            == "The printer preset \"Ender Dev\" of PrusaSlicer 2.x is for the printer model \"ENDER3V2\", for "
+               "which PrusaSlicer 3.0 has no printer profile."
+        );
+        legacy_preset.printer_settings_id = "";
+        CHECK(
+            refused()
+            == "The configuration of PrusaSlicer 2.x is for the printer model \"ENDER3V2\", for which PrusaSlicer "
+               "3.0 has no printer profile."
+        );
+    }
+
+    SECTION("No printer model: a custom printer, by its vendor when the notes name one")
+    {
+        legacy_preset.printer_model = "";
+        CHECK(
+            refused()
+            == "The printer preset \"Ender Dev\" of PrusaSlicer 2.x names no printer model, only the vendor "
+               "CREALITY, so PrusaSlicer 3.0 has no printer profile for it."
+        );
+        legacy_preset.printer_notes = "";
+        CHECK(
+            refused()
+            == "The printer preset \"Ender Dev\" of PrusaSlicer 2.x names no printer model (a custom printer), so "
+               "PrusaSlicer 3.0 has no printer profile for it."
+        );
+        legacy_preset.printer_settings_id = "";
+        CHECK(
+            refused()
+            == "The configuration of PrusaSlicer 2.x names no printer model (a custom printer), so PrusaSlicer 3.0 "
+               "has no printer profile for it."
+        );
+    }
+
+    SECTION("The way out depends on where the configuration comes from")
+    {
+        CHECK(
+            legacy_printer_way_out(LegacyConfigSource::Project)
+            == "To slice its objects with a printer of PrusaSlicer 3.0, load only its geometry: with File > Import > "
+               "Import STL/3MF in the application, or in the command line by giving a printer, a print and a "
+               "material profile (--printer-profile, --print-profile, --material-profile)."
+        );
+        CHECK(
+            legacy_printer_way_out(LegacyConfigSource::CommandLineConfiguration)
+            == "To slice with a printer of PrusaSlicer 3.0, give a printer, a print and a material profile "
+               "(--printer-profile, --print-profile, --material-profile) instead of this configuration."
+        );
+    }
+
+    SECTION("A printer with a profile that does not fit it is another refusal")
+    {
+        LegacyPresetMetadata mk3s{mk3s_semm(6)};
+        const auto result = load_legacy_preset_metadata(mk3s, config, application.bundle);
+        REQUIRE_FALSE(result.has_value());
+        CHECK(result.error().kind == LegacyPresetError::Kind::Other);
+    }
 }

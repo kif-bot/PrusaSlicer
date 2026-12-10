@@ -708,14 +708,20 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
     //
     if (bundle.has_value()) {
         std::optional<Preset::IO::LegacyMmuVariant> mmu_variant;
-        loaded_3mf.config_containers_data.back().preset_and_config = Preset::IO::
-            make_legacy_preset_and_config(hw_printer, config_pack, bundle->get(), &mmu_variant);
-        if (!loaded_3mf.config_containers_data.back().preset_and_config) {
-            throw Loaded3MFException(Read3mfIssue(
-                Read3mfIssueType::legacy_loader_failed,
-                loaded_3mf.config_containers_data.back().preset_and_config.error()
-            ));
+        tl::expected<Biz::Config::PresetAndConfig, Preset::IO::LegacyPresetError>
+            preset_and_config = Preset::IO::
+                make_legacy_preset_and_config(hw_printer, config_pack, bundle->get(), &mmu_variant);
+        if (!preset_and_config) {
+            std::string message = std::move(preset_and_config.error().message);
+            // A printer PrusaSlicer 3.0 has no profile for: its geometry can still be used (#658).
+            if (preset_and_config.error().kind
+                == Preset::IO::LegacyPresetError::Kind::NoPrinterProfile)
+                message += " "
+                    + Preset::IO::legacy_printer_way_out(Preset::IO::LegacyConfigSource::Project);
+            throw Loaded3MFException(Read3mfIssue(Read3mfIssueType::legacy_loader_failed, message));
         }
+        loaded_3mf.config_containers_data.back().preset_and_config =
+            std::move(preset_and_config.value());
         // Told to the user once the project is loaded (convert_to_project()).
         if (mmu_variant.has_value()) {
             loaded_3mf.issues_map.add_issue(Read3mfIssue(

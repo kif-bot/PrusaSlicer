@@ -233,14 +233,28 @@ tl::expected<LegacyConfigLoad, std::string> load_legacy_config(
         )};
     }
 
-    tl::expected<Biz::Config::PresetAndConfig, std::string> preset_and_config{
-        tl::unexpected{std::string{}}
-    };
+    tl::expected<Biz::Config::PresetAndConfig, Biz::Preset::IO::LegacyPresetError>
+        preset_and_config{tl::unexpected{Biz::Preset::IO::LegacyPresetError{}}};
     try {
         preset_and_config = Biz::Preset::IO::
             make_legacy_preset_and_config(imported->metadata, imported->config, bundle);
     } catch (const std::exception& e) {
-        preset_and_config = tl::unexpected{std::string{e.what()}};
+        preset_and_config = tl::unexpected{Biz::Preset::IO::LegacyPresetError{.message = e.what()}};
+    }
+    if (!preset_and_config
+        && preset_and_config.error().kind
+            == Biz::Preset::IO::LegacyPresetError::Kind::NoPrinterProfile)
+    {
+        // The message names the printer (#658). The geometry of a project can still be used.
+        if (type == LegacyConfigSourceType::Project) {
+            return tl::unexpected{
+                preset_and_config.error().message
+                + " "
+                + Biz::Preset::IO::
+                    legacy_printer_way_out(Biz::Preset::IO::LegacyConfigSource::Project)
+            };
+        }
+        return tl::unexpected{std::move(preset_and_config.error().message)};
     }
     if (!preset_and_config) {
         return tl::unexpected{fmt::format(
@@ -251,7 +265,7 @@ tl::expected<LegacyConfigLoad, std::string> load_legacy_config(
                 )
             ),
             imported->metadata.printer_model,
-            preset_and_config.error()
+            preset_and_config.error().message
         )};
     }
     return LegacyConfigLoad{std::move(*preset_and_config), std::move(imported->report)};
