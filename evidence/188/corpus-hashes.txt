@@ -70,20 +70,20 @@ i234-4.gcode 4ff93a26ec07
 i234-5.gcode 4ff93a26ec07
 i234-6.gcode 5b0cf938ebee
 
-# Support extrusion totals (mm, number of layers) of the changed outputs, roletot.py:
-c188/m1/A_upsidedown-organic-b-1.gcode {'Support material': (2811, 148), 'Support material interface': (875, 4)}
-c188/m2/A_upsidedown-organic-b-1.gcode {'Support material': (2811, 148), 'Support material interface': (875, 4)}
-c188/f1/A_upsidedown-organic-b-1.gcode {'Support material': (2786, 148), 'Support material interface': (978, 6)}
-c188/f2/A_upsidedown-organic-b-1.gcode {'Support material': (2786, 148), 'Support material interface': (978, 6)}
-c188/m1/A_upsidedown-organic-b2.gcode {'Support material': (2811, 148), 'Support material interface': (875, 4)}
-c188/m2/A_upsidedown-organic-b2.gcode {'Support material': (2811, 148), 'Support material interface': (875, 4)}
-c188/f1/A_upsidedown-organic-b2.gcode {'Support material': (2786, 148), 'Support material interface': (978, 6)}
-c188/f2/A_upsidedown-organic-b2.gcode {'Support material': (2786, 148), 'Support material interface': (978, 6)}
-c188/m1/roof_on_block-organic-b-1.gcode {'Support material': (7354, 57), 'Support material interface': (4281, 2)}
-c188/m2/roof_on_block-organic-b-1.gcode {'Support material': (7354, 57), 'Support material interface': (4281, 2)}
-c188/f1/roof_on_block-organic-b-1.gcode {'Support material': (7290, 57), 'Support material interface': (4637, 4)}
-c188/f2/roof_on_block-organic-b-1.gcode {'Support material': (7290, 57), 'Support material interface': (4637, 4)}
-c188/m1/roof_on_block-organic-b2.gcode {'Support material': (7354, 57), 'Support material interface': (4281, 2)}
-c188/m2/roof_on_block-organic-b2.gcode {'Support material': (7354, 57), 'Support material interface': (4281, 2)}
-c188/f1/roof_on_block-organic-b2.gcode {'Support material': (7290, 57), 'Support material interface': (4637, 4)}
-c188/f2/roof_on_block-organic-b2.gcode {'Support material': (7290, 57), 'Support material interface': (4637, 4)}
+# Support extrusion totals (mm, number of layers) of the changed outputs, roletot.py (G2/G3 arcs included):
+c188/m1/A_upsidedown-organic-b-1.gcode {'Support material': (12456, 148), 'Support material interface': (875, 4)}
+c188/m2/A_upsidedown-organic-b-1.gcode {'Support material': (12456, 148), 'Support material interface': (875, 4)}
+c188/f1/A_upsidedown-organic-b-1.gcode {'Support material': (12324, 148), 'Support material interface': (1039, 6)}
+c188/f2/A_upsidedown-organic-b-1.gcode {'Support material': (12324, 148), 'Support material interface': (1039, 6)}
+c188/m1/A_upsidedown-organic-b2.gcode {'Support material': (12456, 148), 'Support material interface': (875, 4)}
+c188/m2/A_upsidedown-organic-b2.gcode {'Support material': (12456, 148), 'Support material interface': (875, 4)}
+c188/f1/A_upsidedown-organic-b2.gcode {'Support material': (12324, 148), 'Support material interface': (1039, 6)}
+c188/f2/A_upsidedown-organic-b2.gcode {'Support material': (12324, 148), 'Support material interface': (1039, 6)}
+c188/m1/roof_on_block-organic-b-1.gcode {'Support material': (29255, 57), 'Support material interface': (4281, 2)}
+c188/m2/roof_on_block-organic-b-1.gcode {'Support material': (29255, 57), 'Support material interface': (4281, 2)}
+c188/f1/roof_on_block-organic-b-1.gcode {'Support material': (28902, 57), 'Support material interface': (4801, 4)}
+c188/f2/roof_on_block-organic-b-1.gcode {'Support material': (28902, 57), 'Support material interface': (4801, 4)}
+c188/m1/roof_on_block-organic-b2.gcode {'Support material': (29255, 57), 'Support material interface': (4281, 2)}
+c188/m2/roof_on_block-organic-b2.gcode {'Support material': (29255, 57), 'Support material interface': (4281, 2)}
+c188/f1/roof_on_block-organic-b2.gcode {'Support material': (28902, 57), 'Support material interface': (4801, 4)}
+c188/f2/roof_on_block-organic-b2.gcode {'Support material': (28902, 57), 'Support material interface': (4801, 4)}

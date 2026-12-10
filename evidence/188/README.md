@@ -31,13 +31,14 @@ interface over the block for bottom interface layers 2, -1 and 0. Master fails o
 fix. The "Impossible distance" error lines appear on master as well.
 
 ## Output changes (`corpus-hashes.txt`, `corpus188.sh`, `runhash.py`, `roletot.py`)
+The outputs use arc fitting (G2/G3). `blocktop.py` and `roletot.py` include arcs through `gmoves.py`; `runhash.py` hashes every G-code line.
 - Setup: master and fix, two runs each. The issue projects as they are (all with bottom interface layers 0), plus
   the standard models with organic support at bottom interface layers 0, -1 and 2, and grid support at 2.
 - Result: 54 outputs; 41 identical and 7 shared between master and fix (run-to-run variation, #713).
 - Changed:
   - `roof_on_block` and `A_upsidedown`, organic, -1 and 2: the intended change. On master, -1, 0 and 2 give the
     same output. The fix adds two bottom interface layers where the support stands on the model, with the same
-    totals in both runs: support interface 4281 to 4637 mm and 875 to 978 mm; the base shrinks by 64 and 25 mm.
+    totals in both runs: support interface 4281 to 4801 mm and 875 to 1039 mm; the base shrinks by 353 and 132 mm.
     The two fix runs of `A_upsidedown` differ in order or placement only (#713).
   - `i234` (grid support; the change touches organic support only): six more runs of the fix build give both the
     master hash and the fix hash.
