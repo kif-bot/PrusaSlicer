@@ -12,10 +12,36 @@ A_upsidedown-snug:
       1     master  fadc80439297 8b36c206e7b4
     corpus run: master 3fb6d9b78158 9d30a781cd72, fix d9c2db0aeaa1 8754e1446181
 
-# Eight more runs on master 6e8c7ea3dc with #710 (which changes only organic support):
+# Eight more master runs, built from the #710 head d7c06d62b1 (#710 on master 6e8c7ea3dc; #710 changes only organic support):
 overhang-grid:
       1     master  02b179a15ee7 86a7176da6e1
       7     master  aef3b7e4a019 a7b311f84a51
 A_upsidedown-snug:
       1     master  2a139fadaa97 27c7a5fe2620
       7     master  d9c2db0aeaa1 8754e1446181
+
+# Rebased PR: eight runs each of every output that differed in corpus-hashes.txt besides issue-i235,
+# master 6df3d415ee against the fix rebased on it (0ca29e207c; SupportCommon.cpp swapped and rebuilt in the
+# same build tree), repeat727.sh; runhash.py full and unordered hash.
+# The standard models use the default support and interface extruder (0, same extruder) and issue-i234 sets
+# support_material_extruder = 0 and support_material_interface_extruder = 0, so the support regions can be merged.
+A_upsidedown-grid    fix     8 run(s)  full 70c8ae8b3e34  unordered e11b3eeaebb0
+A_upsidedown-grid    master  1 run(s)  full 354dfdc0a3e6  unordered 4c23eff3153a
+A_upsidedown-grid    master  6 run(s)  full 70c8ae8b3e34  unordered e11b3eeaebb0
+A_upsidedown-grid    master  1 run(s)  full a004a8fb6cac  unordered 0326d9e2c9bf
+A_upsidedown-snug    fix     1 run(s)  full 4deacb653605  unordered 5d073944ee60
+A_upsidedown-snug    fix     6 run(s)  full d9c2db0aeaa1  unordered 8754e1446181
+A_upsidedown-snug    fix     1 run(s)  full f0d406c91153  unordered b7176a9ef36a
+A_upsidedown-snug    master  8 run(s)  full d9c2db0aeaa1  unordered 8754e1446181
+issue-i234           fix     5 run(s)  full 4c15acb0bd29  unordered 9439c581e5aa
+issue-i234           fix     3 run(s)  full f8022016197a  unordered 39fee3a22712
+issue-i234           master  5 run(s)  full 4c15acb0bd29  unordered 9439c581e5aa
+issue-i234           master  3 run(s)  full f8022016197a  unordered 39fee3a22712
+overhang-grid        fix     3 run(s)  full 02b179a15ee7  unordered 86a7176da6e1
+overhang-grid        fix     5 run(s)  full aef3b7e4a019  unordered a7b311f84a51
+overhang-grid        master  1 run(s)  full 02b179a15ee7  unordered 86a7176da6e1
+overhang-grid        master  7 run(s)  full aef3b7e4a019  unordered a7b311f84a51
+overhang-snug        fix     1 run(s)  full b3818fb1b303  unordered 3b9d73a8b548
+overhang-snug        fix     7 run(s)  full b6bda33e1547  unordered be51e76b134b
+overhang-snug        master  2 run(s)  full b3818fb1b303  unordered 3b9d73a8b548
+overhang-snug        master  6 run(s)  full b6bda33e1547  unordered be51e76b134b

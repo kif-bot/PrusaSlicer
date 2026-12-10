@@ -1,0 +1,5 @@
+# difflayers.py master.gcode fix.gcode for issue-i235 (master 80209e5523, fix aa0a9bb201). Layers whose G-code differs, and the roles whose
+# extrusions differ (multiset of undirected XY segments with their E; the G-code uses absolute XY, G90, and relative E, M83).
+layer 252 z 36: order only
+layer 253 z 36.2: differs in Support material, Support material interface
+layer 254 z 36.4: order only

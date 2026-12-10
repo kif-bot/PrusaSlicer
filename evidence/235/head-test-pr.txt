@@ -1,0 +1,10 @@
+# fff_print_tests at PR head 3bf3093b1f (on master 6df3d415ee): the #235 test with -s, then [SupportMaterial]
+  0.0 == 0.0
+
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+===============================================================================
+All tests passed (61 assertions in 9 test cases)
+
+
