@@ -370,3 +370,22 @@ TEST_CASE_METHOD(PluginRunFixture, "Plugin embosses a text", "[plugin][fonts]")
     REQUIRE(object.volumes.size() == 1);
     CHECK_FALSE(object.volumes.front()->mesh().its.indices.empty());
 }
+
+TEST_CASE_METHOD(PluginRunFixture, "Plugin reads the name of a font", "[plugin][fonts]")
+{
+    const PluginBundle bundle(
+        {{"font_names",
+          project_plugin(
+              "font_names",
+              "assert(api.get_default_font().name == \"Default font\")\n"
+              "assert(api.fonts()[1].name == \"Default font\")\n"
+              "assert(api.get_font(\"Default\").name == \"Default font\")\n"
+              "api.project:add_object({mesh = api.make_torus(10, 2)})"
+          )}}
+    );
+    load(bundle);
+
+    run("font_names");
+    // The script ran to its end: the object it adds is in the project.
+    CHECK(object_count() == 1);
+}
