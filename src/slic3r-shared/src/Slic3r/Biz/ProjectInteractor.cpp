@@ -1369,10 +1369,16 @@ void ProjectInteractor::run_gcode_export_hook(
         .binary           = boost::iequals(extension, ".bgcode"),
         .timestamp        = iso8601_local_time(std::time(nullptr)),
     };
+    const std::string job_name{fmt::format(
+        "{}{}",
+        ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX,
+        m_gcode_export_job_counter++
+    )};
+    m_pending_gcode_exports.insert_or_assign(job_name, pending);
     Platform::PlatformServices::instance()
         .job_manager()
         .create_job(
-            fmt::format("post_process_export_{}", m_gcode_export_job_counter++),
+            job_name,
             [hook = m_gcode_export_hook, input = std::move(input)](
                 Biz::JThread::StopToken stop_token
             ) -> ResultExport::GCodeExportHookResult
@@ -1381,11 +1387,15 @@ void ProjectInteractor::run_gcode_export_hook(
                     ->run_on_export(input, [&stop_token] { return stop_token.stop_requested(); });
             }
         )
-        .on_result([this, pending](ResultExport::GCodeExportHookResult result)
-                   { finish_gcode_export(pending, std::move(result)); })
+        .on_result([this, job_name, pending](ResultExport::GCodeExportHookResult result)
+                   { finish_gcode_export(job_name, pending, std::move(result)); })
         .on_exception(
-            [this](const std::exception_ptr exception)
+            [this, job_name, pending](const std::exception_ptr exception)
             {
+                m_pending_gcode_exports.erase(job_name);
+                if (pending->canceled) {
+                    return;
+                }
                 std::string message{"Unknown error"};
                 try {
                     std::rethrow_exception(exception);
@@ -1404,23 +1414,56 @@ void ProjectInteractor::run_gcode_export_hook(
         .start();
 }
 
+bool ProjectInteractor::cancel_gcode_export(const std::string& job_name)
+{
+    const auto it{m_pending_gcode_exports.find(job_name)};
+    if (it == m_pending_gcode_exports.end()) {
+        return false;
+    }
+    // The result of the entry points may already wait for the main thread, where this runs too:
+    // the flag keeps it from being exported.
+    it->second->canceled = true;
+    m_pending_gcode_exports.erase(it);
+    Platform::PlatformServices::instance().job_manager().request_job_stop(job_name);
+    return true;
+}
+
+bool ProjectInteractor::is_gcode_export_pending(const std::string& job_name) const
+{
+    return m_pending_gcode_exports.contains(job_name);
+}
+
 void ProjectInteractor::finish_gcode_export(
+    const std::string& job_name,
     std::shared_ptr<PendingGCodeExport> pending,
     ResultExport::GCodeExportHookResult&& result
 )
 {
+    m_pending_gcode_exports.erase(job_name);
     for (const std::string& warning : result.warnings) {
         SPDLOG_WARN("Post-processor {}", warning);
     }
-    if (result.canceled) {
+    if (result.canceled || pending->canceled) {
+        // Silent: the user cancelled it.
         SPDLOG_INFO("The export was cancelled while its post-processors ran.");
         return;
     }
     if (result.error) {
         SPDLOG_ERROR("A post-processor aborted the export: {}", *result.error);
+        if (!result.warnings.empty()) {
+            m_result_export_interactor.report_warnings(result.warnings);
+        }
         m_result_export_interactor.report_failure(*result.error);
         return;
     }
+    // The warnings are shown with the export, not for an export the user declines (D26).
+    const auto export_with_warnings = [this, pending, warnings{std::move(result.warnings)}]
+    {
+        if (!warnings.empty()) {
+            m_result_export_interactor.report_warnings(warnings);
+        }
+        m_result_export_interactor.perform(std::move(pending->config), std::move(pending->data));
+    };
     PrintHost::PrintHostJobData& data{pending->data};
     const boost::filesystem::path original{data.dest_path};
     if (result.output_name != original.filename().string()) {
@@ -1442,20 +1485,19 @@ void ProjectInteractor::finish_gcode_export(
                     ),
                     result.output_name
                 ),
-                [this, pending](const bool replace)
+                [export_with_warnings](const bool replace)
                 {
                     if (!replace) {
                         SPDLOG_INFO("The export was cancelled, the renamed output exists.");
                         return;
                     }
-                    m_result_export_interactor
-                        .perform(std::move(pending->config), std::move(pending->data));
+                    export_with_warnings();
                 }
             );
             return;
         }
     }
-    m_result_export_interactor.perform(std::move(pending->config), std::move(pending->data));
+    export_with_warnings();
 }
 
 void ProjectInteractor::do_result_export(

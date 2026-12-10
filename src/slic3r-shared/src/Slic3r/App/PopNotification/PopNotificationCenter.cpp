@@ -4,8 +4,13 @@
 #include "Slic3r/Biz/FileDownloader/FileDownloaderJob.hpp"
 #include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
 #include "Slic3r/App/DisplayStrings.hpp"
+#include "Slic3r/App/Lua/PostProcessorEntryActions.hpp"
 
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
+#include "Slic3r/Biz/Platform/PlatformServices.hpp"
+#include "Slic3r/Biz/ResultExport/IGCodeExportHook.hpp"
+#include "Slic3r/Log.hpp"
 #include "Slic3r/App/ConnectServiceName.hpp"
 
 #include <fmt/format.h>
@@ -203,6 +208,8 @@ void PopNotificationCenter::on_job_manager_status_changed(const JobManagerStatus
             on_download_job_status_changed(job_name, progress);
         } else if (job_name.starts_with("arrange")) {
             on_arrange_job_progress(job_name, progress);
+        } else if (job_name.starts_with(Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)) {
+            on_gcode_export_hook_job_progress(job_name, progress);
         } else if (job_name.starts_with(Biz::FileOpen::FILE_LOAD_JOB_PREFIX)) {
             // Shown by LoadingProgressDialog.
         } else if (const JobNotificationSpec* spec{find_job_spec(job_name)}) {
@@ -291,6 +298,59 @@ void PopNotificationCenter::on_job_progress(
         [](const Payload& a, const Payload& b) { return a.job_name == b.job_name; }
     )};
     m_notification_list.upsert_notification(std::move(notification), matcher);
+}
+
+void PopNotificationCenter::on_gcode_export_hook_job_progress(
+    const std::string& job_key,
+    const Biz::Platform::JobManager::Progress& progress
+)
+{
+    using Payload = JobProgressNotificationData;
+    const auto matcher{cmp<Payload>( //
+        [](const Payload& a, const Payload& b) { return a.job_name == b.job_name; }
+    )};
+    if (progress.status != JobStatus::Started
+        || !m_project_interactor.is_gcode_export_pending(job_key))
+    {
+        // The export goes on with its own notification, a failure is reported as a failed export
+        // and a cancelled export stays silent, also while its job is still stopping.
+        m_notification_list.erase_notification_by_predicate(
+            [&job_key](const PopNotificationData& data)
+            {
+                const auto* payload{std::get_if<Payload>(&data.payload)};
+                return payload != nullptr && payload->job_name == job_key;
+            }
+        );
+        return;
+    }
+    if (progress.project_id != Domain::INVALID_ID
+        && !m_project_interactor.project_exists(progress.project_id))
+    {
+        return;
+    }
+    m_notification_list.upsert_notification(
+        PopNotificationData{
+            PopNotificationType::JobProgress,
+            PopNotificationLevel::ProgressNoClose,
+            0s,
+            PopNotificationLayoutHeaderTextButtons{
+                // TRN Header of a notification while the G-code post-processors prepare an export.
+                _u8L("Running post-processors..."),
+                _u8L("The G-code is exported when they finish."),
+                {PopNotificationButtonData{
+                    _u8L("Cancel"),
+                    [this, job_key]()
+                    {
+                        // False if the export has already started: its notification follows.
+                        return m_project_interactor.cancel_gcode_export(job_key);
+                    }
+                }}
+            },
+            Payload{job_key, progress},
+            progress.project_id
+        },
+        matcher
+    );
 }
 
 void PopNotificationCenter::on_arrange_job_progress(
@@ -690,6 +750,17 @@ void PopNotificationCenter::on_status_cache_errors_changed(const Domain::Slicing
     const std::string header{m_project_interactor.get_project_name(slicing_id.project_id)};
     const Domain::Project& project{m_project_interactor.workbench().project(slicing_id.project_id)};
     for (const Error& error : errors) {
+        std::vector<PopNotificationButtonData> buttons{PopNotificationButtonData{
+            _u8L("See more"),
+            [this]()
+            {
+                if (m_open_invalid_data_dialog_fn) {
+                    m_open_invalid_data_dialog_fn();
+                }
+                return true;
+            }
+        }};
+        append_post_processor_error_buttons(error, slicing_id, buttons);
         m_notification_list.upsert_notification(
             PopNotificationData{
                 PopNotificationType::SlicingError,
@@ -698,18 +769,7 @@ void PopNotificationCenter::on_status_cache_errors_changed(const Domain::Slicing
                 PopNotificationLayoutHeaderTextButtons{
                     header,
                     to_display_string(error, project),
-                    {
-                        PopNotificationButtonData{
-                            _u8L("See more"),
-                            [this]()
-                            {
-                                if (m_open_invalid_data_dialog_fn) {
-                                    m_open_invalid_data_dialog_fn();
-                                }
-                                return true;
-                            }
-                        }
-                    }
+                    std::move(buttons)
                 },
                 Payload{error.code, slicing_id},
                 slicing_id.project_id
@@ -764,7 +824,15 @@ void PopNotificationCenter::on_status_cache_warnings_changed(const Domain::Slici
     )};
     const std::string header{m_project_interactor.get_project_name(slicing_id.project_id)};
     const Domain::Project& project{m_project_interactor.workbench().project(slicing_id.project_id)};
+    // The notifications are one per warning code, the latest replaces the previous one. The
+    // warnings of the post-processors come one by one, several per plate: their notification is
+    // one per plate and shows all of them.
+    bool post_processor_warned{false};
     for (const Warning& warning : warnings) {
+        if (warning.code == WarningCode::PostProcessor) {
+            post_processor_warned = true;
+            continue;
+        }
         m_notification_list.upsert_notification(
             PopNotificationData{
                 PopNotificationType::SlicingWarning,
@@ -777,6 +845,88 @@ void PopNotificationCenter::on_status_cache_warnings_changed(const Domain::Slici
             matcher
         );
     }
+    std::string post_processor_text;
+    std::optional<WarningSeverity> post_processor_severity;
+    if (post_processor_warned) {
+        for (const Warning& warning : optional_status->warrnings) {
+            if (warning.code != WarningCode::PostProcessor) {
+                continue;
+            }
+            post_processor_text +=
+                (post_processor_text.empty() ? "" : "\n") + to_display_string(warning, project);
+            if (!post_processor_severity || warning.severity != WarningSeverity::LOW) {
+                post_processor_severity = warning.severity;
+            }
+        }
+    }
+    if (post_processor_severity) {
+        const auto plate_matcher{cmp<Payload>( //
+            [](const Payload& a, const Payload& b)
+            { return a.slicing_id == b.slicing_id && a.warning_code == b.warning_code; }
+        )};
+        m_notification_list.upsert_notification(
+            PopNotificationData{
+                PopNotificationType::SlicingWarning,
+                *post_processor_severity == WarningSeverity::LOW ?
+                    PopNotificationLevel::Warning :
+                    PopNotificationLevel::Error,
+                0s,
+                PopNotificationLayoutHeaderText{header, std::move(post_processor_text)},
+                Payload{WarningCode::PostProcessor, slicing_id},
+                slicing_id.project_id
+            },
+            plate_matcher
+        );
+    }
+}
+
+void PopNotificationCenter::append_post_processor_error_buttons(
+    const Biz::Slicing::Error& error,
+    const Domain::SlicingId slicing_id,
+    std::vector<PopNotificationButtonData>& buttons
+)
+{
+    using Domain::PostProcessorIssueKind;
+    const auto* payload{std::get_if<Biz::Slicing::PostProcessorErrorPayload>(&error.payload)};
+    if (error.code != Biz::Slicing::ErrorCode::PostProcessor
+        || payload == nullptr
+        || !payload->entry
+        || (payload->kind != PostProcessorIssueKind::NotInstalled
+            && payload->kind != PostProcessorIssueKind::NotCompatible))
+    {
+        return;
+    }
+    if (payload->kind == PostProcessorIssueKind::NotInstalled && m_open_plugin_marketplace_fn) {
+        buttons.push_back(
+            PopNotificationButtonData{
+                _u8L("Find in marketplace"),
+                [this]()
+                {
+                    m_open_plugin_marketplace_fn();
+                    return false;
+                }
+            }
+        );
+    }
+    buttons.push_back(
+        PopNotificationButtonData{
+            _u8L("Disable this entry"),
+            [this, slicing_id, entry{*payload->entry}, entry_value{payload->entry_value}]()
+            {
+                const tl::expected<void, std::string> disabled{Lua::disable_post_processor_entry(
+                    m_project_interactor,
+                    slicing_id,
+                    entry,
+                    entry_value
+                )};
+                if (!disabled) {
+                    SPDLOG_WARN("The post-processor entry was not disabled: {}", disabled.error());
+                    return false;
+                }
+                return true;
+            }
+        }
+    );
 }
 
 namespace {
@@ -1030,6 +1180,25 @@ void PopNotificationCenter::on_result_export_failed(const std::string& message)
             0s,
             // TRN Header of an export notification.
             PopNotificationLayoutHeaderText{_u8L("Export failed"), message}
+        },
+        never_equal_matcher
+    );
+}
+
+void PopNotificationCenter::on_result_export_warnings(const std::vector<std::string>& warnings)
+{
+    std::string text;
+    for (const std::string& warning : warnings) {
+        text += (text.empty() ? "" : "\n") + _u8L("Post-processor") + " " + warning;
+    }
+    upsert_notification(
+        PopNotificationData{
+            PopNotificationType::ResultExportWarning,
+            PopNotificationLevel::Warning,
+            0s,
+            // TRN Header of a notification of the warnings of the G-code post-processors which
+            // ran for an export.
+            PopNotificationLayoutHeaderText{_u8L("Export warnings"), std::move(text)}
         },
         never_equal_matcher
     );

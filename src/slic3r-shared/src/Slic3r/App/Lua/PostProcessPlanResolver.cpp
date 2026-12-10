@@ -36,34 +36,6 @@ PostProcessorParamValue empty_value(const PluginParamDef& def)
     return std::string{};
 }
 
-// The default of a parameter, converted to the declared type; none for an unsupported type (a
-// font).
-std::optional<PostProcessorParamValue> default_value(const PluginParamDef& def)
-{
-    if (!def.default_value) {
-        return empty_value(def);
-    }
-    return std::visit(
-        [&def]<typename T>(const T& value) -> std::optional<PostProcessorParamValue>
-        {
-            if constexpr (std::is_same_v<T, int>) {
-                if (def.type == "float" || def.type == "double") {
-                    return static_cast<double>(value);
-                }
-                return value;
-            } else if constexpr (std::is_same_v<T, bool>
-                                 || std::is_same_v<T, double>
-                                 || std::is_same_v<T, std::string>)
-            {
-                return value;
-            } else {
-                return std::nullopt;
-            }
-        },
-        *def.default_value
-    );
-}
-
 std::string type_name(const PostProcessorParamValue& value)
 {
     return std::visit(
@@ -103,6 +75,32 @@ tl::expected<bool, std::string> condition_holds(
 }
 
 } // namespace
+
+std::optional<Domain::PostProcessorParamValue> param_default(const PluginParamDef& def)
+{
+    if (!def.default_value) {
+        return empty_value(def);
+    }
+    return std::visit(
+        [&def]<typename T>(const T& value) -> std::optional<Domain::PostProcessorParamValue>
+        {
+            if constexpr (std::is_same_v<T, int>) {
+                if (def.type == "float" || def.type == "double") {
+                    return static_cast<double>(value);
+                }
+                return value;
+            } else if constexpr (std::is_same_v<T, bool>
+                                 || std::is_same_v<T, double>
+                                 || std::is_same_v<T, std::string>)
+            {
+                return value;
+            } else {
+                return std::nullopt;
+            }
+        },
+        *def.default_value
+    );
+}
 
 void PostProcessPlanResolver::update(const PluginRegistry& registry)
 {
@@ -150,6 +148,38 @@ void PostProcessPlanResolver::update(const PluginRegistry& registry)
     }
     const std::lock_guard lock{m_mutex};
     m_installed = std::move(installed);
+    ++m_revision;
+}
+
+std::size_t PostProcessPlanResolver::revision() const
+{
+    const std::lock_guard lock{m_mutex};
+    return m_revision;
+}
+
+std::vector<InstalledPostProcessor>
+PostProcessPlanResolver::installed(const Domain::Preset::HwPrinterConfig& hw_config) const
+{
+    std::shared_ptr<const std::map<std::string, Installed>> installed;
+    {
+        const std::lock_guard lock{m_mutex};
+        installed = m_installed;
+    }
+    std::vector<InstalledPostProcessor> result;
+    result.reserve(installed->size());
+    for (const auto& [id, plugin] : *installed) {
+        const tl::expected<bool, std::string> holds{condition_holds(plugin.condition, hw_config)};
+        result.push_back(
+            InstalledPostProcessor{
+                .id             = id,
+                .title          = plugin.title,
+                .bundle_version = plugin.bundle_version.to_string(),
+                .params         = plugin.params,
+                .compatible     = holds && *holds,
+            }
+        );
+    }
+    return result;
 }
 
 Domain::PostProcessPlan PostProcessPlanResolver::resolve(
@@ -183,20 +213,40 @@ Domain::PostProcessPlan PostProcessPlanResolver::resolve(
     const Domain::PostProcessorChain chain{
         Domain::chain_post_processor_entries(print_list, printer_list)
     };
+    // The config value of an entry, so that an action on the issue can tell it is still there.
+    const auto source_value = [&print_list, &printer_list](const Domain::PostProcessorEntryRef& ref)
+    {
+        const std::vector<std::string>& list{
+            ref.list == Domain::PostProcessorList::Print ? print_list : printer_list
+        };
+        return ref.index < list.size() ? list[ref.index] : std::string{};
+    };
     for (const Domain::InvalidPostProcessorEntry& invalid : chain.invalid) {
-        plan.errors.push_back({invalid.ref, {}, "Invalid entry: " + invalid.message});
+        plan.errors.push_back(
+            {invalid.ref,
+             {},
+             "Invalid entry: " + invalid.message,
+             Domain::PostProcessorIssueKind::InvalidEntry,
+             source_value(invalid.ref)}
+        );
     }
 
     for (const Domain::ChainedPostProcessorEntry& chained : chain.entries) {
         const Domain::PostProcessorEntry& entry{chained.entry};
-        const auto issue = [&](std::string message) -> Domain::PostProcessPlanIssue
-        { return {chained.ref, entry.plugin, std::move(message)}; };
+        const auto issue =
+            [&](std::string message,
+                Domain::PostProcessorIssueKind kind = Domain::PostProcessorIssueKind::Other)
+            -> Domain::PostProcessPlanIssue
+        {
+            return {chained.ref, entry.plugin, std::move(message), kind, source_value(chained.ref)};
+        };
 
         const auto it{installed->find(entry.plugin)};
         if (it == installed->end()) {
-            plan.errors.push_back(
-                issue(fmt::format("Post-processor {} is not installed.", entry.plugin))
-            );
+            plan.errors.push_back(issue(
+                fmt::format("Post-processor {} is not installed.", entry.plugin),
+                Domain::PostProcessorIssueKind::NotInstalled
+            ));
             continue;
         }
         const Installed& plugin{it->second};
@@ -206,7 +256,8 @@ Domain::PostProcessPlan PostProcessPlanResolver::resolve(
         {
             plan.errors.push_back(issue(
                 fmt::format("Post-processor {} is not compatible with this printer.", entry.plugin)
-                + (holds ? std::string{} : " " + holds.error())
+                    + (holds ? std::string{} : " " + holds.error()),
+                Domain::PostProcessorIssueKind::NotCompatible
             ));
             continue;
         }
@@ -226,7 +277,7 @@ Domain::PostProcessPlan PostProcessPlanResolver::resolve(
 
         Domain::PostProcessorParams params;
         for (const PluginParamDef& def : plugin.params) {
-            std::optional<PostProcessorParamValue> value{default_value(def)};
+            std::optional<PostProcessorParamValue> value{param_default(def)};
             if (!value) {
                 plan.warnings.push_back(issue(
                     fmt::format(

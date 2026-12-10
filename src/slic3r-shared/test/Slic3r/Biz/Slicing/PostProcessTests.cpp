@@ -3,6 +3,7 @@
 #include "Slic3r/App/DisplayStrings.hpp"
 #include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
 #include "Slic3r/App/Lua/PluginRegistry.hpp"
+#include "Slic3r/App/Lua/PostProcessorEntryActions.hpp"
 #include "Slic3r/App/Lua/PostProcessPlanResolver.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/App/ResultExport/ExportActions.hpp"
@@ -13,6 +14,7 @@
 #include "Slic3r/Biz/IMessageDialogProvider.hpp"
 #include "Slic3r/Biz/ResultExport/IGCodeExportHook.hpp"
 #include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportWarningsListener.hpp"
 #include "Slic3r/Biz/ResultExport/ResultExportInteractor.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
@@ -545,6 +547,7 @@ TEST_CASE(
     CHECK(payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Printer, 1});
     CHECK(payload->location == "failing.lua:13");
     CHECK(payload->message == "The input is not supported.");
+    CHECK(payload->kind == Domain::PostProcessorIssueKind::Other);
     const std::string message{App::to_display_string(error, Domain::Project{})};
     CHECK(boost::algorithm::contains(message, "failing.lua:13"));
     CHECK(boost::algorithm::contains(message, "entry 2 of printer_post_processors"));
@@ -598,6 +601,7 @@ TEST_CASE(
         REQUIRE(payload != nullptr);
         CHECK(payload->entry == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1});
         CHECK(boost::algorithm::contains(payload->message, "Invalid entry"));
+        CHECK(payload->kind == Domain::PostProcessorIssueKind::InvalidEntry);
         CHECK(
             boost::algorithm::contains(
                 App::to_display_string(error, Domain::Project{}),
@@ -1016,6 +1020,74 @@ TEST_CASE(
 }
 
 TEST_CASE(
+    "Disable this entry disables the entry of the plate in its settings",
+    "[slicing][PostProcessor]"
+)
+{
+    ProjectFixture fixture{std::make_shared<FakeHook>(), std::make_shared<FakeResolver>()};
+    Biz::ProjectInteractor& projects{fixture.project_interactor};
+    // Two entries of the same post-processor with other parameters.
+    Domain::PostProcessorEntry other_b;
+    other_b.plugin  = "org.test.b";
+    other_b.version = "1.0.0";
+    other_b.params.insert_or_assign("factor", 2);
+    const std::string b_entry{entry("org.test.b")};
+    const Domain::SelectionId a{
+        fixture.new_project({entry("org.test.a"), b_entry, other_b.serialize()})
+    };
+    const SlicingId a_plate{projects.selected_bed_slicing_id()};
+    const auto print_list = [&]
+    {
+        return fixture.workbench.project(a)
+            .config_containers()
+            .front()
+            ->selected_preset()
+            .print.config_box()
+            .items.opt("print_post_processors")
+            .get<std::vector<std::string>>();
+    };
+    const auto enabled = [&](const size_t index)
+    { return Domain::PostProcessorEntry::parse(print_list().at(index)).value().enabled; };
+
+    // Another project is selected when the user clicks the button of the notification.
+    const Domain::SelectionId b{fixture.new_project({})};
+    REQUIRE(projects.selected_project_id() == b);
+
+    SECTION("The entry is disabled in the settings of its plate, which are selected")
+    {
+        const Domain::PostProcessorEntryRef second{Domain::PostProcessorList::Print, 1};
+        REQUIRE(App::Lua::disable_post_processor_entry(projects, a_plate, second, b_entry));
+        CHECK(projects.selected_project_id() == a);
+        CHECK(enabled(0));
+        CHECK_FALSE(enabled(1));
+        CHECK(enabled(2));
+    }
+    SECTION("An entry changed since the error is kept")
+    {
+        const Domain::PostProcessorEntryRef first{Domain::PostProcessorList::Print, 0};
+        CHECK_FALSE(App::Lua::disable_post_processor_entry(projects, a_plate, first, b_entry));
+        // Another entry of the same post-processor took the place of the entry.
+        const Domain::PostProcessorEntryRef third{Domain::PostProcessorList::Print, 2};
+        CHECK_FALSE(App::Lua::disable_post_processor_entry(projects, a_plate, third, b_entry));
+        const Domain::PostProcessorEntryRef gone{Domain::PostProcessorList::Print, 3};
+        CHECK_FALSE(App::Lua::disable_post_processor_entry(projects, a_plate, gone, b_entry));
+        CHECK(enabled(0));
+        CHECK(enabled(1));
+        CHECK(enabled(2));
+    }
+    SECTION("Nothing changes for a plate which no longer exists")
+    {
+        const SlicingId closed{a_plate.project_id + 100, a_plate.bed_instance_id};
+        const Domain::PostProcessorEntryRef first{Domain::PostProcessorList::Print, 0};
+        CHECK_FALSE(
+            App::Lua::disable_post_processor_entry(projects, closed, first, entry("org.test.a"))
+        );
+        CHECK(projects.selected_project_id() == b);
+        CHECK(enabled(0));
+    }
+}
+
+TEST_CASE(
     "A plugin removed while another project is selected invalidates the export of every project",
     "[slicing][PostProcessor][timeout]"
 )
@@ -1085,12 +1157,19 @@ public:
         const std::function<bool()>&
     ) const override
     {
-        const std::lock_guard lock{mutex};
-        inputs.push_back(input);
+        {
+            const std::lock_guard lock{mutex};
+            inputs.push_back(input);
+        }
+        while (hold) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+        }
         Biz::ResultExport::GCodeExportHookResult result;
         result.output_name = rename.empty() ? input.output_name : rename;
         result.error       = error;
         result.warnings.push_back("org.test.a: a warning");
+        result.canceled = cancel;
+        finished        = true;
         return result;
     }
 
@@ -1103,6 +1182,11 @@ public:
     // Set before the export.
     std::string rename;
     std::optional<std::string> error;
+    bool cancel{false};
+    // While set, the entry points do not finish.
+    std::atomic<bool> hold{false};
+    // Set when the entry points return their result.
+    mutable std::atomic<bool> finished{false};
 
 private:
     mutable std::mutex mutex;
@@ -1171,6 +1255,16 @@ struct FailureListener final : Biz::ResultExport::IResultExportFailedListener
     std::vector<std::string> messages;
 };
 
+struct WarningsListener final : Biz::ResultExport::IResultExportWarningsListener
+{
+    void on_result_export_warnings(const std::vector<std::string>& warnings) override
+    {
+        reports.push_back(warnings);
+    }
+
+    std::vector<std::vector<std::string>> reports;
+};
+
 std::string read_text(const fs::path& path)
 {
     boost::nowide::ifstream file{path.string(), std::ios::binary};
@@ -1190,6 +1284,7 @@ TEST_CASE(
     // They outlive the project interactor, which keeps pointers to them.
     AnsweringDialogs dialogs;
     FailureListener failures;
+    WarningsListener warnings;
     const fs::path dir{fs::temp_directory_path() / fs::unique_path("on-export-%%%%-%%%%")};
     fs::create_directories(dir);
     {
@@ -1205,6 +1300,9 @@ TEST_CASE(
         projects.set_dialog_provider(&dialogs);
         projects.result_export_interactor()
             .add_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+        projects.result_export_interactor()
+            .add_listener<Biz::ResultExport::IResultExportWarningsListener>(&warnings);
+        const std::vector<std::vector<std::string>> reported{{"org.test.a: a warning"}};
 
         // Runs the main thread until the condition holds.
         const auto wait_until = [&fixture](const std::function<bool()>& done)
@@ -1250,6 +1348,8 @@ TEST_CASE(
             CHECK((*inputs[0].gcode)[0] == post_processed + "\n");
             CHECK(read_text(target).starts_with(post_processed));
             CHECK(failures.messages.empty());
+            // The warnings of the entry points are shown (spec E06, D26).
+            CHECK(warnings.reports == reported);
         }
         SECTION("a renamed output is written under the new name")
         {
@@ -1277,6 +1377,8 @@ TEST_CASE(
                 CHECK(read_text(renamed) == "old");
                 CHECK_FALSE(fs::exists(target));
                 CHECK(failures.messages.empty());
+                // Nothing is exported, so nothing is shown (D26).
+                CHECK(warnings.reports.empty());
             }
             SECTION("accepted: the file is replaced")
             {
@@ -1285,6 +1387,7 @@ TEST_CASE(
                 REQUIRE(wait_until([&] { return read_text(renamed) != "old"; }));
                 CHECK(dialogs.questions == 1);
                 CHECK(read_text(renamed).starts_with(post_processed));
+                CHECK(warnings.reports == reported);
             }
         }
         SECTION("an error of an entry point aborts the export")
@@ -1293,11 +1396,63 @@ TEST_CASE(
             projects.do_result_export(plate, target);
             REQUIRE(wait_until([&] { return !failures.messages.empty(); }));
             CHECK(failures.messages == std::vector<std::string>{"org.test.a: stopped"});
+            CHECK(warnings.reports == reported);
             settle();
             CHECK_FALSE(fs::exists(target));
         }
+        SECTION("a cancelled export ends silently")
+        {
+            export_hook->cancel = true;
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return !export_hook->recorded().empty(); }));
+            settle();
+            CHECK_FALSE(fs::exists(target));
+            CHECK(failures.messages.empty());
+            CHECK(warnings.reports.empty());
+        }
+        SECTION("a cancel after the entry points finished, before their result is applied")
+        {
+            // The job of the first export of the interactor.
+            const std::string job{
+                fmt::format("{}0", Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)
+            };
+            export_hook->hold = true;
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return !export_hook->recorded().empty(); }));
+            // The entry points succeed, the main thread does not run until the cancel.
+            export_hook->hold = false;
+            const auto start{std::chrono::steady_clock::now()};
+            while (!export_hook->finished && std::chrono::steady_clock::now() - start < 60s) {
+                std::this_thread::sleep_for(1ms);
+            }
+            REQUIRE(export_hook->finished);
+            std::this_thread::sleep_for(100ms);
+            CHECK(projects.is_gcode_export_pending(job));
+            CHECK(projects.cancel_gcode_export(job));
+            // Its progress is not shown any more, even before the job ends.
+            CHECK_FALSE(projects.is_gcode_export_pending(job));
+            settle();
+            CHECK_FALSE(fs::exists(target));
+            CHECK(failures.messages.empty());
+            CHECK(warnings.reports.empty());
+            // Nothing is left to cancel.
+            CHECK_FALSE(projects.cancel_gcode_export(job));
+        }
+        SECTION("an export which has started cannot be cancelled")
+        {
+            projects.do_result_export(plate, target);
+            REQUIRE(wait_until([&] { return fs::exists(target); }));
+            CHECK_FALSE(projects.is_gcode_export_pending(
+                fmt::format("{}0", Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)
+            ));
+            CHECK_FALSE(projects.cancel_gcode_export(
+                fmt::format("{}0", Biz::ResultExport::GCODE_EXPORT_HOOK_JOB_PREFIX)
+            ));
+        }
         projects.result_export_interactor()
             .remove_listener<Biz::ResultExport::IResultExportFailedListener>(&failures);
+        projects.result_export_interactor()
+            .remove_listener<Biz::ResultExport::IResultExportWarningsListener>(&warnings);
         projects.set_dialog_provider(nullptr);
     }
     boost::system::error_code ec;

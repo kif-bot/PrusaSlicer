@@ -87,4 +87,12 @@ void ResultExportInteractor::report_failure(const std::string& msg)
     );
 }
 
+void ResultExportInteractor::report_warnings(const std::vector<std::string>& warnings)
+{
+    invoke_listeners<IResultExportWarningsListener>(
+        [&warnings](IResultExportWarningsListener* listener)
+        { listener->on_result_export_warnings(warnings); }
+    );
+}
+
 } // namespace Slic3r::Biz::PrintHost

@@ -133,6 +133,10 @@ struct PostProcessorErrorPayload
     std::string message;
     // Where the error happened in the plugin (e.g. "main.lua:12"), if known.
     std::string location;
+    // What the user can do about it, e.g. install the post-processor or disable its entry.
+    Domain::PostProcessorIssueKind kind{Domain::PostProcessorIssueKind::Other};
+    // The config value of the entry when the error happened, if known.
+    std::string entry_value;
 };
 
 /**

@@ -182,6 +182,7 @@ struct ConfigItemDef
         AppConfig_General  = 600,
         AppConfig_Services = 601,
         AppConfig_Mouse3D  = 602,
+        AppConfig_Plugins  = 603,
 
         PhysicalPrinter_General = 700,
     };
@@ -262,7 +263,8 @@ struct ConfigItemDef
 
         Print_CustomGCode = 1300,
 
-        Print_OutputOptions_OutputFile = 1400,
+        Print_OutputOptions_OutputFile     = 1400,
+        Print_OutputOptions_PostProcessing = 1401,
 
         Print_Notes_Notes = 1500,
 
@@ -326,7 +328,8 @@ struct ConfigItemDef
 
         Printer_SingleExtruderMMSetup_SingleExtruderMultimaterialParameters = 10500,
 
-        Printer_CustomGCode = 10600,
+        Printer_CustomGCode                = 10600,
+        Printer_CustomGCode_PostProcessing = 10601,
 
         Printer_Notes_Notes = 10700,
 
@@ -341,6 +344,8 @@ struct ConfigItemDef
         AppConfig_Mouse3D_Speed    = 15200,
         AppConfig_Mouse3D_Deadzone = 15201,
         AppConfig_Mouse3D_Options  = 15202,
+
+        AppConfig_Plugins_PostProcessing = 15300,
     };
 
     static std::string translate_category(Category category, const PrinterTechnology pt);
@@ -364,6 +369,9 @@ struct ConfigItemDef
 
     std::optional<double> min; // <min, max> limit of a numeric input.
     std::optional<double> max; // If not set, the <min, max> is set to <INT_MIN, INT_MAX>
+    // A spin box keeps its value for a text which is not a number, instead of setting 0, which
+    // means something for this option (e.g. no limit).
+    bool keep_value_on_invalid_text = false;
 
     bool require_tool_parity = false; // Requires number of elements to be same as number of tools
 
@@ -408,6 +416,7 @@ struct ConfigItemDef
         extruder_selection,
         language_selection,
         unit_or_percentage,
+        post_processors, ///< Ordered list of G-code post-processor entries (PostProcessorEntry).
     };
     GUIType gui_type = GUIType::undefined;
 };

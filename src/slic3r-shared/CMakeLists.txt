@@ -391,6 +391,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Config/ObservableOverrideCategorizer.cpp
         include/Slic3r/App/Config/ConfigItemSubstitutions.hpp
         src/Slic3r/App/Config/ConfigItemSubstitutions.cpp
+        include/Slic3r/App/Config/ConfigItemPostProcessors.hpp
+        src/Slic3r/App/Config/ConfigItemPostProcessors.cpp
         include/Slic3r/App/Config/ConfigItemExtruderSelection.hpp
         src/Slic3r/App/Config/ConfigItemExtruderSelection.cpp
         include/Slic3r/App/Config/ConfigItemRammingParams.hpp
@@ -1051,9 +1053,11 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Slicing/BackgroundProcessState.hpp
         include/Slic3r/Biz/Slicing/IBackgroundProcessStateListener.hpp
         include/Slic3r/Biz/Slicing/IPostProcessPlanResolver.hpp
+        include/Slic3r/Biz/Slicing/PostProcessView.hpp
         include/Slic3r/Biz/Slicing/SlicingInteractor.hpp
         src/Slic3r/Biz/Slicing/BackgroundProcess.cpp
         src/Slic3r/Biz/Slicing/SlicingInteractor.cpp
+        src/Slic3r/Biz/Slicing/PostProcessView.cpp
 
         include/Slic3r/Biz/FDMResultCache.hpp
         src/Slic3r/Biz/FDMResultCache.cpp
@@ -1067,6 +1071,7 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/ResultExport/ResultExportInteractor.hpp
         include/Slic3r/Biz/ResultExport/IResultExportBinarizeListener.hpp
         include/Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp
+        include/Slic3r/Biz/ResultExport/IResultExportWarningsListener.hpp
         include/Slic3r/Biz/ResultExport/IGCodeExportHook.hpp
         include/Slic3r/Biz/ResultExport/PluginStore.hpp
         src/Slic3r/Biz/ResultExport/PluginStore.cpp
@@ -1450,6 +1455,10 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Lua/PostProcessPlugins.cpp
         include/Slic3r/App/Lua/PostProcessPlanResolver.hpp
         src/Slic3r/App/Lua/PostProcessPlanResolver.cpp
+        include/Slic3r/App/Lua/PostProcessorList.hpp
+        src/Slic3r/App/Lua/PostProcessorList.cpp
+        include/Slic3r/App/Lua/PostProcessorEntryActions.hpp
+        src/Slic3r/App/Lua/PostProcessorEntryActions.cpp
         include/Slic3r/App/Lua/GCodePostProcessorRunner.hpp
         src/Slic3r/App/Lua/GCodePostProcessorRunner.cpp
         src/Slic3r/App/Lua/GCodePostProcessorApi.hpp
@@ -1809,6 +1818,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
             test/Slic3r/App/Lua/PluginTypesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorTests.cpp
+            test/Slic3r/App/Lua/PostProcessorListTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorModulesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp
             test/Slic3r/App/Lua/PluginSystemFontsTests.cpp
@@ -1928,6 +1938,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/ActionsTests.cpp
             test/Slic3r/Biz/Slicing/ListenersTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessTests.cpp
+            test/Slic3r/Biz/Slicing/PostProcessViewTests.cpp
             test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
             test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp

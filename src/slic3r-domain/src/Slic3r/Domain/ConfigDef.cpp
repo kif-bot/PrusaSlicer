@@ -88,6 +88,8 @@ std::string ConfigItemDef::translate_category(Category category, const PrinterTe
         return L("Services");
     case ConfigItemDef::Category::AppConfig_Mouse3D:
         return L("3D mouse");
+    case ConfigItemDef::Category::AppConfig_Plugins:
+        return L("Plugins");
     case ConfigItemDef::Category::PhysicalPrinter_General:
         return L("General");
     }
@@ -216,6 +218,9 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Hollowing");
     case ConfigItemDef::OptionGroup::Print_OutputOptions_OutputFile:
         return L("Output file");
+    case ConfigItemDef::OptionGroup::Print_OutputOptions_PostProcessing:
+    case ConfigItemDef::OptionGroup::Printer_CustomGCode_PostProcessing:
+        return L("Post-processing");
     case ConfigItemDef::OptionGroup::Print_CustomGCode:
         return L("Custom G-code");
     case ConfigItemDef::OptionGroup::Print_Notes_Notes:
@@ -325,6 +330,8 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Deadzone");
     case ConfigItemDef::OptionGroup::AppConfig_Mouse3D_Options:
         return L("Options");
+    case ConfigItemDef::OptionGroup::AppConfig_Plugins_PostProcessing:
+        return L("Limits of G-code post-processors");
     }
 
     return {};

@@ -195,6 +195,8 @@ private:
     Yoga::Passthrough<SidebarPreviewActionButtons> m_sidebar_action_buttons;
     Yoga::Passthrough<GCodeWindow> m_gcode_window;
     Yoga::Passthrough<LegendWindow> m_legend;
+    // The G-code of a post-processed plate the preview shows, for the session (spec E06, 9).
+    Biz::Slicing::PostProcessView m_post_process_view{Biz::Slicing::PostProcessView::After};
     Yoga::Passthrough<DoubleSliderForGcode> m_slider_gcode;
     Yoga::Passthrough<DoubleSliderForLayers> m_slider_layers;
     Yoga::Passthrough<DoubleSliderForLayers> m_sla_slider_layers;
@@ -234,6 +236,9 @@ private:
     void init_gizmos();
     void init_viewers(Render::Device& device);
     void update_fdm_viewer_data(const Domain::SlicingId id);
+    // Shows the selected view in the legend toggle (only for a post-processed plate) and the
+    // statistics of the sidebar.
+    void show_post_process_view(bool post_processed);
     void update_sla_viewer_result_data(const Domain::SlicingId id);
     void update_sla_viewer_object_data(const Domain::SlicingId id, Domain::ObjectID instance_id);
     void update_sla_viewer_data(const Domain::SlicingId id);

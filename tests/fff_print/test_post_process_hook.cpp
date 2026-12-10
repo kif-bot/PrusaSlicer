@@ -40,6 +40,7 @@ using namespace Slic3r;
 using Biz::libpgcode::LineView;
 using Biz::Slicing::FDMResultPayload;
 using Domain::PostProcessorEntryRef;
+using Domain::PostProcessorIssueKind;
 using Domain::PostProcessorList;
 using Domain::PostProcessPlan;
 using Domain::PostProcessPlanEntry;
@@ -549,13 +550,19 @@ TEST_CASE("A plan which cannot run fails the export", "[PostProcessHook]")
         failing.errors.push_back(
             {PostProcessorEntryRef{PostProcessorList::Printer, 2},
              "org.test.missing",
-             "Not installed."}
+             "Not installed.",
+             PostProcessorIssueKind::NotInstalled,
+             R"({"plugin":"org.test.missing","version":"1.0.0"})"}
         );
         const Biz::Slicing::Exception exception = export_error(plate, failing);
         const auto& payload                     = error_payload(exception);
         CHECK(payload.plugin_id == "org.test.missing");
         CHECK(payload.message == "Not installed.");
         CHECK(payload.entry == PostProcessorEntryRef{PostProcessorList::Printer, 2});
+        // The notification of the error offers to install the post-processor.
+        CHECK(payload.kind == PostProcessorIssueKind::NotInstalled);
+        // *Disable this entry* changes the entry only while the list still has it.
+        CHECK(payload.entry_value == R"({"plugin":"org.test.missing","version":"1.0.0"})");
         CHECK(exception.error().item_keys == std::vector<std::string>{"printer_post_processors"});
         CHECK(hook->runs.empty());
     }

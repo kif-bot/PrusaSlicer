@@ -25,6 +25,7 @@
 #include "boost/nowide/fstream.hpp"
 
 #include <algorithm>
+#include <array>
 #include <ctime>
 #include <optional>
 
@@ -727,19 +728,60 @@ void appconfig_config_init_fn(Domain::ConfigDefinitions& defs)
     def->category = Domain::ConfigItemDef::Category::Hidden;
     def->init_fn  = []() { return Domain::ConfigValue{0}; };
 
-    // Limits of a G-code post-processor run (seconds, MiB). A negative value is the default
+    // Limits of a G-code post-processor run (seconds, MiB, spec E06 8.2). -1 is the default
     // (10 minutes, max(1 GiB, 4x the input), 8x the input + 64 MiB, 10 seconds for on_export),
     // 0 means unlimited.
-    for (const char* key :
-         {"post_process_timeout",
-          "post_process_memory_limit",
-          "post_process_output_limit",
-          "post_process_export_timeout"})
+    struct PostProcessLimit
     {
-        def           = defs.add(key, typeid(int));
-        def->location = Domain::AppConfigLocation{};
-        def->category = Domain::ConfigItemDef::Category::Hidden;
-        def->init_fn  = []() { return Domain::ConfigValue{-1}; };
+        const char* key;
+        std::string label;
+        std::string tooltip;
+        const char* units;
+        int max;
+    };
+
+    const std::array<PostProcessLimit, 4> post_process_limits{{
+        {"post_process_timeout",
+         L("Time limit"),
+         L("How long a G-code post-processor may process the G-code of a plate.\n"
+           "-1: default (10 minutes), 0: unlimited."),
+         "s",
+         7 * 24 * 3600},
+        {"post_process_export_timeout",
+         L("Time limit on export"),
+         L("How long a G-code post-processor may prepare an export (rename the file, check the "
+           "target).\n-1: default (10 seconds), 0: unlimited."),
+         "s",
+         7 * 24 * 3600},
+        {"post_process_memory_limit",
+         L("Memory limit"),
+         L("How much memory a G-code post-processor may use.\n"
+           "-1: default (1 GiB, or 4 times the size of the G-code if more), 0: unlimited."),
+         "MiB",
+         1024 * 1024},
+        {"post_process_output_limit",
+         L("Output size limit"),
+         L("How much G-code a G-code post-processor may write.\n"
+           "-1: default (8 times the size of the G-code plus 64 MiB), 0: unlimited."),
+         "MiB",
+         1024 * 1024},
+    }};
+    for (std::size_t order = 0; order < post_process_limits.size(); ++order) {
+        const PostProcessLimit& limit{post_process_limits[order]};
+        def               = defs.add(limit.key, typeid(int));
+        def->location     = Domain::AppConfigLocation{};
+        def->gui_type     = GUIType::spinbox;
+        def->label        = limit.label;
+        def->tooltip      = limit.tooltip;
+        def->units        = {limit.units};
+        def->category     = Domain::ConfigItemDef::Category::AppConfig_Plugins;
+        def->option_group = Domain::ConfigItemDef::OptionGroup::AppConfig_Plugins_PostProcessing;
+        def->order        = static_cast<int>(order);
+        def->min          = -1;
+        def->max          = limit.max;
+        // 0 is unlimited, a mistyped limit must not turn the limit off.
+        def->keep_value_on_invalid_text = true;
+        def->init_fn                    = []() { return Domain::ConfigValue{-1}; };
     }
 }
 

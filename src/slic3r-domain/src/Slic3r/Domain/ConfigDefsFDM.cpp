@@ -3136,7 +3136,9 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->height = 6;
     def->init_fn = init_with(std::vector<std::string>{});
 
-    // Lists of Domain::PostProcessorEntry. Hidden until they have a list editor.
+    // Lists of Domain::PostProcessorEntry, edited by the list editor of the post-processors. Not
+    // command line options of their own: the CLI registers --print-post-processors and
+    // --printer-post-processors, which take the shorthand form of an entry too (spec E06, D21).
     const std::string post_processors_tooltip{L(
         "G-code post-processors (Lua plugins) which modify the G-code of the plate, in the order "
         "they run. The post-processors of the print settings run before those of the printer "
@@ -3146,8 +3148,10 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def               = defs.add("print_post_processors", typeid(std::vector<std::string>));
     def->location     = Print;
     def->label        = L("Post-processors");
-    def->option_group = ConfigItemDef::OptionGroup::Print_OutputOptions_OutputFile;
-    def->category     = ConfigItemDef::Category::Hidden;
+    def->option_group = ConfigItemDef::OptionGroup::Print_OutputOptions_PostProcessing;
+    def->category     = ConfigItemDef::Category::Print_OutputOptions;
+    def->gui_type     = ConfigItemDef::GUIType::post_processors;
+    def->cli          = ConfigItemDef::nocli;
     def->tooltip      = post_processors_tooltip;
     def->full_width   = true;
     def->init_fn      = init_with(std::vector<std::string>{});
@@ -3155,8 +3159,10 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def               = defs.add("printer_post_processors", typeid(std::vector<std::string>));
     def->location     = Printer;
     def->label        = L("Post-processors");
-    def->option_group = ConfigItemDef::OptionGroup::Printer_CustomGCode;
-    def->category     = ConfigItemDef::Category::Hidden;
+    def->option_group = ConfigItemDef::OptionGroup::Printer_CustomGCode_PostProcessing;
+    def->category     = ConfigItemDef::Category::Printer_CustomGCode;
+    def->gui_type     = ConfigItemDef::GUIType::post_processors;
+    def->cli          = ConfigItemDef::nocli;
     def->tooltip      = post_processors_tooltip;
     def->full_width   = true;
     def->init_fn      = init_with(std::vector<std::string>{});

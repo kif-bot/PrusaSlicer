@@ -7,7 +7,9 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
 #include <fmt/format.h>
+#include <algorithm>
 #include <cmath>
+#include <optional>
 #include <boost/algorithm/string.hpp>
 
 namespace Slic3r::App::Yoga {
@@ -66,14 +68,24 @@ std::string IntValidator::process(const std::string& input)
 {
     split_string(input);
 
-    double value = 0;
+    std::optional<double> value;
     try {
         value = boost::get<double>(m_eval.eval(m_parser.parse(m_string_without_unit)));
     } catch ([[maybe_unused]] const Biz::Expr::ParseError& error) {
     } catch ([[maybe_unused]] const Biz::Expr::EvalError& error) {
     }
 
-    m_value = std::clamp(static_cast<int>(std::round(value)), m_from, m_to);
+    if (value && std::isfinite(*value)) {
+        // Clamped before the conversion, which is undefined for a value out of the range of int.
+        m_value = static_cast<int>(
+            std::clamp(std::round(*value), static_cast<double>(m_from), static_cast<double>(m_to))
+        );
+    } else if (m_keep_value_on_invalid_text) {
+        m_value = std::clamp(m_value, m_from, m_to);
+    } else {
+        // Some forms clear a field with an empty text, which shows 0.
+        m_value = std::clamp(0, m_from, m_to);
+    }
 
     m_string_without_unit = std::to_string(m_value);
 
@@ -88,6 +100,11 @@ int IntValidator::value() const
 IntValidator::IntValidator(int from, int to) : m_from(from), m_to(to)
 {
     ASSERT(from <= to);
+}
+
+void IntValidator::set_keep_value_on_invalid_text(const bool keep)
+{
+    m_keep_value_on_invalid_text = keep;
 }
 
 int IntValidator::from() const

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Slic3r/Biz/Slicing/PostProcessView.hpp"
+
 #include "Slic3r/App/Yoga/CollapsibleWindow.hpp"
 #include <functional>
 #include <vector>
@@ -35,6 +37,11 @@ class ObjectListWindow : public Yoga::CollapsibleWindow
 public:
     explicit ObjectListWindow(Biz::ProjectInteractor& project_interactor, bool for_plater);
     void update_sliced_info();
+    /**
+     * @brief The G-code of a post-processed plate the statistics are of: the preview shows the
+     * selected one, the plater always the final one.
+     */
+    void set_post_process_view(Biz::Slicing::PostProcessView view);
 
     void set_bed_instance_icons(const Plater::BedThumbnailTextures& icons);
     void set_gizmo_controller(Scene::IGizmoController* controller);
