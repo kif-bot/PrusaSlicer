@@ -22,8 +22,8 @@ ipadstand-snug-bp            same  master bbcd6fb855fd e366e01368ae  fix bbcd6fb
 ipadstand-snug               same  master 9d9646e0c505 d2db26fdea7b  fix 9d9646e0c505 d2db26fdea7b
 i229                         same  master 36f102c6f36d b8aa12c1ab87  fix 36f102c6f36d b8aa12c1ab87
 i230                         same  master c78048a64dff a1d504e17d41  fix c78048a64dff a1d504e17d41
-i231                         same  master da39a3ee5e6b da39a3ee5e6b  fix da39a3ee5e6b da39a3ee5e6b
-i231nm                       same  master da39a3ee5e6b da39a3ee5e6b  fix da39a3ee5e6b da39a3ee5e6b
+i231                         same  master 51fe9a873d0e 2da38745ccf6  fix 51fe9a873d0e 2da38745ccf6  (binary G-code, hashed after conversion to text)
+i231nm                       same  master 0f5e358cbdc9 b41d33450680  fix 0f5e358cbdc9 b41d33450680  (binary G-code, hashed after conversion to text)
 i232                         same  master 0f0a43b8ecbb 6645c6bb55cb  fix 0f0a43b8ecbb 6645c6bb55cb
 i233n                        same  master 69bfa05402cf 5ba544e089ae  fix 69bfa05402cf 5ba544e089ae
 i234                         DIFF  master 5b0cf938ebee a36d42c91a92  fix 4ff93a26ec07 81564785aa67

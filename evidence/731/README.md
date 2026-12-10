@@ -30,6 +30,7 @@ support, XY 0, with a bottom contact distance of 0.2 mm and of 0.05 mm. Master: 
 - `corpus-hashes.txt` (`corpus.sh`, `runhash.py`, default settings): 44 of 46 outputs identical. `A_upsidedown-grid`
   and `i234` (grid) differ. Grid support doesn't use `TreeSupportSettings`, and both vary between master runs (#713,
   `evidence/235/repeat-runs.txt`).
-Hashes cover the normalized G-code from the first layer (comments, M73 and M117 dropped).
+Hashes cover the normalized G-code from the first layer (comments, M73 and M117 dropped). `i231` and `i231nm` are
+written as binary G-code; they are hashed after conversion to text (`bg2a`).
 
 Print test: not done (label `needs-print-test`).
