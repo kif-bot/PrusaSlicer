@@ -274,6 +274,62 @@ TEST_CASE("The post-processor options are lists of entries", "[PostProcessorEntr
     }
 }
 
+TEST_CASE("An edited post-processor entry keeps what it does not know", "[PostProcessorEntry]")
+{
+    const auto disable = [](PostProcessorEntry& entry) { entry.enabled = false; };
+
+    SECTION("a valid entry is changed")
+    {
+        const auto edited{edit_post_processor_entry(valid_entry, disable)};
+        REQUIRE(edited);
+        const auto entry{PostProcessorEntry::parse(*edited)};
+        REQUIRE(entry);
+        CHECK_FALSE(entry->enabled);
+        CHECK(entry->plugin == "com.example.tools.pause");
+        CHECK(entry->params.size() == 4);
+        CHECK(is_disabled_post_processor_entry(*edited));
+        CHECK_FALSE(is_disabled_post_processor_entry(valid_entry));
+    }
+    SECTION("the keys of a newer version stay")
+    {
+        const std::string newer{
+            R"({"plugin":"com.example.tools.pause","version":"1.2.0","schedule":{"every":2},"note":"x"})"
+        };
+        const auto edited{edit_post_processor_entry(newer, disable)};
+        REQUIRE(edited);
+        CHECK(
+            *edited
+            == R"({"plugin":"com.example.tools.pause","version":"1.2.0","enabled":false,"params":{},"schedule":{"every":2},"note":"x"})"
+        );
+    }
+    SECTION("an invalid entry cannot be edited")
+    {
+        for (const std::string text :
+             {std::string{"not json"},
+              std::string{R"({"plugin":"x","version":"1.2.0","enabled":false})"},
+              std::string{R"({"version":"1.2.0"})"}})
+        {
+            INFO(text);
+            CHECK_FALSE(edit_post_processor_entry(text, disable));
+        }
+    }
+    SECTION("an edit which makes the entry invalid is refused")
+    {
+        const auto edited{edit_post_processor_entry(
+            valid_entry,
+            [](PostProcessorEntry& entry) { entry.version = "1.2"; }
+        )};
+        CHECK_FALSE(edited);
+    }
+    SECTION("an invalid entry may be disabled")
+    {
+        CHECK(is_disabled_post_processor_entry(R"({"plugin":"x","enabled":false})"));
+        CHECK_FALSE(is_disabled_post_processor_entry(R"({"plugin":"x","enabled":"no"})"));
+        CHECK_FALSE(is_disabled_post_processor_entry("[1]"));
+        CHECK_FALSE(is_disabled_post_processor_entry("not json"));
+    }
+}
+
 TEST_CASE("A post-processing plan compares everything but the bundle files", "[PostProcessPlan]")
 {
     PostProcessPlan plan;

@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <string_view>
@@ -106,6 +107,26 @@ struct PostProcessorEntry
      */
     std::string serialize() const;
 };
+
+/**
+ * @brief True if the text is a JSON object with "enabled": false, also when it is not a valid
+ * entry. Such an entry never runs (D20).
+ */
+bool is_disabled_post_processor_entry(std::string_view text);
+
+/**
+ * @brief Changes a valid entry.
+ *
+ * Parses the entry, applies `edit` and serialises it (see PostProcessorEntry::serialize()). The
+ * keys an older version does not know (written by a newer version) are kept with their values.
+ *
+ * @return The new text of the entry, or why the entry or the edited entry is not valid. An
+ * invalid entry cannot be edited, only kept or removed (D20).
+ */
+tl::expected<std::string, std::string> edit_post_processor_entry(
+    std::string_view text,
+    const std::function<void(PostProcessorEntry&)>& edit
+);
 
 /**
  * @brief An enabled entry with its position in the config options.

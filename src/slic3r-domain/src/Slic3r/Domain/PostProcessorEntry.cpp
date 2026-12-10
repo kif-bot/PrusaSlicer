@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <functional>
 #include <limits>
 #include <optional>
 
@@ -155,7 +156,9 @@ bool has_null_character(const std::string_view text)
 }
 
 // An entry which is a JSON object with "enabled": false, whatever its other keys.
-bool is_disabled(const std::string_view text)
+} // namespace
+
+bool is_disabled_post_processor_entry(const std::string_view text)
 {
     if (has_null_character(text)) {
         return false;
@@ -168,7 +171,29 @@ bool is_disabled(const std::string_view text)
     return enabled_it != root.end() && enabled_it->is_boolean() && !enabled_it->get<bool>();
 }
 
-} // namespace
+tl::expected<std::string, std::string> edit_post_processor_entry(
+    const std::string_view text,
+    const std::function<void(PostProcessorEntry&)>& edit
+)
+{
+    tl::expected<PostProcessorEntry, std::string> entry{PostProcessorEntry::parse(text)};
+    if (!entry) {
+        return tl::unexpected{std::move(entry.error())};
+    }
+    edit(*entry);
+    if (tl::expected<void, std::string> valid{entry->validate()}; !valid) {
+        return tl::unexpected{std::move(valid.error())};
+    }
+    ordered_json result = ordered_json::parse(entry->serialize());
+    // The keys a newer version wrote, in their order.
+    const ordered_json original = ordered_json::parse(text);
+    for (const auto& [key, value] : original.items()) {
+        if (!result.contains(key)) {
+            result[key] = value;
+        }
+    }
+    return result.dump();
+}
 
 std::string_view config_key(const PostProcessorList list)
 {
@@ -291,7 +316,7 @@ PostProcessorChain chain_post_processor_entries(
             };
             if (!entry) {
                 // A disabled entry never runs, whatever is wrong with it.
-                if (is_disabled(values[index])) {
+                if (is_disabled_post_processor_entry(values[index])) {
                     continue;
                 }
                 chain.invalid.push_back(InvalidPostProcessorEntry{ref, std::move(entry.error())});
