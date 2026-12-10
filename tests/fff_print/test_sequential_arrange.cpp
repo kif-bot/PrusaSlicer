@@ -399,6 +399,50 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     ResourcesFixture,
+    "Sequential arrange rotates a glued group that shares a bed only rotated, when allowed",
+    "[SequentialArrange]"
+)
+{
+    // Two instances (a glued group) of a thin bar 1 mm shorter than the bed. As they are, each
+    // fits the bed only alone: the polygon of the arrangement is wider than the bed. Rotated, it
+    // can share a bed, so the arrange rotates the group rather than putting each alone.
+    const TestConfig config   = generic_printer({250., 210.});
+    const Domain::Model model = make_model({{"Bar", 2., 20., 2, true, 249.}});
+
+    SECTION("Without rotations, each instance goes alone on a bed of its own, in order")
+    {
+        const SequentialArrangeResult result = arrange(model, config);
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        CHECK(result.bed_count == 2);
+        REQUIRE(result.placements.size() == 2);
+        CHECK(result.placements[0].bed == 0);
+        CHECK(result.placements[1].bed == 1);
+        CHECK(result.placements[0].instance_id < result.placements[1].instance_id);
+        check_printable_in_order(model, result, config);
+    }
+
+    SECTION("With rotations, the group is rotated")
+    {
+        const SequentialArrangeResult result = arrange(model, config, {.allow_rotations = true});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 2);
+        for (const SequentialArrangePlacement& placement : result.placements) {
+            CHECK(std::abs(placement.rotation) > 1e-3);
+        }
+        for (std::size_t bed = 0; bed < result.bed_count; ++bed) {
+            for (const Domain::BoundingBox2d& box : footprints(model, result, bed)) {
+                CHECK(box.min.x() >= -1e-3);
+                CHECK(box.min.y() >= -1e-3);
+                CHECK(box.max.x() <= 250. + 1e-3);
+                CHECK(box.max.y() <= 210. + 1e-3);
+            }
+        }
+        check_printable_in_order(model, result, config);
+    }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
     "Sequential arrange keeps the spacing between the objects and from the bed edge",
     "[SequentialArrange]"
 )

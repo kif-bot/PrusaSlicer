@@ -191,14 +191,22 @@ SequentialArrangeResult sequential_arrange(
                 );
             }
         };
-        try {
-            plates = schedule(solver_objects());
-        } catch (const Sequential::ObjectTooLargeException&) {
-            if (!options.allow_rotations) {
-                throw;
-            }
-            // Rotate the objects that do not fit as they are, then arrange again.
-            const auto fits{
+        if (options.allow_rotations) {
+            // Rotate the objects that cannot share a plate with others as they are to a rotation
+            // at which they can: that keeps a glued group (the instances of an object) on one
+            // plate and the others packed. Failing that, such an object goes alone on a plate,
+            // rotated only if it does not fit alone as it is.
+            const auto fits_shared{
+                [&](const std::size_t index, const double rotation)
+                {
+                    return Sequential::check_ObjectFitsSharedPlate(
+                        solver_configuration,
+                        geometry,
+                        solver_object(index, rotation)
+                    );
+                }
+            };
+            const auto fits_alone{
                 [&](const std::size_t index, const double rotation)
                 {
                     Sequential::ObjectToPrint object{solver_object(index, rotation)};
@@ -220,25 +228,31 @@ SequentialArrangeResult sequential_arrange(
                 if (canceled()) {
                     throw CanceledException{};
                 }
-                if (fits(i, 0.)) {
+                if (fits_shared(i, 0.)) {
                     continue;
                 }
                 const std::vector<double> candidates{
                     fitting_rotations(placed[i], get_extents(geometry.plate))
                 };
-                const auto rotation{
-                    std::ranges::find_if(candidates, [&](const double r) { return fits(i, r); })
-                };
+                auto rotation{std::ranges::find_if(
+                    candidates,
+                    [&](const double r) { return fits_shared(i, r); }
+                )};
+                if (rotation == candidates.end() && !fits_alone(i, 0.)) {
+                    rotation = std::ranges::
+                        find_if(candidates, [&](const double r) { return fits_alone(i, r); });
+                }
                 if (rotation == candidates.end()) {
-                    throw;
+                    // As it is: alone on a plate, or too large for the arrange below.
+                    continue;
                 }
                 rotations[i] = *rotation;
                 for (auto& [height, polygon] : placed[i].pgns_at_height) {
                     polygon.rotate(*rotation);
                 }
             }
-            plates = schedule(solver_objects());
         }
+        plates = schedule(solver_objects());
     } catch (const CanceledException&) {
         result.status = SequentialArrangeStatus::Canceled;
         return result;

@@ -69,7 +69,8 @@ struct SequentialArrangePlacement
 struct SequentialArrangeOptions
 {
     // An object that does not fit on the bed as it is may be rotated around Z to fit. Objects
-    // that fit are not rotated.
+    // that fit are not rotated. Fitting means sharing a bed with other objects: an object that
+    // fits only alone on a bed as it is, but can share one when rotated, is rotated.
     bool allow_rotations{false};
     // Minimal distance between the objects, in millimetres, on top of what the extruder needs.
     double spacing{0.};
