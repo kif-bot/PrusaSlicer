@@ -1,6 +1,6 @@
 # #170: a height range with a layer height overrides the variable layer height profile
 
-Commit under test: `de37ceaabe` (branch `epic/170-ranges-over-vlh`, based on master `6503a3ded6`).
+Commit under test: `ed4889e9ef` (branch `epic/170-ranges-over-vlh`, based on master `6503a3ded6`). Round 1 was `de37ceaabe`; the review round 1 fixes are below in "Round 2".
 Owner decision (E18): B, the range wins inside its z span, with smooth transitions at its edges.
 
 ## Rule
@@ -17,6 +17,9 @@ Ranges without a layer height keep the profile. The result is clamped to the min
 | fix, slicing test | 3 | passes 3/3 — `test-head.txt` |
 | fix, unit tests `[layer-height]` | 1 | 18 assertions in 4 test cases pass — `unit-head.txt` |
 | fix, full ctest | 1 | 22/22 — `ctest-head.txt` |
+| round 2 (`ed4889e9ef`), both slicing tests | 3 | pass 3/3 (125 assertions in 2 test cases) — `test-head-r2.txt` |
+| round 2, unit tests `[layer-height]` | 1 | 29 assertions in 6 test cases pass — `unit-head-r2.txt` |
+| round 2, full ctest | 1 | 22/22 |
 
 ## Corpus
 Projects built by `scripts/mk170.py` from the #167 project (one box): a 0.1 mm variable layer height
@@ -37,3 +40,12 @@ Projects with both a profile and such a range slice differently from 2.x. Print 
 layer height bar on the left of the panel now shows the profile with the range applied: the range span
 at 0.3 mm and the linear ramps on both sides. On master, the gizmo showed only the variable profile
 when one existed, so the range did not appear in the bar.
+
+## Round 2
+Fixes of review round 1:
+- **Touching ranges:** the height steps between two ranges that touch, and a short upper range gets its height.
+- **Trimming:** every range trims the range above it, also one without a layer height.
+- **Re-slicing:** with a profile, adding or removing a range layer height equal to the object's layer height now re-slices (`PrintApply.cpp`). There is a new slicing test for it.
+- **Gizmos:** the variable layer height gizmo colors the layers as sliced. The height range gizmo clamps the displayed profile.
+
+The corpus G-code sliced by round 2 is identical to round 1, except for the header: none of the corpus projects has touching ranges or a range without a layer height.
