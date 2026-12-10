@@ -1,6 +1,6 @@
 # #171 (#172): adaptive cubic density per region
 
-Commit under test: `9c044d049b` (branch `epic/171-adaptive-octrees`, based on master `01f85b6718`).
+Commit under test: `59c34832dc` (branch `epic/171-adaptive-octrees`, rebased onto master `2d85dac378` after #694). The measurements below were made on `9c044d049b` (on master `01f85b6718`); the rebase and review round 1 changed only the test and added a cancel check before each octree build.
 
 ## Test
 "Adaptive cubic infill of each region has the density of that region" (`tests/fff_print/test_fill.cpp`):
@@ -12,6 +12,9 @@ upper half. The sparse infill length of the layers up to 8 mm must be equal.
 | master sources + the new test | 3 | fails 3/3 (the averaged 30 % octree densifies the lower half) — `test-master.txt` |
 | fix | 3 | passes 3/3 — `test-head.txt` |
 | fix, full ctest | 1 | 22/22 — `ctest-head.txt` |
+| `59c34832dc` (rebased, tightened test), test and full ctest | 3 + 1 | passes 3/3 (6 assertions); ctest 22/22 |
+
+After review round 1 the test also checks that the modifier half gets more than twice the infill it has without the modifier. On master it still fails on the first check, the unchanged lower half.
 
 ## Corpus G-code diff
 Both builds have #742 and #743 applied (`TriangleMeshSlicer.cpp`, `Fill/FillBase.cpp`), so that the
