@@ -14,14 +14,15 @@ bridges of the layer below:
 - the part over a bridge, grown by 3 solid spacings, is filled across that bridge;
 - the split is made only when the layer's own direction is less than 60 degrees from the bridge
   (otherwise it already crosses it);
-- the split is made only when the part is wider than 2 spacings and its lines across the bridge
-  would be 4 mm long on average. Shorter lines are dropped by the ensuring fill (`FillEnsuring`,
+- the split is made only when the part survives a shrink by 2 spacings on each side (so it is
+  wider than 4 spacings) and its lines across the bridge would be 4 mm long (see round 4 below for
+  how that is measured). Shorter lines are dropped by the ensuring fill (`FillEnsuring`,
   `MAX_LINE_LENGTH_TO_FILTER`), which then fills along the contour, so the part would end up
   parallel to the bridge anyway.
 
 The part of the surface resting on each bridge is reserved for that bridge, also when the layer
 already crosses it. A part laid across one bridge grows its margin only outside the other bridges
-(review round 1). A part that would be too narrow to fill (2 spacings or less) is not split off.
+(review round 1). A part that would be too narrow to fill (4 spacings or less) is not split off.
 Where the reservation leaves a narrow strip of the rest of the surface next to a part, the parts
 are trimmed back around that strip, so that the strip joins the rest of the surface instead of
 going to gap fill along its length (review round 2). On a bridge, the strip is grown into the parts
@@ -161,7 +162,7 @@ and 3 get worse by 5 points or more. Compared with the run at `a20ea155f8`:
 No layer that crossed its bridge on master runs along it at the head.
 
 ## Round 3 (`b3bf5a91e8`)
-Review round 2 found that a remainder of the surface on a bridge could still go to gap fill along
+Review round 3, on the round-2 head, found that a remainder of the surface on a bridge could still go to gap fill along
 the bridge: with the Y bridge 0.4 mm from the edge of the surface, the remainder after the trim was
 1.5 mm wide, and the filler erodes 0.9 mm on each side. With the Y bridge 0.8 mm from the edge, the
 1.9 mm remainder survived the erosion, but its lines across it were all shorter than 4 mm, and the
