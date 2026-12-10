@@ -1,0 +1,182 @@
+== custom-close.arr1.log: exit 0 
+== custom-close.arr1.slice.log: exit 0 
+== custom-close.arr2.log: exit 0 
+== custom-close.arr2.slice.log: exit 0 
+== custom-close.asis.log: Warning: Extruder will crash into A while printing B. exit 0 
+== custom-close.strict.log: Warning: Extruder will crash into A while printing B. exit 3 
+== custom-far.arr1.log: exit 0 
+== custom-far.arr1.slice.log: exit 0 
+== custom-far.arr2.log: exit 0 
+== custom-far.arr2.slice.log: exit 0 
+== custom-far.asis.log: exit 0 
+== custom-far.strict.log: exit 0 
+== custom-mixed6.arr1.log: exit 0 
+== custom-mixed6.arr1.slice.log: exit 0 
+== custom-mixed6.arr2.log: exit 0 
+== custom-mixed6.arr2.slice.log: exit 0 
+== custom-mixed6.asis.log: Warning: Extruder will crash into m1 while printing m2. exit 0 
+== custom-mixed6.strict.log: Warning: Extruder will crash into m1 while printing m2. exit 3 
+== custom-tall-first.arr1.log: exit 0 
+== custom-tall-first.arr1.slice.log: exit 0 
+== custom-tall-first.arr2.log: exit 0 
+== custom-tall-first.arr2.slice.log: exit 0 
+== custom-tall-first.asis.log: Warning: Extruder will crash into tall while printing short. exit 0 
+== custom-tall-first.strict.log: Warning: Extruder will crash into tall while printing short. exit 3 
+== c1l-close.arr1.log: exit 0 
+== c1l-close.arr1.slice.log: exit 0 
+== c1l-close.arr2.log: exit 0 
+== c1l-close.arr2.slice.log: exit 0 
+== c1l-close.asis.log: Warning: Extruder will crash into A while printing B. exit 0 
+== c1l-close.strict.log: Warning: Extruder will crash into A while printing B. exit 3 
+== c1l-tall-first.arr1.log: exit 0 
+== c1l-tall-first.arr1.slice.log: exit 0 
+== c1l-tall-first.arr2.log: exit 0 
+== c1l-tall-first.arr2.slice.log: exit 0 
+== c1l-tall-first.asis.log: Warning: Extruder will crash into tower while printing base. exit 0 
+== c1l-tall-first.strict.log: Warning: Extruder will crash into tower while printing base. exit 3 
+== c1-mixed10.arr1.log: exit 0 
+== c1-mixed10.arr1.slice.log: exit 0 
+== c1-mixed10.arr2.log: exit 0 
+== c1-mixed10.arr2.slice.log: exit 0 
+== c1-mixed10.asis.log: Warning: Extruder will crash into m1 while printing m2. exit 0 
+== c1-mixed10.strict.log: Warning: Extruder will crash into m1 while printing m2. exit 3 
+== c1-short-first.arr1.log: exit 0 
+== c1-short-first.arr1.slice.log: exit 0 
+== c1-short-first.arr2.log: exit 0 
+== c1-short-first.arr2.slice.log: exit 0 
+== c1-short-first.asis.log: exit 0 
+== c1-short-first.strict.log: exit 0 
+== c1-tall-first.arr1.log: exit 0 
+== c1-tall-first.arr1.slice.log: exit 0 
+== c1-tall-first.arr2.log: exit 0 
+== c1-tall-first.arr2.slice.log: exit 0 
+== c1-tall-first.asis.log: Warning: Extruder will crash into tower while printing base. exit 0 
+== c1-tall-first.strict.log: Warning: Extruder will crash into tower while printing base. exit 3 
+== c1-two-medium.arr1.log: exit 0 
+== c1-two-medium.arr1.slice.log: exit 0 
+== c1-two-medium.arr2.log: exit 0 
+== c1-two-medium.arr2.slice.log: exit 0 
+== c1-two-medium.asis.log: Warning: Extruder will crash into mid1 while printing mid2. exit 0 
+== c1-two-medium.strict.log: Warning: Extruder will crash into mid1 while printing mid2. exit 3 
+== issue96-small-tree.arr1.log: exit 0 
+== issue96-small-tree.arr1.slice.log: exit 0 
+== issue96-small-tree.arr2.log: exit 0 
+== issue96-small-tree.arr2.slice.log: exit 0 
+== issue96-small-tree.asis.log: Some objects are not on any bed and would not be printed: small-tree-2. exit 1 
+== issue96-small-tree.project.log: exit 0 
+== issue96-small-tree.project-strict.log: exit 0 
+== issue96-small-tree.strict.log: Some objects are not on any bed and would not be printed: small-tree-2. exit 1 
+== mini-close.arr1.log: exit 0 
+== mini-close.arr1.slice.log: exit 0 
+== mini-close.arr2.log: exit 0 
+== mini-close.arr2.slice.log: exit 0 
+== mini-close.asis.log: Warning: Extruder will crash into A while printing B. exit 0 
+== mini-close.strict.log: Warning: Extruder will crash into A while printing B. exit 3 
+== mini-tall-first.arr1.log: exit 0 
+== mini-tall-first.arr1.slice.log: exit 0 
+== mini-tall-first.arr2.log: exit 0 
+== mini-tall-first.arr2.slice.log: exit 0 
+== mini-tall-first.asis.log: Warning: Extruder will crash into tower while printing base. exit 0 
+== mini-tall-first.strict.log: Warning: Extruder will crash into tower while printing base. exit 3 
+== mk39-close.arr1.log: exit 0 
+== mk39-close.arr1.slice.log: exit 0 
+== mk39-close.arr2.log: exit 0 
+== mk39-close.arr2.slice.log: exit 0 
+== mk39-close.asis.log: Warning: Extruder will crash into A while printing B. exit 0 
+== mk39-close.strict.log: Warning: Extruder will crash into A while printing B. exit 3 
+== mk39-tall-first.arr1.log: exit 0 
+== mk39-tall-first.arr1.slice.log: exit 0 
+== mk39-tall-first.arr2.log: exit 0 
+== mk39-tall-first.arr2.slice.log: exit 0 
+== mk39-tall-first.asis.log: exit 0 
+== mk39-tall-first.strict.log: exit 0 
+== mk4s-instances-close.arr1.log: exit 0 
+== mk4s-instances-close.arr1.slice.log: exit 0 
+== mk4s-instances-close.arr2.log: exit 0 
+== mk4s-instances-close.arr2.slice.log: exit 0 
+== mk4s-instances-close.asis.log: Warning: Extruder will crash into part while printing part. exit 0 
+== mk4s-instances-close.strict.log: Warning: Extruder will crash into part while printing part. exit 3 
+== mk4s-instances-far.arr1.log: exit 0 
+== mk4s-instances-far.arr1.slice.log: exit 0 
+== mk4s-instances-far.arr2.log: exit 0 
+== mk4s-instances-far.arr2.slice.log: exit 0 
+== mk4s-instances-far.asis.log: exit 0 
+== mk4s-instances-far.strict.log: exit 0 
+== mk4s-mixed8.arr1.log: exit 0 
+== mk4s-mixed8.arr1.slice.log: exit 0 
+== mk4s-mixed8.arr2.log: exit 0 
+== mk4s-mixed8.arr2.slice.log: exit 0 
+== mk4s-mixed8.asis.log: Warning: Extruder will crash into m1 while printing m2. exit 0 
+== mk4s-mixed8.strict.log: Warning: Extruder will crash into m1 while printing m2. exit 3 
+== mk4s-near-bed.arr1.log: exit 0 
+== mk4s-near-bed.arr1.slice.log: exit 0 
+== mk4s-near-bed.arr2.log: exit 0 
+== mk4s-near-bed.arr2.slice.log: exit 0 
+== mk4s-near-bed.asis.log: exit 0 
+== mk4s-near-bed-plus.arr1.log: exit 0 
+== mk4s-near-bed-plus.arr1.slice.log: exit 0 
+== mk4s-near-bed-plus.arr2.log: exit 0 
+== mk4s-near-bed-plus.arr2.slice.log: exit 0 
+== mk4s-near-bed-plus.asis.log: Warning: Extruder will crash into plate while printing cube. exit 0 
+== mk4s-near-bed-plus.strict.log: Warning: Extruder will crash into plate while printing cube. exit 3 
+== mk4s-near-bed.strict.log: exit 0 
+== mk4s-rotated.arr1.log: exit 0 
+== mk4s-rotated.arr1.slice.log: exit 0 
+== mk4s-rotated.arr2.log: exit 0 
+== mk4s-rotated.arr2.slice.log: exit 0 
+== mk4s-rotated.asis.log: Warning: Extruder will crash into bar while printing cube. exit 0 
+== mk4s-rotated.strict.log: Warning: Extruder will crash into bar while printing cube. exit 3 
+== mk4s-short-close.arr1.log: exit 0 
+== mk4s-short-close.arr1.slice.log: exit 0 
+== mk4s-short-close.arr2.log: exit 0 
+== mk4s-short-close.arr2.slice.log: exit 0 
+== mk4s-short-close.asis.log: Warning: Extruder will crash into A while printing B. exit 0 
+== mk4s-short-close.strict.log: Warning: Extruder will crash into A while printing B. exit 3 
+== mk4s-short-far.arr1.log: exit 0 
+== mk4s-short-far.arr1.slice.log: exit 0 
+== mk4s-short-far.arr2.log: exit 0 
+== mk4s-short-far.arr2.slice.log: exit 0 
+== mk4s-short-far.asis.log: exit 0 
+== mk4s-short-far.strict.log: exit 0 
+== mk4s-short-first.arr1.log: exit 0 
+== mk4s-short-first.arr1.slice.log: exit 0 
+== mk4s-short-first.arr2.log: exit 0 
+== mk4s-short-first.arr2.slice.log: exit 0 
+== mk4s-short-first.asis.log: exit 0 
+== mk4s-short-first.strict.log: exit 0 
+== mk4s-short-medium.arr1.log: exit 0 
+== mk4s-short-medium.arr1.slice.log: exit 0 
+== mk4s-short-medium.arr2.log: exit 0 
+== mk4s-short-medium.arr2.slice.log: exit 0 
+== mk4s-short-medium.asis.log: exit 0 
+== mk4s-short-medium.strict.log: exit 0 
+== mk4s-tall-first.arr1.log: exit 0 
+== mk4s-tall-first.arr1.slice.log: exit 0 
+== mk4s-tall-first.arr2.log: exit 0 
+== mk4s-tall-first.arr2.slice.log: exit 0 
+== mk4s-tall-first.asis.log: exit 0 
+== mk4s-tall-first.strict.log: exit 0 
+== mk4s-two-tall.arr1.log: exit 0 
+== mk4s-two-tall.arr1.slice.log: exit 0 
+== mk4s-two-tall.arr2.log: exit 0 
+== mk4s-two-tall.arr2.slice.log: exit 0 
+== mk4s-two-tall.asis.log: exit 0 
+== mk4s-two-tall.strict.log: exit 0 
+== xl-close.arr1.log: exit 0 
+== xl-close.arr1.slice.log: exit 0 
+== xl-close.arr2.log: exit 0 
+== xl-close.arr2.slice.log: exit 0 
+== xl-close.asis.log: Warning: Extruder will crash into A while printing B. exit 0 
+== xl-close.strict.log: Warning: Extruder will crash into A while printing B. exit 3 
+== xl-mixed6.arr1.log: exit 0 
+== xl-mixed6.arr1.slice.log: exit 0 
+== xl-mixed6.arr2.log: exit 0 
+== xl-mixed6.arr2.slice.log: exit 0 
+== xl-mixed6.asis.log: Warning: Extruder will crash into m1 while printing m2. exit 0 
+== xl-mixed6.strict.log: Warning: Extruder will crash into m1 while printing m2. exit 3 
+== xl-tall-first.arr1.log: exit 0 
+== xl-tall-first.arr1.slice.log: exit 0 
+== xl-tall-first.arr2.log: exit 0 
+== xl-tall-first.arr2.slice.log: exit 0 
+== xl-tall-first.asis.log: Warning: Extruder will crash into tower while printing base. exit 0 
+== xl-tall-first.strict.log: Warning: Extruder will crash into tower while printing base. exit 3 

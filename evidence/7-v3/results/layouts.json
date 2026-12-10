@@ -1,0 +1,1660 @@
+[
+ {
+  "name": "mk4s-short-far",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      40,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      210,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two short boxes far apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-short-close",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      100,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      123,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two short boxes 3 mm apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-short-medium",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      80,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      140,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two short boxes 40 mm apart in X",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-tall-first",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "tall",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      60,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "short",
+    "shape": [
+     "box",
+     20,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      190,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "tall box first in the object list, short box later, same Y",
+  "centre_mixed": false,
+  "stl_files": [
+   "tall",
+   "short"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-short-first",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "short",
+    "shape": [
+     "box",
+     20,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      190,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "tall",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      60,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "same as tall-first, short box first in the object list",
+  "centre_mixed": false,
+  "stl_files": [
+   "short",
+   "tall"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-two-tall",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "tall1",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      40,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "tall2",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      210,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two boxes taller than the gantry",
+  "centre_mixed": false,
+  "stl_files": [
+   "tall1",
+   "tall2"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-instances-far",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "part",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      40,
+      60,
+      0.0
+     ],
+     [
+      125,
+      60,
+      0.0
+     ],
+     [
+      210,
+      60,
+      0.0
+     ],
+     [
+      40,
+      160,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "one object, four instances far apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "part"
+  ],
+  "duplicate": 4
+ },
+ {
+  "name": "mk4s-instances-close",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "part",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      100,
+      105,
+      0.0
+     ],
+     [
+      123,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "one object, two instances 3 mm apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "part"
+  ],
+  "duplicate": 2
+ },
+ {
+  "name": "mk4s-near-bed",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "plate",
+    "shape": [
+     "box",
+     230,
+     190,
+     4
+    ],
+    "instances": [
+     [
+      125,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "one flat object almost the size of the bed",
+  "centre_mixed": false,
+  "stl_files": [
+   "plate"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-near-bed-plus",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "plate",
+    "shape": [
+     "box",
+     230,
+     190,
+     4
+    ],
+    "instances": [
+     [
+      125,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "cube",
+    "shape": [
+     "box",
+     15,
+     15,
+     15
+    ],
+    "instances": [
+     [
+      125,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "almost-bed-size plate plus a cube placed on top of it (arrange needs two beds)",
+  "centre_mixed": false,
+  "stl_files": [
+   "plate",
+   "cube"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-rotated",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "bar",
+    "shape": [
+     "box",
+     80,
+     10,
+     10
+    ],
+    "instances": [
+     [
+      100,
+      105,
+      45.0
+     ]
+    ]
+   },
+   {
+    "name": "cube",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      160,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "a bar rotated 45 degrees next to a cube",
+  "centre_mixed": false,
+  "stl_files": [
+   "bar",
+   "cube"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk4s-mixed8",
+  "printer": "mk4s",
+  "objects": [
+   {
+    "name": "m1",
+    "shape": [
+     "box",
+     40,
+     30,
+     15
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m2",
+    "shape": [
+     "cyl",
+     15,
+     25
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m3",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m4",
+    "shape": [
+     "box",
+     60,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m5",
+    "shape": [
+     "cyl",
+     10,
+     40
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m6",
+    "shape": [
+     "box",
+     25,
+     45,
+     12
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m7",
+    "shape": [
+     "box",
+     15,
+     15,
+     30
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m8",
+    "shape": [
+     "cyl",
+     20,
+     10
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "8 mixed objects, for arrange",
+  "centre_mixed": true,
+  "stl_files": [
+   "m1",
+   "m2",
+   "m3",
+   "m4",
+   "m5",
+   "m6",
+   "m7",
+   "m8"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "c1-tall-first",
+  "printer": "c1",
+  "objects": [
+   {
+    "name": "tower",
+    "shape": [
+     "box",
+     20,
+     20,
+     200
+    ],
+    "instances": [
+     [
+      60,
+      110,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "base",
+    "shape": [
+     "box",
+     30,
+     30,
+     5
+    ],
+    "instances": [
+     [
+      190,
+      110,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "tower taller than 170 mm printed first, #96-like",
+  "centre_mixed": false,
+  "stl_files": [
+   "tower",
+   "base"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "c1-short-first",
+  "printer": "c1",
+  "objects": [
+   {
+    "name": "base",
+    "shape": [
+     "box",
+     30,
+     30,
+     5
+    ],
+    "instances": [
+     [
+      190,
+      110,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "tower",
+    "shape": [
+     "box",
+     20,
+     20,
+     200
+    ],
+    "instances": [
+     [
+      60,
+      110,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "same, short object first",
+  "centre_mixed": false,
+  "stl_files": [
+   "base",
+   "tower"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "c1-two-medium",
+  "printer": "c1",
+  "objects": [
+   {
+    "name": "mid1",
+    "shape": [
+     "box",
+     20,
+     20,
+     150
+    ],
+    "instances": [
+     [
+      40,
+      110,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "mid2",
+    "shape": [
+     "box",
+     20,
+     20,
+     150
+    ],
+    "instances": [
+     [
+      210,
+      110,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two objects between the 120 and 170 mm boxes",
+  "centre_mixed": false,
+  "stl_files": [
+   "mid1",
+   "mid2"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "c1-mixed10",
+  "printer": "c1",
+  "objects": [
+   {
+    "name": "m1",
+    "shape": [
+     "box",
+     40,
+     30,
+     15
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m2",
+    "shape": [
+     "cyl",
+     15,
+     25
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m3",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m4",
+    "shape": [
+     "box",
+     60,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m5",
+    "shape": [
+     "cyl",
+     10,
+     40
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m6",
+    "shape": [
+     "box",
+     25,
+     45,
+     12
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m7",
+    "shape": [
+     "box",
+     15,
+     15,
+     30
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m8",
+    "shape": [
+     "cyl",
+     20,
+     10
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m9",
+    "shape": [
+     "box",
+     50,
+     50,
+     5
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m10",
+    "shape": [
+     "box",
+     30,
+     10,
+     20
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "10 mixed objects, for arrange",
+  "centre_mixed": true,
+  "stl_files": [
+   "m1",
+   "m2",
+   "m3",
+   "m4",
+   "m5",
+   "m6",
+   "m7",
+   "m8",
+   "m9",
+   "m10"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "c1l-close",
+  "printer": "c1l",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     25,
+     25,
+     20
+    ],
+    "instances": [
+     [
+      140,
+      150,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     25,
+     25,
+     20
+    ],
+    "instances": [
+     [
+      168,
+      150,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two boxes 3 mm apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "c1l-tall-first",
+  "printer": "c1l",
+  "objects": [
+   {
+    "name": "tower",
+    "shape": [
+     "box",
+     20,
+     20,
+     220
+    ],
+    "instances": [
+     [
+      80,
+      150,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "base",
+    "shape": [
+     "box",
+     30,
+     30,
+     5
+    ],
+    "instances": [
+     [
+      230,
+      150,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "tower taller than 185 mm printed first",
+  "centre_mixed": false,
+  "stl_files": [
+   "tower",
+   "base"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "xl-close",
+  "printer": "xl",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     25,
+     25,
+     20
+    ],
+    "instances": [
+     [
+      170,
+      180,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     25,
+     25,
+     20
+    ],
+    "instances": [
+     [
+      198,
+      180,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two boxes 3 mm apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "xl-tall-first",
+  "printer": "xl",
+  "objects": [
+   {
+    "name": "tower",
+    "shape": [
+     "box",
+     20,
+     20,
+     250
+    ],
+    "instances": [
+     [
+      90,
+      180,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "base",
+    "shape": [
+     "box",
+     30,
+     30,
+     5
+    ],
+    "instances": [
+     [
+      280,
+      180,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "tower taller than 220 mm printed first",
+  "centre_mixed": false,
+  "stl_files": [
+   "tower",
+   "base"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "xl-mixed6",
+  "printer": "xl",
+  "objects": [
+   {
+    "name": "m1",
+    "shape": [
+     "box",
+     40,
+     30,
+     15
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m2",
+    "shape": [
+     "cyl",
+     15,
+     25
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m3",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m4",
+    "shape": [
+     "box",
+     60,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m5",
+    "shape": [
+     "cyl",
+     10,
+     40
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m6",
+    "shape": [
+     "box",
+     25,
+     45,
+     12
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "6 mixed objects, for arrange",
+  "centre_mixed": true,
+  "stl_files": [
+   "m1",
+   "m2",
+   "m3",
+   "m4",
+   "m5",
+   "m6"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mini-tall-first",
+  "printer": "mini",
+  "objects": [
+   {
+    "name": "tower",
+    "shape": [
+     "cyl",
+     10,
+     120
+    ],
+    "instances": [
+     [
+      50,
+      90,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "base",
+    "shape": [
+     "box",
+     25,
+     25,
+     5
+    ],
+    "instances": [
+     [
+      140,
+      90,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "cylinder taller than 100 mm printed first",
+  "centre_mixed": false,
+  "stl_files": [
+   "tower",
+   "base"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mini-close",
+  "printer": "mini",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "cyl",
+     10,
+     15
+    ],
+    "instances": [
+     [
+      80,
+      90,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "cyl",
+     10,
+     15
+    ],
+    "instances": [
+     [
+      103,
+      90,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two cylinders 3 mm apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk39-tall-first",
+  "printer": "mk39",
+  "objects": [
+   {
+    "name": "tall",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      60,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "short",
+    "shape": [
+     "box",
+     20,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      190,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "tall box first, short later",
+  "centre_mixed": false,
+  "stl_files": [
+   "tall",
+   "short"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "mk39-close",
+  "printer": "mk39",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      100,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      123,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two short boxes 3 mm apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "custom-close",
+  "printer": "custom",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      100,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      130,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two boxes 10 mm apart (inside extruder_clearance_radius)",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "custom-far",
+  "printer": "custom",
+  "objects": [
+   {
+    "name": "A",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      40,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "B",
+    "shape": [
+     "box",
+     20,
+     20,
+     10
+    ],
+    "instances": [
+     [
+      210,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "two boxes far apart",
+  "centre_mixed": false,
+  "stl_files": [
+   "A",
+   "B"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "custom-tall-first",
+  "printer": "custom",
+  "objects": [
+   {
+    "name": "tall",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      60,
+      105,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "short",
+    "shape": [
+     "box",
+     20,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      190,
+      105,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "tall box (above extruder_clearance_height) first",
+  "centre_mixed": false,
+  "stl_files": [
+   "tall",
+   "short"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "custom-mixed6",
+  "printer": "custom",
+  "objects": [
+   {
+    "name": "m1",
+    "shape": [
+     "box",
+     40,
+     30,
+     15
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m2",
+    "shape": [
+     "cyl",
+     15,
+     25
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m3",
+    "shape": [
+     "box",
+     20,
+     20,
+     60
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m4",
+    "shape": [
+     "box",
+     60,
+     20,
+     8
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m5",
+    "shape": [
+     "cyl",
+     10,
+     40
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "name": "m6",
+    "shape": [
+     "box",
+     25,
+     45,
+     12
+    ],
+    "instances": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "note": "6 mixed objects, for arrange",
+  "centre_mixed": true,
+  "stl_files": [
+   "m1",
+   "m2",
+   "m3",
+   "m4",
+   "m5",
+   "m6"
+  ],
+  "duplicate": 1
+ },
+ {
+  "name": "issue96-small-tree",
+  "printer": "c1",
+  "objects": [
+   {
+    "name": "small-tree-2"
+   },
+   {
+    "name": "small-tree-1"
+   },
+   {
+    "name": "small-tree-base"
+   }
+  ],
+  "note": "public project of upstream issue 15101 (fork #96): two trees and a base, one tree on a second bed",
+  "centre_mixed": false,
+  "stl_files": [
+   "small-tree-2",
+   "small-tree-1",
+   "small-tree-base"
+  ],
+  "duplicate": 1
+ }
+]
