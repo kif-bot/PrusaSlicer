@@ -1,0 +1,32 @@
+mag-cube20-noarc.gcode: lines 12410 -> 12408, differing 5886; External perimeter: max F 10200->9466; Internal infill: max F 9000->9000; Perimeter: max F 10200->9466; Solid infill: max F 10317->9466; flow max 15.26->14.00, p99 15.09->14.00
+mag-cube20.gcode: lines 12350 -> 12348, differing 5851; External perimeter: max F 10200->9466; Internal infill: max F 9000->9000; Perimeter: max F 10200->9466; Solid infill: max F 10317->9466; flow max 15.26->14.00, p99 15.09->14.00
+mag-cyl6-noarc.gcode: lines 5701 -> 5701, differing 15; Solid infill: max F 10317->9466; flow max 15.26->14.00, p99 15.26->14.00
+mag-cyl6.gcode: lines 5181 -> 5181, differing 15; Solid infill: max F 10317->9466; flow max 15.26->14.00, p99 15.26->14.00
+mag-tube-noarc.gcode: lines 19013 -> 19013, differing 3; feed rates unchanged; flow max 12.83->12.83, p99 4.97->4.97
+mag-tube.gcode: lines 19013 -> 19013, differing 3; feed rates unchanged; flow max 12.83->12.83, p99 4.97->4.97
+mag-wedge-noarc.gcode: lines 5472 -> 5466, differing 3130; External perimeter: max F 10200->9466; Perimeter: max F 10200->9466; Solid infill: max F 11006->10098; Top solid infill: max F 6000->6000; flow max 15.26->14.00, p99 15.26->14.00
+mag-wedge.gcode: lines 5452 -> 5446, differing 3110; External perimeter: max F 10200->9466; Perimeter: max F 10200->9466; Solid infill: max F 11006->10098; Top solid infill: max F 6000->6000; flow max 15.26->14.00, p99 15.26->14.00
+pla-cube20-noarc.gcode: lines 11008 -> 11008, differing 3; feed rates unchanged; flow max 15.00->15.00, p99 15.00->15.00
+pla-cube20.gcode: lines 10968 -> 10968, differing 3; feed rates unchanged; flow max 15.00->15.00, p99 15.00->15.00
+pla-cyl6-noarc.gcode: lines 5111 -> 5111, differing 3; feed rates unchanged; flow max 15.01->15.01, p99 15.00->15.00
+pla-cyl6.gcode: lines 4700 -> 4700, differing 3; feed rates unchanged; flow max 15.01->15.01, p99 15.00->15.00
+pla-tube-noarc.gcode: lines 18254 -> 18254, differing 3; feed rates unchanged; flow max 12.83->12.83, p99 5.13->5.13
+pla-tube.gcode: lines 18254 -> 18254, differing 3; feed rates unchanged; flow max 12.83->12.83, p99 5.13->5.13
+pla-wedge-noarc.gcode: lines 5190 -> 5190, differing 3; feed rates unchanged; flow max 15.00->15.00, p99 15.00->15.00
+pla-wedge.gcode: lines 5170 -> 5170, differing 3; feed rates unchanged; flow max 15.00->15.00, p99 15.00->15.00
+tpu-cube20-noarc.gcode: lines 10538 -> 10542, differing 7332; Bridge infill: max F 1192->1084; External perimeter: max F 1842->1675; Internal infill: max F 1842->1675; Perimeter: max F 1842->1675; Solid infill: max F 1842->1675; Top solid infill: max F 1982->1802; flow max 12.83->12.83, p99 2.75->2.50
+tpu-cube20.gcode: lines 10498 -> 10502, differing 7304; Bridge infill: max F 1192->1084; External perimeter: max F 1842->1675; Internal infill: max F 1842->1675; Perimeter: max F 1842->1675; Solid infill: max F 1842->1675; Top solid infill: max F 1982->1802; flow max 12.83->12.83, p99 2.75->2.50
+tpu-cyl6-noarc.gcode: lines 5029 -> 5032, differing 3569; Bridge infill: max F 964->876; External perimeter: max F 1842->1675; Internal infill: max F 1842->1675; Perimeter: max F 1842->1675; Solid infill: max F 2206->2005; Top solid infill: max F 1851->1683; flow max 12.83->12.83, p99 2.75->2.50
+tpu-cyl6.gcode: lines 4618 -> 4621, differing 3188; Bridge infill: max F 964->876; External perimeter: max F 1842->1675; Internal infill: max F 1842->1675; Perimeter: max F 1842->1675; Solid infill: max F 2206->2005; Top solid infill: max F 1851->1683; flow max 12.83->12.83, p99 2.75->2.50
+tpu-tube-noarc.gcode: lines 18176 -> 18179, differing 15133; External perimeter: max F 1842->1675; Perimeter: max F 2342->2129; flow max 12.83->12.83, p99 2.75->2.50
+tpu-tube.gcode: lines 18176 -> 18179, differing 15133; External perimeter: max F 1842->1675; Perimeter: max F 2342->2129; flow max 12.83->12.83, p99 2.75->2.50
+tpu-wedge-noarc.gcode: lines 5101 -> 5103, differing 2673; Bridge infill: max F 1176->1069; External perimeter: max F 1842->1675; Internal infill: max F 1842->1675; Perimeter: max F 1842->1675; Solid infill: max F 1965->1787; Top solid infill: max F 1986->1805; flow max 12.83->12.83, p99 2.75->2.50
+tpu-wedge.gcode: lines 5081 -> 5083, differing 2653; Bridge infill: max F 1176->1069; External perimeter: max F 1842->1675; Internal infill: max F 1842->1675; Perimeter: max F 1842->1675; Solid infill: max F 1965->1787; Top solid infill: max F 1986->1805; flow max 12.83->12.83, p99 2.75->2.50
+v0-cube20-noarc.gcode: lines 12400 -> 12401, differing 8134; External perimeter: max F 7370->7086; Internal infill: max F 6600->6600; Perimeter: max F 7370->7086; Solid infill: max F 7370->7086; flow max 12.83->12.83, p99 10.40->10.00
+v0-cube20.gcode: lines 12340 -> 12341, differing 8096; External perimeter: max F 7370->7086; Internal infill: max F 6600->6600; Perimeter: max F 7370->7086; Solid infill: max F 7370->7086; flow max 12.83->12.83, p99 10.40->10.00
+v0-cyl6-noarc.gcode: lines 5700 -> 5700, differing 16; Solid infill: max F 7370->7086; flow max 12.83->12.83, p99 10.40->10.00
+v0-cyl6.gcode: lines 5180 -> 5180, differing 16; Solid infill: max F 7370->7086; flow max 12.83->12.83, p99 10.40->10.00
+v0-tube-noarc.gcode: lines 19012 -> 19012, differing 3; feed rates unchanged; flow max 12.83->12.83, p99 4.74->4.74
+v0-tube.gcode: lines 19012 -> 19012, differing 3; feed rates unchanged; flow max 12.83->12.83, p99 4.74->4.74
+v0-wedge-noarc.gcode: lines 5456 -> 5456, differing 167; External perimeter: max F 7370->7086; Perimeter: max F 7370->7086; Solid infill: max F 7862->7559; Top solid infill: max F 6000->6000; flow max 12.83->12.83, p99 10.40->10.00
+v0-wedge.gcode: lines 5436 -> 5436, differing 169; External perimeter: max F 7370->7086; Perimeter: max F 7370->7086; Solid infill: max F 7862->7559; Top solid infill: max F 6000->6000; flow max 12.83->12.83, p99 10.40->10.00

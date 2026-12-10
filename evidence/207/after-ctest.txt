@@ -1,0 +1,3 @@
+20/22 Test #21: fff_print_tests ......................   Passed  276.71 sec
+100% tests passed, 0 tests failed out of 22
+CTEST_EXIT=0

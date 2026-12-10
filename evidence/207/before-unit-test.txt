@@ -1,0 +1,54 @@
+Filters: "The max volumetric speed limits the flow including the extrusion multiplier"
+Randomness seeded to: 212726881
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The max volumetric speed limits the flow including the extrusion multiplier
+-------------------------------------------------------------------------------
+test_gcode.cpp:443
+...............................................................................
+
+test_gcode.cpp:476: FAILED:
+  CHECK( multiplied_flow <= volumetric_cap * tolerance )
+with expansion:
+  3.00044578135069795 <= 2.02000000000000002
+with messages:
+  The cap applies to the flow without an extrusion multiplier.
+  The cap applies to the flow with an extrusion multiplier.
+
+-------------------------------------------------------------------------------
+The max volumetric speed limits the flow including the extrusion multiplier
+-------------------------------------------------------------------------------
+test_gcode.cpp:443
+...............................................................................
+
+test_gcode.cpp:476: FAILED:
+  CHECK( multiplied_flow <= volumetric_cap * tolerance )
+with expansion:
+  3.00044578135069795 <= 2.02000000000000002
+with messages:
+  The cap applies to the flow without an extrusion multiplier.
+  The cap applies to the flow with an extrusion multiplier.
+
+-------------------------------------------------------------------------------
+The max volumetric speed limits the flow including the extrusion multiplier
+-------------------------------------------------------------------------------
+test_gcode.cpp:443
+...............................................................................
+
+test_gcode.cpp:476: FAILED:
+  CHECK( multiplied_flow <= volumetric_cap * tolerance )
+with expansion:
+  3.00044578135069795 <= 2.02000000000000002
+with messages:
+  The cap applies to the flow without an extrusion multiplier.
+  The cap applies to the flow with an extrusion multiplier.
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 12 | 9 passed | 3 failed
+
+EXIT=42
