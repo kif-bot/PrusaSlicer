@@ -164,8 +164,13 @@ PaintOnSupportsDialog::PaintOnSupportsDialog() : GizmoWindow()
 
     this->add_separator(this->content());
 
-    m_paint_on_overhangs_only_toggle =
-        this->content()->emplace_back<ToggleButton>(_u8L("Paint on overhangs only"));
+    m_paint_on_overhangs_only_toggle = this->content()->emplace_back<ToggleButton>(
+        _u8L("Paint on overhangs only"),
+        _u8L(
+            "Painted support enforcers only add support for overhangs. Painting an exactly vertical "
+            "wall adds no support for that wall."
+        )
+    );
     m_paint_on_overhangs_only_toggle->set_flex_shrink(0);
     m_paint_on_overhangs_only_toggle->callbacks().checked_changed = [this](bool checked)
     { m_callbacks.paint_on_overhangs_only_value_changed(checked); };
