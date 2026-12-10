@@ -1,6 +1,9 @@
 #include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Domain/Model.hpp"
+#include "Slic3r/Domain/ModelVolume.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -214,4 +217,33 @@ TEST_CASE("Hull above a height is the hull of all points above it", "[algorithms
     }
     // The cases are not trivial.
     CHECK(non_empty > 1000);
+}
+
+TEST_CASE(
+    "Hull of an object keeps a part with a single point above the bed",
+    "[algorithms][convex_hull]"
+)
+{
+    Domain::Model model;
+    Domain::ModelObject& object = *model.add_object();
+    Biz::Algorithms::ModelObject::
+        add_volume(&object, Biz::Algorithms::TriangleMesh::make_cube(10., 10., 10.));
+    // A pyramid sunk below the bed, touching it with its apex only.
+    indexed_triangle_set pyramid;
+    pyramid.vertices = {
+        {40.f, -10.f, -10.f},
+        {60.f, -10.f, -10.f},
+        {60.f, 10.f, -10.f},
+        {40.f, 10.f, -10.f},
+        {50.f, 0.f, 0.f}
+    };
+    pyramid.indices = {{0, 2, 1}, {0, 3, 2}, {0, 1, 4}, {1, 2, 4}, {2, 3, 4}, {3, 0, 4}};
+    Biz::Algorithms::ModelObject::
+        add_volume(&object, Biz::Algorithms::TriangleMesh::construct(pyramid));
+    REQUIRE(object.volumes.size() == 2);
+
+    const Polygon hull =
+        Biz::Algorithms::ModelObject::convex_hull_2d(object, Transform3d::Identity());
+    CHECK(has_point_near(hull, Vec2d{50., 0.}, 0.001));
+    CHECK(hull.points.size() == 4);
 }
