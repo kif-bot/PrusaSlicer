@@ -1,0 +1,5 @@
+Filters: [SequentialClearance]
+Randomness seeded to: 343501983
+===============================================================================
+All tests passed (458 assertions in 12 test cases)
+
