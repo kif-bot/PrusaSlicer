@@ -798,7 +798,19 @@ Polygon its_convex_hull_2d_above(
             return Polygon{std::move(distinct)};
         }
         using Biz::Algorithms::Geometry::convex_hull;
-        return convex_hull(std::move(pts));
+        Polygon hull = convex_hull(std::move(pts));
+        if (hull.points.size() < 3) {
+            // Collinear points: the hull is the segment of the two extreme points. The hull of the
+            // hulls gives a segment only from 3 distinct points, so keep a third one, which is
+            // between them.
+            for (const Point& pt : distinct) {
+                if (std::find(hull.points.begin(), hull.points.end(), pt) == hull.points.end()) {
+                    hull.points.push_back(pt);
+                    break;
+                }
+            }
+        }
+        return hull;
     };
 
     tbb::concurrent_vector<Polygon> chs;
@@ -819,13 +831,9 @@ Polygon its_convex_hull_2d_above(
 
     const Polygons polygons(std::make_move_iterator(chs.begin()), std::make_move_iterator(chs.end()));
     using Biz::Algorithms::Geometry::convex_hull;
-    Polygon hull = convex_hull(polygons);
-    // Collinear points give a segment or nothing, depending on whether 3 distinct points reach the
-    // merge, so on the split. No area is no hull, whatever the split.
-    if (hull.points.size() < 3) {
-        hull.points.clear();
-    }
-    return hull;
+    // Every range keeps its extreme points, and 3 distinct points when it has them, so this is the
+    // hull of all points: a segment for collinear ones, whatever the split.
+    return convex_hull(polygons);
 }
 
 Polygon its_convex_hull_2d_above(const indexed_triangle_set &its, const SquareMatrix3f &m, const float z)

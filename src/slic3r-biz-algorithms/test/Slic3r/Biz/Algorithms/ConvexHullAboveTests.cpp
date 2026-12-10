@@ -28,17 +28,12 @@ using Domain::Vec3f;
 
 namespace {
 
-// The hull of all points above z, collected in one piece. Points that span no area (a segment of
-// collinear points) have no hull, as its_convex_hull_2d_above() documents.
+// The hull of all points above z, collected in one piece.
 Polygon exact_hull_above(const indexed_triangle_set& its, const Transform3f& trafo, const float z)
 {
     Domain::Points points;
     Biz::Algorithms::TriangleMesh::its_collect_mesh_projection_points_above(its, trafo, z, points);
-    Polygon hull = Biz::Algorithms::Geometry::convex_hull(std::move(points));
-    if (hull.points.size() < 3) {
-        hull.points.clear();
-    }
-    return hull;
+    return Biz::Algorithms::Geometry::convex_hull(std::move(points));
 }
 
 // A vertical sheet in the plane x = 10 mm: a strip of @p columns squares of 1 mm, 10 mm high. All its
@@ -304,29 +299,55 @@ TEST_CASE(
 }
 
 TEST_CASE(
-    "Hull above a height of collinear points is empty with any split",
+    "Hull above a height of collinear points is their segment with any split",
     "[algorithms][convex_hull]"
 )
 {
-    // 600 triangles: the production split has several ranges.
-    const indexed_triangle_set its = vertical_sheet(300);
-    const Transform3f trafo        = Transform3f::Identity();
-    for (const float z : {0.f, 2.5f, 5.f, 10.f}) {
-        INFO("height " << z);
-        // Many distinct points above the height, but all on one line.
-        Domain::Points points;
-        Biz::Algorithms::TriangleMesh::
-            its_collect_mesh_projection_points_above(its, trafo, z, points);
-        REQUIRE(Biz::Algorithms::Geometry::convex_hull(std::move(points)).points.size() == 2);
-        CHECK(exact_hull_above(its, trafo, z).points.empty());
-        for (const size_t grain_size :
-             {size_t(0), size_t(1), size_t(2), size_t(3), size_t(7), size_t(64)})
-        {
-            INFO("grain size " << grain_size);
-            CHECK(its_convex_hull_2d_above_in_ranges(its, trafo, z, grain_size).points.empty());
+    Transform3f translation = Transform3f::Identity();
+    translation.pretranslate(Vec3f{12.5f, -3.25f, 0.f});
+    // 2 to 600 triangles: one range or several.
+    for (const int columns : {1, 2, 3, 300}) {
+        INFO("columns " << columns);
+        const indexed_triangle_set its = vertical_sheet(columns);
+        for (const Transform3f& trafo : {Transform3f(Transform3f::Identity()), translation}) {
+            for (const float z : {0.f, 2.5f, 5.f, 10.f}) {
+                INFO("height " << z);
+                // All points above the height lie on one line: from 3 distinct ones, their hull is
+                // the segment of the extreme points.
+                const Polygon exact = exact_hull_above(its, trafo, z);
+                CHECK(exact.points.size() == (columns == 1 ? 0 : 2));
+                for (const size_t grain_size :
+                     {size_t(0), size_t(1), size_t(2), size_t(3), size_t(7), size_t(64)})
+                {
+                    INFO("grain size " << grain_size);
+                    CHECK(its_convex_hull_2d_above_in_ranges(its, trafo, z, grain_size) == exact);
+                }
+                CHECK(its_convex_hull_2d_above(its, trafo, z) == exact);
+            }
         }
-        CHECK(its_convex_hull_2d_above(its, trafo, z).points.empty());
     }
+}
+
+TEST_CASE(
+    "Hull of an object of identical collinear parts is their segment",
+    "[algorithms][convex_hull]"
+)
+{
+    // Each part gives the segment from (10, 0) to (10, 2); the two segments together have only two
+    // distinct points, so the object keeps the points of the parts.
+    Domain::Model model;
+    Domain::ModelObject& object = *model.add_object();
+    for (int i = 0; i < 2; ++i) {
+        Biz::Algorithms::ModelObject::
+            add_volume(&object, Biz::Algorithms::TriangleMesh::construct(vertical_sheet(2)));
+    }
+    REQUIRE(object.volumes.size() == 2);
+
+    const Polygon hull =
+        Biz::Algorithms::ModelObject::convex_hull_2d(object, Transform3d::Identity());
+    CHECK(hull.points.size() == 2);
+    CHECK(has_point_near(hull, Vec2d{10., 0.}, 0.001));
+    CHECK(has_point_near(hull, Vec2d{10., 2.}, 0.001));
 }
 
 TEST_CASE(

@@ -380,9 +380,11 @@ Domain::Polygon convex_hull_2d(const Domain::ModelObject& model_object, const Do
                 const Domain::Transform3f trafo = (trafo_instance * v->get_matrix()).cast<float>();
                 Domain::Polygon hull =
                     TriangleMesh::its_convex_hull_2d_above(v->mesh().its, trafo, 0.f);
-                if (hull.points.empty()) {
-                    // Fewer than 3 distinct points above the bed, or collinear ones, have no hull:
-                    // keep the points.
+                if (hull.points.size() < 3) {
+                    // Fewer than 3 distinct points above the bed have no hull, and collinear ones
+                    // give a segment, which may merge with other segments into fewer than 3
+                    // distinct points: keep all the points.
+                    hull.points.clear();
                     TriangleMesh::its_collect_mesh_projection_points_above(
                         v->mesh().its,
                         trafo,
