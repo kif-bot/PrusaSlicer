@@ -24,7 +24,7 @@ index 73bde06f45..bdd74ccfd5 100644
          }
      });
 diff --git a/src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp b/src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp
-index 2170574fad..e340214351 100644
+index 518d611b4f..e340214351 100644
 --- a/src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp
 +++ b/src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/TriangleMesh.cpp
 @@ -782,21 +782,6 @@ Polygon its_convex_hull_2d_above(
@@ -49,3 +49,15 @@ index 2170574fad..e340214351 100644
          using Biz::Algorithms::Geometry::convex_hull;
          return convex_hull(std::move(pts));
      };
+@@ -805,10 +790,7 @@ Polygon its_convex_hull_2d_above(
+     const auto collect = [&](const tbb::blocked_range<size_t>& range)
+     { chs.push_back(collect_mesh_projection_points_above(range)); };
+     if (grain_size == 0) {
+-        // Ranges of 128 to 256 triangles: their hulls drop most of the points before the hull of
+-        // the hulls, which runs on one thread. With the default grain of 1, TBB often splits down to
+-        // single triangles, and the hull of the hulls gets almost every point.
+-        tbb::parallel_for(tbb::blocked_range<size_t>(0, its.indices.size(), 256), collect);
++        tbb::parallel_for(tbb::blocked_range<size_t>(0, its.indices.size()), collect);
+     } else {
+         tbb::parallel_for(
+             tbb::blocked_range<size_t>(0, its.indices.size(), grain_size),

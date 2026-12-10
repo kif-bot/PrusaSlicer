@@ -7,7 +7,7 @@ Fork issue #788, part of epic #7 (sequential printing). Branch `epic/7-788-hull-
 ## Setup
 
 - **after** = the branch head.
-- **before** = the branch head with the two fixes reverted (`tools/without-fix.patch`). The test hook `its_convex_hull_2d_above_in_ranges()` stays, so that the new tests can run; the public functions are then the code of `master`, including the default TBB split (grain 1).
+- **before** = the branch head with the fixes reverted (`tools/without-fix.patch`: the kept points of a degenerate range or part, and the ranges of 128 to 256 triangles). The test hook `its_convex_hull_2d_above_in_ranges()` stays, so that the new tests can run; the public functions are then the code of `master`, including the default TBB split (grain 1).
 - Both are Release builds of the same tree on the same Linux machine.
 
 ## 1. New unit tests: red before, green after
