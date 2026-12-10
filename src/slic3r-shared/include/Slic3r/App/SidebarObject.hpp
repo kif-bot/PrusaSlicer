@@ -58,6 +58,11 @@ private:
     void update_enable_modifiers();
 
 private:
+    using ConfigItemListViewFactory =
+        Yoga::ViewFactory<ObjectConfigItem, Biz::OverrideItem, Biz::Preset::PresetInteractor&>;
+    using ConfigItemListView =
+        Yoga::ListView<ObjectConfigItem, Biz::OverrideItem, ConfigItemListViewFactory>;
+
     using OverrideGroupListViewFactory = Yoga::ViewFactory<
         OverrideOptionGroup,
         Biz::OverrideItem,
@@ -89,6 +94,7 @@ private:
         m_osi_observer_scope;
 
     Item* m_extruder_picker{nullptr};
+    ConfigItemListView* m_wipe_options_list_view{nullptr};
     Item* m_scale_section{nullptr};
     OverrideGroupListView* m_override_group_list_view{nullptr};
 

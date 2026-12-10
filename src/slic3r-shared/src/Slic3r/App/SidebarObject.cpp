@@ -275,17 +275,14 @@ SidebarObject::SidebarObject(Biz::ProjectInteractor& project_interactor) :
     m_wipe_tower_settings = m_scroll_area->emplace_back<WipeTowerSettings>(m_project_interactor);
     m_wipe_tower_settings->set_flex_shrink(0);
 
+    // "Wipe into this object" and "Wipe into this object's infill", shown with the extruder.
     m_config_item_filter = std::make_shared<ConfigItemFilter>();
     m_config_item_filter->set_filter_fn(
-        [this](const Biz::OverrideItem& item) -> bool
+        [](const Biz::OverrideItem& item) -> bool
         {
             return !item.is_override()
-                && (m_project_interactor.preset_interactor()
-                            .current_printer_config()
-                            .material_slot_count()
-                        > 1
-                    || item.config_item->def().gui_type
-                        == Domain::ConfigItemDef::GUIType::extruder_selection);
+                && item.config_item->def().category
+                == Domain::ConfigItemDef::Category::Volume_WipeOptions;
         }
     );
 
@@ -296,6 +293,13 @@ SidebarObject::SidebarObject(Biz::ProjectInteractor& project_interactor) :
     auto picker_label{m_extruder_picker->emplace_back<Text>(Biz::_u8L("Extruder"))};
     picker_label->set_font_type(Render::ImguiFontType::Bold);
     m_extruder_picker->emplace_back<ExtruderDropdown>(m_project_interactor);
+    m_wipe_options_list_view = m_extruder_picker->emplace_back<ConfigItemListView>(
+        m_project_interactor.preset_interactor()
+    );
+    m_wipe_options_list_view->set_orientation(Orientation::Vertical);
+    m_wipe_options_list_view->set_gap(gap);
+    m_wipe_options_list_view->set_flex_shrink(0);
+    m_wipe_options_list_view->set_source_list(m_config_item_filter.get());
     add_separator(m_extruder_picker, padding);
 
     m_scale_section = m_scroll_area->emplace_back<Item>();
