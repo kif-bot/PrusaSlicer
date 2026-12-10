@@ -26,6 +26,7 @@ ConfigItemSpinBox::ConfigItemSpinBox(
 {
     set_width(80);
     m_value_validator = dynamic_cast<IntValidator*>(validator());
+    m_value_validator->set_keep_value_on_invalid_text(data.def().keep_value_on_invalid_text);
 
     callbacks().text_edited = [this]()
     {

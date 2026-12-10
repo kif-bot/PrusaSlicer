@@ -88,6 +88,8 @@ std::string ConfigItemDef::translate_category(Category category, const PrinterTe
         return L("Services");
     case ConfigItemDef::Category::AppConfig_Mouse3D:
         return L("3D mouse");
+    case ConfigItemDef::Category::AppConfig_Plugins:
+        return L("Plugins");
     case ConfigItemDef::Category::PhysicalPrinter_General:
         return L("General");
     }
@@ -328,6 +330,8 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Deadzone");
     case ConfigItemDef::OptionGroup::AppConfig_Mouse3D_Options:
         return L("Options");
+    case ConfigItemDef::OptionGroup::AppConfig_Plugins_PostProcessing:
+        return L("Limits of G-code post-processors");
     }
 
     return {};

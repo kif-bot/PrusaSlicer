@@ -67,6 +67,46 @@ TEST_CASE("IntValidator complex")
     REQUIRE(validator.process("2.5*2") == "5");
 }
 
+TEST_CASE("IntValidator gives 0 for a text which is not a number")
+{
+    // Forms clear a field with an empty text, e.g. the port of a physical printer.
+    IntValidator validator(0, 65535);
+    REQUIRE(validator.process("8") == "8");
+    CHECK(validator.process("") == "0");
+    CHECK(validator.value() == 0);
+    REQUIRE(validator.process("8") == "8");
+    CHECK(validator.process("abc") == "0");
+    CHECK(validator.process("1/0") == "0");
+
+    // 0 out of the range gives the nearest value.
+    IntValidator positive(5, 10);
+    CHECK(positive.process("") == "5");
+}
+
+TEST_CASE("IntValidator keeps the previous value for a text which is not a number")
+{
+    IntValidator validator(-1, 1024);
+    validator.set_keep_value_on_invalid_text(true);
+    REQUIRE(validator.process("8") == "8");
+
+    // A limit where 0 means unlimited must not become 0 (spec E06, 8.2).
+    CHECK(validator.process("") == "8");
+    CHECK(validator.value() == 8);
+    CHECK(validator.process("1 GiB") == "8");
+    CHECK(validator.value() == 8);
+    CHECK(validator.process("1/0") == "8");
+    CHECK(validator.value() == 8);
+}
+
+TEST_CASE("IntValidator clamps a value out of the range of int")
+{
+    IntValidator validator(-1, 1048576);
+
+    CHECK(validator.process("1e12") == "1048576");
+    CHECK(validator.process("-1e12") == "-1");
+    CHECK(validator.process("4294967296 + 5") == "1048576");
+}
+
 TEST_CASE("DoubleValidator simple")
 {
     DoubleValidator validator;
