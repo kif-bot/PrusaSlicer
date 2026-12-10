@@ -40,3 +40,5 @@ layer 37 z 7.6: Internal infill 1825.6->1220.6mm (-103/+11 segs)
 layer 38 z 7.8: Internal infill 1820.5->1229.2mm (-109/+11 segs)
 layer 39 z 8: Internal infill 1805.9->1237.7mm (-109/+11 segs)
 180 differing layers
+total Custom: 0.000 m -> 0.000 m
+total Internal infill: 643.144 m -> 537.675 m

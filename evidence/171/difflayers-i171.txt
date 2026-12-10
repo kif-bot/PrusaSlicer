@@ -16,12 +16,12 @@ layer 17 z 3.6: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infil
 layer 18 z 3.8: External perimeter 1188.9->1188.9mm (-1/+2 segs); Internal infill 7143.4->5203.4mm (-643/+93 segs)
 layer 19 z 4: External perimeter 1188.9->1188.9mm (-1/+2 segs); Internal infill 6943.2->5152.0mm (-634/+95 segs)
 layer 20 z 4.2: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6851.5->5133.2mm (-625/+94 segs)
-layer 21 z 4.4: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6654.1->5120.9mm (-644/+87 segs)
+layer 21 z 4.4: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6657.2->5123.9mm (-646/+91 segs)
 layer 22 z 4.6: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6484.9->5106.3mm (-477/+89 segs)
 layer 23 z 4.8: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6337.6->5113.8mm (-465/+86 segs)
 layer 24 z 5: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6282.6->5105.8mm (-486/+83 segs)
 layer 25 z 5.2: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6236.2->5108.5mm (-460/+91 segs)
-layer 26 z 5.4: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6275.5->5122.4mm (-477/+83 segs)
+layer 26 z 5.4: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6276.5->5122.4mm (-479/+83 segs)
 layer 27 z 5.6: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6229.1->5142.9mm (-479/+93 segs)
 layer 28 z 5.8: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6180.4->5193.2mm (-466/+93 segs)
 layer 29 z 6: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6276.6->5395.9mm (-459/+98 segs)
@@ -40,3 +40,10 @@ layer 41 z 8.4: External perimeter 1188.9->1188.9mm (-0/+2 segs); Internal infil
 layer 42 z 8.6: External perimeter 1188.9->1188.9mm (-1/+2 segs); Internal infill 6108.8->5505.9mm (-364/+98 segs)
 layer 43 z 8.8: External perimeter 1188.9->1188.9mm (-2/+2 segs); Internal infill 6220.4->5670.6mm (-384/+107 segs)
 742 differing layers
+total Bridge infill: 31.512 m -> 31.540 m
+total Custom: 0.000 m -> 0.000 m
+total External perimeter: 891.614 m -> 891.614 m
+total Internal infill: 4164.348 m -> 3601.177 m
+total Perimeter: 876.939 m -> 876.939 m
+total Solid infill: 239.056 m -> 239.058 m
+total Top solid infill: 37.167 m -> 37.167 m

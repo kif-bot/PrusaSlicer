@@ -17,6 +17,8 @@ upper half. The sparse infill length of the layers up to 8 mm must be equal.
 After review round 1 the test also checks that the modifier half gets more than twice the infill it has without the modifier. On master it still fails on the first check, the unchanged lower half.
 
 ## Corpus G-code diff
+
+The G-code has a few arcs (G2/G3). `scripts/difflayers.py` keeps them as arcs with their arc length and prints the total length per role at the end of each `difflayers-*.txt`; the numbers below are the same as without the arcs, which are on perimeters and equal in both builds.
 Both builds have #742 and #743 applied (`TriangleMeshSlicer.cpp`, `Fill/FillBase.cpp`), so that the
 run-to-run differences of #713 do not show; they differ only by this fix (`scripts/job2.sh`).
 Inputs: the #168, #171 and #172 projects (attached to the upstream reports, not copied here), and
