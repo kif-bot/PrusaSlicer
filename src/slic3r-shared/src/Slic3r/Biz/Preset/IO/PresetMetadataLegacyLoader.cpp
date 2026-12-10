@@ -258,8 +258,9 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
                     // TRN {0} is a number of extruders.
                     _u8L("If the printer has fewer extruders, set Extruders to {0} or fewer in "
                          "PrusaSlicer 2.x (Printer Settings > General > Capabilities, in Expert "
-                         "mode), assign any objects that use the other extruders to them, and save "
-                         "a copy of the project or export the configuration again.")
+                         "mode), reassign any objects that use the removed extruders to the "
+                         "remaining ones, and save a copy of the project or export the "
+                         "configuration again.")
                 ),
                 slots
             ) :

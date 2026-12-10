@@ -291,7 +291,7 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration with more filaments than 
         CHECK(errors.text().find("The configuration lists 2 filaments.") != std::string::npos);
         CHECK(errors.text().find("which has 1 filament slot, so it cannot be loaded.") != std::string::npos);
         CHECK(errors.text().find("Select 1 or fewer filaments in PrusaSlicer 2.x") != std::string::npos);
-        CHECK(errors.text().find("Set Extruders") == std::string::npos);
+        CHECK(errors.text().find("set Extruders") == std::string::npos);
         CHECK(errors.text().find("\"\"") == std::string::npos);
         CHECK_FALSE(fs::exists(gcode_path));
     }
@@ -312,6 +312,7 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration with more filaments than 
         CHECK(errors.text().find("The configuration of the printer preset \"MMU\" lists 2 filaments.") != std::string::npos);
         CHECK(errors.text().find("which has 1 filament slot, so it cannot be loaded.") != std::string::npos);
         CHECK(errors.text().find("set Extruders to 1 or fewer in PrusaSlicer 2.x") != std::string::npos);
+        CHECK(errors.text().find("reassign any objects that use the removed extruders to the remaining ones") != std::string::npos);
         CHECK_FALSE(fs::exists(gcode_path));
     }
 }
