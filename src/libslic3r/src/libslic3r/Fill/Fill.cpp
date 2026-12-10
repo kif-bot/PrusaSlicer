@@ -26,6 +26,7 @@
 #include "libslic3r/Fill/FillRectilinear.hpp"
 #include "libslic3r/Fill/FillLightning.hpp"
 #include "libslic3r/Fill/FillEnsuring.hpp"
+#include "libslic3r/Fill/SolidOverBridges.hpp"
 #include "libslic3r/Polygon.hpp"
 #include "libslic3r/ExPolygon.hpp"
 #include "libslic3r/ExtrusionEntity.hpp"
@@ -193,12 +194,15 @@ static double mean_line_length(const ExPolygon& expolygon, const double directio
 // running along them and dropping into the gaps between them. Where the direction of the solid infill of this layer
 // (fill_angle, turned by 90 degrees on every other layer) crosses a bridge of the layer below at less than 60
 // degrees, the internal solid surfaces are split by that bridge, grown by three extrusion spacings so that narrow
-// strips between the bridge and the edge of the surface go with it. Each part resting on such a bridge gets the
-// angle across the bridge as its bridge_angle (which the filler takes as its angle). Parts narrower than two
-// spacings stay with the rest of the surface, and so do parts where the lines across the bridge would be shorter
-// than 4 mm: the filler of internal solid infill drops such lines to fill along the part instead (see
-// MAX_LINE_LENGTH_TO_FILTER in FillEnsuring.cpp), which would lay the solid infill along the bridge.
-static std::vector<Surface> split_solid_over_bridges(
+// strips between the bridge and the edge of the surface go with it, but not onto the other bridges, which the layer
+// may already cross. Each part resting on such a bridge gets the angle across the bridge as its bridge_angle (which
+// the filler takes as its angle).
+// The filler of internal solid infill lays lines only in areas wider than four spacings, and fills narrower ones
+// along their length (FillEnsuring.cpp). So parts narrower than that stay with the rest of the surface, and so do
+// parts where the lines across the bridge would be shorter than 4 mm, which the filler drops too
+// (MAX_LINE_LENGTH_TO_FILTER). Where the split leaves a narrower piece of the rest of the surface, the piece is
+// widened into the parts around it, to be filled with lines of the layer's direction.
+std::vector<Surface> split_solid_over_bridges(
     const SurfaceCollection& fill_surfaces,
     const std::vector<std::pair<float, Polygons>>& lower_bridges,
     const float spacing,
@@ -206,6 +210,9 @@ static std::vector<Surface> split_solid_over_bridges(
     const size_t layer_idx
 )
 {
+    // Whether the filler of internal solid infill lays lines in the area, see FillEnsuring.cpp.
+    const auto fillable = [spacing](const ExPolygon& expolygon)
+    { return !shrink_ex(Algorithms::ExPolygon::to_polygons(expolygon), 2.f * spacing).empty(); };
     std::vector<Surface> out;
     out.reserve(fill_surfaces.size());
     for (const Surface& surface : fill_surfaces) {
@@ -217,12 +224,13 @@ static std::vector<Surface> split_solid_over_bridges(
         const double angle_of_layer = fill_angle
             + (((layer_idx / std::max(1, int(surface.thickness_layers))) & 1) ? 0.5 * M_PI : 0.);
         const Polygons surface_polygons = Algorithms::ExPolygon::to_polygons(surface.expolygon);
-        // The part of the surface resting on each bridge. A part laid across one bridge grows over
-        // its edges, but not onto another bridge, which may already be crossed by the layer.
+        // The part of the surface resting on each bridge.
         std::vector<Polygons> footprints;
         footprints.reserve(lower_bridges.size());
         for (const auto& [angle, polygons] : lower_bridges)
             footprints.push_back(intersection(surface_polygons, polygons));
+        // The parts laid across a bridge, with their angles.
+        std::vector<std::pair<ExPolygon, double>> parts;
         Polygons over_bridges;
         for (size_t bridge_idx = 0; bridge_idx < lower_bridges.size(); ++bridge_idx) {
             const auto& [angle, polygons] = lower_bridges[bridge_idx];
@@ -240,14 +248,28 @@ static std::vector<Surface> split_solid_over_bridges(
             );
             for (ExPolygon& part :
                  over_bridges.empty() ? union_ex(zone) : diff_ex(zone, over_bridges))
-                if (!shrink_ex(Algorithms::ExPolygon::to_polygons(part), spacing).empty()
-                    && mean_line_length(part, across) >= scaled<double>(4.))
-                {
+                if (fillable(part) && mean_line_length(part, across) >= scaled<double>(4.)) {
                     append(over_bridges, Algorithms::ExPolygon::to_polygons(part));
-                    out.emplace_back(surface, std::move(part));
-                    out.back().bridge_angle = across;
+                    parts.emplace_back(std::move(part), across);
                 }
         }
+        if (parts.empty()) {
+            out.push_back(surface);
+            continue;
+        }
+        Polygons widened;
+        for (const ExPolygon& rest : diff_ex(surface_polygons, over_bridges))
+            if (!fillable(rest))
+                append(widened, expand(Algorithms::ExPolygon::to_polygons(rest), 2.5f * spacing));
+        over_bridges.clear();
+        for (auto& [part, across] : parts)
+            for (ExPolygon& piece :
+                 widened.empty() ? ExPolygons{std::move(part)} : diff_ex(part, widened))
+                if (fillable(piece) && mean_line_length(piece, across) >= scaled<double>(4.)) {
+                    append(over_bridges, Algorithms::ExPolygon::to_polygons(piece));
+                    out.emplace_back(surface, std::move(piece));
+                    out.back().bridge_angle = across;
+                }
         if (over_bridges.empty())
             out.push_back(surface);
         else

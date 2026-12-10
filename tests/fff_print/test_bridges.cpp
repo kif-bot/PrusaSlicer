@@ -8,6 +8,10 @@
 #include <vector>
 
 #include <libslic3r/BridgeDetector.hpp>
+#include <libslic3r/ClipperUtils.hpp>
+#include <libslic3r/Fill/SolidOverBridges.hpp>
+#include <Slic3r/Biz/Algorithms/ExPolygon.hpp>
+#include <Slic3r/Biz/Algorithms/Geometry/Geometry.hpp>
 #include <libslic3r/Print.hpp>
 #include <libslic3r/Geometry.hpp>
 #include <Slic3r/Biz/Algorithms/ModelObject.hpp>
@@ -774,26 +778,18 @@ DirectionHistogram extrusion_directions_within(
             {
                 const Vec2d from{self.x(), self.y()};
                 const Vec2d to{line.new_X(self), line.new_Y(self)};
-                // Clip the segment to the rectangle.
-                double t_min = 0.;
-                double t_max = 1.;
-                for (int axis = 0; axis < 2; ++axis) {
-                    const double d = to[axis] - from[axis];
-                    if (std::abs(d) < EPSILON) {
-                        if (from[axis] < min[axis] || from[axis] > max[axis])
-                            return;
-                        continue;
-                    }
-                    const double t0 = (min[axis] - from[axis]) / d;
-                    const double t1 = (max[axis] - from[axis]) / d;
-                    t_min           = std::max(t_min, std::min(t0, t1));
-                    t_max           = std::min(t_max, std::max(t0, t1));
-                }
-                if (t_max <= t_min)
+                std::pair<double, double> interval;
+                if (!Biz::Algorithms::Geometry::liang_barsky_line_clipping_interval(
+                        from,
+                        Vec2d(to - from),
+                        Domain::BoundingBox2d(min, max),
+                        interval
+                    )
+                    || interval.second <= interval.first)
                     return;
                 const double angle = std::atan2(to.y() - from.y(), to.x() - from.x());
                 const int degrees  = (int(std::lround(rad2deg(angle))) % 180 + 180) % 180;
-                out[degrees] += (t_max - t_min) * (to - from).norm();
+                out[degrees] += (interval.second - interval.first) * (to - from).norm();
             }
         }
     );
@@ -954,6 +950,75 @@ SCENARIO("Solid infill above a bridge keeps crossing a neighbouring bridge", "[B
                 << solid_z
             );
             CHECK(direction_difference(bridge, solid_direction) >= 80);
+        }
+    }
+}
+
+SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "[Bridging]")
+{
+    // One internal solid surface of 20 x 20 mm, filled along the X axis on this layer, over a
+    // bridge along the X axis and a bridge along the Y axis at one of its edges. The part over the
+    // first bridge is laid across it; the part over the second, which the layer already crosses,
+    // keeps the layer's direction. The filler of internal solid infill lays lines only in areas
+    // wider than four spacings and fills narrower ones along their length, along the second bridge.
+    const float spacing  = scaled<float>(0.45);
+    const auto rectangle = [](double x0, double y0, double x1, double y1)
+    {
+        return Polygon{
+            {scaled<coord_t>(x0), scaled<coord_t>(y0)},
+            {scaled<coord_t>(x1), scaled<coord_t>(y0)},
+            {scaled<coord_t>(x1), scaled<coord_t>(y1)},
+            {scaled<coord_t>(x0), scaled<coord_t>(y1)},
+        };
+    };
+    const SurfaceCollection surfaces{
+        Surfaces{Surface(stInternalSolid, ExPolygon(rectangle(0., 0., 20., 20.)))}
+    };
+    const auto split = [&](double edge)
+    {
+        const std::vector<std::pair<float, Polygons>> bridges{
+            {0.f, {rectangle(-1., -1., edge, 21.)}},
+            {float(0.5 * M_PI), {rectangle(edge, -1., 21., 21.)}},
+        };
+        return split_solid_over_bridges(surfaces, bridges, spacing, 0., 0);
+    };
+    // The angle the solid infill takes at the given point: the bridge angle of its part, or the
+    // direction of the layer (0) for the rest.
+    const auto angle_at = [](const std::vector<Surface>& parts, double x, double y)
+    {
+        const Point point{scaled<coord_t>(x), scaled<coord_t>(y)};
+        for (const Surface& part : parts)
+            if (Biz::Algorithms::ExPolygon::contains(part.expolygon, point))
+                return part.bridge_angle < 0. ? 0. : part.bridge_angle;
+        return -1.;
+    };
+    const auto check_fillable = [spacing](const std::vector<Surface>& parts)
+    {
+        for (const Surface& part : parts) {
+            INFO("part of " << unscaled<double>(unscaled<double>(part.expolygon.area())) << " mm2");
+            CHECK(!shrink_ex(ExPolygons{part.expolygon}, 2.f * spacing).empty());
+        }
+    };
+
+    WHEN("the bridge along the Y axis takes 0.8 mm of the edge of the surface")
+    {
+        const std::vector<Surface> parts = split(19.2);
+        check_fillable(parts);
+        THEN("the edge crosses the bridge along the Y axis, the rest the bridge along the X axis")
+        {
+            CHECK(std::abs(angle_at(parts, 19.6, 10.)) < EPSILON);
+            CHECK(std::abs(angle_at(parts, 10., 10.) - 0.5 * M_PI) < EPSILON);
+        }
+    }
+    WHEN("the bridge along the Y axis takes 6 mm of the edge of the surface")
+    {
+        const std::vector<Surface> parts = split(14.);
+        check_fillable(parts);
+        THEN("the part over the bridge along the Y axis keeps crossing it up to its edge")
+        {
+            CHECK(std::abs(angle_at(parts, 14.2, 10.)) < EPSILON);
+            CHECK(std::abs(angle_at(parts, 17., 10.)) < EPSILON);
+            CHECK(std::abs(angle_at(parts, 10., 10.) - 0.5 * M_PI) < EPSILON);
         }
     }
 }
