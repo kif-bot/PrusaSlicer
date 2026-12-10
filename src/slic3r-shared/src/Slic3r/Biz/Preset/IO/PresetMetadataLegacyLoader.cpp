@@ -214,50 +214,64 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
         // PrusaSlicer 3.0 has the filament slots of the printer model only (#695).
         const int filaments = static_cast<int>(ret.materials.size());
         const int slots     = static_cast<int>(hw_config.material_slot_count());
-        const std::string has_filaments = legacy_preset.printer_settings_id.empty() ?
+        const int extruders = static_cast<int>(legacy_preset.tools.size());
+        const std::string lists_filaments = legacy_preset.printer_settings_id.empty() ?
             fmt::format(
-                // TRN {} is the number of filaments of a configuration of PrusaSlicer 2.x.
-                fmt::runtime(_L_PLURAL_u8(
-                    "The configuration has {} filament.", "The configuration has {} filaments.", filaments
-                )),
+                fmt::runtime(
+                    // TRN {0} is the number of filaments of a configuration of PrusaSlicer 2.x.
+                    _L_PLURAL_u8("The configuration lists {0} filament.",
+                        "The configuration lists {0} filaments.",
+                        filaments
+                    )
+                ),
                 filaments
             ) :
             fmt::format(
-                // TRN 1st {} is the name of a printer preset of PrusaSlicer 2.x, 2nd {} is the
-                // number of its filaments.
-                fmt::runtime(_L_PLURAL_u8(
-                    "The printer preset \"{}\" has {} filament.",
-                    "The printer preset \"{}\" has {} filaments.",
-                    filaments
-                )),
+                fmt::runtime(
+                    // TRN {0} is the name of the printer preset of a configuration of PrusaSlicer
+                    // 2.x, {1} is the number of filaments the configuration lists.
+                    _L_PLURAL_u8("The configuration of the printer preset \"{0}\" lists {1} filament.",
+                        "The configuration of the printer preset \"{0}\" lists {1} filaments.",
+                        filaments
+                    )
+                ),
                 legacy_preset.printer_settings_id,
                 filaments
             );
-        return tl::unexpected{
-            has_filaments
-            + " "
-            + fmt::format(
-                // TRN 1st {} is the name of a printer (its model and nozzle), 2nd {} is the number
-                // of its filament slots.
-                fmt::runtime(_L_PLURAL_u8(
-                    "PrusaSlicer 3.0 loads it as {}, which has {} filament slot.",
-                    "PrusaSlicer 3.0 loads it as {}, which has {} filament slots.",
+        const std::string cannot_load = fmt::format(
+            fmt::runtime(
+                // TRN {0} is the name of a printer (its model and nozzle), {1} is the number of
+                // its filament slots.
+                _L_PLURAL_u8("PrusaSlicer 3.0 loads it as {0}, which has {1} filament slot, so it cannot be loaded.",
+                    "PrusaSlicer 3.0 loads it as {0}, which has {1} filament slots, so it cannot be loaded.",
                     slots
-                )),
-                hw_config.name,
+                )
+            ),
+            hw_config.name,
+            slots
+        );
+        // The advice depends on where the extra filaments come from: more extruders than slots
+        // (a multi-material printer), or more filament selections than extruders.
+        const std::string advice = extruders > slots ?
+            fmt::format(
+                fmt::runtime(
+                    // TRN {0} is a number of extruders.
+                    _u8L("If the printer has fewer extruders, set Extruders to {0} or fewer in "
+                         "PrusaSlicer 2.x (Printer Settings > General > Capabilities, in Expert "
+                         "mode), assign any objects that use the other extruders to them, and save "
+                         "a copy of the project or export the configuration again.")
+                ),
                 slots
-            )
-            + " "
-            + fmt::format(
-                // TRN {} is a number of extruders.
-                fmt::runtime(_u8L(
-                    "Set the extruders of the printer preset to {} or fewer in PrusaSlicer 2.x "
-                    "(Printer Settings > General > Capabilities), assign the objects to them, and "
-                    "save the project or configuration again."
-                )),
+            ) :
+            fmt::format(
+                fmt::runtime(
+                    // TRN {0} is a number of filaments.
+                    _u8L("Select {0} or fewer filaments in PrusaSlicer 2.x and save a copy of the "
+                         "project or export the configuration again.")
+                ),
                 slots
-            )
-        };
+            );
+        return tl::unexpected{lists_filaments + " " + cannot_load + " " + advice};
     }
 
     // Now we need to synthesize conditions for all presets
