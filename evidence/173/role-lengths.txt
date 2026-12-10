@@ -1,0 +1,18 @@
+== bed 1 (master -> fix)
+Bridge infill                length       1648 ->       1648 mm   moves      125 ->      125
+Custom                       length          0 ->          0 mm   moves        1 ->        1
+External perimeter           length     130779 ->     126238 mm   moves   440189 ->   360506
+Internal infill              length     109963 ->     109995 mm   moves    22102 ->    22097
+Perimeter                    length      99863 ->      99858 mm   moves    33440 ->    32081
+Solid infill                 length      10905 ->      10905 mm   moves     1423 ->     1423
+Top solid infill             length       1971 ->       1971 mm   moves      113 ->      113
+Wipe tower                   length     251289 ->     251289 mm   moves    57138 ->    57138
+== bed 2 (master -> fix)
+Bridge infill                length     142932 ->     142932 mm   moves     8272 ->     8272
+Custom                       length          0 ->          0 mm   moves        1 ->        1
+External perimeter           length     163906 ->     155430 mm   moves   418619 ->   270588
+Internal infill              length     191510 ->     191510 mm   moves    20559 ->    20559
+Perimeter                    length     135930 ->     135930 mm   moves    24450 ->    24450
+Solid infill                 length     971008 ->     971008 mm   moves    42452 ->    42455
+Top solid infill             length     170952 ->     170952 mm   moves     6972 ->     6972
+Wipe tower                   length      13192 ->      13192 mm   moves      857 ->      857
