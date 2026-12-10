@@ -1,0 +1,9 @@
+Filters: [probe709r4]
+Randomness seeded to: 3694866798
+finding 2: arrange placed the object origin at (1099900000, 49200000); its first level then spans X 2094900000..2104900000 (plate 2080000000..2120000000)
+finding 5: check of the spanning polygon, decimation on: ObjectTooLargeException: OBJECT TOO LARGE
+finding 5: check of the spanning polygon, decimation off: ObjectTooLargeException: OBJECT TOO LARGE
+===============================================================================
+test cases: 1 | 1 passed
+assertions: - none -
+

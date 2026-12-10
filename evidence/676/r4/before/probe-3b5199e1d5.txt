@@ -1,0 +1,9 @@
+Filters: [probe709r4]
+Randomness seeded to: 3551491884
+finding 2: arrange threw ObjectOutOfRangeException id 1
+finding 5: check of the spanning polygon, decimation on: ObjectOutOfRangeException id 5
+finding 5: check of the spanning polygon, decimation off: ObjectOutOfRangeException id 5
+===============================================================================
+test cases: 1 | 1 passed
+assertions: - none -
+
