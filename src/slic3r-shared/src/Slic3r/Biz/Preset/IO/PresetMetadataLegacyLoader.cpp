@@ -1,9 +1,12 @@
 #include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
+#include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
 #include "Slic3r/Uuid.hpp"
 
 #include <ranges>
 #include <string>
+
+#include <fmt/format.h>
 
 namespace Slic3r::Biz::Preset::IO {
 
@@ -43,6 +46,24 @@ bool match_tool(
         && (!legacy_tool.nozzle_high_flow.has_value()
             || legacy_tool.nozzle_high_flow.value()
                 == std::get<bool>(tool.features.at("nozzle_high_flow")));
+}
+
+// The nozzle of a tool of a 2.x printer, for a message: "0.2 mm", "0.4 mm high flow", ...
+static std::string describe_nozzle(const LegacyHwToolConfig& legacy_tool)
+{
+    const std::optional<bool> high_flow = legacy_tool.nozzle_high_flow;
+    if (legacy_tool.nozzle_diameter.has_value()) {
+        const double diameter = legacy_tool.nozzle_diameter.value();
+        if (!high_flow.has_value())
+            // TRN {} is the diameter of a nozzle.
+            return fmt::format(fmt::runtime(_u8L("{} mm")), diameter);
+        return fmt::format(
+            // TRN {} is the diameter of a nozzle.
+            fmt::runtime(*high_flow ? _u8L("{} mm high flow") : _u8L("{} mm standard flow")),
+            diameter
+        );
+    }
+    return high_flow.value_or(false) ? _u8L("high flow") : _u8L("standard flow");
 }
 
 tl::expected<Domain::Preset::SelectedPresetMetadata, std::string>
@@ -159,16 +180,16 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
             }
 
             if (!tool_found) {
-                if (!legacy_tool.nozzle_diameter.has_value())
-                    return tl::unexpected{"Cannot create print tool without known nozzle_diameter"};
-
-                Domain::Preset::HwToolConfigDef tool_config;
-                tool_config.features["nozzle_diameter"].default_value =
-                    legacy_tool.nozzle_diameter.value();
-                if (legacy_tool.nozzle_high_flow.has_value())
-                    tool_config.features["nozzle_high_flow"].default_value =
-                        legacy_tool.nozzle_high_flow.value();
-                tool = from_def(vendor_bundle.vendor_data, tool_config);
+                // PrusaSlicer 3.0 has the tools of the vendor profiles only: a tool made for this
+                // nozzle would have no definition, and a printer configuration with it cannot be
+                // used (#705).
+                return tl::unexpected{fmt::format(
+                    // TRN 1st {} is a nozzle, e.g. "0.2 mm high flow"; 2nd {} is the number of the
+                    // extruder of the printer.
+                    fmt::runtime(_u8L("The printer model has no {} nozzle (extruder {}).")),
+                    describe_nozzle(legacy_tool),
+                    i + 1
+                )};
             }
 
             needs_name_update = true;

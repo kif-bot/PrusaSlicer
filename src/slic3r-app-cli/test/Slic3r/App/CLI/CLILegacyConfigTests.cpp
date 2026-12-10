@@ -287,6 +287,31 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration with more filaments than 
     CHECK_FALSE(fs::exists(gcode_path));
 }
 
+TEST_CASE("CLI refuses a PrusaSlicer 2.x printer whose nozzle its model does not offer", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path printer_path  = temp_dir.path() / "printer.ini";
+    // A user printer of PrusaSlicer 2.x based on the Original Prusa MINI 0.25 variant with a 0.2 mm
+    // nozzle, which the vendor profile of the MINI does not have (#705). It aborted the import.
+    write_file(
+        printer_path,
+        "printer_settings_id = MINI 0.2 brass\nprinter_model = MINI\nprinter_variant = 0.25\n"
+        "nozzle_diameter = 0.2\n"
+    );
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), printer_path}, cube_stl_path, gcode_path))
+        == EXIT_FAILURE
+    );
+    CHECK(errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"MINI\"")
+          != std::string::npos);
+    CHECK(errors.text().find("has no 0.2 mm standard flow nozzle (extruder 1)") != std::string::npos);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
 TEST_CASE("CLI reports a PrusaSlicer 2.x configuration that cannot be read", "[cli][legacy_config]")
 {
     const ScopedTempDir temp_dir;
