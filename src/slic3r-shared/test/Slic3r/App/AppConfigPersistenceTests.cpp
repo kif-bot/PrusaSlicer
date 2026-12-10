@@ -290,6 +290,31 @@ TEST_CASE("An empty settings file keeps the settings", "[AppConfig][Persistence]
     CHECK(app_config->get<bool>("initialized"));
 }
 
+TEST_CASE(
+    "Don't show again of the import offer of 2.x presets is kept",
+    "[AppConfig][Persistence][LegacyImportOffer]"
+)
+{
+    // The key of LegacyImport::OFFER_DISMISSED_KEY, spelled out so that the test builds on a base
+    // without it.
+    const std::string key{"legacy_preset_import_offer_dismissed"};
+    TemporaryDataDir data_dir;
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        CHECK_FALSE(app_config->get<bool>(key));
+        app_config->set<bool>(key, true);
+        REQUIRE(app_config->save());
+    }
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        CHECK(app_config->get<bool>(key));
+        app_config->set<bool>(key, false);
+        REQUIRE(app_config->save());
+    }
+    const std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+    CHECK_FALSE(app_config->get<bool>(key));
+}
+
 TEST_CASE("A settings file which cannot be read is not overwritten", "[AppConfig][Persistence]")
 {
     TemporaryDataDir data_dir;

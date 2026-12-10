@@ -67,6 +67,7 @@
 #include "Slic3r/App/SidebarObject.hpp"
 #include "Slic3r/App/SidebarActionButtons.hpp"
 #include "Slic3r/App/LightSetting.hpp"
+#include "Slic3r/App/LegacyImport/LegacyImportOffer.hpp"
 #include "Slic3r/App/Plater/SidebarPlaterActionButtons.hpp"
 #include "Slic3r/App/ToolBar/ToolBarButton.hpp"
 #include "Slic3r/App/Yoga/Menu.hpp"
@@ -575,7 +576,12 @@ void PlaterRenderModule::init_scene_layout()
         *m_render_module_navigator
     );
 
-    m_welcome_dialog = std::make_unique<WelcomeDialog>(m_project_interactor, *m_render_module_navigator);
+    m_welcome_dialog = std::make_unique<WelcomeDialog>(
+        m_project_interactor,
+        *m_render_module_navigator,
+        // The same command as File > Import > Import Presets from PrusaSlicer 2.9.
+        [this]() { LegacyImport::run_legacy_preset_import_command(m_command_registry); }
+    );
 
     m_invalid_data_dialog = std::make_unique<InvalidDataDialog>(
         m_project_interactor,
