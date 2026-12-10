@@ -5,6 +5,7 @@
 #include "Slic3r/Domain/Constants.hpp"
 
 #include "libslic3r/Print.hpp"
+#include "libslic3r/SpeedRegions.hpp"
 
 using Slic3r::Domain::is_approx;
 
@@ -833,6 +834,36 @@ PrintAndObjectSteps get_invalidated_steps(
     return result;
 }
 
+/**
+ * @brief Do the regions with equal speeds stay the same?
+ *
+ * The perimeters and fills of regions that differ only in speeds are split by the regions with other speeds, see
+ * split_extrusions_by_speed_regions(). The split has to be redone when the regions with equal speeds change.
+ */
+static bool has_same_speed_partition(
+    const PrintObjectRegions& current_regions,
+    const PrintObjectRegions& next_regions
+)
+{
+    const auto& current{current_regions.all_regions};
+    const auto& next{next_regions.all_regions};
+    if (current.size() != next.size()) {
+        return false;
+    }
+
+    for (std::size_t i{}; i < current.size(); ++i) {
+        for (std::size_t j{i + 1}; j < current.size(); ++j) {
+            if (has_equal_speeds(current[i]->config(), current[j]->config())
+                != has_equal_speeds(next[i]->config(), next[j]->config()))
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
 PrintAndObjectSteps get_invalidated_steps(
     const PrintObjectRegions& current_regions,
     const PrintObjectRegions& next_regions
@@ -870,6 +901,21 @@ PrintAndObjectSteps get_invalidated_steps(
         if (is_all_steps(result)) {
             return result;
         }
+    }
+
+    if (!has_same_speed_partition(current_regions, next_regions)) {
+        std::set<FDMPrintStep> print_steps;
+        std::set<FDMPrintObjectStep> print_object_steps;
+        for (const Step& step : propagate(posPerimeters)) {
+            std::visit(
+                Domain::overloaded{
+                    [&](const FDMPrintStep& step) { print_steps.insert(step); },
+                    [&](const FDMPrintObjectStep& step) { print_object_steps.insert(step); }
+                },
+                step
+            );
+        }
+        result = merge(result, PrintAndObjectSteps{print_steps, print_object_steps});
     }
 
     return result;

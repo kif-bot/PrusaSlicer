@@ -3626,13 +3626,24 @@ std::string GCodeGenerator::change_layer(
     return gcode;
 }
 
+static double region_small_perimeter_speed(const PrintRegion& region)
+{
+    return region
+        .extruder_config_value<
+            Domain::FloatOrPercentage>("small_perimeter_speed", FlowRole::frExternalPerimeter)
+        .get_abs_value(
+            region.extruder_config_value<double>("perimeter_speed", FlowRole::frExternalPerimeter)
+        );
+}
+
 std::string GCodeGenerator::extrude_smooth_path(
     const GCode::SmoothPath &smooth_path,
     const bool is_loop,
     const std::string_view description,
     const double speed,
     const Biz::Slicing::ExtrudeConfig& config,
-    const std::size_t wipe_offset
+    const std::size_t wipe_offset,
+    const bool is_small_perimeter
 ) {
     std::string gcode;
 
@@ -3663,7 +3674,31 @@ std::string GCodeGenerator::extrude_smooth_path(
             emit_modifiers.emit_fan_speed_reset = true;
         }
 
-        gcode += this->_extrude(el_it->path_attributes, el_it->path, description, speed, config, emit_modifiers);
+        // Parts of the path may lie in regions with other speeds. They are printed with the config of
+        // their region, so _extrude limits the small perimeter speed of the region by its role speeds.
+        if (const PrintRegion* region = this->speed_region(el_it->path_attributes);
+            region != nullptr)
+        {
+            const double path_speed =
+                is_small_perimeter ? region_small_perimeter_speed(*region) : speed;
+            gcode += this->_extrude(
+                el_it->path_attributes,
+                el_it->path,
+                description,
+                path_speed,
+                this->speed_region_config(*region),
+                emit_modifiers
+            );
+        } else {
+            gcode += this->_extrude(
+                el_it->path_attributes,
+                el_it->path,
+                description,
+                speed,
+                config,
+                emit_modifiers
+            );
+        }
     }
 
     // reset acceleration
@@ -3724,6 +3759,27 @@ std::string GCodeGenerator::extrude_infill_ranges(
     return gcode;
 }
 
+const PrintRegion* GCodeGenerator::speed_region(const ExtrusionAttributes& path_attributes) const
+{
+    if (!path_attributes.speed_region
+        || m_layer == nullptr
+        || *path_attributes.speed_region >= m_layer->region_count())
+    {
+        return nullptr;
+    }
+    return &m_layer->get_region(*path_attributes.speed_region)->region();
+}
+
+const Biz::Slicing::ExtrudeConfig& GCodeGenerator::speed_region_config(const PrintRegion& region)
+{
+    auto it = m_speed_region_configs.find(&region);
+    if (it == m_speed_region_configs.end()) {
+        it = m_speed_region_configs.emplace(&region, Biz::Slicing::ExtrudeConfig{region.config()})
+                 .first;
+    }
+    return it->second;
+}
+
 std::string GCodeGenerator::extrude_perimeters(
     const PrintRegion &region,
     const std::vector<GCode::ExtrusionOrder::Perimeter> &perimeters,
@@ -3745,23 +3801,18 @@ std::string GCodeGenerator::extrude_perimeters(
 
         double speed{-1};
         // Apply the small perimeter speed.
-        if (perimeter.extrusion_entity->length() <= SMALL_PERIMETER_LENGTH)
-            speed = region
-                        .extruder_config_value<Domain::FloatOrPercentage>(
-                            "small_perimeter_speed",
-                            FlowRole::frExternalPerimeter
-                        )
-                        .get_abs_value(region.extruder_config_value<double>(
-                            "perimeter_speed",
-                            FlowRole::frExternalPerimeter
-                        ));
+        const bool is_small_perimeter =
+            perimeter.extrusion_entity->length() <= SMALL_PERIMETER_LENGTH;
+        if (is_small_perimeter)
+            speed = region_small_perimeter_speed(region);
         gcode += this->extrude_smooth_path(
             perimeter.smooth_path,
             perimeter.extrusion_entity->is_loop(),
             comment_perimeter,
             speed,
             config,
-            perimeter.wipe_offset
+            perimeter.wipe_offset,
+            is_small_perimeter
         );
         this->m_travel_obstacle_tracker.mark_extruded(
             perimeter.extrusion_entity, print_instance.object_layer_to_print_id, print_instance.instance_id

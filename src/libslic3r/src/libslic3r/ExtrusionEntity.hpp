@@ -182,6 +182,9 @@ struct ExtrusionAttributes : ExtrusionFlow
     std::optional<uint16_t> perimeter_index;
     // Set for parts of extrusions printed over specific areas, see split_extrusions_by_speed_limit_region().
     ExtrusionSpeedLimits speed_limits;
+    // Index of the layer region whose speeds apply to this extrusion, if it is not the layer region that stores it.
+    // Set for parts of walls and fills shared by regions that differ only in speeds, see split_extrusions_by_speed_regions().
+    std::optional<uint16_t> speed_region;
 };
 
 inline bool operator==(const ExtrusionAttributes& lhs, const ExtrusionAttributes& rhs)
@@ -189,7 +192,8 @@ inline bool operator==(const ExtrusionAttributes& lhs, const ExtrusionAttributes
     return static_cast<const ExtrusionFlow&>(lhs) == static_cast<const ExtrusionFlow&>(rhs)
         && lhs.role == rhs.role
         && lhs.overhang_attributes == rhs.overhang_attributes
-        && lhs.speed_limits == rhs.speed_limits;
+        && lhs.speed_limits == rhs.speed_limits
+        && lhs.speed_region == rhs.speed_region;
 }
 
 class ExtrusionPath : public ExtrusionEntity

@@ -45,6 +45,7 @@
 #include "libslic3r/Support/TreeSupport.hpp"
 #include "libslic3r/Surface.hpp"
 #include "libslic3r/Slicing.hpp"
+#include "libslic3r/SpeedRegions.hpp"
 #include "libslic3r/SurfaceCollection.hpp"
 #include "Slic3r/Biz/Algorithms/Tesselate.hpp"
 #include "libslic3r/TriangleMeshSlicer.hpp"
@@ -649,7 +650,21 @@ void PrintObject::calculate_overhanging_perimeters()
                         continue;
                     }
                     for (LayerRegion *layer_region : l->regions()) {
-                        if (regions_with_dynamic_speeds.find(layer_region->m_region) == regions_with_dynamic_speeds.end()) {
+                        // Parts of the perimeters may be printed with the speeds of other regions, see split_extrusions_by_speed_regions().
+                        bool has_dynamic_speeds =
+                            regions_with_dynamic_speeds.contains(layer_region->m_region);
+                        if (!has_dynamic_speeds) {
+                            for_each_speed_region(
+                                layer_region->m_perimeters,
+                                [&](const uint16_t speed_region)
+                                {
+                                    has_dynamic_speeds |= regions_with_dynamic_speeds.contains(
+                                        &l->get_region(speed_region)->region()
+                                    );
+                                }
+                            );
+                        }
+                        if (!has_dynamic_speeds) {
                             continue;
                         }
                         size_t prev_layer_id = l->lower_layer ? l->lower_layer->id() : size_t(-1);

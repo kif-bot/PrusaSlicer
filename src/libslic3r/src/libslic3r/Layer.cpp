@@ -15,6 +15,7 @@
 #include "libslic3r/Polygon.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/ShortestPath.hpp"
+#include "libslic3r/SpeedRegions.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 #include "libslic3r/ExtrusionEntity.hpp"
 #include "libslic3r/ExtrusionEntityCollection.hpp"
@@ -650,36 +651,8 @@ ExPolygons Layer::merged(float offset_scaled) const
 }
 
 // If there is any incompatibility, separate LayerRegions have to be created.
-inline bool has_compatible_dynamic_overhang_speed(
-    const PrintRegionConfigView& config,
-    const PrintRegionConfigView& other_config,
-    int extruder_id
-)
-{
-    const auto overhang_speed_equal{
-        [&](const std::string& key)
-        {
-            auto a{config.get<std::vector<Domain::FloatOrPercentage>>(key).at(extruder_id)};
-            auto b{other_config.get<std::vector<Domain::FloatOrPercentage>>(key).at(extruder_id)};
-            return a == b;
-        }
-    };
-
-    const bool dynamic_speeds{config.get<std::vector<bool>>("enable_dynamic_overhang_speeds").at(extruder_id)};
-    bool dynamic_overhang_speed_compatibility = dynamic_speeds
-        == other_config.get<std::vector<bool>>("enable_dynamic_overhang_speeds").at(extruder_id);
-    if (dynamic_overhang_speed_compatibility && dynamic_speeds)
-    {
-        dynamic_overhang_speed_compatibility = overhang_speed_equal("overhang_speed_0")
-            && overhang_speed_equal("overhang_speed_1")
-            && overhang_speed_equal("overhang_speed_2")
-            && overhang_speed_equal("overhang_speed_3");
-    }
-
-    return dynamic_overhang_speed_compatibility;
-}
-
-// If there is any incompatibility, separate LayerRegions have to be created.
+// Speed-type options (see speed_type_options) are not compared, the extrusions of merged regions are split by their
+// speeds after the perimeters are generated.
 inline bool has_compatible_layer_regions(const PrintRegionConfigView &config, const PrintRegionConfigView &other_config)
 {
     const auto extruder{config.get<int>("perimeter_extruder")};
@@ -697,20 +670,18 @@ inline bool has_compatible_layer_regions(const PrintRegionConfigView &config, co
         other_config.get<std::vector<Domain::FloatOrPercentage>>("perimeter_extrusion_width").at(extruder_id).get_abs_value(1.0)
     };
 
+    // Zero gap fill speed disables the gap fill, see PerimeterGenerator.
+    const auto has_gap_fill{
+        [extruder_id](const PrintRegionConfigView& region_config)
+        {
+            return region_config.get<std::vector<bool>>("gap_fill_enabled").at(extruder_id)
+                && region_config.get<std::vector<double>>("gap_fill_speed").at(extruder_id) > 0.;
+        }
+    };
+
     return config.get<std::vector<int>>("perimeters").at(extruder_id)
         == other_config.get<std::vector<int>>("perimeters").at(extruder_id)
-        && config.get<std::vector<double>>("perimeter_speed").at(extruder_id)
-        == other_config.get<std::vector<double>>("perimeter_speed").at(extruder_id)
-        && config.get<std::vector<Domain::FloatOrPercentage>>("external_perimeter_speed")
-               .at(extruder_id)
-        == other_config.get<std::vector<Domain::FloatOrPercentage>>("external_perimeter_speed")
-               .at(extruder_id)
-        && (config.get<std::vector<bool>>("gap_fill_enabled").at(extruder_id) ?
-                config.get<std::vector<double>>("gap_fill_speed").at(extruder_id) :
-                0.)
-        == (other_config.get<std::vector<bool>>("gap_fill_enabled").at(extruder_id) ?
-                other_config.get<std::vector<double>>("gap_fill_speed").at(extruder_id) :
-                0.)
+        && has_gap_fill(config) == has_gap_fill(other_config)
         && config.get<std::vector<bool>>("overhangs").at(extruder_id)
         == other_config.get<std::vector<bool>>("overhangs").at(extruder_id)
         && std::abs(extrusion_width - other_extrusion_width) < 1e6
@@ -719,8 +690,7 @@ inline bool has_compatible_layer_regions(const PrintRegionConfigView &config, co
         == other_config.get<std::vector<bool>>("external_perimeters_first").at(extruder_id)
         && config.get<std::vector<Domain::FloatOrPercentage>>("infill_overlap").at(extruder_id)
         == other_config.get<std::vector<Domain::FloatOrPercentage>>("infill_overlap")
-               .at(extruder_id)
-        && has_compatible_dynamic_overhang_speed(config, other_config, extruder_id);
+               .at(extruder_id);
 }
 
 // Here the perimeters are created cummulatively for all layer regions sharing the same parameters influencing the perimeters.
@@ -859,6 +829,29 @@ void Layer::make_perimeters()
             // Make perimeters.
             layerm_config->make_perimeters(new_slices, perimeter_regions, perimeter_and_gapfill_ranges, fill_expolygons, fill_expolygons_ranges);
             this->sort_perimeters_into_islands(new_slices, region_id_config, perimeter_and_gapfill_ranges, std::move(fill_expolygons), fill_expolygons_ranges, layer_region_ids);
+
+            // Print the parts of the perimeters and gap fills lying in a region with other speeds with the speeds of that region.
+            SpeedRegionClips speed_region_clips;
+            for (const uint32_t region_id : layer_region_ids) {
+                const LayerRegion& layerm = *m_regions[region_id];
+                if (!has_equal_speeds(layerm_config->region().config(), layerm.region().config())) {
+                    speed_region_clips.push_back(
+                        {uint16_t(region_id), to_expolygons(layerm.slices().surfaces)}
+                    );
+                }
+            }
+            split_extrusions_by_speed_regions(
+                layerm_config->m_perimeters,
+                0,
+                layerm_config->m_perimeters.size(),
+                speed_region_clips
+            );
+            split_extrusions_by_speed_regions(
+                layerm_config->m_thin_fills,
+                0,
+                layerm_config->m_thin_fills.size(),
+                speed_region_clips
+            );
         }
     }
 
