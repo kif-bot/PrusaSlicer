@@ -1,0 +1,19 @@
+G-code lines: 2734121
+Tool changes (lines T0..T4): 0
+  T0: 0
+  T1: 0
+  T2: 0
+  T3: 0
+  T4: 0
+Color changes (M600): 3
+; filament used [g] = 50.05, 0.00, 0.00, 0.00, 0.00
+; filament_settings_id = ""
+; filament_type = PLA;PLA;PLA;PLA;PLA
+; nozzle_diameter = 0.4,0.4,0.4,0.4,0.4
+; printer_model = MK3S
+; printer_settings_id = 
+; single_extruder_multi_material = 1
+; wipe_tower = 1
+First tool-select lines of the start G-code:
+177:M862.3 P "MK3S" ; printer model check
+178:M862.1 P0.4 ; nozzle diameter check

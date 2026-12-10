@@ -1,0 +1,4 @@
+The PrusaSlicer 2.x configuration was imported with these differences:
+PrusaSlicer 3.0 loads the printer preset "Original Prusa i3 MK3S & MK3S+ 0.6 nozzle" (printer model MK3S, single extruder multi material with 2 filaments) as Prusa MK3S & MK3S+ MMU3 0.6. It names no multi-material unit, the newest one of its printer model is used. If the printer has another multi-material unit, switch the printer to Prusa MK3S & MK3S+ MMU2S 0.6.
+Slicing result exported to <out>/ini-14584-infill-2.gcode
+RC=0
