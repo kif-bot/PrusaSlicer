@@ -1,0 +1,6 @@
+T lines of the exported G-code:
+2167:T0 S1 L2 D0
+2194:T0 S1 L0 D0
+
+Filament per tool (moves with XY and E>0, G1/G2/G3):
+  tool T0: 720.5 mm filament, X 114..134 Y 93..112 Z 0.2..10.0

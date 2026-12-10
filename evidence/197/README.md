@@ -9,3 +9,21 @@ GUI session of 3.0 (master 330ddd5f00) on "Prusa CORE One INDX 8T 0.4 HF", 8 x P
   - `43`: the preview legend shows only extruders 1 and 4. The G-code prints the object with T0.
 
 The saved project has `object_settings.extruder = 6` and `volume_settings.extruder = 1` on the only volume.
+
+## Fix: before (`base/`) and after (`head/`)
+
+Base: fork master `49a1e5714a`. Head: branch `epic/21-leftover-part-extruder` (two commits, PR linked from #197). Same steps on both, headless GUI: first-run wizard, *Offline*, **Prusa CORE One INDX 8T 0.4 HF**, 8 x Prusament PLA, print preset 0.20mm. Two 20 x 20 x 10 mm boxes (`partA.stl` at Z 0..10, `partB.stl` at Z 10..20) loaded together and answered *Yes* to "Multi-part object detected". Then `partB.stl` deleted (right-click, *Delete*), the remaining object set to extruder 6 in the sidebar, sliced and exported.
+
+| Step | base | head |
+|---|---|---|
+| `1-loaded-two-files` | parts on extruders 1 and 2 | same |
+| `2-after-deleting-part` | sidebar "Inherit from settings", list badge 1 | sidebar 1, badge 1 (the part extruder moved to the object) |
+| `3-sidebar6-badge*` | sidebar 6, **badge still 1**, object drawn orange (extruder 1) | sidebar 6, badge 6, object drawn green (extruder 6) |
+| `4-preview-tool` | legend "Extruder 1" only | legend "Extruder 6" only |
+| `gcode-tools.txt` | **T0 only** (2 `T0` lines), 720.5 mm on T0 | **T5 only** (3 `T5` lines incl. the indented one of the INDX tool-change macro), 720.5 mm on T5 |
+
+Head only, the other branch of the delete rule (the object already has its own extruder):
+- `5-object-own-extruder4`: a second two-file object, set to extruder 4 while it still has two parts (parts keep 1 and 2).
+- `6-after-deleting-part-keeps4`: its second part deleted. The part extruder is dropped, the object prints with its own extruder 4 (badge 4, drawn red).
+
+The G-code was counted for every `T<n>` line including indented ones, and for the filament of moves with XY and positive E (G1/G2/G3) per tool.

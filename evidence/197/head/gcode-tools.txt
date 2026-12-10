@@ -1,0 +1,7 @@
+T lines of the exported G-code:
+2154:T5 S1 L2 D0
+2181:T5 S1 L0 D0
+2279:  T5 S1 L0 D0
+
+Filament per tool (moves with XY and E>0, G1/G2/G3):
+  tool T5: 720.5 mm filament, X 114..134 Y 93..112 Z 0.2..10.0
