@@ -1,0 +1,14 @@
+== [retraction]
+All tests passed (152204 assertions in 9 test cases)
+== [PressureAdvance]
+All tests passed (113996 assertions in 10 test cases)
+== [Multi]
+All tests passed (1836 assertions in 16 test cases)
+== [AvoidCrossingPerimeters]
+All tests passed (202 assertions in 3 test cases)
+== new section with the sources of 56c4aff91d (without the wipe fix)
+  CHECK( std::stod(gcode.substr(tag + restart_extra_tag.size())) == Approx(0.) )
+with expansion:
+  0.5 == Approx( 0.0 )
+test cases: 1 | 1 failed
+assertions: 9 | 8 passed | 1 failed
