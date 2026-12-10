@@ -3,6 +3,7 @@
 #include "Slic3r/Uuid.hpp"
 
 #include <ranges>
+#include <sstream>
 #include <string>
 
 namespace Slic3r::Biz::Preset::IO {
@@ -159,16 +160,18 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
             }
 
             if (!tool_found) {
-                if (!legacy_tool.nozzle_diameter.has_value())
-                    return tl::unexpected{"Cannot create print tool without known nozzle_diameter"};
-
-                Domain::Preset::HwToolConfigDef tool_config;
-                tool_config.features["nozzle_diameter"].default_value =
-                    legacy_tool.nozzle_diameter.value();
-                if (legacy_tool.nozzle_high_flow.has_value())
-                    tool_config.features["nozzle_high_flow"].default_value =
-                        legacy_tool.nozzle_high_flow.value();
-                tool = from_def(vendor_bundle.vendor_data, tool_config);
+                // PrusaSlicer 3.0 has the tools of the vendor profiles only: a tool made for this
+                // nozzle would have no definition, and a printer configuration with it cannot be
+                // used (#705).
+                std::ostringstream nozzle;
+                if (legacy_tool.nozzle_diameter.has_value())
+                    nozzle << legacy_tool.nozzle_diameter.value() << " mm ";
+                if (legacy_tool.nozzle_high_flow.value_or(false))
+                    nozzle << "high flow ";
+                return tl::unexpected{
+                    "The printer model has no " + nozzle.str() + "nozzle (extruder "
+                    + std::to_string(i + 1) + ")."
+                };
             }
 
             needs_name_update = true;
