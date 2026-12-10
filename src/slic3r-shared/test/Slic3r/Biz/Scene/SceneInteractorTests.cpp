@@ -8,8 +8,14 @@
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
 #include "Slic3r/TestUtils/ScopedThreadDispatcher.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
+#include "Slic3r/Biz/FileLoadingLogic.hpp"
+#include "Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp"
+#include "Slic3r/Biz/IMessageDialogProvider.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
+#include "Slic3r/Domain/Preset/SelectedPresetConfigPack.hpp"
+#include "Slic3r/TestUtils/TestTempDir.hpp"
+#include "libslic3r/ExtruderCandidates.hpp"
 #include "Slic3r/Biz/Arrange/Arrange.hpp"
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Math.hpp"
@@ -848,4 +854,213 @@ TEST_CASE_METHOD(SlaPointsOnSecondPartFixture, "Replacing the mesh of a part mov
     const Domain::ModelVolume& volume = *object().volumes.back();
     REQUIRE(volume.sla_support_points.size() == 1);
     CHECK(volume.sla_support_points.front().pos.isApprox(Domain::Vec3f{22.f, 10.f, 10.f}, 1e-5f));
+}
+
+namespace {
+
+/**
+ * @brief Answers every question with yes, like the user who loads several files as one multi-part
+ * object.
+ */
+struct YesDialogProvider : IMessageDialogProvider
+{
+    void show_yesno_dialog(
+        const std::string&,
+        const std::string&,
+        const YesNoCallback& on_answer
+    ) override
+    {
+        on_answer(true);
+    }
+
+    void show_rich_yesno_dialog(
+        const std::string&,
+        const std::string&,
+        const std::string&,
+        const YesNoCallback& on_answer,
+        const CheckBoxCheckedCallback&
+    ) override
+    {
+        on_answer(true);
+    }
+
+    void show_yesnocancel_dialog(
+        const std::string&,
+        const std::string&,
+        const Button&,
+        const Button&,
+        const Button&
+    ) override
+    {}
+
+    void show_info_dialog(const std::string&, const std::string&, bool) override {}
+
+    void show_warning_dialog(const std::string&, const std::string&) override {}
+
+    void show_error_dialog(const std::string&, const std::string&) override {}
+
+    std::optional<StepLoadDialogResult>
+    show_load_step_dialog(const std::string&, double, double, bool) override
+    {
+        return std::nullopt;
+    }
+};
+
+/**
+ * @brief The extruders (0-based) a model part prints with, the same as the object list badge and
+ * the preview colour use.
+ */
+std::set<unsigned> extruder_candidates(const Project& project, const Domain::ModelVolume& volume)
+{
+    const ConfigContainer& config_container{*project.config_containers().front()};
+    const Domain::Preset::SelectedPresetConfigPack config_pack{config_container.selected_preset()};
+    return Slicing::get_volume_extruder_candidates(
+        volume.volume_settings,
+        volume.get_object()->object_settings,
+        config_pack.get_print(),
+        config_pack.get_macro_overrides(),
+        config_container.virtual_extruders()
+    );
+}
+
+/**
+ * @brief An object made from two STL files loaded as one multi-part object, as on a multi-tool
+ * printer. Its parts get the extruders 1 and 2.
+ */
+struct TwoFilesMultiPartFixture : SceneInteractorFixture
+{
+    TwoFilesMultiPartFixture()
+    {
+        // Setting values takes undo snapshots.
+        project_interactor.set_undo_provider(std::make_unique<NoopUndoProvider>());
+        ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+
+        const fs::path first{temp.path() / "first.stl"};
+        const fs::path second{temp.path() / "second.stl"};
+        FileOpen::Tests::write_file(first, FileOpen::Tests::make_stl_bytes());
+        FileOpen::Tests::write_file(second, FileOpen::Tests::make_stl_bytes());
+
+        YesDialogProvider dialog_provider;
+        std::vector<FileLoadingLogic::ImportedFileData> data{
+            FileLoadingLogic::
+                read_files_for_import({first, second}, 8, &dialog_provider, nullptr, {}, true)
+        };
+        REQUIRE(data.size() == 1);
+
+        FileLoadingLogic::add_imported_files_to_scene(
+            std::move(data),
+            scene_interactor,
+            project().bed_container().beds().front()->center()
+        );
+
+        REQUIRE(project().model().objects.size() == 1);
+        const Domain::ModelObject& object{*project().model().objects.front()};
+        REQUIRE(object.volumes.size() == 2);
+        REQUIRE(extruder_candidates(project(), *object.volumes[0]) == std::set<unsigned>{0});
+        REQUIRE(extruder_candidates(project(), *object.volumes[1]) == std::set<unsigned>{1});
+        object_id       = object.id().id;
+        instance_ref    = {object_id, object.instances.front()->id().id};
+        second_part_ref = {object_id, instance_ref.instance_id, object.volumes[1]->id().id};
+    }
+
+    const Project& project() const
+    {
+        return project_interactor.selected_project();
+    }
+
+    const Domain::ModelObject& object() const
+    {
+        return *project().find_object_by_id(object_id);
+    }
+
+    void delete_second_part()
+    {
+        ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+        scene_interactor.set_object_selection(
+            Scene::ObjectSelection{Scene::SelectionMode::Volume, {second_part_ref}}
+        );
+        scene_interactor.delete_selected_elements();
+        REQUIRE(object().volumes.size() == 1);
+    }
+
+    // Sets the object extruder of the selected object, as the extruder selector of the object did.
+    void set_object_extruder(int extruder)
+    {
+        ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+        scene_interactor.set_object_selection(
+            Scene::ObjectSelection{Scene::SelectionMode::Instance, {instance_ref}}
+        );
+        project_interactor.preset_interactor().set_item_value(
+            object().object_settings.items.opt("extruder"),
+            Domain::ConfigValue{extruder}
+        );
+    }
+
+    ::Tests::TestTempDir temp;
+    size_t object_id{};
+    Domain::ElementRef instance_ref;
+    Domain::ElementRef second_part_ref;
+};
+
+} // namespace
+
+TEST_CASE_METHOD(
+    TwoFilesMultiPartFixture,
+    "The object extruder prints after deleting a part of an object made from two files",
+    "[SceneInteractor]"
+)
+{
+    delete_second_part();
+    const Domain::ModelVolume& part{*object().volumes.front()};
+
+    // The remaining part keeps printing with its extruder, now the object one.
+    CHECK(object().object_settings.items.opt("extruder").get<int>() == 1);
+    CHECK_FALSE(part.volume_settings.overrides.get("extruder"));
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{0});
+
+    set_object_extruder(6);
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{5});
+}
+
+TEST_CASE_METHOD(
+    TwoFilesMultiPartFixture,
+    "Deleting a part gives an object with its own extruder the extruder of the remaining part",
+    "[SceneInteractor]"
+)
+{
+    set_object_extruder(4);
+    delete_second_part();
+    const Domain::ModelVolume& part{*object().volumes.front()};
+
+    // The remaining part keeps printing with its extruder 1, as before the deletion.
+    CHECK(object().object_settings.items.opt("extruder").get<int>() == 1);
+    CHECK_FALSE(part.volume_settings.overrides.get("extruder"));
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{0});
+
+    set_object_extruder(6);
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{5});
+}
+
+TEST_CASE_METHOD(
+    TwoFilesMultiPartFixture,
+    "Deleting a modifier keeps the extruders of the parts",
+    "[SceneInteractor]"
+)
+{
+    ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+    scene_interactor.set_object_selection(
+        Scene::ObjectSelection{Scene::SelectionMode::Volume, {second_part_ref}}
+    );
+    scene_interactor.set_selected_volume_type(Domain::ModelVolumeType::PARAMETER_MODIFIER);
+    scene_interactor.set_object_selection(
+        Scene::ObjectSelection{Scene::SelectionMode::Volume, {second_part_ref}}
+    );
+    scene_interactor.delete_selected_elements();
+    REQUIRE(object().volumes.size() == 1);
+
+    // No part was deleted, the part keeps its own extruder.
+    const Domain::ModelVolume& part{*object().volumes.front()};
+    CHECK(object().object_settings.items.opt("extruder").get<int>() == 0);
+    CHECK(part.volume_settings.overrides.get("extruder"));
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{0});
 }
