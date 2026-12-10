@@ -1,0 +1,18 @@
+# fff_print_tests at 2f735fc2ee (on master b1872db96b): the #731 test, then [SupportMaterial]; then ctest
+Filters: "SupportMaterial: Organic support with a zero XY separation"
+Randomness seeded to: 3320120382
+[2026-12-10 07:20:30.833] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:20:30.833] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:20:30.837] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:20:30.837] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:20:30.844] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:20:30.844] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 07:20:30.847] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 07:20:30.847] [error] [MutablePolygon.cpp:253] Invalid parameter!
+===============================================================================
+All tests passed (1 assertion in 1 test case)
+
+===============================================================================
+All tests passed (62 assertions in 10 test cases)
+
+100% tests passed, 0 tests failed out of 22
