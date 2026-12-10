@@ -48,15 +48,17 @@ public:
      */
     void start(Biz::Preset::LegacyPresetImportSourceType type, const boost::filesystem::path& path);
 
-    /// Whether an import is planned or its report dialog is open; no other import starts then.
+    /// Whether an import is planned, its report dialog is open or its confirmed plan is not
+    /// written yet; no other import starts then.
     bool busy() const
     {
         return m_session.busy();
     }
 
     /**
-     * @brief At application shutdown, before the navigator is torn down: a plan job still running
-     * is ignored when it ends (the job manager joins it at close), no import starts any more.
+     * @brief At application shutdown, before the navigator is torn down: the result of a plan job
+     * and a confirmed write still queued do nothing when platform close drains the main thread
+     * dispatcher, and no import starts any more.
      */
     void shut_down();
 
@@ -64,11 +66,12 @@ private:
     void on_planned(std::size_t generation, Biz::Preset::LegacyPresetImportPlan plan);
     bool open_plan_dialog(std::size_t generation);
     void show_pending_plan(std::size_t generation);
-    void commit();
+    void commit(std::size_t generation, const Biz::Preset::LegacyPresetImportPlan& plan);
     void on_committed(
         const Biz::Preset::LegacyPresetImportResult& result,
         std::size_t printer_configs,
-        const std::string& reload_error
+        const std::string& reload_error,
+        std::size_t not_loaded
     );
     void show_result();
     void notify_error(const std::string& message);

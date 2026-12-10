@@ -1,15 +1,22 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/App/LegacyImport/LegacyImportFlow.hpp"
 #include "Slic3r/App/LegacyImport/LegacyImportReportModel.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.hpp"
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
+#include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 
 #include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 
+#include <boost/nowide/fstream.hpp>
+
 #include <cstddef>
+#include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -22,6 +29,7 @@ namespace {
 namespace fs = boost::filesystem;
 namespace IO = Slic3r::Biz::Preset::IO;
 using Slic3r::App::LegacyImport::commit_and_reload;
+using Slic3r::App::LegacyImport::count_not_loaded;
 using Slic3r::App::LegacyImport::LegacyImportCommitOutcome;
 using Slic3r::App::LegacyImport::LegacyImportReportModel;
 using Slic3r::App::LegacyImport::LegacyImportSession;
@@ -76,6 +84,22 @@ std::size_t count_files(const fs::path& dir)
         count += fs::is_regular_file(entry.path()) ? 1 : 0;
     }
     return count;
+}
+
+/// The uuids of the physical printers `storage` loaded.
+std::set<std::string> uuids(const Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage& storage)
+{
+    std::set<std::string> result;
+    for (const auto& [uuid, printer] : storage.all_printers()) {
+        result.insert(uuid);
+    }
+    return result;
+}
+
+void overwrite(const fs::path& file, const std::string& text)
+{
+    boost::nowide::ofstream out(file.string(), std::ios::binary | std::ios::trunc);
+    out << text;
 }
 
 /// All the text the report dialog shows, copies or saves.
@@ -156,6 +180,35 @@ TEST_CASE("An import of legacy presets is busy until its report closes", "[legac
     }
 }
 
+TEST_CASE("A confirmed legacy import stays busy until it is written", "[legacy_import_dialog]")
+{
+    LegacyImportSession session;
+    const std::optional<std::size_t> generation = session.start();
+    REQUIRE(generation);
+    session.planned(*generation, true);
+
+    session.confirmed(*generation);
+    CHECK(session.state() == State::Committing);
+    CHECK(session.busy());
+    // A second import command before the queued write neither starts nor drops it.
+    CHECK_FALSE(session.start());
+    CHECK(session.is_current(*generation));
+    CHECK(session.state() == State::Committing);
+
+    SECTION("the write ends it")
+    {
+        session.finished(*generation);
+        CHECK_FALSE(session.busy());
+        CHECK_FALSE(session.is_current(*generation));
+        CHECK(session.start());
+    }
+    SECTION("at shutdown, the queued write does nothing")
+    {
+        session.shut_down();
+        CHECK_FALSE(session.is_current(*generation));
+    }
+}
+
 TEST_CASE("A legacy import still planned at shutdown does nothing", "[legacy_import_dialog]")
 {
     LegacyImportSession session;
@@ -214,6 +267,74 @@ TEST_CASE("A legacy import is written and loaded again in one step", "[legacy_im
     CHECK(preset_files_at_reload >= outcome.result->files.size());
     CHECK(printer_files_at_reload == outcome.result->physical_printer_files.size());
     CHECK(printer_files_at_reload >= 1);
+}
+
+TEST_CASE("A legacy import counts what it wrote and is not loaded", "[legacy_import_dialog]")
+{
+    const Presets presets;
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        LegacyPresetImportSourceType::DataDir,
+        fixture("legacy_2_9_7_datadir"),
+        presets.bundle
+    )};
+    REQUIRE_FALSE(plan.presets.empty());
+    REQUIRE_FALSE(plan.physical_printers.empty());
+
+    // A file the loader cannot read: it logs it and goes on, the reload does not fail.
+    const bool corrupt = GENERATE(false, true);
+    INFO("corrupt: " << corrupt);
+
+    std::optional<Slic3r::Domain::Preset::Bundle> loaded;
+    std::optional<Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage> printers;
+    const LegacyImportCommitOutcome outcome = commit_and_reload(
+        plan,
+        presets.paths,
+        [&]
+        {
+            if (corrupt) {
+                for (const LegacyPresetImportPlan::Preset& planned : plan.presets) {
+                    const fs::path path{IO::preset_path(
+                        presets.paths,
+                        planned.preset.kind,
+                        planned.name,
+                        planned.vendor_id,
+                        planned.repo_id
+                    )};
+                    if (fs::exists(path)) {
+                        // Valid YAML, but not a preset.
+                        overwrite(path, "- not a preset\n");
+                        break;
+                    }
+                }
+            }
+            loaded = IO::load_bundle(presets.paths);
+        },
+        [&]
+        {
+            if (corrupt) {
+                for (const fs::directory_entry& entry :
+                     fs::directory_iterator(presets.physical_printer_dir))
+                {
+                    if (fs::is_regular_file(entry.path())) {
+                        overwrite(entry.path(), "{ \"uuid\": ");
+                        break;
+                    }
+                }
+            }
+            printers.emplace(presets.physical_printer_dir);
+        },
+        presets.physical_printer_dir,
+        [&](const Slic3r::Biz::Preset::LegacyPresetImportResult& result)
+        { return count_not_loaded(plan, result, presets.paths, *loaded, uuids(*printers)); }
+    );
+
+    REQUIRE(outcome.result);
+    CHECK(outcome.commit_error.empty());
+    CHECK(outcome.reload_error.empty());
+    REQUIRE_FALSE(outcome.result->files.empty());
+    REQUIRE_FALSE(outcome.result->physical_printer_files.empty());
+    // One preset and one physical printer are written but not loaded.
+    CHECK(outcome.not_loaded == (corrupt ? 2 : 0));
 }
 
 TEST_CASE(

@@ -801,8 +801,9 @@ void DesktopApp::finish_init()
 DesktopApp::~DesktopApp()
 {
     m_settings_save_timer.Stop();
-    // First: a plan job of an import may still run; its result must do nothing on the teardown
-    // below. (The import writes on the main thread, so no write of it runs now.)
+    // First: a plan job of an import may still run, and its result or a confirmed write may be
+    // queued; they must do nothing on the teardown below, nor when platform close drains the main
+    // thread dispatcher.
     if (m_legacy_preset_import) {
         m_legacy_preset_import->shut_down();
     }
@@ -831,7 +832,8 @@ DesktopApp::~DesktopApp()
     }
 
     Biz::Platform::close();
-    // After the job manager is gone, which ran the plan jobs of the import.
+    // After platform close drained and closed the main thread dispatcher: no callback of the
+    // import runs any more.
     AppServices::instance().set_legacy_preset_import(nullptr);
     // Again after the teardown, which may change settings: when Windows ends the session, wx
     // ends the process with exit() after it destroys the application, without a return to main().

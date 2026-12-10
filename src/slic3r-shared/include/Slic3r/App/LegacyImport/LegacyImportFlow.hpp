@@ -2,12 +2,14 @@
 
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
+#include "Slic3r/Domain/Preset/Bundle.hpp"
 
 #include <boost/filesystem/path.hpp>
 
 #include <cstddef>
 #include <functional>
 #include <optional>
+#include <set>
 #include <string>
 
 // The steps of the import of presets of PrusaSlicer 2.9 in the desktop application that do not need
@@ -18,9 +20,10 @@ namespace Slic3r::App::LegacyImport {
 /**
  * @brief Which import runs, and whether a new one may start.
  *
- * An import is busy from the start of its plan until its report dialog closes or its error is
- * shown: the import menu items are disabled meanwhile, so a running plan job is never replaced (a
- * replaced job is joined on the main thread). A plan whose dialog could not open yet waits
+ * An import is busy from the start of its plan until its report dialog is cancelled, its error is
+ * shown, or its confirmed plan is written and loaded again: the import menu items are disabled
+ * meanwhile, so a running plan job is never replaced (a replaced job is joined on the main thread)
+ * and a confirmed plan waiting for its write is never dropped. A plan whose dialog could not open yet waits
  * (Pending) and does not block a new import, which drops it.
  */
 class LegacyImportSession
@@ -35,6 +38,8 @@ public:
         Reviewing,
         // The plan is ready, its dialog waits for another modal dialog to close.
         Pending,
+        // The plan is confirmed, its write and reload are queued on the main thread.
+        Committing,
     };
 
     /// The generation of the new import, or nullopt when an import is busy or after shut_down().
@@ -45,7 +50,10 @@ public:
     void planned(std::size_t generation, bool dialog_open);
     /// The waiting plan of `generation` gets its dialog. False when it is no longer current.
     bool reviewing(std::size_t generation);
-    /// The import of `generation` ends: its dialog closed, or its error is shown.
+    /// The reviewed plan of `generation` is confirmed; it stays busy until finished().
+    void confirmed(std::size_t generation);
+    /// The import of `generation` ends: its dialog is cancelled, its error is shown, or its plan is
+    /// written.
     void finished(std::size_t generation);
     /**
      * @brief At application shutdown: drops the current import, so that a late result of its plan
@@ -61,7 +69,9 @@ public:
     /// Whether the import menu items are disabled.
     bool busy() const
     {
-        return m_state == State::Planning || m_state == State::Reviewing;
+        return m_state == State::Planning
+            || m_state == State::Reviewing
+            || m_state == State::Committing;
     }
 
 private:
@@ -80,7 +90,25 @@ struct LegacyImportCommitOutcome
     /// Why the presets or the physical printers could not be loaded again after the commit. The
     /// written files appear after a restart then.
     std::string reload_error;
+    /// How many presets and physical printers the commit wrote are not loaded after the reload
+    /// (see count_not_loaded()). They appear after a restart.
+    std::size_t not_loaded{0};
 };
+
+/**
+ * @brief How many of the presets and the physical printers that `result` wrote are missing from
+ * the loaded `presets` (a user preset of its kind and name) and `physical_printer_uuids`.
+ *
+ * The loaders log a file they cannot read and go on, so a reload that does not throw may still
+ * miss a written file.
+ */
+std::size_t count_not_loaded(
+    const Biz::Preset::LegacyPresetImportPlan& plan,
+    const Biz::Preset::LegacyPresetImportResult& result,
+    const Biz::Preset::IO::BundlePaths& paths,
+    const Domain::Preset::Bundle& presets,
+    const std::set<std::string>& physical_printer_uuids
+);
 
 /**
  * @brief Writes a confirmed import, then loads the presets and the physical printers again, in
@@ -92,14 +120,17 @@ struct LegacyImportCommitOutcome
  * other. The commit is small file IO, the UI blocks for its duration.
  *
  * Both reloads are tried, also after a failed commit (files may be written) and when the other
- * one fails; their errors are collected, not thrown.
+ * one fails; their errors are collected, not thrown. After a commit, `count_not_loaded` gives
+ * LegacyImportCommitOutcome::not_loaded.
  */
 LegacyImportCommitOutcome commit_and_reload(
     const Biz::Preset::LegacyPresetImportPlan& plan,
     const Biz::Preset::IO::BundlePaths& paths,
     const std::function<void()>& reload_presets,
     const std::function<void()>& reload_physical_printers,
-    const boost::filesystem::path& physical_printer_dir = {}
+    const boost::filesystem::path& physical_printer_dir = {},
+    const std::function<std::size_t(const Biz::Preset::LegacyPresetImportResult&)>&
+        count_not_loaded = {}
 );
 
 } // namespace Slic3r::App::LegacyImport
