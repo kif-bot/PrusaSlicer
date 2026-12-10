@@ -1,0 +1,80 @@
+Filters: "Scenario: With soluble support only the overhangs reached by the support are not bridged"
+Randomness seeded to: 3739362828
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: With soluble support only the overhangs reached by the support are
+          not bridged
+       When: the support is only from an enforcer under the left gap
+       Then: only the right gap is bridged
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:438
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:440: PASSED:
+  CHECK( left < 0.1 * gap_bridge )
+with expansion:
+  0.0 < 28.0
+with message:
+  0 mm of bridge infill over the left gap, 0 over the right one
+
+tests/fff_print/test_bridges.cpp:441: FAILED:
+  CHECK( right > 0.5 * gap_bridge )
+with expansion:
+  0.0 > 140.0
+with message:
+  0 mm of bridge infill over the left gap, 0 over the right one
+
+-------------------------------------------------------------------------------
+Scenario: With soluble support only the overhangs reached by the support are
+          not bridged
+       When: the support is everywhere, but for a blocker under the left gap
+       Then: only the left gap is bridged
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:450
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:452: FAILED:
+  CHECK( left > 0.5 * gap_bridge )
+with expansion:
+  0.0 > 140.0
+with message:
+  0 mm of bridge infill over the left gap, 0 over the right one
+
+tests/fff_print/test_bridges.cpp:453: PASSED:
+  CHECK( right < 0.1 * gap_bridge )
+with expansion:
+  0.0 < 28.0
+with message:
+  0 mm of bridge infill over the left gap, 0 over the right one
+
+-------------------------------------------------------------------------------
+Scenario: With soluble support only the overhangs reached by the support are
+          not bridged
+       When: the support is everywhere
+       Then: neither gap is bridged
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:462
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:464: PASSED:
+  CHECK( left < 0.1 * gap_bridge )
+with expansion:
+  0.0 < 28.0
+with message:
+  0 mm of bridge infill over the left gap, 0 over the right one
+
+tests/fff_print/test_bridges.cpp:465: PASSED:
+  CHECK( right < 0.1 * gap_bridge )
+with expansion:
+  0.0 < 28.0
+with message:
+  0 mm of bridge infill over the left gap, 0 over the right one
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 4 passed | 2 failed
+

@@ -1,0 +1,42 @@
+o i131-BridgeTestQuad.gcode Bridge infill: 0->1825  Solid infill: 8936->7078
+o i132-2.5.2_main.gcode Bridge infill: 3673->10358  Solid infill: 42474->36001
+o i132-2.6.0_main.gcode Bridge infill: 3673->10358  Solid infill: 42474->36001
+o i132-Issue.gcode Bridge infill: 125->5909  Solid infill: 169241->165786  Top solid infill: 96311->93873
+o i132-Subframe.gcode Bridge infill: 51515->67507  Solid infill: 426307->410749
+o i132-calicat.gcode Bridge infill: 53269->79056  Solid infill: 921282->895655
+o i133-Saxhllare-Saxhllare.gcode Bridge infill: 12644->48959  Internal infill: 168725->168803  Solid infill: 250453->213818
+o i133-Saxhllare-onshape_tesselated_fine.gcode Bridge infill: 14988->48639  Solid infill: 284251->250690
+o i133-SaxhllareMeshed.gcode Bridge infill: 14955->48587  Solid infill: 284273->250699
+o i134-box-5x4-15-magnets-6x2.gcode Bridge infill: 70697->90692  Solid infill: 557201->537986
+o i136-Variera_Lid_bigger_2.gcode Bridge infill: 63579->76500  Internal infill: 90798->90804  Solid infill: 739201->726487
+o i137-brueckengraddurcheinander.gcode Bridge infill: 13773->14650  Solid infill: 109654->108793
+o i138-part.gcode Bridge infill: 11432->12928  Solid infill: 101769->100388
+o i138-part3.0.0-alpha11.gcode Bridge infill: 11455->12950  Solid infill: 101794->100413
+o i139-threadedcap60-1.5.gcode Bridge infill: 0->9579  Solid infill: 45732->36125  Top solid infill: 6775->6742
+o i140-Prusa2.7.0bridgeissue.gcode Bridge infill: 0->779  Solid infill: 19591->18546
+o i141-extra_perimeters_on_overhangs.gcode Bridge infill: 3805->8248  Solid infill: 40995->36595
+o i142-Overhang_Flower.gcode Bridge infill: 5117->7478  Solid infill: 63728->61337  Top solid infill: 7365->7310
+o i142-bridge-test-4-6-8-10.gcode Bridge infill: 0->2293  Solid infill: 4876->2442
+o i142-bridge-test-dynamic-overhang-speed_prusa.gcode Bridge infill: 0->2293  Solid infill: 4876->2443
+o i143-perimetersAndBridges.gcode Bridge infill: 1859->2847  Solid infill: 14274->13282
+o i145-cubocalibrao.gcode Bridge infill: 1040->1303  Solid infill: 5405->5136
+o i146-27pc-overlap-hack-bugreport-stand-prusa..gcode Bridge infill: 903->1165  Solid infill: 130258->130008
+o i146-bugreport-stand-orca.gcode Bridge infill: 903->1165  Solid infill: 130256->130006
+o i146-bugreport-stand-prusa.gcode Bridge infill: 903->1165  Solid infill: 130256->130006
+o i149-hot-wheels-launcher-snug-bridges.gcode Bridge infill: 2575->4816  Solid infill: 20953->18688
+o i150-PolyPearl_Tower.gcode Bridge infill: 3856->4311  Solid infill: 38794->38327
+o i151-PVCOctagonLock-FloatingBridge.gcode Bridge infill: 3557->5434  Solid infill: 28670->26799
+o i151-pi3b-hextop-stl.gcode Bridge infill: 0->8  Solid infill: 7757->7741
+o i151-pi3b-hextop.gcode Bridge infill: 0->8  Solid infill: 7754->7740
+o i152-SBVBase.gcode Bridge infill: 54638->93055  Solid infill: 400287->361842
+o i152-SBVbasePRINT.gcode Bridge infill: 44527->54079  Solid infill: 411091->401516
+o i153-Overhang.gcode Bridge infill: 0->1050  Solid infill: 5710->4680
+o i155-toe1.gcode Bridge infill: 9174->10357  Solid infill: 473429->472159
+o i156-BridgingInThinAir.gcode Bridge infill: 860->1498  Internal infill: 2191->2192  Solid infill: 13084->12474
+o i156-Issue_9047.gcode Bridge infill: 624->2788  Solid infill: 14014->11814
+o i157-Layerhigh7.80bridgingprobleminsert-honne.gcode Bridge infill: 6441->14093  Solid infill: 73772->66161
+o i159-TestModels.gcode Bridge infill: 17243->20221  Solid infill: 128697->125747
+o i160-ClamptopRamped.gcode Bridge infill: 9547->10763  Solid infill: 92198->90989
+o i160-magnet_bar.gcode Bridge infill: 647->972  Solid infill: 46414->46089
+o i160-usbadustcoverextended-grip.gcode Bridge infill: 117->244  Solid infill: 1151->1024
+same 67 changed 41
