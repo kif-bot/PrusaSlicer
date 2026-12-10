@@ -16,3 +16,7 @@ Files:
 - `after-ctest.txt`: head, `slic3r-app-cli-tests` and `slic3r-shared-tests` pass. The full ctest of the first head (before the runtime printer change, which touches only `ExportNameParser.cpp`) passed the other 20 suites.
 
 Not covered by an automatic test: the name of a configured physical printer (the CLI cannot select one). A project loaded from a 3MF without a configured printer gets a runtime stand-in printer named after the printer preset; the placeholder stays empty for it, as in 2.9.7, where a 3MF never selects a physical printer.
+
+## Merge result (round 2)
+Head 550dfd30cb merged into master 701b134337 (merge `d658ae2b65`): full build and ctest, 22/22 suites passed (`merge-result-ctest.txt`).
+The new slic3r-shared test "The physical printer placeholder of the output file name is the name of the selected printer" fails on the base 330ddd5f00 (the format does not parse, `data.has_value()` is false) and passes on the head.
