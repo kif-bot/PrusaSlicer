@@ -78,8 +78,9 @@ std::string sequential_object_name(const Domain::Model& model, int instance_id);
  * @return The names of the objects in conflict: the first one is hit while the second one is
  * printed. Nothing when the instances can be printed sequentially.
  * @throws std::exception When the check cannot be done, e.g. for an object larger than the bed
- * (`Sequential::ObjectTooLargeException`), or for an object that with the extruder and gantry is
- * larger than the range of the check (`Sequential::ObjectOutOfRangeException`).
+ * (`Sequential::ObjectTooLargeException`), or for an object out of the range of the check
+ * (`Sequential::ObjectOutOfRangeException`): with the extruder and gantry it is larger than that
+ * range, or its offset does not fit it.
  */
 std::optional<std::pair<std::string, std::string>>
 check_sequential_conflict(const Domain::Model& model, const PrintConfigView& config);

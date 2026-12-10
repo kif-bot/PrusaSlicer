@@ -811,6 +811,71 @@ TEST_CASE_METHOD(
         CHECK(sequential_object_name(model, int(*result.out_of_range_instance_id)) == "wide");
     }
 
+    SECTION("With rotations, the object that no rotation fits is reported")
+    {
+        // A 180 x 10 mm bar centred on its origin, taller than the clearance height, leaves the
+        // range unrotated (90 mm plus the gantry) and fits it at 45 degrees (about 67 mm plus the
+        // gantry); the wide square leaves it at every angle. The arrange rotates the bar and then
+        // reports the square, not the first failure of the bar.
+        Domain::Model rotated;
+        add_prism(
+            rotated,
+            "bar",
+            {{-90., -5.}, {90., -5.}, {90., 5.}, {-90., 5.}},
+            {300., 300.},
+            30.
+        );
+        add_prism(rotated, "wide", square_mm(150.), Vec2d{600., 600.}, 30.);
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : rotated.objects) {
+            instances.push_back(object->instances.front());
+        }
+        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+        const std::vector<Sequential::ObjectToPrint> input =
+            sequential_arrange_input(instances, geometry);
+        // The bar alone is arranged rotated.
+        const SequentialArrangeResult bar = sequential_arrange(
+            {input.front()},
+            geometry,
+            SequentialArrangeOptions{.allow_rotations = true},
+            [](int) {},
+            []() { return false; }
+        );
+        REQUIRE(bar.status == SequentialArrangeStatus::Done);
+        REQUIRE(bar.placements.size() == 1);
+        CHECK(std::abs(bar.placements.front().rotation) > 1e-3);
+        const SequentialArrangeResult result = sequential_arrange(
+            input,
+            geometry,
+            SequentialArrangeOptions{.allow_rotations = true},
+            [](int) {},
+            []() { return false; }
+        );
+        CHECK(result.status == SequentialArrangeStatus::ObjectOutOfRange);
+        REQUIRE(result.out_of_range_instance_id.has_value());
+        CHECK(sequential_object_name(rotated, int(*result.out_of_range_instance_id)) == "wide");
+    }
+
+    SECTION("An offset beyond coord_t is reported for its object")
+    {
+        // A mesh 2140 mm left of its origin, placed on the bed with its origin at X 2265 mm: the
+        // offset does not fit coord_t (about 2147 mm), and the check names the object.
+        Domain::Model offset_model;
+        add_prism(
+            offset_model,
+            "far left",
+            {{-2145., 105.}, {-2135., 105.}, {-2135., 115.}, {-2145., 115.}},
+            Vec2d{2265., 0.}
+        );
+        add_prism(offset_model, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(offset_model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(offset_model, error.object_id) == "far left");
+        }
+    }
+
     SECTION("An object larger than the bed is still reported as too large")
     {
         Domain::Model large;

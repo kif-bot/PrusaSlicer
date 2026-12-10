@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
 #include <functional>
 #include <map>
 #include <set>
@@ -198,8 +199,9 @@ SequentialArrangeResult sequential_arrange(
                 throw;
             }
             // Rotate the objects that do not fit as they are, then arrange again.
-            const auto fits{
-                [&](const std::size_t index, const double rotation)
+            // Why an object does not fit, nothing when it fits.
+            const auto rejection{
+                [&](const std::size_t index, const double rotation) -> std::exception_ptr
                 {
                     Sequential::ObjectToPrint object{solver_object(index, rotation)};
                     object.glued_to_next = false;
@@ -211,26 +213,30 @@ SequentialArrangeResult sequential_arrange(
                             [](int) {}
                         );
                     } catch (const Sequential::ObjectTooLargeException&) {
-                        return false;
+                        return std::current_exception();
                     }
-                    return true;
+                    return nullptr;
                 }
             };
             for (std::size_t i{}; i < placed.size(); ++i) {
                 if (canceled()) {
                     throw CanceledException{};
                 }
-                if (fits(i, 0.)) {
+                const std::exception_ptr unrotated{rejection(i, 0.)};
+                if (!unrotated) {
                     continue;
                 }
                 const std::vector<double> candidates{
                     fitting_rotations(placed[i], get_extents(geometry.plate))
                 };
-                const auto rotation{
-                    std::ranges::find_if(candidates, [&](const double r) { return fits(i, r); })
-                };
+                const auto rotation{std::ranges::find_if(
+                    candidates,
+                    [&](const double r) { return !rejection(i, r); }
+                )};
                 if (rotation == candidates.end()) {
-                    throw;
+                    // Why this object does not fit as it is, not the first failure of the whole
+                    // arrange, which may be of an object that a rotation made fit.
+                    std::rethrow_exception(unrotated);
                 }
                 rotations[i] = *rotation;
                 for (auto& [height, polygon] : placed[i].pgns_at_height) {
