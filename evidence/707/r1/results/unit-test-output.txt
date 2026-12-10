@@ -1,0 +1,32 @@
+Randomness seeded to: 803981241
+Shift along X from -2 to 4 mm, envelope:   C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - -
+Shift along X from -2 to 4 mm, before:     C C C C C C C C C C C C C C C 5 4 4 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Shift along Y from -2 to 4 mm, envelope:   C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - -
+Shift along Y from -2 to 4 mm, before:     C C C C C C C C C C C C C 5 4 4 4 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Rectangle of 20 x 0.15 mm on the grid: 4 vertices, before: 4 vertices of area 0.0
+Square with a point -1 units off the top edge: margin 0.000000 mm, check box 10.050002 mm
+Square with a point 0 units off the top edge: margin 0.000000 mm, check box 10.050002 mm
+Square with a point 1 units off the top edge: margin 0.000000 mm, check box 10.050003 mm
+Square with a point 1000 units off the top edge: margin 0.003380 mm, check box 10.054385 mm
+Square of half side 10.049749 mm on the grid: before -100..100, now -101..101 steps
+Right edge of the arrangement beyond the object: 2.479 mm, before 2.699 mm
+Object 0: vertices before 32 + 6 zones of 117, check 64 + 5 zones of 200 (6.60 ms), arrangement 32 + 5 zones of 110 (7.28 ms)
+Object 1: vertices before 20 + 6 zones of 76, check 64 + 4 zones of 196 (5.08 ms), arrangement 20 + 4 zones of 68 (5.30 ms)
+Object 2: vertices before 8 + 2 zones of 16, check 48 + 1 zones of 48 (6.72 ms), arrangement 8 + 1 zones of 12 (6.61 ms)
+Object 3: vertices before 32 + 1 zones of 36, check 64 + 1 zones of 64 (3.02 ms), arrangement 32 + 1 zones of 36 (3.43 ms)
+Check of the reported plate: 11.97 ms (conflict 1), before 1.49 ms (conflict 0)
+Growths of the kept diagonal within the extension: 36
+Decimations compared: 7659, beyond the extension: 119, beyond 1 mm: 4243, not ending: 2, most growths: 268, largest extension: 107.928 mm
+Extension / size: 7778 values, median 0.0050, 90% 0.0230, 99% 0.2196, 99.9% 0.4562, max 1.4032
+Extension / size: 3784 values, median 0.0050, 90% 0.0178, 99% 0.1545, 99.9% 0.7270, max 1.4032
+Extension / size: 3994 values, median 0.0075, 90% 0.0388, 99% 0.2341, 99.9% 0.3316, max 0.5305
+Hulls: 4000, nearly round: 335, decimated beyond the envelope: 897; decimations under noise: 16000, outside the check polygon without noise: 1224, by at most 6.5046 mm
+Decimated beyond the envelope, mm: median 1.2908, 90% 10.5987, 99% 73.3933, max 138.4643
+Decimated beyond the envelope, relative to the size: median 0.0062, 90% 0.0620, 99% 0.5420, max 0.6959
+Envelope extension / size: 4000 values, median 0.0067, 90% 0.0132, 99% 0.0412, max 0.5264
+Decimation extension / size: 4000 values, median 0.0025, 90% 0.0152, 99% 0.0664, max 0.2564
+Check polygon extension / size: 4000 values, median 0.0071, 90% 0.0204, 99% 0.0770, max 0.5264
+Largest change of the margin under noise of 100 units: 0.002245 mm
+===============================================================================
+All tests passed (1221858 assertions in 35 test cases)
+
