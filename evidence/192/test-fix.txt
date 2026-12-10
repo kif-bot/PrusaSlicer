@@ -30,3 +30,34 @@ All tests passed (58 assertions in 11 test cases)
 
 100% tests passed, 0 tests failed out of 22
 DONE
+
+# 660f56f0e5 (r1 review fixes): the new tests, [SupportMaterial], [PrintApply]
+== SupportMaterial: Grid support does not rest on the walls of an object nearby
+All tests passed (4 assertions in 1 test case)
+
+== SupportMaterial: Grid support ignores an object nearby that is not under the overhang
+All tests passed (4 assertions in 1 test case)
+
+== SupportMaterial: Grid support rests on another object in other slicing setups
+All tests passed (93 assertions in 1 test case)
+
+== SupportMaterial: Moving an object invalidates the grid support of a nearby object
+All tests passed (5 assertions in 1 test case)
+
+== [SupportMaterial]
+All tests passed (404 assertions in 25 test cases)
+
+== [PrintApply]
+All tests passed (59 assertions in 11 test cases)
+
+DONE
+
+# 660f56f0e5, full build: [SupportMaterial], [PrintApply], ctest -j4
+== [SupportMaterial]
+All tests passed (404 assertions in 25 test cases)
+
+== [PrintApply]
+All tests passed (59 assertions in 11 test cases)
+
+100% tests passed, 0 tests failed out of 22
+DONE

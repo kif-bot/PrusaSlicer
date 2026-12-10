@@ -1,0 +1,28 @@
+# r1 review fixes. Library of 55b8281c46 (before the fix) with the tests of 660f56f0e5 (the 'not under the overhang' block was at 5 mm then, now 9 mm)
+== SupportMaterial: Grid support does not rest on the walls of an object nearby
+tests/fff_print/test_support_material.cpp:1684: FAILED:
+  CHECK( interface_length(table, 0., 10.) == 0. )
+with expansion:
+  937.62898663830083024 == 0.0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
+== SupportMaterial: Grid support ignores an object nearby that is not under the overhang
+tests/fff_print/test_support_material.cpp:1702: FAILED:
+  CHECK( support_polylines(*print.objects()[0]) == support_polylines(*alone.objects().front()) )
+with expansion:
+  { { {  20020926
+  -15299999,  19700001
+  -15299999, 19700001
+  15300001, 20020926
+--
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
+== SupportMaterial: Grid support rests on another object with a raft, without a contact distance or with another layer height
+== SupportMaterial: Moving an object invalidates the grid support of a nearby object
+All tests passed (5 assertions in 1 test case)
+
+DONE
