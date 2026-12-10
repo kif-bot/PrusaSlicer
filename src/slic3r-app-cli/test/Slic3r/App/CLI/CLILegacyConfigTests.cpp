@@ -276,14 +276,20 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration with more filaments than 
     const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
     const fs::path filament_path = temp_dir.path() / "filament.ini";
     // The filament names of a multi-material configuration, the MK4S has one filament slot.
-    write_file(filament_path, "filament_settings_id = \"Prusament PLA\";\"Prusament PETG\"\n");
+    write_file(
+        filament_path,
+        "printer_settings_id = MMU\nfilament_settings_id = \"Prusament PLA\";\"Prusament PETG\"\n"
+    );
 
     const ErrorOutput errors;
     CHECK(
         run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), filament_path}, cube_stl_path, gcode_path))
         == EXIT_FAILURE
     );
-    CHECK(errors.text().find("filament slot") != std::string::npos);
+    // Named, with what the user can do (#695).
+    CHECK(errors.text().find("The printer preset \"MMU\" has 2 filaments.") != std::string::npos);
+    CHECK(errors.text().find("which has 1 filament slot.") != std::string::npos);
+    CHECK(errors.text().find("Set the extruders of the printer preset to 1 or fewer") != std::string::npos);
     CHECK_FALSE(fs::exists(gcode_path));
 }
 

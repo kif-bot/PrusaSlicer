@@ -211,10 +211,52 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
     // configuration with a single-material printer).
     if (hw_config.technology == Domain::PrinterTechnology::FFF
         && ret.materials.size() > hw_config.material_slot_count()) {
+        // PrusaSlicer 3.0 has the filament slots of the printer model only (#695).
+        const int filaments = static_cast<int>(ret.materials.size());
+        const int slots     = static_cast<int>(hw_config.material_slot_count());
+        const std::string has_filaments = legacy_preset.printer_settings_id.empty() ?
+            fmt::format(
+                // TRN {} is the number of filaments of a configuration of PrusaSlicer 2.x.
+                fmt::runtime(_L_PLURAL_u8(
+                    "The configuration has {} filament.", "The configuration has {} filaments.", filaments
+                )),
+                filaments
+            ) :
+            fmt::format(
+                // TRN 1st {} is the name of a printer preset of PrusaSlicer 2.x, 2nd {} is the
+                // number of its filaments.
+                fmt::runtime(_L_PLURAL_u8(
+                    "The printer preset \"{}\" has {} filament.",
+                    "The printer preset \"{}\" has {} filaments.",
+                    filaments
+                )),
+                legacy_preset.printer_settings_id,
+                filaments
+            );
         return tl::unexpected{
-            "The configuration has " + std::to_string(ret.materials.size())
-            + " filament(s), the printer model has " + std::to_string(hw_config.material_slot_count())
-            + " filament slot(s)."
+            has_filaments
+            + " "
+            + fmt::format(
+                // TRN 1st {} is the name of a printer (its model and nozzle), 2nd {} is the number
+                // of its filament slots.
+                fmt::runtime(_L_PLURAL_u8(
+                    "PrusaSlicer 3.0 loads it as {}, which has {} filament slot.",
+                    "PrusaSlicer 3.0 loads it as {}, which has {} filament slots.",
+                    slots
+                )),
+                hw_config.name,
+                slots
+            )
+            + " "
+            + fmt::format(
+                // TRN {} is a number of extruders.
+                fmt::runtime(_u8L(
+                    "Set the extruders of the printer preset to {} or fewer in PrusaSlicer 2.x "
+                    "(Printer Settings > General > Capabilities), assign the objects to them, and "
+                    "save the project or configuration again."
+                )),
+                slots
+            )
         };
     }
 
