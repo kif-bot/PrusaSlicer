@@ -79,7 +79,9 @@ public:
         std::function<void(bool unlocked)> unlock_rotation{nullptr};
         std::function<void()> set_on_face_camera{nullptr};
 
-        std::function<void(int index)> preset_selection_changed{nullptr};
+        /// Loads the stored preset of the index. Returns false when it does not load, so the
+        /// previous preset stays shown.
+        std::function<bool(int index)> preset_selection_changed{nullptr};
         std::function<void()> save_preset_as{nullptr};
         std::function<void()> save_preset{nullptr};
         std::function<void()> rename_preset{nullptr};
@@ -227,6 +229,9 @@ private:
     Yoga::LayoutButton* m_set_on_face_camera_btn{nullptr};
 
     Yoga::ComboBox* m_preset{nullptr};
+    // The preset shown by the preset selector, restored when a selected preset does not load.
+    int m_shown_preset_index{0};
+    std::string m_shown_preset_label;
     Yoga::LayoutButton* m_save_as_new_btn{nullptr};
     Yoga::LayoutButton* m_save_btn{nullptr};
     Yoga::LayoutButton* m_rename_btn{nullptr};

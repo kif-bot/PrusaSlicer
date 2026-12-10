@@ -384,12 +384,14 @@ TextGizmo::TextGizmo(
     // Presets
     m_dialog->callbacks().preset_selection_changed = [this](int id)
     {
-        m_preset_manager.load_preset(static_cast<size_t>(id));
+        if (!m_preset_manager.load_preset(static_cast<size_t>(id)))
+            return false; // e.g. the font file of the preset was moved; the active preset stays
         if (m_preset_manager.get_font_prop().per_glyph) { // new preset contain per_glyph
             const std::string& text = m_proj_ctxs->selected().text;
             m_text_lines.create_text_lines(Biz::Emboss::get_count_lines(text));
         }
         update_volume();
+        return true;
     };
 
     m_dialog->callbacks().save_preset_as = [this]()

@@ -309,14 +309,41 @@ TEST_CASE_METHOD(
     dialog->set_presets(presets, stored_count, "Shared preset");
     CHECK(preset_combo().override_label() == "Shared preset");
 
-    // The user selects a stored preset, as the combo box does.
+    // The user selects a stored preset, as the combo box does, which does not load, e.g. because
+    // its font file was moved. The preset of the text stays shown.
     std::optional<int> selected_preset;
-    dialog->callbacks().preset_selection_changed = [&selected_preset](int index)
-    { selected_preset = index; };
+    bool loads                                   = false;
+    dialog->callbacks().preset_selection_changed = [&selected_preset, &loads](int index)
+    {
+        selected_preset = index;
+        return loads;
+    };
     preset_combo().set_current_index(0);
     preset_combo().callbacks().selection_changed(0);
     CHECK(selected_preset == 0);
+    CHECK(preset_combo().override_label() == "Shared preset");
+    CHECK(preset_combo().current_index() == stored_count - 1); // clamped, no row highlighted
+
+    // The selected stored preset loads.
+    loads = true;
+    preset_combo().set_current_index(0);
+    preset_combo().callbacks().selection_changed(0);
     CHECK(preset_combo().override_label().empty());
+    CHECK(preset_combo().current_index() == 0);
+
+    // A stored preset which does not load leaves the previous stored preset shown.
+    loads = false;
+    preset_combo().set_current_index(1);
+    preset_combo().callbacks().selection_changed(1);
+    CHECK(preset_combo().override_label().empty());
+    CHECK(preset_combo().current_index() == 0);
+
+    // A text whose preset has the name of a stored preset without using it, e.g. because the font
+    // of the stored preset does not open, is told apart from the stored preset.
+    dialog->set_presets(presets, stored_count, "NORMAL");
+    CHECK_FALSE(preset_combo().override_label().empty());
+    CHECK(preset_combo().override_label() != "NORMAL");
+    CHECK(preset_combo().override_label().find("NORMAL") != std::string::npos);
 
     // A stored preset is shown as selected.
     dialog->set_presets(presets, 1, "MODERN");

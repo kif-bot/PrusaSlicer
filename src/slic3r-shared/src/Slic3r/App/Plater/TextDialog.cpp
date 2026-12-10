@@ -11,6 +11,8 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include <fmt/format.h>
 
+#include <algorithm>
+
 #include <imgui_internal.h>
 
 using namespace Slic3r::App::Yoga;
@@ -146,9 +148,16 @@ TextDialog::TextDialog() : GizmoWindow()
     add_row_with_combo_box(_u8L("Preset"), content(), &m_preset);
     m_preset->callbacks().selection_changed = [this](int index)
     {
-        m_preset->set_override_label({}); // the selected stored preset is shown
-        if (m_callbacks.preset_selection_changed)
-            m_callbacks.preset_selection_changed(index);
+        if (m_callbacks.preset_selection_changed && !m_callbacks.preset_selection_changed(index)) {
+            // The active preset did not change.
+            m_preset->set_current_index(m_shown_preset_index);
+            m_preset->set_override_label(m_shown_preset_label);
+            return;
+        }
+        // The selected stored preset is shown.
+        m_shown_preset_index = index;
+        m_shown_preset_label.clear();
+        m_preset->set_override_label({});
     };
 
     Item* buttons = add_labeled_row(content(), {})->emplace_back<Item>();
@@ -506,9 +515,18 @@ void TextDialog::set_presets(
         selected_preset_id >= 0 && selected_preset_id < static_cast<int>(presets.size());
     // No stored preset is selected for a text with its own preset, e.g. of a project from another
     // profile. Any stored preset can still be selected.
-    m_preset->set_override_label(
-        stored ? std::string() : (temporary_preset.empty() ? _u8L("Custom") : temporary_preset)
-    );
+    m_shown_preset_index = m_preset->current_index();
+    if (stored)
+        m_shown_preset_label.clear();
+    else if (temporary_preset.empty())
+        m_shown_preset_label = _u8L("Custom");
+    else if (std::find(presets.begin(), presets.end(), temporary_preset) != presets.end())
+        // The preset of the text has the name of a stored preset without using it, e.g. because the
+        // font of the stored preset does not open. It is told apart from the stored preset.
+        m_shown_preset_label = fmt::format(fmt::runtime(_u8L("{} (custom)")), temporary_preset);
+    else
+        m_shown_preset_label = temporary_preset;
+    m_preset->set_override_label(m_shown_preset_label);
 }
 
 void TextDialog::set_fonts(const Domain::FontList& fonts)
