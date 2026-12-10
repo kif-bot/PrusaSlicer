@@ -1,0 +1,44 @@
+Filters: [layer-height]
+Randomness seeded to: 943766841
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A step of the variable layer height profile at the end of a transition stays a
+step
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LayerHeightTests.cpp:188
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LayerHeightTests.cpp:211: FAILED:
+  CHECK( height_at(profile, 10.45) == Approx(0.2) )
+with expansion:
+  0.25000000000000006
+  ==
+  Approx( 0.20000000000000001 )
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LayerHeightTests.cpp:212: FAILED:
+  CHECK( height_at(profile, 10.675) == Approx(0.15) )
+with expansion:
+  0.17499999999999971
+  ==
+  Approx( 0.14999999999999999 )
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LayerHeightTests.cpp:218: FAILED:
+  CHECK( profile[i].z > profile[i - 1].z + 1e-6 )
+with expansion:
+  4.54999999999999982 > 4.55000099999999996
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LayerHeightTests.cpp:218: FAILED:
+  CHECK( profile[i].z > profile[i - 1].z + 1e-6 )
+with expansion:
+  10.44999999999999929
+  >
+  10.45000099999999854
+
+===============================================================================
+test cases:  8 |  7 passed | 1 failed
+assertions: 56 | 52 passed | 4 failed
+

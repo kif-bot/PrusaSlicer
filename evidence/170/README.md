@@ -1,6 +1,6 @@
 # #170: a height range with a layer height overrides the variable layer height profile
 
-Commit under test: `c8192d7569` (branch `epic/170-ranges-over-vlh`, rebased onto master `03a39a4f18`). Round 1 was `de37ceaabe` and round 2 `ed4889e9ef`, both on master `6503a3ded6`. The review fixes are below, in "Round 2" and "Round 3".
+Commit under test: `129a453370` (branch `epic/170-ranges-over-vlh`, on master `03a39a4f18`). Round 3 was `c8192d7569`. Round 1 was `de37ceaabe` and round 2 `ed4889e9ef`, both on master `6503a3ded6`. The review fixes are below, in "Round 2", "Round 3" and "Round 4".
 Owner decision (E18): B, the range wins inside its z span, with smooth transitions at its edges.
 
 ## Rule
@@ -64,3 +64,17 @@ Fixes of review round 2:
 | round 3 corpus G-code compared with round 2 | identical, for all three projects |
 
 The corpus profiles have no steps away from their ranges, so round 3 does not change them.
+
+## Round 4
+Fix of review round 3: when the painted profile steps exactly where a transition ends (3 × max layer height from a range edge), the transition zig-zagged between two ramps, one ending at each side of the step. The ends of a transition are now read from the profile on the side away from the range, and a sample at the very end of a transition counts as outside it, so the step stays a step and the ramp is one line.
+
+| Build | Result |
+|---|---|
+| round 3 `c8192d7569` with the new unit test | fails, 4 assertions: 0.25 instead of 0.2 at 10.45 mm, and two heights at 4.55 and 10.45 mm — `unit-r3-new-test.txt` |
+| round 4 `129a453370`, unit tests `[layer-height]` | 54 assertions in 8 test cases pass — `unit-head-r4.txt` |
+| round 4, all `slic3r-biz-algorithms` tests | 91 test cases pass |
+| round 4, slicing tests 3 runs | 3/3 (125 assertions in 2 test cases) |
+| round 4, full ctest | 22/22 — `ctest-head-r4.txt` |
+| round 4 corpus G-code compared with round 3 | identical, for all three projects |
+
+The corpus profiles have no step at the end of a transition, so round 4 does not change them.
