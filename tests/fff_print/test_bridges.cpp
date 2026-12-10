@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <set>
 #include <string>
@@ -1171,5 +1172,130 @@ SCENARIO("Bridge over a void crosses its short span", "[Bridging]")
         const int direction = dominant_direction(bridges.rbegin()->second);
         INFO(name << ": bridge " << direction << " deg at z " << bridges.rbegin()->first);
         CHECK(direction_difference(direction, expected) <= 10);
+    }
+}
+
+SCENARIO("Extra perimeters on overhangs leave a bridge anchored on the walls", "[Bridging]")
+{
+    // A closed box: its ceiling is a bridge over the cavity, anchored on all four walls. With
+    // walls thinner than the two perimeters only the perimeters of the ceiling rest on them,
+    // the infill does not reach them. The bridge holds all the same and is not to be replaced by
+    // overhang perimeters going around the cavity. A slab sticking out from one post, far or by a
+    // narrow band held on one side only, and the narrowing rim of a hole are still covered by them.
+
+    // Lengths of the bridge infill and of the overhang perimeters on the first layer above z.
+    const auto lengths_above = [](const std::string& gcode, double z)
+    {
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        const std::map<double, DirectionHistogram> overhangs =
+            extrusion_directions(gcode, "Overhang perimeter");
+        double layer = std::numeric_limits<double>::max();
+        for (const auto* paths : {&bridges, &overhangs})
+            if (const auto it = paths->lower_bound(z + EPSILON); it != paths->end())
+                layer = std::min(layer, it->first);
+        const auto length = [layer](const std::map<double, DirectionHistogram>& paths)
+        {
+            double out = 0.;
+            if (const auto it = paths.find(layer); it != paths.end())
+                for (const auto& [degrees, l] : it->second)
+                    out += l;
+            return out;
+        };
+        return std::pair{length(bridges), length(overhangs)};
+    };
+    for (const auto generator :
+         {Domain::PerimeterGeneratorType::Classic, Domain::PerimeterGeneratorType::Arachne})
+    {
+        Test::TestConfig config;
+        config.print.items.opt("perimeters").set(2);
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("overhangs").set(true);
+        config.print.items.opt("extra_perimeters_on_overhangs").set(true);
+        config.print.items.opt("perimeter_generator").set(generator);
+        const char* const generator_name =
+            generator == Domain::PerimeterGeneratorType::Classic ? "classic" : "arachne";
+
+        for (const double wall : {0.6, 0.9, 3.}) {
+            const double cavity     = 20.;
+            const double side       = cavity + 2 * wall;
+            const std::string gcode = Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {side, side, 2.}},
+                    {{0., 0., 8.}, {side, side, 2.}},
+                    {{0., 0., 2.}, {side, wall, 6.}},
+                    {{0., side - wall, 2.}, {side, wall, 6.}},
+                    {{0., 0., 2.}, {wall, side, 6.}},
+                    {{side - wall, 0., 2.}, {wall, side, 6.}},
+                })},
+                config
+            );
+            const auto [bridge, overhang] = lengths_above(gcode, 8.);
+            INFO(generator_name << ", walls " << wall << " mm");
+            INFO(bridge << " mm of bridge infill, " << overhang << " mm of overhang perimeters");
+            // The cavity takes some 20 / 0.5 lines 20 mm long. The perimeters along the walls may
+            // overhang their inner edges, that is some 2 * 4 * 20 mm.
+            CHECK(bridge > 0.5 * cavity * cavity / 0.5);
+            CHECK(overhang < 0.5 * bridge);
+        }
+
+        // A 10 x 10 mm post with a 10 x 30 mm slab on it, 20 mm of it sticking out.
+        const std::string gcode = Test::slice(
+            {boxes_mesh({
+                {{0., 0., 0.}, {10., 10., 8.}},
+                {{0., 0., 8.}, {10., 30., 2.}},
+            })},
+            config
+        );
+        const auto [bridge, overhang] = lengths_above(gcode, 8.);
+        INFO(generator_name << ", slab");
+        INFO(bridge << " mm of bridge infill, " << overhang << " mm of overhang perimeters");
+        // The part sticking out takes some 10 * 20 / 0.5 mm.
+        CHECK(overhang > 0.5 * 10. * 20. / 0.5);
+
+        // A 40 mm long slab sticking out 3 mm only, by a band held on one side, as by a wall leaning out.
+        const auto [band_bridge, band_overhang] = lengths_above(
+            Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {40., 10., 8.}},
+                    {{0., 0., 8.}, {40., 13., 2.}},
+                })},
+                config
+            ),
+            8.
+        );
+        INFO(generator_name << ", band");
+        INFO(
+            band_bridge << " mm of bridge infill, " << band_overhang << " mm of overhang perimeters"
+        );
+        CHECK(band_overhang > 0.5 * 40. * 3. / 0.5);
+        CHECK(band_bridge < 0.5 * band_overhang);
+
+        // A 20 x 20 mm hole through a block narrowing to 16 x 16 mm: a band 2 mm wide hanging into
+        // the hole, held on its outer side only, as the rim of a lid. The block around anchors a
+        // bridge over the band from all sides, the band is still not to be bridged.
+        const auto [rim_bridge, rim_overhang] = lengths_above(
+            Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {40., 10., 8.}},
+                    {{0., 30., 0.}, {40., 10., 8.}},
+                    {{0., 10., 0.}, {10., 20., 8.}},
+                    {{30., 10., 0.}, {10., 20., 8.}},
+                    {{0., 0., 8.}, {40., 12., 2.}},
+                    {{0., 28., 8.}, {40., 12., 2.}},
+                    {{0., 12., 8.}, {12., 16., 2.}},
+                    {{28., 12., 8.}, {12., 16., 2.}},
+                })},
+                config
+            ),
+            8.
+        );
+        INFO(generator_name << ", rim");
+        INFO(
+            rim_bridge << " mm of bridge infill, " << rim_overhang << " mm of overhang perimeters"
+        );
+        // The band takes some (20 * 20 - 16 * 16) / 0.5 mm.
+        CHECK(rim_overhang > 0.5 * (20. * 20. - 16. * 16.) / 0.5);
+        CHECK(rim_bridge < 0.5 * rim_overhang);
     }
 }

@@ -791,9 +791,11 @@ ExtrusionPaths sort_extra_perimeters(const ExtrusionPaths& extra_perims, int ind
 #define EXTRA_PERIMETER_OFFSET_PARAMETERS ClipperLib::jtSquare, 0.
 // #define EXTRA_PERIM_DEBUG_FILES
 // Function will generate extra perimeters clipped over nonbridgeable areas of the provided surface and returns both the new perimeters and
-// Polygons filled by those clipped perimeters
+// Polygons filled by those clipped perimeters. The island is the whole surface, perimeters included: an overhang bordering the
+// perimeters that rest on the layer below is anchored there, as a bridge is.
 std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over_overhangs(
     ExPolygons infill_area,
+    const Polygons& island,
     const Polygons& lower_slices_polygons,
     int perimeter_count,
     const Flow& overhang_flow,
@@ -814,6 +816,33 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
     Polygons                            inset_anchors       = diff(anchors,
                                                                    expand(overhangs, anchors_size + 0.1 * overhang_flow.scaled_width(), EXTRA_PERIMETER_OFFSET_PARAMETERS));
     Polygons                            inset_overhang_area = diff(infill_area, inset_anchors);
+
+    // The anchors of a bridge over the overhang: the whole island resting on the layer below, the perimeters included, not
+    // only its infill. The ceiling of a closed box rests on walls no wider than its perimeters with its perimeters only.
+    const Polygons bridge_anchors = intersection(
+        island,
+        ClipperUtils::clip_clipper_polygons_with_subject_bbox(
+            lower_slices_polygons,
+            BB::inflated(get_extents(island), SCALED_EPSILON)
+        )
+    );
+    // An edge of the overhang is held where the perimeters between it and the layer below rest on that layer, as on the
+    // walls of a closed box. The anchors are widened for that along such perimeters only: perimeters hanging out over air,
+    // around a band overhanging on one side, do not hold the edge of the band.
+    Polygons edge_anchors;
+    {
+        const Polygons perimeters = diff(island, Algorithms::ExPolygon::to_polygons(infill_area));
+        edge_anchors              = union_(
+            bridge_anchors,
+            intersection(
+                expand(
+                    intersection(perimeters, bridge_anchors),
+                    float((perimeter_count + 0.5) * overhang_flow.scaled_spacing())
+                ),
+                perimeters
+            )
+        );
+    }
 
 #ifdef EXTRA_PERIM_DEBUG_FILES
     {
@@ -846,10 +875,17 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
         Polygons perimeter_polygon = offset(union_(expand(overhang_to_cover, 0.1 * overhang_flow.scaled_spacing()), anchoring),
                                             -overhang_flow.scaled_spacing() * 0.6);
 
-        Polygon anchoring_convex_hull = Geometry::convex_hull(anchoring);
+        // Whether a bridge would hold over the overhang: its anchors around it, and its edges hanging in the air.
+        Polygon anchoring_convex_hull = Geometry::convex_hull(union_(
+            anchoring,
+            intersection(
+                expand(overhang_to_cover, float(anchors_size + overhang_flow.scaled_spacing())),
+                bridge_anchors
+            )
+        ));
         double  unbridgeable_area     = Algorithms::Polygon::area(diff(real_overhang, {anchoring_convex_hull}));
 
-        auto [dir, unsupp_dist] = detect_bridging_direction(real_overhang, anchors);
+        auto [dir, unsupp_dist] = detect_bridging_direction(real_overhang, edge_anchors);
 
 #ifdef EXTRA_PERIM_DEBUG_FILES
         {
@@ -1183,6 +1219,7 @@ void PerimeterGenerator::process_arachne(
         // Generate extra perimeters on overhang areas, and cut them to these parts only, to save print time and material
         auto [extra_perimeters, filled_area] = generate_extra_perimeters_over_overhangs(
             infill_areas,
+            Algorithms::ExPolygon::to_polygons(surface.expolygon),
             lower_slices_polygons_cache,
             loop_number + 1,
             params.overhang_flow,
@@ -1585,11 +1622,15 @@ void PerimeterGenerator::process_classic(
         && params.layer_id > params.config.get<int>("raft_layers"))
     {
         // Generate extra perimeters on overhang areas, and cut them to these parts only, to save print time and material
-        auto [extra_perimeters, filled_area] = generate_extra_perimeters_over_overhangs(infill_areas,
-                                                                                        lower_slices_polygons_cache,
-                                                                                        loop_number + 1,
-                                                                                        params.overhang_flow, params.scaled_resolution,
-                                                                                        params.config);
+        auto [extra_perimeters, filled_area] = generate_extra_perimeters_over_overhangs(
+            infill_areas,
+            Algorithms::ExPolygon::to_polygons(surface.expolygon),
+            lower_slices_polygons_cache,
+            loop_number + 1,
+            params.overhang_flow,
+            params.scaled_resolution,
+            params.config
+        );
         if (!extra_perimeters.empty()) {
             ExtrusionEntityCollection &this_islands_perimeters = static_cast<ExtrusionEntityCollection&>(*out_loops.entities.back());
             ExtrusionEntitiesPtr       old_entities;
