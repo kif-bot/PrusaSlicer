@@ -313,9 +313,12 @@ TEST_CASE(
             for (const float z : {0.f, 2.5f, 5.f, 10.f}) {
                 INFO("height " << z);
                 // All points above the height lie on one line: from 3 distinct ones, their hull is
-                // the segment of the extreme points.
+                // the segment of the extreme points. A single column has only its 2 corners at the
+                // bottom and at the top; between them, its diagonal crosses the height at a third
+                // point.
                 const Polygon exact = exact_hull_above(its, trafo, z);
-                CHECK(exact.points.size() == (columns == 1 ? 0 : 2));
+                const bool two_points = columns == 1 && (z == 0.f || z == 10.f);
+                CHECK(exact.points.size() == (two_points ? 0 : 2));
                 for (const size_t grain_size :
                      {size_t(0), size_t(1), size_t(2), size_t(3), size_t(7), size_t(64)})
                 {
