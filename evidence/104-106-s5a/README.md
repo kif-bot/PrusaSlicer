@@ -1,7 +1,9 @@
 # #104, #106: File > Export > Export Config writes the `--save` JSON (E08 slice S5a)
 
-Head: `b758b31279deaf1ae80fe0cc49012989b56c32f0` (branch `epic/8-s5a-export-config`), on master
-`a350bbf82a`. Owner decision Q1 of E08: PrusaSlicer 3.0 exports JSON only; the desktop Export Config
+Head: `abfc30b759530d3b14e1b4f581d9e81f6902ceb5` (branch `epic/8-s5a-export-config`), on master
+`a350bbf82a`. The runs below were made on the build of `b758b31279`, which differs from the head only
+by clang-format of the new lines (line breaks and `// namespace` comments); the head was built again
+and its tests pass. Owner decision Q1 of E08: PrusaSlicer 3.0 exports JSON only; the desktop Export Config
 writes the file of `--save`, which `--load` reads. There is no INI export.
 
 The desktop application runs headless (Xvfb, software OpenGL) with the GUI test server. The scripts
