@@ -1069,9 +1069,9 @@ TEST_CASE(
 )
 {
     // A plate 12 mm above the bed, held by a post at its edge, over a 3 mm high block: the organic support of the
-    // plate stands on the block. The bottom of a branch resting on the object lies inside the object's collision
-    // area, the branch got no bottom contact on top of the block, and bottom interface layers -1 ("same as top")
-    // were not honoured at all.
+    // plate stands on the block. With a bottom contact distance, the bottom of a branch resting on the object lies
+    // inside the object's collision area; without one, there is nothing to drop down. Either way the branch got no
+    // bottom contact on top of the block, and bottom interface layers -1 ("same as top") were not honoured at all.
     TriangleMesh mesh = make_cube(30., 30., 3.);
     TriangleMesh post = make_cube(4., 4., 14.);
     post.translate(Vec3f(36.f, 0.f, 0.f));
@@ -1080,17 +1080,19 @@ TEST_CASE(
     plate.translate(Vec3f(0.f, 0.f, 12.f));
     mesh.merge(plate);
 
-    auto interface_over_block = [&mesh](const int bottom_interface_layers)
+    // The number of layers with support interface over the block.
+    auto interface_layers_over_block =
+        [&mesh](const int bottom_interface_layers, const double contact_distance)
     {
         TestConfig config;
         config.print.items.opt("support_material").set(SupportMode::Everywhere);
         config.print.items.opt("support_material_style")
             .set(Domain::SupportMaterialStyle::smsOrganic);
-        config.print.items.opt("support_material_interface_layers").set(2);
+        config.print.items.opt("support_material_interface_layers").set(3);
         config.print.items.opt("support_material_bottom_interface_layers")
             .set(bottom_interface_layers);
-        config.print.items.opt("support_material_contact_distance").set(0.2);
-        config.print.items.opt("support_material_bottom_contact_distance").set(0.2);
+        config.print.items.opt("support_material_contact_distance").set(contact_distance);
+        config.print.items.opt("support_material_bottom_contact_distance").set(contact_distance);
         // The support settings of the printer profiles.
         config.print.items.opt("support_material_threshold").set(35);
         config.print.items.opt("dont_support_bridges").set(false);
@@ -1112,19 +1114,23 @@ TEST_CASE(
             {x0 + scaled<coord_t>(28.), y0 + scaled<coord_t>(28.)},
             {x0, y0 + scaled<coord_t>(28.)}
         }};
-        double length = 0.;
+        int num_layers = 0;
         // Above the block, below the top interface of the plate.
         for (const SupportLayer* layer : object.support_layers())
-            if (layer->print_z > 3. && layer->print_z < 6.)
-                length += support_role_length_inside(
-                    layer->support_fills,
-                    ExtrusionRole::SupportMaterialInterface,
-                    over_block
-                );
-        return length;
+            if (layer->print_z > 3.
+                && layer->print_z < 6.
+                && support_role_length_inside(
+                       layer->support_fills,
+                       ExtrusionRole::SupportMaterialInterface,
+                       over_block
+                   ) > 0.)
+                ++num_layers;
+        return num_layers;
     };
-    CHECK(interface_over_block(2) > 0.);
+    CHECK(interface_layers_over_block(2, 0.2) == 2);
     // Same as the top interface layers.
-    CHECK(interface_over_block(-1) > 0.);
-    CHECK(interface_over_block(0) == 0.);
+    CHECK(interface_layers_over_block(-1, 0.2) == 3);
+    CHECK(interface_layers_over_block(0, 0.2) == 0);
+    // Without a contact distance.
+    CHECK(interface_layers_over_block(-1, 0.) == 3);
 }
