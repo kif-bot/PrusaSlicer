@@ -1,0 +1,170 @@
+##### CLI reports a failed sequential arrange after the model exports as an internal error / The checked results of the project lack its printer
+Filters: "CLI reports a failed sequential arrange after the model exports as an internal error"
+Randomness seeded to: 1381439306
+File exported to <tmp>/out/cube.3mf
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+exit 0
+##### CLI reports a failed sequential arrange after the model exports as an internal error / The checked results lack the project
+Filters: "CLI reports a failed sequential arrange after the model exports as an internal error"
+Randomness seeded to: 3550786401
+File exported to <tmp>/out/cube.3mf
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
+exit 0
+##### CLI reports a failed sequential arrange after the model exports as an internal error / The checked result of the printer has no solver result
+Filters: "CLI reports a failed sequential arrange after the model exports as an internal error"
+Randomness seeded to: 1653964064
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1033
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1082: FAILED:
+  CHECK( run.exit_code == 1 )
+with expansion:
+  0 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1084: FAILED:
+  CHECK( run.errors.find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1086: FAILED:
+  REQUIRE( run.output_files.size() == 1 )
+with expansion:
+  2 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 3 passed | 3 failed
+
+exit 42
+##### CLI reports a failed sequential arrange after the model exports as an internal error / The checked result places an instance that does not exist
+Filters: "CLI reports a failed sequential arrange after the model exports as an internal error"
+Randomness seeded to: 1315510775
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1033
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1082: FAILED:
+  CHECK( run.exit_code == 1 )
+with expansion:
+  0 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1084: FAILED:
+  CHECK( run.errors.find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1086: FAILED:
+  REQUIRE( run.output_files.size() == 1 )
+with expansion:
+  2 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 7 | 4 passed | 3 failed
+
+exit 42
+##### CLI applies a checked sequential arrange with nothing to place as no change
+Filters: "CLI applies a checked sequential arrange with nothing to place as no change"
+Randomness seeded to: 4136590234
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit 0
+##### CLI fails before the model exports when a sequential check gives no result
+Filters: "CLI fails before the model exports when a sequential check gives no result"
+Randomness seeded to: 112921342
+File exported to <tmp>/out/cube.3mf
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fails before the model exports when a sequential check gives no result
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1113
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1129: FAILED:
+  CHECK( run.exit_code == App::CLI::exit_code_sequential_arrange_failed )
+with expansion:
+  1 == 4
+with message:
+  run.errors := "Internal error: Slicing could not obtain or apply the checked
+  arrange for sequential printing. Nothing was sliced.
+  "
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1131: FAILED:
+  CHECK( run.output_files.empty() )
+with expansion:
+  false
+with message:
+  run.errors := "Internal error: Slicing could not obtain or apply the checked
+  arrange for sequential printing. Nothing was sliced.
+  "
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1132: FAILED:
+  CHECK( run.errors.find("Error: The arrange for sequential printing was not checked.") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  run.errors := "Internal error: Slicing could not obtain or apply the checked
+  arrange for sequential printing. Nothing was sliced.
+  "
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 5 | 2 passed | 3 failed
+
+exit 42

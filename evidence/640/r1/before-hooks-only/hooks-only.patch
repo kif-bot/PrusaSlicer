@@ -1,0 +1,41 @@
+--- a/src/slic3r-app-cli/src/Slic3r/App/CLI/ProcessTransform.cpp
++++ b/src/slic3r-app-cli/src/Slic3r/App/CLI/ProcessTransform.cpp
+@@ -502,18 +502,8 @@
+                 reporter.failed = true;
+                 break;
+             }
+-            // False also for a result with nothing to place, which changes nothing and is no
+-            // refusal. Every other false is a refusal, reported or not: the result was not
+-            // applied.
+-            const bool nothing_to_place{found->result && found->result->placements.empty()};
+-            if (!arrange_interactor.apply_checked_sequential_arrange(*found) && !nothing_to_place) {
+-                SPDLOG_ERROR(
+-                    "The checked sequential arrange of the config container {} was not applied.",
+-                    config_container_id
+-                );
+-                reporter.failed = true;
+-                break;
+-            }
++            // HOOKS ONLY (evidence): the return value is ignored, as before #640 r1.
++            arrange_interactor.apply_checked_sequential_arrange(*found);
+             arrange_finished = true;
+         } else if (sequential) {
+             notify_sequential_solve();
+@@ -538,16 +528,7 @@
+             );
+         }
+         runtime.wait_until([&arrange_finished]() { return arrange_finished; });
+-        // Nothing may be applied that was not checked: a check without a result fails also when
+-        // no failure was reported, e.g. when it was canceled.
+-        if (check_without_result && !reporter.failed) {
+-            if (on_failure == SequentialArrangeFailure::Error) {
+-                boost::nowide::cerr
+-                    << "Error: The arrange for sequential printing was not checked."
+-                    << std::endl;
+-            }
+-            reporter.failed = true;
+-        }
++        // HOOKS ONLY (evidence): a check without a result passes, as before #640 r1.
+         if (reporter.failed) {
+             break;
+         }

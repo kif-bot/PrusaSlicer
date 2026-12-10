@@ -1,0 +1,252 @@
+Filters: [sequential]
+Randomness seeded to: 2076008200
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/two_beds.3mf
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print.gcode
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/bar.stl
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/bar.3mf
+File exported to <tmp>/cube.3mf
+Slicing result exported to <tmp>/out/print_bed1.gcode
+Slicing result exported to <tmp>/out/print_bed2.gcode
+Slicing result exported to <tmp>/out/print_bed3.gcode
+Slicing result exported to <tmp>/out/print_bed4.gcode
+File exported to <tmp>/out/tall.3mf
+Slicing result exported to <tmp>/out/tall_0.2mm_PLA_COREONE_2h18m.gcode
+File exported to <tmp>/out/tall.3mf
+File exported to <tmp>/cube.3mf
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+File exported to <tmp>/out/cube.3mf
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1033
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1081: FAILED:
+  CHECK( run.exit_code != App::CLI::exit_code_sequential_arrange_failed )
+with expansion:
+  4 != 4
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1082: FAILED:
+  CHECK( run.exit_code == 1 )
+with expansion:
+  4 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1084: FAILED:
+  CHECK( run.errors.find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf" }
+
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1033
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1082: FAILED:
+  CHECK( run.exit_code == 1 )
+with expansion:
+  0 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1083: FAILED:
+  CHECK( run.solves == 1 )
+with expansion:
+  2 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1084: FAILED:
+  CHECK( run.errors.find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1086: FAILED:
+  REQUIRE( run.output_files.size() == 1 )
+with expansion:
+  2 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1033
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1082: FAILED:
+  CHECK( run.exit_code == 1 )
+with expansion:
+  0 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1084: FAILED:
+  CHECK( run.errors.find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1086: FAILED:
+  REQUIRE( run.output_files.size() == 1 )
+with expansion:
+  2 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+-------------------------------------------------------------------------------
+CLI reports a failed sequential arrange after the model exports as an internal
+error
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1033
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1082: FAILED:
+  CHECK( run.exit_code == 1 )
+with expansion:
+  0 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1084: FAILED:
+  CHECK( run.errors.find("Internal error") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1086: FAILED:
+  REQUIRE( run.output_files.size() == 1 )
+with expansion:
+  2 == 1
+with messages:
+  run.errors := ""
+  run.output_files := { "cube.3mf", "cube_0.2mm_PLA_COREONE_16m.gcode" }
+
+File exported to <tmp>/out/cube.3mf
+Slicing result exported to <tmp>/out/cube_0.2mm_PLA_COREONE_16m.gcode
+File exported to <tmp>/out/cube.3mf
+-------------------------------------------------------------------------------
+CLI fails before the model exports when a sequential check gives no result
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1113
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1131: FAILED:
+  CHECK( run.output_files.empty() )
+with expansion:
+  false
+with message:
+  run.errors := ""
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:1132: FAILED:
+  CHECK( run.errors.find("Error: The arrange for sequential printing was not checked.") != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  run.errors := ""
+
+===============================================================================
+test cases:  15 |  13 passed |  2 failed
+assertions: 229 | 214 passed | 15 failed
+
+exit 42
