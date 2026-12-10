@@ -3,6 +3,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1038,23 +1039,29 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
             std::fmod(std::abs(std::atan2(to.y() - from.y(), to.x() - from.x()) - axis), M_PI);
         return std::min(angle, M_PI - angle) < M_PI / 6.;
     };
-    // Number of the extrusions within 30 degrees of the X axis that reach between x0 and x1.
+    // Number of the rows of lines, between y = 1 and y = 19, crossing the strip between x0 and x1: lines at least
+    // 4 mm long within 30 degrees of the X axis that reach into the strip, counted once per row of a spacing.
     const auto crossings = [&](const ThickPolylines& polylines, double x0, double x1)
     {
-        int count = 0;
+        std::set<long> rows;
         for_each_segment(
             polylines,
             [&](const Vec2d& from, const Vec2d& to)
             {
+                const double y = 0.5 * (from.y() + to.y());
                 if (std::min(from.x(), to.x()) < x1
                     && std::max(from.x(), to.x()) > x0
+                    && y > 1.
+                    && y < 19.
+                    && (to - from).norm() >= 4.
                     && within_30_degrees(from, to, 0.))
-                    ++count;
+                    rows.insert(std::lround(y / spacing));
             }
         );
-        return count;
+        return int(rows.size());
     };
-    // Length of the extrusions within the box and within 30 degrees of the given axis.
+    // Length of the extrusions within the box and within 30 degrees of the given axis, of segments over 1 mm long:
+    // the lines are joined at their ends by short links along the edges of their area, which are left out.
     const auto length_along =
         [&](const ThickPolylines& polylines, const Vec2d& min, const Vec2d& max, double axis)
     {
@@ -1064,7 +1071,8 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
             [&](const Vec2d& from, const Vec2d& to)
             {
                 std::pair<double, double> interval;
-                if (within_30_degrees(from, to, axis)
+                if ((to - from).norm() > 1.
+                    && within_30_degrees(from, to, axis)
                     && Biz::Algorithms::Geometry::liang_barsky_line_clipping_interval(
                         from,
                         Vec2d(to - from),
@@ -1078,7 +1086,7 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
         return length;
     };
 
-    for (const double edge : {19.6, 19.2, 14.}) {
+    for (const double edge : {19.6, 19.2, 15.8, 14.}) {
         DYNAMIC_SECTION(
             "When the bridge along the Y axis takes "
             << 20. - edge
@@ -1107,11 +1115,10 @@ SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "
                 "the solid infill over the bridge along the Y axis crosses it, and does not run along it"
             )
             {
-                const int count = crossings(polylines, edge, 20.);
-                const double along_y =
-                    length_along(polylines, {edge + spacing, 1.}, {20. - spacing, 19.}, 0.5 * M_PI);
-                INFO(count << " lines across it, " << along_y << " mm along it");
-                CHECK(count > 0.8 * 20. / spacing);
+                const int count      = crossings(polylines, edge, 20.);
+                const double along_y = length_along(polylines, {edge, 1.}, {20., 19.}, 0.5 * M_PI);
+                INFO(count << " rows of lines across it, " << along_y << " mm along it");
+                CHECK(count > 0.8 * 18. / spacing);
                 CHECK(along_y < 2.);
             }
             THEN("the solid infill over the middle of the bridge along the X axis crosses it")
