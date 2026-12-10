@@ -407,7 +407,9 @@ void its_collect_mesh_projection_points_above(
     Domain::Points& all_pts
 );
 
-// Calculate 2D convex hull of a transformed and clipped mesh. Uses the function above.
+// 2D convex hull of a transformed mesh above z: the hull of the points of the function above (the
+// vertices at or above z and the crossings of the edges with z). An empty polygon when these points
+// span no area (fewer than 3 distinct points, or all of them collinear).
 Domain::Polygon its_convex_hull_2d_above(
     const indexed_triangle_set& its,
     const Domain::SquareMatrix3f& m,
@@ -419,8 +421,9 @@ Domain::Polygon its_convex_hull_2d_above(
     const float z
 );
 
-// As above, with the triangles split into ranges of at most grain_size triangles (at least 1),
-// whose hulls are computed in parallel and then merged. For tests of the merge.
+// For tests only: as above, with the triangles split into ranges of at most grain_size triangles,
+// whose hulls are computed in parallel and then merged. A grain_size of 0 selects the split of the
+// function above.
 Domain::Polygon its_convex_hull_2d_above_in_ranges(
     const indexed_triangle_set& its,
     const Domain::Transform3f& t,

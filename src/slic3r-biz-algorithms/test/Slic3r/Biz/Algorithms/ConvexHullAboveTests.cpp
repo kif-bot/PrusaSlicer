@@ -8,9 +8,11 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <numbers>
 #include <random>
+#include <utility>
 #include <vector>
 
 using namespace Slic3r;
@@ -26,12 +28,65 @@ using Domain::Vec3f;
 
 namespace {
 
-// The hull of all points above z, collected in one piece.
+// The hull of all points above z, collected in one piece. Points that span no area (a segment of
+// collinear points) have no hull, as its_convex_hull_2d_above() documents.
 Polygon exact_hull_above(const indexed_triangle_set& its, const Transform3f& trafo, const float z)
 {
     Domain::Points points;
     Biz::Algorithms::TriangleMesh::its_collect_mesh_projection_points_above(its, trafo, z, points);
-    return Biz::Algorithms::Geometry::convex_hull(std::move(points));
+    Polygon hull = Biz::Algorithms::Geometry::convex_hull(std::move(points));
+    if (hull.points.size() < 3) {
+        hull.points.clear();
+    }
+    return hull;
+}
+
+// A vertical sheet in the plane x = 10 mm: a strip of @p columns squares of 1 mm, 10 mm high. All its
+// points project to one line.
+indexed_triangle_set vertical_sheet(const int columns)
+{
+    indexed_triangle_set its;
+    for (int i = 0; i <= columns; ++i) {
+        its.vertices.emplace_back(10.f, float(i), 0.f);
+        its.vertices.emplace_back(10.f, float(i), 10.f);
+    }
+    for (int i = 0; i < columns; ++i) {
+        its.indices.push_back({2 * i, 2 * i + 2, 2 * i + 3});
+        its.indices.push_back({2 * i, 2 * i + 3, 2 * i + 1});
+    }
+    return its;
+}
+
+// A ring of @p n segments whose walls meet in a rim 40 mm high, without a top face, as the base of
+// the #96 project: at the height of the rim every triangle has only one or two points.
+indexed_triangle_set rim_ring(const int n)
+{
+    indexed_triangle_set its;
+    for (const auto& [radius, height] :
+         {std::pair{30.f, 0.f}, std::pair{20.f, 0.f}, std::pair{25.f, 40.f}})
+    {
+        for (int i = 0; i < n; ++i) {
+            const double angle = 2. * std::numbers::pi * i / n;
+            its.vertices.emplace_back(
+                float(radius * std::cos(angle)),
+                float(radius * std::sin(angle)),
+                height
+            );
+        }
+    }
+    for (int i = 0; i < n; ++i) {
+        const int j     = (i + 1) % n;
+        const int outer = 0;
+        const int inner = n;
+        const int rim   = 2 * n;
+        its.indices.push_back({outer + i, outer + j, rim + j});
+        its.indices.push_back({outer + i, rim + j, rim + i});
+        its.indices.push_back({inner + j, inner + i, rim + i});
+        its.indices.push_back({inner + j, rim + i, rim + j});
+        its.indices.push_back({outer + i, inner + i, inner + j});
+        its.indices.push_back({outer + i, inner + j, outer + j});
+    }
+    return its;
 }
 
 // A frustum of 100 mm over a 40 mm square, whose top is the base scaled by 0.5 about its first
@@ -246,4 +301,60 @@ TEST_CASE(
         Biz::Algorithms::ModelObject::convex_hull_2d(object, Transform3d::Identity());
     CHECK(has_point_near(hull, Vec2d{50., 0.}, 0.001));
     CHECK(hull.points.size() == 4);
+}
+
+TEST_CASE(
+    "Hull above a height of collinear points is empty with any split",
+    "[algorithms][convex_hull]"
+)
+{
+    // 600 triangles: the production split has several ranges.
+    const indexed_triangle_set its = vertical_sheet(300);
+    const Transform3f trafo        = Transform3f::Identity();
+    for (const float z : {0.f, 2.5f, 5.f, 10.f}) {
+        INFO("height " << z);
+        // Many distinct points above the height, but all on one line.
+        Domain::Points points;
+        Biz::Algorithms::TriangleMesh::
+            its_collect_mesh_projection_points_above(its, trafo, z, points);
+        REQUIRE(Biz::Algorithms::Geometry::convex_hull(std::move(points)).points.size() == 2);
+        CHECK(exact_hull_above(its, trafo, z).points.empty());
+        for (const size_t grain_size :
+             {size_t(0), size_t(1), size_t(2), size_t(3), size_t(7), size_t(64)})
+        {
+            INFO("grain size " << grain_size);
+            CHECK(its_convex_hull_2d_above_in_ranges(its, trafo, z, grain_size).points.empty());
+        }
+        CHECK(its_convex_hull_2d_above(its, trafo, z).points.empty());
+    }
+}
+
+TEST_CASE(
+    "Hull above a height with the production split keeps the points of a rim",
+    "[algorithms][convex_hull]"
+)
+{
+    // 1800 triangles: the production split has several ranges, and at the height of the rim most of
+    // them have fewer than 3 distinct points.
+    const indexed_triangle_set its = rim_ring(300);
+    REQUIRE(its.indices.size() == 1800);
+    Transform3d rotation = Transform3d::Identity();
+    rotation.rotate(Eigen::AngleAxisd(0.3, Vec3d::UnitZ()));
+    for (const Transform3f& trafo :
+         {Transform3f(Transform3f::Identity()), Transform3f(rotation.cast<float>())})
+    {
+        for (const float z : {0.f, 13.3f, 39.9f, 40.f}) {
+            INFO("height " << z);
+            const Polygon exact = exact_hull_above(its, trafo, z);
+            REQUIRE(exact.points.size() >= 3);
+            // Repeated, as the production split is not deterministic.
+            for (int i = 0; i < 20; ++i) {
+                CHECK(its_convex_hull_2d_above(its, trafo, z) == exact);
+            }
+            for (const size_t grain_size : {size_t(1), size_t(2), size_t(3), size_t(64)}) {
+                INFO("grain size " << grain_size);
+                CHECK(its_convex_hull_2d_above_in_ranges(its, trafo, z, grain_size) == exact);
+            }
+        }
+    }
 }

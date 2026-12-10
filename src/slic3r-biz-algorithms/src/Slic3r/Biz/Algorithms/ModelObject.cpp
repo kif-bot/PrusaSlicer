@@ -354,7 +354,8 @@ Domain::Polygon convex_hull_2d(const Domain::ModelObject& model_object, const Do
                 Domain::Polygon hull =
                     TriangleMesh::its_convex_hull_2d_above(v->mesh().its, trafo, 0.f);
                 if (hull.points.empty()) {
-                    // Fewer than 3 distinct points above the bed have no hull, keep the points.
+                    // Fewer than 3 distinct points above the bed, or collinear ones, have no hull:
+                    // keep the points.
                     TriangleMesh::its_collect_mesh_projection_points_above(
                         v->mesh().its,
                         trafo,

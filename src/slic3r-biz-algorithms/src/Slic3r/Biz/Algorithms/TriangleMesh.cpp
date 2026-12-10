@@ -806,8 +806,8 @@ Polygon its_convex_hull_2d_above(
     { chs.push_back(collect_mesh_projection_points_above(range)); };
     if (grain_size == 0) {
         // Ranges of 128 to 256 triangles: their hulls drop most of the points before the hull of
-        // the hulls, which runs on one thread. With the default grain of 1, TBB often splits down to
-        // single triangles, and the hull of the hulls gets almost every point.
+        // the hulls, which runs on one thread. With the default grain of 1, TBB can split down to
+        // single triangles, and the hull of the hulls then gets almost every point.
         tbb::parallel_for(tbb::blocked_range<size_t>(0, its.indices.size(), 256), collect);
     } else {
         tbb::parallel_for(
@@ -819,7 +819,13 @@ Polygon its_convex_hull_2d_above(
 
     const Polygons polygons(std::make_move_iterator(chs.begin()), std::make_move_iterator(chs.end()));
     using Biz::Algorithms::Geometry::convex_hull;
-    return convex_hull(polygons);
+    Polygon hull = convex_hull(polygons);
+    // Collinear points give a segment or nothing, depending on whether 3 distinct points reach the
+    // merge, so on the split. No area is no hull, whatever the split.
+    if (hull.points.size() < 3) {
+        hull.points.clear();
+    }
+    return hull;
 }
 
 Polygon its_convex_hull_2d_above(const indexed_triangle_set &its, const SquareMatrix3f &m, const float z)
@@ -839,7 +845,6 @@ Polygon its_convex_hull_2d_above_in_ranges(
     const size_t grain_size
 )
 {
-    assert(grain_size > 0);
     return its_convex_hull_2d_above(its, [t](const Vec3f& p) { return t * p; }, z, grain_size);
 }
 
