@@ -51,7 +51,13 @@ void PhysicalPrinterStorage::reload()
     m_map.clear();
     m_load_failures.clear();
     m_untouchable.clear();
-    const LoadStatus status = load_all();
+    LoadStatus status = LoadStatus::Failed;
+    try {
+        status = load_all();
+    } catch (const std::exception& e) {
+        // E.g. the listing of the folder fails after it was opened.
+        SPDLOG_ERROR("Failed to load Physical Printer Configurations: {}", e.what());
+    }
     if (status == LoadStatus::Failed || (status == LoadStatus::Missing && !map.empty())) {
         // Nothing was read: a folder that cannot be read does not mean the printers are gone.
         m_map           = std::move(map);
@@ -85,7 +91,20 @@ PhysicalPrinterStorage::LoadStatus PhysicalPrinterStorage::load_all()
             // Left by a save which was interrupted, see save_one(). The printer file is intact.
             continue;
         }
-        if (!fs::is_regular_file(entry.path(), ec)) {
+        const bool regular_file = fs::is_regular_file(entry.path(), ec);
+        if (ec) {
+            // E.g. a folder without search permission: its entries are listed, but none can be
+            // read. Nothing is loaded, and no file is touched.
+            SPDLOG_ERROR(
+                "Failed to load Physical Printer Configurations: {}: {}",
+                file_name,
+                ec.message()
+            );
+            m_map.clear();
+            m_load_failures.clear();
+            return LoadStatus::Failed;
+        }
+        if (!regular_file) {
             kept_files.insert(file_name);
             continue;
         }

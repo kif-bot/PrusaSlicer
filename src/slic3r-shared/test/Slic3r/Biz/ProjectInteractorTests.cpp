@@ -27,6 +27,9 @@
 #include <thread>
 #include <algorithm>
 #include <stdexcept>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/filesystem.hpp>
@@ -967,3 +970,40 @@ TEST_CASE_METHOD(
     CHECK(uuids() == before);
     CHECK(physical_printers().selected_uuid() == selected);
 }
+
+#ifndef _WIN32
+TEST_CASE_METHOD(
+    PhysicalPrinterFromProjectFixture,
+    "Physical printers stay when the files of their folder cannot be read by reload_storage()",
+    "[PhysicalPrinterInteractor]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("Runs as root, where the permissions of a folder do not apply.");
+    }
+    const std::string selected = create_stored_printer("Selected printer", current_hw_config());
+    const auto uuids           = [this]()
+    {
+        std::vector<std::string> result;
+        const auto& list = physical_printers().observable_list();
+        for (size_t i = 0; i < list.size(); ++i) {
+            result.push_back(list.at(i).uuid);
+        }
+        return result;
+    };
+    const std::vector<std::string> before = uuids();
+    REQUIRE(std::ranges::find(before, selected) != before.end());
+
+    // Read but no search permission: the names of the files are listed, the files cannot be read.
+    const fs::path dir{Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()};
+    fs::permissions(dir, fs::perms::owner_read);
+    CHECK_THROWS_AS(physical_printers().reload_storage(), std::runtime_error);
+    fs::permissions(dir, fs::perms::owner_all);
+    CHECK(uuids() == before);
+    CHECK(physical_printers().selected_uuid() == selected);
+    // No file was touched.
+    physical_printers().reload_storage();
+    CHECK(uuids() == before);
+    CHECK(physical_printers().selected_uuid() == selected);
+}
+#endif
