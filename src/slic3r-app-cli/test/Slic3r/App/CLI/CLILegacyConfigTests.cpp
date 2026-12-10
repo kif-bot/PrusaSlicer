@@ -436,8 +436,8 @@ TEST_CASE(
             "The configuration of the printer preset \"My MK3S M600\" lists 3 filaments. PrusaSlicer 3.0 loads it as "
             "Prusa MK3S & MK3S+ 0.4, which has 1 filament slot, so it cannot be loaded. Its tool change G-code "
             "changes the filament by hand (M600). In PrusaSlicer 3.0, print with one filament and use color "
-            "changes instead: set Extruders to 1 in PrusaSlicer 2.x and save a copy of the project or export the "
-            "configuration again."
+            "changes instead: set Extruders to 1 in PrusaSlicer 2.x (Printer Settings > General > Capabilities, "
+            "in Expert mode) and save a copy of the project or export the configuration again."
         )
         != std::string::npos
     );

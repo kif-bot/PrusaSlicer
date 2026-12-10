@@ -576,8 +576,10 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
         // The advice depends on where the extra filaments come from: a filament change by hand
         // at each tool change, more extruders than slots (a multi-material printer), or more
         // filament selections than extruders.
+        // Only a printer without a multi-material unit (one slot): with one, the user can keep
+        // several filaments.
         const bool m600_tool_change = legacy_preset.single_extruder_multi_material && extruders > slots
-            && legacy_gcode_issues_m600(legacy_preset.toolchange_gcode);
+            && slots == 1 && legacy_gcode_issues_m600(legacy_preset.toolchange_gcode);
         const std::string advice = m600_tool_change ?
             fmt::format(
                 fmt::runtime(
@@ -585,8 +587,9 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
                     // name of a setting of PrusaSlicer 2.x.
                     _u8L("Its tool change G-code changes the filament by hand (M600). In "
                          "PrusaSlicer 3.0, print with one filament and use color changes instead: "
-                         "set Extruders to {0} in PrusaSlicer 2.x and save a copy of the project or "
-                         "export the configuration again.")
+                         "set Extruders to {0} in PrusaSlicer 2.x (Printer Settings > General > "
+                         "Capabilities, in Expert mode) and save a copy of the project or export the "
+                         "configuration again.")
                 ),
                 slots
             ) :

@@ -276,6 +276,20 @@ TEST_CASE(
         CHECK(variant->source == LegacyMmuVariant::Source::Name);
         CHECK(variant->named == "MMU2");
 
+        // Spellings with a space or a dash.
+        for (const char* name : {"My MK3S MMU 2S", "My MK3S MMU-2S"}) {
+            legacy_preset.printer_settings_id = name;
+            REQUIRE(load(legacy_preset, variant).has_value());
+            REQUIRE(variant.has_value());
+            CHECK(variant->printer_name == "Prusa MK3S & MK3S+ MMU2S 0.4");
+            CHECK(variant->source == LegacyMmuVariant::Source::Name);
+        }
+        legacy_preset.printer_settings_id = "My MK3S MMU 3";
+        REQUIRE(load(legacy_preset, variant).has_value());
+        REQUIRE(variant.has_value());
+        CHECK(variant->printer_name == "Prusa MK3S & MK3S+ MMU3 0.4");
+        CHECK(variant->source == LegacyMmuVariant::Source::Name);
+
         // Part of a word names none.
         legacy_preset.printer_settings_id = "MMU3x";
         REQUIRE(load(legacy_preset, variant).has_value());
@@ -328,14 +342,27 @@ TEST_CASE(
             == "The configuration of the printer preset \"MMU\" lists 3 filaments. PrusaSlicer 3.0 loads it as "
                "Prusa MK3S & MK3S+ 0.4, which has 1 filament slot, so it cannot be loaded. Its tool change G-code "
                "changes the filament by hand (M600). In PrusaSlicer 3.0, print with one filament and use color "
-               "changes instead: set Extruders to 1 in PrusaSlicer 2.x and save a copy of the project or export "
-               "the configuration again."
+               "changes instead: set Extruders to 1 in PrusaSlicer 2.x (Printer Settings > General > Capabilities, "
+               "in Expert mode) and save a copy of the project or export the configuration again."
         );
 
         // Also when the preset names a multi-material unit.
         legacy_preset.printer_settings_id = "Original Prusa i3 MK3S & MK3S+ MMU2S";
         REQUIRE_FALSE(load(legacy_preset, variant).has_value());
         CHECK_FALSE(variant.has_value());
+
+        // A 2.x printer model with a multi-material unit and more extruders than its slots: the
+        // advice to reduce the extruders, not to print with one filament.
+        {
+            LegacyPresetMetadata mmu_preset{mk3s_semm(6)};
+            mmu_preset.printer_model    = "MK3SMMU3";
+            mmu_preset.toolchange_gcode = "M600";
+            const auto refused          = load(mmu_preset, variant);
+            REQUIRE_FALSE(refused.has_value());
+            CHECK(refused.error().find("which has 5 filament slots") != std::string::npos);
+            CHECK(refused.error().find("set Extruders to 5 or fewer") != std::string::npos);
+            CHECK(refused.error().find("print with one filament") == std::string::npos);
+        }
 
         // M600 in a comment only: loaded with the multi-material unit.
         legacy_preset.toolchange_gcode = "G1 E-2 ; not M600\nG1 E2";
