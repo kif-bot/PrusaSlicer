@@ -316,7 +316,7 @@ TEST_CASE(
                 // the segment of the extreme points. A single column has only its 2 corners at the
                 // bottom and at the top; between them, its diagonal crosses the height at a third
                 // point.
-                const Polygon exact = exact_hull_above(its, trafo, z);
+                const Polygon exact   = exact_hull_above(its, trafo, z);
                 const bool two_points = columns == 1 && (z == 0.f || z == 10.f);
                 CHECK(exact.points.size() == (two_points ? 0 : 2));
                 for (const size_t grain_size :
