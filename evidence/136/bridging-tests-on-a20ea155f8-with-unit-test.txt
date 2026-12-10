@@ -1,0 +1,26 @@
+Filters: [Bridging]
+Randomness seeded to: 2994669052
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill split over bridges leaves no strip too narrow to fill
+       When: the bridge along the Y axis takes 0.8 mm of the edge of the
+             surface
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:1003
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:999: FAILED:
+  CHECK( !shrink_ex(ExPolygons{part.expolygon}, 2.f * spacing).empty() )
+with expansion:
+  false
+with message:
+  part of 16 mm2
+
+===============================================================================
+test cases:  12 |  11 passed | 1 failed
+assertions: 159 | 158 passed | 1 failed
+
