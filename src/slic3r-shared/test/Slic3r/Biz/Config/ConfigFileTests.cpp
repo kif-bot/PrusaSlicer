@@ -132,6 +132,33 @@ TEST_CASE("The configuration file keeps a print mode", "[ConfigFile]")
     CHECK(loaded->config == config);
 }
 
+TEST_CASE("The configuration file keeps the values a print mode overrides per slot", "[ConfigFile]")
+{
+    using namespace Slic3r::Domain;
+    const std::unique_ptr<ConfigContainer> config_container = make_config_container(2);
+    MacroOverridesLayerFDM vase_mode;
+    vase_mode.name = "Vase mode";
+    vase_mode.overrides.overrides.set("spiral_vase", true);
+    vase_mode.slot_overrides.resize(2);
+    vase_mode.slot_overrides.at(1).overrides.set("perimeters", 1);
+    std::get<MacroOverridesMapFDM>(config_container->mutable_selected_preset().macro_overrides)
+        .insert_or_assign(vase_mode_layer_id(), vase_mode);
+    const ConfigPack config = config_container->build_print_config();
+    REQUIRE(
+        std::get<ConfigPackFDM>(config)
+            .macro_overrides.at(vase_mode_layer_id())
+            .slot_overrides.size()
+        == 2
+    );
+
+    const ordered_json json = configuration_file_json(*config_container);
+    CHECK_FALSE(json.at("configuration").contains("macro_slot_overrides"));
+    const auto loaded = Slic3r::Biz::Config::load_configuration_file(json);
+    INFO((loaded.has_value() ? std::string{} : loaded.error()));
+    REQUIRE(loaded.has_value());
+    CHECK(loaded->config_pack() == config);
+}
+
 TEST_CASE("The configuration file keeps the virtual extruders", "[ConfigFile]")
 {
     using namespace Slic3r::Domain;
