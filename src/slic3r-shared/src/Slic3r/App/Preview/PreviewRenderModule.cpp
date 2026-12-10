@@ -853,6 +853,13 @@ void PreviewRenderModule::init_viewers(Render::Device& device)
     if (m_fdm_viewer.init(device, m_scene_presenter->scene(), m_gizmo_manager->data_factory())
         && m_fdm_viewer.set_settings(settings)) {
         m_legend        = Passthrough(m_fdm_viewer.unload_legend());
+        m_legend->set_post_process_view_changed(
+            [this](const Biz::Slicing::PostProcessView view)
+            {
+                m_post_process_view = view;
+                update_fdm_viewer_data(m_project_interactor.selected_bed_slicing_id());
+            }
+        );
         m_gcode_window  = Passthrough(m_fdm_viewer.unload_gcode_window());
         m_slider_gcode  = Passthrough(m_fdm_viewer.unload_double_slider_gcode());
         m_slider_layers = Passthrough(m_fdm_viewer.unload_double_slider_layers());
@@ -1107,14 +1114,24 @@ void PreviewRenderModule::init_dialog_navigation()
     m_dialog_navigation.insert_dialog(m_preset_updater_dialog.get());
 }
 
+void PreviewRenderModule::show_post_process_view(const bool post_processed)
+{
+    if (m_legend.get() != nullptr) {
+        m_legend->set_post_process_view(m_post_process_view, post_processed);
+    }
+    if (m_object_list.get() != nullptr) {
+        m_object_list->set_post_process_view(m_post_process_view);
+    }
+}
+
 void PreviewRenderModule::update_fdm_viewer_data(const Domain::SlicingId id)
 {
-    std::optional<Biz::FDMResultRef> fdm_result{
-        m_project_interactor.fdm_result_cache().get_result(id)
+    const std::optional<Biz::FDMResultPayloadRef> payload{
+        m_project_interactor.fdm_result_cache().get_payload(id)
     };
     m_scene_presenter->update_bed_instance_error_state(
         id,
-        fdm_result.has_value() && !fdm_result->get().contained_in_bed
+        payload.has_value() && !payload->get().result.contained_in_bed
     );
 
     if (m_project_interactor.selected_bed_slicing_id() != id)
@@ -1130,10 +1147,16 @@ void PreviewRenderModule::update_fdm_viewer_data(const Domain::SlicingId id)
         return;
     }
 
-    if (!fdm_result) {
+    show_post_process_view(payload && Biz::Slicing::has_post_process_view(*payload));
+    if (!payload) {
         m_fdm_viewer.reset();
         return;
     }
+    // Only the selected result goes to the viewer: toolpaths, the G-code window, the statistics
+    // and the time estimate of the legend.
+    const Biz::libpgcode::ProcessorResult& fdm_result{
+        Biz::Slicing::preview_result(*payload, m_post_process_view)
+    };
 
     const Domain::Project& project{m_project_interactor.workbench().project(id.project_id)};
     const Domain::BedInstance* bed_instance{project.find_bed_instance_by_id(id.bed_instance_id)};
@@ -1142,7 +1165,7 @@ void PreviewRenderModule::update_fdm_viewer_data(const Domain::SlicingId id)
         return;
     }
 
-    m_fdm_viewer.load_from_result(*fdm_result, bed_instance->transformation.get_matrix());
+    m_fdm_viewer.load_from_result(fdm_result, bed_instance->transformation.get_matrix());
 
     update_toolbar_visibility();
 

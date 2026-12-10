@@ -1053,9 +1053,11 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Slicing/BackgroundProcessState.hpp
         include/Slic3r/Biz/Slicing/IBackgroundProcessStateListener.hpp
         include/Slic3r/Biz/Slicing/IPostProcessPlanResolver.hpp
+        include/Slic3r/Biz/Slicing/PostProcessView.hpp
         include/Slic3r/Biz/Slicing/SlicingInteractor.hpp
         src/Slic3r/Biz/Slicing/BackgroundProcess.cpp
         src/Slic3r/Biz/Slicing/SlicingInteractor.cpp
+        src/Slic3r/Biz/Slicing/PostProcessView.cpp
 
         include/Slic3r/Biz/FDMResultCache.hpp
         src/Slic3r/Biz/FDMResultCache.cpp
@@ -1933,6 +1935,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/ActionsTests.cpp
             test/Slic3r/Biz/Slicing/ListenersTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessTests.cpp
+            test/Slic3r/Biz/Slicing/PostProcessViewTests.cpp
             test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
             test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp

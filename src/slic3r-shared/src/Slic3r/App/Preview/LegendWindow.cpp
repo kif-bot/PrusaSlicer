@@ -43,6 +43,20 @@ LegendWindow::LegendWindow(libvgcode::FdmViewer* viewer, FdmViewerWrapper* wrapp
         );
     };
 
+    m_post_process_view = content()->emplace_back<ToggleButton>();
+    m_post_process_view->set_padding(Paddings(20_fpx, 5_fpx));
+    m_post_process_view->set_visible(false);
+    m_post_process_view->callbacks().checked_changed = [this](bool checked)
+    {
+        const auto view =
+            checked ? Slicing::PostProcessView::After : Slicing::PostProcessView::Before;
+        set_post_process_view(view, true);
+        if (!m_setting_post_process_view && m_post_process_view_changed) {
+            m_post_process_view_changed(view);
+        }
+    };
+    set_post_process_view(Slicing::PostProcessView::After, false);
+
     m_settings = content()->emplace_back<Rectangle>();
     m_settings->set_flex_shrink(0.f);
     m_settings->set_fill(
@@ -89,6 +103,28 @@ void LegendWindow::update_type_selector(
     m_type_option_types = option_types;
     m_type_selector->set_items(types);
     m_type_selector->set_current_index(selection);
+}
+
+void LegendWindow::set_post_process_view(const Slicing::PostProcessView view, const bool available)
+{
+    const bool after            = view == Slicing::PostProcessView::After;
+    m_setting_post_process_view = true;
+    m_post_process_view->set_checked(after);
+    m_setting_post_process_view = false;
+    m_post_process_view->set_label(
+        after ? _u8L("After post-processing") : _u8L("Before post-processing")
+    );
+    m_post_process_view->set_tooltip(
+        after ?
+            _u8L("Switch to show the G-code before the G-code post-processors ran") :
+            _u8L("Switch to show the G-code after the G-code post-processors, as it is exported")
+    );
+    m_post_process_view->set_visible(available);
+}
+
+void LegendWindow::set_post_process_view_changed(PostProcessViewChanged callback)
+{
+    m_post_process_view_changed = std::move(callback);
 }
 
 void LegendWindow::update_show_time_estimate(const libvgcode::FdmViewer& viewer)
