@@ -16,6 +16,44 @@
 
 namespace Slic3r::Biz::Preset::IO {
 /**
+ * @brief Why a PrusaSlicer 2.x configuration is not loaded.
+ */
+struct LegacyPresetError
+{
+    enum class Kind
+    {
+        // PrusaSlicer 3.0 has no printer profile (vendor template) for its printer: a printer of
+        // another vendor or a custom printer (#658).
+        NoPrinterProfile,
+        // Its printer has a printer profile, but the configuration does not fit it.
+        Other,
+    };
+
+    Kind kind{Kind::Other};
+    // A translated description for the user, without a way out (see legacy_printer_way_out()).
+    std::string message;
+
+    bool operator==(const LegacyPresetError&) const = default;
+};
+
+/**
+ * @brief Where a PrusaSlicer 2.x configuration comes from, for the way out of a refusal.
+ */
+enum class LegacyConfigSource
+{
+    // A project (3MF), loaded by the application or the command line.
+    Project,
+    // A configuration file loaded by the command line (--load).
+    CommandLineConfiguration,
+};
+
+/**
+ * @brief What the user can do with a PrusaSlicer 2.x configuration refused with
+ * LegacyPresetError::Kind::NoPrinterProfile: a translated sentence.
+ */
+std::string legacy_printer_way_out(LegacyConfigSource source);
+
+/**
  * @brief The printer with a multi-material unit a single extruder multi-material printer of
  * PrusaSlicer 2.x is loaded as, when its printer model has no multi-material unit in 2.x (#695).
  */
@@ -53,7 +91,7 @@ struct LegacyMmuVariant
  * @param mmu_variant Set when the printer is loaded with a multi-material unit of its printer
  * model (see LegacyMmuVariant), reset otherwise.
  */
-tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_preset_metadata(
+tl::expected<Domain::Preset::SelectedPresetMetadata, LegacyPresetError> load_legacy_preset_metadata(
     const LegacyPresetMetadata& legacy_preset,
     const Domain::ConfigPack& config,
     const Domain::Preset::Bundle& preset_bundle,
@@ -103,7 +141,7 @@ void fit_legacy_project_to_slots(Domain::ConfigPackFDM& config, std::size_t slot
  * @return The checked preset and configuration, or why there is none (no printer of the bundle
  * matches, or the configuration does not fit it).
  */
-tl::expected<Biz::Config::PresetAndConfig, std::string> make_legacy_preset_and_config(
+tl::expected<Biz::Config::PresetAndConfig, LegacyPresetError> make_legacy_preset_and_config(
     const LegacyPresetMetadata& legacy_preset,
     Domain::ConfigPack config_pack,
     const Domain::Preset::Bundle& preset_bundle,
