@@ -168,3 +168,5 @@ opening. The wrap fix is rebased onto it unchanged: `68be68f6ec`, `7badb36052`.
   perimeters of `i151-pi3b-hextop-stl` and the support of `i160`, which vary between runs of one
   build (`run-to-run.txt`). The stack against the widening changes the same bridges of `i133` and
   `i149` as before, to the millimetre, besides those variations.
+
+**Arc moves (2026-12-10):** the tools read only `G1`; the corpus has `G2`/`G3` arcs. The final sheets were rerun arc-aware (`*-arcs.txt`, `../e15-corpus/ARCS.md`): no verdict changes; the counts and lengths that move are listed there. Results of earlier review rounds are `G1`-only and superseded.

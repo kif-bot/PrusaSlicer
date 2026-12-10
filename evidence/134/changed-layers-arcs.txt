@@ -1,0 +1,22 @@
+# Arc-aware rerun. Same tool and corpus pair as changed-layers.txt, run on the G-code with every G2/G3 arc replaced by G1 chords (../e15-corpus/tools/lin.py). See ../e15-corpus/ARCS.md.
+i134-box-5x4-15-magnets-6x2:
+  z=  5.20 len 70316/70238  base   0d x90 span  38.8  -> head  90d x 0 span  38.8  tv=0.98  infill below 90d
+i136-Variera_Lid_bigger_2:
+  z=  1.29 len  7847/ 8080  base 135d x81 span   8.3  -> head 132d x84 span   8.9  tv=0.92  infill below 36d
+  z=  1.91 len  1268/  973  base 133d x43 span   9.1  -> head 100d x10 span   9.2  tv=0.92  infill below 90d
+i137-brueckengraddurcheinander:
+  z=  4.60 len  8939/ 8982  base  90d x52 span  35.7  -> head  17d x55 span  34.2  tv=0.97  infill below 142d
+i138-part3.0.0-alpha11:
+  z=  9.80 len  1220/  385  base  90d x 0 span  56.6  -> head 128d x38 span   5.0  tv=0.87  infill below 90d
+  z= 59.75 len  3324/ 3307  base  30d x60 span  13.1  -> head 178d x88 span  13.7  tv=0.95  infill below 90d
+  z= 59.90 len  6338/ 6315  base 149d x59 span  26.6  -> head   1d x89 span  23.2  tv=0.97  infill below 90d
+i151-PVCOctagonLock-FloatingBridge:
+  z=  1.20 len  2582/ 2714  base 129d x39 span  12.2  -> head  91d x 1 span  18.3  tv=0.93  infill below 90d
+i156-BridgingInThinAir:
+  z=  2.15 len    69/   66  base 101d x51 span   4.3  -> head  76d x26 span   3.7  tv=0.45  infill below 50d
+  z=  3.50 len  1653/ 1617  base  30d x77 span  13.1  -> head   7d x54 span  13.6  tv=0.95  infill below 133d
+  z=  4.85 len   382/  381  base  57d x33 span   3.4  -> head  92d x 2 span   3.8  tv=0.88  infill below 90d
+i160-SWSpacerRevB:
+  z=  2.40 len    80/   97  base 179d x 1 span   6.6  -> head  61d x61 span   4.1  tv=0.91  infill below 0d
+i160-03chamferaddedSWSpacerRevB:
+  z=  2.40 len   175/  191  base 126d x54 span   5.4  -> head  61d x61 span   4.2  tv=0.90  infill below 0d

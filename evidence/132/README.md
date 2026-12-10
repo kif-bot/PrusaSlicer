@@ -94,3 +94,5 @@ reported upstream on 2.6 does not show on 3.0 with it.
 channels is one bridge region and gets one direction, so one channel is bridged along its 130 mm.
 A single direction cannot span both arms; it needs the region split per arm. This is a different
 root cause and stays open in #132.
+
+**Arc moves (2026-12-10):** the tools read only `G1`; the corpus has `G2`/`G3` arcs. The final sheets were rerun arc-aware (`*-arcs.txt`, `../e15-corpus/ARCS.md`): no verdict changes; the counts and lengths that move are listed there. Results of earlier review rounds are `G1`-only and superseded.

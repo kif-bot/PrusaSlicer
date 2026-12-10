@@ -1,0 +1,25 @@
+# Arc-aware rerun. Same tool and corpus pair as changed-layers-widening-vs-master.txt, run on the G-code with every G2/G3 arc replaced by G1 chords (../e15-corpus/tools/lin.py). See ../e15-corpus/ARCS.md.
+### i134-box-5x4-15-magnets-6x2.gcode
+ z 5.2 {'Bridge infill': (70324, 70342), 'Solid infill': (5502, 5530)}
+### i147-TPUDuckNoInfillBugSample.gcode
+ z 22.7 {'Bridge infill': (213, 237), 'Solid infill': (449, 443)}
+### i151-pi3b-hextop.gcode
+ z 0.3 {'Support material': (904, 904)}
+ z 1.15 {'Support material': (891, 888)}
+ z 1.375 {'Support material': (889, 884)}
+ z 1.6 {'Support material': (889, 884)}
+ z 1.825 {'Support material': (889, 884)}
+ z 2.05 {'Support material': (889, 884)}
+ z 2.275 {'Support material': (883, 881)}
+ z 2.5 {'Support material': (883, 881)}
+ z 2.7 {'Support material': (883, 881)}
+ z 11.98 {'Support material': (691, 688)}
+ z 12.58 {'Support material': (557, 523)}
+ z 12.78 {'Support material interface': (2097, 2094)}
+ z 12.9 {'Support material interface': (822, 814)}
+ z 12.98 {'Support material': (332, 328)}
+ z 13.1 {'Support material': (296, 291)}
+ z 13.3 {'Support material': (626, 596)}
+ z 13.5 {'Support material': (567, 559)}
+ z 13.7 {'Support material': (115, 112)}
+ z 13.9 {'Support material': (108, 105)}

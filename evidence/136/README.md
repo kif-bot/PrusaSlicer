@@ -285,3 +285,5 @@ widens, which changes the base too: e.g. `i138-part` z 9.6 is now 58 -> 62 % (wa
 `i133-Saxhllare-Saxhllare` z 17.165 43 -> 62 % (was 44 -> 90 %), while
 `i133-Saxhllare-onshape_tesselated_fine` z 22.0 is now 15 -> 91 % (was 12 -> 26 %) and
 `i149-hot-wheels-launcher-snug-bridges` z 28.6 3 -> 90 % (was as on master).
+
+**Arc moves (2026-12-10):** the tools read only `G1`; the corpus has `G2`/`G3` arcs. The final sheets were rerun arc-aware (`*-arcs.txt`, `../e15-corpus/ARCS.md`): no verdict changes; the counts and lengths that move are listed there. Results of earlier review rounds are `G1`-only and superseded.

@@ -1,0 +1,80 @@
+# Arc-aware rerun. Same tool and corpus pair as changed-layers.txt, run on the G-code with every G2/G3 arc replaced by G1 chords (../e15-corpus/tools/lin.py). See ../e15-corpus/ARCS.md.
+i132-2.5.2_main:
+  z= 20.20 len  7101/ 7121  base  25d x70 span  35.4  -> head  90d x45 span  24.8  tv=0.93  infill below 135d
+i132-2.6.0_main:
+  z= 20.20 len  7101/ 7121  base  25d x70 span  35.4  -> head  90d x45 span  24.8  tv=0.93  infill below 135d
+i139-threadedcap60-1.5:
+  z=  2.40 len  9919/ 9919  base  75d span  58.1  -> head  94d span  58.1  tv=0.99
+i142-Overhang_Flower:
+  z=  0.40 len    22/   23  base 126d span   2.5  -> head  34d span   0.9  tv=0.76
+  z=  0.60 len    23/   24  base 123d span   2.5  -> head  34d span   0.9  tv=0.81
+  z=  0.80 len    26/   25  base 126d span   3.4  -> head  34d span   0.9  tv=0.82
+  z=  1.00 len    26/   25  base 126d span   3.5  -> head  33d span   0.9  tv=0.82
+  z=  1.20 len   941/  938  base  26d x71 span   5.7  -> head  61d x74 span   5.1  tv=0.40  infill below 135d
+  z=  1.40 len    27/   27  base 125d x80 span   3.7  -> head  34d x11 span   0.9  tv=0.82  infill below 45d
+  z=  1.60 len    28/   28  base 125d x80 span   3.7  -> head  34d x11 span   0.9  tv=0.84  infill below 45d
+  z=  1.80 len    28/   28  base 125d x10 span   3.8  -> head  34d x79 span   0.9  tv=0.83  infill below 135d
+  z=  2.00 len    29/   30  base 125d x10 span   3.9  -> head  34d x79 span   0.9  tv=0.81  infill below 135d
+  z=  2.20 len    29/   30  base 125d x10 span   4.0  -> head  34d x79 span   0.9  tv=0.81  infill below 135d
+  z=  2.40 len    30/   30  base 125d x10 span   4.1  -> head  34d x79 span   0.9  tv=0.80  infill below 135d
+  z=  2.60 len    30/   31  base 125d x10 span   4.2  -> head  34d x79 span   0.9  tv=0.83  infill below 135d
+  z=  2.80 len    31/   32  base 125d x10 span   4.3  -> head  34d x79 span   0.9  tv=0.82  infill below 135d
+  z=  3.00 len    31/   33  base 125d x10 span   2.9  -> head  34d x79 span   0.9  tv=0.78  infill below 135d
+  z=  3.20 len    32/   33  base 125d x10 span   2.9  -> head  34d x79 span   0.9  tv=0.77  infill below 135d
+  z=  3.40 len    32/   35  base 125d x10 span   3.0  -> head  34d x79 span   0.9  tv=0.79  infill below 135d
+  z=  3.60 len    33/   35  base 125d x10 span   3.0  -> head  34d x79 span   0.9  tv=0.79  infill below 135d
+  z=  3.80 len    33/   36  base 125d x80 span   3.0  -> head  34d x11 span   1.0  tv=0.79  infill below 45d
+  z=  4.00 len    37/   36  base 125d x80 span   4.0  -> head  34d x11 span   1.0  tv=0.84  infill below 45d
+  z=  4.20 len    37/   37  base 125d x80 span   4.1  -> head  34d x11 span   1.0  tv=0.83  infill below 45d
+  z=  4.40 len    38/   38  base 125d x80 span   4.1  -> head  34d x11 span   1.0  tv=0.85  infill below 45d
+  z=  4.60 len    38/   38  base 125d x80 span   4.2  -> head  34d x11 span   1.0  tv=0.84  infill below 45d
+  z=  4.80 len    39/   39  base 125d x80 span   4.3  -> head  34d x11 span   1.0  tv=0.84  infill below 45d
+  z=  5.00 len    39/   40  base 125d x80 span   4.3  -> head  34d x11 span   1.0  tv=0.84  infill below 45d
+  z=  5.20 len    40/   40  base 125d x80 span   4.4  -> head  34d x11 span   1.0  tv=0.85  infill below 45d
+  z=  5.40 len    40/   41  base 125d x10 span   4.5  -> head  34d x79 span   1.0  tv=0.83  infill below 135d
+  z=  5.60 len    41/   43  base 125d x10 span   4.6  -> head  34d x79 span   1.0  tv=0.83  infill below 135d
+  z=  5.80 len    41/   43  base 125d x10 span   3.1  -> head  34d x79 span   1.0  tv=0.81  infill below 135d
+  z=  6.00 len    42/   45  base 124d x11 span   4.7  -> head  34d x79 span   1.0  tv=0.83  infill below 135d
+  z=  6.20 len    42/   45  base 124d x11 span   4.7  -> head  34d x79 span   1.0  tv=0.83  infill below 135d
+  z=  6.40 len    43/   45  base 124d x79 span   3.2  -> head  34d x11 span   1.0  tv=0.79  infill below 45d
+  z=  6.60 len    47/   46  base 125d x80 span   4.3  -> head  34d x11 span   1.0  tv=0.78  infill below 45d
+  z=  6.80 len    47/   46  base 125d x80 span   4.3  -> head  34d x11 span   1.0  tv=0.80  infill below 45d
+  z=  7.00 len    47/   48  base 125d x80 span   4.4  -> head  34d x11 span   1.0  tv=0.81  infill below 45d
+  z=  7.40 len    48/   48  base 125d x80 span   4.4  -> head  34d x11 span   1.0  tv=0.79  infill below 45d
+  z=  7.60 len    49/   50  base 125d x80 span   4.5  -> head  34d x11 span   1.0  tv=0.77  infill below 45d
+  z=  7.80 len    49/   50  base 125d x80 span   4.6  -> head  34d x11 span   1.0  tv=0.80  infill below 45d
+  z=  8.00 len    51/   51  base 124d x79 span   4.4  -> head  34d x11 span   1.0  tv=0.79  infill below 45d
+i145-cubocalibrao:
+  z=  0.80 len   260/  263  base 103d span   7.3  -> head   0d span   5.5  tv=0.92
+i146-bugreport-stand-orca:
+  z= 83.80 len    28/   29  base  13d x58 span   1.8  -> head  90d x45 span   0.8  tv=0.85  infill below 135d
+  z= 84.00 len    39/   38  base   5d x40 span   1.6  -> head  90d x45 span   1.0  tv=0.78  infill below 45d
+  z= 84.20 len    39/   38  base   5d x50 span   1.6  -> head  90d x45 span   1.0  tv=0.76  infill below 135d
+  z= 84.40 len    39/   38  base   5d x50 span   1.6  -> head  90d x45 span   1.0  tv=0.76  infill below 135d
+  z= 84.60 len    39/   38  base   7d x38 span   1.6  -> head  89d x44 span   1.1  tv=0.79  infill below 45d
+  z= 84.80 len    38/   38  base 172d x37 span   1.6  -> head  89d x46 span   1.1  tv=0.79  infill below 135d
+  z= 85.00 len    36/   34  base   8d x37 span   1.8  -> head  90d x45 span   1.0  tv=0.81  infill below 45d
+i146-bugreport-stand-prusa:
+  z= 83.80 len    29/   30  base  13d x58 span   1.9  -> head  90d x45 span   0.7  tv=0.83  infill below 135d
+  z= 84.00 len    41/   40  base   5d x40 span   1.7  -> head  90d x45 span   1.1  tv=0.77  infill below 45d
+  z= 84.20 len    41/   40  base   5d x50 span   1.7  -> head  90d x45 span   1.1  tv=0.77  infill below 135d
+  z= 84.40 len    41/   40  base   5d x40 span   1.7  -> head  90d x45 span   1.1  tv=0.77  infill below 45d
+  z= 84.60 len    40/   39  base   7d x52 span   1.7  -> head  89d x46 span   1.0  tv=0.78  infill below 135d
+  z= 84.80 len    40/   39  base 172d x37 span   1.7  -> head  89d x46 span   1.0  tv=0.78  infill below 135d
+  z= 85.00 len    37/   35  base   8d x37 span   1.9  -> head  90d x45 span   1.1  tv=0.80  infill below 45d
+i150-PolyPearl_Tower:
+  z=  4.00 len   249/  249  base 106d x29 span   6.8  -> head  74d x61 span   6.8  tv=0.91  infill below 135d
+  z= 15.20 len    87/   89  base  75d x60 span   4.5  -> head 111d x24 span   4.7  tv=0.92  infill below 135d
+  z= 41.00 len    29/   29  base  15d x60 span   2.9  -> head 135d x 0 span   2.9  tv=0.78  infill below 135d
+  z= 47.80 len    29/   29  base  51d x84 span   2.9  -> head 171d x36 span   2.9  tv=0.78  infill below 135d
+i151-pi3b-hextop:
+  z= 11.80 len     3/    2  base  55d span   0.5  -> head  71d span   0.6  tv=1.00
+  z= 12.00 len     6/    2  base   2d span   0.6  -> head  90d span   0.8  tv=1.00
+  z= 12.40 len     4/    1  base 118d span   0.6  -> head  66d span   0.7  tv=1.00
+  z= 13.00 len    15/    4  base  55d span   0.7  -> head 123d span   0.7  tv=0.69
+i152-SBVbasePRINT:
+  z=  7.50 len 11077/11155  base  31d x76 span  36.1  -> head 121d x14 span  10.8  tv=0.96  infill below 135d
+i156-BridgingInThinAir:
+  z=  4.10 len    96/   95  base  90d x90 span   3.0  -> head  69d x69 span   1.1  tv=0.73  infill below 0d
+i160-ClamptopRamped:
+  z= 49.16 len    34/   37  base  83d x38 span   2.1  -> head 120d x75 span   1.7  tv=0.78  infill below 45d

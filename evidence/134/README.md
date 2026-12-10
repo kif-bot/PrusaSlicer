@@ -93,3 +93,5 @@ The layers of the previous revision of this PR that changed without a single wav
 The window over the votes of the other patterns does not wrap correctly at the ends of its
 [0.5 PI, 1.5 PI] range. Fixing that changes the bridge over the 0 % infill void of the
 `Perimeters3` test, so it is left for a separate issue, #683.
+
+**Arc moves (2026-12-10):** the tools read only `G1`; the corpus has `G2`/`G3` arcs. The final sheets were rerun arc-aware (`*-arcs.txt`, `../e15-corpus/ARCS.md`): no verdict changes; the counts and lengths that move are listed there. Results of earlier review rounds are `G1`-only and superseded.
