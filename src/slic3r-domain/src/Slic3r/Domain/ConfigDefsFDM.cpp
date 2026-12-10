@@ -4643,7 +4643,8 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->order = 4;
     def->gui_type = ConfigItemDef::GUIType::checkbox;
     def->tooltip = L("If enabled, bridges are more reliable, can bridge longer distances, but may look worse. "
-                     "If disabled, bridges look better but are reliable just for shorter bridged distances.");
+                     "If disabled, bridges look better but are reliable just for shorter bridged distances. "
+                     "Bridges over sparse infill are always printed thick, regardless of this setting.");
     def->init_fn = init_with(true);
 
     def = defs.add("thin_walls", typeid(bool));
