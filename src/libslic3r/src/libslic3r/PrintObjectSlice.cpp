@@ -1021,7 +1021,7 @@ void PrintObject::slice_volumes()
 	                    if (xy_compensation_scaled < 0.f || elfoot > 0.f) {
 	                        // Apply the negative XY compensation.
 	                        Polygons trimming;
-	                        static const float eps = float(scale_(m_config.get<double>("slice_closing_radius")) * 1.5);
+	                        const float eps = float(scale_(m_config.get<double>("slice_closing_radius")) * 1.5);
 	                        if (elfoot > 0.f) {
 	                        	lslices_1st_layer = offset_ex(layer->merged(eps), std::min(xy_compensation_scaled, 0.f) - eps);
 								trimming = Algorithms::ExPolygon::to_polygons(Slic3r::elephant_foot_compensation(lslices_1st_layer,
