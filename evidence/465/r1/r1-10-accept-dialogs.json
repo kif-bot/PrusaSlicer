@@ -1,0 +1,13 @@
+{
+ "answer": "Yes",
+ "buttons": [
+  "Yes",
+  "No"
+ ],
+ "class": "Slic3r::App::WX::MessageDialog",
+ "expected": true,
+ "kind": "message",
+ "message": "A post-processor renamed the output to existing.gcode, which already exists. Do\nyou want to replace it?",
+ "name": null,
+ "title": "Replace file?"
+}

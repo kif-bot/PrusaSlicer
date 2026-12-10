@@ -5,7 +5,7 @@
 	"min_slicer_version": "3.0.0-alpha1",
 	"version": "1.0.0",
 	"author": "evidence",
-	"description": "A post-processor that warns while processing and while exporting",
+	"description": "Post-processors that warn while processing and exporting, and rename the output",
 	"required_apis": {
 		"gcode.post_processor": "1.0.0"
 	}

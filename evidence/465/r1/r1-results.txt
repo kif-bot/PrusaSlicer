@@ -1,0 +1,8 @@
+PASS: both warnings of process are shown
+PASS: a cancelled export writes nothing
+PASS: a cancelled export shows no warnings and no result
+PASS: a declined overwrite keeps the file
+PASS: a declined overwrite shows no warnings and no result
+PASS: a declined overwrite writes no other file
+PASS: an accepted overwrite replaces the file
+PASS: an accepted overwrite shows the warnings of on_export

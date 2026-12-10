@@ -109,3 +109,57 @@ Preferences:
 - `after/slic3r-domain-tests.txt`: `slic3r-domain-tests "[PostProcessorEntry]"` (editing an
   entry keeping unknown keys, the kinds of problems).
 - `after/fff_print-PostProcessHook.txt`: `fff_print_tests "[PostProcessHook]"`.
+
+## Round 1 of the review (head ce73a07c4e, on master b1872db96b)
+
+- 1e0d4b7f7b Post-processors: Tell what kind of problem stops an entry
+- 54991e3c62 Post-processors: Edit an entry keeping the keys it does not know
+- 5444f747d0 Post-processors: Model the list editor of the entries
+- 45fd84993d Settings: Edit the lists of post-processors
+- 294b913f2d Preview: Switch between the G-code before and after post-processing
+- 0218ba3144 Notifications: Offer to install or disable a post-processor which cannot run
+- a4747abdeb Export: Show the progress and the warnings of the on_export entry points
+- ce73a07c4e Preferences: Set the limits of the post-processors
+
+The same headless setup and test server as above; only the `org.evidence.postprocessors`
+bundle was installed. It now has three post-processors:
+
+- `Check export` (`warn.lua`): `process` warns twice ("The G-code has N lines." and "The G-code
+  was checked."); `on_export` warns as before.
+- `Rename output` (`rename.lua`): keeps the G-code; `on_export` renames the output to
+  `existing` and warns "Renamed the output to existing.".
+
+The script (`r1/r1-results.txt` lists its checks, all PASS):
+
+1. Add `Check export` to the print list, slice, open Preview.
+2. Export to `cancelled.gcode` and press *Cancel* while `on_export` runs.
+3. Create `existing.gcode` with the content `old`, add `Rename output`, slice again.
+4. Export, and answer *No* to "Replace file?" (the answer is given through the test server's
+   prepared dialog answers; `/dialogs` records the dialog, `r1/r1-08-decline-dialogs.json`).
+5. Export again and answer *Yes* (`r1/r1-10-accept-dialogs.json`).
+
+Screenshots:
+
+- `r1/r1-03-two-warnings.png`: both warnings of `process` are in the notification of the plate
+  (before the fix only the last one was shown).
+- `r1/r1-04-export-running.png`, `r1/r1-05-export-cancelled.png`: the cancelled export ends
+  silently: no *Export warnings*, no *Export finished*, no file.
+- `r1/r1-08-decline-running.png`, `r1/r1-09-declined.png`: the overwrite is declined:
+  `existing.gcode` keeps `old`, no other file is written, and neither *Export warnings* nor
+  *Export finished* is shown.
+- `r1/r1-10-accept-running.png`, `r1/r1-11-accepted.png`: the overwrite is accepted: the file
+  is replaced and *Export warnings* shows the warnings of both `on_export` entry points.
+
+Tests (head ce73a07c4e):
+
+- `r1/ctest.txt`: the full ctest, 22/22 test executables passed.
+- `r1/slic3r-shared-tests.txt`: `slic3r-shared-tests
+  "[PostProcessorList],[PostProcess],[PostProcessor],[export]"`: 94 test cases, 3232 assertions
+  (new: cancel after the entry points finished and before their result is applied, a declined
+  and an accepted overwrite with warnings, disabling a duplicate entry, moving an invalid entry,
+  the parameters dialog with defaults of the slicing and floats).
+- `r1/slic3r-domain-tests.txt`: `slic3r-domain-tests "[PostProcessorEntry]"`.
+- `r1/fff_print-PostProcessHook.txt`: `fff_print_tests "[PostProcessHook]"` (the entry value
+  of the error payload).
+- `r1/validator-tests.txt`: `IntValidator*`, `DoubleValidator*` (invalid text keeps the
+  previous value; out-of-range values are clamped before narrowing).
