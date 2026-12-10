@@ -275,7 +275,13 @@ static std::vector<std::pair<TreeSupportSettings, std::vector<size_t>>> group_me
                     raw_overhangs_calculated = true;
                 }
                 if (! (enforced_layer || blockers_layers.empty() || blockers_layers[layer_id].empty()))
-                    overhangs = diff(overhangs, blockers_layers[layer_id], ApplySafetyOffset::Yes);
+                    // Expand the blockers a bit as the snug and grid supports do. Painted blockers produce strips
+                    // spanning just the projection between two slices, subtracting them as they are may leave narrow
+                    // residues of the overhangs, which would grow into support branches.
+                    overhangs = diff(
+                        overhangs,
+                        expand(union_(blockers_layers[layer_id]), float(1000. * SCALED_EPSILON))
+                    );
                 if (config.get<bool>("dont_support_bridges")) {
                     for (const LayerRegion *layerm : current_layer.regions())
                         remove_bridges_from_contacts(print_config, lower_layer, *layerm, 
