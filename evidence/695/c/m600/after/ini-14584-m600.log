@@ -1,0 +1,3 @@
+The PrusaSlicer 2.x configuration was imported with these differences:
+Cannot use the PrusaSlicer 2.x configuration for the printer model "MK3S": The configuration of the printer preset "Original Prusa i3 MK3S & MK3S+ 0.6 nozzle" lists 2 filaments. PrusaSlicer 3.0 loads it as Prusa MK3S & MK3S+ 0.6, which has 1 filament slot, so it cannot be loaded. Its tool change G-code changes the filament by hand (M600). In PrusaSlicer 3.0, print with one filament and use color changes instead: set Extruders to 1 in PrusaSlicer 2.x and save a copy of the project or export the configuration again.
+RC=1

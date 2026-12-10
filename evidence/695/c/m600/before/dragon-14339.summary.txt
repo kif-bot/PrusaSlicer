@@ -1,0 +1,7 @@
+Tool changes (lines T0..T4): 0
+Color changes (M600): 3
+; color_change_gcode = M600\nG1 E0.3 F1500 ; prime after color change
+; filament_type = PLA;PLA;PLA;PLA;PLA
+; nozzle_diameter = 0.4,0.4,0.4,0.4,0.4
+; single_extruder_multi_material = 1
+; toolchange_gcode = 

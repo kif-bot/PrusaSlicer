@@ -1,0 +1,10 @@
+Tool changes (lines T0..T4): 61
+Color changes (M600): 0
+; color_change_gcode = M600\nG1 E0.4 F1500 ; prime after color change
+; extruder_colour = #FF8000;#FF8000;#FF8000;#FF8000;#FF8000
+; filament_type = PLA;PLA;PLA;PLA;PLA
+; nozzle_diameter = 0.6,0.6,0.6,0.6,0.6
+; single_extruder_multi_material = 1
+; toolchange_gcode = 
+; wiping_volumes_matrix = 0,70,140,140,140,80,0,140,140,140,140,140,0,140,140,140,140,140,0,140,140,140,140,140,0
+; wiping_volumes_use_custom_matrix = 1
