@@ -1,5 +1,7 @@
 Filters: "CLI reads an empty value of a list option as an empty list"
-Randomness seeded to: 2295366856
+Randomness seeded to: 3780398929
+--gcode-substitutions: 1 required TEXT missing
+Run with --help for more information.
 ===============================================================================
-All tests passed (10 assertions in 1 test case)
+All tests passed (26 assertions in 1 test case)
 

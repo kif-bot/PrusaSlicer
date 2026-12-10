@@ -1,5 +1,5 @@
-Filters: "ConfigItemSubstitutions: shows an incomplete substitution"
-Randomness seeded to: 2021994844
+Filters: "ConfigItemSubstitutions*"
+Randomness seeded to: 2668965000
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-shared-tests is a Catch2 v3.8.0 host application.
@@ -16,7 +16,19 @@ src/slic3r-shared/test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp:66: FA
 with expansion:
   0 == 1
 
+-------------------------------------------------------------------------------
+ConfigItemSubstitutions: shows a complete substitution followed by an
+incomplete one
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp:92
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp:97: FAILED:
+  REQUIRE_NOTHROW( set_value({"a", "b", "", "", "M107"}) )
+due to unexpected exception with message:
+  vector::_M_range_check: __n (which is 7) >= this->size() (which is 5)
+
 ===============================================================================
-test cases: 1 | 1 failed
-assertions: 3 | 2 passed | 1 failed
+test cases: 2 | 2 failed
+assertions: 5 | 3 passed | 2 failed
 

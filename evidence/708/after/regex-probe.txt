@@ -1,0 +1,4 @@
+evidence-708/regex-probe.sh: line 17: 11368 Aborted                    HOME=$H "$SLICER" --datadir "$H/d" --gcode-substitutions "(.+)+ZZZZZ,x,r,n" --export-gcode -o out.gcode cube.stl > out.txt 2> err.txt
+exit code: 134
+terminate called after throwing an instance of 'boost::wrapexcept<boost::regex_error>'
+  what():  The complexity of matching the regular expression exceeded predefined bounds.  Try refactoring the regular expression to make each choice made by the state machine unambiguous.  This exception is thrown to prevent "eternal" matches that take an indefinite period time to locate.

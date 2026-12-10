@@ -12,7 +12,7 @@ run() { local n=$1; shift; "$@" > "$O/$n.txt" 2>&1; echo "$n rc=$?" >> "$O/rc.tx
 : > "$O/rc.txt"
 run fff-findreplace "$fff" "[GCodeFindReplace]"
 run shared-slicing "$shared" "Malformed G-code substitutions: slicing reports InvalidGCodeSubstitutions error"
-run shared-editor "$shared" "ConfigItemSubstitutions: shows an incomplete substitution"
+run shared-editor "$shared" "ConfigItemSubstitutions*"
 run cli-substitutions "$cli" "CLI reports invalid G-code substitutions*"
 run launcher-empty "$launcher" "CLI reads an empty value of a list option as an empty list"
 cat "$O/rc.txt"

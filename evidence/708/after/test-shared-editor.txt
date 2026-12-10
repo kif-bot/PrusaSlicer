@@ -1,5 +1,5 @@
-Filters: "ConfigItemSubstitutions: shows an incomplete substitution"
-Randomness seeded to: 2684812178
+Filters: "ConfigItemSubstitutions*"
+Randomness seeded to: 4181927728
 ===============================================================================
-All tests passed (17 assertions in 1 test case)
+All tests passed (30 assertions in 2 test cases)
 

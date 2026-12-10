@@ -50,6 +50,9 @@ run() {
 # --gcode-substitutions on the command line. The command line drops empty items of a list (#725),
 # so every field of a substitution is given.
 run empty --gcode-substitutions "" --export-gcode -o empty.gcode cube.stl
+run empty_and_valid --gcode-substitutions "" --gcode-substitutions "M107,M107 ; replaced,i,n" --export-gcode -o empty_and_valid.gcode cube.stl
+echo "empty_and_valid: lines replaced: $(grep -c '^M107 ; replaced' empty_and_valid.gcode 2>/dev/null)" >> summary.txt
+run repeated_empty --gcode-substitutions "" --gcode-substitutions "" --export-gcode -o repeated_empty.gcode cube.stl
 run one_value --gcode-substitutions "a" --export-gcode -o one_value.gcode cube.stl
 run semicolons --gcode-substitutions "a;b;;" --export-gcode -o semicolons.gcode cube.stl
 run five_values --gcode-substitutions "G1,G0,i,n,M107" --export-gcode -o five_values.gcode cube.stl

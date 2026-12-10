@@ -1,5 +1,5 @@
 Filters: "CLI reads an empty value of a list option as an empty list"
-Randomness seeded to: 3481142886
+Randomness seeded to: 3375319934
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 slic3r-app-launcher-tests is a Catch2 v3.8.0 host application.
@@ -16,7 +16,28 @@ src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:356: FAILED:
 with expansion:
   false
 
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:380: FAILED:
+  CHECK( converted( {"--gcode-substitutions", "", "--gcode-substitutions", "M107,M107 ; replaced,i,n"} ) == std::vector<std::string>{"M107", "M107 ; replaced", "i", "n"} )
+with expansion:
+  { "", "M107", "M107 ; replaced", "i", "n" }
+  ==
+  { "M107", "M107 ; replaced", "i", "n" }
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:386: FAILED:
+  CHECK( converted( {"--gcode-substitutions", "M107,M107 ; replaced,i,n", "--gcode-substitutions", ""} ) == std::vector<std::string>{"M107", "M107 ; replaced", "i", "n"} )
+with expansion:
+  { "M107", "M107 ; replaced", "i", "n", "" }
+  ==
+  { "M107", "M107 ; replaced", "i", "n" }
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:392: FAILED:
+  CHECK( converted({"--gcode-substitutions", "", "--gcode-substitutions", ""}).empty() )
+with expansion:
+  false
+
+--gcode-substitutions: 1 required TEXT missing
+Run with --help for more information.
 ===============================================================================
-test cases:  1 | 1 failed
-assertions: 10 | 9 passed | 1 failed
+test cases:  1 |  0 passed | 1 failed
+assertions: 26 | 22 passed | 4 failed
 
