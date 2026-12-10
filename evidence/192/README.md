@@ -13,9 +13,12 @@ organic support. This applies the same obstacles to the grid and snug support ge
   - moving the block next to the table: the support of the table stays valid.
   The test with the block 20 mm away passes on master, as it should.
 - `test-fix.txt`: with this change, the 4 new tests, `[SupportMaterial]` and `[PrintApply]` pass; full build and ctest.
-- `test-prefix.txt` (r1 review): the library before the fix of the top surfaces of the neighbours, with the later tests.
-  The leaning wall gives 938 mm of interface lines along the wall. (The block "not under the overhang" was 5 mm from
-  the plate in that run, within the reach of the support; the test now uses 9 mm.)
+- `test-prefix.txt` (r1 review): the r1 library (55b8281c46, without the safety offset and the opening of the tops of
+  the neighbours) with the tests of the fix commit, in an earlier version:
+  - the leaning wall fails with 938 mm of interface lines along the wall;
+  - the control block was 5 mm from the plate in that run, within the reach of the support, so it failed for that
+    reason; the final test puts it at 9 mm and was not run on the r1 library;
+  - the "other slicing setups" test did not run there (its name then contained commas, which the test filter splits).
 - `test-fix.txt`, second part: with the fix (660f56f0e5), the 7 new tests, `[SupportMaterial]` 25/25,
   `[PrintApply]` 11/11, full build and ctest 22/22.
 
