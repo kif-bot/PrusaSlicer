@@ -2,7 +2,7 @@
 """Compare fuzzy-skin jitter in G-code with the fuzzy-skin painting of a 2.x 3MF.
 Painted facets (slic3rpe:fuzzy_skin, any leaf with state 1) are taken in world coordinates (item and volume
 transform). For each layer, the painted facets crossing the layer plane give painted XY segments. Each jittery
-perimeter segment (shorter than 0.35 mm, turning by more than 20 degrees) is classed as near paint
+perimeter segment (shorter than 0.35 mm, turning by more than 20 degrees; G2/G3 arcs are smooth and only move the position) is classed as near paint
 (within --near mm of a painted segment of that layer) or far from paint.
 usage: fuzzpaint.py file.3mf file.gcode [--near 1.0] [--png prefix --zs z1,z2]"""
 import sys, re, zipfile, math, argparse, collections
@@ -67,6 +67,10 @@ for line in open(a.gcode, errors='replace'):
         zc = float(line[3:]); segs = painted_segments(zc - 0.5 * max(zc - lastz, 0.05)) ; lastz = zc; continue
     if line.startswith(';TYPE:'): role = line[6:].strip(); pa = None; continue
     c = line.split(';')[0].strip()
+    if c.startswith(('G2 ', 'G3 ')):
+        # An arc is smooth, not jitter: it only moves the position and ends the chain of turns.
+        mt = dict((k, float(w)) for k, w in re.findall(r'([XY])([-\d.]+)', c)); x, y = mt.get('X', x), mt.get('Y', y); pa = None
+        continue
     if not c.startswith(('G1 ', 'G0 ')): continue
     mt = dict((k, float(w)) for k, w in re.findall(r'([XYE])([-\d.]+)', c)); nx, ny = mt.get('X', x), mt.get('Y', y)
     if 'E' in mt and mt['E'] > 0 and x is not None and (nx, ny) != (x, y) and role in ('External perimeter', 'Perimeter', 'Overhang perimeter'):

@@ -5,6 +5,13 @@ import sys, runpy, argparse, re, math
 import numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
+def arc_points(cmd, x, y, nx, ny, i, j, step=0.2):
+    """Points along a G2 (clockwise) or G3 (counterclockwise) arc from (x, y) to (nx, ny) around (x + i, y + j)."""
+    cx, cy = x + i, y + j; r = math.hypot(i, j); a0 = math.atan2(y - cy, x - cx); a1 = math.atan2(ny - cy, nx - cx)
+    sweep = (a0 - a1) % (2 * math.pi) if cmd == 'G2' else (a1 - a0) % (2 * math.pi)
+    if sweep < 1e-9: sweep = 2 * math.pi
+    sign = -1 if cmd == 'G2' else 1; n = max(2, int(r * sweep / step) + 1)
+    return [(cx + r * math.cos(a0 + sign * sweep * k / n), cy + r * math.sin(a0 + sign * sweep * k / n)) for k in range(1, n)] + [(nx, ny)]
 ap = argparse.ArgumentParser(); ap.add_argument('tmf'); ap.add_argument('gcode'); ap.add_argument('z', type=float); ap.add_argument('out')
 ap.add_argument('bbox', nargs='*', type=float); ap.add_argument('--title', default='')
 a = ap.parse_args()
@@ -19,10 +26,11 @@ for line in open(a.gcode, errors='replace'):
         prevz = zz; continue
     if line.startswith(';TYPE:'): role = line[6:].strip(); continue
     c = line.split(';')[0].strip()
-    if not c.startswith(('G1 ', 'G0 ')): continue
-    m = dict((k, float(v)) for k, v in re.findall(r'([XYE])([-\d.]+)', c)); nx, ny = m.get('X', x), m.get('Y', y)
+    if not c.startswith(('G1 ', 'G0 ', 'G2 ', 'G3 ')): continue
+    m = dict((k, float(v)) for k, v in re.findall(r'([XYEIJ])([-\d.]+)', c)); nx, ny = m.get('X', x), m.get('Y', y)
     if started and 'E' in m and m['E'] > 0 and x is not None and role in ('External perimeter', 'Perimeter'):
-        segs.setdefault(role, []).append(((x, y), (nx, ny)))
+        pts = arc_points(c[:2], x, y, nx, ny, m.get('I', 0.), m.get('J', 0.)) if c.startswith(('G2', 'G3')) else [(nx, ny)]
+        for q in pts: segs.setdefault(role, []).append(((x, y), q)); x, y = q
     x, y = nx, ny
 ps = g['painted_segments'](zcur - 0.5 * lh)
 fig, ax = plt.subplots(figsize=(9, 9), dpi=110)

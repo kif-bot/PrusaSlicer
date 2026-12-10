@@ -40,23 +40,27 @@ is measured with the painted facets moved by −460 mm in x, its position in the
 
 | | External perimeter, near paint | External perimeter, far from paint |
 |---|---|---|
-| bed 1, master → fix | 24,849 → 24,270 mm | **3,716 → 360 mm** |
-| bed 2, master → fix | 15,910 → 15,953 mm | **26,196 → 434 mm** |
+| bed 1, master → fix | 24,863 → 24,283 mm | **3,718 → 360 mm** |
+| bed 2, master → fix | 15,922 → 15,966 mm | **26,219 → 433 mm** |
 
 The jitter near the paint stays. The jitter far from the paint goes down to what the measurement
 also counts on smooth curves: text and rounded corners have short turning segments.
 
 `role-lengths.txt` (`scripts/rolelen.py`) lists the extrusion length and moves per role:
-- External perimeters: 4.5 m (bed 1) and 8.5 m (bed 2) shorter, because the zigzag of fuzzy skin
+- External perimeters: 4.6 m (bed 1) and 8.6 m (bed 2) shorter, because the zigzag of fuzzy skin
   is removed.
-- Inner perimeters: the same length (99,863 → 99,858 mm on bed 1, identical on bed 2), never
-  fuzzy. On bed 1, they have 1,359 fewer moves because fewer painted/unpainted region boundaries
-  cross them. With fewer splits, the jitter measurement sees more consecutive segments of tight
-  curves, so its inner perimeter number on bed 1 rises (861 → 1,153 mm). The inner perimeters
-  themselves are not fuzzy (only the first perimeter is ever made fuzzy).
-- Internal infill on bed 1: +32 mm of 110 m and 5 fewer moves, where the fills of the painted and
+- Inner perimeters: the same length (99,863 → 99,860 mm on bed 1, identical on bed 2), never
+  fuzzy. On bed 1, they have 1,296 fewer moves because fewer painted/unpainted region boundaries
+  cross them (bed 2: one fewer). With fewer splits, the jitter measurement sees more consecutive
+  segments of tight curves, so its inner perimeter number on bed 1 rises (861 → 1,153 mm). The
+  inner perimeters themselves are not fuzzy (only the first perimeter is ever made fuzzy).
+- Internal infill on bed 1: −3 mm of 133 m and 3 more moves, where the fills of the painted and
   unpainted regions are split differently. Bed 2: solid infill +3 moves, same length.
 - All other roles: identical.
+
+The G-code has arcs (G2/G3). All the scripts follow them: `rolelen.py` counts their arc length,
+`fuzzpaint.py` treats them as smooth (not jitter), and the plots draw them. An earlier version of
+these numbers ignored the arcs.
 
 ## Pictures
 - `png/bed2-z2.0-zoom.png`: bed 2, z 2.0, a corner of a plate. On master the inner frame and the

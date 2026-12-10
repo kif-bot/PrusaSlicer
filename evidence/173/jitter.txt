@@ -1,12 +1,12 @@
 == master bed 1
-External perimeter   jittery near paint    24849 mm   far from paint     3716 mm
+External perimeter   jittery near paint    24863 mm   far from paint     3718 mm
 Perimeter            jittery near paint        6 mm   far from paint      861 mm
 == master bed 2
-External perimeter   jittery near paint    15910 mm   far from paint    26196 mm
-Perimeter            jittery near paint        0 mm   far from paint      591 mm
+External perimeter   jittery near paint    15922 mm   far from paint    26219 mm
+Perimeter            jittery near paint        0 mm   far from paint      590 mm
 == fix bed 1
-External perimeter   jittery near paint    24270 mm   far from paint      360 mm
+External perimeter   jittery near paint    24283 mm   far from paint      360 mm
 Perimeter            jittery near paint        6 mm   far from paint     1153 mm
 == fix bed 2
-External perimeter   jittery near paint    15953 mm   far from paint      434 mm
-Perimeter            jittery near paint        0 mm   far from paint      590 mm
+External perimeter   jittery near paint    15966 mm   far from paint      433 mm
+Perimeter            jittery near paint        0 mm   far from paint      588 mm
