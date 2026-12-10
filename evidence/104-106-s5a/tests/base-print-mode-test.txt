@@ -1,0 +1,26 @@
+Filters: "*keeps a print mode of a loaded configuration*"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+--save keeps a print mode of a loaded configuration for --load
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigFileTests.cpp:62
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigFileTests.cpp:89: FAILED:
+  CHECK( resaved_layer.value("name", std::string{}) == "Vase mode" )
+with expansion:
+  "" == "Vase mode"
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigFileTests.cpp:90: FAILED:
+  REQUIRE( resaved_layer.contains("overrides") )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 4 passed | 2 failed
+

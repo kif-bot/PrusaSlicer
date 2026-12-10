@@ -1,0 +1,16 @@
+{
+ "log": [
+  {
+   "answer": "ok",
+   "expected": true,
+   "kind": "file",
+   "mode": "save",
+   "name": "save_file",
+   "paths": [
+    "/tmp/s5a-export/exported.json"
+   ],
+   "title": "Save configuration as:"
+  }
+ ],
+ "pending": []
+}

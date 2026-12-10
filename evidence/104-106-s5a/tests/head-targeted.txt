@@ -1,0 +1,4 @@
+Targeted runs on the head build:
+slic3r-shared-tests [ConfigFile],[ConfigExport],[Wildcards],[ConfigRoundtrip],[ConfigLoad]: All tests passed (447 assertions in 49 test cases)
+slic3r-app-cli-tests (the 3 new tests of CLIConfigFileTests and the 3 existing --save tests): All tests passed (30 assertions in 6 test cases)
+slic3r-app-launcher-tests "--help tells what --save writes": passed

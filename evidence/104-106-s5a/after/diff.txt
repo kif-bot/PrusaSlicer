@@ -1,0 +1,8 @@
+== Export Config vs --save of the same profiles
+differs: /preset/hw_config/config_id "03cedae1-ec7c-4f31-8fd4-0d69c69b5234" | "86b2d9e2-c37a-4818-817a-7fe82851e965"
+byte-identical: no
+== Export Config vs --load of it and --save
+differs: /preset/hw_config/config_id "03cedae1-ec7c-4f31-8fd4-0d69c69b5234" | "68721329-a2ce-4212-a671-05a5020c80b1"
+byte-identical: no
+== Export Config vs Ctrl+E
+byte-identical: yes
