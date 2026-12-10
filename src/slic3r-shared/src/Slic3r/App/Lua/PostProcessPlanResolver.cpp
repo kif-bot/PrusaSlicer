@@ -184,19 +184,28 @@ Domain::PostProcessPlan PostProcessPlanResolver::resolve(
         Domain::chain_post_processor_entries(print_list, printer_list)
     };
     for (const Domain::InvalidPostProcessorEntry& invalid : chain.invalid) {
-        plan.errors.push_back({invalid.ref, {}, "Invalid entry: " + invalid.message});
+        plan.errors.push_back(
+            {invalid.ref,
+             {},
+             "Invalid entry: " + invalid.message,
+             Domain::PostProcessorIssueKind::InvalidEntry}
+        );
     }
 
     for (const Domain::ChainedPostProcessorEntry& chained : chain.entries) {
         const Domain::PostProcessorEntry& entry{chained.entry};
-        const auto issue = [&](std::string message) -> Domain::PostProcessPlanIssue
-        { return {chained.ref, entry.plugin, std::move(message)}; };
+        const auto issue =
+            [&](std::string message,
+                Domain::PostProcessorIssueKind kind = Domain::PostProcessorIssueKind::Other)
+            -> Domain::PostProcessPlanIssue
+        { return {chained.ref, entry.plugin, std::move(message), kind}; };
 
         const auto it{installed->find(entry.plugin)};
         if (it == installed->end()) {
-            plan.errors.push_back(
-                issue(fmt::format("Post-processor {} is not installed.", entry.plugin))
-            );
+            plan.errors.push_back(issue(
+                fmt::format("Post-processor {} is not installed.", entry.plugin),
+                Domain::PostProcessorIssueKind::NotInstalled
+            ));
             continue;
         }
         const Installed& plugin{it->second};
@@ -206,7 +215,8 @@ Domain::PostProcessPlan PostProcessPlanResolver::resolve(
         {
             plan.errors.push_back(issue(
                 fmt::format("Post-processor {} is not compatible with this printer.", entry.plugin)
-                + (holds ? std::string{} : " " + holds.error())
+                    + (holds ? std::string{} : " " + holds.error()),
+                Domain::PostProcessorIssueKind::NotCompatible
             ));
             continue;
         }

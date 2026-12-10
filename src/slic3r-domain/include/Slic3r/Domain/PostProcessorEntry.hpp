@@ -40,6 +40,21 @@ struct PostProcessorEntryRef
     bool operator==(const PostProcessorEntryRef&) const = default;
 };
 
+/**
+ * @brief Why an entry of a post-processor cannot run, as far as the user can act on it.
+ */
+enum class PostProcessorIssueKind : uint8_t
+{
+    // Any other problem, e.g. a failure of the post-processor itself.
+    Other,
+    // The entry cannot be parsed (see PostProcessorEntry::parse()).
+    InvalidEntry,
+    // No post-processor with the id of the entry is installed.
+    NotInstalled,
+    // The condition of the post-processor does not match the printer.
+    NotCompatible
+};
+
 using PostProcessorParamValue = std::variant<bool, int, double, std::string>;
 using PostProcessorParams     = std::map<std::string, PostProcessorParamValue>;
 

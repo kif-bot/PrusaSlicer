@@ -55,6 +55,7 @@ struct PostProcessPlanIssue
     std::optional<PostProcessorEntryRef> source;
     std::string plugin_id;
     std::string message;
+    PostProcessorIssueKind kind{PostProcessorIssueKind::Other};
 
     bool operator==(const PostProcessPlanIssue&) const = default;
 };
