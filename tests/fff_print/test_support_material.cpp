@@ -1238,7 +1238,8 @@ TEST_CASE("SupportMaterial: Organic support avoids another object", "[SupportMat
     double support_over_block = 0.;
     for (const SupportLayer* layer : table.support_layers()) {
         INFO("print_z " << layer->print_z << ", height " << layer->height);
-        if (layer->print_z < 8. - EPSILON)
+        // The last layer of the block is at 8 mm.
+        if (layer->print_z < 8. + EPSILON)
             CHECK(support_length_inside(*layer, inside_block) == 0.);
         else
             support_over_block += support_length_inside(*layer, inside_block);
@@ -1304,11 +1305,61 @@ TEST_CASE(
     CHECK(!table.is_step_done(posSupportMaterial));
 
     print.process();
-    // The block is deleted.
-    model.delete_object(size_t(1));
+    // The table moves away from the block.
+    place_next_to(model, table, *print.objects()[1], Vec2d(-80., 0.));
     Test::update_print(print, model, config);
-    REQUIRE(print.objects().size() == 1);
     CHECK(!table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // A copy of the block is added under the plate.
+    {
+        const Point delta = bed_footprint(table).min
+            + scaled(Vec2d(20., 0.))
+            - bed_footprint(*print.objects()[1]).min;
+        Domain::ModelObject& copy       = *model.add_object(*model.objects[1]);
+        Domain::ModelInstance& instance = *copy.instances.front();
+        instance.set_offset(
+            instance.get_offset() + Vec3d(unscaled(delta.x()), unscaled(delta.y()), 0.)
+        );
+    }
+    Test::update_print(print, model, config);
+    REQUIRE(print.objects().size() == 3);
+    CHECK(!table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // The copy is sliced again with the same footprint: half its height.
+    model.objects[2]->instances.front()->set_scaling_factor(Vec3d(1., 1., 0.5));
+    Test::update_print(print, model, config);
+    CHECK(!table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // The copy is deleted.
+    model.delete_object(size_t(2));
+    Test::update_print(print, model, config);
+    REQUIRE(print.objects().size() == 2);
+    CHECK(!table.is_step_done(posSupportMaterial));
+}
+
+TEST_CASE(
+    "SupportMaterial: Organic support does not avoid the other instances of its object",
+    "[SupportMaterial]"
+)
+{
+    // The support is printed under all instances, and no set of instances is shifted onto itself by the offset of
+    // one instance to another, so the instances of an object are never obstacles to each other.
+    const TestConfig config = organic_support_config();
+    Print print;
+    Domain::Model model;
+    Test::init_print({make_table()}, print, model, config);
+    Domain::ModelObject& table_object = *model.objects.front();
+    for (double y : {33., 66.}) {
+        Domain::ModelInstance& instance =
+            *table_object.add_instance(*table_object.instances.front());
+        instance.set_offset(instance.get_offset() + Vec3d(0., y, 0.));
+    }
+    Test::update_print(print, model, config);
+    REQUIRE(print.objects().front()->instances().size() == 3);
+    CHECK(FFFTreeSupport::support_tree_obstacles(*print.objects().front()).empty());
 }
 
 TEST_CASE(
@@ -1416,7 +1467,7 @@ TEST_CASE(
         {footprint.min.x() - shift.x() + shrink, footprint.max.y() - shift.y() - shrink}
     }};
     for (const SupportLayer* layer : table.support_layers())
-        if (layer->print_z < 8. - EPSILON) {
+        if (layer->print_z < 8. + EPSILON) {
             INFO("print_z " << layer->print_z);
             CHECK(support_length_inside(*layer, inside_block) == 0.);
         }
