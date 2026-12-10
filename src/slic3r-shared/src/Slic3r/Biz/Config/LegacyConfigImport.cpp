@@ -538,14 +538,36 @@ LegacyConfigImport import_legacy_configs(
         // A configuration written by PrusaSlicer 3.0 is not migrated from 2.x, one by 2.x is: they
         // cannot be combined.
         const boost::optional<Semver>& file_version{source.generator_version};
+        const bool file_has_3_0_keys{std::ranges::any_of(
+            file_reads,
+            [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; }
+        )};
         const bool file_written_by_3_0{
-            (file_version && file_version->maj() >= 3)
-            || std::ranges::any_of(file_reads, [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; })
+            (file_version && file_version->maj() >= 3) || file_has_3_0_keys
         };
         (file_written_by_3_0 ? file_3_0 : file_2_x) = filename;
         if (writers == LegacyConfigWriters::Only2x && !file_3_0.empty())
             throw LegacyConfigWrittenBy3_0(
                 file_3_0 + " was written by PrusaSlicer 3.0, not by PrusaSlicer 2.x."
+            );
+        // PrusaSlicer 3.0 writes this format with a generator line only into the configuration block
+        // of its FFF G-code, always with the keys it added (an SLA archive has the format without a
+        // generator line). Without any of them, the generator line contradicts the keys: the
+        // values could have the meaning of 2.x (to be migrated) or of 3.0 (not to be). (An import of
+        // LegacyConfigWriters::Only2x refused it above, as written by PrusaSlicer 3.0.)
+        if (file_version && file_version->maj() >= 3 && !file_has_3_0_keys)
+            throw std::runtime_error(
+                fmt::format(
+                    fmt::runtime(
+                        // TRN 1st {} is the name of a configuration file, 2nd {} a version of
+                        // PrusaSlicer, e.g. 3.0.0.
+                        _u8L("{} says in its first line that PrusaSlicer {} wrote it, but its options "
+                             "are those of PrusaSlicer 2.x: it has none of the options PrusaSlicer 3.0 "
+                             "writes. If PrusaSlicer 2.x wrote it, restore the version in its first line.")
+                    ),
+                    filename,
+                    file_version->to_string()
+                )
             );
         if (!file_3_0.empty() && !file_2_x.empty())
             throw std::runtime_error(
@@ -700,13 +722,33 @@ LegacyConfigImport import_legacy_configs(
             if (is_sla || is_legacy_default(key, value)) {
                 report.dropped_default_keys.push_back(key);
             } else {
-                const std::string change_time{format_seconds(cfg.opt_float("filament_change_time"))};
+                // The value converted: only the migration from 2.x sets filament_change_time, a
+                // configuration of PrusaSlicer 3.0 may lack it (the default of 3.0 is used then).
+                const auto* fdm{std::get_if<Domain::ConfigPackFDM>(&result.config)};
+                const std::string change_time{
+                    fdm != nullptr ?
+                        format_seconds(
+                            fdm->printer.items.opt("filament_change_time").get<double>()
+                        ) :
+                        std::string{}
+                };
+                std::string reason{
+                    "PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time."
+                };
+                if (written_by_3_0)
+                    reason =
+                        "PrusaSlicer 3.0 has one filament change time per printer; in a configuration of "
+                        "PrusaSlicer 3.0 it is not derived from this time.";
+                else if (Slic3rLegacy::is_XL_printer(cfg))
+                    reason =
+                        "PrusaSlicer 3.0 has one filament change time per printer; 4.5 s is used for the XL.";
                 add_issue(
-                    Kind::Approximated, key, value,
-                    Slic3rLegacy::is_XL_printer(cfg)
-                        ? "PrusaSlicer 3.0 has one filament change time per printer; 4.5 s is used for the XL."
-                        : "PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.",
-                    "filament_change_time", change_time
+                    Kind::Approximated,
+                    key,
+                    value,
+                    std::move(reason),
+                    "filament_change_time",
+                    change_time
                 );
             }
             continue;
