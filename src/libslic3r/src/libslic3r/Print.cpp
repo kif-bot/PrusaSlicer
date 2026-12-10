@@ -28,6 +28,7 @@
 #include "libslic3r/CustomParametersHandling.hpp"
 #include "libslic3r/InstanceTransformations.hpp"
 #include "libslic3r/ExtruderCandidates.hpp"
+#include "libslic3r/ConfigValidation.hpp"
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <float.h>
@@ -37,6 +38,7 @@
 #include <limits>
 #include <set>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <boost/filesystem/path.hpp>
 #include <boost/format.hpp>
@@ -533,6 +535,15 @@ Biz::Slicing::UpdateResult Print::update(
             for (const Biz::Slicing::Warning& warning : validation_result.warnings) {
                 std::get<ApplyStatus::Changed>(result.status).warrnings.push_back(warning);
             }
+        } else if (std::holds_alternative<ApplyStatus::Unchanged>(result.status)) {
+            // A change of a value as it is set may leave every value as it is sliced unchanged,
+            // for example -10 % instead of 10 % of a speed of 0 (automatic). The checks of the
+            // values as they are set run again, they are cheap.
+            std::vector<Biz::Slicing::Error> errors{validate_config()};
+            if (!errors.empty()) {
+                result = Biz::Slicing::UpdateResult{ApplyStatus::InvalidData{std::move(errors)}};
+                return;
+            }
         }
     });
 
@@ -693,7 +704,77 @@ bool Print::has_brim() const
 
 
 // Matches "G92 E0" with various forms of writing the zero and with an optional comment.
-boost::regex regex_g92e0 { "^[ \\t]*[gG]92[ \\t]*[eE](0(\\.0*)?|\\.0+)[ \\t]*(;.*)?$" };
+boost::regex regex_g92e0{"^[ \\t]*[gG]92[ \\t]*[eE](0(\\.0*)?|\\.0+)[ \\t]*(;.*)?$"};
+
+/**
+ * @brief Checks the composite configuration as 2.x did before slicing: the values of the presets,
+ * the project, the objects, the volumes and the macro overrides as they are sliced.
+ *
+ * The values are checked as they are set, before the percentages are resolved and the values of
+ * the tools are reduced to the used ones: these can turn an invalid value into a valid one.
+ */
+static void check_config_views(
+    const PrintConfigView& config,
+    const PrintObjectPtrs& objects,
+    const Biz::Slicing::ValidationContext& context,
+    std::vector<Biz::Slicing::Error>& errors
+)
+{
+    using Biz::Slicing::Error;
+    using Biz::Slicing::ErrorCode;
+
+    const Biz::Slicing::ConfigValues& print_values{config.declared_values()};
+    std::vector<Error> config_errors{
+        Biz::Slicing::validate_print_config(print_values, config.hw_config(), context)
+    };
+    for (const PrintObject* object : objects) {
+        const Domain::ObjectID object_id{object->model_object()->id()};
+        Biz::Slicing::validate_config_values(
+            object->config().declared_values(),
+            &print_values,
+            object_id,
+            context,
+            config_errors
+        );
+        for (const PrintRegion& region : object->all_regions()) {
+            Biz::Slicing::validate_config_values(
+                region.config().declared_values(),
+                &print_values,
+                object_id,
+                context,
+                config_errors
+            );
+        }
+    }
+    // An override of an object is seen in the object and in each of its regions.
+    std::set<std::tuple<ErrorCode, std::vector<std::string>, std::optional<size_t>>> seen;
+    for (Error& error : config_errors) {
+        const std::optional<size_t> object_id{
+            error.model_object_id ? std::optional<size_t>{error.model_object_id->id} : std::nullopt
+        };
+        if (seen.emplace(error.code, error.item_keys, object_id).second) {
+            errors.push_back(std::move(error));
+        }
+    }
+}
+
+std::vector<Biz::Slicing::Error> Print::validate_config() const
+{
+    // The values of the tools that print nothing are not checked.
+    Biz::Slicing::ValidationContext context{
+        .wipe_tower = can_have_wipe_tower(),
+        .used_slots = extruders(),
+    };
+    const Domain::Preset::HwPrinterConfig& hw_config{m_config.hw_config()};
+    for (std::size_t slot{0}; slot < hw_config.material_slot_count(); ++slot) {
+        context.slot_tools.push_back(
+            Domain::Preset::MaterialIterator::from_slot_index(hw_config, slot).tool_index()
+        );
+    }
+    std::vector<Biz::Slicing::Error> errors;
+    check_config_views(m_config, m_objects, context, errors);
+    return errors;
+}
 
 // Precondition: Print::validate() requires the Print::apply() to be called its invocation.
 Biz::Slicing::ValidationResult Print::validate() const
@@ -754,6 +835,13 @@ DONE:;
 
     if (extruders.empty() && !m_objects.empty()) {
         errors.push_back(Error{ErrorCode::NoExtruders});
+    }
+
+    append(errors, validate_config());
+    if (!errors.empty()) {
+        // The checks below compute flows and geometry from these values, an invalid value can
+        // make them throw instead of reporting it.
+        return result;
     }
 
     if (m_config.get<bool>("avoid_crossing_perimeters")

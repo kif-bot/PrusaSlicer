@@ -4,6 +4,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <limits>
+#include <optional>
+#include <string>
+#include <vector>
 
 using namespace Slic3r::Domain;
 
@@ -73,4 +77,43 @@ TEST_CASE("SLA output precision tooltip states the unit of the value", "[ConfigD
     INFO(it->tooltip);
     CHECK(it->tooltip.find("in millimeters") != std::string::npos);
     CHECK(it->tooltip.find("nanomet") == std::string::npos);
+}
+
+TEST_CASE("A value is in the range of its definition", "[ConfigDefs]")
+{
+    ConfigItemDef def;
+    def.min = 0.;
+    def.max = 2.;
+
+    CHECK(is_in_range(def, ConfigValue{1.}));
+    CHECK(is_in_range(def, ConfigValue{0.}));
+    CHECK(is_in_range(def, ConfigValue{2.}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{-0.5}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{2.5}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{std::numeric_limits<double>::quiet_NaN()}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{-1}));
+    CHECK(is_in_range(def, ConfigValue{std::optional<int>{}}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{std::optional<int>{3}}));
+    CHECK(is_in_range(def, ConfigValue{std::vector<double>{0., 1., 2.}}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{std::vector<double>{1., 3.}}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{std::vector<int>{1, -1}}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{Percentage{5.}}));
+    CHECK_FALSE(is_in_range(def, ConfigValue{FloatOrPercentage{Percentage{5.}}}));
+    CHECK(is_in_range(def, ConfigValue{FloatOrPercentage{1.5}}));
+    // Values that are not numbers are in any range.
+    CHECK(is_in_range(def, ConfigValue{std::string{"-5"}}));
+    CHECK(is_in_range(def, ConfigValue{true}));
+
+    SECTION("Only a minimum")
+    {
+        def.max.reset();
+        CHECK(is_in_range(def, ConfigValue{1e9}));
+        CHECK_FALSE(is_in_range(def, ConfigValue{-1e-9}));
+    }
+    SECTION("No limits")
+    {
+        def.min.reset();
+        def.max.reset();
+        CHECK(is_in_range(def, ConfigValue{-1e9}));
+    }
 }

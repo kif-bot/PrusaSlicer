@@ -73,6 +73,15 @@ std::string get_location_name(const ConfigLocation& location);
 struct ConfigItemDef;
 bool is_defined_per_material_slot(const ConfigItemDef& def);
 
+/**
+ * @brief Whether a value lies in the <min, max> range of its definition.
+ *
+ * Each element of a vector is checked, an unset optional value is not. A percentage, also the one
+ * of a float or percentage, is compared by its number. A value that is not a number, or whose
+ * definition has no limits, is always in range.
+ */
+bool is_in_range(const ConfigItemDef& def, const ConfigValue& value);
+
 // Static definition of a single config item. Contains all info about what the item is,
 // as well as rules for diplaying it in the UI. All information about the item is here,
 // including where it is supposed to be.

@@ -665,6 +665,11 @@ public:
 
     // Returns an empty string if valid, otherwise returns an error message.
     Biz::Slicing::ValidationResult validate() const;
+    /**
+     * @brief The checks of the configuration values that validate() runs first, as 2.x did: the
+     * values of the print, its objects and regions as they are set, of the used tools.
+     */
+    std::vector<Biz::Slicing::Error> validate_config() const;
     double              skirt_first_layer_height() const;
     Flow                brim_flow() const;
     Flow                skirt_flow() const;

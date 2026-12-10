@@ -335,8 +335,8 @@ SCENARIO("Perimeters", "[Perimeters]")
         config.filament.at(0).items.opt("fan_below_layer_time").set(0);
         config.filament.at(0).items.opt("slowdown_below_layer_time").set(0);
         config.filament.at(0).items.opt("bridge_fan_speed").set(100);
-        // arbitrary value
-        config.print.items.opt("bridge_flow_ratio").set(33.0);
+        // The highest allowed value, far from the flow of the other perimeters.
+        config.print.items.opt("bridge_flow_ratio").set(2.0);
         config.print.items.opt("overhangs").set(true);
 
         std::string gcode = Slic3r::Test::slice({ mesh(Slic3r::Test::TestMesh::overhang) }, config);
