@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <functional>
 
 #include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
@@ -1584,6 +1585,11 @@ TEST_CASE(
     Print print;
     Domain::Model model;
     slice_table_and_block(print, model, config, Vec2d(60., 0.));
+    // The block itself has no support.
+    model.objects[1]->object_settings.overrides.set("support_material", SupportMode::None);
+    Test::update_print(print, model, config);
+    print.process();
+    REQUIRE(!print.objects()[1]->has_support());
     const PrintObject& table = *print.objects()[0];
     REQUIRE(table.is_step_done(posSupportMaterial));
 
@@ -1597,4 +1603,152 @@ TEST_CASE(
     place_next_to(model, *print.objects()[1], table, Vec2d(20., 0.));
     Test::update_print(print, model, config);
     CHECK(!table.is_step_done(posSupportMaterial));
+}
+
+// A table and another object at the given position relative to the table, the other object with its own settings.
+static void slice_table_and(
+    Print& print,
+    Domain::Model& model,
+    const TestConfig& config,
+    TriangleMesh&& other,
+    const Vec2d& position,
+    const std::function<void(Domain::ModelObject&)>& setup = {}
+)
+{
+    Test::init_print({make_table(), std::move(other)}, print, model, config);
+    REQUIRE(print.objects().size() == 2);
+    if (setup)
+        setup(*model.objects[1]);
+    place_next_to(model, *print.objects()[1], *print.objects()[0], position);
+    Test::update_print(print, model, config);
+    print.process();
+}
+
+// Length of the support interface extrusions of the layers of an object between two heights, in mm.
+static double interface_length(const PrintObject& object, const double min_z, const double max_z)
+{
+    const coord_t big = scaled<coord_t>(1000.);
+    const Polygons everywhere{Polygon{{-big, -big}, {big, -big}, {big, big}, {-big, big}}};
+    double length = 0.;
+    for (const SupportLayer* layer : object.support_layers())
+        if (layer->print_z > min_z && layer->print_z < max_z)
+            length += support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterialInterface,
+                everywhere
+            );
+    return length;
+}
+
+TEST_CASE(
+    "SupportMaterial: Grid support does not rest on the walls of an object nearby",
+    "[SupportMaterial]"
+)
+{
+    // A wall 20 mm tall, 1 mm beside the plate of the table. Its sides lean inwards by 0.3 mm over its height, so each
+    // layer is a few micrometres smaller than the one below. That is no top surface to rest on.
+    indexed_triangle_set its;
+    const float inset = 0.3f;
+    its.vertices      = {
+        {0.f, 0.f, 0.f},
+        {8.f, 0.f, 0.f},
+        {8.f, 30.f, 0.f},
+        {0.f, 30.f, 0.f},
+        {inset, inset, 20.f},
+        {8.f - inset, inset, 20.f},
+        {8.f - inset, 30.f - inset, 20.f},
+        {inset, 30.f - inset, 20.f}
+    };
+    its.indices = {
+        {0, 2, 1},
+        {0, 3, 2},
+        {4, 5, 6},
+        {4, 6, 7},
+        {0, 1, 5},
+        {0, 5, 4},
+        {1, 2, 6},
+        {1, 6, 5},
+        {2, 3, 7},
+        {2, 7, 6},
+        {3, 0, 4},
+        {3, 4, 7}
+    };
+    const TestConfig config = grid_support_config(Domain::SupportMaterialStyle::smsGrid);
+    Print print;
+    Domain::Model model;
+    slice_table_and(print, model, config, TriangleMesh{std::move(its)}, Vec2d(31., 0.));
+    const PrintObject& table = *print.objects()[0];
+    REQUIRE(!table.support_layers().empty());
+    REQUIRE(FFFSupport::support_obstacles(table).size() == 1);
+    // The table has no top surface under its plate; the top interface of the plate is above 11 mm.
+    CHECK(interface_length(table, 0., 10.) == 0.);
+}
+
+TEST_CASE(
+    "SupportMaterial: Grid support ignores an object nearby that is not under the overhang",
+    "[SupportMaterial]"
+)
+{
+    const TestConfig config = grid_support_config(Domain::SupportMaterialStyle::smsGrid);
+    Print alone;
+    Test::init_and_process_print({make_table()}, alone, config);
+
+    // The block is 9 mm beside the plate: within the obstacle margin, but away from the support, which reaches about
+    // 5 mm beyond the plate.
+    Print print;
+    Domain::Model model;
+    slice_table_and(print, model, config, make_cube(8., 30., 8.), Vec2d(39., 0.));
+    REQUIRE(FFFSupport::support_obstacles(*print.objects()[0]).size() == 1);
+    REQUIRE(!alone.objects().front()->support_layers().empty());
+    CHECK(support_polylines(*print.objects()[0]) == support_polylines(*alone.objects().front()));
+}
+
+TEST_CASE(
+    "SupportMaterial: Grid support rests on another object in other slicing setups",
+    "[SupportMaterial]"
+)
+{
+    TestConfig config = grid_support_config(Domain::SupportMaterialStyle::smsGrid);
+    std::function<void(Domain::ModelObject&)> setup;
+    SECTION("raft")
+    {
+        config.print.items.opt("raft_layers").set(2);
+    }
+    SECTION("no contact distance")
+    {
+        config.print.items.opt("support_material_contact_distance").set(0.);
+    }
+    SECTION("block with 0.15 mm layers")
+    {
+        setup = [](Domain::ModelObject& object)
+        { object.object_settings.overrides.set("layer_height", 0.15); };
+    }
+    Print print;
+    Domain::Model model;
+    slice_table_and(print, model, config, make_cube(8., 30., 8.), Vec2d(20., 0.), setup);
+    const PrintObject& table = *print.objects()[0];
+    const PrintObject& block = *print.objects()[1];
+    REQUIRE(!table.support_layers().empty());
+    REQUIRE(FFFSupport::support_obstacles(table).size() == 1);
+
+    const double raft_top       = table.slicing_parameters().raft_contact_top_z;
+    const double block_top      = block.layers().back()->print_z;
+    const Polygons inside_block = inside_second_object(print);
+    double bottom_interface     = 0.;
+    for (const SupportLayer* layer : table.support_layers()) {
+        INFO("print_z " << layer->print_z << ", height " << layer->height);
+        // The raft does not avoid the block (#804).
+        if (layer->print_z < raft_top + EPSILON)
+            continue;
+        if (layer->print_z < block_top + EPSILON)
+            CHECK(support_length_inside(*layer, inside_block) == 0.);
+        else if (layer->print_z < block_top + 2.)
+            bottom_interface += support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterialInterface,
+                inside_block
+            );
+    }
+    // The support standing on the block starts with an interface.
+    CHECK(bottom_interface > 0.);
 }
