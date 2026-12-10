@@ -1,0 +1,58 @@
+Filters: [Bridging]
+Randomness seeded to: 3114770028
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill split over bridges leaves no strip too narrow to fill
+  When the bridge along the Y axis takes 0.4 mm of the edge of the surface
+       Then: the surface is split, with no part too narrow to fill
+-------------------------------------------------------------------------------
+<tree>/tests/fff_print/test_bridges.cpp:1090
+...............................................................................
+
+<tree>/tests/fff_print/test_bridges.cpp:1099: FAILED:
+  CHECK( !shrink_ex(ExPolygons{part.expolygon}, scaled<float>(2. * spacing)).empty() )
+with expansion:
+  false
+with message:
+  part of 30.5 mm2
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill split over bridges leaves no strip too narrow to fill
+  When the bridge along the Y axis takes 0.4 mm of the edge of the surface
+       Then: the solid infill over the bridge along the Y axis crosses it, and
+             does not run along it
+-------------------------------------------------------------------------------
+<tree>/tests/fff_print/test_bridges.cpp:1106
+...............................................................................
+
+<tree>/tests/fff_print/test_bridges.cpp:1114: FAILED:
+  CHECK( count > 0.8 * 20. / spacing )
+with expansion:
+  2 > 35.55555555555555713
+with message:
+  2 lines across it, 0 mm along it
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill split over bridges leaves no strip too narrow to fill
+  When the bridge along the Y axis takes 0.8 mm of the edge of the surface
+       Then: the solid infill over the bridge along the Y axis crosses it, and
+             does not run along it
+-------------------------------------------------------------------------------
+<tree>/tests/fff_print/test_bridges.cpp:1106
+...............................................................................
+
+<tree>/tests/fff_print/test_bridges.cpp:1114: FAILED:
+  CHECK( count > 0.8 * 20. / spacing )
+with expansion:
+  4 > 35.55555555555555713
+with message:
+  4 lines across it, 0 mm along it
+
+===============================================================================
+test cases:  12 |  11 passed | 1 failed
+assertions: 171 | 168 passed | 3 failed
+

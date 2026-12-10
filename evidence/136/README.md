@@ -1,7 +1,7 @@
 # #136: The first solid layer above a bridge ignores the bridge direction
 
 ## Result
-Reproduced on master `d77966b7fb` and fixed by #694 (`b0a87ae1e8`, `a20ea155f8` after review round 1, and `235b71f353` after review round 2, the head). 2.9.7 has the same code
+Reproduced on master `d77966b7fb` and fixed by #694 (`b0a87ae1e8`, `a20ea155f8` after review round 1, `235b71f353` after review round 2, and `b3bf5a91e8` after review round 3, the head). 2.9.7 has the same code
 and the same behaviour (see the triage on #136).
 
 An internal solid layer is filled at `fill_angle`, plus 90 degrees on every other layer. Its
@@ -23,8 +23,11 @@ The part of the surface resting on each bridge is reserved for that bridge, also
 already crosses it. A part laid across one bridge grows its margin only outside the other bridges
 (review round 1). A part that would be too narrow to fill (2 spacings or less) is not split off.
 Where the reservation leaves a narrow strip of the rest of the surface next to a part, the parts
-are trimmed back by 2.5 spacings around that strip, so that the strip joins the rest of the
-surface instead of going to gap fill along its length (review round 2). The rest of the surface keeps the layer's direction. Parts over bridges of
+are trimmed back around that strip, so that the strip joins the rest of the surface instead of
+going to gap fill along its length (review round 2). On a bridge, the strip is grown into the parts
+until its lines can be 4 mm long; where it still cannot lay lines, the parts next to it are given
+up and filled with the rest of the surface at the layer's direction (review round 3, see below).
+The rest of the surface keeps the layer's direction. Parts over bridges of
 different directions each cross their own bridge.
 
 Owner decision (epic #15): the change covers the solid layer above both internal bridges (over
@@ -50,24 +53,31 @@ tile without gaps.
   surface over each cavity, so the margin of one part cannot reach the other bridge, and the test
   passes on `b0a87ae1e8` too (`bridging-tests-on-previous-head.txt`). Two cavities closer together
   are bridged as one area at a single angle. The case shows on the corpus, see below.
-- "Solid infill split over bridges leaves no strip too narrow to fill" (round 2): a unit test of
-  `split_solid_over_bridges` (now declared in `Fill/SolidOverBridges.hpp`). A 20 x 20 mm surface
-  over a bridge along X and a bridge along Y that meet at `x = edge`. With the edge at 19.2 mm,
-  every part must be wider than 2 spacings, the strip at the edge must cross the X bridge and the
-  rest must cross the Y bridge. With the edge at 14 mm, the part over the X bridge must cross it.
-  `bridging-tests-on-a20ea155f8-with-unit-test.txt`: on the previous head, with only the function
-  exposed, it fails: a 16 mm2 part of the X bridge is too narrow to fill.
+- "Solid infill split over bridges leaves no strip too narrow to fill" (round 2, extended in
+  round 3): a unit test of `split_solid_over_bridges` (declared in `Fill/SolidOverBridges.hpp`).
+  A 20 x 20 mm surface, filled along X on this layer, over a bridge along X and, from `x = edge`
+  on, a bridge along Y, which the layer already crosses. For the edge at 19.6, 19.2 and 14 mm, it
+  runs the internal solid filler (`ipEnsuring`) on the parts and checks:
+  - every part survives a shrink by 2 spacings on each side, so it is wider than 4 spacings;
+  - over the Y bridge (from the edge to 20 mm), the lines cross it: more than 80 % of
+    `20 mm / spacing` lines, and under 2 mm of line along Y;
+  - over the middle of the X bridge, the lines run along Y, across it, with under 2 mm along X.
+  `bridging-tests-on-a20ea155f8-with-unit-test.txt` (round 2 version of the test): on `a20ea155f8`
+  a 16 mm2 part of the X bridge is too narrow to fill. `bridging-tests-on-235b71f353-with-round3-test.txt`:
+  on the round-2 head, 3 assertions fail: with the edge at 19.6 mm a part of 30.5 mm2 is too narrow
+  to fill, and the 0.4 mm and 0.8 mm strips over the Y bridge get 2 and 4 lines across them
+  instead of over 35 (gap fill along them).
 
 `bridging-tests-on-master.txt`: the new tests on master. 7 of 126 assertions fail: the gyroid
 cases, grid at 45 degrees, the two monotonic cases, and both cavities (solid at 45 degrees over
-bridges at 90 and 0). `bridging-tests-on-head.txt`: all 159 assertions pass on the head `235b71f353`. ctest on the head:
+bridges at 90 and 0). `bridging-tests-on-head.txt`: all 171 assertions pass on the head `b3bf5a91e8`. ctest on the head:
 22 of 22 suites pass.
 
 ## G-code corpus
 The corpus and the general tools are in `../e15-corpus/` and are described in `../132/README.md`.
-Base is master `d77966b7fb` with the new tests (no code change); head is `235b71f353`.
-`changed-layers.txt` is from the corpus sliced at the head. The section "Round 2" below compares
-it with the run at `a20ea155f8`, which the rest of this section describes. The corpus at `b0a87ae1e8` gives the
+Base is master `d77966b7fb` with the new tests (no code change); head is `b3bf5a91e8`.
+`changed-layers.txt` is from the corpus sliced at the head. The sections "Round 2" and "Round 3"
+below compare it with the earlier runs; the rest of this section describes the run at `a20ea155f8`. The corpus at `b0a87ae1e8` gives the
 same counts below; the reservation of the bridge parts changes the solid infill of 5 layers by
 under 12 mm each: `i131-BridgeTestQuad` z 2.8, `i132-2.5.2_main` and `i132-2.6.0_main` z 20.4,
 `i133-Saxhllare-Saxhllare` z 4.128, `i142-Overhang_Flower` z 7.4 and `i156-Issue_9047` z 4.4. On
@@ -136,7 +146,8 @@ and 3 get worse by 5 points or more. Compared with the run at `a20ea155f8`:
   the same as on master. Their narrow pieces over the petal-edge strips are no longer split off.
 - Some layers improve a little less than before, all still far above master: `i131-BridgeTestQuad`
   z 2.8 (14 -> 77 %, was 86 %), `i160-ClamptopRamped` z 8.52 (now 89 %, was 97 %),
-  `i133-SaxhllareMeshed` z 22.0 (now 86 %, was 89 %). The parts there are trimmed back around
+  `i133-Saxhllare-onshape_tesselated_fine` z 22.0 (now 86 %, was 89 %; `i133-SaxhllareMeshed`
+  z 22.0 goes from 92 % to 91 %). The parts there are trimmed back around
   narrow strips of the rest of the surface; those strips are now filled with the rest of the
   layer instead of by gap fill.
 - `i147-TPUDuckNoInfillBugSample` z 21.0: 69 -> 67 % (was 79 %), 2 points and about 3 mm of line.
@@ -148,3 +159,41 @@ and 3 get worse by 5 points or more. Compared with the run at `a20ea155f8`:
   bin. These are the layers the owner accepted as measurement noise.
 
 No layer that crossed its bridge on master runs along it at the head.
+
+## Round 3 (`b3bf5a91e8`)
+Review round 2 found that a remainder of the surface on a bridge could still go to gap fill along
+the bridge: with the Y bridge 0.4 mm from the edge of the surface, the remainder after the trim was
+1.5 mm wide, and the filler erodes 0.9 mm on each side. With the Y bridge 0.8 mm from the edge, the
+1.9 mm remainder survived the erosion, but its lines across it were all shorter than 4 mm, and the
+filler drops those. The extended unit test fails both on the round-2 head (above).
+
+`split_solid_over_bridges` now checks every part and every remainder on a bridge the way the
+filler fills it: it must survive a shrink by 2 spacings, and its lines in its direction must be
+4 mm long on average.
+- A part after the trim that fails it is left to the rest of the surface.
+- A remainder on a bridge that fails it is grown into the parts by 4 mm plus 3 spacings.
+- Where a remainder on a bridge still fails it, the parts touching it are given up, again until
+  no such remainder is left. Only those parts go back to the layer's direction; other parts of the
+  surface stay split. If all parts are given up, the surface is filled as without the split.
+
+`changed-layers.txt` now lists 93 layers: 82 improve by 5 points or more, 8 stay within 5 points,
+and the same 3 layers of `i142-Overhang_Flower` get worse (the layers accepted as measurement
+noise). No layer that crossed its bridge on master runs along it at the head.
+
+Compared with round 2, the improvement is smaller where parts were given up. These parts sit next
+to narrow strips of the surface on a bridge, which the filler cannot fill with lines across the
+bridge. The layers are still at least as good as on master:
+- `i134-box-5x4-15-magnets-6x2` z 5.45: as on master (was 96 %). Each compartment's part touches a strip of
+  the surface on the bridge that stays too narrow for lines, so all parts are given up.
+- `i133-Saxhllare-Saxhllare` z 4.128: 35 % (was 88 %); z 22.163: 26 % (was 92 %);
+  `i133-Saxhllare-onshape_tesselated_fine` z 22.0: 18 % (was 86 %); `i133-SaxhllareMeshed` z 22.0:
+  24 % (was 91 %); both at z 17.0: 65 and 70 % (was 88 %).
+- `i152-SBVbasePRINT` z 7.8: 43 % (was 95 %); `i156-Issue_9047` z 4.4: 44 % (was 90 %);
+  `i149` z 28.6: 76 % (was 95 %); `i132-2.5.2_main` and `i132-2.6.0_main` z 20.4: 80 % (was 91 %).
+- `i147-TPUDuckNoInfillBugSample` z 19.6 and 21.0 and `i150-PolyPearl_Tower` z 2.4: as on master.
+
+`sheets/6-round3-given-up.png`: round 2 on the left, round 3 on the right, for `i134` z 5.45,
+`i152-SBVbasePRINT` z 7.8 and `i156` z 4.4. On `i156`, the parts of the arms of the E still cross
+their bridges, while the spine and the ends of the arms, next to narrow strips, are back at
+the layer's 45 degrees.
+
