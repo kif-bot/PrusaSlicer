@@ -1,0 +1,19 @@
+Failed to parse output filename: Parsing error at line 1: Not a variable name
+pp-{physical_printer_preset}-x.gcode
+    ^
+
+Slicing result exported to ../m/cube20.bgcode
+--- 2.9.7:
+The following configuration values were substituted when loading " << file << ":
+	key = "support_material"	 loaded = "enforcers_only	substituted = "0"
+10 => Processing triangulated mesh
+20 => Generating perimeters
+30 => Preparing infill
+45 => Making infill
+65 => Searching support spots
+69 => Alert if supports needed
+88 => Estimating curled extrusions
+89 => Calculating overhanging perimeters
+88 => Generating skirt and brim
+90 => Exporting G-code to ../m/pp297--x.gcode
+Slicing result exported to ../m/pp297--x.gcode

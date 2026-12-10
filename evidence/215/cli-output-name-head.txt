@@ -1,0 +1,3 @@
+Slicing result exported to pp--x.gcode
+rc=0
+pp--x.gcode

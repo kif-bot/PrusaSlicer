@@ -1,0 +1,76 @@
+Filters: "CLI names the bed outputs by the output filename format"
+Randomness seeded to: 2327866903
+File exported to 
+File exported to 
+Slicing result exported to 
+Slicing result exported to 
+File exported to 
+File exported to 
+Failed to parse output filename: Parsing error at line 1: Not a variable name
+part{physical_printer_preset}{bed_number}.gcode
+     ^
+
+Failed to parse output filename: Parsing error at line 1: Not a variable name
+part{physical_printer_preset}{bed_number}.gcode
+     ^
+
+Slicing result exported to 
+Slicing result exported to 
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI names the bed outputs by the output filename format
+  The physical printer placeholder is empty without a physical printer
+-------------------------------------------------------------------------------
+CLIMultiBedTests.cpp:433
+...............................................................................
+
+CLIMultiBedTests.cpp:439: FAILED:
+  CHECK( list_file_names(output_dir) == std::vector<std::string>{"part1.gcode", "part2.gcode"} )
+with expansion:
+  { "two_beds_bed1.bgcode", "two_beds_bed2.bgcode" }
+  ==
+  { "part1.gcode", "part2.gcode" }
+
+File exported to 
+File exported to 
+Slicing result exported to 
+Slicing result exported to 
+File exported to 
+File exported to 
+Slicing result exported to 
+Slicing result exported to 
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+File exported to 
+File exported to 
+Slicing result exported to 
+Slicing result exported to 
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+File exported to 
+File exported to 
+Several beds or input files would be exported into the same file  Nothing was exported.
+Several beds or input files would be exported into the same file  Nothing was exported.
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 54 | 53 passed | 1 failed
+
+EXIT=42
