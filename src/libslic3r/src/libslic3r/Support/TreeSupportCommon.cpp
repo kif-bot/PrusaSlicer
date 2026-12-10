@@ -70,8 +70,13 @@ TreeSupportMeshGroupSettings::TreeSupportMeshGroupSettings(const PrintObject &pr
 //    this->support_infill_angles     = 
     this->support_roof_enable       = config.get<int>("support_material_interface_layers") > 0;
     this->support_roof_layers       = this->support_roof_enable ? config.get<int>("support_material_interface_layers") : 0;
-    this->support_floor_enable      = config.get<int>("support_material_interface_layers") > 0 && config.get<int>("support_material_bottom_interface_layers") > 0;
-    this->support_floor_layers      = this->support_floor_enable ? config.get<int>("support_material_bottom_interface_layers") : 0;
+    // Bottom interface layers -1 means the same number as the top interface layers.
+    this->support_floor_enable      = this->support_bottom_enable;
+    this->support_floor_layers      = this->support_floor_enable ?
+        (config.get<int>("support_material_bottom_interface_layers") > 0 ?
+            config.get<int>("support_material_bottom_interface_layers") :
+            config.get<int>("support_material_interface_layers")) :
+        0;
 //    this->minimum_roof_area         = 
 //    this->support_roof_angles       = 
     this->support_roof_pattern      = config.get<Domain::SupportMaterialInterfacePattern>("support_material_interface_pattern");
