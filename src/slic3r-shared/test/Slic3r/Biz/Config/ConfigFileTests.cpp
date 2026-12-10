@@ -3,8 +3,10 @@
 #include "Slic3r/Biz/Config/ConfigFile.hpp"
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
+#include "Slic3r/Biz/Format/VirtualExtruder.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/MacroOverrides.hpp"
+#include "Slic3r/Domain/VirtualExtruder.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 
@@ -13,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -42,28 +45,45 @@ void write_file(const fs::path& path, const std::string& content)
     file << content;
 }
 
-/// A printer whose configuration differs from the defaults in a print and a project value.
-std::unique_ptr<ConfigContainer> make_config_container()
+/**
+ * @brief A printer with @p tool_count tools, a material slot each, whose configuration differs
+ * from the defaults in a print and a project value.
+ */
+std::unique_ptr<ConfigContainer> make_config_container(const std::size_t tool_count = 1)
 {
     using namespace Slic3r::Domain;
     Preset::SelectedPresetMetadata metadata{
         .hw_config = Preset::HwPrinterConfig{
             .technology = PrinterTechnology::FFF,
-            .tool_count = 1,
-            .tools      = Preset::HwToolConfigs(1)
+            .tool_count = tool_count,
+            .tools      = Preset::HwToolConfigs(tool_count)
         }
     };
-    metadata.tools.resize(1);
-    metadata.materials.resize(1);
-    ConfigPackFDM config;
+    // A tool load_configuration_file() accepts.
+    for (Preset::HwToolConfig& tool : metadata.hw_config.tools) {
+        tool.features.emplace("nozzle_diameter", Preset::FeatureValue{0.4});
+    }
+    metadata.tools.resize(tool_count);
+    metadata.materials.resize(tool_count);
+    ConfigPackFDM config(static_cast<int>(tool_count));
     config.print.items.opt("perimeters").set(5);
 
     auto config_container                       = std::make_unique<ConfigContainer>();
     config_container->mutable_selected_preset() = Preset::SelectedPreset::make(metadata, config);
     config_container->project_settings()
         .items.opt("extruder_colour")
-        .set(std::vector<std::string>{"#FF8000"});
+        .set(std::vector<std::string>(tool_count, "#FF8000"));
     return config_container;
+}
+
+/// A blend of the first two physical extruders, with the given id.
+Slic3r::Domain::VirtualExtruder make_blend(const unsigned int id)
+{
+    return Slic3r::Domain::VirtualExtruder{
+        .id         = id,
+        .color      = "#804020",
+        .components = {{.extruder_id = 1, .ratio = 0.25}, {.extruder_id = 2, .ratio = 0.75}}
+    };
 }
 
 } // namespace
@@ -110,6 +130,57 @@ TEST_CASE("The configuration file keeps a print mode", "[ConfigFile]")
     REQUIRE(loaded.has_value());
     CHECK(loaded->issues.empty());
     CHECK(loaded->config == config);
+}
+
+TEST_CASE("The configuration file keeps the virtual extruders", "[ConfigFile]")
+{
+    using namespace Slic3r::Domain;
+    const std::unique_ptr<ConfigContainer> config_container = make_config_container(2);
+    REQUIRE(config_container->selected_preset().hw_config.material_slot_count() == 2);
+
+    SECTION("a printer without any has none in the file")
+    {
+        CHECK_FALSE(configuration_file_json(*config_container).contains("virtual_extruders"));
+    }
+    SECTION("they are stored as a 3MF project stores them, and read back")
+    {
+        config_container->virtual_extruders() = {make_blend(3)};
+        const ordered_json json               = configuration_file_json(*config_container);
+        REQUIRE(json.contains("virtual_extruders"));
+        CHECK(
+            json.at("virtual_extruders")
+            == ordered_json(
+                Slic3r::Biz::Format::VirtualExtruder::serialize_virtual_extruders_to_project_json(
+                    config_container->project_settings(),
+                    2,
+                    config_container->virtual_extruders()
+                )
+            )
+        );
+
+        const auto loaded = Slic3r::Biz::Config::load_configuration_file(json);
+        INFO((loaded.has_value() ? std::string{} : loaded.error()));
+        REQUIRE(loaded.has_value());
+        CHECK(loaded->config_pack() == config_container->build_print_config());
+        CHECK(
+            std::get<ConfigPackFDM>(loaded->config_pack()).virtual_extruders
+            == VirtualExtruders{make_blend(3)}
+        );
+    }
+    SECTION("those the printer cannot use are not read")
+    {
+        // The id of a virtual extruder is above the physical ones.
+        config_container->virtual_extruders() = {make_blend(2), make_blend(4)};
+        const auto loaded                     = Slic3r::Biz::Config::load_configuration_file(
+            configuration_file_json(*config_container)
+        );
+        INFO((loaded.has_value() ? std::string{} : loaded.error()));
+        REQUIRE(loaded.has_value());
+        CHECK(
+            std::get<ConfigPackFDM>(loaded->config_pack()).virtual_extruders
+            == VirtualExtruders{make_blend(4)}
+        );
+    }
 }
 
 TEST_CASE("The configuration file of the same printer is the same file", "[ConfigFile]")

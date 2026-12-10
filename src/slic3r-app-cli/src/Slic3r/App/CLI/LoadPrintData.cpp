@@ -8,6 +8,7 @@
 #include "Slic3r/App/CLI/ProfilePresetSelection.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
+#include "Slic3r/Biz/Config/ConfigFile.hpp"
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
@@ -68,6 +69,7 @@ namespace Slic3r::App::CLI {
 static std::optional<PresetAndConfig> load_config_file(const std::string& file_path)
 {
     // Only Config::load_preset_and_config() creates a PresetAndConfig, there is no empty one.
+    // Config::load_configuration_file() adds the virtual extruders to it.
     std::optional<tl::expected<PresetAndConfig, std::string>> preset_and_config;
     try {
         std::ifstream file(file_path);
@@ -81,7 +83,7 @@ static std::optional<PresetAndConfig> load_config_file(const std::string& file_p
 
         nlohmann::ordered_json json_document;
         file >> json_document;
-        preset_and_config.emplace(Config::load_preset_and_config(json_document));
+        preset_and_config.emplace(Config::load_configuration_file(json_document));
     } catch (const std::exception& exception) {
         boost::nowide::cerr
             << "Error while reading config file \""
@@ -295,8 +297,13 @@ static bool apply_preset_and_config(CLIRuntime& runtime, const PresetAndConfig& 
         Domain::overloaded{
             [&project_interactor](const ConfigPackFDM& config_pack_fdm)
             {
-                project_interactor.selected_config_container().project_settings() =
-                    config_pack_fdm.project;
+                ConfigContainer& config_container = project_interactor.selected_config_container();
+                config_container.project_settings() = config_pack_fdm.project;
+                // Those of the configuration file replace those of the project; a file without
+                // any keeps those of the project, which its objects may use.
+                if (!config_pack_fdm.virtual_extruders.empty()) {
+                    config_container.virtual_extruders() = config_pack_fdm.virtual_extruders;
+                }
             },
             [&project_interactor](const ConfigPackSLA& config_pack_sla)
             {

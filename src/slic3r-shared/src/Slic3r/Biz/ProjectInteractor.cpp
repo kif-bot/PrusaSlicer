@@ -660,7 +660,8 @@ ProjectInteractor::new_project_with_preset(const Config::PresetAndConfig& preset
     const ConfigPack& config_pack{preset_and_config.config_pack()};
     config_container.mutable_selected_preset() = preset_and_config.make_selected_preset();
     if (const ConfigPackFDM* config_pack_fdm = std::get_if<ConfigPackFDM>(&config_pack)) {
-        config_container.project_settings() = config_pack_fdm->project;
+        config_container.project_settings()  = config_pack_fdm->project;
+        config_container.virtual_extruders() = config_pack_fdm->virtual_extruders;
     } else if (const ConfigPackSLA* config_pack_sla = std::get_if<ConfigPackSLA>(&config_pack)) {
         config_container.sla_project_settings() = config_pack_sla->sla_project_settings;
     }

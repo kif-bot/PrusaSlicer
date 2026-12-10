@@ -5,17 +5,21 @@
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/ConfigExport.hpp"
 #include "Slic3r/App/Init.hpp"
+#include "Slic3r/Biz/Config/ConfigFile.hpp"
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/MacroOverrides.hpp"
 #include "Slic3r/Domain/TemplateUtils.hpp"
+#include "Slic3r/Domain/VirtualExtruder.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <variant>
 #include <string>
+#include <variant>
+#include <vector>
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
@@ -42,10 +46,26 @@ void write_json(const fs::path& path, const nlohmann::ordered_json& json)
     file << json.dump();
 }
 
-/// --save of the configuration of a printer of the preset bundle into `path`.
-void save_configuration(const fs::path& path)
+/// A printer of the preset bundle with several tools, for the virtual extruders.
+const TestProfileSet& multi_tool_profile_set()
 {
-    App::InitParams save_params           = make_params(resolved_profile_sets().front());
+    const std::vector<TestProfileSet>& profile_sets = resolved_profile_sets();
+    const auto multi_tool                           = std::find_if(
+        profile_sets.begin(),
+        profile_sets.end(),
+        [](const TestProfileSet& profile_set) { return profile_set.tool_count >= 2; }
+    );
+    REQUIRE(multi_tool != profile_sets.end());
+    return *multi_tool;
+}
+
+/// --save of the configuration of a printer of the preset bundle into `path`.
+void save_configuration(
+    const fs::path& path,
+    const TestProfileSet& profile_set = resolved_profile_sets().front()
+)
+{
+    App::InitParams save_params           = make_params(profile_set);
     save_params.action.configuration_save = true;
     save_params.misc.output               = path.string();
     REQUIRE(App::CLI::run(save_params) == EXIT_SUCCESS);
@@ -73,7 +93,7 @@ std::string read_file(const fs::path& path)
  */
 std::unique_ptr<Domain::ConfigContainer> load_config_container(const fs::path& path)
 {
-    const auto preset_and_config = Biz::Config::load_preset_and_config(read_json(path));
+    const auto preset_and_config = Biz::Config::load_configuration_file(read_json(path));
     REQUIRE(preset_and_config.has_value());
     auto container                             = std::make_unique<Domain::ConfigContainer>();
     Domain::ConfigContainer& config_container  = *container;
@@ -169,4 +189,86 @@ TEST_CASE("--save keeps a print mode of a loaded configuration for --load", "[cl
         read_json(resaved_again_path).at("configuration").at("macro_overrides")
         == resaved.at("configuration").at("macro_overrides")
     );
+}
+
+TEST_CASE("--save keeps the virtual extruders of a loaded configuration for --load", "[cli]")
+{
+    const TestProfileSet& profile_set = multi_tool_profile_set();
+    const ScopedTempDir temp_dir;
+    const fs::path saved_path = temp_dir.path() / "config.json";
+    save_configuration(saved_path, profile_set);
+
+    // A blend of the first two tools, as a 3MF project stores it with the printer.
+    const int blend_id                = static_cast<int>(profile_set.tool_count) + 1;
+    nlohmann::ordered_json with_blend = read_json(saved_path);
+    with_blend["virtual_extruders"]   = nlohmann::ordered_json::array(
+        {{{"id", blend_id},
+            {"kind", "fullspectrum"},
+            {"color", "#804020"},
+            {"components", {{{"extruder", 1}, {"ratio", 0.25}}, {{"extruder", 2}, {"ratio", 0.75}}}}}}
+    );
+    const fs::path with_blend_path = temp_dir.path() / "with-blend.json";
+    write_json(with_blend_path, with_blend);
+
+    const fs::path resaved_path = temp_dir.path() / "resaved.json";
+    load_and_save_configuration(with_blend_path, resaved_path);
+    const nlohmann::ordered_json resaved = read_json(resaved_path);
+    REQUIRE(resaved.contains("virtual_extruders"));
+    // The same entries; the keys of an entry may come in another order.
+    CHECK(
+        nlohmann::json(resaved.at("virtual_extruders"))
+        == nlohmann::json(with_blend.at("virtual_extruders"))
+    );
+}
+
+TEST_CASE(
+    "--load of an exported configuration keeps the virtual extruders and print modes",
+    "[cli]"
+)
+{
+    const TestProfileSet& profile_set = multi_tool_profile_set();
+    const ScopedTempDir temp_dir;
+    const fs::path saved_path = temp_dir.path() / "saved.json";
+    save_configuration(saved_path, profile_set);
+    const std::unique_ptr<Domain::ConfigContainer> config_container =
+        load_config_container(saved_path);
+    const std::size_t slot_count =
+        config_container->selected_preset().hw_config.material_slot_count();
+    REQUIRE(slot_count >= 2);
+
+    // A blend of the first two slots, and a print mode overriding a value of the second slot.
+    config_container->virtual_extruders() = {Domain::VirtualExtruder{
+        .id         = static_cast<unsigned int>(slot_count) + 1,
+        .color      = "#804020",
+        .components = {{.extruder_id = 1, .ratio = 0.25}, {.extruder_id = 2, .ratio = 0.75}}
+    }};
+    Domain::MacroOverridesLayerFDM vase_mode;
+    vase_mode.name = "Vase mode";
+    vase_mode.overrides.overrides.set("spiral_vase", true);
+    vase_mode.slot_overrides.resize(slot_count);
+    vase_mode.slot_overrides.at(1).overrides.set("perimeters", 1);
+    std::get<Domain::MacroOverridesMapFDM>(
+        config_container->mutable_selected_preset().macro_overrides
+    )
+        .insert_or_assign(Domain::vase_mode_layer_id(), vase_mode);
+    const fs::path exported_path = temp_dir.path() / "exported.json";
+    REQUIRE_FALSE(App::ConfigExport::export_config(*config_container, exported_path).has_value());
+
+    const fs::path resaved_path = temp_dir.path() / "resaved.json";
+    load_and_save_configuration(exported_path, resaved_path);
+
+    const std::unique_ptr<Domain::ConfigContainer> reloaded = load_config_container(resaved_path);
+    CHECK(reloaded->virtual_extruders() == config_container->virtual_extruders());
+    const Domain::ConfigPack reloaded_config = reloaded->build_print_config();
+    const Domain::ConfigPack exported_config = config_container->build_print_config();
+    CHECK(
+        std::get<Domain::ConfigPackFDM>(reloaded_config).macro_overrides
+        == std::get<Domain::ConfigPackFDM>(exported_config).macro_overrides
+    );
+
+    nlohmann::ordered_json exported = read_json(exported_path);
+    nlohmann::ordered_json resaved  = read_json(resaved_path);
+    exported.at("preset").at("hw_config").erase("config_id");
+    resaved.at("preset").at("hw_config").erase("config_id");
+    CHECK(resaved == exported);
 }
