@@ -834,6 +834,8 @@ constexpr double modifier_perimeter_speed          = 17.;
 constexpr double modifier_external_perimeter_speed = 13.;
 constexpr double modifier_infill_speed             = 23.;
 constexpr double modifier_small_perimeter_speed    = 11.;
+constexpr double box_top_solid_infill_speed        = 37.;
+constexpr double modifier_top_solid_infill_speed   = 14.;
 
 TestConfig speed_modifier_test_config()
 {
@@ -845,6 +847,8 @@ TestConfig speed_modifier_test_config()
         .set(FloatOrPercentage{box_external_perimeter_speed});
     config.print.items.opt("small_perimeter_speed").set(FloatOrPercentage{Percentage{100}});
     config.print.items.opt("infill_speed").set(box_infill_speed);
+    config.print.items.opt("top_solid_infill_speed")
+        .set(FloatOrPercentage{box_top_solid_infill_speed});
     config.print.items.opt("fill_density").set(Percentage{20});
     config.print.items.opt("enable_dynamic_overhang_speeds").set(false);
     config.print.items.opt("first_layer_speed").set(FloatOrPercentage{Percentage{100}});
@@ -1293,4 +1297,44 @@ TEST_CASE("Dynamic overhang speeds of a speed modifier", "[Perimeters][SpeedModi
                             ++tagged_paths_with_overhang_data;
     }
     CHECK(tagged_paths_with_overhang_data > 0);
+}
+
+TEST_CASE("A speed modifier keeps its infill speeds", "[Fill][SpeedModifier]")
+{
+    // The modifier over the right half of the box changes only the infill and top solid infill speeds. The fills
+    // of both halves are generated together, and their parts in the right half are printed with the speeds of
+    // the modifier.
+    TestConfig config = speed_modifier_test_config();
+    Domain::Model model;
+    Domain::ModelVolume* modifier = add_box_with_half_modifier(model);
+    modifier->volume_settings.overrides.set("infill_speed", modifier_infill_speed);
+    modifier->volume_settings.overrides
+        .set("top_solid_infill_speed", FloatOrPercentage{modifier_top_solid_infill_speed});
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    const std::string gcode = Test::gcode(print);
+
+    const std::vector<GCodeExtrusion> middle = extrusions_between(gcode, 2., 3.);
+    Box box;
+    for (const GCodeExtrusion& extrusion : with_speeds(middle, {box_external_perimeter_speed}))
+        box.merge(extrusion);
+    REQUIRE(box.max.x() - box.min.x() > 19.);
+    const double border = box.center_x();
+    check_speeds_by_half(
+        with_speeds(middle, {box_infill_speed, modifier_infill_speed}),
+        border,
+        box_infill_speed,
+        modifier_infill_speed,
+        1.
+    );
+    check_speeds_by_half(
+        with_speeds(
+            extrusions_between(gcode, 4.5, 5.1),
+            {box_top_solid_infill_speed, modifier_top_solid_infill_speed}
+        ),
+        border,
+        box_top_solid_infill_speed,
+        modifier_top_solid_infill_speed,
+        1.
+    );
 }
