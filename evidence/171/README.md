@@ -12,7 +12,7 @@ upper half. The sparse infill length of the layers up to 8 mm must be equal.
 | master sources + the new test | 3 | fails 3/3 (the averaged 30 % octree densifies the lower half) — `test-master.txt` |
 | fix | 3 | passes 3/3 — `test-head.txt` |
 | fix, full ctest | 1 | 22/22 — `ctest-head.txt` |
-| `59c34832dc` (rebased, tightened test), test and full ctest | 3 + 1 | passes 3/3 (6 assertions); ctest 22/22 |
+| `59c34832dc` (rebased, tightened test), test and full ctest | 3 + 1 | passes 3/3 (6 assertions); ctest 22/22 — `test-head-r2.txt`, `ctest-head-r2.txt` |
 
 After review round 1 the test also checks that the modifier half gets more than twice the infill it has without the modifier. On master it still fails on the first check, the unchanged lower half.
 
