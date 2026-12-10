@@ -74,6 +74,7 @@ def main():
         return 1
     classes = Counter()
     by_role = defaultdict(Counter)
+    layers = defaultdict(set)
     other = []
     for (key, fb, role, layer, qb), (_, fa, _, _, qa) in zip(mb, ma):
         # F is written with limited precision: allow the rounding of the written values.
@@ -95,10 +96,17 @@ def main():
             other.append((layer, role, fb, fa, r, qb, qa))
         classes[c] += 1
         by_role[role][c] += 1
+        layers[(role, c)].add(layer)
     print(f'{after}: EM {em}, cap {cap}, {len(mb)} extruding moves: ' + ', '.join(f'{c} {n}' for c, n in sorted(classes.items())))
     for role, cnt in sorted(by_role.items()):
         if set(cnt) - {'unchanged'}:
             print(f'    {role}: ' + ', '.join(f'{c} {n}' for c, n in sorted(cnt.items())))
+    changed_layers = defaultdict(set)
+    for (role, c), ls in layers.items():
+        if not c.startswith('unchanged'):
+            changed_layers[role] |= ls
+    for role, ls in sorted(changed_layers.items()):
+        print(f'    layers with changed {role} moves: {len(ls)} ({min(ls)}..{max(ls)})')
     if other:
         ratios = Counter(round(o[4], 3) for o in other)
         print('    other ratios (ratio: count): ' + ', '.join(f'{r}: {n}' for r, n in ratios.most_common(8)))

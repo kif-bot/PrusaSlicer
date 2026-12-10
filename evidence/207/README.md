@@ -41,3 +41,6 @@ Head 2e55f68724 (round 2): the test runs the extrusion multipliers 1, 1.5 and 0.
 - `without-autospeed-hunk-test.txt`: the head with the automatic speed limit not divided by the multiplier fails only the automatic speed section at 0.8, so the test covers that hunk.
 - `after-unit-test-r2.txt`: the head passes.
 - `before-unit-test.txt`: the round 1 test on the base.
+
+## Merge result
+Head 2e55f68724 merged into master 701b134337 (merge `3dc928e048`): full build and ctest, 22/22 suites passed (`merge-result-ctest.txt`). Master has since gained only #793 (export name placeholder, slic3r-shared); `git merge-tree` with ca14416d59 is clean and touches no file of this PR.
