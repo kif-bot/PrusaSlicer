@@ -1853,13 +1853,22 @@ void generate_support_toolpaths(
                 // to trim other layers.
                 if (top_contact_layer.could_merge(interface_layer) && ! raft_layer)
                     top_contact_layer.merge(std::move(interface_layer));
-            } 
-            if ((config.get<int>("support_material_interface_layers") == 0 || config.get<int>("support_material_bottom_interface_layers") == 0) && support_params.can_merge_support_regions) {
-                if (base_layer.could_merge(bottom_contact_layer))
-                    base_layer.merge(std::move(bottom_contact_layer));
-                else if (base_layer.empty() && ! bottom_contact_layer.empty() && ! bottom_contact_layer.layer->bridging)
-                    base_layer = std::move(bottom_contact_layer);
-            } else if (bottom_contact_layer.could_merge(top_contact_layer) && ! raft_layer)
+            }
+            if (config.get<int>("support_material_interface_layers") == 0
+                || config.get<int>("support_material_bottom_interface_layers") == 0)
+            {
+                // Without bottom interfaces, the bottom contact is a base layer. It may join the base layer, but never
+                // the top contact or the interface printed at the same height, which would print it as an interface.
+                // Not merged, it is extruded below as a base layer.
+                if (support_params.can_merge_support_regions) {
+                    if (base_layer.could_merge(bottom_contact_layer))
+                        base_layer.merge(std::move(bottom_contact_layer));
+                    else if (base_layer.empty()
+                             && !bottom_contact_layer.empty()
+                             && !bottom_contact_layer.layer->bridging)
+                        base_layer = std::move(bottom_contact_layer);
+                }
+            } else if (bottom_contact_layer.could_merge(top_contact_layer) && !raft_layer)
                 top_contact_layer.merge(std::move(bottom_contact_layer));
             else if (bottom_contact_layer.could_merge(interface_layer))
                 bottom_contact_layer.merge(std::move(interface_layer));

@@ -914,3 +914,116 @@ TEST_CASE(
     CHECK(support_length(false) > 0.);
     CHECK(support_length(true) == 0.);
 }
+
+// Length of the support extrusions of the given role inside the region, in mm.
+static double support_role_length_inside(
+    const ExtrusionEntityCollection& collection,
+    const ExtrusionRole role,
+    const Polygons& region
+)
+{
+    double length = 0.;
+    for (const ExtrusionEntity* entity : collection.entities)
+        if (const auto* nested = dynamic_cast<const ExtrusionEntityCollection*>(entity))
+            length += support_role_length_inside(*nested, role, region);
+        else if (entity->role() == role) {
+            Polylines polylines;
+            entity->collect_polylines(polylines);
+            for (const Polyline& polyline : intersection_pl(polylines, region))
+                length += unscaled(polyline.length());
+        }
+    return length;
+}
+
+TEST_CASE(
+    "SupportMaterial: Without bottom interface layers the bottom contact is not an interface",
+    "[SupportMaterial]"
+)
+{
+    // A low block, 2 mm high, under a plate 6 mm above the bed: the support of the plate starts with a bottom
+    // contact on top of the block, printed at z 2.4. Next to it a plate 2.6 mm above the bed, whose top contact
+    // is printed at the same height. Without thick bridges and with support layers no higher than the object
+    // layers, both contacts are 0.2 mm high. The support and the interface use different extruders, so the
+    // support regions are not merged.
+    TriangleMesh mesh = make_cube(10., 10., 2.);
+    TriangleMesh post = make_cube(2., 2., 7.);
+    post.translate(Vec3f(-6.f, 4.f, 0.f));
+    mesh.merge(post);
+    TriangleMesh high_plate = make_cube(14., 10., 1.);
+    high_plate.translate(Vec3f(-6.f, 0.f, 6.f));
+    mesh.merge(high_plate);
+    TriangleMesh low_post = make_cube(2., 2., 3.6f);
+    low_post.translate(Vec3f(24.f, 4.f, 0.f));
+    mesh.merge(low_post);
+    TriangleMesh low_plate = make_cube(12., 10., 1.);
+    low_plate.translate(Vec3f(14.f, 0.f, 2.6f));
+    mesh.merge(low_plate);
+
+    TestConfig config{2};
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.print.items.opt("support_material_style").set(Domain::SupportMaterialStyle::smsGrid);
+    config.print.items.opt("support_material_extruder").set(1);
+    config.print.items.opt("support_material_interface_extruder").set(2);
+    config.print.items.opt("support_material_interface_layers").set(2);
+    config.print.items.opt("support_material_bottom_interface_layers").set(0);
+    config.print.items.opt("support_material_contact_distance").set(0.2);
+    config.print.items.opt("support_material_bottom_contact_distance").set(0.2);
+    config.print.items.opt("dont_support_bridges").set(false);
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("max_layer_height").set(0.2);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    Print print;
+    Test::init_and_process_print({mesh}, print, config);
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(!object.support_layers().empty());
+
+    // Over the low block, in the coordinates of the object's layers: the block spans x 0..10, the object
+    // x -6..26, centred.
+    const BoundingBox bbox = get_extents(object.layers().front()->lslices);
+    const coord_t x0       = bbox.min.x() + scaled<coord_t>(6.5);
+    const coord_t y0       = bbox.min.y() + scaled<coord_t>(0.5);
+    const Polygons over_block{Polygon{
+        {x0, y0},
+        {x0 + scaled<coord_t>(9.), y0},
+        {x0 + scaled<coord_t>(9.), y0 + scaled<coord_t>(9.)},
+        {x0, y0 + scaled<coord_t>(9.)}
+    }};
+    // Under the low plate, x 14..24 without its post.
+    const coord_t x1 = bbox.min.x() + scaled<coord_t>(20.5);
+    const Polygons under_low_plate{Polygon{
+        {x1, y0},
+        {x1 + scaled<coord_t>(9.), y0},
+        {x1 + scaled<coord_t>(9.), y0 + scaled<coord_t>(9.)},
+        {x1, y0 + scaled<coord_t>(9.)}
+    }};
+
+    double bottom_contact_support = 0.;
+    double top_contact_interface  = 0.;
+    double interface_over_block   = 0.;
+    for (const SupportLayer* layer : object.support_layers()) {
+        if (std::abs(layer->print_z - 2.4) < EPSILON) {
+            bottom_contact_support = support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterial,
+                over_block
+            );
+            top_contact_interface = support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterialInterface,
+                under_low_plate
+            );
+        }
+        // Below the top interface of the high plate.
+        if (layer->print_z > 2. && layer->print_z < 5.)
+            interface_over_block += support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterialInterface,
+                over_block
+            );
+    }
+    CHECK(bottom_contact_support > 0.);
+    // The top contact printed at the same height stays an interface.
+    CHECK(top_contact_interface > 0.);
+    CHECK(interface_over_block == 0.);
+}
