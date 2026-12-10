@@ -353,6 +353,121 @@ SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side",
     }
 }
 
+SCENARIO(
+    "With soluble support only the overhangs reached by the support are not bridged",
+    "[Bridging]"
+)
+{
+    // A 40 x 10 mm roof on three posts, over two gaps 14 mm wide. With the support at contact
+    // distance 0 (soluble), the roof is printed on the soluble interface where the support reaches
+    // it, as a solid layer; it is bridged where nothing is under it.
+    Test::TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("support_material_contact_distance").set(0.);
+    const Domain::TriangleMesh mesh = boxes_mesh({
+        {{0., 0., 0.}, {4., 10., 6.}},
+        {{18., 0., 0.}, {4., 10., 6.}},
+        {{36., 0., 0.}, {4., 10., 6.}},
+        {{0., 0., 6.}, {40., 10., 2.}},
+    });
+    // Over the whole gap between x = 4 and 18 mm, up to the first layer of the roof.
+    const Domain::TriangleMesh under_left_gap = boxes_mesh({{{3., -1., 0.}, {16., 12., 6.5}}});
+
+    // Lengths of the bridge infill over the left and the right gap on the first layer of the roof,
+    // the layer printed on the support. The object is placed on the bed, its left edge is the
+    // leftmost extrusion of that layer.
+    const auto bridges = [](const std::string& gcode)
+    {
+        const double roof = 6.2;
+        std::vector<std::pair<double, double>> lines; // x of the middle, length
+        double left_edge = std::numeric_limits<double>::max();
+        std::string role;
+        GCodeReader parser;
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                    role = std::string(comment.substr(5));
+                else if (line.cmd_is("G1")
+                         && std::abs(self.z() - roof) < EPSILON
+                         && line.extruding(self)
+                         && line.dist_XY(self) > 0
+                         && !role.starts_with("Support"))
+                {
+                    left_edge = std::min({left_edge, double(self.x()), double(line.new_X(self))});
+                    if (role == "Bridge infill")
+                        lines.emplace_back(0.5 * (self.x() + line.new_X(self)), line.dist_XY(self));
+                }
+            }
+        );
+        std::pair<double, double> out{0., 0.};
+        for (const auto& [x, length] : lines)
+            (x - left_edge < 20. ? out.first : out.second) += length;
+        return out;
+    };
+    // Slices the mesh with a support enforcer or blocker of the given type.
+    const auto slice =
+        [&mesh](
+            const Test::TestConfig& config,
+            const Domain::TriangleMesh* volume,
+            Domain::ModelVolumeType type
+        )
+    {
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Biz::Algorithms::ModelObject::add_volume(object, mesh);
+        if (volume)
+            Biz::Algorithms::ModelObject::add_volume(object, Domain::TriangleMesh{*volume}, type);
+        object->add_instance();
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        return Test::gcode(print);
+    };
+    // Some 14 / 0.5 lines 10 mm long over a gap.
+    const double gap_bridge = 14. * 10. / 0.5;
+
+    WHEN("the support is only from an enforcer under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        const auto [left, right] =
+            bridges(slice(config, &under_left_gap, Domain::ModelVolumeType::SUPPORT_ENFORCER));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the right gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+    }
+    WHEN("the support is everywhere, but for a blocker under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const auto [left, right] =
+            bridges(slice(config, &under_left_gap, Domain::ModelVolumeType::SUPPORT_BLOCKER));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the left gap is bridged")
+        {
+            CHECK(left > 0.5 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+    WHEN("the support is everywhere")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const auto [left, right] =
+            bridges(slice(config, nullptr, Domain::ModelVolumeType::MODEL_PART));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("neither gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+}
+
 SCENARIO("Bridge between posts is not anchored by supports beside it", "[Bridging]")
 {
     // A 28 x 8 mm roof on two posts at its ends, with a 20 mm gap between them. Rails at least as

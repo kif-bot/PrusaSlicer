@@ -1052,6 +1052,32 @@ void PrintObject::detect_surfaces_type()
     bool interface_shells = ! spiral_vase && m_config.get<bool>("interface_shells");
     size_t num_layers     = spiral_vase ? std::min(size_t(this->printing_region(0).extruder_config_value<int>("bottom_solid_layers", FlowRole::frSolidInfill)), m_layers.size()) : m_layers.size();
 
+    // With soluble support (contact distance 0) a bottom hanging in the air is not bridged but squished against the soluble
+    // interface, where the support reaches it: everywhere with automatic support or in the enforced layers, except over the
+    // blockers, and over the enforcers. Elsewhere nothing is under it and it is bridged.
+    const bool soluble_interface =
+        this->has_support() && m_config.get<double>("support_material_contact_distance") == 0;
+    const bool support_auto =
+        m_config.get<Domain::SupportMode>("support_material") == Domain::SupportMode::Everywhere;
+    const size_t support_enforce_layers =
+        size_t(std::max(0, m_config.get<int>("support_material_enforce_layers")));
+    std::vector<Polygons> support_enforcers;
+    std::vector<Polygons> support_blockers;
+    if (soluble_interface) {
+        support_enforcers = this->slice_support_enforcers();
+        support_blockers  = this->slice_support_blockers();
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::ENFORCER,
+            support_enforcers
+        );
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::BLOCKER,
+            support_blockers
+        );
+    }
+
     for (size_t region_id = 0; region_id < this->num_printing_regions(); ++ region_id) {
         SPDLOG_DEBUG("Detecting solid surfaces for region {} in parallel - start", region_id);
 #ifdef SLIC3R_DEBUG_SLICE_PROCESSING
@@ -1072,13 +1098,8 @@ void PrintObject::detect_surfaces_type()
             		((num_layers > 1) ? num_layers - 1 : num_layers) :
             		// In non-spiral vase mode, go over all layers.
             		m_layers.size()),
-            [this, region_id, interface_shells, &surfaces_new](const tbb::blocked_range<size_t>& range) {
+            [&, this, region_id, interface_shells](const tbb::blocked_range<size_t>& range) {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
-                // If we have soluble support material, don't bridge. The overhang will be squished against a soluble layer separating
-                // the support from the print.
-                SurfaceType surface_type_bottom_other =
-                    (this->has_support() && m_config.get<double>("support_material_contact_distance") == 0) ?
-                    stBottom : stBottomBridge;
                 for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++ idx_layer) {
                     m_print->throw_if_canceled();
                     // SPDLOG_TRACE("Detecting solid surfaces for region {} and layer {} at Z={}", region_id, idx_layer, m_layers[idx_layer]->print_z());
@@ -1118,15 +1139,45 @@ void PrintObject::detect_surfaces_type()
                             to_polygons(lower_layer->slices);
                         surfaces_append(bottom,
                             opening_ex(diff(layerm->slices.surfaces, lower_slices, true), filtering_offset,
-                            surface_type_bottom_other);
+                            stBottomBridge);
 #else
                         // Any surface lying on the void is a true bottom bridge (an overhang)
-                        surfaces_append(
-                            bottom,
-                            opening_ex(
-                                diff_ex(layerm->slices().surfaces, lower_layer->lslices, ApplySafetyOffset::Yes),
-                                filtering_offset),
-                            surface_type_bottom_other);
+                        ExPolygons overhangs = opening_ex(
+                            diff_ex(
+                                layerm->slices().surfaces,
+                                lower_layer->lslices,
+                                ApplySafetyOffset::Yes
+                            ),
+                            filtering_offset
+                        );
+                        if (soluble_interface && !overhangs.empty()) {
+                            // If we have soluble support material, don't bridge where the support reaches. The overhang will be
+                            // squished against a soluble layer separating the support from the print.
+                            Polygons supported;
+                            if (support_auto || idx_layer < support_enforce_layers) {
+                                supported = Algorithms::ExPolygon::to_polygons(overhangs);
+                                if (idx_layer < support_blockers.size()
+                                    && !support_blockers[idx_layer].empty())
+                                    supported = diff(
+                                        supported,
+                                        expand(
+                                            union_(support_blockers[idx_layer]),
+                                            float(1000. * SCALED_EPSILON)
+                                        )
+                                    );
+                            }
+                            if (idx_layer < support_enforcers.size()
+                                && !support_enforcers[idx_layer].empty())
+                                supported = union_(
+                                    supported,
+                                    intersection(overhangs, support_enforcers[idx_layer])
+                                );
+                            ExPolygons bridges =
+                                opening_ex(diff_ex(overhangs, supported), filtering_offset);
+                            surfaces_append(bottom, diff_ex(overhangs, bridges), stBottom);
+                            overhangs = std::move(bridges);
+                        }
+                        surfaces_append(bottom, std::move(overhangs), stBottomBridge);
                         // if user requested internal shells, we need to identify surfaces
                         // lying on other slices not belonging to this region
                         if (interface_shells) {
