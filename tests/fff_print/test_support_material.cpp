@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/Polyline.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
@@ -7,6 +8,7 @@
 #include "libslic3r/Layer.hpp"
 #include "libslic3r/Support/SupportCommon.hpp"
 #include "libslic3r/Support/SupportParameters.hpp"
+#include "libslic3r/Support/TreeModelVolumes.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
 
@@ -1133,4 +1135,289 @@ TEST_CASE(
     CHECK(interface_layers_over_block(0, 0.2) == 0);
     // Without a contact distance.
     CHECK(interface_layers_over_block(-1, 0.) == 3);
+}
+
+// A table: a 30 x 30 x 2 mm plate on a 4 x 4 mm post, the bottom of the plate 12 mm above the bed.
+static TriangleMesh make_table()
+{
+    TriangleMesh mesh = make_cube(4., 4., 12.);
+    mesh.translate(Vec3f(13.f, 13.f, 0.f));
+    TriangleMesh plate = make_cube(30., 30., 2.);
+    plate.translate(Vec3f(0.f, 0.f, 12.f));
+    mesh.merge(plate);
+    return mesh;
+}
+
+static TestConfig organic_support_config()
+{
+    TestConfig config;
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.print.items.opt("support_material_style").set(Domain::SupportMaterialStyle::smsOrganic);
+    config.print.items.opt("support_material_threshold").set(40);
+    config.print.items.opt("dont_support_bridges").set(false);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    return config;
+}
+
+// The XY bounding box of the first instance of a print object on the bed.
+static Domain::BoundingBox2crd bed_footprint(const PrintObject& object)
+{
+    const Domain::BoundingBox2crd box = object.bounding_box();
+    const Point shift                 = object.instances().front().shift();
+    return {box.min + shift, box.max + shift};
+}
+
+// Moves the instance of the model object of a print object so that the minimum corner of its footprint is at
+// the given position relative to the minimum corner of the footprint of another print object.
+static void place_next_to(
+    Domain::Model& model,
+    const PrintObject& object,
+    const PrintObject& reference,
+    const Vec2d& position
+)
+{
+    const Point delta = bed_footprint(reference).min + scaled(position) - bed_footprint(object).min;
+    for (Domain::ModelObject* model_object : model.objects)
+        if (model_object->id() == object.model_object()->id()) {
+            Domain::ModelInstance& instance = *model_object->instances.front();
+            instance.set_offset(
+                instance.get_offset() + Vec3d(unscaled(delta.x()), unscaled(delta.y()), 0.)
+            );
+        }
+}
+
+// Support polylines of the layers of an object, for comparing two prints.
+static std::vector<Polylines> support_polylines(const PrintObject& object)
+{
+    std::vector<Polylines> out;
+    for (const SupportLayer* layer : object.support_layers()) {
+        Polylines polylines;
+        for (const ExtrusionEntity* entity : layer->support_fills.entities)
+            entity->collect_polylines(polylines);
+        out.push_back(std::move(polylines));
+    }
+    return out;
+}
+
+// Slices a table and an 8 x 30 x 8 mm block at the given position relative to the table.
+static void slice_table_and_block(
+    Print& print,
+    Domain::Model& model,
+    const TestConfig& config,
+    const Vec2d& position
+)
+{
+    Test::init_print({make_table(), make_cube(8., 30., 8.)}, print, model, config);
+    REQUIRE(print.objects().size() == 2);
+    place_next_to(model, *print.objects()[1], *print.objects()[0], position);
+    Test::update_print(print, model, config);
+    print.process();
+}
+
+TEST_CASE("SupportMaterial: Organic support avoids another object", "[SupportMaterial]")
+{
+    // The block stands under one side of the plate of the table, 4 mm below it.
+    Print print;
+    Domain::Model model;
+    slice_table_and_block(print, model, organic_support_config(), Vec2d(20., 0.));
+    const PrintObject& table = *print.objects()[0];
+    const PrintObject& block = *print.objects()[1];
+    REQUIRE(!table.support_layers().empty());
+
+    // The block, a bit shrunk, in the coordinates of the table.
+    const Domain::BoundingBox2crd footprint = bed_footprint(block);
+    const Point shift                       = table.instances().front().shift();
+    const coord_t shrink                    = scaled<coord_t>(0.5);
+    const Polygons inside_block{Polygon{
+        {footprint.min.x() - shift.x() + shrink, footprint.min.y() - shift.y() + shrink},
+        {footprint.max.x() - shift.x() - shrink, footprint.min.y() - shift.y() + shrink},
+        {footprint.max.x() - shift.x() - shrink, footprint.max.y() - shift.y() - shrink},
+        {footprint.min.x() - shift.x() + shrink, footprint.max.y() - shift.y() - shrink}
+    }};
+    double support_over_block = 0.;
+    for (const SupportLayer* layer : table.support_layers()) {
+        INFO("print_z " << layer->print_z << ", height " << layer->height);
+        if (layer->print_z < 8. - EPSILON)
+            CHECK(support_length_inside(*layer, inside_block) == 0.);
+        else
+            support_over_block += support_length_inside(*layer, inside_block);
+    }
+    // The support of the plate over the block rests on the block.
+    CHECK(support_over_block > 0.);
+    CHECK(FFFTreeSupport::support_tree_obstacles(table).size() == 1);
+}
+
+TEST_CASE("SupportMaterial: Organic support ignores an object farther away", "[SupportMaterial]")
+{
+    const TestConfig config = organic_support_config();
+    Print alone;
+    Test::init_and_process_print({make_table()}, alone, config);
+
+    // The block is 20 mm from the table, farther than the obstacle margin.
+    Print print;
+    Domain::Model model;
+    slice_table_and_block(print, model, config, Vec2d(50., 0.));
+    REQUIRE(!alone.objects().front()->support_layers().empty());
+    CHECK(support_polylines(*print.objects()[0]) == support_polylines(*alone.objects().front()));
+}
+
+TEST_CASE(
+    "SupportMaterial: Moving an object invalidates the organic support of a nearby object only",
+    "[SupportMaterial][PrintApply]"
+)
+{
+    const TestConfig config = organic_support_config();
+    Print print;
+    Domain::Model model;
+    slice_table_and_block(print, model, config, Vec2d(60., 0.));
+    const PrintObject& table = *print.objects()[0];
+    REQUIRE(table.is_step_done(posSupportMaterial));
+
+    // From 30 mm to 40 mm away: farther than the obstacle margin before and after.
+    place_next_to(model, *print.objects()[1], table, Vec2d(70., 0.));
+    Test::update_print(print, model, config);
+    CHECK(table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // Under the plate.
+    place_next_to(model, *print.objects()[1], table, Vec2d(20., 0.));
+    Test::update_print(print, model, config);
+    CHECK(!table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // Away again.
+    place_next_to(model, *print.objects()[1], table, Vec2d(70., 0.));
+    Test::update_print(print, model, config);
+    CHECK(!table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // The table moves, far from the block before and after.
+    place_next_to(model, table, *print.objects()[1], Vec2d(-80., 0.));
+    Test::update_print(print, model, config);
+    CHECK(table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // The table moves over the block.
+    place_next_to(model, table, *print.objects()[1], Vec2d(-20., 0.));
+    Test::update_print(print, model, config);
+    CHECK(!table.is_step_done(posSupportMaterial));
+
+    print.process();
+    // The block is deleted.
+    model.delete_object(size_t(1));
+    Test::update_print(print, model, config);
+    REQUIRE(print.objects().size() == 1);
+    CHECK(!table.is_step_done(posSupportMaterial));
+}
+
+TEST_CASE(
+    "SupportMaterial: Organic support has no obstacles in sequential printing",
+    "[SupportMaterial][PrintApply]"
+)
+{
+    TestConfig config = organic_support_config();
+    Print print;
+    Domain::Model model;
+    slice_table_and_block(print, model, config, Vec2d(20., 0.));
+    const PrintObject& table = *print.objects()[0];
+    REQUIRE(table.is_step_done(posSupportMaterial));
+    CHECK(FFFTreeSupport::support_tree_obstacles(table).size() == 1);
+
+    // The objects are printed one after another, kept apart by the extruder clearance.
+    config.print.items.opt("complete_objects").set(true);
+    Test::update_print(print, model, config);
+    CHECK(FFFTreeSupport::support_tree_obstacles(table).empty());
+    // The support was generated with the block as an obstacle.
+    CHECK(!table.is_step_done(posSupportMaterial));
+}
+
+// Slices a table with two instances 60 mm apart, and the block under the plate of the first instance if with_block.
+static void slice_two_tables(
+    Print& print,
+    Domain::Model& model,
+    const TestConfig& config,
+    const bool with_block
+)
+{
+    std::vector<TriangleMesh> meshes{make_table()};
+    if (with_block)
+        meshes.push_back(make_cube(8., 30., 8.));
+    Test::init_print(std::move(meshes), print, model, config);
+    Domain::ModelObject& table_object = *model.objects.front();
+    Domain::ModelInstance& second     = *table_object.add_instance(*table_object.instances.front());
+    second.set_offset(second.get_offset() + Vec3d(0., 60., 0.));
+    Test::update_print(print, model, config);
+    if (with_block)
+        place_next_to(model, *print.objects()[1], *print.objects()[0], Vec2d(20., 0.));
+    Test::update_print(print, model, config);
+    print.process();
+}
+
+TEST_CASE(
+    "SupportMaterial: Organic support of an object with two instances ignores an obstacle next to one of them",
+    "[SupportMaterial]"
+)
+{
+    // The support is printed under both instances. Avoiding the block, or resting on it, would leave a branch ending
+    // in the air under the second instance.
+    const TestConfig config = organic_support_config();
+    Print with_block;
+    Domain::Model model;
+    slice_two_tables(with_block, model, config, true);
+    const PrintObject& table = *with_block.objects()[0];
+    REQUIRE(table.instances().size() == 2);
+    CHECK(FFFTreeSupport::support_tree_obstacles(table).empty());
+
+    Print alone;
+    Domain::Model model_alone;
+    slice_two_tables(alone, model_alone, config, false);
+    REQUIRE(!alone.objects().front()->support_layers().empty());
+    CHECK(support_polylines(table) == support_polylines(*alone.objects().front()));
+}
+
+TEST_CASE(
+    "SupportMaterial: Organic support avoids an obstacle next to all instances",
+    "[SupportMaterial]"
+)
+{
+    // Two instances of the table, each with a block under its plate at the same offset.
+    const TestConfig config = organic_support_config();
+    Print print;
+    Domain::Model model;
+    Test::init_print({make_table(), make_cube(8., 30., 8.)}, print, model, config);
+    for (Domain::ModelObject* object : model.objects) {
+        Domain::ModelInstance& second = *object->add_instance(*object->instances.front());
+        second.set_offset(second.get_offset() + Vec3d(0., 60., 0.));
+    }
+    Test::update_print(print, model, config);
+    REQUIRE(print.objects().size() == 2);
+    place_next_to(model, *print.objects()[1], *print.objects()[0], Vec2d(20., 0.));
+    for (Domain::ModelObject* object : model.objects)
+        if (object->instances.size() == 2)
+            object->instances.back()->set_offset(
+                object->instances.front()->get_offset() + Vec3d(0., 60., 0.)
+            );
+    Test::update_print(print, model, config);
+    print.process();
+    const PrintObject& table = *print.objects()[0];
+    const PrintObject& block = *print.objects()[1];
+    REQUIRE(table.instances().size() == 2);
+    REQUIRE(block.instances().size() == 2);
+    REQUIRE(FFFTreeSupport::support_tree_obstacles(table).size() == 1);
+
+    const Domain::BoundingBox2crd footprint = bed_footprint(block);
+    const Point shift                       = table.instances().front().shift();
+    const coord_t shrink                    = scaled<coord_t>(0.5);
+    const Polygons inside_block{Polygon{
+        {footprint.min.x() - shift.x() + shrink, footprint.min.y() - shift.y() + shrink},
+        {footprint.max.x() - shift.x() - shrink, footprint.min.y() - shift.y() + shrink},
+        {footprint.max.x() - shift.x() - shrink, footprint.max.y() - shift.y() - shrink},
+        {footprint.min.x() - shift.x() + shrink, footprint.max.y() - shift.y() - shrink}
+    }};
+    for (const SupportLayer* layer : table.support_layers())
+        if (layer->print_z < 8. - EPSILON) {
+            INFO("print_z " << layer->print_z);
+            CHECK(support_length_inside(*layer, inside_block) == 0.);
+        }
 }
