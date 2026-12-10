@@ -379,7 +379,8 @@ TEST_CASE("Changing all config values works", "[PrintApply]")
         Domain::ModelWipeTower{},
         std::nullopt,
         {0},
-        Domain::PostProcessPlan{}
+        Domain::PostProcessPlan{},
+        false
     ).status};
     REQUIRE(std::holds_alternative<Biz::Slicing::ApplyStatus::Unchanged>(apply_status));
 
@@ -420,7 +421,8 @@ TEST_CASE("Changing all config values works", "[PrintApply]")
         Domain::ModelWipeTower{},
         std::nullopt,
         {0},
-        Domain::PostProcessPlan{}
+        Domain::PostProcessPlan{},
+        false
     ).status;
     REQUIRE(std::holds_alternative<Biz::Slicing::ApplyStatus::Changed>(apply_status));
 }
@@ -521,7 +523,8 @@ void apply_and_check(
         Domain::ModelWipeTower{},
         std::nullopt,
         {0},
-        Domain::PostProcessPlan{}
+        Domain::PostProcessPlan{},
+        false
     ).status};
     REQUIRE(std::holds_alternative<Biz::Slicing::ApplyStatus::Changed>(apply_status));
     REQUIRE(is_exclusively_undone(context.print, expected_undone));

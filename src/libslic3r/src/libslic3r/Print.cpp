@@ -5,6 +5,7 @@
 #include "Slic3r/Domain/TriangleSelector.hpp"
 #include "Slic3r/Domain/SlicingId.hpp"
 #include "Slic3r/Exception.hpp"
+#include "libslic3r/CustomGCode.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/Brim.hpp"
 #include "libslic3r/ClipperUtils.hpp"
@@ -511,7 +512,8 @@ Biz::Slicing::UpdateResult Print::update(
             bed.wipe_tower,
             bed.custom_gcode,
             extruder_candidates,
-            post_process_plan
+            post_process_plan,
+            CustomGCodeUtils::reads_physical_printer(config_fdm)
         );
         if (!is_any_printable(model.objects)) {
             result.status = ApplyStatus::Empty{};

@@ -64,6 +64,40 @@ std::vector<std::pair<double, unsigned int>> custom_color_changes(const Info& cu
     return custom_color_changes;
 }
 
+bool reads_physical_printer(const Domain::ConfigPackFDM& config)
+{
+    const auto mentions{
+        [](const Domain::ConfigBox& box, const char* key)
+        {
+            return box.items.opt(key).get<std::string>().find("physical_printer_")
+                != std::string::npos;
+        }
+    };
+    for (const char* key :
+         {"start_gcode",
+          "end_gcode",
+          "before_layer_gcode",
+          "layer_gcode",
+          "toolchange_gcode",
+          "between_objects_gcode",
+          "color_change_gcode",
+          "pause_print_gcode",
+          "template_custom_gcode"})
+    {
+        if (mentions(config.printer, key)) {
+            return true;
+        }
+    }
+    for (const Domain::FilamentSettings& filament : config.filament) {
+        for (const char* key : {"start_filament_gcode", "end_filament_gcode"}) {
+            if (mentions(filament, key)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 } // namespace CustomGCode
 
 } // namespace Slic3r

@@ -874,6 +874,9 @@ PlaceholderParser init_placeholder_parser(
     for (const char* key : {"filament_settings_id", "filament_preset"}) {
         parser.set(key, material_names);
     }
+    for (const char* key : {"physical_printer_settings_id", "physical_printer_preset"}) {
+        parser.set(key, metadata.physical_printer_name);
+    }
 
     if (wipe_tower) {
         parser.set("wipe_tower_x", wipe_tower->position.x());
@@ -887,10 +890,22 @@ PlaceholderParser init_placeholder_parser(
 /**
  * @brief Whether the preset names set by init_placeholder_parser() differ. They do not come from
  * the print config, so a change of the config does not tell that they changed.
+ *
+ * The physical printer name counts only when @p reads_physical_printer: as in PrusaSlicer 2.x
+ * (prusa3d/PrusaSlicer#8800), selecting another physical printer of the same printer preset keeps
+ * the G-code, unless a custom G-code template uses the physical printer placeholders.
  */
-bool preset_names_differ(const PlaceholderParser& current, const PlaceholderParser& next)
+bool preset_names_differ(
+    const PlaceholderParser& current,
+    const PlaceholderParser& next,
+    const bool reads_physical_printer
+)
 {
-    for (const char* key : {"printer_preset", "print_preset", "filament_preset"}) {
+    std::vector<const char*> keys{"printer_preset", "print_preset", "filament_preset"};
+    if (reads_physical_printer) {
+        keys.push_back("physical_printer_preset");
+    }
+    for (const char* key : keys) {
         const Biz::Parser::IO::Value* current_value{current.config().option(key)};
         const Biz::Parser::IO::Value* next_value{next.config().option(key)};
         if ((current_value == nullptr) != (next_value == nullptr)
@@ -1783,7 +1798,8 @@ Biz::Slicing::UpdateResult Print::apply(
     const Domain::ModelWipeTower& wipe_tower,
     const std::optional<Domain::CustomGCode::Info>& custom_gcode,
     const std::vector<unsigned>& extruder_candidates,
-    const Domain::PostProcessPlan& post_process_plan
+    const Domain::PostProcessPlan& post_process_plan,
+    const bool reads_physical_printer
 )
 {
     const bool could_have_had_wipe_tower{can_have_wipe_tower()};
@@ -1861,7 +1877,12 @@ Biz::Slicing::UpdateResult Print::apply(
     )};
     // The custom G-code may use the preset names.
     const InvalidatedSteps preset_names_invalidated_steps{
-        !m_placeholder_parser || preset_names_differ(*m_placeholder_parser, placeholder_parser) ?
+        !m_placeholder_parser
+                || preset_names_differ(
+                    *m_placeholder_parser,
+                    placeholder_parser,
+                    reads_physical_printer
+                ) ?
             FDMPrintSteps{psGCodeExport} :
             FDMPrintSteps{}
     };

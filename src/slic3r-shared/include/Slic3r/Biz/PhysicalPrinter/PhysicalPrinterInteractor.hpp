@@ -138,6 +138,21 @@ public:
     /// @return Selected printer, nullptr when there is none (e.g. no printer exists).
     const PhysicalPrinterConfig* selected_physical_printer_data() const;
 
+    /**
+     * @brief The name of the configured physical printer of a config container, the value of the
+     * physical_printer_preset placeholder.
+     *
+     * The printer of the current config container is the selected one. Another config container
+     * keeps the printer which was selected for it, when that can still be selected for its
+     * printer config. A runtime printer stands in for a printer of a loaded 3mf which is not
+     * configured here, so it gives no name.
+     * @return Empty when there is no such printer.
+     */
+    std::string configured_printer_name(
+        Domain::SelectionId project_id,
+        const Domain::ConfigContainer& config_container
+    ) const;
+
     bool is_connection_testable(const PhysicalPrinterConfig& printer) const;
 
     bool is_connection_test_in_flight() const;

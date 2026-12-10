@@ -1039,3 +1039,104 @@ TEST_CASE_METHOD(
     fs::remove(link);
 }
 #endif
+
+namespace {
+
+// The slicing ids of the beds whose process was updated.
+struct UpdatedBedsListener : public Slic3r::Biz::Slicing::IStatusListener
+{
+    void on_status_changed(
+        const Slic3r::Biz::Slicing::StatusUpdate status,
+        const Slic3r::Domain::SlicingId id
+    ) override
+    {
+        if (status.code == Slic3r::Biz::Slicing::StatusCode::Updating) {
+            updated.push_back(id);
+        }
+    }
+
+    std::vector<Slic3r::Domain::SlicingId> updated;
+};
+
+} // namespace
+
+TEST_CASE_METHOD(
+    PhysicalPrinterFromProjectFixture,
+    "Each config container gets the physical printer name of its own printer",
+    "[ProjectInteractor][PhysicalPrinter]"
+)
+{
+    const SelectionId project_id{project_interactor->selected_project_id()};
+    const SelectionId first_id{project_interactor->selected_config_container_id()};
+    const std::string first_uuid{create_stored_printer("Printer A", current_hw_config())};
+    REQUIRE(selected_config_container().physical_printer_selection().uuid == first_uuid);
+
+    const SelectionId second_id{project_interactor->add_config_container()};
+    REQUIRE(project_interactor->selected_config_container_id() == second_id);
+    const std::string second_uuid{create_stored_printer("Printer B", current_hw_config())};
+    REQUIRE(selected_config_container().physical_printer_selection().uuid == second_uuid);
+
+    Slic3r::Domain::Project& project{workbench.project(project_id)};
+    Slic3r::Domain::ConfigContainer& first{*project.find_config_container(first_id)};
+    Slic3r::Domain::ConfigContainer& second{*project.find_config_container(second_id)};
+    // The current container gets the selected printer, the other one the printer remembered
+    // for it.
+    CHECK(
+        project_interactor->slicing_preset_metadata(project_id, first).physical_printer_name
+        == "Printer A"
+    );
+    CHECK(
+        project_interactor->slicing_preset_metadata(project_id, second).physical_printer_name
+        == "Printer B"
+    );
+
+    // The custom G-code of the first printer uses the name, so its bed is pushed again when the
+    // name changes.
+    std::get<Slic3r::Domain::PrinterSettings>(first.mutable_selected_preset().printer.values)
+        .items.opt("end_gcode")
+        .set(std::string{"; PP {physical_printer_preset}"});
+    Slic3r::Biz::Slicing::SlicingInteractor& slicing{project_interactor->slicing_interactor()};
+    for (Slic3r::Domain::ConfigContainer* container : {&first, &second}) {
+        REQUIRE_FALSE(container->bed_instances().empty());
+        slicing.update_process(
+            project.model(),
+            project.metadata(),
+            project_interactor->slicing_preset_metadata(project_id, *container),
+            container->build_print_config(),
+            *container->bed_instances().front()
+        );
+    }
+    const Slic3r::Domain::SlicingId first_bed{project_id, first.bed_instances().front()->id().id};
+    const Slic3r::Domain::SlicingId second_bed{project_id, second.bed_instances().front()->id().id};
+    REQUIRE_FALSE(slicing.physical_printer_name_changed(first_bed, "Printer A"));
+    REQUIRE_FALSE(slicing.physical_printer_name_changed(second_bed, "Printer B"));
+
+    UpdatedBedsListener listener;
+    slicing.add_listener<Slic3r::Biz::Slicing::IStatusListener>(&listener);
+    dispatcher.dispatch_enqueued();
+    listener.updated.clear();
+
+    // The printer of the first container, which is not the current one, is renamed; the selection
+    // of the current container notifies the change.
+    std::optional<PhysicalPrinterConfig> renamed;
+    for (size_t i = 0; i < physical_printers().observable_list().size(); ++i) {
+        if (physical_printers().observable_list().at(i).uuid == first_uuid) {
+            renamed = physical_printers().observable_list().at(i);
+        }
+    }
+    REQUIRE(renamed.has_value());
+    renamed->name = "Printer A2";
+    REQUIRE(physical_printers().save_physical_printer(*renamed) == first_uuid);
+    physical_printers().select_default();
+    dispatcher.dispatch_enqueued();
+
+    CHECK(
+        project_interactor->slicing_preset_metadata(project_id, first).physical_printer_name
+        == "Printer A2"
+    );
+    CHECK_FALSE(slicing.physical_printer_name_changed(first_bed, "Printer A2"));
+    CHECK(std::ranges::count(listener.updated, first_bed) > 0);
+    CHECK(std::ranges::count(listener.updated, second_bed) == 0);
+
+    slicing.remove_listener<Slic3r::Biz::Slicing::IStatusListener>(&listener);
+}
