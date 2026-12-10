@@ -641,6 +641,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/OpenFiles/OpenFilesDialog.cpp
         include/Slic3r/App/LegacyImport/LegacyImportFlow.hpp
         src/Slic3r/App/LegacyImport/LegacyImportFlow.cpp
+        include/Slic3r/App/LegacyImport/LegacyImportOffer.hpp
+        src/Slic3r/App/LegacyImport/LegacyImportOffer.cpp
         include/Slic3r/App/LegacyImport/LegacyImportReportModel.hpp
         src/Slic3r/App/LegacyImport/LegacyImportReportModel.cpp
         include/Slic3r/App/LegacyImport/LegacyImportReportDialog.hpp
@@ -1811,6 +1813,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Browser/ConnectNavigationLockTests.cpp
             test/Slic3r/App/OpenFiles/OpenFilesDialogModelTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportFlowTests.cpp
+            test/Slic3r/App/LegacyImport/LegacyImportOfferTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportReportModelTests.cpp
             test/Slic3r/App/WildcardsTests.cpp
 
@@ -1826,6 +1829,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
             test/Slic3r/App/Config/ConfigItemComboBoxTests.cpp
             test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp
+            test/Slic3r/App/Config/ConfigItemUtilsTests.cpp
 
             test/Slic3r/App/Undo/ToolStateSerializeTests.cpp
 
@@ -1880,6 +1884,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ExportGcodeTests.cpp
             test/Slic3r/Biz/ResultExport/BedExportTests.cpp
             test/Slic3r/Biz/ResultExport/CaseFoldingTests.cpp
+            test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp
             test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
@@ -1939,6 +1944,8 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/ListenersTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessViewTests.cpp
+            test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp
+            test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp
             test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
             test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp

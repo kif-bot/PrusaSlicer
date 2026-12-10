@@ -127,7 +127,9 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
             << std::flush;
     }
 
-    tl::expected<PresetAndConfig, std::string> preset_and_config{tl::unexpected{std::string{}}};
+    tl::expected<PresetAndConfig, Biz::Preset::IO::LegacyPresetError> preset_and_config{
+        tl::unexpected{Biz::Preset::IO::LegacyPresetError{}}
+    };
     std::optional<Biz::Preset::IO::LegacyMmuVariant> mmu_variant;
     try {
         preset_and_config = Biz::Preset::IO::make_legacy_preset_and_config(
@@ -137,14 +139,28 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
             &mmu_variant
         );
     } catch (const std::exception& exception) {
-        preset_and_config = tl::unexpected{std::string{exception.what()}};
+        preset_and_config =
+            tl::unexpected{Biz::Preset::IO::LegacyPresetError{.message = exception.what()}};
     }
     if (!preset_and_config.has_value()) {
+        const Biz::Preset::IO::LegacyPresetError& error = preset_and_config.error();
+        if (error.kind == Biz::Preset::IO::LegacyPresetError::Kind::NoPrinterProfile) {
+            // The message names the printer (#658).
+            boost::nowide::cerr
+                << "Cannot use the PrusaSlicer 2.x configuration: "
+                << error.message
+                << " "
+                << Biz::Preset::IO::legacy_printer_way_out(
+                       Biz::Preset::IO::LegacyConfigSource::CommandLineConfiguration
+                   )
+                << std::endl;
+            return std::nullopt;
+        }
         boost::nowide::cerr
             << "Cannot use the PrusaSlicer 2.x configuration for the printer model \""
             << imported->metadata.printer_model
             << "\": "
-            << preset_and_config.error()
+            << error.message
             << std::endl;
         return std::nullopt;
     }

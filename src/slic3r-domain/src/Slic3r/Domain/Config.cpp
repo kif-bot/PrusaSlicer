@@ -1453,7 +1453,9 @@ bool ConfigView::operator==(const ConfigView& other) const
     }
 
     if (m_finalized) {
-        return m_values == other.m_values;
+        // Equal values may come from different declared values, for example two percentages of
+        // zero. The validation reads the declared values.
+        return m_values == other.m_values && m_declared_values == other.m_declared_values;
     }
 
     if (m_partial_configs.size() != other.m_partial_configs.size()) {
@@ -1494,6 +1496,8 @@ void ConfigView::finalize() {
         }
     }
 
+    m_declared_values = m_values;
+
     resolve_float_or_percentages(
         m_values,
         m_effective_values,
@@ -1513,6 +1517,12 @@ void ConfigView::finalize() {
 
 const std::map<std::string, ConfigValue>& ConfigView::values() const {
     return m_values;
+}
+
+const std::map<std::string, ConfigValue>& ConfigView::declared_values() const
+{
+    ASSERT(m_finalized);
+    return m_declared_values;
 }
 
 const EffectiveValueMap& ConfigView::effective_values() const

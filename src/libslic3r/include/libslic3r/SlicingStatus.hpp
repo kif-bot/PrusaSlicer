@@ -97,6 +97,18 @@ enum class ErrorCode
     HwConfigLessMaterialsThanTools,
     NoHwConfigTools,
     FailedToParseCustomParameters,
+    // A numeric value lies outside of the <min, max> range of its definition.
+    ValueOutOfRange,
+    // A value that has to be greater than zero is not.
+    ValueNotPositive,
+    FilamentDiameterTooSmall,
+    NozzleDiameterTooSmall,
+    FirmwareRetractionGCodeFlavor,
+    FirmwareRetractionWithWipe,
+    // A full fill density with a sparse fill pattern, which does not fill the volume.
+    FillPatternNotSolid,
+    // No valid extrusion flow results from the settings.
+    InvalidFlow,
     FatalError,
 
     // FDM
@@ -152,12 +164,22 @@ struct InvalidGCodeSubstitutionsPayload
     std::string message;
 };
 
+/**
+ * @brief The limits of a value out of range (ErrorCode::ValueOutOfRange).
+ */
+struct ValueOutOfRangeErrorPayload
+{
+    std::optional<double> min;
+    std::optional<double> max;
+};
+
 using ErrorPayload = std::variant<
     std::monostate,
     PlaceholderParserErrorPayload,
     InvalidThumbnailRequestPayload,
     PostProcessorErrorPayload,
-    InvalidGCodeSubstitutionsPayload>;
+    InvalidGCodeSubstitutionsPayload,
+    ValueOutOfRangeErrorPayload>;
 
 struct Error {
     ErrorCode code{ErrorCode::None};
@@ -166,6 +188,8 @@ struct Error {
     std::vector<std::string> item_keys;
     std::optional<Domain::ObjectID> model_object_id;
     ErrorPayload payload;
+    // The 0-based tools whose values are invalid, empty if the error is not about some tools.
+    std::vector<std::size_t> tool_indices;
 };
 
 enum class WarningCode

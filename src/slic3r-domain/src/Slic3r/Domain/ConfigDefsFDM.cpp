@@ -1667,6 +1667,24 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->max = 360;
     def->init_fn = init_with(45.);
 
+    def = defs.add("solid_fill_angle", typeid(std::optional<int>));
+    def->location = Print;
+    def->overrides_in = Locations{ Object, Volume, MacroOverrides };
+    def->label = L("Solid infill angle");
+    def->option_group = ConfigItemDef::OptionGroup::Print_Infill_Advanced;
+    def->category = ConfigItemDef::Category::Print_Infill;
+    def->order = 4;
+    def->gui_type = ConfigItemDef::GUIType::spinbox;
+    def->tooltip = L("Base angle for the solid infill, including the top and bottom surfaces. Cross-hatching "
+                   "will be applied to this. When not set, the solid infill uses the fill angle. Ironing "
+                   "always uses the fill angle. A bridge over sparse infill is laid across the sparse infill, "
+                   "and the solid layer above a bridge is laid across the bridge.");
+    def->nil_label = L("Fill angle");
+    def->units = {L("°")};
+    def->min = 0;
+    def->max = 360;
+    def->init_fn = init_with(std::optional<int>());
+
     def = defs.add("fill_density", typeid(Percentage));
     def->location = Print;
     def->overrides_in = Locations{ Tool, Object, Volume, MacroSlotOverrides };
@@ -3721,6 +3739,7 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->gui_type = ConfigItemDef::GUIType::spinbox;
     def->tooltip = L("Height of skirt expressed in layers.");
     def->units = {L("layers")};
+    def->min = 0;
     def->init_fn = init_with(1);
 
     def = defs.add("draft_shield", typeid(EnumWrapper));

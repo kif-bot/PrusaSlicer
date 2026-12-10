@@ -55,6 +55,14 @@ std::string ConfigItemUtils::config_item_to_string(
         result = value.get<std::string>() + unit_text;
     } else if (*config_item.def().type == typeid(int)) {
         result = std::to_string(value.get<int>()) + unit_text;
+    } else if (*config_item.def().type == typeid(std::optional<int>)) {
+        // A value that is not set shows the text of the definition for it, if it has one.
+        const std::optional<int> optional_value = value.get<std::optional<int>>();
+        if (optional_value.has_value()) {
+            result = std::to_string(*optional_value) + unit_text;
+        } else if (!config_item.def().nil_label.empty()) {
+            result = Biz::_u8(config_item.def().nil_label);
+        }
     } else if (*config_item.def().type == typeid(double)) {
         result = fmt::format("{:.10g}{}", value.get<double>(), unit_text);
     } else if (*config_item.def().type == typeid(Domain::Percentage)) {

@@ -1955,6 +1955,40 @@ void SceneInteractor::invalidate_cut_info()
     }
 }
 
+/**
+ * The parts of an object made from several files carry their own `extruder`. When only one model
+ * part is left, its value would still win over the object `extruder`, which the extruder selector
+ * of the object sets. Moves the value to the object, so the remaining part keeps printing with the
+ * extruder it printed with before, like PrusaSlicer 2.9 did.
+ */
+static void move_single_part_extruder_to_object(Domain::ModelObject& object)
+{
+    Domain::ModelVolume* single_part{nullptr};
+    for (Domain::ModelVolume* volume : object.volumes) {
+        if (volume->is_model_part()) {
+            if (single_part != nullptr) {
+                return;
+            }
+            single_part = volume;
+        }
+    }
+    if (single_part == nullptr) {
+        return;
+    }
+
+    const std::optional<Domain::ConfigItem> part_extruder{
+        single_part->volume_settings.overrides.get("extruder")
+    };
+    if (!part_extruder) {
+        return;
+    }
+    // A part value of 0 inherits the object value, which then stays.
+    if (part_extruder->get<int>() != 0) {
+        object.object_settings.items.opt("extruder").set(part_extruder->get<int>());
+    }
+    single_part->volume_settings.overrides.disable("extruder");
+}
+
 std::optional<std::string> SceneInteractor::delete_selected_elements()
 {
     Domain::Project& project               = m_workbench.project(m_selected_project_id);
@@ -2010,6 +2044,7 @@ std::optional<std::string> SceneInteractor::delete_selected_elements()
                 ++solid_cnt;
 
         Domain::ElementRef last_solid_part_el;
+        bool solid_part_deleted{false};
         for (const auto& el : to_remove) {
             for (size_t idx = object->volumes.size() - 1; idx != size_t(-1); idx--) {
                 const Domain::ModelVolume* volume = object->volumes[idx];
@@ -2024,6 +2059,7 @@ std::optional<std::string> SceneInteractor::delete_selected_elements()
                             continue;
                         }
                         --solid_cnt;
+                        solid_part_deleted = true;
                     }
                     object->delete_volume(idx);
                     break;
@@ -2032,6 +2068,9 @@ std::optional<std::string> SceneInteractor::delete_selected_elements()
         }
         // The SLA points of the deleted volumes are gone.
         Algorithms::SlaPoints::drop_user_status_without_points(*object);
+        if (solid_part_deleted) {
+            move_single_part_extruder_to_object(*object);
+        }
 
 //        normalize_single_volume_object(*object);
 

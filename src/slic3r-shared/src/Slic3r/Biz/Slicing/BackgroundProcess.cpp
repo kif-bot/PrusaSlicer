@@ -171,8 +171,9 @@ void BackgroundProcess::update(
         // Status is not set, this means that update threw an exception and we are failing.
         if (!apply_status) {
             status_update.code = StatusCode::InvalidData;
-            status_update.errors_to_append = {Error()};
+            status_update.errors_to_append = {Error{ErrorCode::FatalError}};
             m_state = {};
+            this->m_on_status(status_update);
             return;
         }
 
@@ -205,14 +206,24 @@ void BackgroundProcess::update(
 
     Domain::GCodeMetadata metadata{build_gcode_metadata(project_metadata, preset_metadata, config)};
 
-    const UpdateResult update_result = this->m_print->update(
-        model,
-        config,
-        bed,
-        preset_metadata,
-        build_metadata_serializer(metadata, preset_metadata, config),
-        post_process_plan
-    );
+    UpdateResult update_result;
+    try {
+        update_result = this->m_print->update(
+            model,
+            config,
+            bed,
+            preset_metadata,
+            build_metadata_serializer(metadata, preset_metadata, config),
+            post_process_plan
+        );
+    } catch (const Exception& exception) {
+        SPDLOG_ERROR("{}: update failed: {}", fmt::streamed(m_id), exception.what());
+        update_result.status = ApplyStatus::InvalidData{{exception.error()}};
+    } catch (const std::exception& exception) {
+        // The settings of the bed cannot be sliced, the other beds and the application go on.
+        SPDLOG_ERROR("{}: update failed: {}", fmt::streamed(m_id), exception.what());
+        update_result.status = ApplyStatus::InvalidData{{Error{ErrorCode::FatalError}}};
+    }
 
     apply_status = update_result.status;
     m_state.extruder_candidates = update_result.extruder_candidates;
@@ -282,6 +293,13 @@ void BackgroundProcess::slice(
                     slicing_error = exception.error();
                 } catch (CanceledException&) {
                     /* Intentionally pass. */
+                } catch (const std::exception& exception) {
+                    // An exception leaving the thread would end the application.
+                    SPDLOG_ERROR("{}: slicing failed: {}", fmt::streamed(m_id), exception.what());
+                    slicing_error = Error{ErrorCode::FatalError};
+                } catch (...) {
+                    SPDLOG_ERROR("{}: slicing failed on an unknown exception", fmt::streamed(m_id));
+                    slicing_error = Error{ErrorCode::FatalError};
                 }
             },
             this->m_print.get()

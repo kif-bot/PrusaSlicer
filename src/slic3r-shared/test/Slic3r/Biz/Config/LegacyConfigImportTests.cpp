@@ -225,6 +225,17 @@ TEST_CASE("Legacy first layer infill speed is the solid infill speed", "[config]
     CHECK(fdm.print.items.opt("first_layer_solid_infill_speed").get<Domain::FloatOrPercentage>().float_value() == Catch::Approx(37.0));
 }
 
+TEST_CASE("Legacy import leaves the solid infill angle to follow the fill angle", "[config][legacy_import]")
+{
+    // 2.x has no solid infill angle: the fill angle applied to all infill, which a solid infill angle that is not
+    // set keeps doing.
+    const TempIni ini{fixture_with("legacy_2_9_7_mk4s_full.ini", {{"fill_angle", "30"}})};
+    const Domain::ConfigPack cfg{Biz::load_config_from_legacy_file(ini.path())};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    CHECK(fdm.print.items.opt("fill_angle").get<double>() == Catch::Approx(30.0));
+    CHECK_FALSE(fdm.print.items.opt("solid_fill_angle").get<std::optional<int>>().has_value());
+}
+
 TEST_CASE("Legacy single extruder filament overrides are not enabled", "[config][legacy_import]")
 {
     // A filament override of 2.9 is "nil" when not set; it must stay unset.

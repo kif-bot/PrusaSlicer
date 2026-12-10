@@ -7,12 +7,18 @@
 
 #include <algorithm>
 #include <memory>
+#include <numbers>
 #include <regex>
+#include <set>
+#include <string>
+#include <string_view>
 #include <fstream>
+#include <map>
 #include <span>
 #include <vector>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "libslic3r/GCode.hpp"
 #include "libslic3r/Geometry/ConvexHull.hpp"
 #include "test_data.hpp"
@@ -418,5 +424,157 @@ TEST_CASE(
                 == emitted_travel_accelerations.end()
             );
         }
+    }
+}
+
+namespace {
+// Returns the highest volumetric flow (mm^3/s of filament fed into the hot end) of the extrusions in @p gcode
+// longer than 0.5 mm, of the roles @p roles (all roles if empty) and above the height @p min_z.
+double max_volumetric_flow(
+    const std::string &gcode, const double filament_diameter, const std::set<std::string> &roles = {},
+    const double min_z = 0.
+) {
+    const double filament_area{std::numbers::pi * filament_diameter * filament_diameter / 4.};
+    double result{0.};
+    std::string role;
+    GCodeReader parser;
+    parser.parse_buffer(gcode, [&](GCodeReader &self, const GCodeReader::GCodeLine &line) {
+        if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+            role = std::string(comment.substr(5));
+        } else if (line.extruding(self) && line.dist_XY(self) > 0.5 && self.z() > min_z + EPSILON
+                   && (roles.empty() || roles.contains(role))) {
+            const double mm3_per_mm{line.dist_E(self) * filament_area / line.dist_XY(self)};
+            result = std::max(result, mm3_per_mm * line.new_F(self) / 60.);
+        }
+    });
+    return result;
+}
+} // namespace
+
+TEST_CASE("The max volumetric speed limits the flow including the extrusion multiplier", "[GCode]")
+{
+    constexpr double volumetric_cap{2.};
+    constexpr double tolerance{1.01};
+    TestConfig config;
+    const double filament_diameter{config.filament.at(0).items.opt("filament_diameter").get<double>()};
+
+    SECTION("Filament max volumetric speed")
+    {
+        config.filament.at(0).items.opt("filament_max_volumetric_speed").set(volumetric_cap);
+    }
+    SECTION("Print max volumetric speed")
+    {
+        config.print.items.opt("max_volumetric_speed").set(volumetric_cap);
+    }
+    // The roles and layers measured: all, or only those printed at the automatic speed.
+    std::set<std::string> roles;
+    double min_z{0.};
+    SECTION("Print max volumetric speed with the automatic speed")
+    {
+        config.print.items.opt("max_volumetric_speed").set(volumetric_cap);
+        config.print.items.opt("perimeter_speed").set(0.);
+        config.print.items.opt("infill_speed").set(0.);
+        // The other roles have speeds of their own, which only the final cap limits, and the first
+        // layer has speeds of its own.
+        roles = {"Perimeter", "Internal infill"};
+        min_z = config.print.items.opt("first_layer_height").get<FloatOrPercentage>().float_value();
+    }
+
+    // A multiplier above 1 checks that the cap is not exceeded. A multiplier below 1 checks that the
+    // cap is still reached, also by the automatic speed, which the final cap does not raise.
+    for (const double extrusion_multiplier : {1., 1.5, 0.8}) {
+        INFO("Extrusion multiplier " << extrusion_multiplier);
+        config.filament.at(0).items.opt("extrusion_multiplier").set(extrusion_multiplier);
+        const double flow{
+            max_volumetric_flow(slice({TestMesh::cube_20x20x20}, config), filament_diameter, roles, min_z)
+        };
+        CHECK(flow <= volumetric_cap * tolerance);
+        // The cap is reached, otherwise the test would not test anything.
+        CHECK(flow >= volumetric_cap * 0.9);
+    }
+}
+
+namespace {
+// Feed rates (mm/min) of the extrusions above the first layer, by the extrusion role.
+std::map<std::string, std::set<double>> feed_rates_above_first_layer(
+    const std::string &gcode, const double first_layer_height
+) {
+    std::map<std::string, std::set<double>> result;
+    std::string role;
+    GCodeReader parser;
+    parser.parse_buffer(gcode, [&](GCodeReader &self, const GCodeReader::GCodeLine &line) {
+        if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+            role = std::string(comment.substr(5));
+        } else if (line.extruding(self) && line.dist_XY(self) > 0 && self.z() > first_layer_height + EPSILON) {
+            result[role].insert(line.new_F(self));
+        }
+    });
+    return result;
+}
+} // namespace
+
+TEST_CASE("The small perimeter speed does not speed up a slower perimeter", "[GCode]")
+{
+    TestConfig config;
+    // to prevent speeds from being altered
+    config.filament.at(0).items.opt("cooling").set(false);
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("perimeter_speed").set(60.0);
+    config.print.items.opt("small_perimeter_speed").set(FloatOrPercentage{45.0});
+    // to prevent speeds from being capped
+    config.print.items.opt("max_volumetric_speed").set(0.);
+    config.filament.at(0).items.opt("filament_max_volumetric_speed").set(0.);
+    const double first_layer_height{config.print.items.opt("first_layer_height").get<FloatOrPercentage>().float_value()};
+
+    SECTION("An external perimeter slower than the small perimeter speed keeps its speed")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        // All loops of a 5 mm cube are small perimeters.
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        INFO("The faster perimeter is slowed down to the small perimeter speed.");
+        CHECK(feed_rates.at("Perimeter") == std::set<double>{45. * 60.});
+    }
+    SECTION("An external perimeter faster than the small perimeter speed is slowed down")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{50.0});
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{45. * 60.});
+        CHECK(feed_rates.at("Perimeter") == std::set<double>{45. * 60.});
+    }
+    SECTION("An automatic small perimeter speed does not speed up a slower perimeter")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        config.print.items.opt("small_perimeter_speed").set(FloatOrPercentage{0.0});
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(*feed_rates.at("Perimeter").rbegin() <= 60. * 60. + EPSILON);
+    }
+    SECTION("An automatic role speed limits the small perimeter speed")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        config.print.items.opt("perimeter_speed").set(0.);
+        // The automatic speed is at most the max print speed, below the small perimeter speed.
+        config.print.items.opt("max_print_speed").set(30.);
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(*feed_rates.at("Perimeter").rbegin() <= 30. * 60. + EPSILON);
+    }
+    SECTION("A perimeter which is not small keeps the speed of its role")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        const auto feed_rates{
+            feed_rates_above_first_layer(slice({TestMesh::cube_20x20x20}, config), first_layer_height)
+        };
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(feed_rates.at("Perimeter") == std::set<double>{60. * 60.});
     }
 }

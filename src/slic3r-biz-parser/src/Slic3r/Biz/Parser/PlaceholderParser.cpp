@@ -169,6 +169,19 @@ namespace client
         return os;
     }
 
+    // Two numbers are equal if they differ by less than this value (see compare_op()).
+    constexpr double numeric_equality_tolerance = 1e-8;
+
+    // Returns the integer equal to @p value (see numeric_equality_tolerance) if there is one, otherwise @p value.
+    // A value such as a print_z accumulated from layer heights may miss an integer by a rounding error, so
+    // int(), ceil() and the conversion to an integer variable of a value that compares equal to an integer
+    // must return that integer.
+    static double snap_to_integer(const double value)
+    {
+        const double rounded = std::round(value);
+        return std::abs(value - rounded) < numeric_equality_tolerance ? rounded : value;
+    }
+
     enum class RoundingMethod
     {
         Round = 0,
@@ -272,7 +285,7 @@ namespace client
         int                 i() const { return m_data.i; }
         void                set_i(int v) { this->reset(); set_i_lite(v); }
         void                set_i_lite(int v) { assert(this->type() != TYPE_STRING); Data tmp; tmp.i = v; m_data.set(tmp); m_type = TYPE_INT; }
-        int                 as_i() const { return this->type() == TYPE_INT ? this->i() : int(this->d()); }
+        int                 as_i() const { return this->type() == TYPE_INT ? this->i() : int(snap_to_integer(this->d())); }
         int                 as_i_rounded() const { return this->type() == TYPE_INT ? this->i() : int(std::round(this->d())); }
         double&             d()       { return m_data.d; }
         double              d() const { return m_data.d; }
@@ -360,7 +373,11 @@ namespace client
             case TYPE_INT:
                 return expr(this->i(), start_pos, this->it_range.end());
             case TYPE_DOUBLE:
-                return expr(static_cast<int>(this->d()), start_pos, this->it_range.end()); 
+                return expr(
+                    static_cast<int>(snap_to_integer(this->d())),
+                    start_pos,
+                    this->it_range.end()
+                );
             default:
                 this->throw_exception("Cannot convert to integer.");
             }
@@ -381,7 +398,7 @@ namespace client
                 return expr(
                     static_cast<int>(
                         rounding == RoundingMethod::Ceil ?
-                            std::ceil(this->d()) :
+                            std::ceil(snap_to_integer(this->d())) :
                             std::round(this->d())
                     ),
                     start_pos,
@@ -545,7 +562,8 @@ namespace client
                 switch (op) {
                     case '=':
                         value = (lhs.type() == TYPE_DOUBLE || rhs.type() == TYPE_DOUBLE) ? 
-                            (std::abs(lhs.as_d() - rhs.as_d()) < 1e-8) : (lhs.i() == rhs.i());
+                            (std::abs(lhs.as_d() - rhs.as_d()) < numeric_equality_tolerance) :
+                            (lhs.i() == rhs.i());
                         break;
                     case '<':
                         value = (lhs.type() == TYPE_DOUBLE || rhs.type() == TYPE_DOUBLE) ? 

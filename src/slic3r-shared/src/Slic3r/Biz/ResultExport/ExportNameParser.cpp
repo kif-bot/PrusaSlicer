@@ -50,6 +50,28 @@ void set_printer_name(
 }
 
 /**
+ * @brief Sets the physical printer placeholder of @p parser to the name of the selected physical
+ * printer, empty when no physical printer is selected.
+ *
+ * A runtime printer stands in for a printer of a loaded 3mf which is not configured here, so it
+ * is not a physical printer for the placeholder.
+ */
+void set_physical_printer_name(
+    Biz::Parser::PlaceholderParser& parser,
+    const Biz::ProjectInteractor& project_interactor
+)
+{
+    const PhysicalPrinter::PhysicalPrinterConfig* physical_printer =
+        project_interactor.physical_printer_interactor().selected_physical_printer_data();
+    parser.set(
+        "physical_printer_preset",
+        physical_printer != nullptr && !physical_printer->is_runtime ?
+            remove_spaces(physical_printer->name) :
+            std::string{}
+    );
+}
+
+/**
  * @brief Feeds @p parser with the statistics of the slicing result of the selected bed.
  * @return False when the statistics are not available.
  */
@@ -197,9 +219,7 @@ ExportNameData parse_fdm_export_name(
         static_cast<int>(bed_instance->index())
     );
     set_printer_name(parser, project, *bed_instance);
-
-    // TODO
-    //physical_printer_preset
+    set_physical_printer_name(parser, project_interactor);
 
     // This line might throw PlaceholderParserError
     std::set<std::string> variables_read;
@@ -290,6 +310,7 @@ ExportNameData parse_sla_export_name(
         static_cast<int>(bed_instance->index())
     );
     set_printer_name(parser, project, *bed_instance);
+    set_physical_printer_name(parser, project_interactor);
 
     // This line might throw PlaceholderParserError
     std::set<std::string> variables_read;

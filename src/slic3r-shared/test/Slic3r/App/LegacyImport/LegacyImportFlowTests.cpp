@@ -629,9 +629,28 @@ TEST_CASE(
             "\nprinter_model = NO_SUCH_PRINTER\n"
         );
         const TempFile unknown{".ini", unknown_ini};
-        CHECK(
-            contains(error(LegacyConfigSourceType::ConfigFile, unknown.path), "\"NO_SUCH_PRINTER\"")
+        const std::string message = error(LegacyConfigSourceType::ConfigFile, unknown.path);
+        // It names the printer model (#658).
+        CHECK(contains(
+            message,
+            "The configuration of PrusaSlicer 2.x is for the printer model \"NO_SUCH_PRINTER\", for "
+            "which PrusaSlicer 3.0 has no printer profile."
+        ));
+        // A configuration file has no geometry to load instead.
+        CHECK_FALSE(contains(message, "File > Import"));
+
+        // The geometry of a project can be imported instead.
+        const TempFile project{".3mf", ""};
+        write_3mf(
+            project.path,
+            {{"3D/3dmodel.model", MODEL},
+             {"Metadata/Slic3r_PE.config", project_config(unknown_ini)}}
         );
+        CHECK(contains(
+            error(LegacyConfigSourceType::Project, project.path),
+            "for which PrusaSlicer 3.0 has no printer profile. To slice its objects with a printer of "
+            "PrusaSlicer 3.0, load only its geometry: with File > Import > Import STL/3MF"
+        ));
     }
     SECTION("a project of PrusaSlicer 3.0")
     {

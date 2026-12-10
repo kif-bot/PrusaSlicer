@@ -57,7 +57,9 @@ SupportGeneratorLayersPtr generate_raft_base(
 	const SupportGeneratorLayersPtr &interface_layers,
 	const SupportGeneratorLayersPtr &base_interface_layers,
 	const SupportGeneratorLayersPtr &base_layers,
-	SupportGeneratorLayerStorage    &layer_storage);
+	SupportGeneratorLayerStorage    &layer_storage,
+	// Without raft, the expanded 1st support layer is trimmed by these areas too, besides the object itself.
+	const Polygons                  &first_layer_obstacles = {});
 
 // returns sorted layers
 SupportGeneratorLayersPtr generate_support_layers(

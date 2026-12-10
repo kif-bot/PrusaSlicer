@@ -243,15 +243,64 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration of an unknown printer", "
     const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
     const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
     const fs::path printer_path  = temp_dir.path() / "printer.ini";
-    write_file(printer_path, "printer_model = NO_SUCH_PRINTER\n");
+    // A printer of another vendor (#658).
+    write_file(
+        printer_path,
+        "printer_settings_id = My Ender\nprinter_model = NO_SUCH_PRINTER\n"
+        "printer_notes = PRINTER_VENDOR_CREALITY\\nPRINTER_MODEL_NO_SUCH_PRINTER\\n\n"
+    );
 
     const ErrorOutput errors;
     CHECK(
         run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), printer_path}, cube_stl_path, gcode_path))
         == EXIT_FAILURE
     );
-    CHECK(errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"NO_SUCH_PRINTER\"")
-          != std::string::npos);
+    INFO(errors.text());
+    CHECK(
+        errors.text().find(
+            "Cannot use the PrusaSlicer 2.x configuration: The printer preset \"My Ender\" of PrusaSlicer 2.x is for "
+            "the printer model \"NO_SUCH_PRINTER\" by CREALITY, for which PrusaSlicer 3.0 has no printer profile. To "
+            "slice with a printer of PrusaSlicer 3.0, give a printer, a print and a material profile "
+            "(--printer-profile, --print-profile, --material-profile) instead of this configuration.\n"
+        )
+        != std::string::npos
+    );
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE(
+    "CLI refuses a PrusaSlicer 2.x configuration without a printer model",
+    "[cli][legacy_config]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path printer_path  = temp_dir.path() / "printer.ini";
+    // A custom printer (#658).
+    write_file(
+        printer_path,
+        "printer_settings_id = My Printer\nprinter_model = \nprinter_notes = \n"
+    );
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params(
+            {data_path("legacy_2_9_7_mk4s_full.ini"), printer_path},
+            cube_stl_path,
+            gcode_path
+        ))
+        == EXIT_FAILURE
+    );
+    INFO(errors.text());
+    CHECK(
+        errors.text().find(
+            "Cannot use the PrusaSlicer 2.x configuration: The printer preset \"My Printer\" of PrusaSlicer 2.x names "
+            "no printer model (a custom printer), so PrusaSlicer 3.0 has no printer profile for it. To slice with a "
+            "printer of PrusaSlicer 3.0, give a printer, a print and a material profile"
+        )
+        != std::string::npos
+    );
     CHECK_FALSE(fs::exists(gcode_path));
 }
 
@@ -601,6 +650,53 @@ TEST_CASE(
         != std::string::npos
     );
     CHECK(errors.text().find("MMU3") == std::string::npos);
+}
+
+TEST_CASE(
+    "CLI refuses a PrusaSlicer 2.x project of a printer without a profile, and slices its geometry with profiles",
+    "[cli][legacy_config]"
+)
+{
+    const ScopedTempDir temp_dir;
+    // A printer of another vendor (#658).
+    const fs::path project_path = write_semm_3mf(
+        temp_dir.path() / "ender.3mf",
+        {{"printer_model", "ENDER3V2"},
+         {"printer_settings_id", "Ender Dev"},
+         {"printer_notes", "PRINTER_VENDOR_CREALITY\\nPRINTER_MODEL_ENDER3V2\\n"},
+         {"single_extruder_multi_material", "0"}}
+    );
+    const fs::path output_path = temp_dir.path() / "out.3mf";
+
+    {
+        const ErrorOutput errors;
+        const int result = run_cli(make_export_3mf_params(project_path, output_path));
+        INFO(errors.text());
+        CHECK(result == EXIT_FAILURE);
+        CHECK_FALSE(fs::exists(output_path));
+        CHECK(
+            errors.text().find(
+                "ender.3mf: Loading file failed: The printer preset \"Ender Dev\" of PrusaSlicer 2.x is for the "
+                "printer model \"ENDER3V2\" by CREALITY, for which PrusaSlicer 3.0 has no printer profile. To slice "
+                "its objects with a printer of PrusaSlicer 3.0, load only its geometry: with File > Import > Import "
+                "STL/3MF in the application, or in the command line by giving a printer, a print and a material "
+                "profile (--printer-profile, --print-profile, --material-profile).\n"
+            )
+            != std::string::npos
+        );
+    }
+
+    // The way out of the command line: the geometry with a printer of PrusaSlicer 3.0.
+    const fs::path gcode_path = temp_dir.path() / "ender.gcode";
+    App::InitParams params    = make_params(resolved_profile_sets().front());
+    params.input.input_files.push_back(project_path.string());
+    params.action.export_gcode = true;
+    params.misc.output         = gcode_path.string();
+    const ErrorOutput errors;
+    const int result = run_cli(std::move(params));
+    INFO(errors.text());
+    CHECK(result == EXIT_SUCCESS);
+    CHECK(fs::is_regular_file(gcode_path));
 }
 
 TEST_CASE("CLI reports a PrusaSlicer 2.x configuration that cannot be read", "[cli][legacy_config]")
