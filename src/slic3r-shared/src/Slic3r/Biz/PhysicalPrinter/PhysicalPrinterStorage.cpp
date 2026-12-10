@@ -91,7 +91,15 @@ PhysicalPrinterStorage::LoadStatus PhysicalPrinterStorage::load_all()
             // Left by a save which was interrupted, see save_one(). The printer file is intact.
             continue;
         }
-        const bool regular_file = fs::is_regular_file(entry.path(), ec);
+        const fs::file_status status = fs::status(entry.path(), ec);
+        if (ec == boost::system::errc::no_such_file_or_directory) {
+            // A link whose target is gone (e.g. on a drive which is not mounted): skipped, as the
+            // other entries which are not printer files.
+            ec.clear();
+            kept_files.insert(file_name);
+            continue;
+        }
+        const bool regular_file = fs::is_regular_file(status);
         if (ec) {
             // E.g. a folder without search permission: its entries are listed, but none can be
             // read. Nothing is loaded, and no file is touched.

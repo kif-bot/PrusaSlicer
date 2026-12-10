@@ -1006,4 +1006,36 @@ TEST_CASE_METHOD(
     CHECK(uuids() == before);
     CHECK(physical_printers().selected_uuid() == selected);
 }
+
+TEST_CASE_METHOD(
+    PhysicalPrinterFromProjectFixture,
+    "A link to a missing physical printer file does not hide the other printers",
+    "[PhysicalPrinterInteractor]"
+)
+{
+    const std::string stored = create_stored_printer("Stored printer", current_hw_config());
+    const fs::path dir{Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()};
+    // E.g. a link to a printer file on a drive which is not mounted.
+    const fs::path link{dir / "linked.json"};
+    fs::create_symlink(dir / "missing" / "printer.json", link);
+
+    const auto listed = [this](const std::string& uuid)
+    {
+        const auto& list = physical_printers().observable_list();
+        for (size_t i = 0; i < list.size(); ++i) {
+            if (list.at(i).uuid == uuid) {
+                return true;
+            }
+        }
+        return false;
+    };
+    CHECK_NOTHROW(physical_printers().reload_storage());
+    CHECK(listed(stored));
+    // Loaded at the start of the application as well.
+    Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage storage{dir};
+    CHECK(storage.all_printers().contains(stored));
+    // The link is kept.
+    CHECK(fs::is_symlink(link));
+    fs::remove(link);
+}
 #endif
