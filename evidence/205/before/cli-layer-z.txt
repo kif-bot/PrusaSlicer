@@ -1,0 +1,17 @@
+layers 99, int(layer_z) wrong on 12, ceil(layer_z) wrong on 6
+LZ 0.4 I 0 C 1 
+LZ 0.6 I 0 C 1 
+LZ 0.8 I 0 C 1 
+LZ 1 I 1 C 1 
+LZ 1.2 I 1 C 2 
+LZ 1.4 I 1 C 2 
+LZ 1.6 I 1 C 2 
+LZ 1.8 I 1 C 2 
+LZ 2 I 1 C 2 <-- wrong
+LZ 2.2 I 2 C 3 
+LZ 2.4 I 2 C 3 
+LZ 2.6 I 2 C 3 
+LZ 2.8 I 2 C 3 
+LZ 3 I 3 C 4 <-- wrong
+LZ 3.2 I 3 C 4 
+LZ 3.4 I 3 C 4 

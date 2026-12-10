@@ -1,0 +1,57 @@
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-parser-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  int() of a value just below an integer
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:382
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:382: FAILED:
+  REQUIRE( parser.process("{int(below_two)}") == "2" )
+with expansion:
+  "1" == "2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  int() of a negative value just above an integer
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:383
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:383: FAILED:
+  REQUIRE( parser.process("{int(minus_below_two)}") == "-2" )
+with expansion:
+  "-1" == "-2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  ceil() of a value just above an integer
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:385
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:385: FAILED:
+  REQUIRE( parser.process("{ceil(above_three)}") == "3" )
+with expansion:
+  "4" == "3"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  int() equals the value it was computed from (upstream report)
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:387
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:388: FAILED:
+  REQUIRE( parser.process("{if int(below_two) != below_two}failed{endif}").empty() )
+with expansion:
+  false
+
+===============================================================================
+test cases:   5 |   4 passed | 1 failed
+assertions: 212 | 208 passed | 4 failed
+
