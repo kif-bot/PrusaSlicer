@@ -1,0 +1,44 @@
+== head [retraction]
+===============================================================================
+All tests passed (158870 assertions in 11 test cases)
+
+== head [Multi]
+===============================================================================
+All tests passed (1836 assertions in 16 test cases)
+
+== head [AvoidCrossingPerimeters]
+===============================================================================
+All tests passed (202 assertions in 3 test cases)
+
+== head [PressureAdvance]
+===============================================================================
+All tests passed (113996 assertions in 10 test cases)
+
+
+== master: A template may report a negative extra length on restart
+tests/fff_print/test_retraction.cpp:586: FAILED:
+  Slicing exception
+tests/fff_print/test_retraction.cpp:586: FAILED:
+  Slicing exception
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+== master: A negative extra length longer than the retraction de-retracts nothing
+tests/fff_print/test_retraction.cpp:687: FAILED:
+  CHECK( !retracted )
+with expansion:
+  false
+--
+tests/fff_print/test_retraction.cpp:687: FAILED:
+  CHECK( !retracted )
+with expansion:
+  false
+--
+tests/fff_print/test_retraction.cpp:687: FAILED:
+  CHECK( !retracted )
+with expansion:
+  false
+--
+tests/fff_print/test_retraction.cpp:687: FAILED:
+test cases:   1 |   0 passed |   1 failed
+assertions: 395 | 199 passed | 196 failed
