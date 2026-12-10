@@ -581,7 +581,7 @@ SCENARIO("Perimeters3", "[Perimeters]")
         // The first solid layer under the V middle is a narrow strip over the void, bridged along
         // its length. The bridge is to be widened to carry the wider layers above it, as unrotated.
         int n = test(Vec3d(1., 1., 1.), 0.5 * M_PI);
-        THEN("no overhangs printed with bridge speed")
+        THEN("bridge speed on two layers, as unrotated")
         {
             REQUIRE(n == 2);
         }
