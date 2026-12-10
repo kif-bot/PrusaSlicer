@@ -677,3 +677,26 @@ SCENARIO("Bridge over infill ignores the pattern of a region with no infill", "[
         check(Domain::InfillPattern::ipRectilinear);
     }
 }
+
+SCENARIO("Bridge over a void crosses its short span", "[Bridging]")
+{
+    // A box with no infill: the first solid layer under its top is a bridge over the void, anchored
+    // on the walls. Its lines are to span the short side of the box. The nearest walls of the
+    // samples along a long side give the direction across the box at either end of the range of
+    // directions, which used to average out to the direction along the box.
+    Test::TestConfig config;
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("skirts").set(0);
+    for (const auto& [name, size, expected] :
+         {std::tuple{"long along the X axis", Vec3d{40., 12., 8.}, 90},
+          std::tuple{"long along the Y axis", Vec3d{12., 40., 8.}, 0}})
+    {
+        const std::string gcode = Test::slice({boxes_mesh({{{0., 0., 0.}, size}})}, config);
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        REQUIRE(!bridges.empty());
+        const int direction = dominant_direction(bridges.rbegin()->second);
+        INFO(name << ": bridge " << direction << " deg at z " << bridges.rbegin()->first);
+        CHECK(direction_difference(direction, expected) <= 10);
+    }
+}
