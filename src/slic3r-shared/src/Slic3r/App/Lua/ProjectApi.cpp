@@ -533,7 +533,7 @@ Mesh emboss_svg(Biz::Lua::LuaEngine& lua, const std::string& file_path, double d
 
 struct EmbossTextOpts
 {
-    const Domain::FontDescriptor& font;
+    const Domain::FontDescriptor font; // a copy: the font of the options table or the default font
     const std::string text;
     double depth{1.0};
     Domain::FontProp font_prop;
