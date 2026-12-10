@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Slic3r/Domain/ElementRef.hpp"
+#include "Slic3r/Domain/ExPolygon.hpp"
 #include "Slic3r/Domain/ModelVolume.hpp"
 #include "Slic3r/Domain/Polygon.hpp"
 #include "Slic3r/Domain/Types.hpp"
@@ -137,12 +138,57 @@ sequential_clearance_beds(const Domain::Project& project, const Domain::ElementR
 /**
  * @brief The zones of the higher slices of the gantry model around @p instance
  * (sequential_gantry_zone()), one for each of `shape.higher_slices`: where an instance printed
- * after it may not be. The zone of a slice is empty when @p instance is not taller than the slice.
- * Relative to the XY offset of the instance.
+ * after it may not be. The zone of a slice is empty when @p instance does not reach the slice.
+ * Relative to the XY offset of the instance. The hulls of all slices come from one pass over the
+ * mesh (sequential_clearance_hulls()).
  */
 std::vector<Domain::Polygons> sequential_gantry_zones(
     const Domain::ModelInstance& instance,
     const SequentialClearanceShape& shape
+);
+
+/**
+ * @brief The instances of @p bed whose gantry zones are shown during the move: the others printed
+ * before a moving instance, where it may not be, then the moving instances printed before another
+ * one (SequentialClearanceBed::trapping), where they would trap it.
+ */
+std::vector<const Domain::ModelInstance*>
+sequential_gantry_zone_owners(const SequentialClearanceBed& bed);
+
+/**
+ * @brief The XY offset of @p instance on @p bed (scaled): the gantry zones of the instance are
+ * relative to it, the plate is relative to the bed.
+ */
+Domain::Point
+sequential_offset_on_bed(const Domain::BedInstance& bed, const Domain::ModelInstance& instance);
+
+/**
+ * @brief The gantry zones of an instance at its offset on a bed.
+ */
+struct SequentialPlacedZones
+{
+    const std::vector<Domain::Polygons>* zones{nullptr};
+    Domain::Point offset_on_bed{0, 0};
+};
+
+/**
+ * @brief The fill of the gantry zones of a bed: the union of all slices of @p placed within
+ * @p plate, in the coordinates of the bed. One area, so that zones of several slices and
+ * instances do not darken each other.
+ */
+Domain::ExPolygons sequential_gantry_zones_fill(
+    const std::vector<SequentialPlacedZones>& placed,
+    const Domain::Polygon& plate
+);
+
+/**
+ * @brief The edges of the zone of each slice of @p placed, as bands of the width
+ * 2 * @p half_width (scaled), within @p plate, relative to the instance.
+ */
+Domain::ExPolygons sequential_gantry_zone_edges(
+    const SequentialPlacedZones& placed,
+    const Domain::Polygon& plate,
+    float half_width
 );
 
 /**
@@ -175,7 +221,7 @@ public:
         std::vector<Domain::Polygons> slices;
         /**
          * @brief Changes whenever the zones are computed again; unique among all outlines and
-         * zones.
+         * zones, except that copies of the same zones (see gantry_zones()) share it.
          */
         std::size_t revision{0};
 
@@ -187,6 +233,9 @@ public:
 
     /**
      * @brief The gantry zones of @p instance for the clearance shape of its printer @p shape.
+     *
+     * An instance with the same key as another one (another instance of the same object with the
+     * same transformation other than the XY offset) gets a copy of its zones, not computed again.
      */
     const Zones&
     gantry_zones(const Domain::ModelInstance& instance, const SequentialClearanceShape& shape);
@@ -213,7 +262,7 @@ public:
     }
 
     /**
-     * @brief How many outlines and gantry zones were computed so far.
+     * @brief How many outlines and gantry zones were computed so far (copied zones do not count).
      */
     std::size_t computations() const
     {

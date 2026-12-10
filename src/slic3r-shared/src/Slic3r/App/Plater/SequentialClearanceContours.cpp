@@ -32,8 +32,8 @@ constexpr float OUTLINE_Z           = 0.02f;
 // The gantry zones lie below the outlines, their edges above their fill.
 constexpr float ZONE_FILL_Z = 0.01f;
 constexpr float ZONE_EDGE_Z = 0.015f;
-// Pale: the zones of the slices of one instance overlap, and each adds its fill.
-constexpr Domain::ColorRGBA ZONE_FILL_COLOR{1.0f, 0.6f, 0.2f, 0.12f};
+// Pale: one fill for all zones of a bed.
+constexpr Domain::ColorRGBA ZONE_FILL_COLOR{1.0f, 0.6f, 0.2f, 0.15f};
 constexpr Domain::ColorRGBA ZONE_EDGE_COLOR{1.0f, 0.6f, 0.2f, 0.5f};
 
 // Adds the triangles of @p expolygons at the height @p z, in millimetres.
@@ -79,40 +79,11 @@ std::vector<Domain::Vec3f> outline_triangles(const Domain::Polygons& polygons, c
     return triangles;
 }
 
-// The fill of each zone within @p plate, visible from both sides, in millimetres. The zones
-// overlap, so that the fill is the paler the fewer slices cover a place.
-std::vector<Domain::Vec3f>
-zone_fill_triangles(const std::vector<Domain::Polygons>& zones, const Domain::Polygon& plate)
+// The triangles of @p expolygons at the height @p z, visible from both sides.
+std::vector<Domain::Vec3f> both_sides(const Domain::ExPolygons& expolygons, const float z)
 {
     std::vector<Domain::Vec3f> triangles;
-    for (const Domain::Polygons& zone : zones) {
-        add_triangles(
-            Biz::Algorithms::ClipperUtils::intersection_ex(zone, Domain::Polygons{plate}),
-            ZONE_FILL_Z,
-            triangles
-        );
-    }
-    add_back_faces(triangles);
-    return triangles;
-}
-
-// The edges of the zones within @p plate, as bands, visible from both sides, in millimetres.
-std::vector<Domain::Vec3f>
-zone_edge_triangles(const std::vector<Domain::Polygons>& zones, const Domain::Polygon& plate)
-{
-    using namespace Biz::Algorithms::ClipperUtils;
-    const float half_width = float(scaled(OUTLINE_HALF_WIDTH));
-    std::vector<Domain::Vec3f> triangles;
-    for (const Domain::Polygons& zone : zones) {
-        add_triangles(
-            intersection_ex(
-                diff_ex(expand(zone, half_width), shrink(zone, half_width)),
-                Domain::Polygons{plate}
-            ),
-            ZONE_EDGE_Z,
-            triangles
-        );
-    }
+    add_triangles(expolygons, z, triangles);
     add_back_faces(triangles);
     return triangles;
 }
@@ -135,23 +106,58 @@ Scene::Node* find_outline_node(Scene::Scene& scene, const std::size_t instance_i
     return nullptr;
 }
 
-Scene::Node* find_zone_node(Scene::Scene& scene, const std::size_t instance_id, const bool edge)
+template <typename Tag, typename Matches>
+Scene::Node* find_node(Scene::Scene& scene, const Matches& matches)
 {
     for (const auto& child : scene.root().children()) {
-        const auto* tag = child->tag_of_type<SequentialGantryZoneNodeTag>();
-        if (tag != nullptr && tag->instance_id == instance_id && tag->edge == edge) {
+        const auto* tag = child->tag_of_type<Tag>();
+        if (tag != nullptr && matches(*tag)) {
             return child.get();
         }
     }
     return nullptr;
 }
 
+void add_zone_node(
+    Render::Device& device,
+    Scene::Scene& scene,
+    const std::string& name,
+    const auto& tag,
+    Render::Geometry* geometry,
+    const Domain::ColorRGBA& color,
+    const Scene::Transform& transform
+)
+{
+    const Render::Material material =
+        Render::Material{}
+            .set_shader(device.context().shader_manager().shader("flat"))
+            .set_uniform("uniform_color", color)
+            .set_transparent(true);
+    Scene::NodeBuilder builder{scene};
+    builder.set_debug_name(name)
+        .set_tag(tag)
+        .transform([&](auto& t) { t = transform; })
+        .set_mesh(
+            geometry,
+            material,
+            Scene::RenderLayerId(PlaterSceneLayer::ObjectAccessoriesRegular)
+        )
+        .set_shadows({false, false});
+    scene.add_child(builder.build().release());
+}
+
+// A translation in XY, on the bed.
+Scene::Transform xy_transform(const Domain::Vec3d& offset)
+{
+    Scene::Transform transform = Scene::Transform::Identity();
+    transform.translate(Domain::Vec3d{offset.x(), offset.y(), 0.});
+    return transform;
+}
+
 // The outline follows the instance in XY, on the bed.
 Scene::Transform outline_transform(const Domain::ModelInstance& instance)
 {
-    Scene::Transform transform = Scene::Transform::Identity();
-    transform.translate(Domain::Vec3d{instance.get_offset().x(), instance.get_offset().y(), 0.});
-    return transform;
+    return xy_transform(instance.get_offset());
 }
 
 } // namespace
@@ -198,6 +204,7 @@ void SequentialClearanceContours::update_scene(
 
     std::set<std::size_t> wanted;
     std::set<std::size_t> wanted_zones;
+    std::set<std::size_t> wanted_fills;
     for (const SequentialClearanceBed& bed : sequential_clearance_beds(project, moving)) {
         const SequentialClearanceShape& shape = printer_shape(*bed.printer);
         for (const SequentialClearanceOther& other : bed.others) {
@@ -247,22 +254,10 @@ void SequentialClearanceContours::update_scene(
             scene.add_child(builder.build().release());
         }
 
-        // The gantry zones of the tall instances printed before a moving one: around the others
-        // printed before it, and around the moving ones printed before another one.
-        if (shape.higher_slices.empty()) {
-            continue;
-        }
-        for (const SequentialClearanceOther& other : bed.others) {
-            if (other.printed_before
-                && show_gantry_zones(device, scene, *bed.bed, *other.instance, shape))
-            {
-                wanted_zones.insert(other.instance->id().id);
-            }
-        }
-        for (const Domain::ModelInstance* instance : bed.trapping) {
-            if (show_gantry_zones(device, scene, *bed.bed, *instance, shape)) {
-                wanted_zones.insert(instance->id().id);
-            }
+        if (!shape.higher_slices.empty()
+            && show_gantry_zones(device, scene, bed, shape, wanted_zones))
+        {
+            wanted_fills.insert(bed.bed->id().id);
         }
     }
 
@@ -274,13 +269,21 @@ void SequentialClearanceContours::update_scene(
             return tag != nullptr && !wanted.contains(tag->instance_id);
         }
     );
-    // Instances that are not tall any more, or whose place in the order changed.
+    // Instances that do not reach a slice any more, or whose place in the order changed, and
+    // beds without zones.
     scene.remove_children(
         [&](const Scene::Node* node)
         {
-            const auto* tag = node->tag_of_type<SequentialGantryZoneNodeTag>();
-            return tag != nullptr && !wanted_zones.contains(tag->instance_id);
+            if (const auto* tag = node->tag_of_type<SequentialGantryZoneNodeTag>()) {
+                return !wanted_zones.contains(tag->instance_id);
+            }
+            const auto* tag = node->tag_of_type<SequentialGantryFillNodeTag>();
+            return tag != nullptr && !wanted_fills.contains(tag->bed_id);
         }
+    );
+    std::erase_if(
+        m_shown_fills,
+        [&](const auto& shown) { return !wanted_fills.contains(shown.first); }
     );
     m_nodes_shown = !wanted.empty() || !wanted_zones.empty();
 }
@@ -288,68 +291,95 @@ void SequentialClearanceContours::update_scene(
 bool SequentialClearanceContours::show_gantry_zones(
     Render::Device& device,
     Scene::Scene& scene,
-    const Domain::BedInstance& bed,
-    const Domain::ModelInstance& instance,
-    const SequentialClearanceShape& shape
+    const SequentialClearanceBed& bed,
+    const SequentialClearanceShape& shape,
+    std::set<std::size_t>& wanted_edges
 )
 {
-    const SequentialClearanceCache::Zones& zones = m_cache.gantry_zones(instance, shape);
-    if (zones.empty()) {
+    const float half_width = float(scaled(OUTLINE_HALF_WIDTH));
+    std::vector<SequentialPlacedZones> placed;
+    std::vector<FillInput> fill_input;
+    for (const Domain::ModelInstance* instance : sequential_gantry_zone_owners(bed)) {
+        const SequentialClearanceCache::Zones& zones = m_cache.gantry_zones(*instance, shape);
+        if (zones.empty()) {
+            continue;
+        }
+        const std::size_t instance_id = instance->id().id;
+        const SequentialPlacedZones
+            zones_on_bed{&zones.slices, sequential_offset_on_bed(*bed.bed, *instance)};
+        placed.push_back(zones_on_bed);
+        fill_input.push_back(FillInput{instance_id, zones.revision, zones_on_bed.offset_on_bed});
+        wanted_edges.insert(instance_id);
+
+        // The edges are relative to the instance and clipped by the plate: they are built again
+        // when the zones or the place of the instance on its bed change, so at each step for a
+        // moving instance, and kept otherwise, also between moves.
+        ShownZones& shown  = m_shown_zones[instance_id];
+        const auto matches = [&](const SequentialGantryZoneNodeTag& tag)
+        { return tag.instance_id == instance_id; };
+        Scene::Node* node = find_node<SequentialGantryZoneNodeTag>(scene, matches);
+        if (shown.revision != zones.revision || shown.offset_on_bed != zones_on_bed.offset_on_bed) {
+            // The node first, as it draws the geometry.
+            if (node != nullptr) {
+                scene.remove_child(node);
+                node = nullptr;
+            }
+            shown.edge = make_geometry(
+                device,
+                both_sides(
+                    sequential_gantry_zone_edges(zones_on_bed, shape.plate, half_width),
+                    ZONE_EDGE_Z
+                )
+            );
+            shown.revision      = zones.revision;
+            shown.offset_on_bed = zones_on_bed.offset_on_bed;
+        }
+        if (node != nullptr) {
+            node->set_local_transform(outline_transform(*instance));
+        } else if (shown.edge != nullptr) {
+            add_zone_node(
+                device,
+                scene,
+                fmt::format("sequential_gantry_zone_{}", instance_id),
+                SequentialGantryZoneNodeTag{instance_id},
+                shown.edge.get(),
+                ZONE_EDGE_COLOR,
+                outline_transform(*instance)
+            );
+        }
+    }
+    if (placed.empty()) {
         return false;
     }
 
-    const std::size_t instance_id = instance.id().id;
-    ShownZones& shown             = m_shown_zones[instance_id];
-    // The zones are relative to the instance; the plate is on the bed. Only the parts on the
-    // plate are drawn, as the box slices reach far beyond it. The geometries of an instance that
-    // does not move are built once per move, those of a moving one at each step.
-    const Domain::Vec3d offset = instance.get_offset() - bed.transformation.get_offset();
-    const Domain::Point bed_offset{scaled(offset.x()), scaled(offset.y())};
-    if (shown.revision != zones.revision || shown.bed_offset != bed_offset) {
-        // The nodes first, as they draw the geometries.
-        for (const bool edge : {false, true}) {
-            if (Scene::Node* node = find_zone_node(scene, instance_id, edge)) {
-                scene.remove_child(node);
-            }
+    // One fill for the bed, in its coordinates, built again when an instance, its zones or its
+    // place on the bed change.
+    const std::size_t bed_id = bed.bed->id().id;
+    ShownFill& shown         = m_shown_fills[bed_id];
+    const auto matches       = [&](const SequentialGantryFillNodeTag& tag)
+    { return tag.bed_id == bed_id; };
+    Scene::Node* node = find_node<SequentialGantryFillNodeTag>(scene, matches);
+    if (shown.input != fill_input || shown.geometry == nullptr) {
+        if (node != nullptr) {
+            scene.remove_child(node);
+            node = nullptr;
         }
-        Domain::Polygon plate = shape.plate;
-        for (Domain::Point& point : plate.points) {
-            point -= bed_offset;
-        }
-        shown.fill       = make_geometry(device, zone_fill_triangles(zones.slices, plate));
-        shown.edge       = make_geometry(device, zone_edge_triangles(zones.slices, plate));
-        shown.revision   = zones.revision;
-        shown.bed_offset = bed_offset;
+        shown.geometry = make_geometry(
+            device,
+            both_sides(sequential_gantry_zones_fill(placed, shape.plate), ZONE_FILL_Z)
+        );
+        shown.input = std::move(fill_input);
     }
-
-    for (const bool edge : {false, true}) {
-        if (Scene::Node* node = find_zone_node(scene, instance_id, edge)) {
-            node->set_local_transform(outline_transform(instance));
-            continue;
-        }
-        Render::Geometry* geometry = edge ? shown.edge.get() : shown.fill.get();
-        if (geometry == nullptr) {
-            continue;
-        }
-        const Render::Material material =
-            Render::Material{}
-                .set_shader(device.context().shader_manager().shader("flat"))
-                .set_uniform("uniform_color", edge ? ZONE_EDGE_COLOR : ZONE_FILL_COLOR)
-                .set_transparent(true);
-        Scene::NodeBuilder builder{scene};
-        builder
-            .set_debug_name(
-                fmt::format("sequential_gantry_zone_{}_{}", instance_id, edge ? "edge" : "fill")
-            )
-            .set_tag(SequentialGantryZoneNodeTag{instance_id, edge})
-            .transform([&](auto& t) { t = outline_transform(instance); })
-            .set_mesh(
-                geometry,
-                material,
-                Scene::RenderLayerId(PlaterSceneLayer::ObjectAccessoriesRegular)
-            )
-            .set_shadows({false, false});
-        scene.add_child(builder.build().release());
+    if (node == nullptr && shown.geometry != nullptr) {
+        add_zone_node(
+            device,
+            scene,
+            fmt::format("sequential_gantry_fill_{}", bed_id),
+            SequentialGantryFillNodeTag{bed_id},
+            shown.geometry.get(),
+            ZONE_FILL_COLOR,
+            xy_transform(bed.bed->transformation.get_offset())
+        );
     }
     return true;
 }
@@ -379,6 +409,13 @@ void SequentialClearanceContours::prune(const Domain::Project& project, Scene::S
             return tag != nullptr && !instance_ids.contains(tag->instance_id);
         }
     );
+    // The fills of the beds are built again on the next step of a move: they may hold the zones
+    // of a deleted instance.
+    scene.remove_children(
+        [](const Scene::Node* node)
+        { return node->tag_of_type<SequentialGantryFillNodeTag>() != nullptr; }
+    );
+    m_shown_fills.clear();
     m_cache.retain(instance_ids);
     const auto dropped = [&](const auto& shown) { return !instance_ids.contains(shown.first); };
     std::erase_if(m_shown, dropped);
@@ -391,14 +428,17 @@ void SequentialClearanceContours::clear_scene(Scene::Scene& scene)
     if (!m_nodes_shown) {
         return;
     }
-    // The geometries are kept for the next move.
+    // The geometries of the outlines and of the edges are kept for the next move, the fills
+    // (after their nodes) are not.
     scene.remove_children(
         [](const Scene::Node* node)
         {
             return node->tag_of_type<SequentialClearanceNodeTag>() != nullptr
-                || node->tag_of_type<SequentialGantryZoneNodeTag>() != nullptr;
+                || node->tag_of_type<SequentialGantryZoneNodeTag>() != nullptr
+                || node->tag_of_type<SequentialGantryFillNodeTag>() != nullptr;
         }
     );
+    m_shown_fills.clear();
     m_nodes_shown = false;
 }
 

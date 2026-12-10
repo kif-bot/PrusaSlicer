@@ -5,6 +5,8 @@
 #include <map>
 #include <optional>
 
+#include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -260,16 +262,81 @@ std::vector<Domain::Polygons> sequential_gantry_zones(
     const SequentialClearanceShape& shape
 )
 {
+    std::vector<Domain::coord_t> heights;
+    for (const SequentialGantrySlice& slice : shape.higher_slices) {
+        heights.push_back(slice.height);
+    }
+    const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(instance, heights);
     std::vector<Domain::Polygons> zones;
     zones.reserve(shape.higher_slices.size());
-    for (const SequentialGantrySlice& slice : shape.higher_slices) {
-        zones.push_back(sequential_gantry_zone(
-            sequential_clearance_hull(instance, slice.height),
-            slice,
-            shape.plate
-        ));
+    for (std::size_t i = 0; i < shape.higher_slices.size(); ++i) {
+        zones.push_back(sequential_gantry_zone(hulls[i], shape.higher_slices[i], shape.plate));
     }
     return zones;
+}
+
+std::vector<const Domain::ModelInstance*>
+sequential_gantry_zone_owners(const SequentialClearanceBed& bed)
+{
+    std::vector<const Domain::ModelInstance*> owners;
+    for (const SequentialClearanceOther& other : bed.others) {
+        if (other.printed_before) {
+            owners.push_back(other.instance);
+        }
+    }
+    owners.insert(owners.end(), bed.trapping.begin(), bed.trapping.end());
+    return owners;
+}
+
+Domain::Point
+sequential_offset_on_bed(const Domain::BedInstance& bed, const Domain::ModelInstance& instance)
+{
+    using Biz::Algorithms::Scaling::scaled;
+    const Domain::Vec3d offset = instance.get_offset() - bed.transformation.get_offset();
+    return Domain::Point{scaled(offset.x()), scaled(offset.y())};
+}
+
+Domain::ExPolygons sequential_gantry_zones_fill(
+    const std::vector<SequentialPlacedZones>& placed,
+    const Domain::Polygon& plate
+)
+{
+    Domain::Polygons polygons;
+    for (const SequentialPlacedZones& zones : placed) {
+        for (const Domain::Polygons& zone : *zones.zones) {
+            for (Domain::Polygon polygon : zone) {
+                for (Domain::Point& point : polygon.points) {
+                    point += zones.offset_on_bed;
+                }
+                polygons.push_back(std::move(polygon));
+            }
+        }
+    }
+    return Biz::Algorithms::ClipperUtils::
+        intersection_ex(Biz::Algorithms::ClipperUtils::union_(polygons), Domain::Polygons{plate});
+}
+
+Domain::ExPolygons sequential_gantry_zone_edges(
+    const SequentialPlacedZones& placed,
+    const Domain::Polygon& plate,
+    const float half_width
+)
+{
+    using namespace Biz::Algorithms::ClipperUtils;
+    // The plate relative to the instance.
+    Domain::Polygon clip = plate;
+    for (Domain::Point& point : clip.points) {
+        point -= placed.offset_on_bed;
+    }
+    Domain::ExPolygons edges;
+    for (const Domain::Polygons& zone : *placed.zones) {
+        Domain::ExPolygons edge = intersection_ex(
+            diff_ex(expand(zone, half_width), shrink(zone, half_width)),
+            Domain::Polygons{clip}
+        );
+        edges.insert(edges.end(), edge.begin(), edge.end());
+    }
+    return edges;
 }
 
 bool SequentialClearanceCache::Zones::empty() const
@@ -286,8 +353,19 @@ const SequentialClearanceCache::Zones& SequentialClearanceCache::
         return it->second.zones;
     }
 
-    ++m_computations;
-    Zones zones{sequential_gantry_zones(instance, shape), m_computations};
+    // Another instance of the same object placed in the same way has the same zones.
+    const auto same = std::ranges::find_if(
+        m_zone_entries,
+        [&](const auto& entry)
+        { return entry.first != instance.id().id && entry.second.key == key; }
+    );
+    Zones zones;
+    if (same != m_zone_entries.end()) {
+        zones = same->second.zones;
+    } else {
+        ++m_computations;
+        zones = Zones{sequential_gantry_zones(instance, shape), m_computations};
+    }
     if (it == m_zone_entries.end()) {
         it = m_zone_entries.emplace(instance.id().id, ZoneEntry{std::move(key), std::move(zones)})
                  .first;
