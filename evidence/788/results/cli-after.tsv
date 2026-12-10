@@ -1,0 +1,183 @@
+layout	run	exit	collisions
+c1-mixed10	asis	0	Extruder will crash into m1 while printing m2.
+c1-mixed10	strict	3	Extruder will crash into m1 while printing m2.
+c1-mixed10	arr1	0	-
+c1-mixed10	arr2	0	-
+c1-mixed10	arr1.slice	0	-
+c1-mixed10	arr2.slice	0	-
+c1-short-first	asis	0	-
+c1-short-first	strict	0	-
+c1-short-first	arr1	0	-
+c1-short-first	arr2	0	-
+c1-short-first	arr1.slice	0	-
+c1-short-first	arr2.slice	0	-
+c1-tall-first	asis	0	Extruder will crash into tower while printing base.
+c1-tall-first	strict	3	Extruder will crash into tower while printing base.
+c1-tall-first	arr1	0	-
+c1-tall-first	arr2	0	-
+c1-tall-first	arr1.slice	0	-
+c1-tall-first	arr2.slice	0	-
+c1-two-medium	asis	0	Extruder will crash into mid1 while printing mid2.
+c1-two-medium	strict	3	Extruder will crash into mid1 while printing mid2.
+c1-two-medium	arr1	0	-
+c1-two-medium	arr2	0	-
+c1-two-medium	arr1.slice	0	-
+c1-two-medium	arr2.slice	0	-
+c1l-close	asis	0	Extruder will crash into A while printing B.
+c1l-close	strict	3	Extruder will crash into A while printing B.
+c1l-close	arr1	0	-
+c1l-close	arr2	0	-
+c1l-close	arr1.slice	0	-
+c1l-close	arr2.slice	0	-
+c1l-tall-first	asis	0	Extruder will crash into tower while printing base.
+c1l-tall-first	strict	3	Extruder will crash into tower while printing base.
+c1l-tall-first	arr1	0	-
+c1l-tall-first	arr2	0	-
+c1l-tall-first	arr1.slice	0	-
+c1l-tall-first	arr2.slice	0	-
+custom-close	asis	0	Extruder will crash into A while printing B.
+custom-close	strict	3	Extruder will crash into A while printing B.
+custom-close	arr1	0	-
+custom-close	arr2	0	-
+custom-close	arr1.slice	0	-
+custom-close	arr2.slice	0	-
+custom-far	asis	0	-
+custom-far	strict	0	-
+custom-far	arr1	0	-
+custom-far	arr2	0	-
+custom-far	arr1.slice	0	-
+custom-far	arr2.slice	0	-
+custom-mixed6	asis	0	Extruder will crash into m1 while printing m2.
+custom-mixed6	strict	3	Extruder will crash into m1 while printing m2.
+custom-mixed6	arr1	0	-
+custom-mixed6	arr2	0	-
+custom-mixed6	arr1.slice	0	-
+custom-mixed6	arr2.slice	0	-
+custom-tall-first	asis	0	Extruder will crash into tall while printing short.
+custom-tall-first	strict	3	Extruder will crash into tall while printing short.
+custom-tall-first	arr1	0	-
+custom-tall-first	arr2	0	-
+custom-tall-first	arr1.slice	0	-
+custom-tall-first	arr2.slice	0	-
+issue96-small-tree	asis	1	-
+issue96-small-tree	strict	1	-
+issue96-small-tree	project	0	-
+issue96-small-tree	project-strict	0	-
+issue96-small-tree	arr1	0	-
+issue96-small-tree	arr2	0	-
+issue96-small-tree	arr1.slice	0	-
+issue96-small-tree	arr2.slice	0	-
+mini-close	asis	0	Extruder will crash into A while printing B.
+mini-close	strict	3	Extruder will crash into A while printing B.
+mini-close	arr1	0	-
+mini-close	arr2	0	-
+mini-close	arr1.slice	0	-
+mini-close	arr2.slice	0	-
+mini-tall-first	asis	0	Extruder will crash into tower while printing base.
+mini-tall-first	strict	3	Extruder will crash into tower while printing base.
+mini-tall-first	arr1	0	-
+mini-tall-first	arr2	0	-
+mini-tall-first	arr1.slice	0	-
+mini-tall-first	arr2.slice	0	-
+mk39-close	asis	0	Extruder will crash into A while printing B.
+mk39-close	strict	3	Extruder will crash into A while printing B.
+mk39-close	arr1	0	-
+mk39-close	arr2	0	-
+mk39-close	arr1.slice	0	-
+mk39-close	arr2.slice	0	-
+mk39-tall-first	asis	0	-
+mk39-tall-first	strict	0	-
+mk39-tall-first	arr1	0	-
+mk39-tall-first	arr2	0	-
+mk39-tall-first	arr1.slice	0	-
+mk39-tall-first	arr2.slice	0	-
+mk4s-instances-close	asis	0	Extruder will crash into part while printing part.
+mk4s-instances-close	strict	3	Extruder will crash into part while printing part.
+mk4s-instances-close	arr1	0	-
+mk4s-instances-close	arr2	0	-
+mk4s-instances-close	arr1.slice	0	-
+mk4s-instances-close	arr2.slice	0	-
+mk4s-instances-far	asis	0	-
+mk4s-instances-far	strict	0	-
+mk4s-instances-far	arr1	0	-
+mk4s-instances-far	arr2	0	-
+mk4s-instances-far	arr1.slice	0	-
+mk4s-instances-far	arr2.slice	0	-
+mk4s-mixed8	asis	0	Extruder will crash into m1 while printing m2.
+mk4s-mixed8	strict	3	Extruder will crash into m1 while printing m2.
+mk4s-mixed8	arr1	0	-
+mk4s-mixed8	arr2	0	-
+mk4s-mixed8	arr1.slice	0	-
+mk4s-mixed8	arr2.slice	0	-
+mk4s-near-bed	asis	0	-
+mk4s-near-bed	strict	0	-
+mk4s-near-bed	arr1	0	-
+mk4s-near-bed	arr2	0	-
+mk4s-near-bed	arr1.slice	0	-
+mk4s-near-bed	arr2.slice	0	-
+mk4s-near-bed-plus	asis	0	Extruder will crash into plate while printing cube.
+mk4s-near-bed-plus	strict	3	Extruder will crash into plate while printing cube.
+mk4s-near-bed-plus	arr1	0	-
+mk4s-near-bed-plus	arr2	0	-
+mk4s-near-bed-plus	arr1.slice	0	-
+mk4s-near-bed-plus	arr2.slice	0	-
+mk4s-rotated	asis	0	Extruder will crash into bar while printing cube.
+mk4s-rotated	strict	3	Extruder will crash into bar while printing cube.
+mk4s-rotated	arr1	0	-
+mk4s-rotated	arr2	0	-
+mk4s-rotated	arr1.slice	0	-
+mk4s-rotated	arr2.slice	0	-
+mk4s-short-close	asis	0	Extruder will crash into A while printing B.
+mk4s-short-close	strict	3	Extruder will crash into A while printing B.
+mk4s-short-close	arr1	0	-
+mk4s-short-close	arr2	0	-
+mk4s-short-close	arr1.slice	0	-
+mk4s-short-close	arr2.slice	0	-
+mk4s-short-far	asis	0	-
+mk4s-short-far	strict	0	-
+mk4s-short-far	arr1	0	-
+mk4s-short-far	arr2	0	-
+mk4s-short-far	arr1.slice	0	-
+mk4s-short-far	arr2.slice	0	-
+mk4s-short-first	asis	0	-
+mk4s-short-first	strict	0	-
+mk4s-short-first	arr1	0	-
+mk4s-short-first	arr2	0	-
+mk4s-short-first	arr1.slice	0	-
+mk4s-short-first	arr2.slice	0	-
+mk4s-short-medium	asis	0	-
+mk4s-short-medium	strict	0	-
+mk4s-short-medium	arr1	0	-
+mk4s-short-medium	arr2	0	-
+mk4s-short-medium	arr1.slice	0	-
+mk4s-short-medium	arr2.slice	0	-
+mk4s-tall-first	asis	0	-
+mk4s-tall-first	strict	0	-
+mk4s-tall-first	arr1	0	-
+mk4s-tall-first	arr2	0	-
+mk4s-tall-first	arr1.slice	0	-
+mk4s-tall-first	arr2.slice	0	-
+mk4s-two-tall	asis	0	-
+mk4s-two-tall	strict	0	-
+mk4s-two-tall	arr1	0	-
+mk4s-two-tall	arr2	0	-
+mk4s-two-tall	arr1.slice	0	-
+mk4s-two-tall	arr2.slice	0	-
+xl-close	asis	0	Extruder will crash into A while printing B.
+xl-close	strict	3	Extruder will crash into A while printing B.
+xl-close	arr1	0	-
+xl-close	arr2	0	-
+xl-close	arr1.slice	0	-
+xl-close	arr2.slice	0	-
+xl-mixed6	asis	0	Extruder will crash into m1 while printing m2.
+xl-mixed6	strict	3	Extruder will crash into m1 while printing m2.
+xl-mixed6	arr1	0	-
+xl-mixed6	arr2	0	-
+xl-mixed6	arr1.slice	0	-
+xl-mixed6	arr2.slice	0	-
+xl-tall-first	asis	0	Extruder will crash into tower while printing base.
+xl-tall-first	strict	3	Extruder will crash into tower while printing base.
+xl-tall-first	arr1	0	-
+xl-tall-first	arr2	0	-
+xl-tall-first	arr1.slice	0	-
+xl-tall-first	arr2.slice	0	-

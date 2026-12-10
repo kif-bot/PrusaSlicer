@@ -1,0 +1,126 @@
+Filters: [convex_hull]
+Randomness seeded to: 1161651957
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Hull above a height keeps the points of a range without a hull
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:165
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:185: FAILED:
+  CHECK( its_convex_hull_2d_above_in_ranges(its, trafof, z, grain_size) == exact )
+with expansion:
+  { -23066700
+    6891104, -19106730
+   -5910404, -13196325
+  -25017134,  18711914
+  -15146759,  8841538
+  16761480,  2536317
+  14811047 }
+  ==
+  { -23066700
+    6891104, -21116268
+     585884, -13196325
+  -25017134,  18711914
+  -15146759,  8841538
+  16761480,  2536317
+  14811047 }
+with message:
+  grain size 1
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:187: FAILED:
+  CHECK( its_convex_hull_2d_above(its, trafof, z) == exact )
+with expansion:
+  { -23066700
+    6891104, -19106730
+   -5910404, -13196325
+  -25017134,  18711914
+  -15146759,  8841538
+  16761480,  2536317
+  14811047 }
+  ==
+  { -23066700
+    6891104, -21116268
+     585884, -13196325
+  -25017134,  18711914
+  -15146759,  8841538
+  16761480,  2536317
+  14811047 }
+
+-------------------------------------------------------------------------------
+Hull above a height is the hull of all points above it
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:190
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:212: FAILED:
+  CHECK( its_convex_hull_2d_above_in_ranges(its, trafo, z, grain_size) == exact )
+with expansion:
+  { -52610508
+  -44789832, -42610508
+  -54789832, -32610508
+  -24789834 }
+  ==
+  { -52610508
+  -44789832, -42610508
+  -54789832, -12610508
+  -54789832, -12610508
+  -14789833, -32610508
+  -24789834 }
+with messages:
+  mesh 0, transformation 0, height 0
+  grain size 1
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:214: FAILED:
+  CHECK( its_convex_hull_2d_above(its, trafo, z) == exact )
+with expansion:
+  { -52610508
+  -44789832, -42610508
+  -54789832, -32610508
+  -24789834 }
+  ==
+  { -52610508
+  -44789832, -42610508
+  -54789832, -12610508
+  -54789832, -12610508
+  -14789833, -32610508
+  -24789834 }
+with message:
+  mesh 0, transformation 0, height 0
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:212: FAILED:
+  CHECK( its_convex_hull_2d_above_in_ranges(its, trafo, z, grain_size) == exact )
+with expansion:
+  {  }
+  ==
+  { -42610508
+  -54789832, -12610508
+  -54789832, -32610508
+  -24789834 }
+with messages:
+  mesh 0, transformation 0, height 40
+  grain size 1
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp:212: FAILED:
+  CHECK( its_convex_hull_2d_above_in_ranges(its, trafo, z, grain_size) == exact )
+with expansion:
+  {  }
+  ==
+  { -42610508
+  -54789832, -12610508
+  -54789832, -32610508
+  -24789834 }
+with messages:
+  mesh 0, transformation 0, height 40
+  grain size 2
+
+[... further failures of the property test omitted; full output not kept ...]
+===============================================================================
+test cases:     3 |     0 passed |    3 failed
+assertions: 21612 | 19818 passed | 1794 failed
+
+exit 42

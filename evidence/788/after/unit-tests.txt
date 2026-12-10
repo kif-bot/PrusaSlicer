@@ -1,0 +1,6 @@
+Filters: [convex_hull]
+Randomness seeded to: 853609310
+===============================================================================
+All tests passed (21612 assertions in 3 test cases)
+
+exit 0

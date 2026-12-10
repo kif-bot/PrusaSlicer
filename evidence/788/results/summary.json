@@ -1,0 +1,24 @@
+{
+ "hulls": {
+  "meshes": 119,
+  "check_largest_miss_before_mm": "19.2456",
+  "check_largest_missing_area_before_mm2": "649.7142",
+  "grain1_largest_miss_before_mm": "empty hull",
+  "cases": 24758,
+  "check_before_ne_exact": 1147,
+  "check_after_ne_exact": 0,
+  "check_changed": 1147,
+  "grain1_before_ne_exact": 1158,
+  "grain1_after_ne_exact": 0,
+  "object_changed": 0
+ },
+ "timing": {
+  "median_ratio": 0.198,
+  "min_ratio": 0.115,
+  "max_ratio": 0.912
+ },
+ "cli": {
+  "layouts": 30,
+  "all_same": true
+ }
+}
