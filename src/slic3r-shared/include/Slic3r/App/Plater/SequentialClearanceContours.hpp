@@ -136,6 +136,8 @@ private:
 
     struct ShownFill
     {
+        // Whether the geometry was built from the input; it is null for an empty fill.
+        bool built{false};
         std::vector<FillInput> input;
         std::unique_ptr<Render::Geometry> geometry;
     };

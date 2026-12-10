@@ -359,7 +359,7 @@ bool SequentialClearanceContours::show_gantry_zones(
     const auto matches       = [&](const SequentialGantryFillNodeTag& tag)
     { return tag.bed_id == bed_id; };
     Scene::Node* node = find_node<SequentialGantryFillNodeTag>(scene, matches);
-    if (shown.input != fill_input || shown.geometry == nullptr) {
+    if (!shown.built || shown.input != fill_input) {
         if (node != nullptr) {
             scene.remove_child(node);
             node = nullptr;
@@ -369,6 +369,7 @@ bool SequentialClearanceContours::show_gantry_zones(
             both_sides(sequential_gantry_zones_fill(placed, shape.plate), ZONE_FILL_Z)
         );
         shown.input = std::move(fill_input);
+        shown.built = true;
     }
     if (node == nullptr && shown.geometry != nullptr) {
         add_zone_node(

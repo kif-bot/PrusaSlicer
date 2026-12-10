@@ -351,6 +351,18 @@ TEST_CASE_METHOD(
         == Instances{a}
     );
 
+    SECTION("The trapping instances follow the model order")
+    {
+        // C, A and B in this order; C and A move, both printed before B.
+        scene_interactor.reorder_objects(
+            {c->get_object()->id().id, a->get_object()->id().id, b->get_object()->id().id}
+        );
+        CHECK(
+            sequential_clearance_beds(*project, {ref(a), ref(c)}).front().trapping
+            == Instances{c, a}
+        );
+    }
+
     SECTION("An unprintable moved instance traps nothing")
     {
         a->printable = false;
@@ -493,6 +505,41 @@ TEST_CASE_METHOD(
         CHECK(cache.computations() == 2);
         CHECK(rotated.revision != first.revision);
         CHECK(rotated.slices != first.slices);
+    }
+
+    SECTION("A Z move computes them again")
+    {
+        // Sunk by 6 mm, the 10 mm box no longer reaches the box slice at 5 mm.
+        a->set_offset(a->get_offset() + Domain::Vec3d{0., 0., -6.});
+        const SequentialClearanceCache::Zones sunk = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(sunk.revision != first.revision);
+        CHECK(sunk.empty());
+    }
+
+    SECTION("A changed part of the object computes them again")
+    {
+        Domain::ModelVolume* volume = a->get_object()->volumes.front();
+        volume->set_scaling_factor(Domain::Vec3d{2., 1., 1.});
+        const SequentialClearanceCache::Zones wider = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(wider.revision != first.revision);
+        CHECK(wider.slices != first.slices);
+    }
+
+    SECTION("Copies of an object with a changed part compute them once")
+    {
+        Domain::ModelInstance* copy = a->get_object()->add_instance(*a);
+        copy->set_offset(a->get_offset() + Domain::Vec3d{40., 0., 0.});
+        cache.gantry_zones(*copy, shape);
+        REQUIRE(cache.computations() == 1);
+
+        a->get_object()->volumes.front()->set_scaling_factor(Domain::Vec3d{2., 1., 1.});
+        const SequentialClearanceCache::Zones changed = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        // The copy finds the zones of the first instance, computed for the same part.
+        CHECK(cache.gantry_zones(*copy, shape).revision == changed.revision);
+        CHECK(cache.computations() == 2);
     }
 
     SECTION("Another printer computes them again")

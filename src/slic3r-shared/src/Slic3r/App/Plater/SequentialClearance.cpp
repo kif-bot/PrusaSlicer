@@ -127,11 +127,13 @@ std::vector<SequentialClearanceBed>
 sequential_clearance_beds(const Domain::Project& project, const Domain::ElementRefs& moving)
 {
     std::vector<SequentialClearanceBed> beds;
-    // The places of the instances in the model order.
+    // The instances in the model order, and their places in it.
+    std::vector<const Domain::ModelInstance*> in_model_order;
     std::map<const Domain::ModelInstance*, std::size_t> places;
     for (const Domain::ModelObject* object : project.model().objects) {
         for (const Domain::ModelInstance* instance : object->instances) {
             places.emplace(instance, places.size());
+            in_model_order.push_back(instance);
         }
     }
     for (const auto& config_container : project.config_containers()) {
@@ -172,8 +174,8 @@ sequential_clearance_beds(const Domain::Project& project, const Domain::ElementR
                 }
             }
             if (last_other.has_value()) {
-                for (const auto& [instance, place] : places) {
-                    if (place < *last_other
+                for (const Domain::ModelInstance* instance : in_model_order) {
+                    if (places.at(instance) < *last_other
                         && is_moving_printable(*instance, moving)
                         && is_on(*bed, instance))
                     {
