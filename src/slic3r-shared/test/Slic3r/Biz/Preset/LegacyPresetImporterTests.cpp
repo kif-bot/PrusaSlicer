@@ -3145,3 +3145,104 @@ TEST_CASE("Only the password of a legacy physical printer is in the password sto
     CHECK(upload.type == Slic3r::Domain::Duet);
     CHECK(upload.api_key == "stored");
 }
+
+TEST_CASE(
+    "A legacy single extruder multi-material printer of a model without a multi-material unit is imported with it",
+    "[legacy_preset_import]"
+)
+{
+    const PresetFolders folders;
+    // "My MK3S" with three extruders and single extruder multi material switched on (#695).
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {printer_like(
+            "My MK3S.ini",
+            "My MK3S MMU",
+            {{"nozzle_diameter = 0.4", "nozzle_diameter = 0.4,0.4,0.4"},
+             {"nozzle_high_flow = 0", "nozzle_high_flow = 0,0,0"},
+             {"printer_technology = FFF",
+              "printer_technology = FFF\nsingle_extruder_multi_material = 1"}}
+        )},
+        folders.load(),
+        system_presets()
+    )};
+    const std::string report{Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries)};
+    INFO(report);
+    const auto& entry = entry_of(plan.entries, LegacyPresetKind::Printer, "My MK3S MMU");
+    REQUIRE(entry.outcome == Outcome::Imported);
+    const std::string mapping{
+        "PrusaSlicer 3.0 loads the printer preset \"My MK3S MMU\" (printer model MK3S, single extruder multi material "
+        "with 3 filaments) as Prusa MK3S & MK3S+ MMU3 0.4. It names no multi-material unit, so the newest one for its "
+        "printer model is used. If the printer has another multi-material unit, switch the printer to Prusa MK3S & "
+        "MK3S+ MMU2S 0.4."
+    };
+    CHECK(entry.reason.starts_with(mapping));
+    CHECK(report.find(mapping) != std::string::npos);
+    REQUIRE(plan.printer_configs.size() == 1);
+    const auto& hw_config = plan.printer_configs.front().hw_config;
+    CHECK(hw_config.name == "My MK3S MMU");
+    CHECK(hw_config.material_slot_count() == 5);
+    REQUIRE(hw_config.feeders.size() == 1);
+    CHECK(hw_config.feeders.begin()->second.model.model == "MMU3");
+
+    // With more extruders than the multi-material unit has slots it is imported as before.
+    const LegacyPresetImportPlan six{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {printer_like(
+            "My MK3S.ini",
+            "My MK3S MMU",
+            {{"nozzle_diameter = 0.4", "nozzle_diameter = 0.4,0.4,0.4,0.4,0.4,0.4"},
+             {"printer_technology = FFF",
+              "printer_technology = FFF\nsingle_extruder_multi_material = 1"}}
+        )},
+        folders.load(),
+        system_presets()
+    )};
+    const auto& six_entry = entry_of(six.entries, LegacyPresetKind::Printer, "My MK3S MMU");
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(six.entries));
+    CHECK(six_entry.reason.find("multi-material unit") == std::string::npos);
+    for (const auto& config : six.printer_configs)
+        CHECK(config.hw_config.feeders.empty());
+
+    // A tool change by hand (M600) has no multi-material unit: imported without one, as before.
+    const LegacyPresetImportPlan m600{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {printer_like(
+            "My MK3S.ini",
+            "My MK3S MMU",
+            {{"nozzle_diameter = 0.4", "nozzle_diameter = 0.4,0.4,0.4"},
+             {"nozzle_high_flow = 0", "nozzle_high_flow = 0,0,0"},
+             {"printer_technology = FFF",
+              "printer_technology = FFF\nsingle_extruder_multi_material = 1\n"
+              "toolchange_gcode = G1 E-2 F2400\\nM600\\nG1 E2 F2400"}}
+        )},
+        folders.load(),
+        system_presets()
+    )};
+    const auto& m600_entry = entry_of(m600.entries, LegacyPresetKind::Printer, "My MK3S MMU");
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(m600.entries));
+    CHECK(m600_entry.outcome == Outcome::Imported);
+    CHECK(m600_entry.reason.find("multi-material unit") == std::string::npos);
+    REQUIRE(m600.printer_configs.size() == 1);
+    CHECK(m600.printer_configs.front().hw_config.feeders.empty());
+    CHECK(m600.printer_configs.front().hw_config.material_slot_count() == 1);
+
+    // A nozzle no multi-material unit of the model offers (MK3S: 0.8 mm): imported without one, as
+    // before.
+    const LegacyPresetImportPlan nozzle{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {printer_like(
+            "My MK3S.ini",
+            "My MK3S MMU",
+            {{"nozzle_diameter = 0.4", "nozzle_diameter = 0.8,0.8,0.8"},
+             {"nozzle_high_flow = 0", "nozzle_high_flow = 0,0,0"},
+             {"printer_technology = FFF",
+              "printer_technology = FFF\nsingle_extruder_multi_material = 1"}}
+        )},
+        folders.load(),
+        system_presets()
+    )};
+    const auto& nozzle_entry = entry_of(nozzle.entries, LegacyPresetKind::Printer, "My MK3S MMU");
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(nozzle.entries));
+    CHECK(nozzle_entry.outcome == Outcome::Imported);
+    CHECK(nozzle_entry.reason.find("multi-material unit") == std::string::npos);
+    REQUIRE(nozzle.printer_configs.size() == 1);
+    CHECK(nozzle.printer_configs.front().hw_config.feeders.empty());
+    CHECK(nozzle.printer_configs.front().hw_config.material_slot_count() == 1);
+}

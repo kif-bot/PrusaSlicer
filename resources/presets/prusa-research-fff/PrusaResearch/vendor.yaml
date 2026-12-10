@@ -1138,6 +1138,9 @@ tools:
 - tool: '0.4'
 sheet: pei_smooth
 ---
+# The import of a 2.x single extruder multi-material MK3S preset that names no multi-material unit
+# uses the MK3S printer config with a multi-material unit listed last in this file (the newest
+# unit): keep mk3smmu3 after mk3smmu2s.
 kind: printer_config
 id: mk3smmu2s
 name: Prusa MK3S & MK3S+ MMU2S

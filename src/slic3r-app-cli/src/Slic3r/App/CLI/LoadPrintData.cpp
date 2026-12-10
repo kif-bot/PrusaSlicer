@@ -11,6 +11,7 @@
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
+#include "Slic3r/Biz/IMessageDialogProvider.hpp"
 #include "Slic3r/Biz/Format/ResultLoad3mf.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
@@ -127,11 +128,13 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
     }
 
     tl::expected<PresetAndConfig, std::string> preset_and_config{tl::unexpected{std::string{}}};
+    std::optional<Biz::Preset::IO::LegacyMmuVariant> mmu_variant;
     try {
         preset_and_config = Biz::Preset::IO::make_legacy_preset_and_config(
             imported->metadata,
             imported->config,
-            runtime.preset_bundle()
+            runtime.preset_bundle(),
+            &mmu_variant
         );
     } catch (const std::exception& exception) {
         preset_and_config = tl::unexpected{std::string{exception.what()}};
@@ -144,6 +147,11 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
             << preset_and_config.error()
             << std::endl;
         return std::nullopt;
+    }
+    if (mmu_variant.has_value()) {
+        boost::nowide::cerr
+            << Biz::Preset::IO::describe_legacy_mmu_variant(imported->metadata, *mmu_variant)
+            << std::endl;
     }
     return std::move(preset_and_config.value());
 }
@@ -302,6 +310,58 @@ static bool apply_preset_and_config(CLIRuntime& runtime, const PresetAndConfig& 
     return true;
 }
 
+namespace {
+
+/**
+ * @brief Prints the notices of loading a project on the error output (e.g. the printer a project of
+ * PrusaSlicer 2.x is loaded as). Asks nothing: a question gets no answer, so the loading goes on as
+ * without a dialog provider.
+ */
+class LoadNoticePrinter : public Slic3r::Biz::IMessageDialogProvider
+{
+public:
+    void show_yesno_dialog(const std::string&, const std::string&, const YesNoCallback&) override {}
+    void show_rich_yesno_dialog(
+        const std::string&,
+        const std::string&,
+        const std::string&,
+        const YesNoCallback&,
+        const CheckBoxCheckedCallback&
+    ) override
+    {}
+    void show_yesnocancel_dialog(const std::string&, const std::string&, const Button&, const Button&, const Button&)
+        override
+    {}
+    void show_info_dialog(const std::string& text, const std::string&, bool) override
+    {
+        boost::nowide::cerr << m_input_file << ": " << text << std::endl;
+    }
+    void show_warning_dialog(const std::string& text, const std::string&) override
+    {
+        boost::nowide::cerr << m_input_file << ": " << text << std::endl;
+    }
+    void show_error_dialog(const std::string&, const std::string&) override {}
+    std::optional<Slic3r::Biz::StepLoadDialogResult> show_load_step_dialog(
+        const std::string&,
+        double linear_precision,
+        double angle_precision,
+        bool
+    ) override
+    {
+        return Slic3r::Biz::StepLoadDialogResult{
+            .linear_precision = linear_precision,
+            .angle_precision  = angle_precision,
+        };
+    }
+
+    explicit LoadNoticePrinter(std::string input_file) : m_input_file{std::move(input_file)} {}
+
+private:
+    std::string m_input_file;
+};
+
+} // namespace
+
 /**
  * @brief Loads the geometry and configuration of the given 3MF file into a new project.
  *
@@ -321,8 +381,12 @@ static std::optional<SelectionId> load_3mf_project(
     ProjectLoadResultListener load_result_listener;
     project_interactor.add_listener<IProjectsChangedListener>(&load_result_listener);
 
+    // The CLI has no dialog provider; the notices of this loading are printed.
+    LoadNoticePrinter load_notice_printer{input_file};
+    project_interactor.set_dialog_provider(&load_notice_printer);
     project_interactor.load_project(boost::filesystem::path{input_file});
     runtime.wait_until([&load_result_listener]() { return load_result_listener.finished(); });
+    project_interactor.set_dialog_provider(nullptr);
 
     project_interactor.remove_listener<IProjectsChangedListener>(&load_result_listener);
 
