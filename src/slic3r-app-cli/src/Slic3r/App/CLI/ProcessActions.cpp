@@ -12,6 +12,7 @@
 #include "Slic3r/App/Lua/PluginCliOps.hpp"
 #include "Slic3r/Biz/Algorithms/Model.hpp"
 #include "Slic3r/Biz/ArrangeInteractor.hpp"
+#include "Slic3r/Biz/Config/ConfigFile.hpp"
 #include "Slic3r/Biz/Config/ConfigSerialize.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
@@ -71,8 +72,6 @@ namespace fs = boost::filesystem;
 using namespace Slic3r;
 using namespace Slic3r::Biz;
 
-using Slic3r::Biz::Format::ProjectFileConstants::CONFIGURATION;
-using Slic3r::Biz::Format::ProjectFileConstants::PRESET_METADATA;
 using Slic3r::Biz::Platform::PlatformServices;
 using Slic3r::Biz::Platform::JobManager::IJobManagerStatusChangedListener;
 using Slic3r::Biz::Preset::IO::BundlePaths;
@@ -1090,50 +1089,25 @@ static bool perform_preset_cache_generation(CLIRuntime& runtime)
 }
 
 /**
- * @brief Saves the selected configuration (--save) as a JSON with the preset metadata
- * and the configuration boxes (the same format as the project JSON stored in 3MF).
+ * @brief Saves the selected configuration (--save) as the configuration file of PrusaSlicer 3.0,
+ * the same file File > Export > Export Config of the desktop application writes (see
+ * Biz::Config::write_configuration_file()).
  */
 static bool perform_configuration_save(CLIRuntime& runtime, const MiscParams& misc)
 {
     const std::string config_save_path =
         misc.output.has_value() ? misc.output.value() : "config.json";
 
-    const ConfigContainer& config_container =
-        runtime.project_interactor().selected_config_container();
-
-    nlohmann::ordered_json config_json;
-    config_json[PRESET_METADATA] =
-        nlohmann::ordered_json(config_container.selected_preset().metadata());
-
-    const ConfigPack config_pack{config_container.build_print_config()};
-    if (std::holds_alternative<ConfigPackFDM>(config_pack)) {
-        config_json[CONFIGURATION] =
-            nlohmann::ordered_json(Domain::as_boxes(std::get<ConfigPackFDM>(config_pack)));
-    } else if (std::holds_alternative<ConfigPackSLA>(config_pack)) {
-        config_json[CONFIGURATION] =
-            nlohmann::ordered_json(Domain::as_boxes(std::get<ConfigPackSLA>(config_pack)));
-    } else {
-        PANIC("Unexpected config type!");
-    }
-
-    boost::nowide::ofstream config_file;
-    config_file.open(config_save_path, std::ios::out | std::ios::trunc);
-    if (!config_file.is_open()) {
-        boost::nowide::cerr
-            << "Cannot open file "
-            << config_save_path
-            << " for writing"
-            << std::endl;
-        return false;
-    }
-
-    config_file << config_json.dump() << std::endl;
-    config_file.close();
-    // Covers a failure to write the configuration and to flush it on close.
-    if (!config_file) {
+    const tl::expected<void, std::string> written = Config::write_configuration_file(
+        runtime.project_interactor().selected_config_container(),
+        fs::path(config_save_path)
+    );
+    if (!written.has_value()) {
         boost::nowide::cerr
             << "Cannot write the configuration into "
             << config_save_path
+            << ": "
+            << written.error()
             << std::endl;
         return false;
     }
