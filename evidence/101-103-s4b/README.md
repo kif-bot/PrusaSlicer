@@ -1,5 +1,10 @@
 # #101, #103 (desktop): Import Config and Import Config from Project (E08 slice S4b)
 
+Review round 1: head `4c3c11d4fdfe6df379bcce014b7221133fd5398a`. The only visible change is that the
+notification of an import without a difference keeps "Show report" and "Save report...": see
+`r1-clean/` below. The runs further down were made on the first head and are unchanged in
+behaviour.
+
 Head: `4d29d363f5dc96c16e985221c00d0a79a451958a` (branch `epic/8-legacy-config-import`), on master
 `afeb085b6f`. The GUI runs below were made on the build of the first commit, `8c310b40eb`; the
 second commit only lists source files for the translation catalog and changes no code.
@@ -41,3 +46,12 @@ committed fixture `src/slic3r-shared/test/data/legacy_2_9_7_mk4s_e2e.ini`:
 - `error/` (Import Config... of `legacy_unknown_model.ini`): `02-error.png` (+ `.txt`): an error
   notification "The configuration of PrusaSlicer 2.x cannot be used for the printer model
   "NO_SUCH_PRINTER": Cannot find compatible printer HW config"; no new tab is opened.
+
+## Review round 1 (head `4c3c11d4fd`), `inputs/job-clean.sh`
+
+- `r1-clean/` (Import Config... of `legacy_clean.ini`: the fixture with the three values that are
+  approximated set to values imported as they are):
+  - `02-new-project-notification.png` (+ `.txt`): the notification "Imported the configuration of
+    legacy_clean.ini" with "Show report" and "Save report..." (before round 1 it had no button).
+  - `03-report.png` (+ `.txt`): "Show report": the report confirms the import, one
+    "Configuration" row without a difference, with Save report..., Copy and Close.
