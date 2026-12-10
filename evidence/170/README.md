@@ -1,6 +1,6 @@
 # #170: a height range with a layer height overrides the variable layer height profile
 
-Commit under test: `ed4889e9ef` (branch `epic/170-ranges-over-vlh`, based on master `6503a3ded6`). Round 1 was `de37ceaabe`; the review round 1 fixes are below in "Round 2".
+Commit under test: `c8192d7569` (branch `epic/170-ranges-over-vlh`, rebased onto master `03a39a4f18`). Round 1 was `de37ceaabe` and round 2 `ed4889e9ef`, both on master `6503a3ded6`. The review fixes are below, in "Round 2" and "Round 3".
 Owner decision (E18): B, the range wins inside its z span, with smooth transitions at its edges.
 
 ## Rule
@@ -49,3 +49,18 @@ Fixes of review round 1:
 - **Gizmos:** the variable layer height gizmo colors the layers as sliced. The height range gizmo clamps the displayed profile.
 
 The corpus G-code sliced by round 2 is identical to round 1, except for the header: none of the corpus projects has touching ranges or a range without a layer height.
+
+## Round 3
+Fixes of review round 2:
+- **Steps of the painted profile:** a step away from the ranges and their transitions is kept. Before, only one point was emitted per height, so a step became a ramp. For example, a profile painted from a 5–10 mm range at 0.3 mm, with the range then moved to 6–10 mm, sliced 0.20 → 0.30 mm below 5 mm instead of 0.2 mm. A new unit test covers this case and a step far from any range.
+- **Variable layer height gizmo:** after Reset it clears the stored profile before redrawing. It uses the stored profile only if it is valid for the object height.
+
+| Build | Result |
+|---|---|
+| round 2 rebased onto master `05f3d026e6` (merge-result), slicing tests 3 runs, ctest | 3/3; 22/22 |
+| round 3 `c8192d7569` (on `03a39a4f18`), slicing tests 3 runs | 3/3 (125 assertions in 2 test cases) |
+| round 3, unit tests `[layer-height]` | 45 assertions in 7 test cases pass |
+| round 3, full ctest | 22/22 |
+| round 3 corpus G-code compared with round 2 | identical, for all three projects |
+
+The corpus profiles have no steps away from their ranges, so round 3 does not change them.
