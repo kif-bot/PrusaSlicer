@@ -36,4 +36,8 @@ With the profile's cooling (the original `-noarc` files and `em085-noarc`) the s
 TPU tube: 49 external perimeter moves change by exactly 1 / 1.1 and stay 1.2% below the cap (2.72 -> 2.47 mm3/s). So they are capped in both versions, by a limit 1.2% below the nominal cap (not narrowed down: the E per mm of these moves may differ from the cross-section the cap is computed for), and the change is the same factor as for every other capped move.
 
 ## Test
-`before-unit-test.txt`: the new test case "The max volumetric speed limits the flow including the extrusion multiplier" on the base. Head: `fff_print_tests` passed in the full ctest.
+Head 2e55f68724 (round 2): the test runs the extrusion multipliers 1, 1.5 and 0.8 in each section.
+- `before-unit-test-r2.txt`: on the base all three sections fail, at 1.5 (flow 3.0 against the cap 2) and at 0.8 (flow 1.6, the cap is not reached).
+- `without-autospeed-hunk-test.txt`: the head with the automatic speed limit not divided by the multiplier fails only the automatic speed section at 0.8, so the test covers that hunk.
+- `after-unit-test-r2.txt`: the head passes.
+- `before-unit-test.txt`: the round 1 test on the base.

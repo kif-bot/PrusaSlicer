@@ -1,0 +1,72 @@
+Filters: "The max volumetric speed limits the flow including the extrusion multiplier"
+Randomness seeded to: 1842533936
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The max volumetric speed limits the flow including the extrusion multiplier
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:452
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:489: FAILED:
+  CHECK( flow <= volumetric_cap * tolerance )
+with expansion:
+  3.00044578135069795 <= 2.02000000000000002
+with message:
+  Extrusion multiplier 1.5
+
+tests/fff_print/test_gcode.cpp:491: FAILED:
+  CHECK( flow >= volumetric_cap * 0.9 )
+with expansion:
+  1.60029538071265742 >= 1.80000000000000004
+with message:
+  Extrusion multiplier 0.8
+
+-------------------------------------------------------------------------------
+The max volumetric speed limits the flow including the extrusion multiplier
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:452
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:489: FAILED:
+  CHECK( flow <= volumetric_cap * tolerance )
+with expansion:
+  3.00044578135069795 <= 2.02000000000000002
+with message:
+  Extrusion multiplier 1.5
+
+tests/fff_print/test_gcode.cpp:491: FAILED:
+  CHECK( flow >= volumetric_cap * 0.9 )
+with expansion:
+  1.60029538071265742 >= 1.80000000000000004
+with message:
+  Extrusion multiplier 0.8
+
+-------------------------------------------------------------------------------
+The max volumetric speed limits the flow including the extrusion multiplier
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:452
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:489: FAILED:
+  CHECK( flow <= volumetric_cap * tolerance )
+with expansion:
+  3.00012845930658711 <= 2.02000000000000002
+with message:
+  Extrusion multiplier 1.5
+
+tests/fff_print/test_gcode.cpp:491: FAILED:
+  CHECK( flow >= volumetric_cap * 0.9 )
+with expansion:
+  1.60018464313760433 >= 1.80000000000000004
+with message:
+  Extrusion multiplier 0.8
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 18 | 12 passed | 6 failed
+
+EXIT=42
