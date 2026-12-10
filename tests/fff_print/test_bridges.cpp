@@ -3,11 +3,17 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <libslic3r/BridgeDetector.hpp>
+#include <libslic3r/ClipperUtils.hpp>
+#include <libslic3r/Fill/FillBase.hpp>
+#include <libslic3r/Fill/SolidOverBridges.hpp>
+#include <Slic3r/Biz/Algorithms/ExPolygon.hpp>
+#include <Slic3r/Biz/Algorithms/Geometry/Geometry.hpp>
 #include <libslic3r/Print.hpp>
 #include <libslic3r/Geometry.hpp>
 #include <Slic3r/Biz/Algorithms/ModelObject.hpp>
@@ -675,6 +681,473 @@ SCENARIO("Bridge over infill ignores the pattern of a region with no infill", "[
     WHEN("the infill is rectilinear")
     {
         check(Domain::InfillPattern::ipRectilinear);
+    }
+}
+
+SCENARIO("Solid infill above a bridge over infill crosses the bridge", "[Bridging]")
+{
+    // The first solid layer above a bridge over sparse infill is to be laid across the bridge, so
+    // that its lines rest on the bridge lines rather than run along them.
+    Test::TestConfig config;
+    config.print.items.opt("fill_density").set(Domain::Percentage{15});
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("skirts").set(0);
+
+    const auto check = [&config](Domain::InfillPattern pattern, double fill_angle, double height)
+    {
+        config.print.items.opt("fill_pattern").set(pattern);
+        config.print.items.opt("fill_angle").set(fill_angle);
+        const std::string gcode =
+            Test::slice({boxes_mesh({{{0., 0., 0.}, {40., 40., height}}})}, config);
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        const std::map<double, DirectionHistogram> solid =
+            extrusion_directions(gcode, "Solid infill");
+        REQUIRE(!bridges.empty());
+        const auto& [bridge_z, bridge_directions] = *bridges.begin();
+        const auto it_above                       = solid.upper_bound(bridge_z + EPSILON);
+        REQUIRE(it_above != solid.end());
+        const int bridge_direction = dominant_direction(bridge_directions);
+        const int solid_direction  = dominant_direction(it_above->second);
+        INFO(
+            "fill angle "
+            << fill_angle
+            << ", height "
+            << height
+            << ": bridge "
+            << bridge_direction
+            << " deg at z "
+            << bridge_z
+            << ", solid infill above it "
+            << solid_direction
+            << " deg at z "
+            << it_above->first
+        );
+        CHECK(direction_difference(bridge_direction, solid_direction) >= 80);
+    };
+
+    WHEN("the infill below is gyroid")
+    {
+        check(Domain::InfillPattern::ipGyroid, 0., 8.);
+        check(Domain::InfillPattern::ipGyroid, 45., 8.);
+    }
+    WHEN("the infill below is rectilinear, on layers of either parity")
+    {
+        check(Domain::InfillPattern::ipRectilinear, 45., 8.);
+        check(Domain::InfillPattern::ipRectilinear, 45., 8.2);
+        check(Domain::InfillPattern::ipRectilinear, 30., 8.);
+        check(Domain::InfillPattern::ipRectilinear, 30., 8.2);
+    }
+    WHEN("the infill below is grid")
+    {
+        check(Domain::InfillPattern::ipGrid, 45., 8.);
+        check(Domain::InfillPattern::ipGrid, 45., 8.2);
+    }
+    WHEN("the solid infill is monotonic")
+    {
+        config.print.items.opt("top_fill_pattern").set(Domain::InfillPattern::ipMonotonicLines);
+        check(Domain::InfillPattern::ipGyroid, 0., 8.);
+        check(Domain::InfillPattern::ipGrid, 45., 8.);
+        check(Domain::InfillPattern::ipGrid, 45., 8.2);
+    }
+}
+
+// Directions of the extrusions of the given role on one layer (print_z), counting only their length
+// within the given rectangle.
+DirectionHistogram extrusion_directions_within(
+    const std::string& gcode,
+    const std::string& role,
+    double z,
+    const Vec2d& min,
+    const Vec2d& max
+)
+{
+    DirectionHistogram out;
+    std::string current_role;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                current_role = std::string(comment.substr(5));
+            else if (line.cmd_is("G1")
+                     && current_role == role
+                     && std::abs(self.z() - z) < EPSILON
+                     && line.extruding(self)
+                     && line.dist_XY(self) > 0)
+            {
+                const Vec2d from{self.x(), self.y()};
+                const Vec2d to{line.new_X(self), line.new_Y(self)};
+                std::pair<double, double> interval;
+                if (!Biz::Algorithms::Geometry::liang_barsky_line_clipping_interval(
+                        from,
+                        Vec2d(to - from),
+                        Domain::BoundingBox2d(min, max),
+                        interval
+                    )
+                    || interval.second <= interval.first)
+                    return;
+                const double angle = std::atan2(to.y() - from.y(), to.x() - from.x());
+                const int degrees  = (int(std::lround(rad2deg(angle))) % 180 + 180) % 180;
+                out[degrees] += (interval.second - interval.first) * (to - from).norm();
+            }
+        }
+    );
+    return out;
+}
+
+SCENARIO("Solid infill above bridges of different directions crosses each of them", "[Bridging]")
+{
+    // One solid layer over two bridges of a roof: over a cavity along the X axis, bridged along
+    // the Y axis, and over a cavity along the Y axis, bridged along the X axis. Each part of the
+    // solid layer resting on a bridge is to be laid across that bridge.
+    Test::TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    // Cavity A: x 4..36, y 6..14; cavity B: x 6..14, y 22..38; walls 2..8 mm high around them.
+    const Domain::TriangleMesh mesh = boxes_mesh({
+        {{0., 0., 0.}, {40., 40., 2.}},
+        {{0., 0., 8.}, {40., 40., 3.}},
+        {{0., 0., 2.}, {40., 6., 6.}},
+        {{0., 14., 2.}, {40., 8., 6.}},
+        {{0., 6., 2.}, {4., 8., 6.}},
+        {{36., 6., 2.}, {4., 8., 6.}},
+        {{0., 38., 2.}, {40., 2., 6.}},
+        {{0., 22., 2.}, {6., 16., 6.}},
+        {{14., 22., 2.}, {26., 16., 6.}},
+    });
+    const std::string gcode         = Test::slice({mesh}, config);
+    const std::map<double, DirectionHistogram> bridges =
+        extrusion_directions(gcode, "Bridge infill");
+    const auto it_roof = bridges.lower_bound(8. - EPSILON);
+    REQUIRE(it_roof != bridges.end());
+    const double bridge_z                            = it_roof->first;
+    const std::map<double, DirectionHistogram> solid = extrusion_directions(gcode, "Solid infill");
+    const auto it_above                              = solid.upper_bound(bridge_z + EPSILON);
+    REQUIRE(it_above != solid.end());
+    const double solid_z = it_above->first;
+
+    // The slicing helper centers the 40 x 40 mm object on the bed at (100, 100).
+    const Vec2d offset{80., 80.};
+    // The middle of each cavity, away from its edges, where the solid infill rests on the bridge.
+    for (const auto& [name, min, max] :
+         {std::tuple{"A", Vec2d{10., 8.}, Vec2d{30., 12.}},
+          std::tuple{"B", Vec2d{8., 26.}, Vec2d{12., 34.}}})
+    {
+        const DirectionHistogram bridge_directions = extrusion_directions_within(
+            gcode,
+            "Bridge infill",
+            bridge_z,
+            min + offset,
+            max + offset
+        );
+        const DirectionHistogram solid_directions =
+            extrusion_directions_within(gcode, "Solid infill", solid_z, min + offset, max + offset);
+        REQUIRE(!bridge_directions.empty());
+        REQUIRE(!solid_directions.empty());
+        const int bridge_direction = dominant_direction(bridge_directions);
+        const int solid_direction  = dominant_direction(solid_directions);
+        INFO(
+            "cavity "
+            << name
+            << ": bridge "
+            << bridge_direction
+            << " deg at z "
+            << bridge_z
+            << ", solid infill above it "
+            << solid_direction
+            << " deg at z "
+            << solid_z
+        );
+        CHECK(direction_difference(bridge_direction, solid_direction) >= 80);
+    }
+}
+
+SCENARIO("Solid infill above a bridge keeps crossing a neighbouring bridge", "[Bridging]")
+{
+    // Two cavities of a roof separated by a wall: cavity A, bridged along the X axis, and cavity B
+    // next to it, bridged along the Y axis, the two bridges meeting over the wall. A solid layer
+    // above them runs along one of the bridges and crosses the other. The part laid across the
+    // first bridge grows over its edges, but must not take the edge of the neighbouring bridge,
+    // which the layer already crosses. This guards the edges of the two bridges; the solid layer
+    // here has a separate surface over each cavity, so it passes without the guard too.
+    Test::TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("top_solid_layers").set(5);
+    // Cavity A: x 4..16, y 4..36; cavity B: x 19..36, y 4..14; walls 2..8 mm high around them.
+    // The bridges meet at x 17.5.
+    const Domain::TriangleMesh mesh = boxes_mesh({
+        {{0., 0., 0.}, {40., 40., 2.}},
+        {{0., 0., 8.}, {40., 40., 3.}},
+        {{0., 0., 2.}, {4., 40., 6.}},
+        {{36., 0., 2.}, {4., 40., 6.}},
+        {{4., 0., 2.}, {32., 4., 6.}},
+        {{4., 36., 2.}, {32., 4., 6.}},
+        {{16., 4., 2.}, {3., 10., 6.}},
+        {{16., 14., 2.}, {20., 22., 6.}},
+    });
+    // The slicing helper centers the 40 x 40 mm object on the bed at (100, 100).
+    const Vec2d offset{80., 80.};
+    // The middle of each cavity, where its bridge direction is measured, and the areas checked:
+    // the middle and the edge of each cavity along the wall between them.
+    const Vec2d a_min{6., 20.}, a_max{14., 34.}, b_min{22., 6.}, b_max{34., 12.};
+    for (const double fill_angle : {0., 90.}) {
+        config.print.items.opt("fill_angle").set(fill_angle);
+        const std::string gcode = Test::slice({mesh}, config);
+        const std::map<double, DirectionHistogram> bridges =
+            extrusion_directions(gcode, "Bridge infill");
+        const auto it_roof = bridges.lower_bound(8. - EPSILON);
+        REQUIRE(it_roof != bridges.end());
+        const double bridge_z = it_roof->first;
+        const std::map<double, DirectionHistogram> solid =
+            extrusion_directions(gcode, "Solid infill");
+        const auto it_above = solid.upper_bound(bridge_z + EPSILON);
+        REQUIRE(it_above != solid.end());
+        const double solid_z        = it_above->first;
+        const auto bridge_direction = [&](const Vec2d& min, const Vec2d& max)
+        {
+            const DirectionHistogram directions = extrusion_directions_within(
+                gcode,
+                "Bridge infill",
+                bridge_z,
+                min + offset,
+                max + offset
+            );
+            REQUIRE(!directions.empty());
+            return dominant_direction(directions);
+        };
+        const int a_bridge = bridge_direction(a_min, a_max);
+        const int b_bridge = bridge_direction(b_min, b_max);
+        for (const auto& [name, min, max, bridge] :
+             {std::tuple{"A", a_min, a_max, a_bridge},
+              std::tuple{"edge of A along the wall", Vec2d{15.5, 5.}, Vec2d{17.2, 13.}, a_bridge},
+              std::tuple{"B", b_min, b_max, b_bridge},
+              std::tuple{"edge of B along the wall", Vec2d{17.8, 5.}, Vec2d{19.5, 13.}, b_bridge}})
+        {
+            const DirectionHistogram solid_directions = extrusion_directions_within(
+                gcode,
+                "Solid infill",
+                solid_z,
+                min + offset,
+                max + offset
+            );
+            REQUIRE(!solid_directions.empty());
+            const int solid_direction = dominant_direction(solid_directions);
+            INFO(
+                "fill angle "
+                << fill_angle
+                << ", "
+                << name
+                << ": bridge "
+                << bridge
+                << " deg at z "
+                << bridge_z
+                << ", solid infill above it "
+                << solid_direction
+                << " deg at z "
+                << solid_z
+            );
+            CHECK(direction_difference(bridge, solid_direction) >= 80);
+        }
+    }
+}
+
+SCENARIO("Solid infill split over bridges leaves no strip too narrow to fill", "[Bridging]")
+{
+    // One internal solid surface of 20 x 20 mm, filled along the X axis on this layer, over a
+    // bridge along the X axis and, from x = edge on, a bridge along the Y axis. The part over the
+    // first bridge is laid across it; the second one the layer already crosses. The filler of
+    // internal solid infill lays lines only in areas wider than four spacings, drops lines shorter
+    // than 4 mm, and fills what is left along its length: along the second bridge, if the piece of
+    // the surface over it is left too small.
+    const double spacing = 0.45;
+    const auto rectangle = [](double x0, double y0, double x1, double y1)
+    {
+        return Polygon{
+            {scaled<coord_t>(x0), scaled<coord_t>(y0)},
+            {scaled<coord_t>(x1), scaled<coord_t>(y0)},
+            {scaled<coord_t>(x1), scaled<coord_t>(y1)},
+            {scaled<coord_t>(x0), scaled<coord_t>(y1)},
+        };
+    };
+    const SurfaceCollection surfaces{
+        Surfaces{Surface(stInternalSolid, ExPolygon(rectangle(0., 0., 20., 20.)))}
+    };
+    // The bridge along the X axis spans from y = bottom.
+    const auto split = [&](double edge, double bottom = -1.)
+    {
+        const std::vector<std::pair<float, Polygons>> bridges{
+            {0.f, {rectangle(-1., bottom, edge, 21.)}},
+            {float(0.5 * M_PI), {rectangle(edge, -1., 21., 21.)}},
+        };
+        return split_solid_over_bridges(surfaces, bridges, scaled<float>(spacing), 0., 0);
+    };
+    // The extrusions of the filler of internal solid infill in the parts.
+    const auto fill = [&](const std::vector<Surface>& parts)
+    {
+        const Test::TestConfig config;
+        const auto full_config{
+            std::make_shared<const Domain::FullConfigFDM>(config.get_full_config())
+        };
+        const Domain::ObjectSettings object_settings;
+        const Domain::VolumeSettings volume_settings;
+        const Domain::PartialConfig object_config{{object_settings}, full_config->hw_config()};
+        const Domain::PartialConfig volume_config{{volume_settings}, full_config->hw_config()};
+        PrintRegionConfigView region_config{full_config, object_config, {volume_config}};
+        region_config.finalize();
+        ThickPolylines out;
+        for (const Surface& part : parts) {
+            std::unique_ptr<Fill> filler(Fill::new_from_type(Domain::InfillPattern::ipEnsuring));
+            filler->region_config = region_config;
+            filler->set_bounding_box(
+                Domain::BoundingBox2crd{{0, 0}, {scaled<coord_t>(20.), scaled<coord_t>(20.)}}
+            );
+            filler->layer_id = 0;
+            filler->z        = 1.;
+            filler->angle    = 0.f;
+            filler->spacing  = spacing;
+            FillParams params;
+            params.density     = 1.f;
+            params.dont_adjust = false;
+            params.extruder_id = 0;
+            append(out, filler->fill_surface_arachne(&part, params));
+        }
+        return out;
+    };
+    // The segments of the extrusions, unscaled, with their angle to the given axis.
+    const auto for_each_segment = [](const ThickPolylines& polylines, auto&& visit)
+    {
+        for (const ThickPolyline& polyline : polylines)
+            for (size_t i = 1; i < polyline.points.size(); ++i)
+                visit(
+                    Vec2d{
+                        unscaled<double>(polyline.points[i - 1].x()),
+                        unscaled<double>(polyline.points[i - 1].y())
+                    },
+                    Vec2d{
+                        unscaled<double>(polyline.points[i].x()),
+                        unscaled<double>(polyline.points[i].y())
+                    }
+                );
+    };
+    const auto within_30_degrees = [](const Vec2d& from, const Vec2d& to, double axis)
+    {
+        const double angle =
+            std::fmod(std::abs(std::atan2(to.y() - from.y(), to.x() - from.x()) - axis), M_PI);
+        return std::min(angle, M_PI - angle) < M_PI / 6.;
+    };
+    // Number of the rows of lines, between y0 and y1, crossing the strip between x0 and x1: lines at least 4 mm long
+    // within 30 degrees of the X axis that reach into the strip, counted once per row of a spacing.
+    const auto crossings =
+        [&](const ThickPolylines& polylines, double x0, double x1, double y0 = 1., double y1 = 19.)
+    {
+        std::set<long> rows;
+        for_each_segment(
+            polylines,
+            [&](const Vec2d& from, const Vec2d& to)
+            {
+                const double y = 0.5 * (from.y() + to.y());
+                if (std::min(from.x(), to.x()) < x1
+                    && std::max(from.x(), to.x()) > x0
+                    && y > y0
+                    && y < y1
+                    && (to - from).norm() >= 4.
+                    && within_30_degrees(from, to, 0.))
+                    rows.insert(std::lround(y / spacing));
+            }
+        );
+        return int(rows.size());
+    };
+    // Length of the extrusions within the box and within 30 degrees of the given axis, of segments over 1 mm long:
+    // the lines are joined at their ends by short links along the edges of their area, which are left out.
+    const auto length_along =
+        [&](const ThickPolylines& polylines, const Vec2d& min, const Vec2d& max, double axis)
+    {
+        double length = 0.;
+        for_each_segment(
+            polylines,
+            [&](const Vec2d& from, const Vec2d& to)
+            {
+                std::pair<double, double> interval;
+                if ((to - from).norm() > 1.
+                    && within_30_degrees(from, to, axis)
+                    && Biz::Algorithms::Geometry::liang_barsky_line_clipping_interval(
+                        from,
+                        Vec2d(to - from),
+                        Domain::BoundingBox2d(min, max),
+                        interval
+                    )
+                    && interval.second > interval.first)
+                    length += (interval.second - interval.first) * (to - from).norm();
+            }
+        );
+        return length;
+    };
+
+    for (const double edge : {19.6, 19.2, 15.8, 14.}) {
+        DYNAMIC_SECTION(
+            "When the bridge along the Y axis takes "
+            << 20. - edge
+            << " mm of the edge of the surface"
+        )
+        {
+            const std::vector<Surface> parts = split(edge);
+            const ThickPolylines polylines   = fill(parts);
+            THEN("the surface is split, with no part too narrow to fill")
+            {
+                CHECK(parts.size() > 1);
+                for (const Surface& part : parts) {
+                    INFO(
+                        "part of "
+                        << unscaled<double>(unscaled<double>(part.expolygon.area()))
+                        << " mm2"
+                    );
+                    CHECK(
+                        !shrink_ex(ExPolygons{part.expolygon}, scaled<float>(2. * spacing)).empty()
+                    );
+                }
+            }
+            // The lines are joined at their ends by short extrusions along the edges of their area,
+            // which are left out of the lengths below.
+            THEN(
+                "the solid infill over the bridge along the Y axis crosses it, and does not run along it"
+            )
+            {
+                const int count      = crossings(polylines, edge, 20.);
+                const double along_y = length_along(polylines, {edge, 1.}, {20., 19.}, 0.5 * M_PI);
+                INFO(count << " rows of lines across it, " << along_y << " mm along it");
+                CHECK(count > 0.8 * 18. / spacing);
+                CHECK(along_y < 2.);
+            }
+            THEN("the solid infill over the middle of the bridge along the X axis crosses it")
+            {
+                const double along_x = length_along(polylines, {2., 1.}, {10., 19.}, 0.);
+                const double along_y = length_along(polylines, {2., 1.}, {10., 19.}, 0.5 * M_PI);
+                INFO(along_y << " mm across it, " << along_x << " mm along it");
+                CHECK(along_y > 0.8 * 8. * 18. / spacing);
+                CHECK(along_x < 2.);
+            }
+        }
+    }
+    // The rest of the surface beside the part over the bridge along the X axis is L-shaped: the full width below the
+    // bridge, and a strip 4.2 mm wide over the bridge along the Y axis. The long rows below must not stand in for the
+    // short ones over the strip.
+    SECTION("When the bridge along the X axis starts at y = 8 mm, beside a strip 4.2 mm wide")
+    {
+        const std::vector<Surface> parts = split(15.8, 8.);
+        const ThickPolylines polylines   = fill(parts);
+        THEN("the solid infill over the strip above y = 8 mm crosses the bridge along the Y axis")
+        {
+            const int count      = crossings(polylines, 15.8, 20., 9., 19.);
+            const double along_y = length_along(polylines, {15.8, 9.}, {20., 19.}, 0.5 * M_PI);
+            INFO(count << " rows of lines across it, " << along_y << " mm along it");
+            CHECK(count > 0.8 * 10. / spacing);
+            CHECK(along_y < 2.);
+        }
     }
 }
 

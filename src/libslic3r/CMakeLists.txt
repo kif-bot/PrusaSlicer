@@ -149,6 +149,7 @@ set(SLIC3R_SOURCES
     src/libslic3r/Fill/FillConcentric.hpp
     src/libslic3r/Fill/FillEnsuring.cpp
     src/libslic3r/Fill/FillEnsuring.hpp
+    src/libslic3r/Fill/SolidOverBridges.hpp
     src/libslic3r/Fill/FillGyroid.cpp
     src/libslic3r/Fill/FillGyroid.hpp
     src/libslic3r/Fill/FillHoneycomb.cpp

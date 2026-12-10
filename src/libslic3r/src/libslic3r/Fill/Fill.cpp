@@ -26,6 +26,7 @@
 #include "libslic3r/Fill/FillRectilinear.hpp"
 #include "libslic3r/Fill/FillLightning.hpp"
 #include "libslic3r/Fill/FillEnsuring.hpp"
+#include "libslic3r/Fill/SolidOverBridges.hpp"
 #include "libslic3r/Polygon.hpp"
 #include "libslic3r/ExPolygon.hpp"
 #include "libslic3r/ExtrusionEntity.hpp"
@@ -72,6 +73,8 @@ struct SurfaceFillParams
     bool 			bridge;
     // Non-negative for a bridge.
     float 			bridge_angle = 0.f;
+    // Non-negative for a solid infill laid across a bridge of the layer below: the angle to fill it with.
+    float 			solid_angle = -1.f;
 
     // FillParams
     float       	density = 0.f;
@@ -108,6 +111,7 @@ struct SurfaceFillParams
 		RETURN_COMPARE_NON_EQUAL(spacing);
 //		RETURN_COMPARE_NON_EQUAL(overlap);
 		RETURN_COMPARE_NON_EQUAL(angle);
+		RETURN_COMPARE_NON_EQUAL(solid_angle);
 		RETURN_COMPARE_NON_EQUAL(density);
 //		RETURN_COMPARE_NON_EQUAL_TYPED(unsigned, dont_adjust);
 		RETURN_COMPARE_NON_EQUAL(anchor_length);
@@ -125,6 +129,7 @@ struct SurfaceFillParams
 				this->spacing 			== rhs.spacing 			&&
 //				this->overlap 			== rhs.overlap 			&&
 				this->angle   			== rhs.angle   			&&
+				this->solid_angle		== rhs.solid_angle		&&
 				this->bridge   			== rhs.bridge   		&&
 //				this->bridge_angle 		== rhs.bridge_angle		&&
 				this->density   		== rhs.density   		&&
@@ -150,6 +155,215 @@ static inline bool fill_type_monotonic(Domain::InfillPattern pattern)
 	return pattern == Domain::InfillPattern::ipMonotonic || pattern == Domain::InfillPattern::ipMonotonicLines;
 }
 
+// The bridges of the layer below, grouped by their angle.
+static std::vector<std::pair<float, Polygons>> lower_layer_bridges(const Layer& layer)
+{
+    std::vector<std::pair<float, Polygons>> bridges;
+    if (layer.lower_layer == nullptr)
+        return bridges;
+    for (const LayerRegion* layerm : layer.lower_layer->regions())
+        for (const Surface& surface : layerm->fill_surfaces())
+            if (surface.is_bridge() && surface.bridge_angle >= 0) {
+                auto it = std::find_if(
+                    bridges.begin(),
+                    bridges.end(),
+                    [&surface](const auto& b)
+                    { return std::abs(b.first - float(surface.bridge_angle)) < EPSILON; }
+                );
+                if (it == bridges.end())
+                    it = bridges.insert(bridges.end(), {float(surface.bridge_angle), Polygons()});
+                append(it->second, Algorithms::ExPolygon::to_polygons(surface.expolygon));
+            }
+    return bridges;
+}
+
+// Whether the filler of internal solid infill (make_fill_polylines() in FillEnsuring.cpp) keeps lines of the given
+// direction over the area `over` when it fills the expolygon. It cuts the expolygon, opened by two spacings and inset
+// by half a spacing, with lines a spacing apart, the first one at the edge of its bounding box across the lines. It
+// keeps the pieces longer than a spacing, and drops runs of those shorter than 4 mm (MAX_LINE_LENGTH_TO_FILTER),
+// filling what is left along its length. Here at least half of the length of the lines over `over`, as they would be
+// in the inset area without the opening, has to be in pieces at least 4 mm long.
+static bool lays_long_lines(
+    const ExPolygon& expolygon,
+    const double direction,
+    const coord_t spacing,
+    Polygons over
+)
+{
+    Polygons area = Algorithms::ExPolygon::to_polygons(expolygon);
+    Algorithms::Polygon::rotate(area, -direction);
+    Algorithms::Polygon::rotate(over, -direction);
+    const BoundingBox bbox = get_extents(area);
+    Polylines lines;
+    for (coord_t y = bbox.max.y(); y > bbox.min.y(); y -= spacing)
+        lines.emplace_back(Point{bbox.min.x() - 1, y}, Point{bbox.max.x() + 1, y});
+    const Polygons inner = shrink(
+        intersection(area, opening(area, float(2 * spacing), float(3 * spacing))),
+        float(0.5 * spacing)
+    );
+    Polylines long_lines;
+    for (Polyline& piece : intersection_pl(lines, inner))
+        if (piece.length() >= scaled<double>(4.))
+            long_lines.push_back(std::move(piece));
+    double total = 0., in_long_lines = 0.;
+    for (const Polyline& line :
+         intersection_pl(lines, intersection(shrink(area, float(0.5 * spacing)), over)))
+        total += line.length();
+    for (const Polyline& line : intersection_pl(long_lines, over))
+        in_long_lines += line.length();
+    return total > 0. && in_long_lines >= 0.5 * total;
+}
+
+// The first solid layer above a bridge is laid across it, so that its lines rest on many bridge lines instead of
+// running along them and dropping into the gaps between them. Where the direction of the solid infill of this layer
+// (fill_angle, turned by 90 degrees on every other layer) crosses a bridge of the layer below at less than 60
+// degrees, the internal solid surfaces are split by that bridge, grown by three extrusion spacings so that narrow
+// strips between the bridge and the edge of the surface go with it, but not onto the other bridges, which the layer
+// may already cross. Each part resting on such a bridge gets the angle across the bridge as its bridge_angle (which
+// the filler takes as its angle).
+// The filler of internal solid infill lays lines only in areas wider than four spacings, and fills narrower ones
+// along their length (FillEnsuring.cpp). So parts narrower than that stay with the rest of the surface, and so do
+// parts where the lines across the bridge would be shorter than 4 mm, which the filler drops too
+// (MAX_LINE_LENGTH_TO_FILTER). The rest of the surface keeps the layer's direction. Where a piece of it would be
+// too narrow for lines, it is widened into the parts around it. A piece resting on a bridge, which the layer crosses,
+// is widened until its lines are long enough to be kept, or the filler would lay it along the bridge. Where such a
+// piece is still too small, the parts next to it are given up, and the area is filled as without the split.
+std::vector<Surface> split_solid_over_bridges(
+    const SurfaceCollection& fill_surfaces,
+    const std::vector<std::pair<float, Polygons>>& lower_bridges,
+    const float spacing,
+    const double fill_angle,
+    const size_t layer_idx
+)
+{
+    // Whether the filler of internal solid infill lays lines in the area, see FillEnsuring.cpp.
+    const auto fillable = [spacing](const ExPolygon& expolygon)
+    { return !shrink_ex(Algorithms::ExPolygon::to_polygons(expolygon), 2.f * spacing).empty(); };
+    // Whether it lays lines of the given direction there that are long enough to be kept, over all of it or over the
+    // given part of it.
+    const auto lays_lines =
+        [spacing](
+            const ExPolygon& expolygon,
+            const double direction,
+            const Polygons* over = nullptr
+        )
+    {
+        return lays_long_lines(
+            expolygon,
+            direction,
+            coord_t(spacing),
+            over ? *over : Algorithms::ExPolygon::to_polygons(expolygon)
+        );
+    };
+    std::vector<Surface> out;
+    out.reserve(fill_surfaces.size());
+    for (const Surface& surface : fill_surfaces) {
+        if (surface.surface_type != stInternalSolid || lower_bridges.empty()) {
+            out.push_back(surface);
+            continue;
+        }
+        // The angle of the solid infill of this layer, see Fill::_infill_direction().
+        const double angle_of_layer = fill_angle
+            + (((layer_idx / std::max(1, int(surface.thickness_layers))) & 1) ? 0.5 * M_PI : 0.);
+        const Polygons surface_polygons = Algorithms::ExPolygon::to_polygons(surface.expolygon);
+        // The part of the surface resting on each bridge.
+        std::vector<Polygons> footprints;
+        footprints.reserve(lower_bridges.size());
+        for (const auto& [angle, polygons] : lower_bridges)
+            footprints.push_back(intersection(surface_polygons, polygons));
+        // The parts laid across a bridge, with their angles.
+        std::vector<std::pair<ExPolygon, double>> parts;
+        Polygons over_bridges;
+        for (size_t bridge_idx = 0; bridge_idx < lower_bridges.size(); ++bridge_idx) {
+            const auto& [angle, polygons] = lower_bridges[bridge_idx];
+            const double difference = std::fmod(std::abs(angle_of_layer - angle), M_PI);
+            if (std::min(difference, M_PI - difference) >= M_PI / 3. - EPSILON)
+                continue;
+            const double across = std::fmod(angle + 0.5 * M_PI, M_PI);
+            Polygons other_footprints;
+            for (size_t other_idx = 0; other_idx < footprints.size(); ++other_idx)
+                if (other_idx != bridge_idx)
+                    append(other_footprints, footprints[other_idx]);
+            const Polygons zone = diff(
+                intersection(surface_polygons, expand(polygons, 3.f * spacing)),
+                other_footprints
+            );
+            for (ExPolygon& part :
+                 over_bridges.empty() ? union_ex(zone) : diff_ex(zone, over_bridges))
+                if (lays_lines(part, across)) {
+                    append(over_bridges, Algorithms::ExPolygon::to_polygons(part));
+                    parts.emplace_back(std::move(part), across);
+                }
+        }
+        if (parts.empty()) {
+            out.push_back(surface);
+            continue;
+        }
+        // The bridges under the rest of the surface.
+        Polygons under_rest;
+        for (const Polygons& footprint : footprints)
+            append(under_rest, footprint);
+        under_rest           = diff(under_rest, over_bridges);
+        // The part of a piece of the rest resting on a bridge.
+        const auto on_bridge = [&under_rest](const ExPolygon& rest)
+        { return intersection(Algorithms::ExPolygon::to_polygons(rest), under_rest); };
+        Polygons widened;
+        for (const ExPolygon& rest : diff_ex(surface_polygons, over_bridges)) {
+            const Polygons rest_polygons = Algorithms::ExPolygon::to_polygons(rest);
+            if (const Polygons resting = on_bridge(rest); !resting.empty()) {
+                if (!lays_lines(rest, angle_of_layer, &resting))
+                    append(widened, expand(rest_polygons, scaled<float>(4.) + 3.f * spacing));
+            } else if (!fillable(rest))
+                append(widened, expand(rest_polygons, 2.5f * spacing));
+        }
+        std::vector<std::pair<ExPolygon, double>> trimmed;
+        for (auto& [part, across] : parts)
+            for (ExPolygon& piece :
+                 widened.empty() ? ExPolygons{std::move(part)} : diff_ex(part, widened))
+                if (lays_lines(piece, across))
+                    trimmed.emplace_back(std::move(piece), across);
+        // A piece of the rest on a bridge still too small for lines takes back the parts next to it, which are then
+        // filled at the layer's direction as without the split.
+        ExPolygons rests;
+        // Each pass gives up at least one part, so it ends after as many passes as there are parts.
+        while (!trimmed.empty()) {
+            over_bridges.clear();
+            for (const auto& [part, across] : trimmed)
+                append(over_bridges, Algorithms::ExPolygon::to_polygons(part));
+            rests = diff_ex(surface_polygons, over_bridges);
+            Polygons too_small;
+            for (const ExPolygon& rest : rests)
+                if (const Polygons resting = on_bridge(rest);
+                    !resting.empty() && !lays_lines(rest, angle_of_layer, &resting))
+                    append(too_small, expand(Algorithms::ExPolygon::to_polygons(rest), spacing));
+            if (too_small.empty())
+                break;
+            const size_t count = trimmed.size();
+            std::erase_if(
+                trimmed,
+                [&too_small](const auto& part)
+                {
+                    return !intersection(Algorithms::ExPolygon::to_polygons(part.first), too_small)
+                                .empty();
+                }
+            );
+            if (trimmed.size() == count)
+                trimmed.clear();
+        }
+        if (trimmed.empty()) {
+            out.push_back(surface);
+            continue;
+        }
+        for (auto& [part, across] : trimmed) {
+            out.emplace_back(surface, std::move(part));
+            out.back().bridge_angle = across;
+        }
+        for (ExPolygon& rest : rests)
+            out.emplace_back(surface, std::move(rest));
+    }
+    return out;
+}
+
 std::vector<SurfaceFill> group_fills(const Layer &layer)
 {
 	std::vector<SurfaceFill> surface_fills;
@@ -159,10 +373,20 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 	std::vector<std::vector<const SurfaceFillParams*>> 	region_to_surface_params(layer.regions().size(), std::vector<const SurfaceFillParams*>());
     SurfaceFillParams									params;
     bool 												has_internal_voids = false;
+    // The surfaces to fill per region, the internal solid surfaces split by the bridges of the layer below.
+    std::vector<std::vector<Surface>>					region_surfaces(layer.regions().size());
+    const std::vector<std::pair<float, Polygons>>		lower_bridges = lower_layer_bridges(layer);
 	for (size_t region_id = 0; region_id < layer.regions().size(); ++ region_id) {
 		const LayerRegion  &layerm = *layer.regions()[region_id];
-		region_to_surface_params[region_id].assign(layerm.fill_surfaces().size(), nullptr);
-	    for (const Surface &surface : layerm.fill_surfaces())
+        region_surfaces[region_id] = split_solid_over_bridges(
+            layerm.fill_surfaces(),
+            lower_bridges,
+            layerm.flow(frSolidInfill).scaled_spacing(),
+            deg2rad(layerm.region().config().get<double>("fill_angle")),
+            layer.id() - layer.object()->get_layer(0)->id()
+        );
+		region_to_surface_params[region_id].assign(region_surfaces[region_id].size(), nullptr);
+	    for (const Surface &surface : region_surfaces[region_id])
 	        if (surface.surface_type == stInternalVoid)
 	        	has_internal_voids = true;
 	        else {
@@ -196,8 +420,10 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
                         params.extrusion_role = ExtrusionRole::InternalInfill;
                     }
                 }
-		        params.bridge_angle = float(surface.bridge_angle);
+		        // An internal solid surface resting on a bridge has the angle to fill it with in its bridge_angle.
+		        params.bridge_angle = surface.surface_type == stInternalSolid ? -1.f : float(surface.bridge_angle);
 		        params.angle 		= float(deg2rad(region_config.get<double>("fill_angle")));
+		        params.solid_angle 	= surface.surface_type == stInternalSolid ? float(surface.bridge_angle) : -1.f;
 
 		        // Calculate the actual flow we'll be using for this infill.
 		        params.bridge = is_bridge || Fill::use_bridge_flow(params.pattern);
@@ -225,7 +451,7 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 		        auto it_params = set_surface_params.find(params);
 		        if (it_params == set_surface_params.end())
 		        	it_params = set_surface_params.insert(it_params, params);
-		        region_to_surface_params[region_id][&surface - &layerm.fill_surfaces().surfaces.front()] = &(*it_params);
+		        region_to_surface_params[region_id][&surface - &region_surfaces[region_id].front()] = &(*it_params);
 		    }
 	}
 
@@ -236,10 +462,9 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 	}
 
 	for (size_t region_id = 0; region_id < layer.regions().size(); ++ region_id) {
-		const LayerRegion &layerm = *layer.regions()[region_id];
-	    for (const Surface &surface : layerm.fill_surfaces())
+	    for (const Surface &surface : region_surfaces[region_id])
 	        if (surface.surface_type != stInternalVoid) {
-	        	const SurfaceFillParams *params = region_to_surface_params[region_id][&surface - &layerm.fill_surfaces().surfaces.front()];
+			const SurfaceFillParams *params = region_to_surface_params[region_id][&surface - &region_surfaces[region_id].front()];
 				if (params != nullptr) {
 	        		SurfaceFill &fill = surface_fills[params->idx];
                     if (fill.region_id == size_t(-1)) {
@@ -328,6 +553,7 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 	            params.density 		 = 100.f;
 		        params.extrusion_role = ExtrusionRole::InternalInfill;
 		        params.angle 		= float(deg2rad(layerm.region().config().get<double>("fill_angle")));
+		        params.solid_angle 	= -1.f;
 		        // calculate the actual flow we'll be using for this infill
 				params.flow = layerm.flow(frSolidInfill);
 		        params.spacing = params.flow.spacing();	        
