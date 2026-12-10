@@ -48,6 +48,17 @@ def click_at(x, y):
     api("POST", "/mouse", {"action": "up", "x": x, "y": y})
     time.sleep(0.5)
 
+def click_at_mods(x, y, mods):
+    # ImGui takes the modifier state from key events only, so a key without an ImGui key
+    # carries it.
+    api("POST", "/key", {"action": "down", "key": "\u00a7", "mods": mods})
+    api("POST", "/mouse", {"action": "move", "x": x, "y": y, "mods": mods})
+    time.sleep(0.2)
+    api("POST", "/mouse", {"action": "down", "x": x, "y": y, "mods": mods})
+    api("POST", "/mouse", {"action": "up", "x": x, "y": y, "mods": mods})
+    time.sleep(0.5)
+    api("POST", "/key", {"action": "up", "key": "\u00a7"})
+
 def hover(x, y):
     api("POST", "/mouse", {"action": "move", "x": x, "y": y})
     time.sleep(0.8)

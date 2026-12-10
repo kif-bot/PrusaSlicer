@@ -1,6 +1,8 @@
 # Opens the #195 project, selects the object with "Wipe into this object" and records the sidebar
-# with the option on and off, and the tooltip of the option.
-# Usage: scene.py <out> <project.3mf>
+# with the option on and off, and the tooltip of the option. Then selects two objects (the option
+# is mixed) and one of them again, and another object without the option.
+# With "short" as the third argument, only the object with the option is recorded.
+# Usage: scene.py <out> <project.3mf> [short]
 import sys, time, json
 import gui
 out, path = sys.argv[1], sys.argv[2]
@@ -53,6 +55,8 @@ gui.click_at(*gui.center(rows("Shape-Cylinder")[0]))
 time.sleep(3)
 gui.hover(800, 800)
 save_both("03-wipe-object")
+if len(sys.argv) > 3 and sys.argv[3] == "short":
+    sys.exit(0)
 label = gui.find_text("Wipe into this object")
 print("wipe option shown:", bool(label))
 if label:
@@ -64,6 +68,10 @@ if label:
     gui.click_at(*target); time.sleep(2)
     gui.hover(800, 800)
     save_both("05-wipe-off")
+    # The note is hidden now, so the checkbox has moved.
+    label = gui.find_text("Wipe into this object")
+    box = checkbox_right_of(label)
+    target = gui.center(box) if box else gui.center(label)
     gui.click_at(*target); time.sleep(2)
     gui.hover(800, 800)
     save_both("06-wipe-on-again")
@@ -72,3 +80,14 @@ gui.click_at(*gui.center(rows("Shape-Cylinder")[1]))
 time.sleep(3)
 gui.hover(800, 800)
 save_both("07-other-object")
+# Two objects, the option on one only: "Mixed". Then the first object alone again.
+gui.click_at(*gui.center(rows("Shape-Cylinder")[0]))
+time.sleep(2)
+gui.click_at_mods(*gui.center(rows("Shape-Cylinder")[1]), ["shift"])
+time.sleep(3)
+gui.hover(800, 800)
+save("08-two-objects")
+gui.click_at(*gui.center(rows("Shape-Cylinder")[0]))
+time.sleep(3)
+gui.hover(800, 800)
+save("09-one-object-again")

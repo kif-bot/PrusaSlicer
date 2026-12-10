@@ -1,6 +1,8 @@
 # #195: "Wipe into this object" shows its extruder settings as unused (decision A, GUI only)
 
-Base: fork master `49a1e5714a` ("before"). Head: the PR branch `epic/21-wipe-into-object-gui` ("after").
+Round 2 (review r1): the settings are shown as unused only while the wipe tower purges into the object.
+
+Base: fork master `49a1e5714a` ("before"). Head: the PR branch `epic/21-wipe-into-object-gui` at `37088fbd3c` ("after").
 Desktop app run headless (Xvfb, software GL) and driven through its test server. Release builds.
 
 ## Input
@@ -15,27 +17,40 @@ Its object 1 (the first row of the object list, label `3` in the G-code) has the
 - `i195-nowipe`: the option off;
 - `i195-notower-t3`: the wipe tower off, and object 1's explicit extruders set to 3.
 
-## GUI (`scripts/run.sh <build> <out> scene.py <project>`)
+## GUI (`scripts/run.sh <build> <out> scene.py <project> [short]`)
 The scenario does the following:
 1. Opens `i195-wipe` with File > Open project.
 2. Selects object 1, turns "Wipe into this object" off and on again, and hovers it.
 3. Selects object 2.
+4. Selects objects 1 and 2 (the option is on for object 1 only), then object 1 alone again.
+
+A second run opens `i195-notower-t3` (the wipe tower off) and selects object 1 only (`short`).
 
 Each sidebar state is captured twice, at the top and scrolled down with the mouse wheel.
 
 ![overview](overview.png)
 
-From left to right: before (option on); after, option on (top, then scrolled); after, option off (top, then scrolled).
+From left to right:
+1. Before, option on.
+2. After, option on, with the wipe tower (top).
+3. The same, scrolled down.
+4. After, option on, without the wipe tower.
+5. After, option off.
 
 **Before:**
 - The sidebar has no "Wipe into this object" option, so it cannot be seen or changed in 3.0.
-- The extruder and the per-object extruder overrides look active, although they are not used.
+- The extruder and the per-object extruder overrides look active, although with the wipe tower they do not decide which tool prints the object.
 
 **After:**
 - "Wipe into this object" (and, for a part selection, "Wipe into this object's infill") is shown again below the extruder.
-- With the option on, the extruder dropdown and the overridden Perimeter/Infill/Solid infill extruder fields are disabled. A note explains why.
+- With the option on and the wipe tower on, the extruder dropdown and the overridden Perimeter/Infill/Solid infill extruder fields are disabled, and a note explains why. The disabled swatch keeps the extruder number, drawn in the disabled text colour (`swatch-zoom.png`, disabled on the left, enabled on the right).
+- With the option on and the wipe tower off (`after/sidebar-notower.png`), they stay active and no note is shown. The object is then printed by its own extruder whenever that tool is on the layer (see the G-code below).
 - With the option off, all of these are active again.
 - Another object (`after/sidebar-other-object.png`) is not affected.
+
+Mixed selection, then one object again (`mixed.png`): with objects 1 and 2 selected, the checkbox shows "Mixed" and the extruder stays active. With object 1 alone again, the checkbox shows on, not a stale "Mixed". The base has no "before" for this, because it does not show the checkbox.
+
+![mixed](mixed.png)
 
 Tooltip of the option (after):
 
@@ -51,6 +66,6 @@ Tooltip of the option (after):
 - `gcode/tools-*.txt` give the extruded length per object label and tool. They are the same before and after:
   - `i195-wipe`: object 3 is printed by the tools that purge into it (T0 3.5 mm, T1 536.7 mm, T2 544.6 mm), not by its explicit extruder 1 (T0).
   - `i195-nowipe` (control): object 3 is printed entirely by T0.
-  - `i195-notower-t3`: without the wipe tower, object 3 is still not printed only by its explicit extruder 3 (T2). It is printed by the tool that is active on the layer (T0 146.5 mm, T2 982.5 mm). So the extruder settings are unused even without the wipe tower, as the tooltip says.
+  - `i195-notower-t3`: without the wipe tower, object 3 is printed mostly by its explicit extruder 3 (T2 982.5 mm), and by T0, the tool active on the layer, only where T2 does not print (146.5 mm). So without the wipe tower the extruder settings still matter, and the GUI does not show them as unused. The tooltip says that they do not decide which tool prints the object: its own extruder prints it only if that tool prints on the layer anyway.
 
 Arc fitting is on in this project; `tools.py` adds the E values of G1, G2 and G3.
