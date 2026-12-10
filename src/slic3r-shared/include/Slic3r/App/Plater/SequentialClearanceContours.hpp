@@ -33,10 +33,28 @@ struct SequentialClearanceNodeTag
 };
 
 /**
+ * @brief Tag of the scene nodes of the gantry zones of sequential printing.
+ */
+struct SequentialGantryZoneNodeTag
+{
+    std::size_t instance_id{0};
+    /**
+     * @brief The node of the edges of the zones, otherwise of their fill.
+     */
+    bool edge{false};
+};
+
+/**
  * @brief The extruder clearance outlines of sequential printing, shown around the other
  * instances of a bed while instances on it are moved (2.7 showed them while dragging). Each
  * outline is where the moving instances may not be, for their place in the print order (see
  * sequential_clearance_shape_around()).
+ *
+ * With a gantry model, the zones of its higher slices (sequential_gantry_zones()) are shown as
+ * pale filled bands as well, where an instance printed after a tall one may not be: around each
+ * other instance printed before a moving one, and around each moving instance printed before
+ * another one (where it traps the instances printed after it). An instance gets the zone of a
+ * slice only when it is taller than the slice.
  *
  * The outlines are cached per instance (SequentialClearanceCache), so a move computes the
  * outline of an instance only once, and a later move only when the instance or the printer
@@ -91,7 +109,25 @@ private:
         std::unique_ptr<Render::Geometry> geometry;
     };
 
+    struct ShownZones
+    {
+        std::size_t revision{0};
+        // The XY offset of the instance on its bed: the geometries are clipped by the plate.
+        Domain::Point bed_offset{0, 0};
+        std::unique_ptr<Render::Geometry> fill;
+        std::unique_ptr<Render::Geometry> edge;
+    };
+
     const SequentialClearanceShape& printer_shape(const Domain::ConfigContainer& printer);
+
+    // Shows the gantry zones around @p instance on the plate of @p bed; false when it has none.
+    bool show_gantry_zones(
+        Render::Device& device,
+        Scene::Scene& scene,
+        const Domain::BedInstance& bed,
+        const Domain::ModelInstance& instance,
+        const SequentialClearanceShape& shape
+    );
 
     SequentialClearanceCache m_cache;
     // The clearance shape of each printer, read at the start of a move.
@@ -100,6 +136,8 @@ private:
     // The geometries of the outlines by instance id, kept between moves. Their nodes are found by
     // their tag, so that a node removed with the rest of the scene is never used.
     std::unordered_map<std::size_t, ShownOutline> m_shown;
+    // The geometries of the gantry zones by instance id, kept between moves as the outlines.
+    std::unordered_map<std::size_t, ShownZones> m_shown_zones;
     bool m_nodes_shown{false};
 };
 

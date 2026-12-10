@@ -8,6 +8,7 @@
 #include "Slic3r/App/Plater/SequentialClearance.hpp"
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+#include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
@@ -20,6 +21,7 @@ using namespace Slic3r;
 using App::Plater::is_sequential_printer;
 using App::Plater::sequential_clearance_beds;
 using App::Plater::sequential_clearance_shape_around;
+using App::Plater::sequential_gantry_zones;
 using App::Plater::sequential_print_numbers;
 using App::Plater::SequentialClearanceBed;
 using App::Plater::SequentialClearanceCache;
@@ -317,6 +319,171 @@ TEST_CASE_METHOD(
     {
         set_complete_objects(false);
         CHECK(sequential_clearance_beds(*project, {ref(b)}).empty());
+    }
+}
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones are shown around the moved instances printed before others",
+    "[SequentialClearance]"
+)
+{
+    using Instances = std::vector<const Domain::ModelInstance*>;
+
+    // B is printed before C: B would trap C.
+    CHECK(sequential_clearance_beds(*project, {ref(b)}).front().trapping == Instances{b});
+    // C is printed last.
+    CHECK(sequential_clearance_beds(*project, {ref(c)}).front().trapping.empty());
+    // A is printed before B; C, moved with it, does not count.
+    CHECK(sequential_clearance_beds(*project, {ref(a), ref(c)}).front().trapping == Instances{a});
+    // All instances of an object.
+    CHECK(
+        sequential_clearance_beds(*project, {Domain::ElementRef{a->get_object()->id().id}})
+            .front()
+            .trapping
+        == Instances{a}
+    );
+
+    SECTION("An unprintable moved instance traps nothing")
+    {
+        a->printable = false;
+        CHECK(
+            sequential_clearance_beds(*project, {ref(a), ref(b)}).front().trapping == Instances{b}
+        );
+    }
+
+    SECTION("An instance on another bed is not trapped")
+    {
+        Domain::BedInstance& second_bed = config_container->add_bed_instance();
+        std::erase(first_bed().model_instances, c);
+        second_bed.model_instances = {c};
+        CHECK(sequential_clearance_beds(*project, {ref(b)}).front().trapping.empty());
+    }
+}
+
+namespace {
+
+// A gantry model with a box slice at 5 mm and a convex slice at 15 mm, on a plate of 250 x 210.
+SequentialClearanceShape gantry_shape()
+{
+    using Biz::Algorithms::Scaling::scaled;
+    const auto rectangle = [](const double x0, const double y0, const double x1, const double y1)
+    {
+        return Domain::Polygon{
+            scaled(Domain::Vec2d{x0, y0}),
+            scaled(Domain::Vec2d{x1, y0}),
+            scaled(Domain::Vec2d{x1, y1}),
+            scaled(Domain::Vec2d{x0, y1})
+        };
+    };
+    return SequentialClearanceShape{
+        .nozzle_polygons = {rectangle(-5., -5., 5., 5.)},
+        .plate           = rectangle(0., 0., 250., 210.),
+        .higher_slices   = {
+            SequentialGantrySlice{
+                  .height   = scaled(5.),
+                  .box      = true,
+                  .polygons = {rectangle(-300., -30., 300., -20.)}
+            },
+            SequentialGantrySlice{
+                  .height   = scaled(15.),
+                  .box      = false,
+                  .polygons = {rectangle(-40., -40., 40., 40.)}
+            }
+        },
+    };
+}
+
+} // namespace
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones of an instance are those of the slices it is taller than",
+    "[SequentialClearance]"
+)
+{
+    const SequentialClearanceShape shape = gantry_shape();
+    // The boxes of the fixture are 10 mm tall: above the box slice, below the convex one.
+    const std::vector<Domain::Polygons> zones = sequential_gantry_zones(*a, shape);
+    REQUIRE(zones.size() == 2);
+    CHECK_FALSE(zones[0].empty());
+    CHECK(zones[1].empty());
+
+    SECTION("A tall instance has both")
+    {
+        a->set_scaling_factor(Domain::Vec3d{1., 1., 2.});
+        const std::vector<Domain::Polygons> tall = sequential_gantry_zones(*a, shape);
+        CHECK_FALSE(tall[0].empty());
+        CHECK_FALSE(tall[1].empty());
+    }
+
+    SECTION("A printer without higher slices has none")
+    {
+        CHECK(sequential_gantry_zones(*a, SequentialClearanceShape{.radius = 10.}).empty());
+    }
+}
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones are computed again only when needed",
+    "[SequentialClearance]"
+)
+{
+    SequentialClearanceCache cache;
+    const SequentialClearanceShape shape = gantry_shape();
+
+    const SequentialClearanceCache::Zones first = cache.gantry_zones(*a, shape);
+    REQUIRE(cache.computations() == 1);
+    REQUIRE(cache.zones_size() == 1);
+    REQUIRE_FALSE(first.empty());
+
+    SECTION("Asking again, or for a moved instance, reuses the zones")
+    {
+        a->set_offset(a->get_offset() + Domain::Vec3d{30., -15., 0.});
+        const SequentialClearanceCache::Zones moved = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 1);
+        CHECK(moved.revision == first.revision);
+        CHECK(moved.slices == first.slices);
+    }
+
+    SECTION("The outline and the zones of an instance are kept apart")
+    {
+        const SequentialClearanceCache::Outline outline = cache.outline(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(outline.revision != first.revision);
+        CHECK(cache.gantry_zones(*a, shape).revision == first.revision);
+    }
+
+    SECTION("A rotation computes them again")
+    {
+        a->set_rotation(Domain::Z, M_PI / 6.);
+        const SequentialClearanceCache::Zones rotated = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(rotated.revision != first.revision);
+        CHECK(rotated.slices != first.slices);
+    }
+
+    SECTION("Another printer computes them again")
+    {
+        SequentialClearanceShape other = shape;
+        other.higher_slices.pop_back();
+        CHECK(cache.gantry_zones(*a, other).slices.size() == 1);
+        CHECK(cache.computations() == 2);
+    }
+
+    SECTION("A lower instance has no zones")
+    {
+        a->set_scaling_factor(Domain::Vec3d{1., 1., 0.4});
+        CHECK(cache.gantry_zones(*a, shape).empty());
+        CHECK(cache.computations() == 2);
+    }
+
+    SECTION("Dropped zones are computed again")
+    {
+        cache.retain({b->id().id});
+        CHECK(cache.zones_size() == 0);
+        cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
     }
 }
 

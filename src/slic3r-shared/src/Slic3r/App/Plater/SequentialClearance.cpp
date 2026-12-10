@@ -152,11 +152,14 @@ sequential_clearance_beds(const Domain::Project& project, const Domain::ElementR
                     last_moving  = std::max(last_moving, place);
                 }
             }
+            // The place of the last other instance that the bed prints.
+            std::optional<std::size_t> last_other;
             for (const Domain::ModelInstance* instance :
                  sequential_print_order(project.model(), *bed))
             {
                 if (!is_moving(*instance, moving)) {
                     const std::size_t place = places.at(instance);
+                    last_other              = std::max(last_other.value_or(place), place);
                     result.others.push_back(
                         SequentialClearanceOther{
                             .instance       = instance,
@@ -164,6 +167,16 @@ sequential_clearance_beds(const Domain::Project& project, const Domain::ElementR
                             .printed_after  = first_moving.has_value() && place > *first_moving,
                         }
                     );
+                }
+            }
+            if (last_other.has_value()) {
+                for (const auto& [instance, place] : places) {
+                    if (place < *last_other
+                        && is_moving_printable(*instance, moving)
+                        && is_on(*bed, instance))
+                    {
+                        result.trapping.push_back(instance);
+                    }
                 }
             }
         }
@@ -242,10 +255,53 @@ const SequentialClearanceCache::Outline& SequentialClearanceCache::
     return it->second.outline;
 }
 
+std::vector<Domain::Polygons> sequential_gantry_zones(
+    const Domain::ModelInstance& instance,
+    const SequentialClearanceShape& shape
+)
+{
+    std::vector<Domain::Polygons> zones;
+    zones.reserve(shape.higher_slices.size());
+    for (const SequentialGantrySlice& slice : shape.higher_slices) {
+        zones.push_back(sequential_gantry_zone(
+            sequential_clearance_hull(instance, slice.height),
+            slice,
+            shape.plate
+        ));
+    }
+    return zones;
+}
+
+bool SequentialClearanceCache::Zones::empty() const
+{
+    return std::ranges::all_of(slices, [](const Domain::Polygons& zone) { return zone.empty(); });
+}
+
+const SequentialClearanceCache::Zones& SequentialClearanceCache::
+    gantry_zones(const Domain::ModelInstance& instance, const SequentialClearanceShape& shape)
+{
+    Key key = make_key(instance, shape);
+    auto it = m_zone_entries.find(instance.id().id);
+    if (it != m_zone_entries.end() && it->second.key == key) {
+        return it->second.zones;
+    }
+
+    ++m_computations;
+    Zones zones{sequential_gantry_zones(instance, shape), m_computations};
+    if (it == m_zone_entries.end()) {
+        it = m_zone_entries.emplace(instance.id().id, ZoneEntry{std::move(key), std::move(zones)})
+                 .first;
+    } else {
+        it->second = ZoneEntry{std::move(key), std::move(zones)};
+    }
+    return it->second.zones;
+}
+
 void SequentialClearanceCache::retain(const std::set<std::size_t>& instance_ids)
 {
-    std::
-        erase_if(m_entries, [&](const auto& entry) { return !instance_ids.contains(entry.first); });
+    const auto dropped = [&](const auto& entry) { return !instance_ids.contains(entry.first); };
+    std::erase_if(m_entries, dropped);
+    std::erase_if(m_zone_entries, dropped);
 }
 
 } // namespace Slic3r::App::Plater

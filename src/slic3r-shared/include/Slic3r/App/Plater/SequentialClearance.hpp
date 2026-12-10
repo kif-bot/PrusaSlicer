@@ -99,6 +99,12 @@ struct SequentialClearanceBed
     const Domain::ConfigContainer* printer{nullptr};
     const Domain::BedInstance* bed{nullptr};
     std::vector<SequentialClearanceOther> others;
+    /**
+     * @brief The moving instances of the bed printed before one of the others, in the model
+     * order: the gantry zones of such an instance are where it traps the instances printed after
+     * it.
+     */
+    std::vector<const Domain::ModelInstance*> trapping;
 };
 
 /**
@@ -129,13 +135,25 @@ std::vector<SequentialClearanceBed>
 sequential_clearance_beds(const Domain::Project& project, const Domain::ElementRefs& moving);
 
 /**
- * @brief The clearance outlines of instances, each computed again only when its instance or the
- * printer changes.
+ * @brief The zones of the higher slices of the gantry model around @p instance
+ * (sequential_gantry_zone()), one for each of `shape.higher_slices`: where an instance printed
+ * after it may not be. The zone of a slice is empty when @p instance is not taller than the slice.
+ * Relative to the XY offset of the instance.
+ */
+std::vector<Domain::Polygons> sequential_gantry_zones(
+    const Domain::ModelInstance& instance,
+    const SequentialClearanceShape& shape
+);
+
+/**
+ * @brief The clearance outlines and the gantry zones of instances, each computed again only when
+ * its instance or the printer changes.
  *
  * An outline is relative to the XY offset of its instance (see sequential_clearance_hull()), so
  * moving an instance in XY keeps it. It is computed again when the clearance shape, the
  * transformation of the instance other than its XY offset, or the model parts of its object
- * (meshes, transformations, types) changed since it was computed.
+ * (meshes, transformations, types) changed since it was computed. The same holds for the gantry
+ * zones.
  */
 class SequentialClearanceCache
 {
@@ -149,21 +167,53 @@ public:
         std::size_t revision{0};
     };
 
+    struct Zones
+    {
+        /**
+         * @brief The zone of each higher slice of the shape (see sequential_gantry_zones()).
+         */
+        std::vector<Domain::Polygons> slices;
+        /**
+         * @brief Changes whenever the zones are computed again; unique among all outlines and
+         * zones.
+         */
+        std::size_t revision{0};
+
+        bool empty() const;
+    };
+
     const Outline&
     outline(const Domain::ModelInstance& instance, const SequentialClearanceShape& shape);
 
     /**
-     * @brief Drops the outlines of the instances not in @p instance_ids.
+     * @brief The gantry zones of @p instance for the clearance shape of its printer @p shape.
+     */
+    const Zones&
+    gantry_zones(const Domain::ModelInstance& instance, const SequentialClearanceShape& shape);
+
+    /**
+     * @brief Drops the outlines and the zones of the instances not in @p instance_ids.
      */
     void retain(const std::set<std::size_t>& instance_ids);
 
+    /**
+     * @brief How many instances have an outline.
+     */
     std::size_t size() const
     {
         return m_entries.size();
     }
 
     /**
-     * @brief How many outlines were computed so far.
+     * @brief How many instances have gantry zones.
+     */
+    std::size_t zones_size() const
+    {
+        return m_zone_entries.size();
+    }
+
+    /**
+     * @brief How many outlines and gantry zones were computed so far.
      */
     std::size_t computations() const
     {
@@ -198,10 +248,17 @@ private:
         Outline outline;
     };
 
+    struct ZoneEntry
+    {
+        Key key;
+        Zones zones;
+    };
+
     static Key
     make_key(const Domain::ModelInstance& instance, const SequentialClearanceShape& shape);
 
     std::unordered_map<std::size_t, Entry> m_entries;
+    std::unordered_map<std::size_t, ZoneEntry> m_zone_entries;
     std::size_t m_computations{0};
 };
 
