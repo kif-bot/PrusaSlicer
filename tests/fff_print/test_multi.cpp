@@ -1,7 +1,14 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
+#include <cctype>
+#include <map>
 #include <numeric>
+#include <set>
 #include <sstream>
+#include <string_view>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
@@ -21,6 +28,7 @@
 
 using namespace Slic3r;
 using namespace std::literals;
+using Catch::Approx;
 using Biz::GCodeReader::GCodeReader;
 using Test::TestConfig;
 using Domain::VolumeSettings;
@@ -414,5 +422,225 @@ TEST_CASE(
         REQUIRE(
             tool_change.position_at_tool_change.y() == tool_change.previous_layer_last_extrusion.y()
         );
+    }
+}
+
+namespace {
+
+constexpr std::string_view end_marker{"; END OF THE PRINT"};
+
+// The state of the tools where the custom end G-code starts.
+struct EndState
+{
+    // The length each tool is retracted by.
+    std::map<int, double> retracted;
+    // The tools that extruded while moving.
+    std::set<int> printed;
+    int last_tool{0};
+    // The E position the custom end G-code starts from.
+    double e_at_end{0.};
+};
+
+EndState end_state(const std::string& gcode, const bool relative_e)
+{
+    EndState state;
+    int tool{0};
+    bool at_end{false};
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(relative_e);
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (at_end) {
+                return;
+            }
+            if (boost::starts_with(line.raw(), end_marker)) {
+                state.last_tool = tool;
+                state.e_at_end  = self.e();
+                at_end          = true;
+                return;
+            }
+            const std::string_view cmd{line.cmd()};
+            if (cmd.size() > 1
+                && cmd.front() == 'T'
+                && std::all_of(
+                    cmd.begin() + 1,
+                    cmd.end(),
+                    [](const char c) { return std::isdigit(c); }
+                ))
+            {
+                tool = std::stoi(std::string{cmd.substr(1)});
+                return;
+            }
+            if (!line.cmd_is("G1")) {
+                return;
+            }
+            const double dE{line.dist_E(self)};
+            double& retracted{state.retracted[tool]};
+            if (dE < 0.) {
+                retracted -= dE;
+            } else if (dE > 0.) {
+                retracted = std::max(0., retracted - dE);
+                if (line.has_x() || line.has_y()) {
+                    state.printed.insert(tool);
+                }
+            }
+        }
+    );
+    REQUIRE(at_end);
+    return state;
+}
+
+// No custom G-code retracts before the end marker, the travel retraction is 1 mm and the parking
+// retraction 10 mm.
+TestConfig end_retraction_config(const int tools)
+{
+    TestConfig config{tools};
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.printer.items.opt("end_gcode").set(std::string{end_marker} + "\nG1 E-2 F2400\nM84");
+    for (auto& filament_settings : config.filament) {
+        filament_settings.items.opt("end_filament_gcode").set("");
+    }
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("retract_length").set(1.);
+    config.print.items.opt("retract_length_toolchange").set(10.);
+    return config;
+}
+
+void print_with_both_tools(TestConfig& config)
+{
+    config.print.items.opt("infill_extruder").set(2);
+    config.print.items.opt("solid_infill_extruder").set(2);
+}
+
+} // namespace
+
+TEST_CASE("The last tool of a multi-tool printer ends retracted as a parked tool", "[Multi]")
+{
+    SECTION("Both tools print")
+    {
+        TestConfig config{end_retraction_config(2)};
+        print_with_both_tools(config);
+        const EndState state{end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), true)};
+        CHECK(state.printed == std::set<int>{0, 1});
+        CHECK(state.retracted.at(state.last_tool) == Approx(10.));
+    }
+    SECTION("Only the first tool prints")
+    {
+        const EndState state{
+            end_state(Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(2)), true)
+        };
+        CHECK(state.printed == std::set<int>{0});
+        CHECK(state.last_tool == 0);
+        CHECK(state.retracted.at(0) == Approx(10.));
+    }
+    SECTION("The filaments set different parking retractions")
+    {
+        // The parking retraction of each filament, longer and shorter than the travel retraction.
+        const std::vector<double> parking{
+            GENERATE(std::vector<double>{10., 3.}, std::vector<double>{0.5, 0.})
+        };
+        TestConfig config{end_retraction_config(2)};
+        print_with_both_tools(config);
+        for (size_t i = 0; i < parking.size(); ++i) {
+            config.filament.at(i).overrides.set("retract_length_toolchange", parking[i]);
+        }
+        const EndState state{end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), true)};
+        INFO("last tool: " << state.last_tool);
+        CHECK(state.printed == std::set<int>{0, 1});
+        CHECK(state.retracted.at(state.last_tool) == Approx(parking.at(state.last_tool)));
+    }
+    SECTION("The last tool keeps no negative extra length on restart")
+    {
+        // The extra length on restart of a tool change may be negative. The last tool is not
+        // restarted, so the end G-code sees no extra length, also when it reports a retraction.
+        TestConfig config{end_retraction_config(2)};
+        for (auto& filament_settings : config.filament) {
+            filament_settings.overrides.set("retract_restart_extra_toolchange", -0.1);
+        }
+        config.printer.items.opt("end_gcode")
+            .set(
+                std::string{end_marker}
+                + "\n; RESTART EXTRA {e_restart_extra[current_extruder]}"
+                + "\n{e_retracted[current_extruder] = e_retracted[current_extruder] + 2}G1 E-2 F2400"
+            );
+        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
+        const EndState state{end_state(gcode, true)};
+        CHECK(state.printed == std::set<int>{0});
+        CHECK(state.retracted.at(0) == Approx(10.));
+        constexpr std::string_view restart_extra_tag{"; RESTART EXTRA "};
+        const size_t tag{gcode.find(restart_extra_tag)};
+        REQUIRE(tag != std::string::npos);
+        CHECK(std::stod(gcode.substr(tag + restart_extra_tag.size())) == Approx(0.));
+    }
+    SECTION("The last tool keeps no extra length on restart after a wipe")
+    {
+        // The wipe retracts the last tool while it moves. The last tool is not restarted, so the
+        // wipe leaves no extra length for its restart either.
+        TestConfig config{end_retraction_config(2)};
+        config.print.items.opt("wipe").set(true);
+        // The wipe does the whole retraction.
+        config.print.items.opt("retract_before_wipe").set(Percentage{0.});
+        for (auto& filament_settings : config.filament) {
+            filament_settings.overrides.set("retract_restart_extra_toolchange", 0.5);
+        }
+        config.printer.items.opt("end_gcode")
+            .set(std::string{end_marker} + "\n; RESTART EXTRA {e_restart_extra[current_extruder]}");
+        const std::string gcode{Test::slice({Test::TestMesh::cube_20x20x20}, config)};
+        const EndState state{end_state(gcode, true)};
+        CHECK(state.printed == std::set<int>{0});
+        CHECK(state.retracted.at(0) == Approx(10.));
+        constexpr std::string_view restart_extra_tag{"; RESTART EXTRA "};
+        const size_t tag{gcode.find(restart_extra_tag)};
+        REQUIRE(tag != std::string::npos);
+        CHECK(std::stod(gcode.substr(tag + restart_extra_tag.size())) == Approx(0.));
+        // The end of the print wiped: a wipe follows the last extrusion of the print, not only an
+        // earlier travel.
+        const size_t end{gcode.find(end_marker)};
+        REQUIRE(end != std::string::npos);
+        size_t last_extrusion{gcode.rfind(";TYPE:", end)};
+        while (
+            last_extrusion != std::string::npos
+            && last_extrusion > 0
+            && gcode.compare(last_extrusion, 12, ";TYPE:Custom") == 0
+        )
+        {
+            last_extrusion = gcode.rfind(";TYPE:", last_extrusion - 1);
+        }
+        REQUIRE(last_extrusion != std::string::npos);
+        const size_t wipe_end{gcode.rfind(";WIPE_END", end)};
+        REQUIRE(wipe_end != std::string::npos);
+        CHECK(wipe_end > last_extrusion);
+    }
+    SECTION("The end G-code starts from E0 with absolute E")
+    {
+        TestConfig config{end_retraction_config(2)};
+        config.printer.items.opt("use_relative_e_distances").set(false);
+        print_with_both_tools(config);
+        const EndState state{
+            end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), false)
+        };
+        CHECK(state.retracted.at(state.last_tool) == Approx(10.));
+        CHECK(state.e_at_end == Approx(0.));
+    }
+}
+
+TEST_CASE("A printer with one extruder ends with the normal retraction", "[Multi]")
+{
+    SECTION("One tool")
+    {
+        const EndState state{
+            end_state(Test::slice({Test::TestMesh::cube_20x20x20}, end_retraction_config(1)), true)
+        };
+        CHECK(state.retracted.at(0) == Approx(1.));
+    }
+    SECTION("A single extruder for several materials")
+    {
+        TestConfig config{end_retraction_config(2)};
+        config.printer.items.opt("single_extruder_multi_material").set(true);
+        const EndState state{end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), true)};
+        CHECK(state.retracted.at(state.last_tool) == Approx(1.));
     }
 }

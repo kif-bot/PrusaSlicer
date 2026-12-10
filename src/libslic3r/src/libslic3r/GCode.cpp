@@ -1679,7 +1679,17 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
     }
 
     // Write end commands to file.
-    file.write(this->retract_and_wipe(retract_speed, travel_speed));
+    // On a printer with several tools, the last tool ends retracted as the parked ones, by its
+    // retraction when the tool is disabled. The tools of the printer count, not those of the job.
+    const bool park_last_tool{
+        print.config().hw_config().tool_count > 1
+        && !print.config().get<bool>("single_extruder_multi_material")
+    };
+    file.write(this->retract_and_wipe(
+        retract_speed,
+        travel_speed,
+        park_last_tool ? Retraction::EndOfPrint : Retraction::Travel
+    ));
     file.write(m_writer.set_fan(0));
 
     // adds tag for processor
@@ -4544,7 +4554,7 @@ std::string GCodeGenerator::travel_to(
 std::string GCodeGenerator::retract_and_wipe(
     const std::vector<double>& retract_speed,
     double travel_speed,
-    bool toolchange,
+    const Retraction retraction,
     bool reset_e
 )
 {
@@ -4553,17 +4563,21 @@ std::string GCodeGenerator::retract_and_wipe(
     if (m_writer.extruder() == nullptr)
         return gcode;
 
+    const bool toolchange{retraction != Retraction::Travel};
+    const bool restart{retraction != Retraction::EndOfPrint};
+
     // wipe (if it's enabled for this extruder and we have a stored wipe path)
     if (m_wipe_enabled.at(m_writer.extruder()->id()) && m_wipe.has_path()) {
-        gcode += toolchange ? m_writer.retract_for_toolchange(true) : m_writer.retract(true);
-        gcode += m_wipe.wipe(*this, retract_speed, travel_speed, toolchange);
+        gcode +=
+            toolchange ? m_writer.retract_for_toolchange(true, restart) : m_writer.retract(true);
+        gcode += m_wipe.wipe(*this, retract_speed, travel_speed, toolchange, restart);
     }
 
     /*  The parent class will decide whether we need to perform an actual retraction
         (the extruder might be already retracted fully or partially). We call these
         methods even if we performed wipe, since this will ensure the entire retraction
         length is honored in case wipe path was too short.  */
-    gcode += toolchange ? m_writer.retract_for_toolchange() : m_writer.retract();
+    gcode += toolchange ? m_writer.retract_for_toolchange(false, restart) : m_writer.retract();
 
     if (reset_e) {
         gcode += m_writer.reset_e();
@@ -4636,7 +4650,7 @@ std::string GCodeGenerator::set_extruder(
     const std::vector<double> retract_speed{config.get<std::vector<double>>("retract_speed")};
     const double travel_speed{config.get<double>("travel_speed")};
     // prepend retraction on the current extruder
-    gcode += this->retract_and_wipe(retract_speed, travel_speed, true);
+    gcode += this->retract_and_wipe(retract_speed, travel_speed, Retraction::ToolChange);
 
     // Always reset the extrusion path, even if the tool change retract is set to zero.
     m_wipe.reset_path();
