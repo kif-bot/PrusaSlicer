@@ -2425,7 +2425,35 @@ void PrintObject::bridge_over_infill()
                                                                                            construct_anchored_polygon](
                                                                                               tbb::blocked_range<size_t> r) {
         PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
+        // The order of the candidates by the minimum of their bounding box. The first candidate in it gives
+        // the job of its layer its bridge height, which the widening below looks ahead to.
+        const auto by_bounding_box_min =
+            [](const CandidateSurface& left, const CandidateSurface& right)
+        {
+            auto a = get_extents(left.new_polys);
+            auto b = get_extents(right.new_polys);
+
+            if (a.min.x() == b.min.x()) {
+                return a.min.y() < b.min.y();
+            };
+            return a.min.x() < b.min.x();
+        };
         for (size_t cluster_idx = r.begin(); cluster_idx < r.end(); cluster_idx++) {
+            // The bridge height of each job of the cluster, from its first candidate, and the greatest one.
+            std::vector<double> bridge_heights;
+            double max_bridge_height = 0.;
+            for (size_t lidx : clustered_layers_for_threads[cluster_idx]) {
+                const std::vector<CandidateSurface>& surfaces = surfaces_by_layer[lidx];
+                double height                                 = 0.;
+                if (!surfaces.empty()) {
+                    const CandidateSurface& first =
+                        *std::min_element(surfaces.begin(), surfaces.end(), by_bounding_box_min);
+                    height = first.region->bridging_flow(frSolidInfill, true).height()
+                        * target_flow_height_factor;
+                }
+                bridge_heights.push_back(height);
+                max_bridge_height = std::max(max_bridge_height, height);
+            }
             for (size_t job_idx = 0; job_idx < clustered_layers_for_threads[cluster_idx].size(); job_idx++) {
                 size_t       lidx  = clustered_layers_for_threads[cluster_idx][job_idx];
                 const Layer *layer = po->get_layer(lidx);
@@ -2433,17 +2461,13 @@ void PrintObject::bridge_over_infill()
                 // clustered_layers_for_threads[cluster_idx]
 
                 // Presort the candidate polygons. This will help choose the same angle for neighbournig surfaces, that
-                // would otherwise compete over anchoring sparse infill lines, leaving one area unachored
-                std::sort(surfaces_by_layer[lidx].begin(), surfaces_by_layer[lidx].end(),
-                          [](const CandidateSurface &left, const CandidateSurface &right) {
-                              auto a = get_extents(left.new_polys);
-                              auto b = get_extents(right.new_polys);
-
-                              if (a.min.x() == b.min.x()) {
-                                  return a.min.y() < b.min.y();
-                              };
-                              return a.min.x() < b.min.x();
-                          });
+                // would otherwise compete over anchoring sparse infill lines, leaving one area unachored.
+                // Stable, so that the first one is the first of the equal ones, as std::min_element picks it.
+                std::stable_sort(
+                    surfaces_by_layer[lidx].begin(),
+                    surfaces_by_layer[lidx].end(),
+                    by_bounding_box_min
+                );
                 if (surfaces_by_layer[lidx].size() > 2) {
                     Vec2d origin = get_extents(surfaces_by_layer[lidx].front().new_polys).max.cast<double>();
                     std::stable_sort(surfaces_by_layer[lidx].begin() + 1, surfaces_by_layer[lidx].end(),
@@ -2605,9 +2629,12 @@ void PrintObject::bridge_over_infill()
                     // right above it would bridge over the same void, so that a single layer of bridges
                     // carries them. These are the layers that will not bridge over this one: those whose
                     // own bridge height reaches down to it, see filled_polyons_on_lower_layers above. The
-                    // widening keeps to the void under this layer, to the area of this region, and to
-                    // the parts of the areas above that overlap this bridge, holes included.
+                    // widening keeps to the parts of the void under this layer and of the area of this
+                    // region that this surface lies over, and to the parts of the areas above that overlap
+                    // this bridge, holes included. What the widening adds to the bridge keeps to that void,
+                    // with room to anchor on its walls, and to the area of this region.
                     Polygons area_to_anchor = area_to_be_bridge;
+                    Polygons widening_limit;
                     if (anchors.empty()) {
                         Polygons needed_above;
                         const auto& cluster = clustered_layers_for_threads[cluster_idx];
@@ -2616,29 +2643,15 @@ void PrintObject::bridge_over_infill()
                         {
                             const std::vector<CandidateSurface>& upper_surfaces =
                                 surfaces_by_layer[cluster[upper_job_idx]];
-                            if (upper_surfaces.empty())
-                                continue;
-                            // The candidate the job of the upper layer takes its bridge height from: the first
-                            // one after its sorting by the minimum of the bounding box.
-                            const CandidateSurface& upper_first = *std::min_element(
-                                upper_surfaces.begin(),
-                                upper_surfaces.end(),
-                                [](const CandidateSurface& left, const CandidateSurface& right)
-                                {
-                                    const auto a = get_extents(left.new_polys);
-                                    const auto b = get_extents(right.new_polys);
-                                    return a.min.x() == b.min.x() ?
-                                        a.min.y() < b.min.y() :
-                                        a.min.x() < b.min.x();
-                                }
-                            );
-                            const double upper_height =
-                                upper_first.region->bridging_flow(frSolidInfill, true).height()
-                                * target_flow_height_factor;
-                            if (layer->print_z < po->get_layer(cluster[upper_job_idx])->print_z
-                                    - upper_height
-                                    - EPSILON)
+                            const double upper_z = po->get_layer(cluster[upper_job_idx])->print_z;
+                            if (layer->print_z < upper_z - max_bridge_height - EPSILON)
                                 break;
+                            // A layer whose bridge height does not reach down here may be followed by
+                            // one with a greater bridge height, which does.
+                            if (upper_surfaces.empty()
+                                || layer->print_z
+                                    < upper_z - bridge_heights[upper_job_idx] - EPSILON)
+                                continue;
                             for (const CandidateSurface& upper : upper_surfaces)
                                 if (&upper.region->region() == &candidate.region->region())
                                     needed_above.insert(
@@ -2671,18 +2684,31 @@ void PrintObject::bridge_over_infill()
                                     )
                                 );
                             }
-                            const Polygons allowed = intersection(
-                                intersection(deep_infill_area, void_below),
-                                Algorithms::ExPolygon::
-                                    to_polygons(candidate.region->fill_expolygons())
+                            const Polygons region_area = Algorithms::ExPolygon::to_polygons(
+                                candidate.region->fill_expolygons()
                             );
-                            for (const ExPolygon& part :
-                                 intersection_ex(union_(needed_above), allowed))
+                            Polygons void_under_candidate;
+                            for (const ExPolygon& part : intersection_ex(
+                                     intersection(deep_infill_area, void_below),
+                                     region_area
+                                 ))
                                 if (const Polygons part_polygons =
                                         Algorithms::ExPolygon::to_polygons(part);
-                                    !intersection(part_polygons, area_to_be_bridge).empty())
-                                    append(area_to_anchor, part_polygons);
-                            area_to_anchor = union_(area_to_anchor);
+                                    !intersection(part_polygons, candidate.new_polys).empty())
+                                    append(void_under_candidate, part_polygons);
+                            if (!void_under_candidate.empty()) {
+                                for (const ExPolygon& part :
+                                     intersection_ex(union_(needed_above), void_under_candidate))
+                                    if (const Polygons part_polygons =
+                                            Algorithms::ExPolygon::to_polygons(part);
+                                        !intersection(part_polygons, area_to_be_bridge).empty())
+                                        append(area_to_anchor, part_polygons);
+                                area_to_anchor = union_(area_to_anchor);
+                                widening_limit = intersection(
+                                    expand(void_under_candidate, 2. * flow.scaled_spacing()),
+                                    region_area
+                                );
+                            }
                         }
                     }
                     Polygons bridging_area = construct_anchored_polygon(
@@ -2712,6 +2738,18 @@ void PrintObject::bridge_over_infill()
                             );
                         }
                     }
+
+                    if (!widening_limit.empty())
+                        // The bridge as without the widening, and what the widening adds within its limit.
+                        bridging_area = union_(
+                            construct_anchored_polygon(
+                                area_to_be_bridge,
+                                Algorithms::Polyline::to_lines(boundary_plines),
+                                flow,
+                                bridging_angle
+                            ),
+                            intersection(bridging_area, widening_limit)
+                        );
 
                     bridging_area          = opening(bridging_area, flow.scaled_spacing());
                     bridging_area          = closing(bridging_area, flow.scaled_spacing());
