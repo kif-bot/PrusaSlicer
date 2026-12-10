@@ -384,6 +384,17 @@ TEST_CASE("int() and ceil() of a value equal to an integer return that integer",
     SECTION("int() of a value just above an integer") { REQUIRE(parser.process("{int(above_three)}") == "3"); }
     SECTION("ceil() of a value just above an integer") { REQUIRE(parser.process("{ceil(above_three)}") == "3"); }
     SECTION("ceil() of a value just below an integer") { REQUIRE(parser.process("{ceil(below_two)}") == "2"); }
+    SECTION("ceil() of a negative value just above an integer") {
+        REQUIRE(parser.process("{ceil(minus_below_two)}") == "-2");
+    }
+    SECTION("values closer to an integer than the equality tolerance of 1e-8 snap to it") {
+        REQUIRE(parser.process("{int(1.999999995)}") == "2");
+        REQUIRE(parser.process("{ceil(3.000000005)}") == "3");
+    }
+    SECTION("values farther from an integer than the equality tolerance of 1e-8 do not snap to it") {
+        REQUIRE(parser.process("{int(1.99999998)}") == "1");
+        REQUIRE(parser.process("{ceil(3.00000002)}") == "4");
+    }
     SECTION("assigning a value just below an integer to an integer variable") {
         REQUIRE(parser.process("{local i = 0}{i = below_two}{i}", 0, nullptr, nullptr, nullptr) == "2");
     }
