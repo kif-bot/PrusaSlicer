@@ -5,8 +5,6 @@
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
 #include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
-#include "Slic3r/Domain/FullConfigFDM.hpp"
-#include "Slic3r/Domain/FullConfigSLA.hpp"
 
 #include <boost/nowide/fstream.hpp>
 #include <nlohmann/json.hpp>
@@ -28,10 +26,8 @@ nlohmann::ordered_json configuration_file_json(
 
     nlohmann::ordered_json json;
     json[PRESET_METADATA] = nlohmann::ordered_json(preset_metadata);
-    json[CONFIGURATION]   = std::visit(
-        [](const auto& config) { return nlohmann::ordered_json(Domain::as_boxes(config)); },
-        config_pack
-    );
+    json[CONFIGURATION] =
+        std::visit([](const auto& config) { return to_json(config); }, config_pack);
     return json;
 }
 

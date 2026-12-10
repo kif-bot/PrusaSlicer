@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
+#include "Slic3r/Domain/MacroOverrides.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 
@@ -86,6 +87,28 @@ TEST_CASE("The configuration file holds the preset metadata and the configuratio
     CHECK(loaded->config == config_container.build_print_config());
 
     CHECK(configuration_file_content(config_container) == json.dump() + "\n");
+}
+
+TEST_CASE("The configuration file keeps a print mode", "[ConfigFile]")
+{
+    using namespace Slic3r::Domain;
+    const std::unique_ptr<ConfigContainer> config_container = make_config_container();
+    MacroOverridesLayerFDM vase_mode;
+    vase_mode.name   = "Vase mode";
+    vase_mode.params = {{"count", {"Count", 2}}};
+    vase_mode.overrides.overrides.set("spiral_vase", true);
+    std::get<MacroOverridesMapFDM>(config_container->mutable_selected_preset().macro_overrides)
+        .insert_or_assign(vase_mode_layer_id(), vase_mode);
+    const ConfigPack config = config_container->build_print_config();
+    REQUIRE(std::get<ConfigPackFDM>(config).macro_overrides.size() == 1);
+
+    // --load reads the configuration with load(), as a project does.
+    const ordered_json json = configuration_file_json(*config_container);
+    const auto loaded       = Slic3r::Biz::Config::
+        load(json.at("configuration"), config_container->selected_preset().hw_config);
+    REQUIRE(loaded.has_value());
+    CHECK(loaded->issues.empty());
+    CHECK(loaded->config == config);
 }
 
 TEST_CASE("The configuration file is written, or the reason why not is told", "[ConfigFile]")
