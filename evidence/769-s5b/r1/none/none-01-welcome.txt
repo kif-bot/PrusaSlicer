@@ -1,0 +1,183 @@
+Menu
+File
+New project
+Object list
+Add printer group
+Prusa CORE One & One+ 0.4 HF
+Bed 1
+Prepare
+Preview
+Bed 1
+Prusa CORE One & One+ & One+ (Gen2)
+Prusa CORE One & One+ 
+Preset
+1
+Prusament PLA
+0.4 HF
+Print preset
+Print Goals
+Walls & perimeters
+Perimeters
+2
+2
+Infill
+Fill density
+Fill pattern
+Bed adhesion
+Brim type
+Supports
+Generate supports
+Style
+Export to
+Local drive
+Add objects to slice
+3.0.0-alpha15
+EARLY 
+PREVIEW 
+PrusaSlicer 
+3.0.0 
+is 
+the 
+biggest 
+update 
+in 
+the 
+project's 
+history. 
+It 
+brings 
+multi-project 
+support, 
+different 
+printers 
+within 
+one 
+project, 
+a 
+new 
+UI, 
+a 
+new 
+profile 
+system 
+for 
+multi-tool 
+machines, 
+plus 
+early 
+plugin 
+support 
+and 
+built-in 
+calibration 
+prints. 
+Things 
+the 
+old 
+architecture 
+simply 
+couldn't 
+handle. 
+It's 
+still 
+rough 
+in 
+places, 
+but 
+this 
+is 
+the 
+version 
+we've 
+been 
+building 
+toward. 
+Your 
+testing 
+makes 
+it 
+real 
+and 
+helps 
+us 
+move 
+forward 
+faster. 
+Your 
+existing 
+PrusaSlicer 
+2.x 
+3MF 
+projects 
+load 
+and 
+work. 
+Configuration 
+is 
+automatically 
+converted 
+to 
+the 
+new 
+format. 
+Profiles 
+are 
+stored 
+separately. 
+PrusaSlicer 
+3.0.0 
+runs 
+safely 
+alongside 
+2.x 
+with 
+no 
+conflicts. 
+This 
+is 
+a 
+genuine 
+alpha. 
+Expect 
+instability 
+and 
+unfinished 
+features. 
+Not 
+all 
+PrusaSlicer 
+2.x 
+features 
+have 
+been 
+ported 
+yet. 
+Some 
+are 
+already 
+under 
+development. 
+Standalone 
+G-code 
+viewer 
+is 
+not 
+available 
+in 
+this 
+release. 
+Third-party 
+printer 
+profiles 
+are 
+not 
+included 
+in 
+this 
+alpha. 
+They 
+will 
+be 
+added 
+later. 
+Get started

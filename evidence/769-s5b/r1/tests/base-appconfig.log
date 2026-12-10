@@ -1,0 +1,91 @@
+Filters: [LegacyImportOffer]
+Randomness seeded to: 3415120981
+Panic at Config.cpp:88: Slic3r::Domain::ConfigItem& Slic3r::Domain::ConfigItems::opt(std::string_view): Option not found
+    PANIC(...);
+    Extra diagnostics:
+        key => "legacy_preset_import_offer_dismissed"
+
+Stack trace:
+# 1 Slic3r::Domain::ConfigItems::opt(std::string_view) [clone .cold]
+      at slic3r-shared-tests:?
+# 2 CATCH2_INTERNAL_TEST_9() [clone .lto_priv.1]
+      at slic3r-shared-tests:?
+# 3 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 4 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 5 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 6 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+# 7 Catch::Session::run()
+      at slic3r-shared-tests:?
+# 8 main
+      at slic3r-shared-tests:?
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Don't show again of the import offer of 2.x presets is kept
+-------------------------------------------------------------------------------
+./src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:293
+...............................................................................
+
+./src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:293: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+EXIT=134
+Filters: "Don't show again of the import offer of 2.x presets changes no other setting"
+Randomness seeded to: 4247372528
+Panic at Config.cpp:88: Slic3r::Domain::ConfigItem& Slic3r::Domain::ConfigItems::opt(std::string_view): Option not found
+    PANIC(...);
+    Extra diagnostics:
+        key => "legacy_preset_import_offer_dismissed"
+
+Stack trace:
+# 1 Slic3r::Domain::ConfigItems::opt(std::string_view) [clone .cold]
+      at slic3r-shared-tests:?
+# 2 CATCH2_INTERNAL_TEST_11()
+      at slic3r-shared-tests:?
+# 3 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 4 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 5 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 6 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+# 7 Catch::Session::run()
+      at slic3r-shared-tests:?
+# 8 main
+      at slic3r-shared-tests:?
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Don't show again of the import offer of 2.x presets changes no other setting
+-------------------------------------------------------------------------------
+./src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:318
+...............................................................................
+
+./src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:318: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+EXIT=134
