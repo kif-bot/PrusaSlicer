@@ -1,0 +1,27 @@
+### run 1
+       Then: Every slice has the same polygons with the same start points
+tests/fff_print/test_trianglemesh.cpp:350: FAILED:
+  REQUIRE( slice_mesh(sphere, zs, MeshSlicingParams{}) == first )
+       Then: Every slab has the same polygons with the same start points
+tests/fff_print/test_trianglemesh.cpp:366: FAILED:
+  REQUIRE( top == first_top )
+test cases: 1 | 1 failed
+assertions: 3 | 1 passed | 2 failed
+### run 2
+       Then: Every slice has the same polygons with the same start points
+tests/fff_print/test_trianglemesh.cpp:350: FAILED:
+  REQUIRE( slice_mesh(sphere, zs, MeshSlicingParams{}) == first )
+       Then: Every slab has the same polygons with the same start points
+tests/fff_print/test_trianglemesh.cpp:366: FAILED:
+  REQUIRE( top == first_top )
+test cases: 1 | 1 failed
+assertions: 3 | 1 passed | 2 failed
+### run 3
+       Then: Every slice has the same polygons with the same start points
+tests/fff_print/test_trianglemesh.cpp:350: FAILED:
+  REQUIRE( slice_mesh(sphere, zs, MeshSlicingParams{}) == first )
+       Then: Every slab has the same polygons with the same start points
+tests/fff_print/test_trianglemesh.cpp:366: FAILED:
+  REQUIRE( top == first_top )
+test cases: 1 | 1 failed
+assertions: 3 | 1 passed | 2 failed

@@ -1,0 +1,38 @@
+### run 1
+  Support style grid
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 5 differs from run 0 first at G-code line 1 of 6737
+test cases:  1 |  0 passed | 1 failed
+assertions: 24 | 23 passed | 1 failed
+### run 2
+  Support style grid
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 1 differs from run 0 first at G-code line 1 of 6737
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 4 differs from run 0 first at G-code line 1 of 6737
+  Support style snug
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 3 differs from run 0 first at G-code line 265 of 6919
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 4 differs from run 0 first at G-code line 265 of 6919
+test cases:  1 |  0 passed | 1 failed
+assertions: 24 | 20 passed | 4 failed
+### run 3
+  Support style grid
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 4 differs from run 0 first at G-code line 1 of 6737
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 5 differs from run 0 first at G-code line 1 of 6737
+  Support style snug
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 1 differs from run 0 first at G-code line 265 of 6934
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 2 differs from run 0 first at G-code line 265 of 6934
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 3 differs from run 0 first at G-code line 265 of 6934
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 4 differs from run 0 first at G-code line 265 of 6934
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/LauncherOutputTests.cpp:535: FAILED:
+  run 5 differs from run 0 first at G-code line 265 of 6934
+test cases:  1 |  0 passed | 1 failed
+assertions: 24 | 17 passed | 7 failed

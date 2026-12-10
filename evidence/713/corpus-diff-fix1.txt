@@ -1,0 +1,55 @@
+== A_upsidedown-grid-1 (master vs fix 1)
+layer z 7.4: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 24: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 25.8: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 26: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 26.4: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 26.6: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 27.2: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 27.6: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 27.8: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 28.2: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 28.4: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 28.8: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 29: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material interface 0.05/0.05 mm
+layer z 29.4: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material interface 0.05/0.05 mm
+layer z 29.6: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material interface 0.05/0.05 mm
+15 layers with differently covered area
+-- difflayers:
+layers 244 vs 244
+layer 56 z 7.4: Internal infill 56.9->56.9mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 185 z 24: Internal infill 44.8->44.8mm (-2/+3 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 187 z 24.4: Internal infill 43.9->44.0mm (-3/+3 segs)
+layer 195 z 25.6: Internal infill 41.6->41.6mm (-3/+3 segs)
+layer 197 z 25.8: Internal infill 41.3->41.3mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 198 z 26: Internal infill 41.5->41.5mm (-4/+4 segs); Support material 198.7->198.7mm (-1/+1 segs)
+layer 199 z 26.2: Internal infill 41.6->41.6mm (-3/+3 segs)
+layer 201 z 26.4: Internal infill 41.9->41.9mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 202 z 26.6: Internal infill 42.6->42.6mm (-4/+4 segs); Support material 198.6->198.6mm (-1/+1 segs)
+layer 203 z 26.8: Internal infill 43.3->43.3mm (-3/+3 segs)
+layer 206 z 27.2: Internal infill 45.1->45.1mm (-4/+4 segs); Support material 198.5->198.5mm (-1/+1 segs)
+layer 207 z 27.4: Internal infill 46.0->46.0mm (-3/+3 segs)
+layer 209 z 27.6: Internal infill 47.1->47.1mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 210 z 27.8: Internal infill 48.1->48.1mm (-4/+4 segs); Support material 198.4->198.4mm (-1/+1 segs)
+layer 211 z 28: Internal infill 49.3->49.3mm (-3/+3 segs)
+layer 213 z 28.2: Internal infill 50.6->50.6mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 214 z 28.4: Internal infill 51.8->51.8mm (-4/+4 segs); Support material 198.3->198.3mm (-1/+1 segs)
+layer 215 z 28.6: Internal infill 53.1->53.1mm (-3/+3 segs)
+layer 217 z 28.8: Internal infill 54.3->54.3mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 218 z 29: Internal infill 55.5->55.5mm (-1/+1 segs); Support material interface 548.4->548.4mm (-1/+1 segs)
+layer 219 z 29.2: Internal infill 56.6->56.6mm (-3/+3 segs)
+layer 221 z 29.4: Internal infill 57.3->57.3mm (-1/+1 segs); Support material interface 0.0->0.0mm (-1/+1 segs)
+layer 222 z 29.6: Internal infill 58.1->58.1mm (-1/+1 segs); Support material interface 548.1->548.1mm (-1/+1 segs)
+layer 223 z 29.8: Internal infill 58.8->58.8mm (-3/+3 segs)
+24 differing layers
+== A_upsidedown-snug-1 (master vs fix 1)
+layer z 7.4: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 14.6: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+layer z 16: path length covered by one file only (A/B): Internal infill 0.05/0.05 mm; Support material 0.05/0.05 mm
+3 layers with differently covered area
+-- difflayers:
+layers 244 vs 244
+layer 56 z 7.4: Internal infill 56.9->56.9mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 112 z 14.6: Internal infill 43.8->43.8mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+layer 124 z 16: Internal infill 39.6->39.6mm (-4/+4 segs); Support material 0.0->0.0mm (-1/+1 segs)
+3 differing layers
