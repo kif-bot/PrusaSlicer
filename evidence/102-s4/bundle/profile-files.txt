@@ -1,0 +1,7 @@
+configs/printer_configs.json
+physical_printer/4fff3bee-fca4-42d8-a358-068bdd7e155b.json
+presets/user/prusa-research-fff/PrusaResearch/filament-My MK4S PLA.yaml
+presets/user/prusa-research-fff/PrusaResearch/filament-My PLA.yaml
+presets/user/prusa-research-fff/PrusaResearch/print-My Speed.yaml
+presets/user/prusa-research-fff/PrusaResearch/printer-My MK4S.yaml
+presets/user/prusa-research-sla/PrusaResearchSLA/sla-print-My Normal.yaml

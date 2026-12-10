@@ -1,7 +1,8 @@
 # #102 (desktop): import of 2.9 presets and config bundles from the File menu (E08 slice S4a)
 
-Head: `9aa7febb746c89cdcdee4b953d571a237049864a` (PR #691 after review round 1), on master `d77966b7fb`.
-The `after`, `after-restart` and `password-hint` screenshots are from this head; `before` is unchanged.
+Head: `3e25a184ff064c23dbf087076c2fadfbf5d1445a` (PR #691 after review round 2), on master `d77966b7fb`.
+The `bundle` screenshots are from this head. The `after`, `after-restart` and `password-hint`
+screenshots are from the round 1 head `9aa7febb746c89cdcdee4b953d571a237049864a`; `before` is unchanged.
 The application runs headless (Xvfb, software OpenGL) with the GUI test server; the scripts are in
 `inputs/` (`run.sh` starts the application with a new profile, `gui.py` drives it through the test
 server). The folder picker is answered by the test dialog manager (`after/folder-picker-log.json`).
@@ -51,5 +52,27 @@ A copy of the fixture where "My MK3S Link" keeps its password in the password st
   the system, it is not imported. Enter the password again in the settings of the physical printer."
 - `password-hint/21-after-cancel.png`: Cancel closes the dialog, nothing is written.
 
-Tests on the head: `[legacy_import_dialog]` (12 cases), `[PhysicalPrinterInteractor]` and
+## Config bundle (round 2 head), `inputs/job-bundle.sh`
+
+File > Import > Import Config Bundle... with a throwaway copy of the committed fixture
+`src/slic3r-shared/test/data/legacy_2_9_7_bundle.ini` at `/tmp/legacy-2.9-bundle.ini`, answered in
+the file dialog by the test dialog manager (`inputs/bundle.py`), in a new profile:
+
+- `bundle/01-file-import-menu.png`: File > Import.
+- `bundle/02-plan-dialog.png` (+ `.txt`): the plan of the bundle: "Presets to import: 5 (renamed: 0),
+  skipped: 1, physical printers: 1, printer configurations to add: 1."
+- `bundle/03-notification.png` (+ `.txt`): after Import, the Regular notification "Imported 5 presets
+  and 1 physical printer from PrusaSlicer 2.9 (1 skipped)" with "Show report" and "Save report...".
+  Every written preset and the physical printer are loaded again, so there is no "appears after a
+  restart" line (round 2 checks this after the reload).
+- `bundle/04-result-report.png` (+ `.txt`): "Show report": the result, read only.
+- `bundle/profile-files.txt`: the files written: 5 user presets, `printer_configs.json` and the
+  physical printer.
+
+Tests on the round 1 head: `[legacy_import_dialog]` (12 cases), `[PhysicalPrinterInteractor]` and
 `[HwConfigMutation]` pass (988 assertions in 23 cases); the whole `ctest` run passes (22 of 22).
+
+Tests on the round 2 head: `[legacy_import_dialog]` (14 cases, 248 assertions),
+`[PhysicalPrinterInteractor]` (3 cases), `[HwConfigMutation]` (10 cases), `[PresetInteractor]`
+(11 cases, with "Save Preset does not replace a preset file that is not a loaded preset") pass; the
+whole `ctest` run passes (22 of 22).

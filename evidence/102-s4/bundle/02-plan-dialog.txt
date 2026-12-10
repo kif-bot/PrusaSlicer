@@ -1,0 +1,61 @@
+Menu
+File
+New project
+Object list
+Add printer group
+Prusa CORE One & One+ 0.4 HF
+Bed 1
+Prepare
+Preview
+Bed 1
+Prusa CORE One & One+ & One+ (Gen2)
+Prusa CORE One & One+ 0.4 HF
+Preset
+1
+Prusament PLA
+0.4 HF
+Print preset
+Print Goals
+Walls & perimeters
+Perimeters
+2
+2
+Infill
+Fill density
+Fill pattern
+Bed adhesion
+Brim type
+Supports
+Generate supports
+Style
+Export to
+Local drive
+Add objects to slice
+Import from PrusaSlicer 2.9
+Presets to import: 5 (renamed: 0), skipped: 1, physical printers: 1, printer configurations to add: 1.
+Only problems
+Print: My Ender Print · Skipped
+Its parent preset "0.20mm NORMAL @ENDER3" has no counterpart in PrusaSlicer 3.0, and it applies to none of the printers of the import.
+Print: My Speed · To import
+Based on "0.20mm SPEED @MK4S 0.4".
+Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+Filament: My PLA · To import
+Based on "Prusament PLA @MK4S 0.4".
+Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_notes=~/.*PRINTER_MODEL_MK4S.*/ and nozzle_diameter[0]==0.4 and printer_notes!~/.*HF_NOZZLE.*/
+Filament: My MK4S PLA · To import
+Based on "Prusament PLA @MK4S 0.4". Its parent "Prusament PLA @MK4S" is "Prusament PLA @MK4S 0.4" in PrusaSlicer 3.0, for the printer "My MK4S". Without the vendor profiles of PrusaSlicer 2.x (as in a config bundle), it is imported for the first printer of the import that offers a preset of its name without the printer suffix.
+Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=~/(MK4S|MK4SMMU3|MK3.9S|MK3.9SMMU3)/ and nozzle_diameter[0]!=0.8 and nozzle_diameter[0]!=0.6 and ! nozzle_high_flow[0]
+SLA print: My Normal · To import
+Based on "0.05 Normal @SL1S".
+Not imported, the preset applies where its parent applies: compatible_printers_condition = printer_model=="SL1S"
+Printer: My MK4S · To import
+Based on "Original Prusa MK4S". It is added as the printer configuration "My MK4S".
+Physical printer: My MK4S Link · To import
+Based on "My MK4S". Its printer configuration is "My MK4S" of the printer "My MK4S" of the import. Its print host: host_type = prusalink, print_host = 192.168.0.10, printhost_authorization_type = user, printhost_user = maker, printhost_password = (set).
+Section: presets · Skipped
+Not a preset: it describes the vendor profiles or the selected presets of PrusaSlicer 2.x.
+Save report...
+Copy
+Cancel
+Import
