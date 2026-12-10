@@ -1,0 +1,6 @@
+$ slic3r-app-launcher --printer-profile "Prusa XL 0.4" --print-profile 0.20mm --material-profile "Prusament PLA @XL 0.4" --export-gcode "projects/Avoid Crossing Perimeter Project.3mf" --output <tmp>/acp-profiles.gcode
+Slicing result exported to <tmp>/acp-profiles.gcode
+exit code: 0
+G-code: 13735 lines; 15 layers
+; filament used [g] = 1.32
+; estimated printing time (normal mode) = 3m 25s

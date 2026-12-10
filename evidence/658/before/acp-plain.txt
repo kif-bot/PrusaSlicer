@@ -1,0 +1,3 @@
+$ slic3r-app-launcher --export-gcode "projects/Avoid Crossing Perimeter Project.3mf" --output <tmp>/acp.gcode
+projects/Avoid Crossing Perimeter Project.3mf: Loading file failed: Cannot find compatible printer HW config
+exit code: 1

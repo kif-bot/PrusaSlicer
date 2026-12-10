@@ -1,0 +1,6 @@
+$ slic3r-app-launcher --printer-profile "Prusa XL 0.4" --print-profile 0.20mm --material-profile "Prusament PLA @XL 0.4" --export-gcode projects/water_bottle.3mf --output <tmp>/wb-profiles.gcode
+Slicing result exported to <tmp>/wb-profiles.gcode
+exit code: 0
+G-code: 263524 lines; 1250 layers
+; filament used [g] = 257.23
+; estimated printing time (normal mode) = 6h 4m 28s

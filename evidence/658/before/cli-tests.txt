@@ -1,0 +1,11 @@
+./src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:259: FAILED:
+  CHECK( errors.text().find( "Cannot use the PrusaSlicer 2.x configuration: The printer preset \"My Ender\" of PrusaSlicer 2.x is for " "the printer model \"NO_SUCH_PRINTER\" by CREALITY, for which PrusaSlicer 3.0 has no printer profile. To " "slice with a printer of PrusaSlicer 3.0, give a printer, a print and a material profile " "(--printer-profile, --print-profile, --material-profile) instead of this configuration.\n" ) != std::string::npos )
+  Cannot use the PrusaSlicer 2.x configuration for the printer model
+./src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:296: FAILED:
+  CHECK( errors.text().find( "Cannot use the PrusaSlicer 2.x configuration: The printer preset \"My Printer\" of PrusaSlicer 2.x names " "no printer model (a custom printer), so PrusaSlicer 3.0 has no printer profile for it. To slice with a " "printer of PrusaSlicer 3.0, give a printer, a print and a material profile" ) != std::string::npos )
+  Cannot use the PrusaSlicer 2.x configuration for the printer model "": Cannot
+./src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:677: FAILED:
+  CHECK( errors.text().find( "ender.3mf: Loading file failed: The printer preset \"Ender Dev\" of PrusaSlicer 2.x is for the " "printer model \"ENDER3V2\" by CREALITY, for which PrusaSlicer 3.0 has no printer profile. To slice " "its objects with a printer of PrusaSlicer 3.0, load only its geometry: with File > Import > Import " "STL/3MF in the application, or in the command line by giving a printer, a print and a material " "profile (--printer-profile, --print-profile, --material-profile).\n" ) != std::string::npos )
+  <tmp>/ender.3mf: Loading file failed: Cannot find
+test cases:  16 |  13 passed | 3 failed
+assertions: 218 | 215 passed | 3 failed
