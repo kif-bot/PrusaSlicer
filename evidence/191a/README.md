@@ -40,7 +40,8 @@ avoids the blocks.
 ## Unchanged output
 
 - `g4s.3mf`, the tables 15 mm apart (beyond the margin): the unordered hash is the same in all 3 master and all 3
-  change runs (`grid-hashes.txt`). The full file hash differs between runs of the same build (#713), so the
+  change runs (`grid-hashes.txt`). The full file hash differs between runs of the same build, master included,
+  most likely because of #778 (object label ids follow the memory order of the objects, part of #713), so the
   comparison uses the hash of the extrusions regardless of their order (`scripts/runhash.py`).
 - Corpus (`scripts/corpus.sh`: the E25 issue projects and standard models with snug, grid and organic support,
   single objects), 2 runs per build: 53 of 53 files have the unordered hash of a master run (`corpus-hashes.txt`).
@@ -62,5 +63,5 @@ avoids the blocks.
 - One support is generated per object and printed under all its instances, so it avoids the neighbours of all its
   instances together.
 - With a raft, the raft layers and their first-layer expansion do not take the other objects into account (not
-  measured here).
+  measured here): #804.
 - Moving an object regenerates the supports of the tree-supported objects near its old and new place.
