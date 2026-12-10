@@ -975,12 +975,40 @@ double calc_PolygonSequentialCutDepth(
             normal_angles.push_back(angle);
         }
     }
+    // Points on a line (a hull of fewer than 3 vertices): the support of the two extreme points,
+    // the same maximum as over all of them (all points within a unit of the line through the
+    // extremes), else of all points.
+    std::vector<Vec2d> support_points;
+    if (normal_angles.empty()) {
+        const auto [first, last] = std::minmax_element(
+            polygon.points.begin(),
+            polygon.points.end(),
+            [](const Point& a, const Point& b)
+            { return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y()); }
+        );
+        const Vec2d start   = first->cast<double>() - center;
+        const Vec2d line    = last->cast<double>() - center - start;
+        const double length = line.norm();
+        bool on_line        = true;
+        for (const Vec2d& point : points) {
+            const Vec2d offset = point - start;
+            if (std::abs(line.x() * offset.y() - line.y() * offset.x()) > length) {
+                on_line = false;
+                break;
+            }
+        }
+        if (on_line) {
+            support_points = {start, start + line};
+        } else {
+            support_points = points;
+        }
+    }
     const auto support = [&](double angle)
     {
         const Vec2d direction = unit(angle);
         if (normal_angles.empty()) {
             double value = -std::numeric_limits<double>::infinity();
-            for (const Vec2d& point : points) {
+            for (const Vec2d& point : support_points) {
                 value = std::max(value, direction.dot(point));
             }
             return value;

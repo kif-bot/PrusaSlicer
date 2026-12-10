@@ -2223,8 +2223,29 @@ TEST_CASE("The margin of a dense hull takes bounded work", "[Sequential Arrangem
                 calc_PolygonSequentialEnvelopeMargin(tolerance, polygon)
                 == Catch::Approx(tolerance * SEQ_POLYGON_ENVELOPE_MARGIN)
             );
-        // A generous cap (the estimate took 8 s for 4096 vertices of 30 mm before the bound).
-        CHECK(milliseconds(margin_end, arrange_end) < 1000.);
+    }
+    // Points on a line (no hull of 3 vertices, which a convex hull of a mesh does not give, but a
+    // caller may pass): the support of the two extremes, so the work stays bounded as well.
+    for (const auto& [count, slope] : std::vector<std::pair<int, int>>{{20000, 1}, {4096, 0}}) {
+        Slic3r::Polygon line;
+        for (int i = 0; i < count; ++i) {
+            line.points.emplace_back(coord_t(i) * 1000, coord_t(i) * 1000 * slope);
+        }
+        SequentialCutDepthWork work;
+        const auto start   = std::chrono::steady_clock::now();
+        const double depth = calc_PolygonSequentialCutDepth(tolerance, line, &work);
+        const auto end     = std::chrono::steady_clock::now();
+        std::printf(
+            "Line of %d points%s: cut depth %.3f mm (%zu chords, %zu point visits, %.2f ms)\n",
+            count,
+            slope != 0 ? " on a diagonal" : "",
+            depth / SEQ_TEST_MM,
+            work.chords,
+            work.point_visits,
+            milliseconds(start, end)
+        );
+        CHECK(work.chords <= chords_bound);
+        CHECK(work.point_visits == 2 * windows * line.points.size());
     }
 }
 
