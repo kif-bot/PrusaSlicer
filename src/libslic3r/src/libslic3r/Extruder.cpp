@@ -68,7 +68,8 @@ double Extruder::retract_to_go(double retract_length) const
 
 std::pair<double, double> Extruder::unretract()
 {
-    auto [dE, emitE] = this->extrude(m_retracted + m_restart_extra);
+    // A negative extra length pushes back less than was retracted, but never retracts more.
+    auto [dE, emitE] = this->extrude(std::max(0., m_retracted + m_restart_extra));
     m_retracted     = 0.;
     m_restart_extra = 0.;
     return std::make_pair(dE, emitE);
@@ -76,16 +77,15 @@ std::pair<double, double> Extruder::unretract()
 
 // Setting the retract state from the script.
 // Sets current retraction value & restart extra filament amount if retracted > 0.
+// The extra length may be negative, as retract_restart_extra may be.
 void Extruder::set_retracted(double retracted, double restart_extra)
 {
     if (retracted < - EPSILON)
         throw Slic3r::RuntimeError("Custom G-code reports negative z_retracted.");
-    if (restart_extra < - EPSILON)
-        throw Slic3r::RuntimeError("Custom G-code reports negative z_restart_extra.");
 
     if (retracted > EPSILON) {
         m_retracted     = retracted;
-        m_restart_extra = restart_extra < EPSILON ? 0 : restart_extra;
+        m_restart_extra = std::abs(restart_extra) < EPSILON ? 0 : restart_extra;
     } else {
         m_retracted     = 0;
         m_restart_extra = 0;

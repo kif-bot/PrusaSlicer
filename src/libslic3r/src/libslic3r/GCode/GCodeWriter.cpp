@@ -582,8 +582,13 @@ std::string GCodeWriter::unretract()
     
     if (FLAVOR_IS(gcfMakerWare))
         gcode = "M101 ; extruder on\n";
-    
-    if (auto [dE, emitE] = m_extruder->unretract(); dE != 0) {
+
+    // The firmware de-retracts by its own length, so it de-retracts whenever it retracted, also
+    // when a negative extra length leaves nothing to push back.
+    const bool firmware_retracted{
+        this->config.use_firmware_retraction && m_extruder->retracted() > 0.
+    };
+    if (auto [dE, emitE] = m_extruder->unretract(); dE != 0 || firmware_retracted) {
         if (this->config.use_firmware_retraction) {
             gcode += FLAVOR_IS(gcfMachinekit) ? "G23 ; unretract\n" : "G11 ; unretract\n";
             gcode += this->reset_e();
@@ -596,7 +601,7 @@ std::string GCodeWriter::unretract()
             gcode += w.string();
         }
     }
-    
+
     return gcode;
 }
 
@@ -614,8 +619,7 @@ bool GCodeWriter::can_unretract_while_moving(const unsigned int extruder_id) con
         && FLAVOR_IS_NOT(gcfMakerWare)
         && it_extruder != m_extruders.end()
         && it_extruder->id() == extruder_id
-        && GCodeFormatter::quantize_e(it_extruder->retracted() + it_extruder->restart_extra())
-        != 0.;
+        && GCodeFormatter::quantize_e(it_extruder->retracted() + it_extruder->restart_extra()) > 0.;
 }
 
 std::string GCodeWriter::unretract_while_moving(const Domain::Vec2d& end, const double max_feedrate)
