@@ -1,0 +1,18 @@
+Filters: [probe709r3]
+Randomness seeded to: 3010678883
+side +1: strip x 2147430000..2147480000, center rounded to the step 2147500000 (beyond coord_t), reference strip x -70000..-20000
+  check, small at offset (0, 0) mm: far object conflict, reference conflict
+  check, small at offset (10, 0) mm: far object conflict, reference conflict
+  check, small at offset (0, 30) mm: far object clear, reference clear
+  check, small at offset (80, 80) mm: far object clear, reference clear
+  arrange: reference placed at (119900000, 104900000); far object placed at (-2027600000, 104900000) (expected: the reference x minus 2147500000, when that fits coord_t)
+side -1: strip x -2147480000..-2147430000, center rounded to the step -2147500000 (beyond coord_t), reference strip x 20000..70000
+  check, small at offset (0, 0) mm: far object conflict, reference conflict
+  check, small at offset (10, 0) mm: far object conflict, reference conflict
+  check, small at offset (0, 30) mm: far object clear, reference clear
+  check, small at offset (80, 80) mm: far object clear, reference clear
+  arrange: reference placed at (119900000, 104900000); far object ObjectOutOfRangeException id 1 (expected: the reference x minus -2147500000, when that fits coord_t)
+===============================================================================
+test cases: 1 | 1 passed
+assertions: - none -
+

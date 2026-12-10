@@ -1,0 +1,23 @@
+Filters: [SequentialPrint]
+Randomness seeded to: 3320304205
+[2026-12-10 03:53:52.606] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-10 03:53:53.229] [error] [Print.cpp:1563] The sequential collision check failed: OBJECT TOO LARGE
+[2026-12-10 03:53:53.541] [error] [Print.cpp:1548] The sequential collision check failed: OBJECT OUT OF RANGE
+[2026-12-10 03:53:53.672] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check of an object close to the range keeps its verdicts
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:732
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:770: warning:
+  first free step right 530, left 651, up 370, down 729
+
+===============================================================================
+All tests passed (3262 assertions in 18 test cases)
+
