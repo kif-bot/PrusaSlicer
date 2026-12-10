@@ -1,0 +1,35 @@
+Filters: [Bridging]
+Randomness seeded to: 2827016026
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Solid infill split over bridges leaves no strip too narrow to fill
+  When the bridge along the X axis starts at y = 8 mm, beside a strip 4.2 mm
+  wide
+       Then: the solid infill over the strip above y = 8 mm crosses the bridge
+             along the Y axis
+-------------------------------------------------------------------------------
+<tree>/tests/fff_print/test_bridges.cpp:1143
+...............................................................................
+
+<tree>/tests/fff_print/test_bridges.cpp:1148: FAILED:
+  CHECK( count > 0.8 * 10. / spacing )
+with expansion:
+  0 > 17.77777777777777857
+with message:
+  0 rows of lines across it, 87.5 mm along it
+
+<tree>/tests/fff_print/test_bridges.cpp:1149: FAILED:
+  CHECK( along_y < 2. )
+with expansion:
+  87.49999600000029432 < 2.0
+with message:
+  0 rows of lines across it, 87.5 mm along it
+
+===============================================================================
+test cases:  12 |  11 passed | 1 failed
+assertions: 180 | 178 passed | 2 failed
+

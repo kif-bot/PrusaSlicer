@@ -1,7 +1,7 @@
 # #136: The first solid layer above a bridge ignores the bridge direction
 
 ## Result
-Reproduced on master `d77966b7fb` and fixed by #694 (`b0a87ae1e8`, `a20ea155f8` after review round 1, `235b71f353` after review round 2, `b3bf5a91e8` after review round 3, and `d3270b7608` after review round 4, the head). 2.9.7 has the same code
+Reproduced on master `d77966b7fb` and fixed by #694 (`b0a87ae1e8`, `a20ea155f8` after review round 1, `235b71f353` after review round 2, `b3bf5a91e8` after review round 3, `d3270b7608` after review round 4, and `66988cd2f9` after review round 5, the head). 2.9.7 has the same code
 and the same behaviour (see the triage on #136).
 
 An internal solid layer is filled at `fill_angle`, plus 90 degrees on every other layer. Its
@@ -59,7 +59,9 @@ tile without gaps.
   A 20 x 20 mm surface, filled along X on this layer, over a bridge along X and, from `x = edge`
   on, a bridge along Y, which the layer already crosses. For the edge at 19.6, 19.2 and 14 mm, it
   runs the internal solid filler (`ipEnsuring`) on the parts and checks (the edge at 15.8 mm added
-  in round 4):
+  in round 4; in round 5 also the X bridge starting at y = 8 mm with the edge at 15.8 mm, where the
+  rest of the surface is L-shaped and its leg is the 4.2 mm strip over the Y bridge, checked
+  between y = 9 and 19 mm):
   - every part survives a shrink by 2 spacings on each side, so it is wider than 4 spacings;
   - over the Y bridge (from the edge to 20 mm), the lines cross it: more than 80 % of the
     `18 mm / spacing` rows between y = 1 and 19 mm have a line at least 4 mm long reaching into it
@@ -77,13 +79,15 @@ tile without gaps.
 cases, grid at 45 degrees, the two monotonic cases, and both cavities (solid at 45 degrees over
 bridges at 90 and 0). `bridging-tests-on-b3bf5a91e8-with-round4-test.txt`: on the round-3 head, with the Y bridge 4.2 mm
 from the edge, no row of lines crosses the strip and 157 mm of line runs along it.
-`bridging-tests-on-head.txt`: all 178 assertions pass on the head `d3270b7608`. ctest on the head:
+`bridging-tests-on-d3270b7608-with-round5-test.txt`: on the round-4 head, in the L-shaped case no
+row crosses the leg and 87.5 mm of line runs along it.
+`bridging-tests-on-head.txt`: all 180 assertions pass on the head `66988cd2f9`. ctest on the head:
 22 of 22 suites pass.
 
 ## G-code corpus
 The corpus and the general tools are in `../e15-corpus/` and are described in `../132/README.md`.
-Base is master `d77966b7fb` with the new tests (no code change); head is `d3270b7608`.
-`changed-layers.txt` is from the corpus sliced at the head. The sections "Round 2" to "Round 4"
+Base is master `d77966b7fb` with the new tests (no code change); head is `66988cd2f9`.
+`changed-layers.txt` is from the corpus sliced at the head. The sections "Round 2" to "Round 5"
 below compare it with the earlier runs; the rest of this section describes the run at `a20ea155f8`. The corpus at `b0a87ae1e8` gives the
 same counts below; the reservation of the bridge parts changes the solid infill of 5 layers by
 under 12 mm each: `i131-BridgeTestQuad` z 2.8, `i132-2.5.2_main` and `i132-2.6.0_main` z 20.4,
@@ -207,10 +211,11 @@ the layer's 45 degrees.
 ## Round 4 (`d3270b7608`)
 Review round 4, on the round-3 head, found that a remainder 4.2 mm wide passed the check: its mean
 line was 4.2 mm long, but the filler insets the area by half a spacing first, so all its lines came
-out 3.75 mm long, were dropped, and the strip went to gap fill along the bridge. The check now lays
-the lines as the ensuring fill does: it opens the area by two spacings, insets it by half a
-spacing, cuts it with lines a spacing apart, and requires most of the length of the lines to be in
-lines at least 4 mm long. The unit test covers the 4.2 mm case and counts rows of long lines (see
+out 3.75 mm long, were dropped, and the strip went to gap fill along the bridge. The check now
+opens the area by two spacings and insets it by half a spacing, as the ensuring fill does, cuts it
+with lines a spacing apart, and requires most of the length of the lines to be in lines at least
+4 mm long. (In this round the rows started half a spacing inside the inset area, not at the edge of
+the area as in the filler; round 5 aligns them.) The unit test covers the 4.2 mm case and counts rows of long lines (see
 Tests).
 
 `changed-layers.txt` now lists 82 layers: 78 improve by 5 points or more, 3 stay within 5 points,
@@ -227,3 +232,32 @@ as good as master:
   (was 80 %); `i155-toe1` z 5.4, `i160-ClamptopRamped` z 89.16 and `i160-magnet_bar` z 3.72 are as
   on master again (were 66, 31 and 48 %).
 
+## Round 5 (`66988cd2f9`)
+Review round 5, on the round-4 head, found two gaps in the check:
+- It measured the whole remainder. An L-shaped remainder, with a 6.65 mm base off the bridges and
+  a 4.2 mm leg over the Y bridge, passed on the long lines of its base, while the lines of the leg
+  were dropped and the leg went to gap fill along the bridge. The check now measures only the lines
+  over the part of the remainder resting on a bridge: at least half of their length (in the area
+  inset by half a spacing) has to be in lines at least 4 mm long. The unit test covers this case.
+- Its rows started half a spacing inside the inset area; the filler starts them at the edge of the
+  area's bounding box and steps across. The rows now start there too. Lines of a spacing or less,
+  which the filler drops, are below the 4 mm limit anyway.
+
+`changed-layers.txt` now lists 79 layers: 74 improve by 5 points or more, 4 stay within 5 points,
+and 1 gets worse: `i142-Overhang_Flower` z 7.8 (54 -> 47 %), the accepted layer. No layer is worse
+than master except that one.
+
+The stricter check gives up the split in more places. Compared with round 4 (all still at least as
+good as master):
+- `i131-BridgeTestQuad` z 2.8: 36 % (was 80 %). The ring is bridged in straight segments of
+  different directions, with small wedges of the rest of the surface between them. In the upper
+  half of the ring the parts are given up and the layer runs at its own direction, as on master
+  (`sheets/7-round5-given-up.png`, round 4 left, round 5 right; the same sheet shows
+  `i133-SaxhllareMeshed`, where the whole split is given up). I did not trace which remainder fails
+  the check there.
+- `i133-SaxhllareMeshed` z 22.0 (was 80 %), `i133-Saxhllare-Saxhllare` z 22.163 (was 64 %),
+  `i149-hot-wheels-launcher-snug-bridges` z 28.6 (was 76 %), `i147-TPUDuckNoInfillBugSample` z 21.0
+  (was 71 %) and `i150-PolyPearl_Tower` z 2.4 (was 24 %) are as on master again.
+- `i133-Saxhllare-onshape_tesselated_fine` z 22.0: 26 % (was 27 %).
+- `i132-2.5.2_main` and `i132-2.6.0_main` z 20.0 are listed again with 0 % on both sides (no bridge
+  below, see above).
