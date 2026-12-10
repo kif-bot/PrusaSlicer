@@ -1,9 +1,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
 #include "libslic3r/libslic3r.h"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/Layer.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 
 #include "test_data.hpp"
@@ -127,4 +132,97 @@ TEST_CASE("PrintObject: extreme mesh coordinates (regression test for coord_t ov
             REQUIRE(inst.shift().y() > 0); // Should be positive, not negative from overflow.
         }
     }
+}
+
+TEST_CASE(
+    "PrintObject: A height range with a layer height overrides the variable layer height profile",
+    "[PrintObject]"
+)
+{
+    // A 20 mm cube with a variable layer height profile of 0.1 mm and a height range at 5-10 mm with
+    // 0.2 mm layers. The layers well inside the range are 0.2 mm, the layers away from it 0.1 mm.
+    using Slic3r::Biz::Algorithms::TriangleMesh::make_cube;
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "cube.stl";
+    Biz::Algorithms::ModelObject::add_volume(object, make_cube(20., 20., 20.));
+    object->layer_height_profile.set(Domain::ZHeightPairs{{0., 0.1}, {20., 0.1}});
+    Domain::VolumeSettings range_settings;
+    range_settings.overrides.set("layer_height", 0.2);
+    object->layer_config_ranges.insert({{5., 10.}, std::move(range_settings)});
+    object->add_instance();
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+
+    size_t inside = 0, outside = 0;
+    for (const Layer* layer : print.objects().front()->layers()) {
+        const double bottom = layer->print_z - layer->height;
+        if (bottom >= 5.5 && layer->print_z <= 9.5) {
+            CHECK(layer->height == Approx(0.2));
+            ++inside;
+        } else if (layer->print_z > 1. && (layer->print_z < 3. || bottom > 12.)) {
+            CHECK(layer->height == Approx(0.1));
+            ++outside;
+        }
+    }
+    CHECK(inside > 0);
+    CHECK(outside > 0);
+}
+
+TEST_CASE(
+    "PrintObject: Adding or removing a height range layer height equal to the object's re-slices",
+    "[PrintObject]"
+)
+{
+    // A 20 mm cube with 0.2 mm layers, a variable layer height profile of 0.1 mm and a height range
+    // at 5-10 mm. Overriding the layer height of the range with 0.2 mm, the object's own layer
+    // height, makes the layers inside the range 0.2 mm, removing the override makes them 0.1 mm.
+    using Slic3r::Biz::Algorithms::TriangleMesh::make_cube;
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "cube.stl";
+    Biz::Algorithms::ModelObject::add_volume(object, make_cube(20., 20., 20.));
+    object->layer_height_profile.set(Domain::ZHeightPairs{{0., 0.1}, {20., 0.1}});
+    object->layer_config_ranges.insert({{5., 10.}, Domain::VolumeSettings{}});
+    object->add_instance();
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+
+    const auto layer_heights_inside_range = [&print]()
+    {
+        print.process();
+        std::vector<double> heights;
+        for (const Layer* layer : print.objects().front()->layers()) {
+            if (layer->print_z - layer->height >= 5.5 && layer->print_z <= 9.5) {
+                heights.push_back(layer->height);
+            }
+        }
+        REQUIRE(!heights.empty());
+        return heights;
+    };
+    const auto all_equal = [](const std::vector<double>& heights, const double height)
+    {
+        return std::all_of(
+            heights.begin(),
+            heights.end(),
+            [height](const double h) { return std::abs(h - height) < EPSILON; }
+        );
+    };
+
+    CHECK(all_equal(layer_heights_inside_range(), 0.1));
+
+    Domain::VolumeSettings& range_settings = object->layer_config_ranges.begin()->second;
+    range_settings.overrides.set("layer_height", 0.2);
+    Test::update_print(print, model, config);
+    CHECK(all_equal(layer_heights_inside_range(), 0.2));
+
+    range_settings.overrides.disable("layer_height");
+    Test::update_print(print, model, config);
+    CHECK(all_equal(layer_heights_inside_range(), 0.1));
 }

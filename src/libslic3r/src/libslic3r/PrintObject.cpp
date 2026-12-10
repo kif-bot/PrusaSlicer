@@ -2994,6 +2994,13 @@ bool PrintObject::update_layer_height_profile(const Domain::ModelObject &model_o
         layer_height_profile = layer_height_profile_from_ranges(slicing_parameters, model_object.layer_config_ranges);
         // The layer height profile is already compressed.
         updated = true;
+    } else {
+        // The height ranges that set a layer height override the variable layer height profile.
+        layer_height_profile = Algorithms::LayerHeight::override_layer_height_profile_by_ranges(
+            layer_height_profile,
+            model_object.layer_config_ranges,
+            Algorithms::LayerHeight::range_transition_length(slicing_parameters.max_layer_height)
+        );
     }
 
     Algorithms::LayerHeight::clamp_layer_height_profile(

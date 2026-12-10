@@ -101,17 +101,29 @@ static std::vector<PrintObjectTrafoAndInstances> print_objects_from_model_object
 }
 
 // Compare just the layer ranges and their layer heights, not the associated configs.
-// Ignore the layer heights if check_layer_heights is false.
-static bool layer_height_ranges_equal(const Domain::LayerConfigRanges &lr1, const Domain::LayerConfigRanges &lr2, bool check_layer_height)
+// With a variable layer height profile, a range changes the layer height only where it overrides
+// the layer height, so whether a range overrides the layer height is compared as well: adding an
+// override equal to the object's layer height changes the layers. Without a profile, the layers
+// follow the layer heights of the ranges, overridden or not.
+static bool layer_height_ranges_equal(const Domain::LayerConfigRanges &lr1, const Domain::LayerConfigRanges &lr2, bool has_layer_height_profile)
 {
     if (lr1.size() != lr2.size())
         return false;
+    const auto layer_heights_differ = [has_layer_height_profile](const Domain::VolumeSettings &s1, const Domain::VolumeSettings &s2) {
+        if (has_layer_height_profile) {
+            const std::optional<Domain::ConfigItem> h1 = s1.overrides.get("layer_height");
+            const std::optional<Domain::ConfigItem> h2 = s2.overrides.get("layer_height");
+            return h1.has_value() != h2.has_value() ||
+                (h1.has_value() && std::abs(h1->get<double>() - h2->get<double>()) > EPSILON);
+        }
+        return std::abs(s1.find("layer_height").item->get<double>() - s2.find("layer_height").item->get<double>()) > EPSILON;
+    };
     auto it2 = lr2.begin();
     for (const auto &kvp1 : lr1) {
         const auto &kvp2 = *it2 ++;
         if (std::abs(kvp1.first.first  - kvp2.first.first ) > EPSILON ||
             std::abs(kvp1.first.second - kvp2.first.second) > EPSILON ||
-            (check_layer_height && std::abs(kvp1.second.find("layer_height").item->get<double>() - kvp2.second.find("layer_height").item->get<double>()) > EPSILON))
+            layer_heights_differ(kvp1.second, kvp2.second))
             return false;
     }
     return true;
@@ -904,7 +916,7 @@ bool get_layers_or_translation_differ(
     const bool layer_height_ranges_differ = !layer_height_ranges_equal(
         model_object.layer_config_ranges,
         model_object_new.layer_config_ranges,
-        model_object_new.layer_height_profile.empty()
+        !model_object_new.layer_height_profile.empty()
     );
 
     const bool model_origin_translation_differ = model_object.origin_translation

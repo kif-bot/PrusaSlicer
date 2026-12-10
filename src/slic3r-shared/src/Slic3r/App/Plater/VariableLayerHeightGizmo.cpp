@@ -642,14 +642,49 @@ void VariableLayerHeightGizmo::update_variable_layer_height_texture()
         .first_object_layer_height_fixed = m_layer_height_params.first_object_layer_height_fixed
     };
 
-    const LayerZRanges color_layers = Algorithms::LayerHeight::
-        generate_object_layers(generate_layers_params, m_layer_height_params.layer_height_profile);
+    // Show the layers as they are sliced. Once the profile is painted, the height ranges that set
+    // a layer height override it (see PrintObject::update_layer_height_profile()). The painted
+    // profile itself is kept as it is, it is what is edited and stored.
+    const ModelObject* model_object = m_selected_object_data.model_object;
+    // Slicing uses the profile of the model only if it is valid for the object height.
+    const bool painted = model_object != nullptr
+        && (is_valid_layer_height_profile(
+                model_object->layer_height_profile.get(),
+                m_layer_height_params.object_print_z_uncompensated_height
+            )
+            || m_layer_height_params.layer_height_profile
+                != compute_layer_height_profile(
+                    m_layer_height_params,
+                    model_object->layer_config_ranges
+                ));
+    const auto sliced_profile = [this, model_object, painted](const ZHeightPairs& profile)
+    {
+        if (!painted) {
+            return profile;
+        }
+        ZHeightPairs out = Algorithms::LayerHeight::override_layer_height_profile_by_ranges(
+            profile,
+            model_object->layer_config_ranges,
+            Algorithms::LayerHeight::range_transition_length(m_layer_height_params.max_layer_height)
+        );
+        Algorithms::LayerHeight::clamp_layer_height_profile(
+            out,
+            m_layer_height_params.min_layer_height,
+            m_layer_height_params.max_layer_height
+        );
+        return out;
+    };
+
+    const LayerZRanges color_layers = Algorithms::LayerHeight::generate_object_layers(
+        generate_layers_params,
+        sliced_profile(m_layer_height_params.layer_height_profile)
+    );
 
     const ZHeightPairs& stripe_profile = m_baseline_layer_height_profile.empty() ?
         m_layer_height_params.layer_height_profile :
         m_baseline_layer_height_profile;
-    const LayerZRanges stripe_layers =
-        Algorithms::LayerHeight::generate_object_layers(generate_layers_params, stripe_profile);
+    const LayerZRanges stripe_layers   = Algorithms::LayerHeight::
+        generate_object_layers(generate_layers_params, sliced_profile(stripe_profile));
 
     m_material_wrapper.set_layers(
         color_layers,
@@ -733,10 +768,12 @@ void VariableLayerHeightGizmo::perform_layer_height_profile_reset()
     m_layer_height_params.layer_height_profile =
         compute_layer_height_profile(m_layer_height_params, layer_config_ranges);
 
+    // Cleared first: the texture shows the layers as sliced, which depends on the profile of the
+    // model.
+    this->clear_layer_height_profile_on_model();
     this->update_variable_layer_height_texture();
     this->refresh_mesh_nodes_material();
     this->update_side_panel_layer_height_profile();
-    this->clear_layer_height_profile_on_model();
 }
 
 void VariableLayerHeightGizmo::perform_layer_height_profile_clamping()

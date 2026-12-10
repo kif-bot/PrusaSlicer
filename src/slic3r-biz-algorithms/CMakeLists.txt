@@ -149,6 +149,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/Algorithms/BedContainmentTests.cpp
         test/Slic3r/Biz/Algorithms/OptimizersTests.cpp
         test/Slic3r/Biz/Algorithms/ZipArchiveTests.cpp
+        test/Slic3r/Biz/Algorithms/LayerHeightTests.cpp
         test/Slic3r/Biz/Algorithms/SlaPointsTests.cpp
         test/Slic3r/Biz/Algorithms/MirrorAxesTests.cpp
         test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp
