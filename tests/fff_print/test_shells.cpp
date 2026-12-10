@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
 #include "Slic3r/Domain/MacroOverrides.hpp"
@@ -610,12 +611,20 @@ TestConfig vase_conflict_config()
     return config;
 }
 
-// The error codes of Print::update() for a 20 mm cube.
-std::vector<Biz::Slicing::ErrorCode> update_errors(const TestConfig& config)
+// The error codes of Print::update() for a 20 mm cube, with a support enforcer painted on a facet.
+std::vector<Biz::Slicing::ErrorCode> update_errors(
+    const TestConfig& config, const bool paint_support_enforcer = false
+)
 {
     Print print;
     Domain::Model model;
     Slic3r::Test::init_print({TestMesh::cube_20x20x20}, print, model, TestConfig{});
+    if (paint_support_enforcer) {
+        Domain::ModelVolume& volume{*model.objects.front()->volumes.front()};
+        Biz::Algorithms::TriangleSelector selector{volume.mesh()};
+        selector.set_facet(0, Domain::TriangleSelector::TriangleStateType::ENFORCER);
+        volume.supported_facets.triangle_splitting_data = selector.serialize();
+    }
     Domain::Bed bed;
     Domain::BedInstance bed_instance{bed};
     bed_instance.model_instances = {model.objects.front()->instances.front()};
@@ -678,4 +687,71 @@ TEST_CASE(
     CHECK(
         extrusions_outside_spiral(Slic3r::Test::slice({TestMesh::cube_20x20x20}, config), 19.8) == 0
     );
+}
+
+TEST_CASE(
+    "Spiral vase rejects a print mode that prints what the spiral cannot",
+    "[Shells][SpiralVase]"
+)
+{
+    using Biz::Slicing::ErrorCode;
+    TestConfig config{vase_conflict_config()};
+    // A print mode plugin layer, applied after the vase mode layer.
+    Domain::MacroOverridesLayerFDM& plugin_layer{config.macro_overrides["org.example.print_mode"]};
+    plugin_layer.slot_overrides.resize(1);
+
+    SECTION("spiral vase only, with the print values")
+    {
+        plugin_layer.overrides.overrides.set("spiral_vase", true);
+        config.print.items.opt("support_material_enforce_layers").set(2);
+        CHECK(
+            update_errors(config)
+            == std::vector{
+                ErrorCode::SpiralVasePerimeters,
+                ErrorCode::SpiralVaseFillDensity,
+                ErrorCode::SpiralVaseTopSolidLayers,
+                ErrorCode::SpiralVaseSupportMaterial
+            }
+        );
+    }
+    SECTION("over the vase mode layer")
+    {
+        config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+        CHECK(update_errors(config).empty());
+        plugin_layer.slot_overrides.front().overrides.set("perimeters", 2);
+        plugin_layer.overrides.overrides.set("support_material", SupportMode::Everywhere);
+        CHECK(
+            update_errors(config)
+            == std::vector{ErrorCode::SpiralVasePerimeters, ErrorCode::SpiralVaseSupportMaterial}
+        );
+    }
+    SECTION("support of the enforcers only, with and without an enforcer")
+    {
+        config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+        plugin_layer.overrides.overrides.set("support_material", SupportMode::EnforcersOnly);
+        // No support layer without an enforcer: the spiral prints.
+        CHECK(update_errors(config).empty());
+        // 2.9.7 rejected support with spiral vase, enforcers included.
+        CHECK(
+            update_errors(config, true) == std::vector{ErrorCode::SpiralVaseSupportMaterial}
+        );
+    }
+    SECTION("spiral vase only, with support of the enforcers only and an enforcer")
+    {
+        config.print.items.opt("perimeters").set(1);
+        config.print.items.opt("fill_density").set(Percentage{0});
+        config.print.items.opt("top_solid_layers").set(0);
+        config.print.items.opt("support_material").set(SupportMode::EnforcersOnly);
+        plugin_layer.overrides.overrides.set("spiral_vase", true);
+        CHECK(update_errors(config).empty());
+        CHECK(
+            update_errors(config, true) == std::vector{ErrorCode::SpiralVaseSupportMaterial}
+        );
+    }
+    SECTION("perimeters below one")
+    {
+        config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+        plugin_layer.slot_overrides.front().overrides.set("perimeters", 0);
+        CHECK(update_errors(config) == std::vector{ErrorCode::SpiralVasePerimeters});
+    }
 }
