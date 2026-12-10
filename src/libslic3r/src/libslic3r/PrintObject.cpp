@@ -2600,7 +2600,45 @@ void PrintObject::bridge_over_infill()
                     if (!lightning_area.empty() && !intersection(area_to_be_bridge, lightning_area).empty()) {
                         boundary_plines = intersection_pl(boundary_plines, expand(area_to_be_bridge, scale_(10)));
                     }
-                    Polygons bridging_area = construct_anchored_polygon(area_to_be_bridge, Algorithms::Polyline::to_lines(boundary_plines), flow, bridging_angle);
+                    // A bridge over a void (no infill lines to anchor on) may run along a narrow area, which
+                    // then needs another bridge on the next, wider layer. Widen it over the areas the
+                    // layers right above it would bridge over the same void, so that a single layer of
+                    // bridges carries them. These are the layers that cannot bridge over this one.
+                    Polygons area_to_anchor = area_to_be_bridge;
+                    if (anchors.empty()) {
+                        Polygons needed_above;
+                        const auto& cluster = clustered_layers_for_threads[cluster_idx];
+                        for (size_t upper_job_idx = job_idx + 1; upper_job_idx < cluster.size();
+                             ++upper_job_idx)
+                        {
+                            if (po->get_layer(cluster[upper_job_idx])->print_z
+                                > layer->print_z + target_flow_height + EPSILON)
+                                break;
+                            for (const CandidateSurface& upper :
+                                 surfaces_by_layer[cluster[upper_job_idx]])
+                                if (&upper.region->region() == &candidate.region->region())
+                                    needed_above.insert(
+                                        needed_above.end(),
+                                        upper.new_polys.begin(),
+                                        upper.new_polys.end()
+                                    );
+                        }
+                        if (!needed_above.empty()) {
+                            const Polygons touching =
+                                expand(area_to_be_bridge, flow.scaled_spacing());
+                            for (const Polygon& p :
+                                 intersection(union_(needed_above), deep_infill_area))
+                                if (!intersection({p}, touching).empty())
+                                    area_to_anchor.push_back(p);
+                            area_to_anchor = union_(area_to_anchor);
+                        }
+                    }
+                    Polygons bridging_area = construct_anchored_polygon(
+                        area_to_anchor,
+                        Algorithms::Polyline::to_lines(boundary_plines),
+                        flow,
+                        bridging_angle
+                    );
 
                     // Check collision with other expanded surfaces
                     {
@@ -2614,7 +2652,12 @@ void PrintObject::bridge_over_infill()
                             }
                         }
                         if (reconstruct) {
-                            bridging_area = construct_anchored_polygon(area_to_be_bridge, Algorithms::Polyline::to_lines(boundary_plines), flow, bridging_angle);
+                            bridging_area = construct_anchored_polygon(
+                                area_to_anchor,
+                                Algorithms::Polyline::to_lines(boundary_plines),
+                                flow,
+                                bridging_angle
+                            );
                         }
                     }
 
