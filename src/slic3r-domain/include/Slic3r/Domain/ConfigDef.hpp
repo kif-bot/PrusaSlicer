@@ -355,6 +355,8 @@ struct ConfigItemDef
     std::string tooltip; // A tooltip text shown in the GUI.
     std::vector<std::string> units; // Text right from the input field.
     std::string cli; // Format of this parameter on a command line.
+    // For std::optional values: the text shown in the input field while the value is not set.
+    std::string nil_label;
 
     // For text only:
     bool multiline = false; // True for multiline strings.

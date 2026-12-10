@@ -19,11 +19,15 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <nlohmann/json.hpp>
 
+#include <optional>
+
 #include <boost/nowide/fstream.hpp>
 
+#include <algorithm>
 #include <functional>
 #include <iterator>
 #include <optional>
+#include <regex>
 #include <sstream>
 #include <utility>
 #include <vector>
@@ -306,6 +310,73 @@ TEST_CASE("3MF round trip restores the per-object settings of both technologies"
         loaded_object.object_settings_sla.overrides.get("support_object_elevation")};
     REQUIRE(elevation);
     CHECK(elevation->get<double>() == 7.5);
+}
+
+TEST_CASE("3MF round trip keeps a solid infill angle that is not set and one that is", "[3mf]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+
+    Domain::ModelObject& object = *project.model().objects.front();
+    REQUIRE(!object.volumes.empty());
+    // The object overrides the angle with "not set", its volume with 60 degrees.
+    object.object_settings.overrides.set("solid_fill_angle", std::optional<int>{});
+    object.volumes.front()->volume_settings.overrides.set("solid_fill_angle", std::optional<int>{60});
+
+    const fs::path temp_dir =
+        fs::temp_directory_path() / fs::unique_path("slic3r-3mf-test-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+    const fs::path file_path = temp_dir / "solid_fill_angle_round_trip.3mf";
+    store_3mf(file_path.string(), project);
+
+    // The setting is stored only in the project file of this version, which 2.x does not read. The value
+    // that is not set is stored as null, never as an empty value that would read as something else.
+    std::vector<std::string> stored;
+    {
+        Algorithms::ZipArchive archive =
+            Algorithms::ZipArchive::open(file_path.string(), Algorithms::ZipArchive::Mode::Read);
+        REQUIRE(archive.is_open());
+        for (int index = 0; index < archive.get_num_files(); ++index) {
+            mz_zip_archive_file_stat stat;
+            REQUIRE(archive.stat_file(index, stat));
+            std::string data(stat.m_uncomp_size, '\0');
+            REQUIRE(archive.extract_entry_to(index, data.data(), data.size()));
+            for (size_t pos = data.find("solid_fill_angle"); pos != std::string::npos;
+                 pos = data.find("solid_fill_angle", pos + 1)) {
+                CHECK(std::string(stat.m_filename) == Format::ProjectFileConstants::PRUSA_PROJECT_FILEPATH);
+                stored.push_back(data.substr(pos, 60));
+            }
+        }
+    }
+    REQUIRE(stored.size() >= 2);
+    for (const std::string& text : stored) {
+        CAPTURE(text);
+        CHECK_FALSE(std::regex_search(text, std::regex{R"(^solid_fill_angle\W*("\s*"|=\s*($|\n)|value="\s*"))"}));
+    }
+    const auto stored_as = [&stored](const std::string& value) {
+        return std::any_of(stored.begin(), stored.end(), [&value](const std::string& text) {
+            return std::regex_search(text, std::regex{"^solid_fill_angle\":\\s*" + value + "\\b"});
+        });
+    };
+    CHECK(stored_as("null"));
+    CHECK(stored_as("60"));
+
+    const Loaded3MF loaded = load_3mf(file_path.string());
+    boost::system::error_code cleanup_error;
+    fs::remove_all(temp_dir, cleanup_error);
+
+    REQUIRE(loaded.model.objects.size() == 1);
+    const Domain::ModelObject& loaded_object = *loaded.model.objects.front();
+    const std::optional<Domain::ConfigItem> object_angle{
+        loaded_object.object_settings.overrides.get("solid_fill_angle")};
+    REQUIRE(object_angle);
+    CHECK_FALSE(object_angle->get<std::optional<int>>().has_value());
+
+    REQUIRE(!loaded_object.volumes.empty());
+    const std::optional<Domain::ConfigItem> volume_angle{
+        loaded_object.volumes.front()->volume_settings.overrides.get("solid_fill_angle")};
+    REQUIRE(volume_angle);
+    CHECK(volume_angle->get<std::optional<int>>() == std::optional<int>{60});
 }
 
 TEST_CASE("3MF round trip keeps support points user modified", "[3mf]")

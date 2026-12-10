@@ -1816,6 +1816,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
             test/Slic3r/App/Config/ConfigItemComboBoxTests.cpp
             test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp
+            test/Slic3r/App/Config/ConfigItemUtilsTests.cpp
 
             test/Slic3r/App/Undo/ToolStateSerializeTests.cpp
 

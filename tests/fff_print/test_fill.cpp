@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 
+#include <cmath>
+#include <map>
+#include <set>
 #include <numeric>
 #include <optional>
 #include <sstream>
@@ -18,6 +21,7 @@
 #include "libslic3r/Point.hpp"
 #include "libslic3r/Print.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 
 #include "test_data.hpp"
@@ -588,6 +592,161 @@ SCENARIO("Infill density zero", "[Fill]")
     $test->($expolygon, 0.5, 45, 0.99);  # non-solid infill
 }
 */
+
+namespace {
+
+// The direction (whole degrees modulo 180) of the longest extrusions of the given role on each layer (print_z).
+std::map<double, int> dominant_directions(const std::string& gcode, const std::string& role)
+{
+    std::map<double, std::map<int, double>> lengths;
+    std::string current_role;
+    GCodeReader parser;
+    parser.parse_buffer(gcode, [&](GCodeReader& self, const GCodeReader::GCodeLine& line) {
+        if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+            current_role = std::string(comment.substr(5));
+        else if (line.cmd_is("G1") && current_role == role && line.extruding(self) && line.dist_XY(self) > 0) {
+            const double angle   = std::atan2(line.new_Y(self) - self.y(), line.new_X(self) - self.x());
+            const int    degrees = (int(std::lround(rad2deg(angle))) % 180 + 180) % 180;
+            lengths[self.z()][degrees] += line.dist_XY(self);
+        }
+    });
+    std::map<double, int> out;
+    for (const auto& [z, histogram] : lengths)
+        out[z] = std::max_element(histogram.begin(), histogram.end(), [](const auto& l, const auto& r) {
+                     return l.second < r.second;
+                 })->first;
+    return out;
+}
+
+// Slices the 20 mm cube with sparse rectilinear infill and ironing. The angles are set on the print, or on a
+// modifier that encloses the whole cube.
+std::string slice_with_angles(double fill_angle, std::optional<int> solid_fill_angle, bool on_modifier = false)
+{
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("fill_density").set(Percentage{20});
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipRectilinear);
+    config.print.items.opt("ironing").set(true);
+    config.print.items.opt("ironing_type").set(Domain::IroningType::TopSurfaces);
+    if (!on_modifier) {
+        config.print.items.opt("fill_angle").set(fill_angle);
+        config.print.items.opt("solid_fill_angle").set(solid_fill_angle);
+        return Test::slice({Test::TestMesh::cube_20x20x20}, config);
+    }
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "object.stl";
+    Biz::Algorithms::ModelObject::add_volume(object, Test::mesh(Test::TestMesh::cube_20x20x20));
+    Domain::ModelVolume* modifier = Biz::Algorithms::ModelObject::add_volume(
+        object, Test::mesh(Test::TestMesh::cube_20x20x20, Vec3d(-5., -5., -5.), 1.5),
+        Domain::ModelVolumeType::PARAMETER_MODIFIER
+    );
+    modifier->volume_settings.overrides.set("fill_angle", fill_angle);
+    modifier->volume_settings.overrides.set("solid_fill_angle", solid_fill_angle);
+    object->add_instance();
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    return Test::gcode(print);
+}
+
+} // namespace
+
+TEST_CASE("Solid infill is laid at the solid infill angle, sparse infill and ironing at the fill angle", "[Fill]")
+{
+    // A solid infill angle that is not set follows the fill angle, so the reference for the solid infill laid at
+    // 75 degrees is the cube sliced with a fill angle of 75 degrees. The exceptions are laid across what they rest
+    // on: the bridge over the sparse infill is laid across the sparse infill, which stays at the fill angle, and the
+    // solid layer above that bridge is laid across the bridge. Both follow the cube sliced with a fill angle of 30
+    // degrees.
+    const std::string follows_30 = slice_with_angles(30., std::nullopt);
+    const std::string follows_75 = slice_with_angles(75., std::nullopt);
+    for (const bool on_modifier : {false, true}) {
+        INFO("angles set on " << (on_modifier ? "a modifier" : "the print"));
+        const std::string solid_75 = slice_with_angles(30., 75, on_modifier);
+        const std::map<double, int> bridges = dominant_directions(solid_75, "Bridge infill");
+        REQUIRE(!bridges.empty());
+        // The heights of all layers with infill, to find the layer right below a given one.
+        std::set<double> layers;
+        for (const char* role : {"Internal infill", "Solid infill", "Top solid infill", "Bridge infill"})
+            for (const auto& [z, direction] : dominant_directions(solid_75, role))
+                layers.insert(z);
+        for (const char* role : {"Solid infill", "Top solid infill"}) {
+            INFO(role);
+            const std::map<double, int> directions = dominant_directions(solid_75, role);
+            REQUIRE(!directions.empty());
+            const std::map<double, int> at_75 = dominant_directions(follows_75, role);
+            const std::map<double, int> at_30 = dominant_directions(follows_30, role);
+            size_t at_solid_angle = 0;
+            for (const auto& [z, direction] : directions) {
+                INFO("z " << z);
+                const auto it = layers.find(z);
+                const bool on_bridge = it != layers.begin() && bridges.count(*std::prev(it)) == 1;
+                REQUIRE(at_75.count(z) == 1);
+                REQUIRE(at_30.count(z) == 1);
+                if (on_bridge) {
+                    CHECK(direction == at_30.at(z));
+                } else {
+                    CHECK(direction == at_75.at(z));
+                    CHECK(direction != at_30.at(z));
+                    ++at_solid_angle;
+                }
+            }
+            CHECK(at_solid_angle > 0);
+        }
+        for (const char* role : {"Internal infill", "Bridge infill", "Ironing"}) {
+            INFO(role);
+            const std::map<double, int> directions = dominant_directions(solid_75, role);
+            REQUIRE(!directions.empty());
+            CHECK(directions == dominant_directions(follows_30, role));
+        }
+    }
+}
+
+TEST_CASE(
+    "A solid infill angle cleared on an object or a height range follows the fill angle",
+    "[Fill]"
+)
+{
+    // The print sets a solid infill angle of 75 degrees. An override on the object, or on a height range over the
+    // whole cube, clears it again, so the cube's solid infill follows its fill angle of 30 degrees.
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("fill_density").set(Percentage{20});
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipRectilinear);
+    config.print.items.opt("ironing").set(true);
+    config.print.items.opt("ironing_type").set(Domain::IroningType::TopSurfaces);
+    config.print.items.opt("fill_angle").set(30.);
+    config.print.items.opt("solid_fill_angle").set(std::optional<int>{75});
+    const auto slice = [&config](const bool on_range)
+    {
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Biz::Algorithms::ModelObject::add_volume(object, Test::mesh(Test::TestMesh::cube_20x20x20));
+        object->add_instance();
+        if (on_range) {
+            Domain::VolumeSettings range_settings;
+            range_settings.overrides.set("solid_fill_angle", std::optional<int>{});
+            object->layer_config_ranges.insert({{0., 20.}, std::move(range_settings)});
+        } else {
+            object->object_settings.overrides.set("solid_fill_angle", std::optional<int>{});
+        }
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        return Test::gcode(print);
+    };
+    const std::string follows_30 = slice_with_angles(30., std::nullopt);
+    for (const bool on_range : {false, true}) {
+        INFO("cleared on " << (on_range ? "a height range" : "the object"));
+        const std::string cleared = slice(on_range);
+        for (const char* role : {"Solid infill", "Top solid infill", "Internal infill"}) {
+            INFO(role);
+            const std::map<double, int> directions = dominant_directions(cleared, role);
+            REQUIRE(!directions.empty());
+            CHECK(directions == dominant_directions(follows_30, role));
+        }
+    }
+}
 
 bool test_if_solid_surface_filled(const ExPolygon& expolygon, double flow_spacing, double angle, double density)
 {
