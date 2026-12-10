@@ -1880,6 +1880,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ExportGcodeTests.cpp
             test/Slic3r/Biz/ResultExport/BedExportTests.cpp
             test/Slic3r/Biz/ResultExport/CaseFoldingTests.cpp
+            test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp
             test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
