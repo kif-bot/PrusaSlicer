@@ -2979,27 +2979,60 @@ namespace Slic3rLegacy {
         if (part_keys.empty())
             return;
 
+        const auto has_own_value = [&volumes](std::size_t volume_idx, const std::string& key)
+        {
+            return std::ranges::any_of(
+                volumes[volume_idx].metadata,
+                [&key](const Metadata& metadata) { return metadata.key == key; }
+            );
+        };
+
         // PrusaSlicer 2.x resolved the config of a part as the print config, then the object config,
         // then the config of the part: a part without its own value took the value of the object.
-        // A modifier took the config of the region it modifies, not of the object, so a copy in a
-        // modifier would override the own value of the part under it. Negative volumes and support
-        // blockers and enforcers have no region.
+        // Negative volumes and support blockers and enforcers have no region.
         assert(object.volumes.size() == volumes.size());
-        for (std::size_t i = 0; i < volumes.size() && i < object.volumes.size(); ++i) {
+        const std::size_t volume_count{std::min(volumes.size(), object.volumes.size())};
+        for (std::size_t i = 0; i < volume_count; ++i) {
             Domain::ModelVolume& volume{*object.volumes[i]};
             if (!volume.is_model_part())
                 continue;
             std::vector<std::string> inherited_keys;
             for (const std::string& key : part_keys) {
-                if (std::ranges::none_of(
-                        volumes[i].metadata,
-                        [&key](const Metadata& metadata) { return metadata.key == key; }
-                    ))
+                if (!has_own_value(i, key))
                     inherited_keys.push_back(key);
             }
             Slic3rLegacy::DynamicPrintConfig inherited;
             inherited.apply_only(object_config, inherited_keys);
             Biz::fill_config_box_from_legacy(inherited, volume.volume_settings);
+        }
+
+        // A modifier of PrusaSlicer 2.x without its own value took the value of the region it
+        // modifies, a part or another modifier, not of the object. In PrusaSlicer 3.0 a value of the
+        // part settings that is not an override (wipe_into_infill) always applies in a modifier. A
+        // modifier without its own value gets the value of the parts when it is the same in all of
+        // them and no modifier has its own value, so that every region it modifies has it. Otherwise
+        // the regions it modifies are not known here, and it keeps its default.
+        for (const std::string& key : part_keys) {
+            if (volume_settings.find(key).is_override)
+                continue;
+            std::optional<Domain::ConfigItem> common;
+            bool same{true};
+            for (std::size_t i = 0; i < volume_count && same; ++i) {
+                const Domain::ModelVolume& volume{*object.volumes[i]};
+                if (volume.is_modifier()) {
+                    same = !has_own_value(i, key);
+                } else if (volume.is_model_part()) {
+                    const Domain::ConfigItem& value{*volume.volume_settings.find(key).item};
+                    same   = !common.has_value() || *common == value;
+                    common = value;
+                }
+            }
+            if (!same || !common.has_value())
+                continue;
+            for (const auto& volume : object.volumes) {
+                if (volume->is_modifier())
+                    *volume->volume_settings.find(key).item = *common;
+            }
         }
     }
 
