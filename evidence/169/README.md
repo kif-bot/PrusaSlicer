@@ -1,6 +1,6 @@
 # #169: a solid infill angle separate from the fill angle
 
-Commit under test: `669e2cec67` (branch `epic/169-solid-fill-angle`, on master `71cfa586e8`).
+Commit under test: `c8f855df47` (branch `epic/169-solid-fill-angle`, on master `71cfa586e8`). Round 1 was `669e2cec67`; the round 2 changes are listed under "Round 2".
 Owner decision (E18): B, a separate solid infill angle. It follows the fill angle unless it is set, it can be set per region and modifier, and a missing value in a 2.x import means "same as the fill angle".
 
 ## Setting
@@ -50,6 +50,23 @@ i171 and i172 vary between two slices of the same master build: only the order o
 - The next layer up uses the solid infill angle.
 - At 19.2 and 30.2 mm the solid direction follows the rule of the layer above a bridge: 75° + 90° crosses the 0° bridge at less than 60°, so it is laid across the bridge at 90°.
 - The solid infill on the layer just below each bridge (6.4, 22.8, 32.8 mm) runs at 0° in both slices. That matches neither angle, so it is unchanged.
+
+## Round 2
+Changes after the first review:
+- The override row of an object, modifier or height range has a toggle in front of the field of an optional value. On sets the value in the field, off clears the override back to unset ("Fill angle"). Before, an override of the solid infill angle could not be set from the object panel at all: the field stayed disabled.
+- New slicing test "A solid infill angle cleared on an object or a height range follows the fill angle": the print sets the solid infill angle to 75° and the fill angle to 30°; an object override and a height range override clear it, and the solid, top and bottom solid infill there must follow 30°. It needs the setting, so it cannot build on master.
+
+| Build | Runs | Result |
+|---|---|---|
+| `c8f855df47`, both slicing tests | 3 | pass 3/3 (80 assertions in 2 test cases) — `test-head-r2.txt` |
+| `c8f855df47`, GUI unit test | 3 | passes 3/3 (4 assertions) — `unit-gui-head-r2.txt` |
+| `c8f855df47`, full ctest | 1 | 22/22 — `ctest-head-r2.txt` |
+
+The toggle in the object panel, in order:
+1. `png/override-1-unset.png`: the solid infill angle added as an object override; the toggle is off and the field reads "Fill angle".
+2. `png/override-2-on.png`: toggle on; the field and the list show 0°.
+3. `png/override-3-typed-75.png`: 75 typed in the field; the list shows 75°.
+4. `png/override-4-off.png`: toggle off; the field and the list read "Fill angle" again.
 
 ## GUI
 - `png/field-unset.png`: the override field of the solid infill angle on an object, not set. It shows "Fill angle" in italics.
