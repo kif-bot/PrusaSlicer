@@ -1,0 +1,31 @@
+### Legacy configuration of PrusaSlicer 2.x marked as written by PrusaSlicer 3.0 is refused
+Segmentation fault (the test binary was killed)
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:922: FAILED:
+  SIGSEGV - Segmentation violation signal
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+exit code: 139
+### Configuration block of PrusaSlicer 3.0 has the keys PrusaSlicer 2.x did not have
+All tests passed (6 assertions in 1 test case)
+exit code: 0
+### Legacy configuration with a key new in PrusaSlicer 3.0 and the 2.x filament times is imported
+Segmentation fault (the test binary was killed)
+src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:978: FAILED:
+  SIGSEGV - Segmentation violation signal
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+exit code: 139
+### CLI refuses a PrusaSlicer 2.x configuration marked as written by PrusaSlicer 3.0
+Segmentation fault (the test binary was killed)
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:621: FAILED:
+  SIGSEGV - Segmentation violation signal
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+exit code: 139
+### CLI slices a configuration with a key new in PrusaSlicer 3.0 and the 2.x filament times
+Segmentation fault (the test binary was killed)
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:655: FAILED:
+  SIGSEGV - Segmentation violation signal
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+exit code: 139

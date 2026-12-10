@@ -1,0 +1,3 @@
+$ slic3r-app-launcher --load marked_3_0.ini --export-gcode --output marked_3_0.gcode cube.stl
+exit code: 139
+marked_3_0.gcode not written

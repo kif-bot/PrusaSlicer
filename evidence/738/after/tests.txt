@@ -1,0 +1,15 @@
+### Legacy configuration of PrusaSlicer 2.x marked as written by PrusaSlicer 3.0 is refused
+All tests passed (6 assertions in 1 test case)
+exit code: 0
+### Configuration block of PrusaSlicer 3.0 has the keys PrusaSlicer 2.x did not have
+All tests passed (6 assertions in 1 test case)
+exit code: 0
+### Legacy configuration with a key new in PrusaSlicer 3.0 and the 2.x filament times is imported
+All tests passed (11 assertions in 1 test case)
+exit code: 0
+### CLI refuses a PrusaSlicer 2.x configuration marked as written by PrusaSlicer 3.0
+All tests passed (6 assertions in 1 test case)
+exit code: 0
+### CLI slices a configuration with a key new in PrusaSlicer 3.0 and the 2.x filament times
+All tests passed (5 assertions in 1 test case)
+exit code: 0

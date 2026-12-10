@@ -1,0 +1,4 @@
+$ slic3r-app-launcher --load marked_3_0.ini --export-gcode --output marked_3_0.gcode cube.stl
+Error while importing the PrusaSlicer 2.x configuration: marked_3_0.ini says in its first line that PrusaSlicer 3.0.0-alpha1 wrote it, but its options are those of PrusaSlicer 2.x: it has none of the options PrusaSlicer 3.0 writes. If PrusaSlicer 2.x wrote it, restore the version in its first line.
+exit code: 1
+marked_3_0.gcode not written

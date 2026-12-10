@@ -1,0 +1,8 @@
+$ slic3r-app-launcher --load unchanged_2_9_7.ini --export-gcode --output unchanged_2_9_7.gcode cube.stl
+The PrusaSlicer 2.x configuration was imported with these differences:
+approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+approximated: filament_load_time = 7 -> filament_change_time = 10.5. PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.
+approximated: filament_unload_time = 3.5 -> filament_change_time = 10.5. PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.
+Slicing result exported to unchanged_2_9_7.gcode
+exit code: 0
+unchanged_2_9_7.gcode written (37889 G1 lines)
