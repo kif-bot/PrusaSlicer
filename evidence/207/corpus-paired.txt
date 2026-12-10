@@ -1,0 +1,133 @@
+mag-cube20-noarc.gcode: EM 1.09, cap 14.0, 3890 extruding moves: other 2433, slower, now at the cap (was over it) 846, unchanged 611
+    External perimeter: slower, now at the cap (was over it) 392, unchanged 16
+    Internal infill: other 1933, unchanged 182
+    Perimeter: slower, now at the cap (was over it) 396, unchanged 4
+    Solid infill: other 500, slower, now at the cap (was over it) 58, unchanged 226
+    other ratios (ratio: count): 1.009: 1890, 1.01: 543
+    other: layer 3 Solid infill F 6321 -> 6382 (ratio 1.0097), flow 11.63 -> 11.74
+    other: layer 3 Solid infill F 6321 -> 6382 (ratio 1.0097), flow 11.61 -> 11.72
+    other: layer 3 Solid infill F 6321 -> 6382 (ratio 1.0097), flow 11.61 -> 11.72
+mag-cyl6-noarc.gcode: EM 1.09, cap 14.0, 2309 extruding moves: slower, now at the cap (was over it) 105, unchanged 2204
+    Solid infill: slower, now at the cap (was over it) 105, unchanged 155
+mag-tube-noarc.gcode: EM 1.09, cap 14.0, 12955 extruding moves: unchanged 12955
+mag-wedge-noarc.gcode: EM 1.09, cap 14.0, 1198 extruding moves: other 472, slower, now at the cap (was over it) 71, unchanged 655
+    External perimeter: other 3, slower, now at the cap (was over it) 20, unchanged 74
+    Perimeter: other 3, slower, now at the cap (was over it) 17, unchanged 55
+    Solid infill: other 410, slower, now at the cap (was over it) 34, unchanged 99
+    Top solid infill: other 56, unchanged 5
+    other ratios (ratio: count): 1.01: 386, 1.006: 80, 1.002: 6
+    other: layer 2 Solid infill F 1781 -> 1792 (ratio 1.0062), flow 3.18 -> 3.20
+    other: layer 2 Solid infill F 1781 -> 1792 (ratio 1.0062), flow 3.18 -> 3.20
+    other: layer 2 Solid infill F 1781 -> 1792 (ratio 1.0062), flow 3.18 -> 3.20
+pla-cube20-noarc.gcode: EM 1.0, cap 15.0, 3890 extruding moves: unchanged 3890
+pla-cyl6-noarc.gcode: EM 1.0, cap 15.0, 2309 extruding moves: unchanged 2309
+pla-tube-noarc.gcode: EM 1.0, cap 15.0, 12955 extruding moves: unchanged 12955
+pla-wedge-noarc.gcode: EM 1.0, cap 15.0, 1198 extruding moves: unchanged 1198
+tpu-cube20-noarc.gcode: EM 1.1, cap 2.5, 3793 extruding moves: slower, now at the cap (was over it) 3789, unchanged, over the cap 4
+    Bridge infill: slower, now at the cap (was over it) 112
+    Custom: unchanged, over the cap 4
+    External perimeter: slower, now at the cap (was over it) 408
+    Internal infill: slower, now at the cap (was over it) 2024
+    Perimeter: slower, now at the cap (was over it) 400
+    Solid infill: slower, now at the cap (was over it) 778
+    Top solid infill: slower, now at the cap (was over it) 67
+tpu-cyl6-noarc.gcode: EM 1.1, cap 2.5, 2285 extruding moves: slower, now at the cap (was over it) 2281, unchanged, over the cap 4
+    Bridge infill: slower, now at the cap (was over it) 31
+    Custom: unchanged, over the cap 4
+    External perimeter: slower, now at the cap (was over it) 824
+    Internal infill: slower, now at the cap (was over it) 342
+    Perimeter: slower, now at the cap (was over it) 819
+    Solid infill: slower, now at the cap (was over it) 254
+    Top solid infill: slower, now at the cap (was over it) 11
+tpu-tube-noarc.gcode: EM 1.1, cap 2.5, 12955 extruding moves: F_before/EM, at or below the cap 49, slower, now at the cap (was over it) 12902, unchanged, over the cap 4
+    Custom: unchanged, over the cap 4
+    External perimeter: F_before/EM, at or below the cap 49, slower, now at the cap (was over it) 6403
+    Perimeter: slower, now at the cap (was over it) 6499
+tpu-wedge-noarc.gcode: EM 1.1, cap 2.5, 1173 extruding moves: slower, now at the cap (was over it) 1169, unchanged, over the cap 4
+    Bridge infill: slower, now at the cap (was over it) 78
+    Custom: unchanged, over the cap 4
+    External perimeter: slower, now at the cap (was over it) 97
+    Internal infill: slower, now at the cap (was over it) 324
+    Perimeter: slower, now at the cap (was over it) 75
+    Solid infill: slower, now at the cap (was over it) 535
+    Top solid infill: slower, now at the cap (was over it) 60
+v0-cube20-noarc.gcode: EM 1.04, cap 10.0, 3890 extruding moves: other 2529, slower, now at the cap (was over it) 883, unchanged 476, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+    External perimeter: slower, now at the cap (was over it) 404, unchanged 4
+    Internal infill: other 1933, unchanged 182
+    Perimeter: slower, now at the cap (was over it) 396, unchanged 4
+    Solid infill: other 596, slower, now at the cap (was over it) 83, unchanged 105
+    other ratios (ratio: count): 1.007: 2529
+    other: layer 2 Solid infill F 6720 -> 6769 (ratio 1.0073), flow 9.48 -> 9.55
+    other: layer 2 Solid infill F 6720 -> 6769 (ratio 1.0073), flow 9.48 -> 9.55
+    other: layer 2 Solid infill F 6720 -> 6769 (ratio 1.0073), flow 9.48 -> 9.55
+v0-cyl6-noarc.gcode: EM 1.04, cap 10.0, 2309 extruding moves: slower, now at the cap (was over it) 118, unchanged 2189, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+    Solid infill: slower, now at the cap (was over it) 118, unchanged 142
+v0-tube-noarc.gcode: EM 1.04, cap 10.0, 12955 extruding moves: unchanged 12953, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+v0-wedge-noarc.gcode: EM 1.04, cap 10.0, 1198 extruding moves: other 466, slower, now at the cap (was over it) 79, unchanged 651, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+    External perimeter: slower, now at the cap (was over it) 27, unchanged 70
+    Perimeter: slower, now at the cap (was over it) 18, unchanged 57
+    Solid infill: other 410, slower, now at the cap (was over it) 34, unchanged 99
+    Top solid infill: other 56, unchanged 5
+    other ratios (ratio: count): 1.007: 466
+    other: layer 2 Solid infill F 1864 -> 1877 (ratio 1.0070), flow 3.17 -> 3.19
+    other: layer 2 Solid infill F 1864 -> 1877 (ratio 1.0070), flow 3.17 -> 3.19
+    other: layer 2 Solid infill F 1864 -> 1877 (ratio 1.0070), flow 3.17 -> 3.19
+em085-noarc-cube20.gcode: EM 0.85, cap 15.0, 3890 extruding moves: faster, now at the cap (was below it) 1, faster, was at cap*EM, now at the role speed 239, unchanged 3650
+    Internal infill: faster, was at cap*EM, now at the role speed 182, unchanged 1933
+    Solid infill: faster, now at the cap (was below it) 1, faster, was at cap*EM, now at the role speed 57, unchanged 726
+em085-noarc-cyl6.gcode: EM 0.85, cap 15.0, 2309 extruding moves: faster, now at the cap (was below it) 40, faster, was at cap*EM, now at the role speed 321, unchanged 1948
+    Internal infill: faster, was at cap*EM, now at the role speed 256, unchanged 103
+    Solid infill: faster, now at the cap (was below it) 40, faster, was at cap*EM, now at the role speed 65, unchanged 155
+em085-noarc-tube.gcode: EM 0.85, cap 15.0, 12955 extruding moves: unchanged 12955
+em085-noarc-wedge.gcode: EM 0.85, cap 15.0, 1198 extruding moves: faster, now at the cap (was below it) 15, faster, was at cap*EM, now at the role speed 99, unchanged 1084
+    Internal infill: faster, was at cap*EM, now at the role speed 80, unchanged 260
+    Solid infill: faster, now at the cap (was below it) 15, faster, was at cap*EM, now at the role speed 19, unchanged 509
+em085-nocool-cube20.gcode: EM 0.85, cap 15.0, 3793 extruding moves: faster, now at the cap (was below it) 38, faster, was at cap*EM, now at the role speed 2659, unchanged 1096
+    Internal infill: faster, was at cap*EM, now at the role speed 2024
+    Solid infill: faster, now at the cap (was below it) 38, faster, was at cap*EM, now at the role speed 635, unchanged 105
+em085-nocool-cyl6.gcode: EM 0.85, cap 15.0, 2285 extruding moves: faster, now at the cap (was below it) 40, faster, was at cap*EM, now at the role speed 503, unchanged 1742
+    Internal infill: faster, was at cap*EM, now at the role speed 342
+    Solid infill: faster, now at the cap (was below it) 40, faster, was at cap*EM, now at the role speed 161, unchanged 53
+em085-nocool-tube.gcode: EM 0.85, cap 15.0, 12955 extruding moves: faster, now at the cap (was below it) 6370, unchanged 6585
+    Perimeter: faster, now at the cap (was below it) 6370, unchanged 129
+em085-nocool-wedge.gcode: EM 0.85, cap 15.0, 1173 extruding moves: faster, now at the cap (was below it) 48, faster, was at cap*EM, now at the role speed 708, unchanged 417
+    Internal infill: faster, was at cap*EM, now at the role speed 324
+    Solid infill: faster, now at the cap (was below it) 48, faster, was at cap*EM, now at the role speed 384, unchanged 103
+mag-nocool-cube20.gcode: EM 1.09, cap 14.0, 3793 extruding moves: slower, now at the cap (was over it) 1461, unchanged 2332
+    External perimeter: slower, now at the cap (was over it) 392, unchanged 16
+    Perimeter: slower, now at the cap (was over it) 396, unchanged 4
+    Solid infill: slower, now at the cap (was over it) 673, unchanged 105
+mag-nocool-cyl6.gcode: EM 1.09, cap 14.0, 2285 extruding moves: slower, now at the cap (was over it) 1805, unchanged 480
+    External perimeter: slower, now at the cap (was over it) 792, unchanged 32
+    Perimeter: slower, now at the cap (was over it) 787, unchanged 32
+    Solid infill: slower, now at the cap (was over it) 226, unchanged 28
+mag-nocool-tube.gcode: EM 1.09, cap 14.0, 12955 extruding moves: slower, now at the cap (was over it) 12693, unchanged 262
+    External perimeter: slower, now at the cap (was over it) 6323, unchanged 129
+    Perimeter: slower, now at the cap (was over it) 6370, unchanged 129
+mag-nocool-wedge.gcode: EM 1.09, cap 14.0, 1173 extruding moves: slower, now at the cap (was over it) 595, unchanged 578
+    External perimeter: slower, now at the cap (was over it) 74, unchanged 23
+    Perimeter: slower, now at the cap (was over it) 71, unchanged 4
+    Solid infill: slower, now at the cap (was over it) 450, unchanged 85
+v0-nocool-cube20.gcode: EM 1.04, cap 10.0, 3793 extruding moves: slower, now at the cap (was over it) 1473, unchanged 2318, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+    External perimeter: slower, now at the cap (was over it) 404, unchanged 4
+    Perimeter: slower, now at the cap (was over it) 396, unchanged 4
+    Solid infill: slower, now at the cap (was over it) 673, unchanged 105
+v0-nocool-cyl6.gcode: EM 1.04, cap 10.0, 2285 extruding moves: slower, now at the cap (was over it) 1833, unchanged 450, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+    External perimeter: slower, now at the cap (was over it) 792, unchanged 32
+    Perimeter: slower, now at the cap (was over it) 787, unchanged 32
+    Solid infill: slower, now at the cap (was over it) 254
+v0-nocool-tube.gcode: EM 1.04, cap 10.0, 12955 extruding moves: slower, now at the cap (was over it) 12693, unchanged 260, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+    External perimeter: slower, now at the cap (was over it) 6323, unchanged 129
+    Perimeter: slower, now at the cap (was over it) 6370, unchanged 129
+v0-nocool-wedge.gcode: EM 1.04, cap 10.0, 1173 extruding moves: slower, now at the cap (was over it) 603, unchanged 568, unchanged, over the cap 2
+    Custom: unchanged 2, unchanged, over the cap 2
+    External perimeter: slower, now at the cap (was over it) 81, unchanged 16
+    Perimeter: slower, now at the cap (was over it) 72, unchanged 3
+    Solid infill: slower, now at the cap (was over it) 450, unchanged 85
