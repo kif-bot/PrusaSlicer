@@ -4123,9 +4123,18 @@ std::string GCodeGenerator::_extrude(
     } else if (path_attr.role.is_perimeter()) {
         // The speed given for a perimeter is the small perimeter speed, which only slows down: a small
         // perimeter is not printed faster than its role (an external perimeter, an overhang).
-        // A zero role speed is the automatic speed, which the volumetric caps below limit.
-        if (const double speed_of_role{role_speed()}; speed_of_role > 0) {
-            speed = std::min(speed, speed_of_role);
+        // A zero speed is the automatic speed, for the small perimeter speed and for the role speed.
+        const auto resolve_automatic = [&](const double value) {
+            return value == 0 && m_volumetric_speed.at(extruder_id) != 0. ?
+                m_volumetric_speed.at(extruder_id) / path_attr.mm3_per_mm :
+                value;
+        };
+        const double small_perimeter_speed{resolve_automatic(speed)};
+        const double speed_of_role{resolve_automatic(role_speed())};
+        if (small_perimeter_speed > 0 && speed_of_role > 0) {
+            speed = std::min(small_perimeter_speed, speed_of_role);
+        } else if (speed_of_role > 0) {
+            speed = speed_of_role;
         }
     }
     if (m_volumetric_speed.at(extruder_id) != 0. && speed == 0)

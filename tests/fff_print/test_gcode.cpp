@@ -546,6 +546,28 @@ TEST_CASE("The small perimeter speed does not speed up a slower perimeter", "[GC
         CHECK(feed_rates.at("External perimeter") == std::set<double>{45. * 60.});
         CHECK(feed_rates.at("Perimeter") == std::set<double>{45. * 60.});
     }
+    SECTION("An automatic small perimeter speed does not speed up a slower perimeter")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        config.print.items.opt("small_perimeter_speed").set(FloatOrPercentage{0.0});
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(*feed_rates.at("Perimeter").rbegin() <= 60. * 60. + EPSILON);
+    }
+    SECTION("An automatic role speed limits the small perimeter speed")
+    {
+        config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
+        config.print.items.opt("perimeter_speed").set(0.);
+        // The automatic speed is at most the max print speed, below the small perimeter speed.
+        config.print.items.opt("max_print_speed").set(30.);
+        const auto feed_rates{feed_rates_above_first_layer(
+            slice({Biz::Algorithms::TriangleMesh::make_cube(5., 5., 3.)}, config), first_layer_height
+        )};
+        CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
+        CHECK(*feed_rates.at("Perimeter").rbegin() <= 30. * 60. + EPSILON);
+    }
     SECTION("A perimeter which is not small keeps the speed of its role")
     {
         config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{20.0});
