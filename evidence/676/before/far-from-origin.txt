@@ -1,0 +1,37 @@
+Filters: "Sequential clearance\, check and arrange of an object far from its origin"
+Randomness seeded to: 681003593
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+  The check gives the verdicts of the centred square
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:636
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:636: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with messages:
+  square_position := 40
+  40
+  OBJECT TOO LARGE
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+  The arrange places it as the centred square
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:661
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:682: FAILED:
+  REQUIRE( far_result.status == SequentialArrangeStatus::Done )
+with expansion:
+  2 == 0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 6 passed | 2 failed
+

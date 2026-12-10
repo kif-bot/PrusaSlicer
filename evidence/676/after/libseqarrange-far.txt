@@ -1,0 +1,5 @@
+Filters: "An object far from its origin is solved about its center"
+Randomness seeded to: 2946027176
+===============================================================================
+All tests passed (24 assertions in 1 test case)
+

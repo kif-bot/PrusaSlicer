@@ -1,0 +1,233 @@
+Filters: "Sequential clearance\, check and arrange of an object far from its origin"
+Randomness seeded to: 2877159415
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:603
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:617: PASSED:
+  REQUIRE_FALSE( shape.nozzle_polygons.empty() )
+with expansion:
+  !false
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+  The check gives the verdicts of the centred square
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:636
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:653: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+with message:
+  square_position := 40
+  40
+
+tests/fff_print/test_sequential_clearance.cpp:653: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+with message:
+  square_position := 140
+  110
+
+tests/fff_print/test_sequential_clearance.cpp:653: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+with message:
+  square_position := 110
+  110
+
+tests/fff_print/test_sequential_clearance.cpp:653: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+with message:
+  square_position := 125
+  135
+
+tests/fff_print/test_sequential_clearance.cpp:653: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+with message:
+  square_position := 125
+   60
+
+tests/fff_print/test_sequential_clearance.cpp:653: PASSED:
+  CHECK( far_conflict == centred_conflict )
+with expansion:
+  {?} == {?}
+with message:
+  square_position := 200
+  180
+
+tests/fff_print/test_sequential_clearance.cpp:657: PASSED:
+  CHECK( conflicts > 0 )
+with expansion:
+  3 > 0
+
+tests/fff_print/test_sequential_clearance.cpp:658: PASSED:
+  CHECK( conflicts < 6 )
+with expansion:
+  3 < 6
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:603
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:617: PASSED:
+  REQUIRE_FALSE( shape.nozzle_polygons.empty() )
+with expansion:
+  !false
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+  The arrange places it as the centred square
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:661
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:682: PASSED:
+  REQUIRE( far_result.status == SequentialArrangeStatus::Done )
+with expansion:
+  0 == 0
+
+tests/fff_print/test_sequential_clearance.cpp:683: PASSED:
+  REQUIRE( centred_result.status == SequentialArrangeStatus::Done )
+with expansion:
+  0 == 0
+
+tests/fff_print/test_sequential_clearance.cpp:684: PASSED:
+  REQUIRE( far_result.placements.size() == 2 )
+with expansion:
+  2 == 2
+
+tests/fff_print/test_sequential_clearance.cpp:685: PASSED:
+  REQUIRE( centred_result.placements.size() == 2 )
+with expansion:
+  2 == 2
+
+tests/fff_print/test_sequential_clearance.cpp:691: PASSED:
+  CHECK( (centred_placement.instance_id == centred_model.objects.front()->instances.front()->id().id) == square )
+with expansion:
+  true == true
+
+tests/fff_print/test_sequential_clearance.cpp:698: PASSED:
+  CHECK( far_placement.position.x() == Approx(expected.x()).margin(1e-6) )
+with expansion:
+  -934.59999999999990905
+  ==
+  Approx( -934.60000000000002274 )
+
+tests/fff_print/test_sequential_clearance.cpp:699: PASSED:
+  CHECK( far_placement.position.y() == Approx(expected.y()).margin(1e-6) )
+with expansion:
+  97.79985699999998872
+  ==
+  Approx( 97.79985699999998872 )
+
+tests/fff_print/test_sequential_clearance.cpp:700: PASSED:
+  CHECK( far_placement.bed == centred_placement.bed )
+with expansion:
+  0 == 0
+
+tests/fff_print/test_sequential_clearance.cpp:701: PASSED:
+  CHECK( far_placement.rotation == centred_placement.rotation )
+with expansion:
+  0.0 == 0.0
+
+tests/fff_print/test_sequential_clearance.cpp:691: PASSED:
+  CHECK( (centred_placement.instance_id == centred_model.objects.front()->instances.front()->id().id) == square )
+with expansion:
+  false == false
+
+tests/fff_print/test_sequential_clearance.cpp:698: PASSED:
+  CHECK( far_placement.position.x() == Approx(expected.x()).margin(1e-6) )
+with expansion:
+  141.90000000000000568
+  ==
+  Approx( 141.90000000000000568 )
+
+tests/fff_print/test_sequential_clearance.cpp:699: PASSED:
+  CHECK( far_placement.position.y() == Approx(expected.y()).margin(1e-6) )
+with expansion:
+  124.5 == Approx( 124.5 )
+
+tests/fff_print/test_sequential_clearance.cpp:700: PASSED:
+  CHECK( far_placement.bed == centred_placement.bed )
+with expansion:
+  0 == 0
+
+tests/fff_print/test_sequential_clearance.cpp:701: PASSED:
+  CHECK( far_placement.rotation == centred_placement.rotation )
+with expansion:
+  0.0 == 0.0
+
+tests/fff_print/test_sequential_clearance.cpp:707: PASSED:
+  CHECK( on_bed.x() > 0. )
+with expansion:
+  110.40000000000009095 > 0.0
+
+tests/fff_print/test_sequential_clearance.cpp:708: PASSED:
+  CHECK( on_bed.x() < 250. )
+with expansion:
+  110.40000000000009095 < 250.0
+
+tests/fff_print/test_sequential_clearance.cpp:709: PASSED:
+  CHECK( on_bed.y() > 0. )
+with expansion:
+  97.79985699999998872 > 0.0
+
+tests/fff_print/test_sequential_clearance.cpp:710: PASSED:
+  CHECK( on_bed.y() < 220. )
+with expansion:
+  97.79985699999998872 < 220.0
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:603
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:617: PASSED:
+  REQUIRE_FALSE( shape.nozzle_polygons.empty() )
+with expansion:
+  !false
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+  The plater draws no outline
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:715
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:721: PASSED:
+  REQUIRE_FALSE( hull.points.empty() )
+with expansion:
+  !false
+
+tests/fff_print/test_sequential_clearance.cpp:722: PASSED:
+  CHECK( sequential_clearance_outline(hull, shape).empty() )
+with expansion:
+  true
+
+tests/fff_print/test_sequential_clearance.cpp:723: PASSED:
+  CHECK( sequential_clearance_outline(hull, reversed_sequential_clearance_shape(shape)).empty() )
+with expansion:
+  true
+
+===============================================================================
+All tests passed (32 assertions in 1 test case)
+

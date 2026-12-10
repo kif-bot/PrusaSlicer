@@ -1,0 +1,46 @@
+Filters: "Sequential check and arrange of an object whose zone leaves the range of Clipper"
+Randomness seeded to: 340266140
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of an object whose zone leaves the range of
+Clipper
+  The check fails for the range, naming the object
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:744
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:750: PASSED:
+  CHECK( sequential_object_name(model, error.object_id) == "wide" )
+with expansion:
+  "wide" == "wide"
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of an object whose zone leaves the range of
+Clipper
+  The arrange fails for the range
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:754
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:768: PASSED:
+  CHECK( result.status == SequentialArrangeStatus::ObjectOutOfRange )
+with expansion:
+  3 == 3
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of an object whose zone leaves the range of
+Clipper
+  An object larger than the bed is still reported as too large
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:771
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:782: PASSED:
+
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+

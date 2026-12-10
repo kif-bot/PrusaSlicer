@@ -1,0 +1,35 @@
+Filters: "Base probe: an object out of the range about its center"
+Randomness seeded to: 3615858318
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Base probe: an object out of the range about its center
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:730
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:760: PASSED:
+  CHECK( what == "OBJECT TOO LARGE" )
+with expansion:
+  "OBJECT TOO LARGE" == "OBJECT TOO LARGE"
+with message:
+  check: OBJECT TOO LARGE, arrange status: 2 OBJECT TOO LARGE
+
+tests/fff_print/test_sequential_clearance.cpp:761: PASSED:
+  CHECK( result.status == SequentialArrangeStatus::ObjectTooLarge )
+with expansion:
+  2 == 2
+with message:
+  check: OBJECT TOO LARGE, arrange status: 2 OBJECT TOO LARGE
+
+tests/fff_print/test_sequential_clearance.cpp:762: warning:
+  check: OBJECT TOO LARGE, arrange status: 2 OBJECT TOO LARGE
+  check: OBJECT TOO LARGE, arrange status ObjectTooLarge: 1, error: OBJECT TOO
+  LARGE
+
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+

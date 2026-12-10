@@ -1,0 +1,50 @@
+Filters: [SequentialPrint]
+Randomness seeded to: 2402336056
+[2026-12-10 01:12:09.180] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-10 01:12:11.352] [error] [Print.cpp:1549] The sequential collision check failed: OBJECT TOO LARGE
+[2026-12-10 01:12:11.595] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+  The check gives the verdicts of the centred square
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:636
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:636: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with messages:
+  square_position := 40
+  40
+  OBJECT TOO LARGE
+
+-------------------------------------------------------------------------------
+Sequential clearance, check and arrange of an object far from its origin
+  The arrange places it as the centred square
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:661
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:682: FAILED:
+  REQUIRE( far_result.status == SequentialArrangeStatus::Done )
+with expansion:
+  2 == 0
+
+-------------------------------------------------------------------------------
+Base probe: an object out of the range about its center
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:730
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:762: warning:
+  check: OBJECT TOO LARGE, arrange status ObjectTooLarge: 1, error: OBJECT TOO
+  LARGE
+
+===============================================================================
+test cases:   17 |   16 passed | 1 failed
+assertions: 3223 | 3221 passed | 2 failed
+
