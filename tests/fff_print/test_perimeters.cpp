@@ -552,8 +552,12 @@ SCENARIO("Perimeters3", "[Perimeters]")
             // to prevent speeds from being altered
     config.print.items.opt("first_layer_speed").set(FloatOrPercentage{Percentage{100}});
 
-    auto test = [&config](const Vec3d &scale) {
-        std::string         gcode = Slic3r::Test::slice({ mesh(Slic3r::Test::TestMesh::V, Vec3d::Zero(), scale) }, config);
+    auto test = [&config](const Vec3d& scale, double rotation = 0.)
+    {
+        Domain::TriangleMesh v = mesh(Slic3r::Test::TestMesh::V, Vec3d::Zero(), scale);
+        if (rotation != 0.)
+            v.rotate(float(rotation), Domain::Axis::Z);
+        std::string gcode = Slic3r::Test::slice({v}, config);
         GCodeReader         parser;
         std::set<coord_t>   z_with_bridges;
         const double        bridge_speed = config.print.items.opt("bridge_speed").get<double>() * 60.;
@@ -569,6 +573,16 @@ SCENARIO("Perimeters3", "[Perimeters]")
         int n = test(Vec3d(1., 1., 1.));
         // One bridge layer under the V middle and one layer (two briding areas) under tops
         THEN("no overhangs printed with bridge speed") {
+            REQUIRE(n == 2);
+        }
+    }
+    GIVEN("V shape, unscaled, rotated by 90 degrees")
+    {
+        // The first solid layer under the V middle is a narrow strip over the void, bridged along
+        // its length. The bridge is to be widened to carry the wider layers above it, as unrotated.
+        int n = test(Vec3d(1., 1., 1.), 0.5 * M_PI);
+        THEN("bridge speed on two layers, as unrotated")
+        {
             REQUIRE(n == 2);
         }
     }
