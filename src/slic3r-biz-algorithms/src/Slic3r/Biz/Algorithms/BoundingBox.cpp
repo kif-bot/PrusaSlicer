@@ -60,8 +60,9 @@ template double distance<BoundingBox3d>(const BoundingBox3d&, const Vec3d&);
 /** @brief Zero if the point is inside the box */
 template<Domain::BoundingBoxConcept BoxType>
 [[nodiscard]] double distance_squared(const BoxType &box, const typename BoxType::VecType &point) {
-    // In double: Eigen computes it in the scalar of the box, and the square of a difference of
-    // scaled coordinates over 46340 units (0.05 mm) does not fit in 32 bits.
+    // In double: Eigen computes it in the scalar of the box, and for scaled coordinates the sum of the
+    // squared differences does not fit in 32 bits once it exceeds 2^31 - 1, which a difference of
+    // 46341 units (0.05 mm) on one axis already does. For float boxes, double also rounds less.
     const Eigen::AlignedBox<double, BoxType::Dim>
         eigen_box{box.min.template cast<double>(), box.max.template cast<double>()};
     return eigen_box.squaredExteriorDistance(point.template cast<double>());

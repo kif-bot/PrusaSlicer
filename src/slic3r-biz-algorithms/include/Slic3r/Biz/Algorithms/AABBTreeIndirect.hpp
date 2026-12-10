@@ -551,8 +551,9 @@ namespace detail {
 	};
 
     // Squared distance of a point from the outside of a box, computed in the type of the distance.
-    // A box of integer coordinates computes it in its own type, and the square of a coordinate
-    // difference over 46340 units (0.05 mm scaled) does not fit in 32 bits.
+    // A box of integer coordinates computes it in its own type, and the sum of the squared coordinate
+    // differences does not fit in 32 bits once it exceeds 2^31 - 1, which a difference of
+    // 46341 units (0.05 mm scaled) on one axis already does.
     template <typename Scalar, typename BoundingBox, typename Vector>
     static inline Scalar squared_exterior_distance(const BoundingBox& bbox, const Vector& point)
     {
