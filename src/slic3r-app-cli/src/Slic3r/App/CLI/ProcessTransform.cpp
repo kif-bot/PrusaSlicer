@@ -22,6 +22,7 @@
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Math.hpp"
+#include "libslic3r/SequentialArrange.hpp"
 
 #include <algorithm>
 #include <array>
@@ -298,7 +299,7 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
 
 namespace {
 
-SequentialArrangeTestHooks& sequential_arrange_test_hooks()
+SequentialArrangeTestHooks& test_hooks()
 {
     static SequentialArrangeTestHooks hooks;
     return hooks;
@@ -306,7 +307,7 @@ SequentialArrangeTestHooks& sequential_arrange_test_hooks()
 
 void notify_sequential_solve()
 {
-    if (const SequentialArrangeTestHooks& hooks{sequential_arrange_test_hooks()}; hooks.on_solve) {
+    if (const SequentialArrangeTestHooks& hooks{test_hooks()}; hooks.on_solve) {
         hooks.on_solve();
     }
 }
@@ -315,7 +316,12 @@ void notify_sequential_solve()
 
 void set_sequential_arrange_test_hooks(SequentialArrangeTestHooks hooks)
 {
-    sequential_arrange_test_hooks() = std::move(hooks);
+    test_hooks() = std::move(hooks);
+}
+
+const SequentialArrangeTestHooks& sequential_arrange_test_hooks()
+{
+    return test_hooks();
 }
 
 bool has_explicit_placement(const TransformParams& transform)
@@ -486,7 +492,18 @@ static bool arrange_or_check(
                 reporter.failed = true;
                 break;
             }
-            arrange_interactor.apply_checked_sequential_arrange(*found);
+            // False also for a result with nothing to place, which changes nothing and is no
+            // refusal. Every other false is a refusal, reported or not: the result was not
+            // applied.
+            const bool nothing_to_place{found->result && found->result->placements.empty()};
+            if (!arrange_interactor.apply_checked_sequential_arrange(*found) && !nothing_to_place) {
+                SPDLOG_ERROR(
+                    "The checked sequential arrange of the config container {} was not applied.",
+                    config_container_id
+                );
+                reporter.failed = true;
+                break;
+            }
             arrange_finished = true;
         } else if (sequential) {
             notify_sequential_solve();
@@ -558,8 +575,7 @@ std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
     {
         return std::nullopt;
     }
-    if (const SequentialArrangeTestHooks& hooks{sequential_arrange_test_hooks()}; hooks.on_checked)
-    {
+    if (const SequentialArrangeTestHooks& hooks{test_hooks()}; hooks.on_checked) {
         hooks.on_checked(checked);
     }
     return checked;

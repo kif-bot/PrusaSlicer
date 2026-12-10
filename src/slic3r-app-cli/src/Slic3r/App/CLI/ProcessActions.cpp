@@ -1308,8 +1308,8 @@ static int perform_slicing_exports(
             }
             if (!arranged) {
                 boost::nowide::cerr
-                    << "Internal error: The arrange for sequential printing, which succeeded "
-                       "before anything was written, failed for the slicing. Nothing was sliced."
+                    << "Internal error: Slicing could not obtain or apply the checked arrange for "
+                       "sequential printing. Nothing was sliced."
                     << std::endl;
                 return EXIT_FAILURE;
             }
@@ -1558,6 +1558,11 @@ int process_actions(
         }
         if (!project_ids.empty()) {
             project_interactor.select_project(selected_project_id);
+        }
+        if (const SequentialArrangeTestHooks& hooks{sequential_arrange_test_hooks()};
+            hooks.on_gate_passed)
+        {
+            hooks.on_gate_passed(checked_arranges);
         }
     }
 

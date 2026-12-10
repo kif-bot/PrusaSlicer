@@ -4,6 +4,7 @@
 #include "Slic3r/Domain/SelectionId.hpp"
 
 #include <functional>
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -39,11 +40,12 @@ void
 center_selected_project_beds_around_point(CLIRuntime& runtime, const Domain::Vec2d& center_point);
 
 /**
- * @brief What arrange_and_wait() does when the arrange for sequential printing fails.
+ * @brief Whether arrange_and_wait() prints a failed arrange for sequential printing. The caller
+ * decides what the failure means for the run.
  */
 enum class SequentialArrangeFailure
 {
-    // Print the error. The run fails (exit_code_sequential_arrange_failed).
+    // Print the error.
     Error,
     // Print nothing: the final arrange decides.
     Silent
@@ -89,12 +91,23 @@ struct SequentialArrangeTestHooks
      * change them, e.g. to break what the slicing expects from them.
      */
     std::function<void(CheckedSequentialArranges& checked)> on_checked;
+    /**
+     * Called with the checked results of all projects once the final arrange before the writers
+     * passed. It may change them, e.g. drop the results of a project.
+     */
+    std::function<void(std::map<Domain::SelectionId, CheckedSequentialArranges>& checked_projects)>
+        on_gate_passed;
 };
 
 /**
  * @brief Replaces the test hooks used by the next runs. Empty hooks restore the default.
  */
 void set_sequential_arrange_test_hooks(SequentialArrangeTestHooks hooks);
+
+/**
+ * @brief The test hooks set by set_sequential_arrange_test_hooks().
+ */
+const SequentialArrangeTestHooks& sequential_arrange_test_hooks();
 
 /**
  * @brief Runs the sequential arrange of arrange_and_wait() for the printers with complete_objects,
@@ -112,7 +125,8 @@ std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
  * @brief arrange_and_wait() with the results of check_sequential_arrange_and_wait(): the printers
  * with complete_objects apply their checked result without solving again, the other printers get
  * the ordinary arrange. Call it on the scene that was checked.
- * @return Whether no checked result was refused.
+ * @return Whether every printer with complete_objects had a checked result and applied it. A
+ * result with nothing to place applies as no change.
  */
 bool apply_checked_arrange_and_wait(
     CLIRuntime& runtime,
