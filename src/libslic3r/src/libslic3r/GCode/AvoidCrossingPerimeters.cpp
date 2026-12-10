@@ -704,7 +704,7 @@ static size_t avoid_perimeters(const AvoidCrossingPerimeters::Boundary &boundary
 }
 
 // Check if anyone of ExPolygons contains whole travel.
-// called by need_wipe() and AvoidCrossingPerimeters::travel_to()
+// called by AvoidCrossingPerimeters::travel_to()
 // FIXME Lukas H.: Maybe similar approach could also be used for ExPolygon::contains()
 static bool any_expolygon_contains(const ExPolygons               &lslices_offset,
                                    const std::vector<BoundingBox> &lslices_offset_bboxes,
@@ -727,71 +727,6 @@ static bool any_expolygon_contains(const ExPolygons               &lslices_offse
         }
     }
     return false;
-}
-
-// Check if anyone of ExPolygons contains whole travel.
-// called by need_wipe()
-static bool any_expolygon_contains(const ExPolygons &ex_polygons, const std::vector<BoundingBox> &ex_polygons_bboxes, const EdgeGrid::Grid &grid_lslice_offset, const Polyline &travel)
-{
-    assert(ex_polygons.size() == ex_polygons_bboxes.size());
-    if(std::any_of(travel.points.begin(), travel.points.end(), [&grid_lslice_offset](const Point &point) { return !grid_lslice_offset.bbox().contains(point); }))
-        return false;
-
-    FirstIntersectionVisitor visitor(grid_lslice_offset);
-    bool any_intersection = false;
-    for (size_t line_idx = 1; line_idx < travel.size(); ++line_idx) {
-        visitor.pt_current = &travel.points[line_idx - 1];
-        visitor.pt_next    = &travel.points[line_idx];
-        grid_lslice_offset.visit_cells_intersecting_line(*visitor.pt_current, *visitor.pt_next, visitor);
-        any_intersection = visitor.intersect;
-        if (any_intersection) break;
-    }
-
-    if (!any_intersection) {
-        for (const ExPolygon &ex_polygon : ex_polygons) {
-            const BoundingBox &bbox = ex_polygons_bboxes[&ex_polygon - &ex_polygons.front()];
-            if (std::all_of(travel.points.begin(), travel.points.end(), [&bbox](const Point &point) { return bbox.contains(point); }) &&
-                Algorithms::ExPolygon::contains(ex_polygon, travel.points.front()))
-                return true;
-        }
-    }
-    return false;
-}
-
-static bool need_wipe(
-    const GCodeGenerator& gcodegen,
-    const std::vector<double>& travel_max_lift,
-    const ExPolygons& lslices_offset,
-    const std::vector<BoundingBox>& lslices_offset_bboxes,
-    const EdgeGrid::Grid& grid_lslices_offset,
-    const Line& original_travel,
-    const Polyline& result_travel,
-    const size_t intersection_count
-)
-{
-    bool z_lift_enabled = travel_max_lift.at(gcodegen.writer().extruder()->id()) > 0.;
-    bool wipe_needed    = false;
-
-    // If the original unmodified path doesn't have any intersection with boundary, then it is entirely inside the object otherwise is entirely
-    // outside the object.
-    if (intersection_count > 0) {
-        // The original layer is intersected with defined boundaries. Then it is necessary to make a detailed test.
-        // If the z-lift is enabled, then a wipe is needed when the original travel leads above the holes.
-        if (z_lift_enabled) {
-            if (any_expolygon_contains(lslices_offset, lslices_offset_bboxes, grid_lslices_offset, original_travel)) {
-                // Check if original_travel and result_travel are not same.
-                // If both are the same, then it is possible to skip testing of result_travel
-                wipe_needed = !(result_travel.size() > 2 && result_travel.first_point() == original_travel.a && result_travel.last_point() == original_travel.b) &&
-                              !any_expolygon_contains(lslices_offset, lslices_offset_bboxes, grid_lslices_offset, result_travel);
-            } else {
-                wipe_needed = true;
-            }
-        } else {
-            wipe_needed = !any_expolygon_contains(lslices_offset, lslices_offset_bboxes, grid_lslices_offset, result_travel);
-        }
-    }
-
-    return wipe_needed;
 }
 
 // Adds points around all vertices so that the offset affects only small sections around these vertices.
@@ -1201,9 +1136,7 @@ static void init_boundary(AvoidCrossingPerimeters::Boundary *boundary, Polygons 
 Polyline AvoidCrossingPerimeters::travel_to(
     const GCodeGenerator& gcodegen,
     const Point& point,
-    double max_detour,
-    const std::vector<double>& travel_max_lift,
-    bool* could_be_wipe_disabled
+    double max_detour
 )
 {
     // If use_external, then perform the path planning in the world coordinate system (correcting for the gcodegen offset).
@@ -1215,7 +1148,6 @@ Polyline AvoidCrossingPerimeters::travel_to(
     const Line  travel(start, end);
 
     Polyline result_pl;
-    size_t   travel_intersection_count = 0;
     Vec2d startf = start.cast<double>();
     Vec2d endf   = end  .cast<double>();
 
@@ -1227,7 +1159,7 @@ Polyline AvoidCrossingPerimeters::travel_to(
 
         // Trim the travel line by the bounding box.
         if (!m_internal.boundaries.empty() && Geometry::liang_barsky_line_clipping(startf, endf, m_internal.bbox)) {
-            travel_intersection_count = avoid_perimeters(m_internal, startf.cast<coord_t>(), endf.cast<coord_t>(), *gcodegen.layer(), result_pl);
+            avoid_perimeters(m_internal, startf.cast<coord_t>(), endf.cast<coord_t>(), *gcodegen.layer(), result_pl);
             result_pl.points.front()  = start;
             result_pl.points.back()   = end;
         }
@@ -1238,7 +1170,7 @@ Polyline AvoidCrossingPerimeters::travel_to(
 
         // Trim the travel line by the bounding box.
         if (!m_external.boundaries.empty() && Geometry::liang_barsky_line_clipping(startf, endf, m_external.bbox)) {
-            travel_intersection_count = avoid_perimeters(m_external, startf.cast<coord_t>(), endf.cast<coord_t>(), *gcodegen.layer(), result_pl);
+            avoid_perimeters(m_external, startf.cast<coord_t>(), endf.cast<coord_t>(), *gcodegen.layer(), result_pl);
             result_pl.points.front()  = start;
             result_pl.points.back()   = end;
         }
@@ -1246,37 +1178,21 @@ Polyline AvoidCrossingPerimeters::travel_to(
 
     if(result_pl.empty()) {
         // Travel line is completely outside the bounding box.
-        result_pl                 = {start, end};
-        travel_intersection_count = 0;
+        result_pl = {start, end};
     }
 
-    bool max_detour_length_exceeded = false;
     if (max_detour != 0) {
         double direct_length     = travel.length();
         double detour            = result_pl.length() - direct_length;
         double max_detour_length = scale_(max_detour);
         if (detour > max_detour_length) {
-            result_pl                  = {start, end};
-            max_detour_length_exceeded = true;
+            result_pl = {start, end};
         }
     }
 
     if (use_external) {
         result_pl.translate(-scaled_origin);
-        *could_be_wipe_disabled = false;
-    } else if (max_detour_length_exceeded) {
-        *could_be_wipe_disabled = false;
-    } else
-        *could_be_wipe_disabled = !need_wipe(
-            gcodegen,
-            travel_max_lift,
-            m_lslices_offset,
-            m_lslices_offset_bboxes,
-            m_grid_lslices_offset,
-            travel,
-            result_pl,
-            travel_intersection_count
-        );
+    }
 
     return result_pl;
 }

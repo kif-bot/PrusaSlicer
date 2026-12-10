@@ -27,12 +27,14 @@ add_executable(${_TEST_NAME}_tests
 	test_gcodewriter.cpp
 	test_cancel_object.cpp
 	test_sequential_arrange.cpp
+	test_sequential_clearance.cpp
 	test_sequential_collision.cpp
 	test_sequential_print.cpp
     test_layers.cpp
     test_line_context.cpp
 	test_model.cpp
 	test_multi.cpp
+	test_pressure_advance.cpp
 	test_tool_change_motion.cpp
 	test_perimeters.cpp
     test_post_process_hook.cpp

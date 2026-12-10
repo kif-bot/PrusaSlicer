@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/App/Lua/PluginDialog.hpp"
 #include "Slic3r/App/Lua/PluginSystem.hpp"
@@ -25,6 +26,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 using namespace Slic3r;
 
@@ -231,71 +233,159 @@ TEST_CASE_METHOD(
     CHECK_FALSE(ran);
 }
 
+namespace {
+// A bundle of project plugins, run as from the plugin dialog.
+struct PluginBundle
+{
+    // Writes a bundle whose plugins are the scripts, by their ids.
+    explicit PluginBundle(const std::vector<std::pair<std::string, std::string>>& scripts)
+    {
+        const boost::filesystem::path bundle_dir = plugins_dir.path() / "com.test.fonts";
+        boost::filesystem::create_directories(bundle_dir);
+        const auto write_file = [](const boost::filesystem::path& path, const std::string& content)
+        {
+            boost::nowide::ofstream file(path.string());
+            file << content;
+        };
+        write_file(
+            bundle_dir / "manifest.json",
+            R"({"id":"com.test.fonts","version":"1.0.0","author":"tester","name":"Fonts",)"
+            R"("license":"MIT","min_slicer_version":"3.0.0-alpha0","plugin_api_version":"1.0.0",)"
+            R"("required_apis":{"project.plugin":"1.0.0"}})"
+        );
+        for (const auto& [id, script] : scripts)
+            write_file(bundle_dir / (id + ".lua"), script);
+    }
+
+    const Tests::TestTempDir plugins_dir;
+};
+
+// A project plugin whose execute() runs the body.
+std::string project_plugin(const std::string& id, const std::string& body)
+{
+    return "info = {id = \""
+        + id
+        + "\", type = \"project.plugin\", title = \""
+        + id
+        + "\", menu = \"Test/"
+        + id
+        + "\"}\nfunction execute(opts)\n"
+        + body
+        + "\nend\n";
+}
+} // namespace
+
+// Loads the bundle and runs its plugins, as the Run button of the plugin dialog does.
+struct PluginRunFixture : PluginSystemFixture
+{
+    void load(const PluginBundle& bundle)
+    {
+        // The paths are an initializer list, which make_unique does not forward.
+        plugin_system.reset(new App::Lua::PluginSystem(
+            {{bundle.plugins_dir.path().string(), true}},
+            *project_interactor,
+            font_manager
+        ));
+        plugin_system->rescan();
+        // The application inserts the dialog into its items.
+        App::Yoga::Passthrough<App::Lua::PluginDialog>& dialog_owner = plugin_system->init_dialog();
+        dialog                                                       = dialog_owner.get();
+        root.insert(dialog_owner.release(), root.items().size());
+        // A plugin run changes the selected project.
+        project_interactor->preset_interactor().load_preset_bundle(
+            Biz::Preset::IO::BundlePaths::make_test_runtime(Tests::get_datadir())
+        );
+        project_interactor->new_project();
+    }
+
+    void run(const std::string& id)
+    {
+        plugin_system->execute_plugin("com.test.fonts." + id);
+        App::Yoga::LayoutButton* run_button = find_run_button(*dialog->content_item());
+        REQUIRE(run_button != nullptr);
+        run_button->callbacks().action();
+    }
+
+    // A script that runs to its end adds an object, so a script error leaves the count.
+    size_t object_count() const
+    {
+        return project_interactor->selected_project().model().objects.size();
+    }
+
+    CountingFontManager font_manager;
+    std::unique_ptr<App::Lua::PluginSystem> plugin_system;
+    App::Lua::PluginDialog* dialog = nullptr;
+};
+
 TEST_CASE_METHOD(
-    PluginSystemFixture,
+    PluginRunFixture,
     "Plugin system lists the installed fonts only for a plugin that uses them",
     "[plugin][fonts]"
 )
 {
-    const Tests::TestTempDir plugins_dir;
-    const boost::filesystem::path bundle_dir = plugins_dir.path() / "com.test.fonts";
-    boost::filesystem::create_directories(bundle_dir);
-    const auto write_file = [](const boost::filesystem::path& path, const std::string& content)
-    {
-        boost::nowide::ofstream file(path.string());
-        file << content;
-    };
-    write_file(
-        bundle_dir / "manifest.json",
-        R"({"id":"com.test.fonts","version":"1.0.0","author":"tester","name":"Fonts",)"
-        R"("license":"MIT","min_slicer_version":"3.0.0-alpha0","plugin_api_version":"1.0.0",)"
-        R"("required_apis":{"project.plugin":"1.0.0"}})"
+    const PluginBundle bundle(
+        {{"plain", project_plugin("plain", "")},
+         {"font",
+          project_plugin(
+              "font",
+              "assert(api.get_default_font() ~= nil)\n"
+              "api.project:add_object({mesh = api.make_torus(10, 2)})"
+          )}}
     );
-    write_file(
-        bundle_dir / "plain.lua",
-        R"(info = {id = "plain", type = "project.plugin", title = "Plain", menu = "Test/Plain"}
-function execute(opts) end
-)"
-    );
-    write_file(
-        bundle_dir / "font.lua",
-        R"(info = {id = "font", type = "project.plugin", title = "Font", menu = "Test/Font"}
-function execute(opts)
-    assert(api.get_default_font() ~= nil)
-    api.project:add_object({mesh = api.make_torus(10, 2)})
-end
-)"
-    );
+    load(bundle);
 
-    CountingFontManager font_manager;
-    App::Lua::PluginSystem
-        plugin_system({{plugins_dir.path().string(), true}}, *project_interactor, font_manager);
-    plugin_system.rescan();
-    // The application inserts the dialog into its items.
-    App::Yoga::Passthrough<App::Lua::PluginDialog>& dialog_owner = plugin_system.init_dialog();
-    App::Lua::PluginDialog* dialog                               = dialog_owner.get();
-    root.insert(dialog_owner.release(), root.items().size());
-    // A plugin run changes the selected project.
-    project_interactor->preset_interactor().load_preset_bundle(
-        Biz::Preset::IO::BundlePaths::make_test_runtime(Tests::get_datadir())
-    );
-    project_interactor->new_project();
-    const auto run                 = [dialog, &plugin_system](const std::string& id)
-    {
-        plugin_system.execute_plugin(id);
-        App::Yoga::LayoutButton* run_button = find_run_button(*dialog->content_item());
-        REQUIRE(run_button != nullptr);
-        run_button->callbacks().action();
-    };
-
-    run("com.test.fonts.plain");
+    run("plain");
     CHECK(font_manager.font_listings == 0);
 
-    const auto object_count = [this]()
-    { return project_interactor->selected_project().model().objects.size(); };
     REQUIRE(object_count() == 0);
-    run("com.test.fonts.font");
+    run("font");
     CHECK(font_manager.font_listings > 0);
+    // The script ran to its end: the object it adds is in the project.
+    CHECK(object_count() == 1);
+}
+
+TEST_CASE_METHOD(PluginRunFixture, "Plugin embosses a text", "[plugin][fonts]")
+{
+    const PluginBundle bundle(
+        {{"default_font",
+          project_plugin(
+              "default_font",
+              "api.project:add_object({mesh = api.emboss_text({text = \"A\"})})"
+          )},
+         {"given_font",
+          project_plugin(
+              "given_font",
+              "api.project:add_object({mesh = api.emboss_text({text = \"A\", font = api.get_default_font()})})"
+          )}}
+    );
+    load(bundle);
+
+    // The default font of the application, or the font given by the script.
+    const std::string id = GENERATE("default_font", "given_font");
+    CAPTURE(id);
+    run(id);
+    REQUIRE(object_count() == 1);
+    const Domain::ModelObject& object =
+        *project_interactor->selected_project().model().objects.front();
+    REQUIRE(object.volumes.size() == 1);
+    CHECK_FALSE(object.volumes.front()->mesh().its.indices.empty());
+}
+
+TEST_CASE_METHOD(PluginRunFixture, "Plugin reads the name of a font", "[plugin][fonts]")
+{
+    const PluginBundle bundle(
+        {{"font_names",
+          project_plugin(
+              "font_names",
+              "assert(api.get_default_font().name == \"Default font\")\n"
+              "assert(api.fonts()[1].name == \"Default font\")\n"
+              "assert(api.get_font(\"Default\").name == \"Default font\")\n"
+              "api.project:add_object({mesh = api.make_torus(10, 2)})"
+          )}}
+    );
+    load(bundle);
+
+    run("font_names");
     // The script ran to its end: the object it adds is in the project.
     CHECK(object_count() == 1);
 }

@@ -47,7 +47,9 @@ public:
 
     /**
      * @brief The arrange is for sequential printing (complete_objects): the solver uses the convex
-     * hulls and places the objects itself, so the geometry and the alignment are hidden.
+     * hulls and places the objects itself, so the geometry and the alignment are hidden, and a
+     * note says that the arrange takes the extruder and the gantry into account. The help leaves
+     * out the arrange of the selection, which arranges the whole printer in this mode.
      */
     void set_sequential(bool sequential);
 
@@ -66,6 +68,10 @@ private:
     PivotPicker* m_pivot_picker{nullptr};
     Yoga::Item* m_bed_segments_section{nullptr};
     Yoga::Separator* m_bed_segments_separator{nullptr};
+    Yoga::Item* m_sequential_note_section{nullptr};
+    Yoga::Separator* m_sequential_note_separator{nullptr};
+    Yoga::Item* m_help{nullptr};
+    Yoga::Item* m_sequential_help{nullptr};
     bool m_sequential{false};
     Yoga::LayoutButton* m_arrange_button{nullptr};
     std::optional<Domain::BedSegments> m_bed_segments;

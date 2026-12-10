@@ -958,6 +958,23 @@ AbortReason Sandbox::poll(lua_State* /* L */)
     return m_abort;
 }
 
+bool Sandbox::reserve(std::uint64_t bytes)
+{
+    const std::size_t limit = m_options.memory_limit;
+    const auto fits = [&] { return limit == 0 || bytes <= limit - std::min(limit, m_memory_used); };
+    if (fits()) {
+        return true;
+    }
+    // As Lua does before it refuses an allocation: garbage does not count. Plugins cannot set a
+    // __gc metamethod, so no Lua code runs here.
+    lua_gc(m_state, LUA_GCCOLLECT);
+    if (fits()) {
+        return true;
+    }
+    set_abort(AbortReason::MemoryLimit);
+    return false;
+}
+
 int Sandbox::raise_abort(lua_State* L, AbortReason reason)
 {
     return luaL_error(L, "%s", abort_message(reason));

@@ -1,0 +1,106 @@
+#pragma once
+
+#include <cstddef>
+#include <map>
+#include <memory>
+#include <unordered_map>
+
+#include "Slic3r/App/Plater/SequentialClearance.hpp"
+#include "Slic3r/Domain/ElementRef.hpp"
+
+namespace Slic3r::Domain {
+class Project;
+} // namespace Slic3r::Domain
+
+namespace Slic3r::App::Scene {
+class Node;
+class Scene;
+} // namespace Slic3r::App::Scene
+
+namespace Slic3r::App::Render {
+class Device;
+class Geometry;
+} // namespace Slic3r::App::Render
+
+namespace Slic3r::App::Plater {
+
+/**
+ * @brief Tag of the scene nodes of the sequential clearance outlines.
+ */
+struct SequentialClearanceNodeTag
+{
+    std::size_t instance_id{0};
+};
+
+/**
+ * @brief The extruder clearance outlines of sequential printing, shown around the other
+ * instances of a bed while instances on it are moved (2.7 showed them while dragging). Each
+ * outline is where the moving instances may not be, for their place in the print order (see
+ * sequential_clearance_shape_around()).
+ *
+ * The outlines are cached per instance (SequentialClearanceCache), so a move computes the
+ * outline of an instance only once, and a later move only when the instance or the printer
+ * changed. The clearance shape of a printer is read once per move.
+ */
+class SequentialClearanceContours
+{
+public:
+    SequentialClearanceContours();
+    ~SequentialClearanceContours();
+    SequentialClearanceContours(SequentialClearanceContours&&) noexcept;
+    SequentialClearanceContours& operator=(SequentialClearanceContours&&) noexcept;
+
+    /**
+     * @brief Shows the outlines around the other instances of the beds of the instances
+     * @p moving (see sequential_clearance_beds()). Call it on each step of a move.
+     */
+    void update_scene(
+        Render::Device& device,
+        const Domain::Project& project,
+        Scene::Scene& scene,
+        const Domain::ElementRefs& moving
+    );
+
+    /**
+     * @brief Removes the outlines from the scene, the move has ended.
+     */
+    void clear_scene(Scene::Scene& scene);
+
+    /**
+     * @brief Removes the outlines from the scene and forgets the move and the clearance shapes:
+     * the project was left or its printer changed, possibly in the middle of a move. A move that
+     * goes on reads the printer again.
+     */
+    void reset(Scene::Scene& scene);
+
+    /**
+     * @brief Drops the outlines and the geometries of the instances that @p project does not have
+     * any more.
+     */
+    void prune(const Domain::Project& project, Scene::Scene& scene);
+
+    bool is_shown() const
+    {
+        return m_nodes_shown;
+    }
+
+private:
+    struct ShownOutline
+    {
+        std::size_t revision{0};
+        std::unique_ptr<Render::Geometry> geometry;
+    };
+
+    const SequentialClearanceShape& printer_shape(const Domain::ConfigContainer& printer);
+
+    SequentialClearanceCache m_cache;
+    // The clearance shape of each printer, read at the start of a move.
+    std::map<std::size_t, SequentialClearanceShape> m_shapes;
+    bool m_moving{false};
+    // The geometries of the outlines by instance id, kept between moves. Their nodes are found by
+    // their tag, so that a node removed with the rest of the scene is never used.
+    std::unordered_map<std::size_t, ShownOutline> m_shown;
+    bool m_nodes_shown{false};
+};
+
+} // namespace Slic3r::App::Plater

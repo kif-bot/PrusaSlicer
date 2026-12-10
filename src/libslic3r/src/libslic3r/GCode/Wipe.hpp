@@ -53,7 +53,9 @@ public:
         GCodeGenerator& gcodegen,
         const std::vector<double>& retract_speed,
         double travel_speed,
-        bool toolchange
+        bool toolchange,
+        // Whether the print restarts the tool, then the extra length on restart is kept for it.
+        bool restart = true
     );
 
     // Reduce feedrate a bit; travel speed is often too high to move on existing material.

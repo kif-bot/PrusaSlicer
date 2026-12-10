@@ -4,6 +4,7 @@ add_executable(${_TEST_NAME}_tests
     ${_TEST_NAME}_tests_main.cpp
     test_thumbnails_input_string.cpp
     test_thumbnails_ini_string.cpp
+    test_thumbnail_codec.cpp
 )
 
 target_link_libraries(${_TEST_NAME}_tests test_common libslic3r slic3r-shared)

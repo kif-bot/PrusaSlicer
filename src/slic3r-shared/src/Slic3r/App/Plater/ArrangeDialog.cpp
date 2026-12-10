@@ -148,7 +148,9 @@ SliderWithInput* append_spacing_slider(Item* container,
     return slider;
 }
 
-static ItemPtr help()
+// In sequential mode the arrange of the selection arranges the whole printer, so the help leaves
+// out the lines of the selection.
+static ItemPtr help(const bool sequential)
 {
     ItemPtr result{std::make_unique<Item>()};
     result->set_orientation(Orientation::Vertical);
@@ -160,7 +162,9 @@ static ItemPtr help()
     GizmoHelpFactory all_beds_help;
     all_beds_help.init(result.get());
     all_beds_help.add_item({"A"}, _u8L("Arrange"));
-    all_beds_help.add_item({"SHIFT", "A"}, _u8L("Arrange selection"));
+    if (!sequential) {
+        all_beds_help.add_item({"SHIFT", "A"}, _u8L("Arrange selection"));
+    }
 
     auto single_bed_text{result->emplace_back<Text>(_u8L("Current bed"))};
     single_bed_text->set_font_type(Render::ImguiFontType::Bold);
@@ -168,7 +172,9 @@ static ItemPtr help()
     GizmoHelpFactory single_bed_help;
     single_bed_help.init(result.get());
     single_bed_help.add_item({"D"}, _u8L("Arrange"));
-    single_bed_help.add_item({"SHIFT", "D"}, _u8L("Arrange selection"));
+    if (!sequential) {
+        single_bed_help.add_item({"SHIFT", "D"}, _u8L("Arrange selection"));
+    }
 
     return result;
 }
@@ -201,6 +207,22 @@ ArrangeDialog::ArrangeDialog(
             .initially_selected = false,
         },
     };
+
+    // The note of 2.9.7 for sequential printing, see set_sequential().
+    m_sequential_note_section = content()->emplace_back<Item>();
+    m_sequential_note_section->set_flex_shrink(0);
+    m_sequential_note_section->set_padding({20_fpx, 15_fpx, 20_fpx, 15_fpx});
+    auto sequential_note{m_sequential_note_section->emplace_back<Text>(_u8L(
+        "Sequential printing is active. Arrange algorithm will use geometry of the printer "
+        "to optimize objects placement and avoid collisions with the gantry."
+    ))};
+    sequential_note->set_wrap_mode(Text::WrapMode::Wrap);
+    // The full width of the dialog, wrapped; otherwise the item shrinks it to one letter.
+    sequential_note->set_flex_shrink(0);
+    sequential_note->set_width_percent(100.f);
+    m_sequential_note_separator = add_separator(content());
+    m_sequential_note_section->set_visible(false);
+    m_sequential_note_separator->set_visible(false);
 
     auto mode_spacing_section{content()->emplace_back<Item>()};
     mode_spacing_section->set_flex_shrink(0);
@@ -281,7 +303,13 @@ ArrangeDialog::ArrangeDialog(
     help_section->set_flex_shrink(0);
     help_section->set_padding({20_fpx, 15_fpx, 20_fpx, 15_fpx});
     help_section->set_flex_shrink(0);
-    help_section->append(help());
+    ItemPtr regular_help{help(false)};
+    ItemPtr sequential_help{help(true)};
+    m_help            = regular_help.get();
+    m_sequential_help = sequential_help.get();
+    m_sequential_help->set_visible(false);
+    help_section->append(std::move(regular_help));
+    help_section->append(std::move(sequential_help));
 
     m_arrange_button = add_bottom_bar_button(m_arrange_all_label);
     m_arrange_button->callbacks().action = [this]() {
@@ -302,6 +330,10 @@ void ArrangeDialog::update_segments_visibility() {
 void ArrangeDialog::set_sequential(const bool sequential)
 {
     m_sequential = sequential;
+    m_sequential_note_section->set_visible(sequential);
+    m_sequential_note_separator->set_visible(sequential);
+    m_help->set_visible(!sequential);
+    m_sequential_help->set_visible(sequential);
     m_geometry_handling->set_visible(!sequential);
     update_segments_visibility();
 }

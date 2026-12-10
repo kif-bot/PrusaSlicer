@@ -79,6 +79,10 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                     return Biz::_u8L("Import STL/3MF");
                 case MenuItemName::ImportZip:
                     return Biz::_u8L("Import ZIP archive");
+                case MenuItemName::ImportConfigBundle:
+                    return Biz::_u8L("Import Config Bundle") + dots;
+                case MenuItemName::ImportLegacyPresets:
+                    return Biz::_u8L("Import Presets from PrusaSlicer 2.9") + dots;
                 case MenuItemName::JumpToValue:
                     return Biz::_u8L("Jump to height");
                 case MenuItemName::ShapeGallery:
@@ -336,6 +340,8 @@ Render::Icon MenuBuilder::item_icon(UniversalMenuItemName menu_item_name)
         return Render::Icon::SupportModifier;
 
     case MenuItemName::Import:
+    case MenuItemName::ImportConfigBundle:
+    case MenuItemName::ImportLegacyPresets:
     case MenuItemName::Edit:
     case MenuItemName::DeselectAll:
     case MenuItemName::JumpToValue:

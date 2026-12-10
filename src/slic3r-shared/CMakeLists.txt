@@ -173,6 +173,10 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/App/Plater/MeasureUtils.hpp
         include/Slic3r/App/Plater/Measure.hpp
         src/Slic3r/App/Plater/Measure.cpp
+        include/Slic3r/App/Plater/SequentialClearance.hpp
+        src/Slic3r/App/Plater/SequentialClearance.cpp
+        include/Slic3r/App/Plater/SequentialClearanceContours.hpp
+        src/Slic3r/App/Plater/SequentialClearanceContours.cpp
         include/Slic3r/App/Plater/SinkingContours.hpp
         src/Slic3r/App/Plater/SinkingContours.cpp
         include/Slic3r/App/Plater/SinkingContoursHelper.hpp
@@ -633,6 +637,14 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/OpenFiles/OpenFilesDialogModel.cpp
         include/Slic3r/App/OpenFiles/OpenFilesDialog.hpp
         src/Slic3r/App/OpenFiles/OpenFilesDialog.cpp
+        include/Slic3r/App/LegacyImport/LegacyImportFlow.hpp
+        src/Slic3r/App/LegacyImport/LegacyImportFlow.cpp
+        include/Slic3r/App/LegacyImport/LegacyImportReportModel.hpp
+        src/Slic3r/App/LegacyImport/LegacyImportReportModel.cpp
+        include/Slic3r/App/LegacyImport/LegacyImportReportDialog.hpp
+        src/Slic3r/App/LegacyImport/LegacyImportReportDialog.cpp
+        include/Slic3r/App/LegacyImport/LegacyPresetImportController.hpp
+        src/Slic3r/App/LegacyImport/LegacyPresetImportController.cpp
         include/Slic3r/App/IMsgBoxProvider.hpp
 
         include/Slic3r/App/Yoga/Namespace.hpp
@@ -871,6 +883,9 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Utils/CopyFile.hpp
         src/Slic3r/Biz/Utils/AtomicFile.cpp
         include/Slic3r/Biz/Utils/AtomicFile.hpp
+        src/Slic3r/Biz/Utils/FileLock.cpp
+        include/Slic3r/Biz/Utils/FileLock.hpp
+        src/Slic3r/Biz/Utils/TestHooks.hpp
         include/Slic3r/Biz/ObjectSettingsInteractor.hpp
         src/Slic3r/Biz/ObjectSettingsInteractor.cpp
         include/Slic3r/Biz/ObjectSettingsObservableList.hpp
@@ -1052,6 +1067,9 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/ResultExport/ResultExportInteractor.hpp
         include/Slic3r/Biz/ResultExport/IResultExportBinarizeListener.hpp
         include/Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp
+        include/Slic3r/Biz/ResultExport/IGCodeExportHook.hpp
+        include/Slic3r/Biz/ResultExport/PluginStore.hpp
+        src/Slic3r/Biz/ResultExport/PluginStore.cpp
         include/Slic3r/Biz/ResultExport/ResultExportDataFinalizer.hpp
         include/Slic3r/Biz/ResultExport/SLA/SL1.hpp
         include/Slic3r/Biz/ResultExport/SLA/Zipper.hpp
@@ -1436,6 +1454,10 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Lua/GCodePostProcessorRunner.cpp
         src/Slic3r/App/Lua/GCodePostProcessorApi.hpp
         src/Slic3r/App/Lua/GCodePostProcessorApi.cpp
+        src/Slic3r/App/Lua/GCodePostProcessorGeom.cpp
+        src/Slic3r/App/Lua/GCodePostProcessorImage.cpp
+        src/Slic3r/App/Lua/GCodePostProcessorModules.hpp
+        src/Slic3r/App/Lua/LuaArguments.hpp
         include/Slic3r/App/Lua/ConfigValueToLua.hpp
         src/Slic3r/App/Lua/ConfigValueToLua.cpp
         include/Slic3r/App/Lua/PluginDialog.hpp
@@ -1765,8 +1787,10 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/App/AppConfigTests.cpp
             test/Slic3r/App/AppConfigPersistenceTests.cpp
+            test/Slic3r/App/AppConfigConcurrentSaveTests.cpp
             test/Slic3r/App/AppServicesTests.cpp
             test/Slic3r/Biz/Utils/AtomicFileTests.cpp
+            test/Slic3r/Biz/Utils/FileLockTests.cpp
             test/Slic3r/Biz/Utils/CopyFileTests.cpp
             test/Slic3r/App/StartupLogLevelTests.cpp
             test/Slic3r/App/AccountServiceSwitcherTests.cpp
@@ -1777,12 +1801,16 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Browser/ConnectPageAuthTests.cpp
             test/Slic3r/App/Browser/ConnectNavigationLockTests.cpp
             test/Slic3r/App/OpenFiles/OpenFilesDialogModelTests.cpp
+            test/Slic3r/App/LegacyImport/LegacyImportFlowTests.cpp
+            test/Slic3r/App/LegacyImport/LegacyImportReportModelTests.cpp
             test/Slic3r/App/WildcardsTests.cpp
 
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
             test/Slic3r/App/Lua/PluginTypesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorTests.cpp
+            test/Slic3r/App/Lua/GCodePostProcessorModulesTests.cpp
+            test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp
             test/Slic3r/App/Lua/PluginSystemFontsTests.cpp
 
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
@@ -1796,6 +1824,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Scene/ClipperTests.cpp
             test/Slic3r/App/Scene/MouseBindingScheme.cpp
 
+            test/Slic3r/App/Plater/SequentialClearanceTests.cpp
             test/Slic3r/App/Plater/SurfaceMesh.cpp
 
             test/Slic3r/App/PresetUpdater/PresetUpdaterControllerStateTests.cpp
@@ -1840,6 +1869,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ExportGcodeTests.cpp
             test/Slic3r/Biz/ResultExport/BedExportTests.cpp
             test/Slic3r/Biz/ResultExport/CaseFoldingTests.cpp
+            test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectTests.cpp
@@ -1859,9 +1889,11 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ObservableListSearcherTests.cpp
 
         test/Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp
+        test/Slic3r/TestUtils/BeforeReplaceScope.hpp
         test/Slic3r/TestUtils/DispatchUtils.hpp
         test/Slic3r/TestUtils/InvalidUtf8Names.hpp
         test/Slic3r/TestUtils/JobManagerScope.hpp
+        test/Slic3r/TestUtils/LockAttemptScope.hpp
         test/Slic3r/TestUtils/MemorySecretStore.hpp
         test/Slic3r/TestUtils/ScopedRenameFailure.cpp
         test/Slic3r/TestUtils/ScopedRenameFailure.hpp

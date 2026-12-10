@@ -356,4 +356,29 @@ void LuaEngine::throw_if_aborted()
     }
 }
 
+void LuaEngine::reserve_memory(const std::uint64_t bytes)
+{
+    if (m_sandbox && !m_sandbox->reserve(bytes)) {
+        throw LuaException(abort_message(AbortReason::MemoryLimit));
+    }
+}
+
+void LuaEngine::check_output_size(const std::uint64_t size, const std::string_view what) const
+{
+    if (!m_sandbox) {
+        return;
+    }
+    const std::uint64_t limit = m_sandbox->options().output_limit;
+    if (limit != 0 && size > limit) {
+        throw LuaException(
+            fmt::format(
+                "{}: result of {} bytes exceeds the output limit of {} bytes",
+                what,
+                size,
+                limit
+            )
+        );
+    }
+}
+
 } // namespace Slic3r::Biz::Lua

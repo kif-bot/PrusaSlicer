@@ -274,16 +274,71 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration with more filaments than 
     const ScopedTempDir temp_dir;
     const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
     const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
-    const fs::path filament_path = temp_dir.path() / "filament.ini";
-    // The filament names of a multi-material configuration, the MK4S has one filament slot.
-    write_file(filament_path, "filament_settings_id = \"Prusament PLA\";\"Prusament PETG\"\n");
+    const fs::path override_path = temp_dir.path() / "override.ini";
+
+    SECTION("more filament selections than extruders, unnamed")
+    {
+        // Two filament names with the one extruder of the MK4S (one filament slot) and no printer
+        // preset name.
+        write_file(override_path, "printer_settings_id = \nfilament_settings_id = \"Prusament PLA\";\"Prusament PETG\"\n");
+
+        const ErrorOutput errors;
+        CHECK(
+            run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), override_path}, cube_stl_path, gcode_path))
+            == EXIT_FAILURE
+        );
+        // What the configuration lists and what the user can do (#695).
+        CHECK(errors.text().find("The configuration lists 2 filaments.") != std::string::npos);
+        CHECK(errors.text().find("which has 1 filament slot, so it cannot be loaded.") != std::string::npos);
+        CHECK(errors.text().find("Select 1 or fewer filaments in PrusaSlicer 2.x") != std::string::npos);
+        CHECK(errors.text().find("set Extruders") == std::string::npos);
+        CHECK(errors.text().find("\"\"") == std::string::npos);
+        CHECK_FALSE(fs::exists(gcode_path));
+    }
+    SECTION("more extruders than slots, named")
+    {
+        // A two-extruder printer preset "MMU" based on the MK4S.
+        write_file(
+            override_path,
+            "printer_settings_id = MMU\nnozzle_diameter = 0.4,0.4\n"
+            "filament_settings_id = \"Prusament PLA\";\"Prusament PETG\"\n"
+        );
+
+        const ErrorOutput errors;
+        CHECK(
+            run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), override_path}, cube_stl_path, gcode_path))
+            == EXIT_FAILURE
+        );
+        CHECK(errors.text().find("The configuration of the printer preset \"MMU\" lists 2 filaments.") != std::string::npos);
+        CHECK(errors.text().find("which has 1 filament slot, so it cannot be loaded.") != std::string::npos);
+        CHECK(errors.text().find("set Extruders to 1 or fewer in PrusaSlicer 2.x") != std::string::npos);
+        CHECK(errors.text().find("reassign any objects that use the removed extruders to the remaining ones") != std::string::npos);
+        CHECK_FALSE(fs::exists(gcode_path));
+    }
+}
+
+TEST_CASE("CLI refuses a PrusaSlicer 2.x printer whose nozzle its model does not offer", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path printer_path  = temp_dir.path() / "printer.ini";
+    // A user printer of PrusaSlicer 2.x based on the Original Prusa MINI 0.25 variant with a 0.2 mm
+    // nozzle, which the vendor profile of the MINI does not have (#705). It aborted the import.
+    write_file(
+        printer_path,
+        "printer_settings_id = MINI 0.2 brass\nprinter_model = MINI\nprinter_variant = 0.25\n"
+        "nozzle_diameter = 0.2\n"
+    );
 
     const ErrorOutput errors;
     CHECK(
-        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), filament_path}, cube_stl_path, gcode_path))
+        run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), printer_path}, cube_stl_path, gcode_path))
         == EXIT_FAILURE
     );
-    CHECK(errors.text().find("filament slot") != std::string::npos);
+    CHECK(errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"MINI\"")
+          != std::string::npos);
+    CHECK(errors.text().find("has no 0.2 mm standard flow nozzle (extruder 1)") != std::string::npos);
     CHECK_FALSE(fs::exists(gcode_path));
 }
 

@@ -18,10 +18,15 @@
 #include <time.h>
 #include <math.h>
 
+#include <algorithm>
+#include <cstdlib>
+#include <random>
 #include <vector>
 #include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
+#include "Slic3r/Biz/Algorithms/DouglasPeucker.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 
 #include <z3++.h>
 
@@ -1253,5 +1258,502 @@ void preprocessing_test_6(void)
     INFO("Testing preprocess 6 ... finished");    
 }    
 
+
+TEST_CASE(
+    "Decimation terminates when the growth center lies on a kept edge",
+    "[Sequential Arrangement Preprocessing]"
+)
+{
+    // A shallow vertex 0.1 mm off the diagonal from (0, 0) to (100, 100) mm: the decimation drops
+    // it and keeps the diagonal, on which the center of the bounding box (50, 50) lies, so growing
+    // about the center never covers the vertex. The decimation must still end with a polygon that
+    // contains the original one.
+    const coord_t mm = 1000000;
+    const Slic3r::Polygon polygon{
+        Point(0, 0),
+        Point(60 * mm, 0),
+        Point(100 * mm, 25 * mm),
+        Point(100 * mm, 100 * mm),
+        Point(50 * mm, 50 * mm + mm / 10)
+    };
+    SolverConfiguration solver_configuration;
+
+    for (const bool extra_safety : {false, true}) {
+        INFO("extra safety " << extra_safety);
+        Slic3r::Polygon decimated_polygon;
+        decimate_PolygonForSequentialSolver(
+            solver_configuration,
+            polygon,
+            decimated_polygon,
+            extra_safety
+        );
+        REQUIRE(decimated_polygon.points.size() >= 3);
+        for (const Point& point : polygon.points) {
+            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(decimated_polygon, point));
+        }
+    }
+}
+
+
+TEST_CASE("Decimation growth stops at its bounds", "[Sequential Arrangement Preprocessing]")
+{
+    const coord_t mm             = 1000000;
+    const coord_t max_coordinate = SEQ_POLYGON_DECIMATION_MAX_COORDINATE;
+    const coord_t extension      = SEQ_POLYGON_DECIMATION_MAX_EXTENSION;
+    // The bounding box of an original polygon that leaves only the bound of the coordinates.
+    const BoundingBox
+        everywhere(Point(-max_coordinate, -max_coordinate), Point(max_coordinate, max_coordinate));
+
+    // A square about the origin grows about the origin without a shift.
+    const auto square = [](const coord_t half)
+    {
+        return Slic3r::
+            Polygon{Point(-half, -half), Point(half, -half), Point(half, half), Point(-half, half)};
+    };
+
+    SECTION("The guard")
+    {
+        const Slic3r::Polygon small{Point(0, 0), Point(10 * mm, 0), Point(10 * mm, 10 * mm)};
+        CHECK(can_grow_PolygonForContainedness(5 * mm, 5 * mm, get_extents(small), small));
+
+        // The bound of the coordinates.
+        CHECK(can_grow_PolygonForContainedness(
+            0,
+            0,
+            everywhere,
+            square(coord_t(max_coordinate / 1.006))
+        ));
+        CHECK_FALSE(can_grow_PolygonForContainedness(
+            0,
+            0,
+            everywhere,
+            square(coord_t(max_coordinate / 1.004))
+        ));
+        // The shift toward the center counts too.
+        CHECK_FALSE(can_grow_PolygonForContainedness(
+            -max_coordinate / 2,
+            0,
+            everywhere,
+            square(coord_t(max_coordinate / 1.5))
+        ));
+
+        // The bound relative to the original polygon, a square with a half side of 50 mm: at least
+        // 10 mm.
+        const BoundingBox original_box = get_extents(square(50 * mm));
+        REQUIRE(calc_PolygonDecimationMaxExtension(original_box) == extension);
+        CHECK(can_grow_PolygonForContainedness(0, 0, original_box, square(50 * mm)));
+        CHECK(can_grow_PolygonForContainedness(
+            0,
+            0,
+            original_box,
+            square(coord_t((50 * mm + extension) / 1.006))
+        ));
+        CHECK_FALSE(can_grow_PolygonForContainedness(
+            0,
+            0,
+            original_box,
+            square(coord_t((50 * mm + extension) / 1.004))
+        ));
+        // A square with a half side of 150 mm: 10 % of its side, 30 mm.
+        const BoundingBox large_box = get_extents(square(150 * mm));
+        REQUIRE(calc_PolygonDecimationMaxExtension(large_box) == 30 * mm);
+        CHECK(can_grow_PolygonForContainedness(0, 0, large_box, square(coord_t(180 * mm / 1.006))));
+        CHECK_FALSE(
+            can_grow_PolygonForContainedness(0, 0, large_box, square(coord_t(180 * mm / 1.004)))
+        );
+    }
+
+    // The vertices that the decimation keeps of the hull with a vertex at (50, 50.1) mm: the growth
+    // about the center (50, 50) never covers that vertex.
+    const Slic3r::Polygon
+        kept{Point(0, 0), Point(60 * mm, 0), Point(100 * mm, 25 * mm), Point(100 * mm, 100 * mm)};
+    const Point dropped(50 * mm, 50 * mm + mm / 10);
+    const BoundingBox kept_box = get_extents(kept);
+
+    SECTION("The growth of a kept diagonal through the center stops beyond the original polygon")
+    {
+        // It stops when it would go further than the extension beyond the bounding box of the
+        // original polygon, within a few dozen steps (the box of 100 mm grows by 10 mm a side
+        // after about 37 steps).
+        Slic3r::Polygon polygon = kept;
+        int growths = 0;
+        while (can_grow_PolygonForContainedness(50 * mm, 50 * mm, kept_box, polygon)) {
+            REQUIRE(growths < SEQ_POLYGON_DECIMATION_MAX_GROWTHS);
+            grow_PolygonForContainedness(50 * mm, 50 * mm, polygon);
+            ++growths;
+            const BoundingBox box = get_extents(polygon);
+            REQUIRE(box.min.x() >= kept_box.min.x() - extension);
+            REQUIRE(box.min.y() >= kept_box.min.y() - extension);
+            REQUIRE(box.max.x() <= kept_box.max.x() + extension);
+            REQUIRE(box.max.y() <= kept_box.max.y() + extension);
+            REQUIRE_FALSE(Slic3r::Biz::Algorithms::Polygon::contains(polygon, dropped));
+        }
+        CHECK(growths > 0);
+        CHECK(growths <= 40);
+        std::printf("Growths of the kept diagonal within the extension: %d\n", growths);
+    }
+
+    SECTION("The growth of a kept diagonal through the center stops at the coordinate bound")
+    {
+        // The backstop, without the bound relative to the original polygon: it stops close to the
+        // bound of the coordinates, before the step limit, and no step leaves the bound.
+        Slic3r::Polygon polygon = kept;
+        int growths             = 0;
+        while (can_grow_PolygonForContainedness(50 * mm, 50 * mm, everywhere, polygon)) {
+            REQUIRE(growths < SEQ_POLYGON_DECIMATION_MAX_GROWTHS);
+            grow_PolygonForContainedness(50 * mm, 50 * mm, polygon);
+            ++growths;
+            for (const Point& point : polygon.points) {
+                REQUIRE(std::abs(point.x()) <= max_coordinate);
+                REQUIRE(std::abs(point.y()) <= max_coordinate);
+            }
+            REQUIRE_FALSE(Slic3r::Biz::Algorithms::Polygon::contains(polygon, dropped));
+        }
+        CHECK(growths < SEQ_POLYGON_DECIMATION_MAX_GROWTHS);
+        coord_t largest = 0;
+        for (const Point& point : polygon.points) {
+            largest =
+                std::max({largest, coord_t(std::abs(point.x())), coord_t(std::abs(point.y()))});
+        }
+        CHECK(
+            largest * SEQ_POLYGON_DECIMATION_GROW_FACTOR * SEQ_POLYGON_DECIMATION_GROW_FACTOR
+            > max_coordinate
+        );
+    }
+
+    SECTION("The decimation of the hull stays within the extension")
+    {
+        const Slic3r::Polygon polygon{
+            Point(0, 0),
+            Point(60 * mm, 0),
+            Point(100 * mm, 25 * mm),
+            Point(100 * mm, 100 * mm),
+            dropped
+        };
+        SolverConfiguration solver_configuration;
+        for (const bool extra_safety : {false, true}) {
+            INFO("extra safety " << extra_safety);
+            Slic3r::Polygon decimated_polygon;
+            decimate_PolygonForSequentialSolver(
+                solver_configuration,
+                polygon,
+                decimated_polygon,
+                extra_safety
+            );
+            const BoundingBox box         = get_extents(decimated_polygon);
+            const BoundingBox polygon_box = get_extents(polygon);
+            const coord_t margin          = extension + 2 * SEQ_SLICER_SCALE_FACTOR;
+            CHECK(box.min.x() >= polygon_box.min.x() - margin);
+            CHECK(box.min.y() >= polygon_box.min.y() - margin);
+            CHECK(box.max.x() <= polygon_box.max.x() + margin);
+            CHECK(box.max.y() <= polygon_box.max.y() + margin);
+        }
+    }
+
+    SECTION("A polygon beyond the coordinate bound is not grown")
+    {
+        const Slic3r::Polygon polygon{
+            Point(0, 0),
+            Point(1500 * mm, 0),
+            Point(1500 * mm, 10 * mm),
+            Point(750 * mm, 20 * mm),
+            Point(0, 10 * mm)
+        };
+        SolverConfiguration solver_configuration;
+        for (const bool extra_safety : {false, true}) {
+            Slic3r::Polygon decimated_polygon;
+            decimate_PolygonForSequentialSolver(
+                solver_configuration,
+                polygon,
+                decimated_polygon,
+                extra_safety
+            );
+            Slic3r::Polygon hull = Slic3r::Biz::Algorithms::Geometry::convex_hull(polygon.points);
+            Slic3r::Biz::Algorithms::Polygon::make_counter_clockwise(hull);
+            CHECK(decimated_polygon.points == hull.points);
+        }
+    }
+
+    SECTION("The range of the unreachable zones")
+    {
+        const std::vector<Slic3r::Polygon> gantry{square(400 * mm)};
+        CHECK(check_PolygonUnreachableZoneRange(square(600 * mm), gantry));
+        CHECK_FALSE(check_PolygonUnreachableZoneRange(square(800 * mm), gantry));
+        CHECK(check_PolygonUnreachableZoneRange(square(800 * mm), {}));
+        // The ceiling is the range test of the bundled Clipper, 65536 * 16383.
+        REQUIRE(SEQ_CLIPPER_MAX_COORDINATE == 1073676288);
+        const coord_t gantry_half = 400 * mm;
+        CHECK(check_PolygonUnreachableZoneRange(
+            square(coord_t(SEQ_CLIPPER_MAX_COORDINATE - gantry_half)),
+            gantry
+        ));
+        CHECK_FALSE(check_PolygonUnreachableZoneRange(
+            square(coord_t(SEQ_CLIPPER_MAX_COORDINATE - gantry_half + 1)),
+            gantry
+        ));
+    }
+
+    SECTION("Extra safety falls back to the rectangle when a vertex stays on the boundary")
+    {
+        // Without the vertex at (50, 50.1) mm, the first growth contains the hull, but the vertices
+        // (0, 0) and (100, 100) stay on the diagonal through the center, so the truncated polygon
+        // never contains them strictly.
+        const Slic3r::Polygon polygon{
+            Point(0, 0),
+            Point(60 * mm, 0),
+            Point(100 * mm, 25 * mm),
+            Point(100 * mm, 100 * mm)
+        };
+        SolverConfiguration solver_configuration;
+
+        Slic3r::Polygon first_polygon;
+        decimate_PolygonForSequentialSolver(solver_configuration, polygon, first_polygon, false);
+        for (const Point& point : polygon.points) {
+            REQUIRE(Slic3r::Biz::Algorithms::Polygon::contains(first_polygon, point));
+        }
+
+        Slic3r::Polygon decimated_polygon;
+        decimate_PolygonForSequentialSolver(solver_configuration, polygon, decimated_polygon, true);
+
+        const BoundingBox first_box = get_extents(first_polygon);
+        const coord_t margin        = 2 * SEQ_SLICER_SCALE_FACTOR;
+        const Slic3r::Polygon rectangle{
+            Point(first_box.min.x() - margin, first_box.min.y() - margin),
+            Point(first_box.max.x() + margin, first_box.min.y() - margin),
+            Point(first_box.max.x() + margin, first_box.max.y() + margin),
+            Point(first_box.min.x() - margin, first_box.max.y() + margin)
+        };
+        CHECK(decimated_polygon.points == rectangle.points);
+
+        const Slic3r::Polygon truncated_polygon =
+            truncate_PolygonAsSeenBySequentialSolver(SEQ_SLICER_SCALE_FACTOR, decimated_polygon);
+        for (const Point& point : first_polygon.points) {
+            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(truncated_polygon, point, false));
+        }
+    }
+}
+
+
+// The decimation without the bounds of the growth, stopped where it would overflow; false when it
+// does not end (then the bounded decimation falls back).
+static bool decimate_PolygonWithoutBounds(
+    const Slic3r::Polygon& polygon,
+    Slic3r::Polygon& decimated_polygon,
+    bool extra_safety,
+    int& growths
+)
+{
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        SolverConfiguration().decimation_precision
+    );
+    decimated_polygon = polygon;
+    Slic3r::Biz::Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
+    Slic3r::Biz::Algorithms::DouglasPeucker::douglas_peucker(decimated_polygon, tolerance);
+    if (decimated_polygon.points.size() < 4) {
+        return false;
+    }
+    const BoundingBox box  = get_extents(polygon);
+    const coord_t center_x = (box.min.x() + box.max.x()) / 2;
+    const coord_t center_y = (box.min.y() + box.max.y()) / 2;
+    const auto grow        = [&]()
+    {
+        for (const Point& point : decimated_polygon.points) {
+            if (std::abs(point.x() * SEQ_POLYGON_DECIMATION_GROW_FACTOR) > 1e9
+                || std::abs(point.y() * SEQ_POLYGON_DECIMATION_GROW_FACTOR) > 1e9)
+            {
+                return false;
+            }
+        }
+        grow_PolygonForContainedness(center_x, center_y, decimated_polygon);
+        ++growths;
+        return true;
+    };
+    growths       = 0;
+    bool contains = false;
+    while (!contains) {
+        if (!grow()) {
+            return false;
+        }
+        contains = true;
+        for (const Point& point : polygon.points) {
+            contains =
+                contains && Slic3r::Biz::Algorithms::Polygon::contains(decimated_polygon, point);
+        }
+    }
+    if (extra_safety) {
+        const Slic3r::Polygon prefinal_polygon = decimated_polygon;
+        while (true) {
+            if (!grow()) {
+                return false;
+            }
+            const Slic3r::Polygon truncated_polygon = truncate_PolygonAsSeenBySequentialSolver(
+                SEQ_SLICER_SCALE_FACTOR,
+                decimated_polygon
+            );
+            bool trunc_contains = true;
+            for (const Point& point : prefinal_polygon.points) {
+                trunc_contains = trunc_contains
+                    && Slic3r::Biz::Algorithms::Polygon::contains(truncated_polygon, point, false);
+            }
+            if (trunc_contains) {
+                return true;
+            }
+        }
+    }
+    return true;
+}
+
+
+TEST_CASE(
+    "Decimation of polygons whose growth ends is unchanged by its bounds",
+    "[Sequential Arrangement Preprocessing]"
+)
+{
+    // Convex hulls of random points and regular polygons, from 1 to 300 mm, anywhere within 150 mm
+    // of the origin: where the growth without bounds ends within the extension, the bounded
+    // decimation gives the same polygon; beyond it, the bounded decimation contains the polygon and
+    // stays within the extension. Also prints how far the growth without bounds went, relative to
+    // the larger side of the polygon, for all, the random and the regular polygons.
+    const coord_t mm = 1000000;
+    std::mt19937 generator(98);
+    std::uniform_real_distribution<double> unit(0., 1.);
+    SolverConfiguration solver_configuration;
+
+    double max_extension_mm = 0.;
+    int max_growths         = 0;
+    int compared            = 0;
+    int not_ending          = 0;
+    int beyond_1mm          = 0;
+    std::vector<double> ratios, random_ratios, regular_ratios;
+    int beyond_extension = 0;
+    for (int i = 0; i < 4000; ++i) {
+        const double width    = 1. + 299. * unit(generator);
+        const double height   = 1. + 299. * unit(generator);
+        const double offset_x = 300. * unit(generator) - 150.;
+        const double offset_y = 300. * unit(generator) - 150.;
+        Slic3r::Points points;
+        if (i % 2 == 0) {
+            const int count = 3 + int(37 * unit(generator));
+            for (int j = 0; j < count; ++j) {
+                points.emplace_back(
+                    coord_t((offset_x + width * (unit(generator) - 0.5)) * mm),
+                    coord_t((offset_y + height * (unit(generator) - 0.5)) * mm)
+                );
+            }
+        } else {
+            const int count       = 5 + int(124 * unit(generator));
+            const double rotation = 2. * M_PI * unit(generator);
+            for (int j = 0; j < count; ++j) {
+                const double angle = rotation + 2. * M_PI * j / count;
+                points.emplace_back(
+                    coord_t((offset_x + width / 2. * std::cos(angle)) * mm),
+                    coord_t((offset_y + height / 2. * std::sin(angle)) * mm)
+                );
+            }
+        }
+        const Slic3r::Polygon polygon = Slic3r::Biz::Algorithms::Geometry::convex_hull(points);
+        if (polygon.points.size() < 3) {
+            continue;
+        }
+        const BoundingBox polygon_box = get_extents(polygon);
+        for (const bool extra_safety : {false, true}) {
+            Slic3r::Polygon reference;
+            int growths = 0;
+            if (!decimate_PolygonWithoutBounds(polygon, reference, extra_safety, growths)) {
+                not_ending += reference.points.size() >= 4;
+                continue;
+            }
+            const BoundingBox box = get_extents(reference);
+            const double extension_mm =
+                std::max(
+                    {polygon_box.min.x() - box.min.x(),
+                     polygon_box.min.y() - box.min.y(),
+                     box.max.x() - polygon_box.max.x(),
+                     box.max.y() - polygon_box.max.y()}
+                )
+                / double(mm);
+            max_extension_mm = std::max(max_extension_mm, extension_mm);
+            const double size_mm =
+                std::max(
+                    polygon_box.max.x() - polygon_box.min.x(),
+                    polygon_box.max.y() - polygon_box.min.y()
+                )
+                / double(mm);
+            ratios.push_back(extension_mm / size_mm);
+            (i % 2 == 0 ? random_ratios : regular_ratios).push_back(extension_mm / size_mm);
+            max_growths = std::max(max_growths, growths);
+            beyond_1mm += extension_mm > 1.;
+
+            Slic3r::Polygon decimated_polygon;
+            decimate_PolygonForSequentialSolver(
+                solver_configuration,
+                polygon,
+                decimated_polygon,
+                extra_safety
+            );
+            INFO(
+                "polygon "
+                << i
+                << ", extra safety "
+                << extra_safety
+                << ", extension "
+                << extension_mm
+                << " mm"
+            );
+            if (extension_mm * mm <= calc_PolygonDecimationMaxExtension(polygon_box)) {
+                CHECK(decimated_polygon.points == reference.points);
+                ++compared;
+            } else {
+                ++beyond_extension;
+                // With extra safety, the polygon as the solver truncates it contains the original one.
+                const Slic3r::Polygon seen_polygon = extra_safety ?
+                    truncate_PolygonAsSeenBySequentialSolver(
+                        SEQ_SLICER_SCALE_FACTOR,
+                        decimated_polygon
+                    ) :
+                    decimated_polygon;
+                for (const Point& point : polygon.points) {
+                    CHECK(Slic3r::Biz::Algorithms::Polygon::contains(seen_polygon, point));
+                }
+                const BoundingBox decimated_box = get_extents(decimated_polygon);
+                const coord_t margin =
+                    calc_PolygonDecimationMaxExtension(polygon_box) + 2 * SEQ_SLICER_SCALE_FACTOR;
+                CHECK(decimated_box.min.x() >= polygon_box.min.x() - margin);
+                CHECK(decimated_box.min.y() >= polygon_box.min.y() - margin);
+                CHECK(decimated_box.max.x() <= polygon_box.max.x() + margin);
+                CHECK(decimated_box.max.y() <= polygon_box.max.y() + margin);
+            }
+        }
+    }
+    std::printf(
+        "Decimations compared: %d, beyond the extension: %d, beyond 1 mm: %d, not ending: %d, most growths: %d, largest extension: %.3f mm\n",
+        compared,
+        beyond_extension,
+        beyond_1mm,
+        not_ending,
+        max_growths,
+        max_extension_mm
+    );
+    CHECK(beyond_extension * 20 < compared);
+    for (std::vector<double>* values : {&ratios, &random_ratios, &regular_ratios}) {
+        std::sort(values->begin(), values->end());
+        const auto at = [&](double q)
+        {
+            return values->empty() ?
+                0. :
+                (*values)[std::min(values->size() - 1, size_t(q * values->size()))];
+        };
+        std::printf(
+            "Extension / size: %zu values, median %.4f, 90%% %.4f, 99%% %.4f, 99.9%% %.4f, max %.4f\n",
+            values->size(),
+            at(0.5),
+            at(0.9),
+            at(0.99),
+            at(0.999),
+            values->empty() ? 0. : values->back()
+        );
+    }
+    CHECK(compared > 1000);
+}
 
 /*----------------------------------------------------------------*/

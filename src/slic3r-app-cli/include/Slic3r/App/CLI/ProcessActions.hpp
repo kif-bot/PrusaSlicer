@@ -22,7 +22,9 @@ constexpr int exit_code_sequential_collision{3};
 
 /**
  * @brief Exit code of a run whose arrange for sequential printing (complete_objects) failed, e.g.
- * for an object too large for the bed. Nothing is exported then.
+ * for an object too large for the bed. Nothing is exported then: the arrange that decides runs
+ * before anything is written. A sequential arrange that fails after a model export was written
+ * is an internal error, reported with EXIT_FAILURE.
  */
 constexpr int exit_code_sequential_arrange_failed{4};
 

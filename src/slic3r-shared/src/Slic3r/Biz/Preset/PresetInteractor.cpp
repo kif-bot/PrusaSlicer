@@ -13,6 +13,7 @@
 #include "Slic3r/Biz/Yaml/Yaml.hpp"
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
+#include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 #include "Slic3r/Biz/Preset/IPresetChangedListener.hpp"
 #include "Slic3r/Biz/Preset/ProjectPresetView.hpp"
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
@@ -24,6 +25,7 @@
 #include "Slic3r/Biz/BackupStore.hpp"
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Biz/Utils/AtomicFile.hpp"
+#include "Slic3r/Biz/Utils/FileLock.hpp"
 
 #include "tbb/parallel_for.h"
 #include "tbb/blocked_range.h"
@@ -997,7 +999,7 @@ std::optional<IO::StoredPresetSelection> PresetInteractor::selection_to_store() 
     return selection_of(selected);
 }
 
-PresetStateSaveResult PresetInteractor::save_user_preset_state()
+PresetStateSaveResult PresetInteractor::save_user_preset_state(const Utils::SaveAttempt attempt)
 {
     if (!m_bundle_paths.user_printer_configs
         || !m_workbench.has_preset_bundle()
@@ -1049,9 +1051,72 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
                 changed_json.push_back(std::move(json));
             }
         }
+        std::optional<IO::StoredPresetSelection> selection = selection_to_store();
+        const bool selection_changed                       = selection.has_value()
+            && selection != m_stored_selection
+            && is_storable(bundle.printer_configs.at(selection->printer_config.id));
+        if (changed.empty() && !selection_changed) {
+            return PresetStateSaveResult::Saved;
+        }
+
+        // Another instance may store the same files. Reading them, merging and writing them are
+        // one step for all instances: otherwise both could read the old file of the printer
+        // configurations, and the second replacement would lose the change of the first one. The
+        // selection is written under the same lock, as it is checked against that file.
+        const std::string lock_name = std::string{IO::USER_PRINTER_CONFIGS_FILE_NAME} + ".lock";
+        boost::system::error_code create_error;
+        boost::filesystem::create_directories(dir, create_error);
+        // A link to a file which several profiles share: the file it points to is locked, read and
+        // replaced, so that the instances of all those profiles lock the same file.
+        const boost::filesystem::path configs_link = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
+        boost::filesystem::path configs_path;
+        // Logged once while the same error stays. Names the lock file, see AppConfig::write().
+        std::string& lock_error = m_save_errors[lock_name];
+        if (const std::error_code link_error = Utils::resolve_link(configs_link, configs_path)) {
+            // Which file to lock is unknown, so nothing is stored, whatever the error.
+            const std::string message = "unable to follow the link " + configs_link.string()
+                + ": " + link_error.message();
+            if (message != lock_error) {
+                SPDLOG_WARN(
+                    "The printer configurations and the selection are not stored now: {}",
+                    message
+                );
+            }
+            lock_error = message;
+            return PresetStateSaveResult::Failed;
+        }
+        const boost::filesystem::path lock_file = configs_path.string() + ".lock";
+        Utils::FileLock::Step failed_step{};
+        const tl::expected<Utils::FileLock, std::error_code> lock =
+            Utils::FileLock::acquire(lock_file, Utils::lock_budget(attempt), &failed_step);
+        const bool unsupported =
+            !lock && Utils::FileLock::is_unsupported(lock.error(), failed_step);
+        const std::string message = lock ?
+            std::string{} :
+            Utils::FileLock::describe_failure(lock_file, lock.error(), failed_step);
+        if (message != lock_error && unsupported) {
+            // Nobody can lock them there: stored as before the lock rather than not at all.
+            SPDLOG_WARN(
+                "The printer configurations and the selection are stored without a lock: {}",
+                message
+            );
+        } else if (message != lock_error && !lock) {
+            SPDLOG_WARN(
+                "The printer configurations and the selection are not stored now: {}",
+                message
+            );
+        }
+        lock_error = message;
+        if (!lock && !unsupported) {
+            // Not written without the lock: when another instance writes meanwhile, one of the two
+            // replacements could lose the change of the other. What changed stays unstored, and
+            // the next call tries again.
+            return PresetStateSaveResult::Failed;
+        }
+
         if (!changed.empty()) {
-            const boost::filesystem::path path = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
-            std::string& last_error            = m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME];
+            const boost::filesystem::path& path = configs_path;
+            std::string& last_error             = m_save_errors[IO::USER_PRINTER_CONFIGS_FILE_NAME];
             tl::expected<std::string, IO::StoredFileError> content =
                 IO::update_user_printer_configs(path, changed, false);
             if (!content
@@ -1077,11 +1142,7 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
             }
         }
 
-        std::optional<IO::StoredPresetSelection> selection = selection_to_store();
-        if (selection.has_value()
-            && selection != m_stored_selection
-            && is_storable(bundle.printer_configs.at(selection->printer_config.id)))
-        {
+        if (selection_changed) {
             const boost::filesystem::path path = dir / IO::PRESET_SELECTION_FILE_NAME;
             std::string& last_error            = m_save_errors[IO::PRESET_SELECTION_FILE_NAME];
             // Only with its printer configuration in the file as it is now: stored as it is in
@@ -1090,7 +1151,6 @@ PresetStateSaveResult PresetInteractor::save_user_preset_state()
             // for none.
             const Domain::Preset::HwPrinterConfig& hw_config =
                 bundle.printer_configs.at(selection->printer_config.id);
-            const boost::filesystem::path configs_path = dir / IO::USER_PRINTER_CONFIGS_FILE_NAME;
             const tl::expected<std::optional<std::string>, IO::StoredFileError> stored_config =
                 IO::stored_printer_config_json(configs_path, hw_config.id);
             if (!stored_config) {
@@ -1281,7 +1341,36 @@ std::vector<std::string> save_preset(
         if (contains_system_preset(bundle.vendor_bundles.at(vendor_id).presets, t.kind, based_id))
             saved.variants.front().unconditional_inherits = {based_id};
     }
-    if (boost::filesystem::exists(path)) {
+    // A file at the path replaces only a user preset of that kind and name the application knows
+    // (loaded from that file, whose name is made of the kind and the name).
+    // A file it does not know (written by an import whose presets are not loaded yet, or by another
+    // program) is never replaced: the save fails.
+    const auto& known_nodes = bundle.vendor_bundles.at(vendor_id).presets;
+    const auto known_kind   = known_nodes.find(t.kind);
+    const bool replaces_known =
+        known_kind != known_nodes.end()
+        && std::ranges::any_of(
+            known_kind->second,
+            [&path](const Domain::Preset::RootPresetNode& n)
+            {
+                return n.origin == Domain::Preset::PresetOrigin::User
+                    && n.user_file.has_value()
+                    && boost::filesystem::path{*n.user_file}.filename() == path.filename();
+            }
+        );
+    if (!replaces_known && boost::filesystem::exists(path)) {
+        throw std::runtime_error(
+            fmt::format(
+                fmt::runtime(_u8L(
+                    "The file {} exists already and is not a preset loaded by "
+                    "PrusaSlicer, it is not replaced. Use another name, or restart "
+                    "PrusaSlicer to load it."
+                )),
+                path.filename().string()
+            )
+        );
+    }
+    if (replaces_known && boost::filesystem::exists(path)) {
         // The saved preset replaces a user preset: other saved presets may apply only with it.
         try {
             if (const auto replaced = load_user_preset(path))
@@ -1303,7 +1392,12 @@ std::vector<std::string> save_preset(
         loaded = load_user_preset(staged);
         if (!loaded.has_value())
             throw std::runtime_error(fmt::format("Cannot read back {}", staged.string()));
-        boost::filesystem::rename(staged, path);
+        if (replaces_known) {
+            boost::filesystem::rename(staged, path);
+        } else {
+            // Also when another program creates the file meanwhile.
+            publish_new_file(staged, path);
+        }
     } catch (...) {
         boost::system::error_code ec;
         boost::filesystem::remove(staged, ec);

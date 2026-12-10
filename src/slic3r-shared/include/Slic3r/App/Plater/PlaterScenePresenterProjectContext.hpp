@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Slic3r/App/Plater/MMPaintedVolumeRendering.hpp"
+#include "Slic3r/App/Plater/SequentialClearanceContours.hpp"
 #include "Slic3r/App/Plater/SinkingContours.hpp"
 #include "Slic3r/App/Render/GeometryManager.hpp"
 #include "Slic3r/App/Scene/ScenePresenterProjectContext.hpp"
@@ -20,6 +21,16 @@ public:
     SinkingContours& sinking_contours() { return m_sinking_contours; }
     const SinkingContours& sinking_contours() const { return m_sinking_contours; }
     void set_sinking_contours_highlight_enabled(bool enable) { m_sinking_contours.set_highlight_enabled(enable); }
+
+    SequentialClearanceContours& sequential_clearance_contours()
+    {
+        return m_sequential_clearance_contours;
+    }
+
+    SequentialPrintNumbers& sequential_print_numbers()
+    {
+        return m_sequential_print_numbers;
+    }
 
     void set_selection_obb_node_as_dirty() { m_selection_obb_node.dirty = true; }
     void update_selection_obb_node(Render::Device& device, const Biz::ProjectInteractor& project_interactor);
@@ -49,6 +60,8 @@ public:
     }
 private:
     SinkingContours m_sinking_contours;
+    SequentialClearanceContours m_sequential_clearance_contours;
+    SequentialPrintNumbers m_sequential_print_numbers;
     struct SelectionOBBNode
     {
         Scene::Node* main_node{ nullptr };

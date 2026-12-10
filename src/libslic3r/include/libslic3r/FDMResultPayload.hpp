@@ -3,6 +3,7 @@
 #include "Slic3r/Biz/libpgcode/ProcessorResult.hpp"
 #include "libslic3r/GCode/PostProcessHook.hpp"
 
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -21,6 +22,8 @@ struct FDMResultPayload
     // The result before the G-code post-processors, only if some ran.
     std::optional<libpgcode::ProcessorResult> before;
     std::vector<GCode::PostProcessorRunInfo> post_processors;
+    // What the `on_export` entry points of the post-processors read, only if some ran.
+    std::shared_ptr<const GCode::PostProcessExportContext> export_context;
 };
 
 } // namespace Slic3r::Biz::Slicing

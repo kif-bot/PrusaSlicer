@@ -72,7 +72,10 @@ std::string SpiralVase::process_layer(const std::string &gcode, bool last_layer)
     // Tapering the absolute extruder distances requires to process every extrusion value after the first transition
     // layer.
     const bool transition_in  = m_transition_layer && m_config.get<bool>("use_relative_e_distances");
-    const bool transition_out = last_layer && m_config.get<bool>("use_relative_e_distances");
+    // A single vase layer ramps in only: its extrusions are not ramped down, and a ramp-down tail
+    // would only repeat the moves of the layer which do not extrude, e.g. the retraction at its start.
+    const bool transition_out =
+        last_layer && !transition_in && m_config.get<bool>("use_relative_e_distances");
     const bool smooth_spiral  = m_smooth_spiral && m_config.get<bool>("use_relative_e_distances");
 
     const AABBTreeLines::LinesDistancer previous_layer_distancer = get_layer_distancer(m_previous_layer);

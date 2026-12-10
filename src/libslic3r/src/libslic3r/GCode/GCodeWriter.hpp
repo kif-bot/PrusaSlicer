@@ -105,7 +105,11 @@ public:
     std::string extrude_to_xy_G2G3IJ(const Domain::Vec2d &point, const Domain::Vec2d &ij, const bool ccw, double dE, const std::string_view comment);
 
     std::string retract(bool before_wipe = false);
-    std::string retract_for_toolchange(bool before_wipe = false);
+    // restart: whether the print restarts the tool, then the extra length on restart is kept for it.
+    std::string retract_for_toolchange(bool before_wipe = false, bool restart = true);
+    // The wipe retracts while it moves. As after a retraction, the extra length of the retraction
+    // is de-retracted too, unless the print does not restart the tool.
+    void retracted_by_wipe(bool toolchange, bool restart = true);
     std::string unretract();
     /**
      * @brief Whether unretract() would de-retract the extruder and the de-retraction can be done while moving.
@@ -141,7 +145,27 @@ public:
     // Keeping the state is left to the CoolingBuffer, which runs asynchronously on another thread.
     std::string set_fan(unsigned int speed) const;
 
-    std::string set_pressure_advance(double pressure_advance, const std::string& vendor_id) const;
+    // Command setting the pressure advance of the active extruder to the value, in the form the
+    // firmware of the flavor expects. Also used with zero to switch pressure advance off. Empty if
+    // the flavor has no pressure advance command.
+    // RepRapFirmware keeps pressure advance per extruder drive, which the command names. The
+    // slicer does not know the drives of a tool (M563 D) and sets the value of every tool on
+    // drive 0.
+    static std::string set_pressure_advance(
+        Domain::GCodeFlavor gcode_flavor,
+        std::string_view vendor_id,
+        double pressure_advance,
+        unsigned int reprap_drive = 0
+    );
+    // Sets the pressure advance of the active extruder, zero included. Emits nothing for a negative
+    // value, nor for a zero on a RepRapFirmware printer whose tools have drives of their own: a
+    // printer with several tools (@p printer_tool_count, of the printer, not of the job) which is
+    // not a single extruder multi-material printer.
+    std::string set_pressure_advance(
+        double pressure_advance,
+        std::string_view vendor_id,
+        size_t printer_tool_count
+    ) const;
     std::string emit_automatic_pressure_advance_calibration() const;
 
 private:

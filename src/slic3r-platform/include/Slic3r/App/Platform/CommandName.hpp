@@ -95,6 +95,8 @@ struct CommandName
 
     static constexpr const char* ImportGeometry = "import-geometry";
     static constexpr const char* ImportZip      = "import-zip";
+    static constexpr const char* ImportConfigBundle  = "import-config-bundle";
+    static constexpr const char* ImportLegacyPresets = "import-legacy-presets";
 
     static constexpr const char* ExportGcode        = "export-gcode";
     static constexpr const char* SendGcode          = "send-gcode";

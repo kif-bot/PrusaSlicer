@@ -128,6 +128,12 @@ const JobNotificationSpec* find_job_spec(const std::string& job_key)
             .finished_header = L("Repair finished"),
             // TRN Header of a failed repair notification.
             .failed_header = L("Repair failed")
+        },
+        // The import shows its own notification when the job ends.
+        JobNotificationSpec{
+            .key_prefix = "LegacyPresetImportPlan",
+            // TRN Header of a notification while the presets of PrusaSlicer 2.9 are read for an import.
+            .started_header = L("Reading presets of PrusaSlicer 2.9...")
         }
     };
 
@@ -139,15 +145,21 @@ const JobNotificationSpec* find_job_spec(const std::string& job_key)
     return nullptr;
 }
 
+std::string translated_header(const std::string& header)
+{
+    // An empty message id would translate to the header of the catalog.
+    return header.empty() ? std::string{} : _u8(header);
+}
+
 std::string job_status_header(const JobStatus& status, const JobNotificationSpec& spec)
 {
     switch (status) {
     case JobStatus::Finished:
-        return _u8(spec.finished_header);
+        return translated_header(spec.finished_header);
     case JobStatus::Failed:
-        return _u8(spec.failed_header);
+        return translated_header(spec.failed_header);
     case JobStatus::Started:
-        return _u8(spec.started_header);
+        return translated_header(spec.started_header);
     case JobStatus::None:
     default:
         break;
@@ -230,6 +242,17 @@ void PopNotificationCenter::on_job_progress(
     const std::string header{job_status_header(progress.status, spec)};
 
     if (header.empty()) {
+        // No notification of this status (a spec without a finished or failed header): the
+        // notification of the running job goes away.
+        m_notification_list.erase_notification_by_predicate(
+            [&job_key](const PopNotificationData& data)
+            {
+                const auto* payload{std::get_if<JobProgressNotificationData>(&data.payload)};
+                return data.type == PopNotificationType::JobProgress
+                    && payload != nullptr
+                    && payload->job_name == job_key;
+            }
+        );
         return;
     }
 

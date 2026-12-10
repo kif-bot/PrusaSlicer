@@ -1,9 +1,12 @@
 #include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
+#include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
 #include "Slic3r/Uuid.hpp"
 
 #include <ranges>
 #include <string>
+
+#include <fmt/format.h>
 
 namespace Slic3r::Biz::Preset::IO {
 
@@ -43,6 +46,24 @@ bool match_tool(
         && (!legacy_tool.nozzle_high_flow.has_value()
             || legacy_tool.nozzle_high_flow.value()
                 == std::get<bool>(tool.features.at("nozzle_high_flow")));
+}
+
+// The nozzle of a tool of a 2.x printer, for a message: "0.2 mm", "0.4 mm high flow", ...
+static std::string describe_nozzle(const LegacyHwToolConfig& legacy_tool)
+{
+    const std::optional<bool> high_flow = legacy_tool.nozzle_high_flow;
+    if (legacy_tool.nozzle_diameter.has_value()) {
+        const double diameter = legacy_tool.nozzle_diameter.value();
+        if (!high_flow.has_value())
+            // TRN {} is the diameter of a nozzle.
+            return fmt::format(fmt::runtime(_u8L("{} mm")), diameter);
+        return fmt::format(
+            // TRN {} is the diameter of a nozzle.
+            fmt::runtime(*high_flow ? _u8L("{} mm high flow") : _u8L("{} mm standard flow")),
+            diameter
+        );
+    }
+    return high_flow.value_or(false) ? _u8L("high flow") : _u8L("standard flow");
 }
 
 tl::expected<Domain::Preset::SelectedPresetMetadata, std::string>
@@ -159,16 +180,16 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
             }
 
             if (!tool_found) {
-                if (!legacy_tool.nozzle_diameter.has_value())
-                    return tl::unexpected{"Cannot create print tool without known nozzle_diameter"};
-
-                Domain::Preset::HwToolConfigDef tool_config;
-                tool_config.features["nozzle_diameter"].default_value =
-                    legacy_tool.nozzle_diameter.value();
-                if (legacy_tool.nozzle_high_flow.has_value())
-                    tool_config.features["nozzle_high_flow"].default_value =
-                        legacy_tool.nozzle_high_flow.value();
-                tool = from_def(vendor_bundle.vendor_data, tool_config);
+                // PrusaSlicer 3.0 has the tools of the vendor profiles only: a tool made for this
+                // nozzle would have no definition, and a printer configuration with it cannot be
+                // used (#705).
+                return tl::unexpected{fmt::format(
+                    // TRN 1st {} is a nozzle, e.g. "0.2 mm high flow"; 2nd {} is the number of the
+                    // extruder of the printer.
+                    fmt::runtime(_u8L("The printer model has no {} nozzle (extruder {}).")),
+                    describe_nozzle(legacy_tool),
+                    i + 1
+                )};
             }
 
             needs_name_update = true;
@@ -190,11 +211,68 @@ load_legacy_preset_metadata(const LegacyPresetMetadata& legacy_preset, const Dom
     // configuration with a single-material printer).
     if (hw_config.technology == Domain::PrinterTechnology::FFF
         && ret.materials.size() > hw_config.material_slot_count()) {
-        return tl::unexpected{
-            "The configuration has " + std::to_string(ret.materials.size())
-            + " filament(s), the printer model has " + std::to_string(hw_config.material_slot_count())
-            + " filament slot(s)."
-        };
+        // PrusaSlicer 3.0 has the filament slots of the printer model only (#695).
+        const int filaments = static_cast<int>(ret.materials.size());
+        const int slots     = static_cast<int>(hw_config.material_slot_count());
+        const int extruders = static_cast<int>(legacy_preset.tools.size());
+        const std::string lists_filaments = legacy_preset.printer_settings_id.empty() ?
+            fmt::format(
+                fmt::runtime(
+                    // TRN {0} is the number of filaments of a configuration of PrusaSlicer 2.x.
+                    _L_PLURAL_u8("The configuration lists {0} filament.",
+                        "The configuration lists {0} filaments.",
+                        filaments
+                    )
+                ),
+                filaments
+            ) :
+            fmt::format(
+                fmt::runtime(
+                    // TRN {0} is the name of the printer preset of a configuration of PrusaSlicer
+                    // 2.x, {1} is the number of filaments the configuration lists.
+                    _L_PLURAL_u8("The configuration of the printer preset \"{0}\" lists {1} filament.",
+                        "The configuration of the printer preset \"{0}\" lists {1} filaments.",
+                        filaments
+                    )
+                ),
+                legacy_preset.printer_settings_id,
+                filaments
+            );
+        const std::string cannot_load = fmt::format(
+            fmt::runtime(
+                // TRN {0} is the name of a printer (its model and nozzle), {1} is the number of
+                // its filament slots.
+                _L_PLURAL_u8("PrusaSlicer 3.0 loads it as {0}, which has {1} filament slot, so it cannot be loaded.",
+                    "PrusaSlicer 3.0 loads it as {0}, which has {1} filament slots, so it cannot be loaded.",
+                    slots
+                )
+            ),
+            hw_config.name,
+            slots
+        );
+        // The advice depends on where the extra filaments come from: more extruders than slots
+        // (a multi-material printer), or more filament selections than extruders.
+        const std::string advice = extruders > slots ?
+            fmt::format(
+                fmt::runtime(
+                    // TRN {0} is a number of extruders.
+                    _u8L("If the printer has fewer extruders, set Extruders to {0} or fewer in "
+                         "PrusaSlicer 2.x (Printer Settings > General > Capabilities, in Expert "
+                         "mode), reassign any objects that use the removed extruders to the "
+                         "remaining ones, and save a copy of the project or export the "
+                         "configuration again.")
+                ),
+                slots
+            ) :
+            fmt::format(
+                fmt::runtime(
+                    // TRN {0} is a number of filaments.
+                    _u8L("Select {0} or fewer filaments in PrusaSlicer 2.x and save a copy of the "
+                         "project or export the configuration again.")
+                ),
+                slots
+            );
+        return tl::unexpected{lists_filaments + " " + cannot_load + " " + advice};
     }
 
     // Now we need to synthesize conditions for all presets

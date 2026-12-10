@@ -1,0 +1,145 @@
+#include "libslic3r/SequentialClearance.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdlib>
+
+#include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
+#include "Slic3r/Biz/Algorithms/Scaling.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Domain/BedInstance.hpp"
+#include "Slic3r/Domain/ConfigPack.hpp"
+#include "Slic3r/Domain/Model.hpp"
+#include "libseqarrange/seq_interface.hpp"
+#include "libslic3r/SequentialArrange.hpp"
+#include "libslic3r/SequentialPrint.hpp"
+
+namespace Slic3r {
+
+using namespace Slic3r::Biz;
+using Biz::Algorithms::Scaling::scaled;
+
+std::vector<const Domain::ModelInstance*>
+sequential_print_order(const Domain::Model& model, const Domain::BedInstance& bed)
+{
+    // The same instances as the slicing input of the bed (with_limited_instances()).
+    std::vector<const Domain::ModelInstance*> order;
+    for (const Domain::ModelObject* model_object : model.objects) {
+        for (const Domain::ModelInstance* instance : model_object->instances) {
+            if (instance->is_printable()
+                && std::ranges::find(bed.model_instances, instance) != bed.model_instances.end())
+            {
+                order.push_back(instance);
+            }
+        }
+    }
+    return order;
+}
+
+SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM& config)
+{
+    const auto& items = config.printer.items;
+    SequentialClearanceShape shape{
+        .nozzle_polygons = sequential_gantry_nozzle_polygons(
+            items.opt("printer_model").get<std::string>(),
+            items.opt("printer_notes").get<std::string>()
+        ),
+        .radius = items.opt("extruder_clearance_radius").get<double>(),
+    };
+    if (!shape.nozzle_polygons.empty()) {
+        shape.plate = sequential_printer_geometry(config).plate;
+    }
+    return shape;
+}
+
+SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialClearanceShape& shape)
+{
+    SequentialClearanceShape reversed = shape;
+    for (Domain::Polygon& polygon : reversed.nozzle_polygons) {
+        // A turn by 180 degrees keeps the orientation of the polygon.
+        for (Domain::Point& point : polygon.points) {
+            point = -point;
+        }
+    }
+    return reversed;
+}
+
+Domain::Polygon sequential_clearance_hull(const Domain::ModelInstance& instance)
+{
+    // As sequential_objects_to_print() builds the hull at the height of the nozzle slice: in the
+    // instance coordinates without the offset, where the bed is at -offset.z().
+    return Algorithms::TriangleMesh::its_convex_hull_2d_above(
+        instance.get_object()->raw_mesh().its,
+        instance.get_matrix_no_offset().cast<float>(),
+        float(-instance.get_offset().z())
+    );
+}
+
+Domain::Polygons
+sequential_clearance_outline(const Domain::Polygon& hull, const SequentialClearanceShape& shape)
+{
+    if (hull.points.empty()) {
+        return {};
+    }
+
+    if (shape.nozzle_polygons.empty()) {
+        if (shape.radius <= 0.) {
+            return Domain::Polygons{hull};
+        }
+        // Round corners as the clearance of 2.7, with an arc tolerance of 0.1 mm.
+        return Algorithms::ClipperUtils::
+            offset(hull, float(scaled(shape.radius)), ClipperLib::jtRound, scaled(0.1));
+    }
+
+    // The zone of the collision check, from the same preprocessing of the hull.
+    Sequential::PrinterGeometry printer_geometry;
+    printer_geometry.plate           = shape.plate;
+    printer_geometry.convex_heights  = {0};
+    printer_geometry.extruder_slices = {{0, shape.nozzle_polygons}};
+    try {
+        const Sequential::SolverConfiguration solver_configuration(printer_geometry);
+        const std::vector<Domain::Polygon> zone =
+            Sequential::calc_NozzleUnreachableZone(solver_configuration, printer_geometry, hull);
+        return Algorithms::ClipperUtils::union_(Domain::Polygons(zone.begin(), zone.end()));
+    } catch (const Sequential::ObjectTooLargeException&) {
+        // The check rejects the object anyway; show the zone of its hull.
+    }
+
+    // The sums go to the 32-bit Clipper, whose coordinates and their differences must fit 32 bits;
+    // an object whose raw hull with the nozzle slice leaves that range gets no outline, as the check
+    // rejects it.
+    const auto max_coordinate = [](const Domain::Polygon& polygon)
+    {
+        std::int64_t max = 0;
+        for (const Domain::Point& point : polygon.points) {
+            max = std::max(
+                {max, std::abs(std::int64_t{point.x()}), std::abs(std::int64_t{point.y()})}
+            );
+        }
+        return max;
+    };
+    for (const Domain::Polygon& nozzle : shape.nozzle_polygons) {
+        if (max_coordinate(hull) + max_coordinate(nozzle) > Sequential::SEQ_CLIPPER_MAX_COORDINATE)
+        {
+            return {};
+        }
+    }
+
+    // Both polygons are convex, so their Minkowski sum is the convex hull of the sums of their
+    // points.
+    Domain::Polygons sums;
+    for (const Domain::Polygon& nozzle : shape.nozzle_polygons) {
+        Domain::Points points;
+        points.reserve(hull.points.size() * nozzle.points.size());
+        for (const Domain::Point& hull_point : hull.points) {
+            for (const Domain::Point& nozzle_point : nozzle.points) {
+                points.emplace_back(hull_point + nozzle_point);
+            }
+        }
+        sums.emplace_back(Algorithms::Geometry::convex_hull(std::move(points)));
+    }
+    return Algorithms::ClipperUtils::union_(sums);
+}
+
+} // namespace Slic3r

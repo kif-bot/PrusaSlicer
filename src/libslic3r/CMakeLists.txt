@@ -239,6 +239,7 @@ set(SLIC3R_SOURCES
     src/libslic3r/GCode/SpiralVase.cpp
     src/libslic3r/GCode/SpiralVase.hpp
     src/libslic3r/GCode/Thumbnails.cpp
+    src/libslic3r/GCode/ThumbnailCodec.cpp
     src/libslic3r/GCode/ToolOrdering.cpp
     src/libslic3r/GCode/Travels.cpp
     src/libslic3r/GCode/Travels.hpp
@@ -248,6 +249,7 @@ set(SLIC3R_SOURCES
     src/libslic3r/GCode/WipeTowerIntegration.cpp
     src/libslic3r/GCode/WipeTowerIntegration.hpp
     src/libslic3r/Geometry.hpp
+    src/libslic3r/Geometry/ArcFit.cpp
     src/libslic3r/Geometry/ArcWelder.cpp
     src/libslic3r/Geometry/ArcWelder.hpp
     src/libslic3r/Geometry/Bicubic.hpp
@@ -311,6 +313,8 @@ set(SLIC3R_SOURCES
     src/libslic3r/PrintRegion.cpp
     src/libslic3r/SequentialArrange.cpp
     include/libslic3r/SequentialArrange.hpp
+    src/libslic3r/SequentialClearance.cpp
+    include/libslic3r/SequentialClearance.hpp
     src/libslic3r/SequentialPrint.cpp
     src/libslic3r/SequentialPrint.hpp
     src/libslic3r/ShortEdgeCollapse.cpp
@@ -419,6 +423,8 @@ set(SLIC3R_PUBLIC_HEADERS
     include/libslic3r/ExtruderCandidates.hpp
     include/libslic3r/FDMResultPayload.hpp
     include/libslic3r/GCode/PostProcessHook.hpp
+    include/libslic3r/GCode/ThumbnailCodec.hpp
+    include/libslic3r/Geometry/ArcFit.hpp
     include/libslic3r/GeneratedSupportPoints.hpp
     include/libslic3r/IPrint.hpp
     include/libslic3r/InitPrint.hpp

@@ -1,9 +1,17 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
+#include "Slic3r/Biz/Algorithms/Polyline.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
+#include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Layer.hpp"
+#include "libslic3r/Support/SupportCommon.hpp"
+#include "libslic3r/Support/SupportParameters.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
+
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
 
 using namespace Slic3r::Test;
 using namespace Slic3r;
@@ -205,6 +213,219 @@ TEST_CASE("SupportMaterial: Raft under a levitating edge-balanced object", "[Sup
     }
 
     REQUIRE(pure_raft_interface_layer);
+}
+
+TEST_CASE("SupportMaterial: Brim keeps the first layer under interface layers", "[SupportMaterial]")
+{
+    // With a brim, the islands of the first support layer are kept only if some support is printed
+    // on top of them. The support printed on top may be an interface or a contact layer, and the
+    // support layers of separate columns may have different heights.
+    TestConfig config;
+    config.print.items.opt("brim_type").set(Domain::BrimType::OuterOnly);
+    config.print.items.opt("brim_width").set(5.);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    Print print;
+    Test::init_and_process_print({TestMesh::cube_20x20x20}, print, config);
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(object.has_brim());
+
+    // 10x10 mm squares next to the object, outside of its brim and 10 mm apart, so they stay apart
+    // after the first layer expansion.
+    const BoundingBox object_bbox = get_extents(object.layers().front()->lslices);
+    auto square                   = [&object_bbox](const int idx)
+    {
+        const coord_t x = object_bbox.max.x() + scaled<coord_t>(15. + 20. * idx);
+        const coord_t y = object_bbox.min.y();
+        return Polygon{
+            {x, y},
+            {x + scaled<coord_t>(10.), y},
+            {x + scaled<coord_t>(10.), y + scaled<coord_t>(10.)},
+            {x, y + scaled<coord_t>(10.)}
+        };
+    };
+    // The layout of #236: interface layers start on top of the first layer, the second base layer is
+    // empty.
+    const Polygon under_interfaces = square(0);
+    // A thin top contact on top of the first layer, ending at 0.3 mm.
+    const Polygon under_contact = square(1);
+    // A thick base layer on top of the first layer, ending at 0.475 mm.
+    const Polygon under_base = square(2);
+    // Nothing on top of the first layer, only an interface higher above.
+    const Polygon stray = square(3);
+
+    using namespace FFFSupport;
+    SupportGeneratorLayerStorage layer_storage;
+    auto add_layer =
+        [&layer_storage](
+            SupportGeneratorLayersPtr& layers,
+            SupporLayerType type,
+            double print_z,
+            double height,
+            Polygons polygons
+        )
+    {
+        SupportGeneratorLayer& layer = layer_storage.allocate_unguarded(type);
+        layer.print_z                = print_z;
+        layer.height                 = height;
+        layer.bottom_z               = print_z - height;
+        layer.polygons               = std::move(polygons);
+        layers.push_back(&layer);
+    };
+    SupportGeneratorLayersPtr top_contacts;
+    SupportGeneratorLayersPtr interface_layers;
+    SupportGeneratorLayersPtr base_interface_layers;
+    SupportGeneratorLayersPtr base_layers;
+    add_layer(
+        base_layers,
+        SupporLayerType::Base,
+        0.2,
+        0.2,
+        {under_interfaces, under_contact, under_base, stray}
+    );
+    add_layer(base_layers, SupporLayerType::Base, 0.4, 0.2, {});
+    add_layer(base_layers, SupporLayerType::Base, 0.475, 0.275, {under_base});
+    add_layer(top_contacts, SupporLayerType::TopContact, 0.3, 0.1, {under_contact});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.4, 0.2, {under_interfaces});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.6, 0.2, {under_interfaces});
+    add_layer(interface_layers, SupporLayerType::TopInterface, 0.8, 0.2, {stray});
+    add_layer(top_contacts, SupporLayerType::TopContact, 0.8, 0.2, {under_interfaces});
+
+    const SupportParameters support_params(object);
+    const SupportGeneratorLayersPtr raft_layers = FFFSupport::generate_raft_base(
+        object,
+        support_params,
+        object.slicing_parameters(),
+        top_contacts,
+        interface_layers,
+        base_interface_layers,
+        base_layers,
+        layer_storage
+    );
+    REQUIRE(raft_layers.empty());
+    const Polygons& first_layer = base_layers.front()->polygons;
+    auto covered                = [&first_layer](const Polygon& square)
+    {
+        return Biz::Algorithms::Polygon::area(intersection(first_layer, Polygons{square}))
+            / square.area();
+    };
+    CHECK(covered(under_interfaces) > 0.9);
+    CHECK(covered(under_contact) > 0.9);
+    CHECK(covered(under_base) > 0.9);
+    CHECK(covered(stray) == 0.);
+}
+
+// A square frame standing on the bed: outer x outer, with a centred square hole of size inner.
+static TriangleMesh
+make_frame(const float outer, const float inner, const float height, const float z)
+{
+    const float wall  = 0.5f * (outer - inner);
+    TriangleMesh mesh = make_cube(outer, wall, height);
+    TriangleMesh back = make_cube(outer, wall, height);
+    back.translate(Vec3f(0.f, outer - wall, 0.f));
+    mesh.merge(back);
+    TriangleMesh left = make_cube(wall, inner, height);
+    left.translate(Vec3f(0.f, wall, 0.f));
+    mesh.merge(left);
+    TriangleMesh right = make_cube(wall, inner, height);
+    right.translate(Vec3f(outer - wall, wall, 0.f));
+    mesh.merge(right);
+    mesh.translate(Vec3f(-0.5f * outer, -0.5f * outer, z));
+    return mesh;
+}
+
+// Configuration of grid or snug support on the build plate only.
+static TestConfig support_on_build_plate_only_config(const Domain::SupportMaterialStyle style)
+{
+    TestConfig config;
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.print.items.opt("support_material_buildplate_only").set(true);
+    config.print.items.opt("support_material_style").set(style);
+    config.print.items.opt("support_material_spacing").set(2.);
+    config.print.items.opt("support_material_contact_distance").set(0.2);
+    config.print.items.opt("support_material_interface_layers").set(2);
+    config.print.items.opt("elefant_foot_compensation").set(0.2);
+    config.print.items.opt("layer_height").set(0.15);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    return config;
+}
+
+// A square of the given size centred on the object, in the coordinates of its layers.
+static Polygon centred_square(const PrintObject& object, const double size)
+{
+    const BoundingBox bbox = get_extents(object.layers().front()->lslices);
+    const Point center((bbox.min.x() + bbox.max.x()) / 2, (bbox.min.y() + bbox.max.y()) / 2);
+    const coord_t r = scaled<coord_t>(0.5 * size);
+    return Polygon{
+        {center.x() - r, center.y() - r},
+        {center.x() + r, center.y() - r},
+        {center.x() + r, center.y() + r},
+        {center.x() - r, center.y() + r}
+    };
+}
+
+// Length of the support extrusions of a support layer inside the region, in mm.
+static double support_length_inside(const SupportLayer& layer, const Polygons& region)
+{
+    Polylines polylines;
+    for (const ExtrusionEntity* entity : layer.support_fills.entities)
+        entity->collect_polylines(polylines);
+    return unscaled(Biz::Algorithms::Polyline::total_length(intersection_pl(polylines, region)));
+}
+
+TEST_CASE(
+    "SupportMaterial: Grid support on the build plate only stays out of holes of the object",
+    "[SupportMaterial]"
+)
+{
+    // A thin walled frame with a 6x6 mm hole through it, surrounded by an overhanging rim 2.7 mm above
+    // the bed. Nothing above the hole needs support, so the first layer must not put any into it.
+    TriangleMesh mesh = make_frame(8.f, 6.f, 10.f, 0.f);
+    mesh.merge(make_frame(36.f, 8.f, 1.f, 2.7f));
+
+    for (const Domain::SupportMaterialStyle style :
+         {Domain::SupportMaterialStyle::smsGrid, Domain::SupportMaterialStyle::smsSnug})
+    {
+        Print print;
+        Test::init_and_process_print({mesh}, print, support_on_build_plate_only_config(style));
+        const PrintObject& object = *print.objects().front();
+        REQUIRE(!object.support_layers().empty());
+        const SupportLayer& first_layer = *object.support_layers().front();
+        REQUIRE(std::abs(first_layer.print_z - 0.2) < EPSILON);
+        // Support under the rim.
+        REQUIRE(support_length_inside(first_layer, {centred_square(object, 36.)}) > 0.);
+        // The hole, a bit shrunk.
+        CHECK(support_length_inside(first_layer, {centred_square(object, 5.8)}) == 0.);
+    }
+}
+
+TEST_CASE(
+    "SupportMaterial: Grid support on the build plate only supports a lip over a hole of the object",
+    "[SupportMaterial]"
+)
+{
+    // A thin walled frame with a 6x6 mm hole through it, narrowed to 2x2 mm by an inward lip from 4 mm up.
+    // The lip overhangs the hole all around, so support must stand on the bed in the hole up to the lip.
+    TriangleMesh mesh = make_frame(8.f, 6.f, 4.f, 0.f);
+    mesh.merge(make_frame(8.f, 2.f, 1.f, 4.f));
+
+    for (const Domain::SupportMaterialStyle style :
+         {Domain::SupportMaterialStyle::smsGrid, Domain::SupportMaterialStyle::smsSnug})
+    {
+        TestConfig config = support_on_build_plate_only_config(style);
+        config.print.items.opt("dont_support_bridges").set(false);
+        Print print;
+        Test::init_and_process_print({mesh}, print, config);
+        const PrintObject& object = *print.objects().front();
+        REQUIRE(!object.support_layers().empty());
+        REQUIRE(std::abs(object.support_layers().front()->print_z - 0.2) < EPSILON);
+        // Under the lip: the hole, a bit shrunk, without the hole of the lip.
+        const Polygons under_lip =
+            diff(Polygons{centred_square(object, 5.8)}, Polygons{centred_square(object, 2.4)});
+        for (const SupportLayer* layer : object.support_layers())
+            if (layer->print_z < 3.5)
+                CHECK(support_length_inside(*layer, under_lip) > 0.);
+    }
 }
 
 #if 0
@@ -583,3 +804,261 @@ Old Perl tests, which were disabled by Vojtech at the time of first Support Gene
 }
 
 */
+
+// A box whose bottom face is split along x into strips of the given widths, each of two triangles.
+// Returns the indices of the bottom triangles of each strip in strip_facets.
+static TriangleMesh make_box_with_bottom_strips(
+    const std::vector<float>& widths,
+    const float size_y,
+    const float height,
+    std::vector<std::array<int, 2>>& strip_facets
+)
+{
+    std::vector<float> xs{0.f};
+    for (const float width : widths)
+        xs.push_back(xs.back() + width);
+    const int n = int(xs.size());
+    indexed_triangle_set its;
+    // Bottom vertices, front row (y = 0) followed by the back row.
+    for (const float x : xs)
+        its.vertices.emplace_back(x, 0.f, 0.f);
+    for (const float x : xs)
+        its.vertices.emplace_back(x, size_y, 0.f);
+    // Top corners: front left, front right, back left, back right.
+    const int top = int(its.vertices.size());
+    its.vertices.emplace_back(xs.front(), 0.f, height);
+    its.vertices.emplace_back(xs.back(), 0.f, height);
+    its.vertices.emplace_back(xs.front(), size_y, height);
+    its.vertices.emplace_back(xs.back(), size_y, height);
+    auto add_triangle = [&its](const int a, const int b, const int c)
+    {
+        its.indices.push_back({a, b, c});
+        return int(its.indices.size()) - 1;
+    };
+    for (int i = 0; i + 1 < n; ++i) {
+        strip_facets.push_back(
+            {add_triangle(i, n + i, n + i + 1), add_triangle(i, n + i + 1, i + 1)}
+        );
+        add_triangle(i, i + 1, top);
+        add_triangle(n + i + 1, n + i, top + 2);
+    }
+    add_triangle(n - 1, top + 1, top);
+    add_triangle(2 * n - 1, top + 2, top + 3);
+    add_triangle(0, top, top + 2);
+    add_triangle(0, top + 2, n);
+    add_triangle(n - 1, 2 * n - 1, top + 3);
+    add_triangle(n - 1, top + 3, top + 1);
+    add_triangle(top, top + 1, top + 3);
+    add_triangle(top, top + 3, top + 2);
+    return TriangleMesh{std::move(its)};
+}
+
+TEST_CASE(
+    "SupportMaterial: Organic support respects painted blockers with narrow gaps",
+    "[SupportMaterial]"
+)
+{
+    // A slab tilted by 20 degrees, its bottom of 2 mm wide strips painted as support blockers. Between the
+    // strips are 0.1 mm wide unpainted gaps, as left by brush painting. The other support styles close
+    // such gaps of the blockers, organic support has to as well. As a check that the slab needs
+    // support at all, one of the strips is left unpainted.
+    const int num_strips = 12;
+    std::vector<float> widths;
+    for (int i = 0; i < num_strips; ++i) {
+        if (i > 0)
+            widths.push_back(0.1f);
+        widths.push_back(2.f);
+    }
+    std::vector<std::array<int, 2>> strip_facets;
+    TriangleMesh mesh = make_box_with_bottom_strips(widths, 20.f, 2.f, strip_facets);
+    // The strips are at the even indices, the gaps at the odd ones. The control strip is in the middle.
+    const size_t control_strip = 2 * (num_strips / 2);
+    REQUIRE(widths[control_strip] == 2.f);
+    mesh.rotate(float(20. * M_PI / 180.), Domain::Axis::Y);
+
+    auto support_length = [&](const bool paint_all_strips)
+    {
+        TestConfig config;
+        config.print.items.opt("support_material").set(SupportMode::Everywhere);
+        config.print.items.opt("support_material_style")
+            .set(Domain::SupportMaterialStyle::smsOrganic);
+        // A realistic XY separation, the test configuration leaves it at 0.
+        config.print.items.opt("support_material_xy_spacing").set(FloatOrPercentage{0.6});
+        config.print.items.opt("layer_height").set(0.2);
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Domain::ModelVolume* volume = Biz::Algorithms::ModelObject::add_volume(object, mesh);
+        Biz::Algorithms::TriangleSelector selector{volume->mesh()};
+        for (size_t i = 0; i < strip_facets.size(); ++i)
+            // The 2 mm strips, all of them or all but the control strip.
+            if (i % 2 == 0 && (paint_all_strips || i != control_strip))
+                for (const int facet : strip_facets[i])
+                    selector.set_facet(facet, Domain::TriangleSelector::TriangleStateType::BLOCKER);
+        volume->supported_facets.triangle_splitting_data = selector.serialize();
+        object->add_instance();
+        Print print;
+        Test::init_print(std::vector<TriangleMesh>{}, print, model, config);
+        print.process();
+        double length = 0.;
+        for (const SupportLayer* layer : print.objects().front()->support_layers()) {
+            Polylines polylines;
+            for (const ExtrusionEntity* entity : layer->support_fills.entities)
+                entity->collect_polylines(polylines);
+            for (const Polyline& polyline : polylines)
+                length += unscaled(polyline.length());
+        }
+        return length;
+    };
+    CHECK(support_length(false) > 0.);
+    CHECK(support_length(true) == 0.);
+}
+
+// Length of the support extrusions of the given role inside the region, in mm.
+static double support_role_length_inside(
+    const ExtrusionEntityCollection& collection,
+    const ExtrusionRole role,
+    const Polygons& region
+)
+{
+    double length = 0.;
+    for (const ExtrusionEntity* entity : collection.entities)
+        if (const auto* nested = dynamic_cast<const ExtrusionEntityCollection*>(entity))
+            length += support_role_length_inside(*nested, role, region);
+        else if (entity->role() == role) {
+            Polylines polylines;
+            entity->collect_polylines(polylines);
+            for (const Polyline& polyline : intersection_pl(polylines, region))
+                length += unscaled(polyline.length());
+        }
+    return length;
+}
+
+TEST_CASE(
+    "SupportMaterial: Without bottom interface layers the bottom contact is not an interface",
+    "[SupportMaterial]"
+)
+{
+    // A low block, 2 mm high, under a plate 6 mm above the bed: the support of the plate starts with a bottom
+    // contact on top of the block, printed at z 2.4. Next to it a plate 2.6 mm above the bed, whose top contact
+    // is printed at the same height. Without thick bridges and with support layers no higher than the object
+    // layers, both contacts are 0.2 mm high. The support and the interface use different extruders, so the
+    // support regions are not merged.
+    TriangleMesh mesh = make_cube(10., 10., 2.);
+    TriangleMesh post = make_cube(2., 2., 7.);
+    post.translate(Vec3f(-6.f, 4.f, 0.f));
+    mesh.merge(post);
+    TriangleMesh high_plate = make_cube(14., 10., 1.);
+    high_plate.translate(Vec3f(-6.f, 0.f, 6.f));
+    mesh.merge(high_plate);
+    TriangleMesh low_post = make_cube(2., 2., 3.6f);
+    low_post.translate(Vec3f(24.f, 4.f, 0.f));
+    mesh.merge(low_post);
+    TriangleMesh low_plate = make_cube(12., 10., 1.);
+    low_plate.translate(Vec3f(14.f, 0.f, 2.6f));
+    mesh.merge(low_plate);
+
+    TestConfig config{2};
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.print.items.opt("support_material_style").set(Domain::SupportMaterialStyle::smsGrid);
+    config.print.items.opt("support_material_extruder").set(1);
+    config.print.items.opt("support_material_interface_extruder").set(2);
+    config.print.items.opt("support_material_interface_layers").set(2);
+    config.print.items.opt("support_material_bottom_interface_layers").set(0);
+    config.print.items.opt("support_material_contact_distance").set(0.2);
+    config.print.items.opt("support_material_bottom_contact_distance").set(0.2);
+    config.print.items.opt("dont_support_bridges").set(false);
+    config.print.items.opt("thick_bridges").set(false);
+    config.print.items.opt("max_layer_height").set(0.2);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    Print print;
+    Test::init_and_process_print({mesh}, print, config);
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(!object.support_layers().empty());
+
+    // Over the low block, in the coordinates of the object's layers: the block spans x 0..10, the object
+    // x -6..26, centred.
+    const BoundingBox bbox = get_extents(object.layers().front()->lslices);
+    const coord_t x0       = bbox.min.x() + scaled<coord_t>(6.5);
+    const coord_t y0       = bbox.min.y() + scaled<coord_t>(0.5);
+    const Polygons over_block{Polygon{
+        {x0, y0},
+        {x0 + scaled<coord_t>(9.), y0},
+        {x0 + scaled<coord_t>(9.), y0 + scaled<coord_t>(9.)},
+        {x0, y0 + scaled<coord_t>(9.)}
+    }};
+    // Under the low plate, x 14..24 without its post.
+    const coord_t x1 = bbox.min.x() + scaled<coord_t>(20.5);
+    const Polygons under_low_plate{Polygon{
+        {x1, y0},
+        {x1 + scaled<coord_t>(9.), y0},
+        {x1 + scaled<coord_t>(9.), y0 + scaled<coord_t>(9.)},
+        {x1, y0 + scaled<coord_t>(9.)}
+    }};
+
+    double bottom_contact_support = 0.;
+    double top_contact_interface  = 0.;
+    double interface_over_block   = 0.;
+    for (const SupportLayer* layer : object.support_layers()) {
+        if (std::abs(layer->print_z - 2.4) < EPSILON) {
+            bottom_contact_support = support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterial,
+                over_block
+            );
+            top_contact_interface = support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterialInterface,
+                under_low_plate
+            );
+        }
+        // Below the top interface of the high plate.
+        if (layer->print_z > 2. && layer->print_z < 5.)
+            interface_over_block += support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterialInterface,
+                over_block
+            );
+    }
+    CHECK(bottom_contact_support > 0.);
+    // The top contact printed at the same height stays an interface.
+    CHECK(top_contact_interface > 0.);
+    CHECK(interface_over_block == 0.);
+}
+
+TEST_CASE("SupportMaterial: Organic support with a zero XY separation", "[SupportMaterial]")
+{
+    // A sphere standing on the bed, organic support with no XY separation between the object and the support.
+    // The avoidance areas and the branch movement are calculated in steps derived from the XY separation, a zero
+    // separation made them zero and the slicer divided by zero.
+    auto support_length = [](const double bottom_contact_distance)
+    {
+        TestConfig config;
+        config.print.items.opt("support_material").set(SupportMode::Everywhere);
+        config.print.items.opt("support_material_style")
+            .set(Domain::SupportMaterialStyle::smsOrganic);
+        config.print.items.opt("support_material_xy_spacing").set(FloatOrPercentage{0.});
+        config.print.items.opt("support_material_bottom_contact_distance")
+            .set(bottom_contact_distance);
+        config.print.items.opt("layer_height").set(0.2);
+        TriangleMesh sphere = Biz::Algorithms::TriangleMesh::make_sphere(20., 2. * M_PI / 36.);
+        sphere.translate(Vec3f(0.f, 0.f, 20.f));
+        Print print;
+        Test::init_and_process_print({sphere}, print, config);
+        double length = 0.;
+        for (const SupportLayer* layer : print.objects().front()->support_layers()) {
+            Polylines polylines;
+            for (const ExtrusionEntity* entity : layer->support_fills.entities)
+                entity->collect_polylines(polylines);
+            for (const Polyline& polyline : polylines)
+                length += unscaled(polyline.length());
+        }
+        return length;
+    };
+    // The avoidance areas.
+    CHECK(support_length(0.2) > 0.);
+    // A bottom contact distance that rounds to zero layers adds no minimum feature size to the step of the branch
+    // movement.
+    CHECK(support_length(0.05) > 0.);
+}

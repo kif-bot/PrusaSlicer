@@ -36,6 +36,12 @@ public:
      */
     void on_result_export_binarize_fail(const std::string& msg) override;
 
+    /**
+     * @brief An export was abandoned before it was handed to perform(), e.g. a G-code
+     * post-processor aborted it: notifies the IResultExportFailedListener listeners.
+     */
+    void report_failure(const std::string& msg);
+
 private:
     PrintHost::PrintHostJobManager m_print_host_job_manager;
     ResultExportDataFinalizer m_result_export_data_finalizer;

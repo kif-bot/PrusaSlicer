@@ -132,6 +132,9 @@ void init_print(
     unsigned duplicate          = 1,
     bool ensure_on_bed          = true
 );
+// Applies the configuration to a print initialized by init_print() with the same model, as a
+// reslice after a change of the configuration does.
+void update_print(Slic3r::Print& print, Domain::Model& model, const TestConfig& config);
 void init_and_process_print(
     std::initializer_list<TestMesh> meshes,
     Slic3r::Print& print,

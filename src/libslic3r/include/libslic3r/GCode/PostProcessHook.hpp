@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <ctime>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -55,6 +56,30 @@ struct PostProcessInput
     // The placeholder parser of the custom G-code of the plate (its config and the variables of
     // the G-code export), none if not available.
     const Biz::Parser::PlaceholderParser* placeholder_parser{nullptr};
+};
+
+/**
+ * @brief What the `on_export` entry points of the post-processors of a plate read besides the
+ * exported G-code (spec E06, 7.6): the plan and the input of the chain that produced the result.
+ *
+ * Kept with the result of a plate whose plan ran, shared and never changed.
+ */
+struct PostProcessExportContext
+{
+    Domain::PostProcessPlan plan;
+    Domain::ConfigView config;
+    // Statistics and layer times of the G-code before post-processing (`ctx.stats`).
+    Domain::PrintStatistics stats;
+    std::vector<float> layer_times;
+    // The whole G-code before post-processing, with its line contexts (the layers of
+    // `ctx.stats`).
+    std::shared_ptr<const Biz::libpgcode::LineView> input;
+    std::vector<PostProcessThumbnail> thumbnails;
+    Domain::SlicingId slicing_id;
+    std::string plate_name;
+    std::time_t slicing_time{0};
+    // A copy of the placeholder parser of the plate, none if the chain had none.
+    std::shared_ptr<const Biz::Parser::PlaceholderParser> placeholder_parser;
 };
 
 /**

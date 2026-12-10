@@ -1,4 +1,5 @@
 #include "Slic3r/Biz/Utils/AtomicFile.hpp"
+#include "Slic3r/TestUtils/BeforeReplaceScope.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
@@ -97,6 +98,48 @@ TEST_CASE(
     CHECK(entry_count(dir.path()) == 1);
 }
 
+TEST_CASE("The test hook acts only before the replacement of its file", "[AtomicFile]")
+{
+    TemporaryDir dir;
+    const fs::path file  = dir.path() / "settings.json";
+    const fs::path other = dir.path() / "other.json";
+    write_file(file, "old");
+
+    int calls = 0;
+    // The content of the file before the write which the hook acts in.
+    std::string previous = "old";
+    {
+        const Tests::BeforeReplaceScope hook{
+            file,
+            [&]()
+            {
+                ++calls;
+                // The new content is complete, the file is not replaced yet.
+                CHECK(read_file(file) == previous);
+            }
+        };
+        REQUIRE_FALSE(write_file_atomically(file, "new"));
+        previous = "new";
+        REQUIRE_FALSE(write_file_atomically(other, "other"));
+        CHECK(calls == 1);
+
+        // A failing hook fails the write, which leaves the file and no temporary file behind.
+        {
+            const Tests::BeforeReplaceScope
+                failing{other, []() { throw std::runtime_error("the test hook fails"); }};
+            CHECK(write_file_atomically(other, "changed"));
+            CHECK(read_file(other) == "other");
+            CHECK(entry_count(dir.path()) == 2);
+        }
+        // The previous hook is back.
+        REQUIRE_FALSE(write_file_atomically(file, "newer"));
+        CHECK(calls == 2);
+    }
+    REQUIRE_FALSE(write_file_atomically(file, "newest"));
+    CHECK(calls == 2);
+    CHECK(read_file(file) == "newest");
+}
+
 TEST_CASE("A file which cannot be replaced keeps its content", "[AtomicFile]")
 {
     TemporaryDir dir;
@@ -140,6 +183,32 @@ TEST_CASE("A link to the file stays a link", "[AtomicFile]")
         CHECK(read_file(target) == "created");
     }
 }
+
+#ifndef _WIN32
+TEST_CASE("A file which cannot be checked for a link is not taken as a file", "[AtomicFile]")
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may search any folder.");
+    }
+    TemporaryDir dir;
+    // A folder which may not be searched: whether the file in it is a link cannot be told.
+    const fs::path closed = dir.path() / "closed";
+    fs::create_directories(closed);
+    fs::permissions(closed, fs::owner_read | fs::owner_write);
+    fs::path target;
+    const std::error_code error =
+        Slic3r::Biz::Utils::resolve_link(closed / "settings.json", target);
+    fs::permissions(closed, fs::owner_all);
+    CHECK(error);
+    // With the category of the system, as the file system reported it.
+    CHECK(error.category() == std::system_category());
+    CHECK(error == std::errc::permission_denied);
+
+    // A file which does not exist yet is no error: it is the file to create.
+    CHECK_FALSE(Slic3r::Biz::Utils::resolve_link(dir.path() / "new.json", target));
+    CHECK(target == dir.path() / "new.json");
+}
+#endif
 
 TEST_CASE("A private file stays private when it is replaced", "[AtomicFile]")
 {

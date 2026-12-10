@@ -1160,6 +1160,7 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
     // resets analyzer's tracking data
     m_last_height  = 0.f;
     m_last_layer_z = 0.f;
+    m_last_layer_vase = false;
     m_max_layer_z  = 0.f;
     m_last_width = 0.f;
 
@@ -1555,6 +1556,8 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             // The layer index of the line context restarts with each object. It is emitted with the
             // first layer change of the object.
             m_line_context.layer = -1;
+            // The spiral of an object does not continue on the next one.
+            m_last_layer_vase = false;
             // Process all layers of a single object instance (sequential mode) with a parallel pipeline:
             // Generate G-code, run the filters (vase mode, cooling buffer), run the G-code analyser
             // and export G-code into file.
@@ -1679,7 +1682,17 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
     }
 
     // Write end commands to file.
-    file.write(this->retract_and_wipe(retract_speed, travel_speed));
+    // On a printer with several tools, the last tool ends retracted as the parked ones, by its
+    // retraction when the tool is disabled. The tools of the printer count, not those of the job.
+    const bool park_last_tool{
+        print.config().hw_config().tool_count > 1
+        && !print.config().get<bool>("single_extruder_multi_material")
+    };
+    file.write(this->retract_and_wipe(
+        retract_speed,
+        travel_speed,
+        park_last_tool ? Retraction::EndOfPrint : Retraction::Travel
+    ));
     file.write(m_writer.set_fan(0));
 
     // adds tag for processor
@@ -2049,9 +2062,24 @@ std::string GCodeGenerator::placeholder_parser_process(
             if ( eid < ppi.num_extruders) {
                 if (! user_relative_e && ! is_approx(ppi.e_position[eid], output_e_position->at(eid)))
                     const_cast<Extruder&>(e).set_position(output_e_position->at(eid));
-                if (! is_approx(ppi.e_retracted[eid], output_e_retracted[eid]) ||
-                    ! is_approx(ppi.e_restart_extra[eid], output_e_restart_extra[eid]))
-                    const_cast<Extruder&>(e).set_retracted(output_e_retracted[eid], output_e_restart_extra[eid]);
+                const bool restart_extra_changed{
+                    !is_approx(ppi.e_restart_extra[eid], output_e_restart_extra[eid])
+                };
+                if (!is_approx(ppi.e_retracted[eid], output_e_retracted[eid])
+                    || restart_extra_changed)
+                {
+                    Extruder& extruder{const_cast<Extruder&>(e)};
+                    // Only the values the template changed are validated. The extra length of the
+                    // slicer, which may be negative, is kept if the template left it alone.
+                    const double restart_extra{extruder.restart_extra()};
+                    extruder.set_retracted(
+                        output_e_retracted[eid],
+                        restart_extra_changed ? output_e_restart_extra[eid] : 0.
+                    );
+                    if (!restart_extra_changed && extruder.retracted() > 0.) {
+                        extruder.set_restart_extra(restart_extra);
+                    }
+                }
             }
         }
 
@@ -2598,14 +2626,13 @@ bool GCodeGenerator::line_distancer_is_required(
 }
 
 Polyline GCodeGenerator::get_layer_change_xy_path(const Vec3d &from, const Vec3d &to, const Biz::Slicing::ExtrudeConfig& extrude_config) {
-    bool could_be_wipe_disabled{false};
     const bool needs_retraction{true};
 
     const Point start_point{this->gcode_to_point(from.head<2>())};
     const Point end_point{this->gcode_to_point(to.head<2>())};
 
     Polyline xy_path{
-        this->generate_travel_xy_path(start_point, end_point, needs_retraction, extrude_config, could_be_wipe_disabled)};
+        this->generate_travel_xy_path(start_point, end_point, needs_retraction, extrude_config)};
     std::vector<Vec2d> gcode_xy_path;
     gcode_xy_path.reserve(xy_path.size());
     for (const Point &point : xy_path.points) {
@@ -3037,6 +3064,10 @@ LayerResult GCodeGenerator::process_layer(
     // update caches
     const double previous_layer_z{m_last_layer_z};
     m_last_layer_z = static_cast<float>(print_z);
+    // A spiral vase layer above another one continues its spiral: its layer change is no travel and
+    // does not retract. The first spiral vase layer travels from the solid bottom to the spiral start.
+    const bool continues_spiral{result.spiral_vase_enable && m_last_layer_vase};
+    m_last_layer_vase = result.spiral_vase_enable;
     m_max_layer_z  = std::max(m_max_layer_z, m_last_layer_z);
     m_last_height = height;
 
@@ -3088,7 +3119,8 @@ LayerResult GCodeGenerator::process_layer(
         result.spiral_vase_enable,
         layer_change_first_point,
         first_layer,
-        first_object_extrude_config
+        first_object_extrude_config,
+        continues_spiral
     ); // this will increase m_layer_index
     m_layer = &layer;
 
@@ -3273,7 +3305,8 @@ LayerResult GCodeGenerator::process_layer(
                     return this->label_change_instance();
                 },
                 first_object_extrude_config,
-                result.spiral_vase_enable
+                result.spiral_vase_enable,
+                continues_spiral
             );
             this->set_origin({0, 0});
         }
@@ -3502,7 +3535,8 @@ std::string GCodeGenerator::change_layer(
     bool vase_mode,
     const std::optional<Point> first_point,
     const bool first_layer,
-    const Slicing::ExtrudeConfig& config
+    const Slicing::ExtrudeConfig& config,
+    const bool continues_spiral
 )
 {
     std::string gcode;
@@ -3543,10 +3577,13 @@ std::string GCodeGenerator::change_layer(
         m_wipe.reset_path();
     }
 
-    if (this->last_position
-        && first_point
-        && print_z > previous_layer_z
-        && !config.retract_layer_change.at(m_writer.extruder()->id()))
+    if (continues_spiral) {
+        // The layer change continues the spiral of the layer below, it is not a travel and does
+        // not retract, whatever the minimum travel before a retraction.
+    } else if (this->last_position
+               && first_point
+               && print_z > previous_layer_z
+               && !config.retract_layer_change.at(m_writer.extruder()->id()))
     {
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
         const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
@@ -3861,7 +3898,8 @@ std::string GCodeGenerator::travel_to_first_position(
     const ExtrusionRole role,
     const std::function<std::string()>& insert_gcode,
     const Biz::Slicing::ExtrudeConfig& config,
-    const bool vase_mode
+    const bool vase_mode,
+    const bool continues_spiral
 )
 {
     std::string gcode;
@@ -3871,11 +3909,12 @@ std::string GCodeGenerator::travel_to_first_position(
 
     // The spiral vase filter keeps the moves with a Z word and drops the other travels. After a ramping layer change
     // the XY part of a ramp would interrupt the spiral, a spiral vase layer continues with a plain XY move instead.
-    const bool is_ramping_vase_layer{
-        vase_mode && config.travel_ramping_lift.at(m_writer.extruder()->id())
+    // A layer which continues the spiral does so too, the travel planner would retract and lift.
+    const bool is_plain_vase_layer{
+        vase_mode && (continues_spiral || config.travel_ramping_lift.at(m_writer.extruder()->id()))
     };
 
-    if (this->last_position && *this->last_position != point.head<2>() && !is_ramping_vase_layer) {
+    if (this->last_position && *this->last_position != point.head<2>() && !is_plain_vase_layer) {
         // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
         // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
@@ -4402,8 +4441,7 @@ Polyline GCodeGenerator::generate_travel_xy_path(
     const Point& start_point,
     const Point& end_point,
     const bool needs_retraction,
-    const Biz::Slicing::ExtrudeConfig& config,
-    bool& could_be_wipe_disabled
+    const Biz::Slicing::ExtrudeConfig& config
 ) {
 
     const Point scaled_origin{scaled(this->origin())};
@@ -4435,9 +4473,7 @@ Polyline GCodeGenerator::generate_travel_xy_path(
         xy_path = this->m_avoid_crossing_perimeters.travel_to(
             *this,
             end_point,
-            config.avoid_crossing_perimeters_max_detour,
-            config.travel_max_lift,
-            &could_be_wipe_disabled
+            config.avoid_crossing_perimeters_max_detour
         );
         Algorithms::Polyline::simplify(xy_path, this->m_scaled_resolution);
     }
@@ -4459,27 +4495,24 @@ std::string GCodeGenerator::travel_to(
 
     // check whether a straight travel move would need retraction
 
-    bool could_be_wipe_disabled {false};
     bool needs_retraction = this->needs_retraction(Polyline{start_point.head<2>(), end_point.head<2>()}, config, role);
 
     Polyline xy_path{generate_travel_xy_path(
-        start_point.head<2>(), end_point.head<2>(), needs_retraction, config, could_be_wipe_disabled
+        start_point.head<2>(), end_point.head<2>(), needs_retraction, config
     )};
 
     needs_retraction = this->needs_retraction(xy_path, config, role);
 
     std::string wipe_retract_gcode{};
     if (needs_retraction) {
-        if (could_be_wipe_disabled) {
-            m_wipe.reset_path();
-        }
-
+        // Wipe at every retraction, also when avoid crossing perimeters keeps the travel inside
+        // the object: the wipe also prevents the stringing that does not depend on the path.
         Point position_before_wipe{*this->last_position};
         wipe_retract_gcode = this->retract_and_wipe(config.retract_speed, config.travel_speed);
 
         if (*this->last_position != position_before_wipe) {
             xy_path = generate_travel_xy_path(
-                *this->last_position, end_point.head<2>(), needs_retraction, config, could_be_wipe_disabled
+                *this->last_position, end_point.head<2>(), needs_retraction, config
             );
         }
     } else {
@@ -4534,7 +4567,7 @@ std::string GCodeGenerator::travel_to(
 std::string GCodeGenerator::retract_and_wipe(
     const std::vector<double>& retract_speed,
     double travel_speed,
-    bool toolchange,
+    const Retraction retraction,
     bool reset_e
 )
 {
@@ -4543,17 +4576,21 @@ std::string GCodeGenerator::retract_and_wipe(
     if (m_writer.extruder() == nullptr)
         return gcode;
 
+    const bool toolchange{retraction != Retraction::Travel};
+    const bool restart{retraction != Retraction::EndOfPrint};
+
     // wipe (if it's enabled for this extruder and we have a stored wipe path)
     if (m_wipe_enabled.at(m_writer.extruder()->id()) && m_wipe.has_path()) {
-        gcode += toolchange ? m_writer.retract_for_toolchange(true) : m_writer.retract(true);
-        gcode += m_wipe.wipe(*this, retract_speed, travel_speed, toolchange);
+        gcode +=
+            toolchange ? m_writer.retract_for_toolchange(true, restart) : m_writer.retract(true);
+        gcode += m_wipe.wipe(*this, retract_speed, travel_speed, toolchange, restart);
     }
 
     /*  The parent class will decide whether we need to perform an actual retraction
         (the extruder might be already retracted fully or partially). We call these
         methods even if we performed wipe, since this will ensure the entire retraction
         length is honored in case wipe path was too short.  */
-    gcode += toolchange ? m_writer.retract_for_toolchange() : m_writer.retract();
+    gcode += toolchange ? m_writer.retract_for_toolchange(false, restart) : m_writer.retract();
 
     if (reset_e) {
         gcode += m_writer.reset_e();
@@ -4605,7 +4642,8 @@ std::string GCodeGenerator::set_extruder(
         if (pressure_advance != PressureAdvance::Disabled) {
             gcode += m_writer.set_pressure_advance(
                 config.get<std::vector<double>>("pressure_advance_value").at(extruder_id),
-                this->m_print->config().hw_config().vendor_id
+                this->m_print->config().hw_config().vendor_id,
+                this->m_print->config().hw_config().tool_count
             );
 
             if (pressure_advance == PressureAdvance::AutomaticCalibration) {
@@ -4625,7 +4663,7 @@ std::string GCodeGenerator::set_extruder(
     const std::vector<double> retract_speed{config.get<std::vector<double>>("retract_speed")};
     const double travel_speed{config.get<double>("travel_speed")};
     // prepend retraction on the current extruder
-    gcode += this->retract_and_wipe(retract_speed, travel_speed, true);
+    gcode += this->retract_and_wipe(retract_speed, travel_speed, Retraction::ToolChange);
 
     // Always reset the extrusion path, even if the tool change retract is set to zero.
     m_wipe.reset_path();
@@ -4750,7 +4788,8 @@ std::string GCodeGenerator::set_extruder(
     if (pressure_advance != PressureAdvance::Disabled) {
         gcode += m_writer.set_pressure_advance(
             config.get<std::vector<double>>("pressure_advance_value").at(extruder_id),
-            this->m_print->config().hw_config().vendor_id
+            this->m_print->config().hw_config().vendor_id,
+            this->m_print->config().hw_config().tool_count
         );
 
         if (pressure_advance == PressureAdvance::AutomaticCalibration) {

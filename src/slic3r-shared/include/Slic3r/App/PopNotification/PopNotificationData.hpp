@@ -43,7 +43,8 @@ enum class PopNotificationType
     ArchiveOpenPostponed,
     UserAccountCredentialExpiry,
     ResultExportError,
-    SaveError
+    SaveError,
+    LegacyPresetImport
 };
 
 /*

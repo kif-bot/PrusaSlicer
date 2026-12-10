@@ -15,6 +15,9 @@
 
 /*----------------------------------------------------------------*/
 
+#include <cstdint>
+#include <limits>
+
 #include "seq_sequential.hpp"
 
 
@@ -28,6 +31,25 @@ namespace Sequential
 
 const coord_t SEQ_SLICER_SCALE_FACTOR = 100000;    
 const double SEQ_POLYGON_DECIMATION_GROW_FACTOR = 1.005;
+// The decimated polygon is grown at most this many times (about 146 times its size) to contain
+// the original one; then a polygon known to contain it is used instead.
+const int SEQ_POLYGON_DECIMATION_MAX_GROWTHS = 1000;
+// How far the decimated polygon may grow beyond the bounding box of the original one: 10 % of the
+// larger side of that box, at least 10 mm. Growing about the center moves an edge at distance r
+// from it by r * (factor - 1), so it covers a vertex dropped within the decimation tolerance t
+// (at most 0.65 mm) after growing the box by about t * size / (2 * r), in steps of 0.25 % of the
+// size a side. For convex hulls of 1 to 300 mm the median is 0.5 % of the size and 90 % stay
+// within 2.3 %; growing further happens when a kept edge passes close to the center, as for thin
+// parts, and then the growth falls back to a polygon known to contain the original one. This keeps
+// the polygon, and the unreachable zones built from it, close to the size of the object.
+const coord_t SEQ_POLYGON_DECIMATION_MAX_EXTENSION         = 100 * SEQ_SLICER_SCALE_FACTOR;
+const double SEQ_POLYGON_DECIMATION_MAX_RELATIVE_EXTENSION = 0.1;
+// The largest absolute coordinate of a grown polygon: half the range of coord_t, so that the sum
+// of two coordinates (the center of the bounding box) is representable, less 1 mm for the
+// rectangle that the decimation falls back to. A backstop to the bound relative to the original
+// polygon.
+const coord_t SEQ_POLYGON_DECIMATION_MAX_COORDINATE =
+    std::numeric_limits<coord_t>::max() / 2 - 10 * SEQ_SLICER_SCALE_FACTOR;
   
 
 /*----------------------------------------------------------------*/
@@ -139,6 +161,25 @@ void transform_UpsideDown(const SolverConfiguration &solver_configuration,
 /*----------------------------------------------------------------*/
 
 void grow_PolygonForContainedness(coord_t center_x, coord_t center_y, Slic3r::Polygon &polygon);
+// Whether grow_PolygonForContainedness() keeps the polygon within the bounding box of the original
+// polygon grown by calc_PolygonDecimationMaxExtension(), and every coordinate within
+// SEQ_POLYGON_DECIMATION_MAX_COORDINATE; computed without changing the polygon and without
+// overflow.
+// How far a polygon with the bounding box may grow beyond it, see
+// SEQ_POLYGON_DECIMATION_MAX_EXTENSION.
+coord_t calc_PolygonDecimationMaxExtension(const BoundingBox& original_box);
+bool can_grow_PolygonForContainedness(
+    coord_t center_x,
+    coord_t center_y,
+    const BoundingBox& original_box,
+    const Slic3r::Polygon& polygon
+);
+// Whether the unreachable zones of the polygon with the extruder slices stay within
+// SEQ_CLIPPER_MAX_COORDINATE: the largest absolute coordinate of the polygon plus that of a slice.
+bool check_PolygonUnreachableZoneRange(
+    const Slic3r::Polygon& polygon,
+    const std::vector<Slic3r::Polygon>& extruder_polygons
+);
     
 void decimate_PolygonForSequentialSolver(const SolverConfiguration &solver_configuration,
 					 const Slic3r::Polygon     &polygon,

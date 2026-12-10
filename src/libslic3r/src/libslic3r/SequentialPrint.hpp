@@ -29,6 +29,19 @@ class PrintConfigView;
 Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& config);
 
 /**
+ * @brief The polygons of the nozzle-level slice of the gantry model of the printer: the lowest
+ * convex slice of the matching entry of `data/printer_gantries/geometries.json`, relative to the
+ * nozzle, in millimetres scaled as the solver uses them.
+ *
+ * The entry is matched as in sequential_printer_geometry(). Empty when no entry matches (the
+ * printer has no gantry model) or when the data cannot be read.
+ */
+std::vector<Domain::Polygon> sequential_gantry_nozzle_polygons(
+    const std::string& printer_model,
+    const std::string& printer_notes
+);
+
+/**
  * @brief The printable instances of @p model as objects for the sequential printing solver,
  * in the order in which they are printed (object order, then instance order).
  *

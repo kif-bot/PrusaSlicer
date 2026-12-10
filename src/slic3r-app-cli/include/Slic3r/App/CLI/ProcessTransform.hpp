@@ -3,6 +3,8 @@
 #include "Slic3r/Domain/Point.hpp"
 #include "Slic3r/Domain/SelectionId.hpp"
 
+#include <functional>
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -38,11 +40,12 @@ void
 center_selected_project_beds_around_point(CLIRuntime& runtime, const Domain::Vec2d& center_point);
 
 /**
- * @brief What arrange_and_wait() does when the arrange for sequential printing fails.
+ * @brief Whether arrange_and_wait() prints a failed arrange for sequential printing. The caller
+ * decides what the failure means for the run.
  */
 enum class SequentialArrangeFailure
 {
-    // Print the error. The run fails (exit_code_sequential_arrange_failed).
+    // Print the error.
     Error,
     // Print nothing: the final arrange decides.
     Silent
@@ -76,10 +79,48 @@ bool arrange_and_wait(
 using CheckedSequentialArranges = std::vector<Biz::CheckedSequentialArrange>;
 
 /**
+ * @brief Hooks into the sequential arrange of the command line application, for the tests. The
+ * application sets none, and a hook that is not set does nothing.
+ */
+struct SequentialArrangeTestHooks
+{
+    /** Called each time a printer starts the sequential arrange solver, to check or to arrange. */
+    std::function<void()> on_solve;
+    /**
+     * Called with the result of the check of each printer, as the interactor gives it, before
+     * check_sequential_arrange_and_wait() uses it. It may change it, e.g. drop it as a canceled
+     * check does.
+     */
+    std::function<void(std::optional<Biz::CheckedSequentialArrange>& result)> on_check_result;
+    /**
+     * Called with the results of check_sequential_arrange_and_wait() before it returns them. It may
+     * change them, e.g. to break what the slicing expects from them.
+     */
+    std::function<void(CheckedSequentialArranges& checked)> on_checked;
+    /**
+     * Called with the checked results of all projects once the final arrange before the writers
+     * passed. It may change them, e.g. drop the results of a project.
+     */
+    std::function<void(std::map<Domain::SelectionId, CheckedSequentialArranges>& checked_projects)>
+        on_gate_passed;
+};
+
+/**
+ * @brief Replaces the test hooks used by the next runs. Empty hooks restore the default.
+ */
+void set_sequential_arrange_test_hooks(SequentialArrangeTestHooks hooks);
+
+/**
+ * @brief The test hooks set by set_sequential_arrange_test_hooks().
+ */
+const SequentialArrangeTestHooks& sequential_arrange_test_hooks();
+
+/**
  * @brief Runs the sequential arrange of arrange_and_wait() for the printers with complete_objects,
- * without changing anything, and waits for it. A failure is printed as an error.
+ * without changing anything, and waits for it. A failure is printed as an error. A check that ends
+ * without a result and without a reported failure, e.g. a canceled one, fails too.
  * @return The checked results, to be applied by apply_checked_arrange_and_wait(), or std::nullopt
- * when arrange_and_wait() would fail.
+ * when arrange_and_wait() would fail or a check gave no result.
  */
 std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
     CLIRuntime& runtime,
@@ -91,7 +132,8 @@ std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
  * @brief arrange_and_wait() with the results of check_sequential_arrange_and_wait(): the printers
  * with complete_objects apply their checked result without solving again, the other printers get
  * the ordinary arrange. Call it on the scene that was checked.
- * @return Whether no checked result was refused.
+ * @return Whether every printer with complete_objects had a checked result and applied it. A
+ * result with nothing to place applies as no change.
  */
 bool apply_checked_arrange_and_wait(
     CLIRuntime& runtime,

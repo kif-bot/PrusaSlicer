@@ -1556,8 +1556,8 @@ bool legacy_tool_matches(const Domain::Preset::HwToolConfig& tool, const LegacyH
 }
 
 // The nozzle of an extruder of a 2.x printer that PrusaSlicer 3.0 has no tool for on the printer
-// model the printer is loaded as (load_legacy_preset_metadata() would make one from scratch, which
-// its vendor profile cannot name). Tool by tool, as load_legacy_preset_metadata() matches them.
+// model the printer is loaded as (load_legacy_preset_metadata() refuses such a printer). Tool by
+// tool, as load_legacy_preset_metadata() matches them.
 std::optional<std::string> missing_nozzle(const LegacyPresetMetadata& metadata, const Domain::Preset::Bundle& bundle)
 {
     const HwConfigEvaluator evaluator;
@@ -3615,6 +3615,29 @@ fs::path legacy_physical_printer_stage_dir(const fs::path& physical_printer_dir,
 {
     const fs::path dir{physical_printer_dir.filename_is_dot() ? physical_printer_dir.parent_path() : physical_printer_dir};
     return dir.parent_path() / ("." + dir.filename().string() + ".importing-" + import_id);
+}
+
+LegacyPresetImportPlan plan_legacy_preset_import(
+    const LegacyPresetImportSourceType type,
+    const fs::path& path,
+    const Domain::Preset::Bundle& bundle,
+    const std::vector<std::string>& physical_printer_names
+)
+{
+    if (type == LegacyPresetImportSourceType::ConfigBundle)
+        return plan_legacy_preset_import(
+            read_legacy_config_bundle(path),
+            bundle,
+            {},
+            physical_printer_names
+        );
+    const std::vector<LegacyPresetSource> sources{read_legacy_data_dir(path)};
+    return plan_legacy_preset_import(
+        sources,
+        bundle,
+        read_legacy_system_presets(path),
+        physical_printer_names
+    );
 }
 
 std::string format_legacy_preset_import_report(const std::vector<LegacyPresetImportEntry>& entries)

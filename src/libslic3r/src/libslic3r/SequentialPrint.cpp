@@ -145,6 +145,37 @@ read_extruder_slices(const std::string& printer_model, const std::string& printe
     return {};
 }
 
+} // namespace
+
+std::vector<Polygon> sequential_gantry_nozzle_polygons(
+    const std::string& printer_model,
+    const std::string& printer_notes
+)
+{
+    const std::vector<ExtruderSlice> slices = read_extruder_slices(printer_model, printer_notes);
+    const ExtruderSlice* nozzle             = nullptr;
+    for (const ExtruderSlice& slice : slices) {
+        if (slice.shape_type == ShapeType::Convex
+            && (nozzle == nullptr || slice.height < nozzle->height))
+        {
+            nozzle = &slice;
+        }
+    }
+    if (nozzle == nullptr) {
+        return {};
+    }
+    // Several slices at the lowest height are all part of the extruder, as in printer_geometry().
+    std::vector<Polygon> polygons;
+    for (const ExtruderSlice& slice : slices) {
+        if (slice.shape_type == ShapeType::Convex && slice.height == nozzle->height) {
+            polygons.insert(polygons.end(), slice.polygons.begin(), slice.polygons.end());
+        }
+    }
+    return polygons;
+}
+
+namespace {
+
 Sequential::PrinterGeometry printer_geometry(
     const std::vector<Vec2d>& bed_shape,
     const std::string& printer_model,

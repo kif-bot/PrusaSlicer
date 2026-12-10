@@ -1,5 +1,6 @@
 #include <cerrno>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <set>
 
@@ -11,6 +12,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
@@ -1572,4 +1574,83 @@ TEST_CASE_METHOD(
         );
     }
     CHECK(saved.material_ids.size() == loaded.material_ids.size());
+}
+
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "Save Preset does not replace a preset file that is not a loaded preset",
+    "[PresetInteractor][preset]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto& hw_config   = preset_interactor.current_printer_config();
+    const auto path_of      = [&](const std::string& name)
+    {
+        return Slic3r::Biz::Preset::IO::preset_path(
+            bundle_paths,
+            Slic3r::Domain::Preset::PresetKind::FdmPrint,
+            name,
+            hw_config.vendor_id,
+            hw_config.repo_id
+        );
+    };
+    const auto read = [](const fs::path& path)
+    {
+        std::ifstream file(path.string());
+        return std::string{std::istreambuf_iterator<char>(file), {}};
+    };
+    const auto change_print = [&](double brim_width)
+    {
+        preset_interactor.set_preset_value(
+            Slic3r::Domain::FDMConfigLocation::Print,
+            0,
+            "brim_width",
+            [brim_width](auto& p) { p.set(brim_width); }
+        );
+    };
+
+    SECTION("a file only on disk, e.g. imported but not loaded yet")
+    {
+        preset_dialog_manager.new_name = "Only on disk";
+        const fs::path path            = path_of(preset_dialog_manager.new_name);
+        fs::create_directories(path.parent_path());
+        {
+            std::ofstream file(path.string());
+            file << "written by another program\n";
+        }
+        const auto count_files = [&]
+        {
+            return std::
+                distance(fs::directory_iterator(path.parent_path()), fs::directory_iterator{});
+        };
+        const auto files_before = count_files();
+
+        change_print(2.0);
+        preset_interactor.save_user_preset(Slic3r::Domain::Preset::PresetKind::FdmPrint, 0);
+
+        CHECK(read(path) == "written by another program\n");
+        REQUIRE(preset_dialog_manager.save_errors.size() == 1);
+        CHECK(
+            preset_dialog_manager.save_errors.front().find("exists already") != std::string::npos
+        );
+        CHECK(find_by_name(preset_interactor.print_presets().items(), "Only on disk") == nullptr);
+        // No file of the save is left.
+        CHECK(count_files() == files_before);
+    }
+    SECTION("a loaded preset of that name")
+    {
+        preset_dialog_manager.new_name = "Known";
+        const fs::path path            = path_of(preset_dialog_manager.new_name);
+        change_print(2.0);
+        preset_interactor.save_user_preset(Slic3r::Domain::Preset::PresetKind::FdmPrint, 0);
+        REQUIRE(fs::exists(path));
+        const std::string first = read(path);
+
+        change_print(3.0);
+        preset_interactor.save_user_preset(Slic3r::Domain::Preset::PresetKind::FdmPrint, 0);
+        CHECK(preset_dialog_manager.save_errors.empty());
+        CHECK(read(path) != first);
+        CHECK(find_by_name(preset_interactor.print_presets().items(), "Known") != nullptr);
+    }
 }

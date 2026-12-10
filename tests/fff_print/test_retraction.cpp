@@ -4,6 +4,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "libslic3r/GCode/GCodeWriter.hpp"
 #include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
@@ -418,4 +419,162 @@ TEST_CASE("Lift above/bellow layers", "[retraction]") {
 
     INFO("Z is not lifted above/below the configured value for 2. extruder");
     CHECK(values_are_in_range(lift_layers, retract_lift_above, retract_lift_below));
+}
+
+TEST_CASE("The extra length is de-retracted after a wipe", "[retraction]")
+{
+    TestConfig config;
+    config.print.items.opt("wipe").set(true);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    // The extra length may be negative.
+    const double restart_extra = GENERATE(0.2, -0.1);
+    config.print.items.opt("retract_restart_extra").set(restart_extra);
+    const double retract_before_wipe = GENERATE(0., 50.);
+    CAPTURE(restart_extra, retract_before_wipe);
+    config.print.items.opt("retract_before_wipe").set(Percentage{retract_before_wipe});
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+
+    double retracted       = 0.;
+    unsigned wipes         = 0;
+    unsigned deretractions = 0;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (line.retracting(self)) {
+                if (line.dist_XY(self) > 0) {
+                    ++wipes;
+                }
+                retracted -= line.dist_E(self);
+            } else if (line.extruding(self) && retracted > 0.) {
+                INFO("The retracted length and the extra length are de-retracted");
+                CHECK(line.dist_E(self) == Approx(retracted + restart_extra).margin(1e-5));
+                ++deretractions;
+                retracted = 0.;
+            }
+        }
+    );
+    CHECK(wipes > 0);
+    CHECK(deretractions > 0);
+}
+
+TEST_CASE(
+    "A layer change template which reports a retraction keeps the extra length of a wipe",
+    "[retraction]"
+)
+{
+    TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.print.items.opt("wipe").set(true);
+    config.print.items.opt("retract_layer_change").set(true);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    config.print.items.opt("retract_before_wipe").set(Percentage{0.});
+    // A negative extra length, which a template must not be blamed for.
+    config.print.items.opt("retract_restart_extra").set(-0.1);
+    // The template retracts 0.2 mm more and reports it.
+    config.printer.items.opt("layer_gcode")
+        .set(std::string{"G1 E-0.2 F1500\n{e_retracted[0] = e_retracted[0] + 0.2}"});
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+    CHECK(gcode.find("Failed to process the custom G-code template") == std::string::npos);
+
+    // The de-retraction after the template is the retracted length plus the negative extra.
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(true);
+    double retracted{0.};
+    bool after_template{false};
+    int deretractions{0};
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const double dE{line.dist_E(self)};
+            const bool moves_xy{line.dist_XY(self) > 0.};
+            if (dE < 0.) {
+                retracted -= dE;
+                // The retraction of the template, without a move.
+                after_template = after_template || (!moves_xy && std::abs(dE + 0.2) < 1e-6);
+            } else if (dE > 0. && !moves_xy) {
+                if (after_template) {
+                    CHECK(dE == Approx(retracted - 0.1).margin(1e-5));
+                    ++deretractions;
+                }
+                retracted      = 0.;
+                after_template = false;
+            } else if (dE > 0.) {
+                retracted = 0.;
+                after_template = false;
+            }
+        }
+    );
+    CHECK(deretractions > 0);
+}
+
+TEST_CASE(
+    "A retraction of the slicer after a template sets the configured extra length, with or without "
+    "wipe",
+    "[retraction]"
+)
+{
+    // Extruder::retract() sets the configured extra length whenever the slicer retracts more after
+    // a template reported a retraction and an extra length. A wipe which does the retraction sets
+    // it the same way.
+    const bool wipe = GENERATE(false, true);
+    CAPTURE(wipe);
+    TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.print.items.opt("wipe").set(wipe);
+    config.print.items.opt("retract_layer_change").set(true);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    config.print.items.opt("retract_before_wipe").set(Percentage{0.});
+    config.print.items.opt("retract_restart_extra").set(0.);
+    // A template before the layer change retracts 0.2 mm and asks for 0.3 mm of extra length.
+    config.printer.items.opt("before_layer_gcode")
+        .set(
+            std::string{
+                "G1 E-0.2 F1500\n{e_retracted[0] = e_retracted[0] + 0.2}{e_restart_extra[0] = 0.3}"
+            }
+        );
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+    CHECK(gcode.find("Failed to process the custom G-code template") == std::string::npos);
+
+    // The de-retraction after the template is the retracted length plus the configured extra (0).
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(true);
+    double retracted{0.};
+    bool after_template{false};
+    int deretractions{0};
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const double dE{line.dist_E(self)};
+            const bool moves_xy{line.dist_XY(self) > 0.};
+            if (dE < 0.) {
+                retracted -= dE;
+                // The retraction of the template, without a move.
+                after_template = after_template || (!moves_xy && std::abs(dE + 0.2) < 1e-6);
+            } else if (dE > 0. && !moves_xy) {
+                if (after_template) {
+                    CHECK(dE == Approx(retracted).margin(1e-5));
+                    ++deretractions;
+                }
+                retracted      = 0.;
+                after_template = false;
+            } else if (dE > 0.) {
+                retracted      = 0.;
+                after_template = false;
+            }
+        }
+    );
+    CHECK(deretractions > 0);
 }

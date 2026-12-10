@@ -15,6 +15,7 @@
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/AppConfigInteractor.hpp"
 #include "Slic3r/App/IDialogManager.hpp"
+#include "Slic3r/App/LegacyImport/LegacyPresetImportController.hpp"
 #include "Slic3r/App/Wildcards.hpp"
 #include "Slic3r/App/AppConfig.hpp"
 #include "Slic3r/App/Localization.hpp"
@@ -2167,7 +2168,51 @@ void MenuCommandRegistrar::register_file_menu_import_commands()
                     }
                 }
             )
+        )
+        // File -> Import -> Separator
+        .register_menu_separator_item({MenuItemName::FileMenu, MenuItemName::Import})
+        // File -> Import -> Import Config Bundle
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportConfigBundle},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportConfigBundle,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_config_bundle(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .enabled = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
+        )
+        // File -> Import -> Import Presets from PrusaSlicer 2.9
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportLegacyPresets},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportLegacyPresets,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_data_dir(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .enabled = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
         );
+}
+
+LegacyImport::LegacyPresetImportController* MenuCommandRegistrar::legacy_preset_import() const
+{
+    LegacyImport::LegacyPresetImportController* import =
+        AppServices::instance().legacy_preset_import();
+    // One import at a time: disabled while an import is planned or its report dialog is open.
+    return import != nullptr && !import->busy() ? import : nullptr;
 }
 
 void MenuCommandRegistrar::register_file_menu_export_commands()

@@ -77,6 +77,11 @@ void ResultExportInteractor::on_result_export_binarize_success(PhysicalPrinter::
 void ResultExportInteractor::on_result_export_binarize_fail(const std::string& msg)
 {
     SPDLOG_ERROR("ResultExportDataFinalizer has failed: {}", msg);
+    report_failure(msg);
+}
+
+void ResultExportInteractor::report_failure(const std::string& msg)
+{
     invoke_listeners<IResultExportFailedListener>(
         [&msg](IResultExportFailedListener* listener) { listener->on_result_export_failed(msg); }
     );
