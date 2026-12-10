@@ -2711,12 +2711,38 @@ void PrintObject::bridge_over_infill()
                             }
                         }
                     }
-                    Polygons bridging_area = construct_anchored_polygon(
-                        area_to_anchor,
-                        Algorithms::Polyline::to_lines(boundary_plines),
-                        flow,
-                        bridging_angle
-                    );
+                    // The bridge at an angle, smoothed below. With a widening, it is the bridge as without the
+                    // widening, and what the widening adds within its limit, each smoothed before they are
+                    // joined, so that the smoothing cannot fill a gap of the limit again.
+                    const auto smoothed = [&flow](Polygons area)
+                    {
+                        return closing(opening(area, flow.scaled_spacing()), flow.scaled_spacing());
+                    };
+                    const auto construct_bridge = [&](double angle)
+                    {
+                        Polygons bridge = construct_anchored_polygon(
+                            area_to_anchor,
+                            Algorithms::Polyline::to_lines(boundary_plines),
+                            flow,
+                            angle
+                        );
+                        if (widening_limit.empty())
+                            return bridge;
+                        return union_(
+                            smoothed(construct_anchored_polygon(
+                                area_to_be_bridge,
+                                Algorithms::Polyline::to_lines(boundary_plines),
+                                flow,
+                                angle
+                            )),
+                            // Opening only takes away, it drops what the limit cuts too thin.
+                            opening(
+                                intersection(smoothed(std::move(bridge)), widening_limit),
+                                flow.scaled_spacing()
+                            )
+                        );
+                    };
+                    Polygons bridging_area = construct_bridge(bridging_angle);
 
                     // Check collision with other expanded surfaces
                     {
@@ -2729,30 +2755,12 @@ void PrintObject::bridge_over_infill()
                                 break;
                             }
                         }
-                        if (reconstruct) {
-                            bridging_area = construct_anchored_polygon(
-                                area_to_anchor,
-                                Algorithms::Polyline::to_lines(boundary_plines),
-                                flow,
-                                bridging_angle
-                            );
-                        }
+                        if (reconstruct)
+                            bridging_area = construct_bridge(bridging_angle);
                     }
 
-                    if (!widening_limit.empty())
-                        // The bridge as without the widening, and what the widening adds within its limit.
-                        bridging_area = union_(
-                            construct_anchored_polygon(
-                                area_to_be_bridge,
-                                Algorithms::Polyline::to_lines(boundary_plines),
-                                flow,
-                                bridging_angle
-                            ),
-                            intersection(bridging_area, widening_limit)
-                        );
-
-                    bridging_area          = opening(bridging_area, flow.scaled_spacing());
-                    bridging_area          = closing(bridging_area, flow.scaled_spacing());
+                    if (widening_limit.empty())
+                        bridging_area = smoothed(std::move(bridging_area));
                     bridging_area          = intersection(bridging_area, limiting_area);
                     bridging_area          = intersection(bridging_area, total_fill_area);
                     bridging_area          = diff(bridging_area, total_top_area);
