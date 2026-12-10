@@ -6,6 +6,7 @@
 #include "libslic3r/ConfigViews.hpp"
 #include "libslic3r/Flow.hpp"
 #include "libslic3r/Slicing.hpp"
+#include "SupportCommon.hpp"
 #include "SupportLayer.hpp"
 #include "SupportParameters.hpp"
 #include "libslic3r/Polygon.hpp"
@@ -97,6 +98,10 @@ private:
 	SlicingParameters	     m_slicing_params;
 	// Various precomputed support parameters to be shared with external functions.
 	SupportParameters 		 m_support_params;
+    // Other objects near the object (FFFSupport::support_obstacles()): the support avoids them and may rest on them.
+    std::vector<FFFSupport::SupportObstacle> m_obstacles;
+    // The outlines of the obstacles per object layer, at the height of the layer. Empty without obstacles.
+    std::vector<Polygons> m_obstacle_layers;
 };
 
 } // namespace Slic3r

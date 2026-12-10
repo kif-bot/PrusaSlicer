@@ -269,6 +269,24 @@ void PrintObjectSupportMaterial::generate(PrintObject &object)
     // The layers will be referenced by various LayersPtr (of type std::vector<Layer*>)
     SupportGeneratorLayerStorage layer_storage;
 
+    m_obstacles = FFFSupport::support_obstacles(object);
+    m_obstacle_layers.clear();
+    if (!m_obstacles.empty()) {
+        m_obstacle_layers.assign(object.layers().size(), Polygons());
+        tbb::parallel_for(
+            tbb::blocked_range<size_t>(0, object.layers().size()),
+            [this, &object](const tbb::blocked_range<size_t>& range)
+            {
+                for (size_t layer_id = range.begin(); layer_id < range.end(); ++layer_id) {
+                    const Layer& layer          = *object.layers()[layer_id];
+                    m_obstacle_layers[layer_id] = union_(
+                        FFFSupport::support_obstacle_outlines(object, m_obstacles, layer.bottom_z(), layer.print_z)
+                    );
+                }
+            }
+        );
+    }
+
     SPDLOG_INFO("Support generator - Creating top contacts");
 
     // Per object layer projection of the object below the layer into print bed.
@@ -365,7 +383,10 @@ void PrintObjectSupportMaterial::generate(PrintObject &object)
     // If raft is to be generated, the 1st top_contact layer will contain the 1st object layer silhouette with holes filled.
     // There is also a 1st intermediate layer containing bases of support columns.
     // Inflate the bases of the support columns and create the raft base under the object.
-    SupportGeneratorLayersPtr raft_layers = FFFSupport::generate_raft_base(object, m_support_params, m_slicing_params, top_contacts, interface_layers, base_interface_layers, intermediate_layers, layer_storage);
+    // Without a raft, the expanded first layer is trimmed by the objects nearby too.
+    const Polygons first_layer_obstacles = m_obstacles.empty() ? Polygons() :
+        FFFSupport::support_obstacle_outlines(object, m_obstacles, 0., m_slicing_params.first_print_layer_height);
+    SupportGeneratorLayersPtr raft_layers = FFFSupport::generate_raft_base(object, m_support_params, m_slicing_params, top_contacts, interface_layers, base_interface_layers, intermediate_layers, layer_storage, first_layer_obstacles);
 
 #ifdef SLIC3R_DEBUG
     for (const SupportGeneratorLayer *l : interface_layers)
@@ -1112,6 +1133,9 @@ std::vector<Polygons> PrintObjectSupportMaterial::buildplate_covered(const Print
             Polygons &covered = buildplate_covered[layer_id];
             covered = buildplate_covered[layer_id - 1];
             Slic3r::append(covered, offset(lower_layer.lslices, scale_(0.01)));
+            if (!m_obstacle_layers.empty())
+                // Support on the build plate only does not stand on the objects nearby either.
+                Slic3r::append(covered, offset(m_obstacle_layers[layer_id - 1], scale_(0.01)));
             covered = union_(covered);
         }
         SPDLOG_DEBUG("PrintObjectSupportMaterial::buildplate_covered() - end");
@@ -1771,7 +1795,9 @@ static inline SupportGeneratorLayer* detect_bottom_contacts(
     // To trim the support areas above this bottom interface layer with this newly created bottom interface layer.
     std::vector<Polygons>                            &layer_support_areas,
     // Support areas projected from top to bottom, starting with top support interfaces.
-    const Polygons                                   &supports_projected
+    const Polygons                                   &supports_projected,
+    // Top surfaces of the objects nearby at the height of this layer, the support may rest on them too.
+    const Polygons                                   &obstacle_top
 #ifdef SLIC3R_DEBUG
     , size_t                                          iRun
     , const Polygons                                 &polygons_new
@@ -1779,6 +1805,7 @@ static inline SupportGeneratorLayer* detect_bottom_contacts(
     )
 {
     Polygons top = collect_region_slices_by_type(layer, stTop);
+    Slic3r::append(top, obstacle_top);
 #ifdef SLIC3R_DEBUG
     SVG::export_expolygons(debug_out_path("support-bottom-layers-raw-%d-%lf.svg", iRun, layer.print_z),
         { { { union_ex(top) },                                { "top",            "blue",    0.5f } },
@@ -1889,7 +1916,9 @@ static inline SupportGeneratorLayer* detect_bottom_contacts(
 
 // Returns polygons to print + polygons to propagate downwards.
 // Called twice: First for normal supports, possibly trimmed by "on build plate only", second for support enforcers not trimmed by "on build plate only".
-static inline std::pair<Polygons, Polygons> project_support_to_grid(const Layer &layer, const SupportGridParams &grid_params, const Polygons &overhangs, Polygons *layer_buildplate_covered
+static inline std::pair<Polygons, Polygons> project_support_to_grid(const Layer &layer, const SupportGridParams &grid_params, const Polygons &overhangs, Polygons *layer_buildplate_covered,
+    // Outlines of the objects nearby at the height of this layer: the projection stops on them as on the object.
+    const Polygons &obstacles
 #ifdef SLIC3R_DEBUG 
     , size_t iRun, size_t layer_id, const char *debug_name
 #endif /* SLIC3R_DEBUG */
@@ -1901,6 +1930,8 @@ static inline std::pair<Polygons, Polygons> project_support_to_grid(const Layer 
     // the current layer, which would leave the first layer without any trimming: the support grid would then be
     // seeded into the holes of the object, giving support islands with nothing above them.
     Polygons trimming = offset(layer.lslices, float(SCALED_EPSILON));
+    if (!obstacles.empty())
+        trimming = union_(trimming, offset(obstacles, float(SCALED_EPSILON)));
     if (layer_buildplate_covered) {
         // The covered area is consumed here, release it.
         const Polygons buildplate_covered = std::move(*layer_buildplate_covered);
@@ -2051,18 +2082,28 @@ SupportGeneratorLayersPtr PrintObjectSupportMaterial::bottom_contact_layers_and_
         Polygons overhangs_projection_raw = union_(std::move(overhangs_projection));
         Polygons enforcers_projection_raw = union_(std::move(enforcers_projection));
 
+        // The objects nearby at the height of this layer, and their top surfaces: the parts not covered one layer up.
+        static const Polygons no_obstacles;
+        const Polygons& obstacles =
+            size_t(layer_id) < m_obstacle_layers.size() ? m_obstacle_layers[layer_id] : no_obstacles;
+        Polygons obstacle_top;
+        if (!obstacles.empty())
+            obstacle_top = size_t(layer_id + 1) < m_obstacle_layers.size()
+                ? diff(obstacles, m_obstacle_layers[layer_id + 1])
+                : obstacles;
+
         tbb::task_group task_group;
         const Polygons &overhangs_for_bottom_contacts = buildplate_only ? enforcers_projection_raw : overhangs_projection_raw;
         if (! overhangs_for_bottom_contacts.empty())
             // Find the bottom contact layers above the top surfaces of this layer.
-            task_group.run([this, &object, &layer, &top_contacts, contact_idx, &layer_storage, &layer_support_areas, &bottom_contacts, &overhangs_for_bottom_contacts
+            task_group.run([this, &object, &layer, &top_contacts, contact_idx, &layer_storage, &layer_support_areas, &bottom_contacts, &overhangs_for_bottom_contacts, &obstacle_top
     #ifdef SLIC3R_DEBUG
                 , iRun, &polygons_new
     #endif // SLIC3R_DEBUG
                 ] {
                     // Find the bottom contact layers above the top surfaces of this layer.
                     SupportGeneratorLayer *layer_new = detect_bottom_contacts(
-                        m_slicing_params, m_support_params, object, layer, top_contacts, contact_idx, layer_storage, layer_support_areas, overhangs_for_bottom_contacts
+                        m_slicing_params, m_support_params, object, layer, top_contacts, contact_idx, layer_storage, layer_support_areas, overhangs_for_bottom_contacts, obstacle_top
 #ifdef SLIC3R_DEBUG
                         , iRun, polygons_new
 #endif // SLIC3R_DEBUG
@@ -2075,13 +2116,13 @@ SupportGeneratorLayersPtr PrintObjectSupportMaterial::bottom_contact_layers_and_
         Polygons *layer_buildplate_covered = buildplate_covered.empty() ? nullptr : &buildplate_covered[layer_id];
         // Filtering the propagated support columns to two extrusions, overlapping by maximum 20%.
 //        float column_propagation_filtering_radius = scaled<float>(0.8 * 0.5 * (m_support_params.support_material_flow.spacing() + m_support_params.support_material_flow.width()));
-        task_group.run([&grid_params, &overhangs_projection, &overhangs_projection_raw, &layer, &layer_support_area, layer_buildplate_covered /* , column_propagation_filtering_radius */
+        task_group.run([&grid_params, &overhangs_projection, &overhangs_projection_raw, &layer, &layer_support_area, layer_buildplate_covered, &obstacles /* , column_propagation_filtering_radius */
 #ifdef SLIC3R_DEBUG 
             , iRun, layer_id
 #endif /* SLIC3R_DEBUG */
             ] {
                 // buildplate_covered[layer_id] will be consumed here.
-                std::tie(layer_support_area, overhangs_projection) = project_support_to_grid(layer, grid_params, overhangs_projection_raw, layer_buildplate_covered
+                std::tie(layer_support_area, overhangs_projection) = project_support_to_grid(layer, grid_params, overhangs_projection_raw, layer_buildplate_covered, obstacles
 #ifdef SLIC3R_DEBUG 
                     , iRun, layer_id, "general"
 #endif /* SLIC3R_DEBUG */
@@ -2093,12 +2134,12 @@ SupportGeneratorLayersPtr PrintObjectSupportMaterial::bottom_contact_layers_and_
         Polygons layer_support_area_enforcers;
         if (! enforcers_projection.empty())
             // Project the enforcers polygons downwards, don't trim them with the "buildplate only" polygons.
-            task_group.run([&grid_params, &enforcers_projection, &enforcers_projection_raw, &layer, &layer_support_area_enforcers
+            task_group.run([&grid_params, &enforcers_projection, &enforcers_projection_raw, &layer, &layer_support_area_enforcers, &obstacles
 #ifdef SLIC3R_DEBUG 
                 , iRun, layer_id
 #endif /* SLIC3R_DEBUG */
             ]{
-                std::tie(layer_support_area_enforcers, enforcers_projection) = project_support_to_grid(layer, grid_params, enforcers_projection_raw, nullptr
+                std::tie(layer_support_area_enforcers, enforcers_projection) = project_support_to_grid(layer, grid_params, enforcers_projection_raw, nullptr, obstacles
 #ifdef SLIC3R_DEBUG 
                     , iRun, layer_id, "enforcers"
 #endif /* SLIC3R_DEBUG */
@@ -2563,6 +2604,19 @@ void PrintObjectSupportMaterial::trim_support_layers_by_object(
                         if (! some_region_overlaps)
                             break;
                     }
+                }
+                if (!m_obstacles.empty()) {
+                    // The objects nearby, in the same height range.
+                    const Polygons obstacles = union_(FFFSupport::support_obstacle_outlines(
+                        object,
+                        m_obstacles,
+                        support_layer.bottom_print_z() - gap_extra_below,
+                        support_layer.print_z + gap_extra_above
+                    ));
+                    Slic3r::append(
+                        polygons_trimming,
+                        offset(obstacles, gap_xy_scaled, SUPPORT_SURFACES_OFFSET_PARAMETERS)
+                    );
                 }
                 // $layer->slices contains the full shape of layer, thus including
                 // perimeter's width. $support contains the full shape of support

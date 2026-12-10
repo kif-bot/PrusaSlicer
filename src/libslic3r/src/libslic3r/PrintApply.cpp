@@ -1450,22 +1450,14 @@ bool slices_invalidated(const InvalidatedSteps& steps, const PrintObject* object
     );
 }
 
-bool has_tree_supports(const PrintObject& object)
-{
-    const auto style{object.config().get<Domain::SupportMaterialStyle>("support_material_style")};
-    return object.has_support()
-        && (style == Domain::SupportMaterialStyle::smsTree
-            || style == Domain::SupportMaterialStyle::smsOrganic);
-}
-
 /**
- * @brief The tree supports of an object avoid the instances near it (FFFSupport::support_obstacles()).
+ * @brief The supports of an object avoid the instances near it (FFFSupport::support_obstacles()).
  * Invalidates them when an instance near them was added, removed, moved or sliced again, and when the object
  * itself moved next to another object or away from it.
  * @param old_footprints The footprints of the print objects before the change.
  * @param steps The steps invalidated by the change.
  */
-InvalidatedSteps invalidate_tree_supports_near_changes(
+InvalidatedSteps invalidate_supports_near_changes(
     const Footprints& old_footprints,
     const PrintObjectPtrs& objects,
     const InvalidatedSteps& steps,
@@ -1508,7 +1500,7 @@ InvalidatedSteps invalidate_tree_supports_near_changes(
 
     const Point margin{FFFSupport::SUPPORT_OBSTACLE_MARGIN, FFFSupport::SUPPORT_OBSTACLE_MARGIN};
     for (PrintObject* object : objects) {
-        if (!has_tree_supports(*object)) {
+        if (!object->has_support()) {
             continue;
         }
         const std::vector<Domain::BoundingBox2crd>& own{*find_footprint(new_footprints, object)};
@@ -1911,7 +1903,7 @@ Biz::Slicing::UpdateResult Print::apply(
     )};
     const InvalidatedSteps invalidated_steps{SlicingSync::merge(
         changes_invalidated_steps,
-        invalidate_tree_supports_near_changes(
+        invalidate_supports_near_changes(
             old_footprints,
             m_objects,
             changes_invalidated_steps,
