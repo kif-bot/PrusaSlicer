@@ -591,10 +591,11 @@ std::set<Step> handle_special_cases(
 {
     std::set<Step> result;
     for (const std::string& opt_key : diff) {
-        if (opt_key == "support_material") {
+        if (opt_key == "support_material" || opt_key == "support_material_enforce_layers") {
             if (new_config.get<double>("support_material_contact_distance") == 0.) {
                 // Enabling / disabling supports while soluble support interface is enabled.
                 // This changes the bridging logic (bridging enabled without supports, disabled with supports).
+                // The enforced layers are where the soluble support reaches, so they change it too.
                 // Reset everything.
                 // See GH #1482 for details.
                 result.insert(posSlice);

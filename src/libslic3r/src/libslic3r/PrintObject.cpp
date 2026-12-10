@@ -36,6 +36,7 @@
 #include "libslic3r/Polygon.hpp"
 #include "libslic3r/Polyline.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/StepsInvalidation.hpp"
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/I18N.hpp"
 #include "libslic3r/Layer.hpp"
@@ -1000,7 +1001,21 @@ bool PrintObject::invalidate_step(FDMPrintObjectStep step)
         m_slicing_params.valid = false;
     }
 
-	return Inherited::invalidate_step(step);
+    bool invalidated = Inherited::invalidate_step(step);
+    // With soluble support the bottom surfaces are typed by where the support reaches them (detect_surfaces_type()), so
+    // they are typed again when the support changes, e.g. its enforcers or blockers.
+    if (step == posSupportMaterial
+        && this->has_support()
+        && m_config.get<double>("support_material_contact_distance") == 0)
+    {
+        for (const SlicingSync::Step& dependent : SlicingSync::propagate(posPrepareInfill)) {
+            if (const auto* object_step = std::get_if<FDMPrintObjectStep>(&dependent))
+                invalidated |= Inherited::invalidate_step(*object_step);
+            else
+                invalidated |= m_print->invalidate_step(std::get<FDMPrintStep>(dependent));
+        }
+    }
+    return invalidated;
 }
 
 bool PrintObject::invalidate_all_steps()
@@ -1054,13 +1069,19 @@ void PrintObject::detect_surfaces_type()
 
     // With soluble support (contact distance 0) a bottom hanging in the air is not bridged but squished against the soluble
     // interface, where the support reaches it: everywhere with automatic support or in the enforced layers, except over the
-    // blockers, and over the enforcers. Elsewhere nothing is under it and it is bridged.
+    // blockers (not in the enforced layers with tree or organic supports), and over the enforcers. Elsewhere nothing is
+    // under it and it is bridged.
     const bool soluble_interface =
         this->has_support() && m_config.get<double>("support_material_contact_distance") == 0;
     const bool support_auto =
         m_config.get<Domain::SupportMode>("support_material") == Domain::SupportMode::Everywhere;
     const size_t support_enforce_layers =
         size_t(std::max(0, m_config.get<int>("support_material_enforce_layers")));
+    // Tree and organic supports ignore the blockers in the enforced layers, snug and grid supports do not.
+    const Domain::SupportMaterialStyle support_style =
+        m_config.get<Domain::SupportMaterialStyle>("support_material_style");
+    const bool blockers_in_enforced_layers = support_style != Domain::SupportMaterialStyle::smsTree
+        && support_style != Domain::SupportMaterialStyle::smsOrganic;
     std::vector<Polygons> support_enforcers;
     std::vector<Polygons> support_blockers;
     if (soluble_interface) {
@@ -1139,7 +1160,7 @@ void PrintObject::detect_surfaces_type()
                             to_polygons(lower_layer->slices);
                         surfaces_append(bottom,
                             opening_ex(diff(layerm->slices.surfaces, lower_slices, true), filtering_offset,
-                            stBottomBridge);
+                            surface_type_bottom_other);
 #else
                         // Any surface lying on the void is a true bottom bridge (an overhang)
                         ExPolygons overhangs = opening_ex(
@@ -1156,7 +1177,9 @@ void PrintObject::detect_surfaces_type()
                             Polygons supported;
                             if (support_auto || idx_layer < support_enforce_layers) {
                                 supported = Algorithms::ExPolygon::to_polygons(overhangs);
-                                if (idx_layer < support_blockers.size()
+                                if ((blockers_in_enforced_layers
+                                     || idx_layer >= support_enforce_layers)
+                                    && idx_layer < support_blockers.size()
                                     && !support_blockers[idx_layer].empty())
                                     supported = diff(
                                         supported,
