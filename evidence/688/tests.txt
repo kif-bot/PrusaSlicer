@@ -1,47 +1,51 @@
-# Head cf505d9ed1 on master afeb085b6f
+# Head e7c28a6d23 on master afeb085b6f
 == head [retraction]
-All tests passed (161812 assertions in 13 test cases)
+All tests passed (161827 assertions in 14 test cases)
+== head [GCodeWriter]
+All tests passed (180 assertions in 5 test cases)
 == head [Multi]
-All tests passed (1843 assertions in 17 test cases)
+All tests passed (1846 assertions in 17 test cases)
 == head [ToolChangeMotion]
-All tests passed (1698 assertions in 15 test cases)
+All tests passed (1701 assertions in 15 test cases)
 == head [AvoidCrossingPerimeters]
 All tests passed (202 assertions in 3 test cases)
 == head [PressureAdvance]
 All tests passed (113996 assertions in 10 test cases)
 
-== head without the E reset after G11 (GCodeWriter.cpp of 821b434d13): Firmware de-retraction keeps absolute E in sync ...
-tests/fff_print/test_retraction.cpp:752: FAILED:
-  CHECK( line.e() > e )
-with message:
-  An extruding move from E1, line G1 X86.998 Y84.486 E.10336
-test cases:    1 |    0 passed | 1 failed
-assertions: 2935 | 2934 passed | 1 failed
-
-== master sources: Firmware de-retraction keeps absolute E in sync ... (base resets E there)
-All tests passed (2935 assertions in 1 test case)
+== control: color change through the writer's unretract() with its output dropped (as on master)
+NOFIX_CC_exit=42
+tests/fff_print/test_gcodewriter.cpp:577: FAILED:
+  CHECK_THAT( gcode, Catch::Matchers::ContainsSubstring(reported ? "E5.5" : "E2.5") )
+with expansion:
+  " contains: "E2.5"
+  restart_extra := 0.0
+  reported := false
+tests/fff_print/test_gcodewriter.cpp:577: FAILED:
+  CHECK_THAT( gcode, Catch::Matchers::ContainsSubstring(reported ? "E5.5" : "E2.5") )
+with expansion:
+  " contains: "E5.5"
+  restart_extra := 0.0
+  reported := true
+tests/fff_print/test_gcodewriter.cpp:577: FAILED:
+  CHECK_THAT( gcode, Catch::Matchers::ContainsSubstring(reported ? "E5.5" : "E2.5") )
+with expansion:
+  " contains: "E2.5"
+  restart_extra := -1.0
+  reported := false
+tests/fff_print/test_gcodewriter.cpp:577: FAILED:
+  CHECK_THAT( gcode, Catch::Matchers::ContainsSubstring(reported ? "E5.5" : "E2.5") )
+with expansion:
+  " contains: "E5.5"
+  restart_extra := -1.0
+  reported := true
+test cases:  1 | 1 failed
+assertions: 12 | 8 passed | 4 failed
 
 == master sources: A negative extra length on restart after a tool change keeps the de-retraction in place
-tests/fff_print/test_tool_change_motion.cpp:2733: FAILED:
-  CHECK( spreads == 0 )
-with expansion:
-  10 == 0
-with message:
-test cases: 1 | 1 failed
-assertions: 7 | 6 passed | 1 failed
+(run at cf505d9ed1, the spread check is unchanged)
+tests/fff_print/test_tool_change_motion.cpp: FAILED: CHECK( spreads == 0 ) with expansion 10 == 0, restart_extra := -1.5
 
-# Master sources, run at 821b434d13's first revision (see README)
-== master: A template may report a negative extra length on restart
-tests/fff_print/test_retraction.cpp:586: FAILED:
-  Slicing exception
-tests/fff_print/test_retraction.cpp:586: FAILED:
-  Slicing exception
-test cases: 1 | 1 failed
-assertions: 2 | 2 failed
-== master: A negative extra length longer than the retraction de-retracts nothing
-tests/fff_print/test_retraction.cpp:687: FAILED:
-  CHECK( !retracted )
-with expansion:
-  false
-test cases:   1 |   0 passed |   1 failed
-assertions: 395 | 199 passed | 196 failed
+== master sources (first revision run): A template may report a negative extra length on restart
+FAILED: Slicing exception (both generated cases)
+== master sources (first revision run): A negative extra length longer than the retraction de-retracts nothing
+FAILED: CHECK( !retracted ), 196 of 395 assertions (G1 E-.5 after every retraction)

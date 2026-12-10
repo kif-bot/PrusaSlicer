@@ -1,0 +1,6 @@
+c688m/mk4-fw.gcode net_E=1264.1508 xy_extrusions=3850 backward=0 G10+G11=583
+c688h/mk4-fw.gcode net_E=1264.1508 xy_extrusions=3850 backward=0 G10+G11=583
+c688m/mk4-fw-abs.gcode net_E=1264.1508 xy_extrusions=3850 backward=0 G10+G11=583
+c688h/mk4-fw-abs.gcode net_E=1264.1508 xy_extrusions=3850 backward=0 G10+G11=583
+c688m/mk4-fw-abs-extra.gcode net_E=1264.1508 xy_extrusions=3850 backward=0 G10+G11=292
+c688h/mk4-fw-abs-extra.gcode net_E=1264.1508 xy_extrusions=3850 backward=0 G10+G11=583
