@@ -1956,6 +1956,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
             test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp
+            test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp
 
             test/Slic3r/Biz/Config/ConfigLegacyTests.cpp
             test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp
