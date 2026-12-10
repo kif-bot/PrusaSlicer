@@ -1,0 +1,93 @@
+"""Writes a 2.x style project: one object with a text part using the surface and a box modifier.
+The object has no other printable part, so the text has no surface to be projected on.
+With CURVED=1 the object has a printable cylinder instead of the modifier, and the text is per
+glyph on the top of a cylinder lying on the bed, across its axis, 8 mm high and 2 mm deep.
+Usage: [CURVED=1] [TEXT=...] make_project.py <out.3mf> <font file> [style name]"""
+import math, os, sys, zipfile
+
+def box(x0, y0, z0, x1, y1, z1):
+    v = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    f = [(0, 2, 1), (1, 2, 3), (4, 5, 6), (5, 7, 6), (0, 1, 4), (1, 5, 4),
+         (2, 6, 3), (3, 6, 7), (0, 4, 2), (2, 4, 6), (1, 3, 5), (3, 7, 5)]
+    return v, f
+
+out, font = sys.argv[1], sys.argv[2]
+style_name = sys.argv[3] if len(sys.argv) > 3 else 'NORMAL'
+def cylinder(r, h, n=96):
+    """Lies on the bed along the Y axis."""
+    v = [(r * math.cos(2 * math.pi * i / n), y, r + r * math.sin(2 * math.pi * i / n)) for y in (h / 2, -h / 2) for i in range(n)]
+    v += [(0, h / 2, r), (0, -h / 2, r)]
+    f = []
+    for i in range(n):
+        j = (i + 1) % n
+        f += [(i, j, n + i), (j, n + j, n + i), (2 * n, j, i), (2 * n + 1, n + i, n + j)]
+    return v, f
+
+text = os.environ.get("TEXT", "Text")
+curved = os.environ.get('CURVED') == '1'
+if curved:
+    # The text is on the top of a cylinder with a radius of 12 mm.
+    text_v, text_f = box(-10, -4, 24, 10, 4, 25)    # replaced by the text on the first update
+    mod_v, mod_f = cylinder(12, 30)
+    text_matrix = '1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1'
+    second = ('Cylinder', 'ModelPart')
+    text_attrs = 'line_height="8" per_glyph="1"'
+    depth = 2
+else:
+    text_v, text_f = box(-10, -2.5, 0, 10, 2.5, 1)    # replaced by the text on the first update
+    mod_v, mod_f = box(-15, -15, 0, 15, 15, 10)
+    text_matrix = '1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1'
+    second = ('Modifier', 'ParameterModifier')
+    text_attrs = 'line_height="10"'
+    depth = 1
+nt = len(text_v)
+verts = text_v + mod_v
+tris = text_f + [(a + nt, b + nt, c + nt) for a, b, c in mod_f]
+model = ['<?xml version="1.0" encoding="UTF-8"?>',
+         '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
+         'xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06">',
+         ' <metadata name="slic3rpe:Version3mf">1</metadata>',
+         ' <resources>', '  <object id="1" type="model">', '   <mesh>', '    <vertices>']
+model += ['     <vertex x="%g" y="%g" z="%g"/>' % p for p in verts]
+model += ['    </vertices>', '    <triangles>']
+model += ['     <triangle v1="%d" v2="%d" v3="%d"/>' % t for t in tris]
+model += ['    </triangles>', '   </mesh>', '  </object>', ' </resources>',
+          ' <build>', '  <item objectid="1" transform="1 0 0 0 1 0 0 0 1 125 105 0" printable="1"/>', ' </build>', '</model>']
+config = f'''<?xml version="1.0" encoding="UTF-8"?>
+<config>
+ <object id="1" instances_count="1">
+  <metadata type="object" key="name" value="Text with a {second[0].lower()}"/>
+  <volume firstid="0" lastid="{len(text_f) - 1}">
+   <metadata type="volume" key="name" value="Text"/>
+   <metadata type="volume" key="volume_type" value="ModelPart"/>
+   <metadata type="volume" key="matrix" value="{text_matrix}"/>
+   <slic3rpe:shape scale="0.0048828125" depth="{depth}" use_surface="1" transform="1 0 0 0 1 0 0 0 1 0 0 0" />
+   <slic3rpe:text text="{text}" style_name="{style_name}" font_descriptor="{font}" font_descriptor_type="file_name" {text_attrs} horizontal="center" vertical="middle" />
+  </volume>
+  <volume firstid="{len(text_f)}" lastid="{len(tris) - 1}">
+   <metadata type="volume" key="name" value="{second[0]}"/>
+   <metadata type="volume" key="volume_type" value="{second[1]}"/>
+   <metadata type="volume" key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>
+  </volume>
+ </object>
+</config>
+'''
+types = ('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+         '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>\n')
+rels = ('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>\n')
+with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('[Content_Types].xml', types)
+    z.writestr('_rels/.rels', rels)
+    z.writestr('3D/3dmodel.model', '\n'.join(model) + '\n')
+    z.writestr('Metadata/Slic3r_PE_model.config', config)
+    # Printer of the project, needed to load it.
+    z.writestr('Metadata/Slic3r_PE.config',
+               '; generated by PrusaSlicer 2.9.0\n\n'
+               '; printer_technology = FFF\n'
+               '; printer_model = MK3.9\n'
+               '; printer_settings_id = Original Prusa MK3.9 0.4 nozzle\n'
+               '; nozzle_diameter = 0.4\n'
+               '; print_settings_id = 0.20mm QUALITY @MK3.9\n'
+               '; filament_settings_id = "Prusament PLA"\n')
