@@ -1,0 +1,24 @@
+### run 1
+tests/fff_print/test_fill.cpp:698: FAILED:
+  CHECK( adaptive_lower_half_infill_length(50.) == Catch::Approx(without_modifier).epsilon(1e-6) )
+with expansion:
+  ==
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+### run 2
+tests/fff_print/test_fill.cpp:698: FAILED:
+  CHECK( adaptive_lower_half_infill_length(50.) == Catch::Approx(without_modifier).epsilon(1e-6) )
+with expansion:
+  ==
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+### run 3
+tests/fff_print/test_fill.cpp:698: FAILED:
+  CHECK( adaptive_lower_half_infill_length(50.) == Catch::Approx(without_modifier).epsilon(1e-6) )
+with expansion:
+  ==
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed

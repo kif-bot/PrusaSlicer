@@ -1,0 +1,37 @@
+# #171 (#172): adaptive cubic density per region
+
+Commit under test: `9c044d049b` (branch `epic/171-adaptive-octrees`, based on master `01f85b6718`).
+
+## Test
+"Adaptive cubic infill of each region has the density of that region" (`tests/fff_print/test_fill.cpp`):
+a 20 mm box with 10 % adaptive cubic infill, sliced without and with a modifier that sets 50 % over its
+upper half. The sparse infill length of the layers up to 8 mm must be equal.
+
+| Build | Runs | Result |
+|---|---|---|
+| master sources + the new test | 3 | fails 3/3 (the averaged 30 % octree densifies the lower half) — `test-master.txt` |
+| fix | 3 | passes 3/3 — `test-head.txt` |
+| fix, full ctest | 1 | 22/22 — `ctest-head.txt` |
+
+## Corpus G-code diff
+Both builds have #742 and #743 applied (`TriangleMeshSlicer.cpp`, `Fill/FillBase.cpp`), so that the
+run-to-run differences of #713 do not show; they differ only by this fix (`scripts/job2.sh`).
+Inputs: the #168, #171 and #172 projects (attached to the upstream reports, not copied here), and
+`tests/data/overhang.obj` and `tests/data/A_upsidedown.obj` with adaptive cubic and with support cubic.
+
+| Input | Result |
+|---|---|
+| overhang, A_upsidedown × adaptive / support cubic (one region) | identical G-code (metadata ids and times aside) |
+| #168 (adaptive cubic 15 %, a modifier with other perimeters, same density) | identical |
+| #171 (6 objects, an adaptive range and a 65 % adaptive modifier among them) | only sparse infill changes: 741 of 751 layers, 4,164 m → 3,601 m. Bridge and solid infill change on 1 layer each by under 0.03 m (anchoring of the bridge over the new sparse infill). Perimeter lengths are equal; the external perimeters of some layers start at another point because the travel order follows the new infill. `difflayers-i171.txt` |
+| #172 (boxes with a 5 % base and a 60 % modifier) | only sparse infill changes: all 180 layers, 643 m → 538 m. `difflayers-i172.txt` |
+
+Pictures (`scripts/render.py`):
+- `png/i171-{master,fix}-z60.png`: z 60, below the range and the modifier. On master objects 3 and 6
+  are denser than the others; with the fix all six objects have the same infill.
+- `png/i172-{master,fix}-z18.png`: on master the 5 % base of the adaptive-to-adaptive box (bottom left)
+  and of the support-to-support box (bottom right) is as dense as the averaged density; with the fix it
+  matches the 5 % base of the other boxes, and the modifier parts keep their own density.
+
+2.9.7 behaves like master (`evidence/18`), so this goes beyond parity. Print test: not needed; each
+region now gets the density it is configured with, and the octree construction itself is unchanged.
