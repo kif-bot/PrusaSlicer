@@ -312,7 +312,13 @@ std::string LegacyImportReportModel::report_text() const
 {
     if (m_mode == Mode::Configuration) {
         // As format_legacy_preset_import_report() writes an entry.
-        std::string text = m_source + ": configuration: Imported.\n";
+        std::string text =
+            fmt::format(
+                // TRN First line of the saved report of File > Import > Import Config. {} is a file name.
+                fmt::runtime(Biz::_u8L("{}: configuration: Imported.")),
+                m_source
+            )
+            + "\n";
         std::istringstream issues{Biz::format_legacy_import_report(m_config_report)};
         for (std::string line; std::getline(issues, line);) {
             text += "    " + line + "\n";

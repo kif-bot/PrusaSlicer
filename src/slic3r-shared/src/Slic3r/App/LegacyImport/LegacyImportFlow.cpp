@@ -178,6 +178,30 @@ std::size_t count_not_loaded(
     return missing;
 }
 
+namespace {
+
+std::string written_by_3_0_error(LegacyConfigSourceType type, const std::string& file)
+{
+    if (type == LegacyConfigSourceType::Project) {
+        return fmt::format(
+            // TRN Error of File > Import > Import Config from Project. {} is a file.
+            fmt::runtime(
+                Biz::_u8L(
+                    "{} was written by PrusaSlicer 3.0, not by PrusaSlicer 2.x. Open it with File > Open."
+                )
+            ),
+            file
+        );
+    }
+    return fmt::format(
+        // TRN Error of File > Import > Import Config. {} is a file.
+        fmt::runtime(Biz::_u8L("{} was written by PrusaSlicer 3.0, not by PrusaSlicer 2.x.")),
+        file
+    );
+}
+
+} // namespace
+
 tl::expected<LegacyConfigLoad, std::string> load_legacy_config(
     LegacyConfigSourceType type,
     const boost::filesystem::path& path,
@@ -191,19 +215,16 @@ tl::expected<LegacyConfigLoad, std::string> load_legacy_config(
             imported.emplace(Biz::import_legacy_config_from_3mf(file));
         } else {
             if (!Biz::is_legacy_config_file(file)) {
-                return tl::unexpected{fmt::format(
-                    // TRN Error of File > Import > Import Config. {} is a file.
-                    fmt::runtime(
-                        Biz::_u8L(
-                            "{} is not a configuration of PrusaSlicer 2.x (it is a configuration of "
-                            "PrusaSlicer 3.0)."
-                        )
-                    ),
-                    file
-                )};
+                return tl::unexpected{written_by_3_0_error(type, file)};
             }
-            imported.emplace(Biz::import_legacy_config_files({file}));
+            imported.emplace(
+                Biz::import_legacy_config_files({file}, Biz::LegacyConfigWriters::Only2x)
+            );
         }
+    } catch (const Biz::LegacyConfigWrittenBy3_0&) {
+        // The CLI takes a configuration of PrusaSlicer 3.0 as it is; these menu items import only
+        // what PrusaSlicer 2.x wrote.
+        return tl::unexpected{written_by_3_0_error(type, file)};
     } catch (const std::exception& e) {
         return tl::unexpected{fmt::format(
             // TRN Error of File > Import > Import Config. {} is the reason.

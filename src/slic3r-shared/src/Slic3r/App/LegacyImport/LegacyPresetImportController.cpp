@@ -376,13 +376,7 @@ void LegacyPresetImportController::
     }
     m_result = LegacyImportReportModel::from_config_report(loaded.report, path.filename().string());
     SPDLOG_INFO("Legacy config import: {}", m_result->summary());
-    if (loaded.report.issues.empty()) {
-        upsert_notification(
-            PopNotification::PopNotificationLevel::Regular,
-            PopNotification::PopNotificationLayoutText{m_result->result_notification_text()}
-        );
-        return;
-    }
+    // With no difference as well: the report confirms what was imported, and can be saved.
     upsert_notification(
         PopNotification::PopNotificationLevel::Regular,
         PopNotification::PopNotificationLayoutTextButtons{

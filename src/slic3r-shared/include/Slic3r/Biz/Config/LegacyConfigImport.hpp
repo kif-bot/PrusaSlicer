@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -59,6 +60,24 @@ struct LegacyConfigImport
     LegacyImportReport report;
 };
 
+// Which sources an import accepts.
+enum class LegacyConfigWriters
+{
+    // Configurations of PrusaSlicer 2.x, migrated, and one of PrusaSlicer 3.0 (the configuration
+    // block of its G-code), taken as it is (the CLI).
+    Any,
+    // Only configurations of PrusaSlicer 2.x (File > Import > Import Config).
+    Only2x,
+};
+
+// Thrown by an import of LegacyConfigWriters::Only2x for a source written by PrusaSlicer 3.0: its
+// generator line is of 3.0, or it has a key that only PrusaSlicer 3.0 has. Nothing is converted.
+class LegacyConfigWrittenBy3_0 : public std::runtime_error
+{
+public:
+    using std::runtime_error::runtime_error;
+};
+
 // Imports a configuration written by PrusaSlicer < 3.0.0: an INI file (Export Config) or the
 // configuration block of a G-code / binary G-code file.
 // Every key of the file is either imported as it was (report.imported_keys), or listed in the
@@ -70,11 +89,17 @@ LegacyConfigImport import_legacy_config_file(const std::string& filename);
 
 // Imports several files as one configuration: a key of a later file replaces the value of an
 // earlier one (as --load of PrusaSlicer 2.x, e.g. a printer, a print and a filament INI).
-LegacyConfigImport import_legacy_config_files(const std::vector<std::string>& filenames);
+LegacyConfigImport import_legacy_config_files(
+    const std::vector<std::string>& filenames,
+    LegacyConfigWriters writers = LegacyConfigWriters::Any
+);
 
 // Imports the configuration of a project (3MF) of PrusaSlicer < 3.0.0 (Metadata/Slic3r_PE.config),
-// as import_legacy_config_file() imports a file; the geometry is not read. Throws when the archive
-// cannot be read, is a project of PrusaSlicer 3.0, or has no configuration of PrusaSlicer 2.x.
+// as import_legacy_config_file() imports a file; the geometry is not read. The lines are read as
+// PrusaSlicer 2.x reads them: a value is kept byte for byte. Throws when the archive or the
+// configuration cannot be read, the archive is a project of PrusaSlicer 3.0, or it has no
+// configuration; throws LegacyConfigWrittenBy3_0 when the configuration was written by PrusaSlicer
+// 3.0 (its generator line or keys).
 LegacyConfigImport import_legacy_config_from_3mf(const std::string& filename);
 
 // Imports a configuration of PrusaSlicer < 3.0.0 given as INI text: a preset file of a 2.x data

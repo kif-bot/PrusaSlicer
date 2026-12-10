@@ -1,5 +1,6 @@
 #include "Slic3r/App/Wildcards.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
+#include "Slic3r/Biz/I18N/I18N.hpp"
 
 #include <boost/algorithm/string.hpp>
 
@@ -74,24 +75,39 @@ const std::map<TypeFlag, std::string>& get_wildcard_map()
         {TypeFlag::AllFiles,       "All files|*.*"},
         {TypeFlag::Ini,            make_wildcard("INI files (*.ini)", "*.ini")},
         {TypeFlag::Txt,            make_wildcard("Text files (*.txt)", "*.txt")},
-        {TypeFlag::LegacyConfig,   make_wildcard("Configuration files (*.ini, *.gcode, *.bgcode)", "*.ini;*.gcode;*.bgcode")},
     };
     return map;
+}
+
+/**
+ * @brief The wildcard of one flag. A translated description is made when it is used, as the
+ * language can change after the map above is made.
+ */
+std::string wildcard_of(TypeFlag flag)
+{
+    if (flag == TypeFlag::LegacyConfig) {
+        return make_wildcard(
+            // TRN Filter of the file dialog of File > Import > Import Config.
+            Biz::_u8L("Configuration files (*.ini, *.gcode, *.bgcode)"),
+            "*.ini;*.gcode;*.bgcode"
+        );
+    }
+    const auto& map = get_wildcard_map();
+    auto it         = map.find(flag);
+    ASSERT(it != map.end());
+    return it == map.end() ? std::string{} : it->second;
 }
 
 } // namespace
 
 std::string generate_wildcards(TypeFlag all_flags, TypeFlag primary_flag /*= TypeFlag::None*/)
 {
-    const auto& flag_to_wildcard_map = get_wildcard_map();
     std::string result_string;
 
     // Concatenate wildcards from map according to flags
     // First is primary
     if (primary_flag != TypeFlag::None) {
-        auto it = flag_to_wildcard_map.find(primary_flag);
-        ASSERT(it != flag_to_wildcard_map.end());
-        result_string += it->second;
+        result_string += wildcard_of(primary_flag);
         if (all_flags == TypeFlag::None) {
             return result_string;
         }
@@ -108,12 +124,10 @@ std::string generate_wildcards(TypeFlag all_flags, TypeFlag primary_flag /*= Typ
             continue;
         }
         if ((all_flags & single_flag) != TypeFlag::None) {
-            auto it = flag_to_wildcard_map.find(single_flag);
-            ASSERT(it != flag_to_wildcard_map.end());
             if (!result_string.empty()) {
                 result_string += "|";
             }
-            result_string += it->second;
+            result_string += wildcard_of(single_flag);
         }
     }
     return result_string;
