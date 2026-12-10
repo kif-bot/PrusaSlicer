@@ -41,17 +41,29 @@ with expansion:
 
 -------------------------------------------------------------------------------
 int() and ceil() of a value equal to an integer return that integer
-  int() equals the value it was computed from (upstream report)
+  assigning a value just below an integer to an integer variable
 -------------------------------------------------------------------------------
 src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:387
 ...............................................................................
 
 src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:388: FAILED:
+  REQUIRE( parser.process("{local i = 0}{i = below_two}{i}", 0, nullptr, nullptr, nullptr) == "2" )
+with expansion:
+  "1" == "2"
+
+-------------------------------------------------------------------------------
+int() and ceil() of a value equal to an integer return that integer
+  int() equals the value it was computed from (upstream report)
+-------------------------------------------------------------------------------
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:390
+...............................................................................
+
+src/slic3r-biz-parser/test/Slic3r/Biz/Parser/ParserTests.cpp:391: FAILED:
   REQUIRE( parser.process("{if int(below_two) != below_two}failed{endif}").empty() )
 with expansion:
   false
 
 ===============================================================================
 test cases:   5 |   4 passed | 1 failed
-assertions: 212 | 208 passed | 4 failed
+assertions: 215 | 210 passed | 5 failed
 

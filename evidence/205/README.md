@@ -5,7 +5,7 @@ Before = fork master `330ddd5f00`, after = branch `epic/23-placeholder-int-toler
 ## Unit test
 `slic3r-biz-parser-tests "[PlaceholderParser]"`, including the new test case
 "int() and ceil() of a value equal to an integer return that integer":
-- `before/unit-test.txt`: 4 of 28 assertions of the new test fail (`int(1.9999999999999998)` is 1, `ceil(3.0000000000000004)` is 4).
+- `before/unit-test.txt`: 5 of 29 assertions of the new test fail (`int(1.9999999999999998)` is 1, `ceil(3.0000000000000004)` is 4, assigning 1.9999999999999998 to an integer variable gives 1).
 - `after/unit-test.txt`: all tests pass.
 
 ## CLI
