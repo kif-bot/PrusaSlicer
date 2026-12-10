@@ -1,0 +1,58 @@
+Filters: "The small perimeter speed does not speed up a slower perimeter"
+Randomness seeded to: 2174449495
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The small perimeter speed does not speed up a slower perimeter
+  An external perimeter slower than the small perimeter speed keeps its speed
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:460
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:467: FAILED:
+  CHECK( feed_rates.at("External perimeter") == std::set<double>{20. * 60.} )
+with expansion:
+  { 2700.0 } == { 1200.0 }
+
+-------------------------------------------------------------------------------
+The small perimeter speed does not speed up a slower perimeter
+  An automatic small perimeter speed does not speed up a slower perimeter
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:480
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:487: FAILED:
+  CHECK( feed_rates.at("External perimeter") == std::set<double>{20. * 60.} )
+with expansion:
+  { 4232.1572265625 } == { 1200.0 }
+
+tests/fff_print/test_gcode.cpp:488: FAILED:
+  CHECK( *feed_rates.at("Perimeter").rbegin() <= 60. * 60. + EPSILON )
+with expansion:
+  4232.1572265625 <= 3600.00010000000020227
+
+-------------------------------------------------------------------------------
+The small perimeter speed does not speed up a slower perimeter
+  An automatic role speed limits the small perimeter speed
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:490
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:499: FAILED:
+  CHECK( feed_rates.at("External perimeter") == std::set<double>{20. * 60.} )
+with expansion:
+  { 2700.0 } == { 1200.0 }
+
+tests/fff_print/test_gcode.cpp:500: FAILED:
+  CHECK( *feed_rates.at("Perimeter").rbegin() <= 30. * 60. + EPSILON )
+with expansion:
+  2700.0 <= 1800.0000999999999749
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 5 passed | 5 failed
+
+EXIT=42

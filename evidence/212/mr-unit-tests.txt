@@ -1,0 +1,13 @@
+# Merge result: head 7a20ee3f54 (rebased onto master ebdad07e7b), fff_print_tests
+
+## "The small perimeter speed does not speed up a slower perimeter"
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+
+EXIT=0
+
+## "The max volumetric speed limits the flow including the extrusion multiplier" (#207)
+===============================================================================
+All tests passed (18 assertions in 1 test case)
+
+EXIT=0

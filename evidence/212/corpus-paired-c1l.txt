@@ -1,0 +1,23 @@
+c1lbal-cube20.gcode: EM 1.0, cap 24.0, 3890 extruding moves: unchanged 3890
+c1lbal-cyl6.gcode: EM 1.0, cap 24.0, 2309 extruding moves: unchanged 2309
+c1lbal-nocool-cube20.gcode: EM 1.0, cap 24.0, 3793 extruding moves: unchanged 3793
+c1lbal-nocool-cyl6.gcode: EM 1.0, cap 24.0, 2285 extruding moves: other 787, unchanged 1498
+    Perimeter: other 787, unchanged 32
+    layers with changed Perimeter moves: 24 (2..25)
+    other ratios (ratio: count): 0.882: 787
+    other: layer 2 Perimeter F 10200 -> 9000 (ratio 0.8824), flow 13.84 -> 12.21
+    other: layer 2 Perimeter F 10200 -> 9000 (ratio 0.8824), flow 13.84 -> 12.22
+    other: layer 2 Perimeter F 10200 -> 9000 (ratio 0.8824), flow 13.84 -> 12.21
+c1lbal-nocool-tube.gcode: EM 1.0, cap 24.0, 12955 extruding moves: unchanged 12955
+c1lbal-nocool-wedge.gcode: EM 1.0, cap 24.0, 1173 extruding moves: unchanged 1173
+c1lbal-tube.gcode: EM 1.0, cap 24.0, 12955 extruding moves: unchanged 12955
+c1lbal-wedge.gcode: EM 1.0, cap 24.0, 1198 extruding moves: unchanged 1198
+c1ldraft-cube20.gcode: EM 1.0, cap 24.0, 2254 extruding moves: unchanged 2254
+c1ldraft-cyl6.gcode: EM 1.0, cap 24.0, 1829 extruding moves: unchanged 1829
+c1ldraft-nocool-cube20.gcode: EM 1.0, cap 24.0, 2185 extruding moves: unchanged 2185
+c1ldraft-nocool-cyl6.gcode: EM 1.0, cap 24.0, 1811 extruding moves: unchanged 1811
+c1ldraft-nocool-tube.gcode: EM 1.0, cap 24.0, 9265 extruding moves: unchanged 9264, unchanged, over the cap 1
+    Perimeter: unchanged 4614, unchanged, over the cap 1
+c1ldraft-nocool-wedge.gcode: EM 1.0, cap 24.0, 776 extruding moves: unchanged 776
+c1ldraft-tube.gcode: EM 1.0, cap 24.0, 9265 extruding moves: unchanged 9265
+c1ldraft-wedge.gcode: EM 1.0, cap 24.0, 794 extruding moves: unchanged 794

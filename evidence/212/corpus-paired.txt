@@ -5,25 +5,18 @@ i212-noarc-nocool.gcode: EM 1.04, cap 8.0, 35878 extruding moves: other 3500, un
     Perimeter: unchanged 16996, unchanged, over the cap 58
     Solid infill: unchanged 69, unchanged, over the cap 3992
     Support material: unchanged 148, unchanged, over the cap 3867
+    layers with changed External perimeter moves: 54 (6..75)
     other ratios (ratio: count): 0.444: 1930, 0.446: 142, 0.447: 108, 0.445: 94, 0.448: 78, 0.537: 60, 0.498: 60, 0.457: 56
     other: layer 6 External perimeter F 2637.65 -> 1195.38 (ratio 0.4532), flow 3.72 -> 1.69
     other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
     other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
     other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
-mk4issue-nocool-cube20.gcode: EM 1.0, cap 15.0, 3793 extruding moves: unchanged 3793
-mk4issue-nocool-cyl6.gcode: EM 1.0, cap 15.0, 2285 extruding moves: other 792, unchanged 1493
-    External perimeter: other 792, unchanged 32
-    other ratios (ratio: count): 0.444: 792
-    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
-    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
-    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
-    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
-mk4issue-nocool-tube.gcode: EM 1.0, cap 15.0, 12955 extruding moves: unchanged 12955
-mk4issue-nocool-wedge.gcode: EM 1.0, cap 15.0, 1173 extruding moves: unchanged 1173
-mk4-nocool-cube20.gcode: EM 1.0, cap 15.0, 3793 extruding moves: unchanged 3793
-mk4-nocool-cyl6.gcode: EM 1.0, cap 15.0, 2285 extruding moves: unchanged 2285
-mk4-nocool-tube.gcode: EM 1.0, cap 15.0, 12955 extruding moves: unchanged 12955
-mk4-nocool-wedge.gcode: EM 1.0, cap 15.0, 1173 extruding moves: unchanged 1173
+    other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
+    other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
+    other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
+    other: layer 6 External perimeter F 2637.1 -> 1195.34 (ratio 0.4533), flow 3.72 -> 1.69
+    other: layer 6 External perimeter F 2620.51 -> 1194.11 (ratio 0.4557), flow 3.70 -> 1.69
+    other: layer 6 External perimeter F 2621.14 -> 1194.11 (ratio 0.4556), flow 3.70 -> 1.69
 i212-noarc.gcode: EM 1.04, cap 8.0, 35878 extruding moves: faster, now at the cap (was below it) 138, other 20971, unchanged 14259, unchanged, over the cap 510
     Custom: unchanged 1, unchanged, over the cap 3
     External perimeter: other 3500, unchanged 3517
@@ -32,8 +25,41 @@ i212-noarc.gcode: EM 1.04, cap 8.0, 35878 extruding moves: faster, now at the ca
     Solid infill: faster, now at the cap (was below it) 10, other 2533, unchanged 1340, unchanged, over the cap 178
     Support material: faster, now at the cap (was below it) 122, other 3149, unchanged 537, unchanged, over the cap 207
     Support material interface: other 84, unchanged 157
+    layers with changed External perimeter moves: 54 (6..75)
+    layers with changed Internal infill moves: 51 (6..74)
+    layers with changed Perimeter moves: 50 (6..74)
+    layers with changed Solid infill moves: 42 (6..74)
+    layers with changed Support material moves: 43 (6..50)
+    layers with changed Support material interface moves: 3 (51..53)
     other ratios (ratio: count): 0.444: 1379, 1.103: 605, 1.102: 468, 1.105: 411, 1.104: 392, 1.177: 374, 1.256: 365, 1.216: 363
     other: layer 6 External perimeter F 2637.65 -> 1195.38 (ratio 0.4532), flow 3.72 -> 1.69
     other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
     other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
     other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
+    other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
+    other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
+    other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
+    other: layer 6 External perimeter F 2637.1 -> 1195.34 (ratio 0.4533), flow 3.72 -> 1.69
+    other: layer 6 External perimeter F 2620.51 -> 1194.11 (ratio 0.4557), flow 3.70 -> 1.69
+    other: layer 6 External perimeter F 2621.14 -> 1194.11 (ratio 0.4556), flow 3.70 -> 1.69
+mk4issue-nocool-cyl6.gcode: EM 1.0, cap 15.0, 2285 extruding moves: other 792, unchanged 1493
+    External perimeter: other 792, unchanged 32
+    layers with changed External perimeter moves: 24 (2..25)
+    other ratios (ratio: count): 0.444: 792
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+    other: layer 2 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.66 -> 1.63
+mk4issue-nocool-cube20.gcode: EM 1.0, cap 15.0, 3793 extruding moves: unchanged 3793
+mk4issue-nocool-wedge.gcode: EM 1.0, cap 15.0, 1173 extruding moves: unchanged 1173
+mk4issue-nocool-tube.gcode: EM 1.0, cap 15.0, 12955 extruding moves: unchanged 12955
+mk4-nocool-cube20.gcode: EM 1.0, cap 15.0, 3793 extruding moves: unchanged 3793
+mk4-nocool-cyl6.gcode: EM 1.0, cap 15.0, 2285 extruding moves: unchanged 2285
+mk4-nocool-wedge.gcode: EM 1.0, cap 15.0, 1173 extruding moves: unchanged 1173
+mk4-nocool-tube.gcode: EM 1.0, cap 15.0, 12955 extruding moves: unchanged 12955
