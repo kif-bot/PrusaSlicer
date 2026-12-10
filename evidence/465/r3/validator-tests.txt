@@ -1,0 +1,5 @@
+Filters: "IntValidator*","DoubleValidator*"
+RNG seed: 3750980256
+All tests passed (93 assertions in 18 test cases)
+
+

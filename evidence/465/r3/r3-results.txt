@@ -1,0 +1,7 @@
+PASS: Add offers the post-processors of the bundle
+PASS: Add leaves out the plugin whose id has a space
+PASS: applying a choice which is not UTF-8 and 0/0 keeps the application running
+PASS: the entry stays valid
+PASS: the dialog opens again
+PASS: the entry can still be edited
+PASS: the plate is sliced with the configured unit and the new ratio

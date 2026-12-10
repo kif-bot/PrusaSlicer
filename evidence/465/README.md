@@ -206,3 +206,41 @@ Tests (head 5ee8afc158):
   the option still shows 0 for an empty text).
 - `r2/slic3r-domain-tests.txt`: `slic3r-domain-tests "[PostProcessorEntry]"`.
 - `r2/fff_print-PostProcessHook.txt`: `fff_print_tests "[PostProcessHook]"`.
+
+## Round 3 of the review (head 817892c8ca, on master 03a39a4f18)
+
+The round 2 commits rebased onto master 03a39a4f18, plus:
+
+- 817892c8ca Post-processors: Keep a parameter an entry cannot store as configured
+
+Two more post-processors in the `org.evidence.postprocessors` bundle:
+
+- `Unit` (`unit.lua`): a choice `unit` with `plain` and `"\176C"`, which is "°C" as a plugin file
+  saved in Latin-1 has it (the single byte 0xB0, not UTF-8), and a float `ratio` (default 0.5). It
+  warns with both values.
+- `Space in id` (`space.lua`): its id `with space` cannot be stored in an entry.
+
+The script (`r3/r3-results.txt` lists its checks, all PASS):
+
+1. Open the print list (`r3/r3-01-print-list.png`). The *Add* combo offers `Check export`,
+   `Choices`, `Rename output` and `Unit`, not `Space in id` (`r3/r3-01-add-items.json`).
+2. Add `Unit`, open its parameters, choose the second choice (shown as `?C`,
+   `r3/r3-04-not-utf8-chosen.png`) and type `0/0` into `Ratio` (shown as `-nan`,
+   `r3/r3-05-ratio-0-0.png`).
+3. Apply (`r3/r3-06-applied.png`): the application keeps running (before the fix it stopped with
+   `json type_error.316`), and the entry stays valid with its configured values.
+4. Open the parameters again, set `Ratio` to 0.25 and apply (`r3/r3-09-applied.png`): the entry
+   can still be edited.
+5. Slice (`r3/r3-11-sliced.png`): the warning of `process` reads "Unit plain, ratio 0.25.".
+
+Tests (head 817892c8ca):
+
+- `r3/ctest.txt`: the full ctest, 22/22 test executables passed.
+- `r3/slic3r-domain-tests.txt`: `slic3r-domain-tests "[PostProcessorEntry]"` (new: an entry
+  stores only UTF-8 texts and names and finite numbers; an edit to such a value is refused without
+  throwing).
+- `r3/slic3r-shared-tests.txt`: `slic3r-shared-tests
+  "[PostProcessorList],[PostProcess],[PostProcessor],[export],[AppConfig]"` (new: the dialog keeps
+  the configured value for a text which is not UTF-8 and for NaN or infinity; adding a
+  post-processor with an invalid id or version changes nothing).
+- `r3/validator-tests.txt`, `r3/fff_print-PostProcessHook.txt`: unchanged suites, passed.
