@@ -7,6 +7,8 @@
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
+#include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
+#include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 #include "Slic3r/Directories.hpp"
@@ -123,4 +125,246 @@ TEST_CASE("PresetMetadataLegacyLoader tests", "[preset][legacy]")
     }
 
     dispatcher.close();
+}
+
+namespace {
+
+namespace fs = boost::filesystem;
+using Slic3r::Biz::LegacyHwToolConfig;
+using Slic3r::Biz::LegacyPresetMetadata;
+using Slic3r::Biz::Preset::IO::LegacyMmuVariant;
+
+/**
+ * @brief The presets of the application (resources/presets): the printer configurations of the
+ * Prusa printers with and without a multi-material unit.
+ */
+struct ApplicationBundle
+{
+    const Slic3r::Biz::Preset::IO::BundlePaths paths{
+        Slic3r::Biz::Preset::IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})
+    };
+    const Slic3r::Domain::Preset::Bundle bundle{Slic3r::Biz::Preset::IO::load_bundle(paths)};
+
+    ~ApplicationBundle()
+    {
+        boost::system::error_code error;
+        fs::remove_all(fs::path{paths.user_bundle_path}.parent_path(), error);
+    }
+};
+
+const std::string mk3_notes{
+    "Don't remove the following keywords! These keywords are used in the \"compatible printer\" condition of the "
+    "print and filament profiles to link the particular print and filament profiles to this printer profile.\n"
+    "PRINTER_VENDOR_PRUSA3D\nPRINTER_MODEL_MK3\n"
+};
+
+/**
+ * @brief A user printer of PrusaSlicer 2.x on the Original Prusa i3 MK3S with single extruder multi
+ * material switched on: `extruders` extruders with the nozzle, a filament for each.
+ */
+LegacyPresetMetadata mk3s_semm(std::size_t extruders, double nozzle = 0.4)
+{
+    LegacyPresetMetadata legacy_preset{
+        .technology    = Slic3r::Domain::PrinterTechnology::FFF,
+        .printer_model = "MK3S",
+        .printer_notes = mk3_notes,
+        .tools         = std::vector<
+                    LegacyHwToolConfig>(extruders, LegacyHwToolConfig{.nozzle_diameter = nozzle}),
+        .printer_settings_id            = "MMU",
+        .print_settings_id              = "0.20mm QUALITY @MK3",
+        .material_settings_id           = {},
+        .printer_inherits               = "Original Prusa i3 MK3S & MK3S+",
+        .single_extruder_multi_material = true,
+    };
+    for (std::size_t i = 0; i < extruders; ++i)
+        legacy_preset.material_settings_id.push_back(
+            i % 2 == 0 ? "Prusament PLA" : "Prusament PETG"
+        );
+    return legacy_preset;
+}
+
+} // namespace
+
+TEST_CASE(
+    "A 2.x single extruder multi-material printer is loaded with the multi-material unit of its model",
+    "[preset][legacy]"
+)
+{
+    using namespace Slic3r::Biz::Preset::IO;
+    const ApplicationBundle application;
+    const Slic3r::Domain::ConfigPackFDM config;
+
+    // Loads the printer, the multi-material unit it is loaded with and why.
+    const auto load =
+        [&](const LegacyPresetMetadata& legacy_preset, std::optional<LegacyMmuVariant>& variant)
+    { return load_legacy_preset_metadata(legacy_preset, config, application.bundle, &variant); };
+
+    SECTION("Without a name of a multi-material unit: the newest one of the model")
+    {
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(mk3s_semm(3), variant);
+        REQUIRE(result.has_value());
+        CHECK(result->hw_config.name == "Prusa MK3S & MK3S+ MMU3 0.4");
+        CHECK(result->hw_config.material_slot_count() == 5);
+        CHECK(result->hw_config.tools.size() == 1);
+        CHECK(result->materials.size() == 3);
+        REQUIRE(variant.has_value());
+        CHECK(variant->printer_name == "Prusa MK3S & MK3S+ MMU3 0.4");
+        CHECK(variant->source == LegacyMmuVariant::Source::Default);
+        CHECK(variant->filament_count == 3);
+        CHECK(variant->other_printer_names == std::vector<std::string>{"Prusa MK3S & MK3S+ MMU2S 0.4"});
+        CHECK(
+            describe_legacy_mmu_variant(mk3s_semm(3), *variant)
+            == "PrusaSlicer 3.0 loads the printer preset \"MMU\" (printer model MK3S, single extruder multi material "
+               "with 3 filaments) as Prusa MK3S & MK3S+ MMU3 0.4. It names no multi-material unit, the newest one of its "
+               "printer model is used. If the printer has another multi-material unit, switch the printer to Prusa MK3S "
+               "& MK3S+ MMU2S 0.4."
+        );
+    }
+
+    SECTION("Its parent preset names the multi-material unit first")
+    {
+        LegacyPresetMetadata legacy_preset{mk3s_semm(3)};
+        legacy_preset.printer_inherits = "Original Prusa i3 MK3S & MK3S+ MMU2S";
+        // The notes name another one: the parent decides.
+        legacy_preset.printer_notes = mk3_notes + "PRINTER_MODEL_MK3SMMU3\n";
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(legacy_preset, variant);
+        REQUIRE(result.has_value());
+        CHECK(result->hw_config.name == "Prusa MK3S & MK3S+ MMU2S 0.4");
+        REQUIRE(variant.has_value());
+        CHECK(variant->source == LegacyMmuVariant::Source::Inherits);
+        CHECK(variant->named == "MMU2S");
+        CHECK(
+            describe_legacy_mmu_variant(legacy_preset, *variant)
+            == "PrusaSlicer 3.0 loads the printer preset \"MMU\" (printer model MK3S, single extruder multi material "
+               "with 3 filaments) as Prusa MK3S & MK3S+ MMU2S 0.4. Its parent preset \"Original Prusa i3 MK3S & MK3S+ "
+               "MMU2S\" names MMU2S."
+        );
+    }
+
+    SECTION("A preset named after the MMU2S printer is loaded as the MMU2S")
+    {
+        LegacyPresetMetadata legacy_preset{mk3s_semm(3)};
+        legacy_preset.printer_settings_id = "Original Prusa i3 MK3S & MK3S+ MMU2S";
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(legacy_preset, variant);
+        REQUIRE(result.has_value());
+        CHECK(result->hw_config.name == "Prusa MK3S & MK3S+ MMU2S 0.4");
+        CHECK(result->hw_config.material_slot_count() == 5);
+        REQUIRE(variant.has_value());
+        CHECK(variant->source == LegacyMmuVariant::Source::Name);
+        CHECK(variant->named == "MMU2S");
+        CHECK(
+            describe_legacy_mmu_variant(legacy_preset, *variant)
+            == "PrusaSlicer 3.0 loads the printer preset \"Original Prusa i3 MK3S & MK3S+ MMU2S\" (printer model MK3S, "
+               "single extruder multi material with 3 filaments) as Prusa MK3S & MK3S+ MMU2S 0.4. The name of the "
+               "printer preset names MMU2S."
+        );
+    }
+
+    SECTION("Its name names the multi-material unit, as a whole word")
+    {
+        LegacyPresetMetadata legacy_preset{mk3s_semm(3)};
+        legacy_preset.printer_settings_id = "My mk3s mmu2 box";
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(legacy_preset, variant);
+        REQUIRE(result.has_value());
+        CHECK(result->hw_config.name == "Prusa MK3S & MK3S+ MMU2S 0.4");
+        REQUIRE(variant.has_value());
+        CHECK(variant->source == LegacyMmuVariant::Source::Name);
+        CHECK(variant->named == "MMU2");
+
+        // Part of a word names none.
+        legacy_preset.printer_settings_id = "MMU3x";
+        REQUIRE(load(legacy_preset, variant).has_value());
+        REQUIRE(variant.has_value());
+        CHECK(variant->source == LegacyMmuVariant::Source::Default);
+    }
+
+    SECTION("Its printer notes name the multi-material unit")
+    {
+        LegacyPresetMetadata legacy_preset{mk3s_semm(3)};
+        legacy_preset.printer_notes = mk3_notes + "PRINTER_MODEL_MK3SMMU2S\n";
+        // A parent that names both multi-material units does not decide.
+        legacy_preset.printer_inherits = "MK3S MMU2S upgraded to MMU3";
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(legacy_preset, variant);
+        REQUIRE(result.has_value());
+        CHECK(result->hw_config.name == "Prusa MK3S & MK3S+ MMU2S 0.4");
+        REQUIRE(variant.has_value());
+        CHECK(variant->source == LegacyMmuVariant::Source::Notes);
+        CHECK(variant->named == "MK3SMMU2S");
+    }
+
+    SECTION("More filaments than the multi-material unit has slots: refused as without it")
+    {
+        LegacyPresetMetadata legacy_preset{mk3s_semm(6)};
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(legacy_preset, variant);
+        REQUIRE_FALSE(result.has_value());
+        CHECK_FALSE(variant.has_value());
+        CHECK(result.error().find("6 filaments") != std::string::npos);
+        CHECK(result.error().find("Prusa MK3S & MK3S+") != std::string::npos);
+        CHECK(result.error().find("MMU3") == std::string::npos);
+        // The message of a printer without single extruder multi material.
+        legacy_preset.single_extruder_multi_material = false;
+        const auto without                           = load(legacy_preset, variant);
+        REQUIRE_FALSE(without.has_value());
+        CHECK(result.error() == without.error());
+    }
+
+    SECTION("Without single extruder multi material: refused as before")
+    {
+        LegacyPresetMetadata legacy_preset{mk3s_semm(2)};
+        legacy_preset.single_extruder_multi_material = false;
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(legacy_preset, variant);
+        REQUIRE_FALSE(result.has_value());
+        CHECK_FALSE(variant.has_value());
+        CHECK(result.error().find("2 filaments") != std::string::npos);
+        CHECK(result.error().find("1 filament slot") != std::string::npos);
+    }
+
+    SECTION("A single extruder with a filament: the printer of its model")
+    {
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(mk3s_semm(1), variant);
+        REQUIRE(result.has_value());
+        CHECK(result->hw_config.name == "Prusa MK3S & MK3S+ 0.4");
+        CHECK_FALSE(variant.has_value());
+    }
+
+    SECTION("A nozzle the multi-material unit does not offer")
+    {
+        // The MK3S has a 0.8 mm nozzle, not with a multi-material unit (#705).
+        std::optional<LegacyMmuVariant> variant;
+        const auto result = load(mk3s_semm(3, 0.8), variant);
+        REQUIRE_FALSE(result.has_value());
+        CHECK_FALSE(variant.has_value());
+        CHECK(result.error() == "The printer model has no 0.8 mm nozzle (extruder 1).");
+        // Without the multi-material unit the nozzle is found.
+        LegacyPresetMetadata single{mk3s_semm(1, 0.8)};
+        const auto loaded = load(single, variant);
+        REQUIRE(loaded.has_value());
+        CHECK(loaded->hw_config.name.find("0.8") != std::string::npos);
+    }
+
+    SECTION("The configuration gets a filament for each slot")
+    {
+        Slic3r::Domain::ConfigPackFDM pack{3};
+        REQUIRE(pack.filament.size() == 3);
+        std::optional<LegacyMmuVariant> variant;
+        const auto result =
+            make_legacy_preset_and_config(mk3s_semm(3), pack, application.bundle, &variant);
+        INFO((result.has_value() ? std::string{} : result.error()));
+        REQUIRE(result.has_value());
+        REQUIRE(variant.has_value());
+        const auto& fdm = std::get<Slic3r::Domain::ConfigPackFDM>(result->config_pack());
+        CHECK(fdm.filament.size() == 5);
+        CHECK(fdm.tool.size() == 1);
+        CHECK(result->preset_metadata().materials.size() == 5);
+        CHECK(result->preset_metadata().materials.at(1).name == "Prusament PETG");
+        CHECK(result->preset_metadata().materials.at(3).name == "Prusament PLA");
+    }
 }

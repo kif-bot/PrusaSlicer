@@ -127,11 +127,13 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
     }
 
     tl::expected<PresetAndConfig, std::string> preset_and_config{tl::unexpected{std::string{}}};
+    std::optional<Biz::Preset::IO::LegacyMmuVariant> mmu_variant;
     try {
         preset_and_config = Biz::Preset::IO::make_legacy_preset_and_config(
             imported->metadata,
             imported->config,
-            runtime.preset_bundle()
+            runtime.preset_bundle(),
+            &mmu_variant
         );
     } catch (const std::exception& exception) {
         preset_and_config = tl::unexpected{std::string{exception.what()}};
@@ -144,6 +146,11 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
             << preset_and_config.error()
             << std::endl;
         return std::nullopt;
+    }
+    if (mmu_variant.has_value()) {
+        boost::nowide::cerr
+            << Biz::Preset::IO::describe_legacy_mmu_variant(imported->metadata, *mmu_variant)
+            << std::endl;
     }
     return std::move(preset_and_config.value());
 }

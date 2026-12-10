@@ -849,7 +849,20 @@ LegacyPresetMetadata extract_legacy_preset_metadata(Slic3rLegacy::DynamicPrintCo
     get_string("printer_notes", ret.printer_notes);
     get_string("printer_settings_id", ret.printer_settings_id);
 
+    // A preset names its parent in `inherits`; a project or a configuration has the parents of its
+    // presets in `inherits_cummulative`, the printer preset last (PresetBundle::full_config() of
+    // PrusaSlicer 2.x).
+    get_string("inherits", ret.printer_inherits);
+    if (ret.printer_inherits.empty() && cfg.has("inherits_cummulative")) {
+        const auto* inherits =
+            cfg.option<Slic3rLegacy::ConfigOptionStrings>("inherits_cummulative");
+        if (!inherits->values.empty())
+            ret.printer_inherits = inherits->values.back();
+    }
+
     if (ret.technology == Domain::PrinterTechnology::FFF) {
+        if (cfg.has("single_extruder_multi_material"))
+            ret.single_extruder_multi_material = cfg.opt_bool("single_extruder_multi_material");
         get_string("print_settings_id", ret.print_settings_id);
         get_strings("filament_settings_id", ret.material_settings_id);
 

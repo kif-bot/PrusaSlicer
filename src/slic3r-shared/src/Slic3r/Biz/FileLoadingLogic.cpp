@@ -707,12 +707,20 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
     // construct a meaningful SelectedPresetMetadata here by doing something like
     //
     if (bundle.has_value()) {
-        loaded_3mf.config_containers_data.back().preset_and_config =
-            Preset::IO::make_legacy_preset_and_config(hw_printer, config_pack, bundle->get());
+        std::optional<Preset::IO::LegacyMmuVariant> mmu_variant;
+        loaded_3mf.config_containers_data.back().preset_and_config = Preset::IO::
+            make_legacy_preset_and_config(hw_printer, config_pack, bundle->get(), &mmu_variant);
         if (!loaded_3mf.config_containers_data.back().preset_and_config) {
             throw Loaded3MFException(Read3mfIssue(
                 Read3mfIssueType::legacy_loader_failed,
                 loaded_3mf.config_containers_data.back().preset_and_config.error()
+            ));
+        }
+        // Told to the user once the project is loaded (convert_to_project()).
+        if (mmu_variant.has_value()) {
+            loaded_3mf.issues_map.add_issue(Read3mfIssue(
+                Read3mfIssueType::legacy_printer_with_mmu,
+                Preset::IO::describe_legacy_mmu_variant(hw_printer, *mmu_variant)
             ));
         }
     } else {
@@ -1163,6 +1171,15 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
             skipped_painting_warning_text(loaded_3mf.issues_map),
             _u8L("Loading 3MF file")
         );
+    }
+
+    // The printer of a project of PrusaSlicer 2.x loaded with a multi-material unit (#695).
+    if (dialog_provider != nullptr) {
+        for (const Read3mfIssue& issue : loaded_3mf.issues_map.issues) {
+            if (issue.type == Read3mfIssueType::legacy_printer_with_mmu) {
+                dialog_provider->show_info_dialog(issue.msg, _u8L("Loading 3MF file"));
+            }
+        }
     }
 
     project.set_metadata(loaded_3mf.metadata);

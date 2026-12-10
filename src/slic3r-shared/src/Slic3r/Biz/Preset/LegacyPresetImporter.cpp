@@ -1486,6 +1486,8 @@ struct TargetPrinter
     // PrusaSlicer 3.0 cannot create it (`why_not`).
     std::optional<Domain::Preset::HwPrinterConfig> hw_config;
     std::string why_not;
+    // How a single extruder multi-material printer is created with a multi-material unit (#695).
+    std::string mmu_mapping;
     const std::vector<EvaluatedPrinterPreset>* evaluated{nullptr};
     // Of an imported printer: its printer configuration in the plan (an index of
     // LegacyPresetImportPlan::printer_configs); none when the user has it already.
@@ -1616,11 +1618,17 @@ const std::string mmu_single_mode_reason{"PrusaSlicer 3.0 cannot create the MMU 
 
 // The printer configuration of PrusaSlicer 3.0 of a printer of PrusaSlicer 2.x, as a 2.x
 // configuration is loaded (load_legacy_preset_metadata()): the printer model of a vendor with the
-// nozzles and the extruders of the printer. Why there is none otherwise.
+// nozzles and the extruders of the printer. Why there is none otherwise. `mapping` gets how a
+// single extruder multi-material printer is loaded with a multi-material unit (empty otherwise).
 tl::expected<Domain::Preset::HwPrinterConfig, std::string> legacy_hw_config(
-    const std::map<std::string, std::string>& values, const std::string& name, const Domain::Preset::Bundle& bundle
+    const std::map<std::string, std::string>& values,
+    const std::string& name,
+    const Domain::Preset::Bundle& bundle,
+    std::string* mapping = nullptr
 )
 {
+    if (mapping != nullptr)
+        mapping->clear();
     // The printer model and the nozzles as a 2.x configuration is loaded (--load): the typed values
     // of the keys the printer has (a missing one has no value, not the 2.9.7 default).
     Slic3rLegacy::DynamicPrintConfig config_values;
@@ -1646,8 +1654,9 @@ tl::expected<Domain::Preset::HwPrinterConfig, std::string> legacy_hw_config(
         if (std::optional<std::string> missing = missing_nozzle(metadata, bundle))
             return tl::unexpected{std::move(*missing)};
     tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> loaded;
+    std::optional<IO::LegacyMmuVariant> mmu_variant;
     try {
-        loaded = IO::load_legacy_preset_metadata(metadata, config, bundle);
+        loaded = IO::load_legacy_preset_metadata(metadata, config, bundle, &mmu_variant);
     } catch (const std::exception& e) {
         return tl::unexpected{std::string{e.what()}};
     }
@@ -1664,6 +1673,8 @@ tl::expected<Domain::Preset::HwPrinterConfig, std::string> legacy_hw_config(
         return tl::unexpected{mmu_single_mode_reason};
     if (const std::optional<std::string> issue = Slic3r::Biz::Config::get_hw_config_issue(hw_config))
         return tl::unexpected{*issue};
+    if (mapping != nullptr && mmu_variant.has_value())
+        *mapping = IO::describe_legacy_mmu_variant(metadata, *mmu_variant);
     return hw_config;
 }
 
@@ -2312,7 +2323,7 @@ private:
     {
         target.technology = technology_of(target.values);
         tl::expected<Domain::Preset::HwPrinterConfig, std::string> hw_config{
-            legacy_hw_config(target.values, target.name, bundle)
+            legacy_hw_config(target.values, target.name, bundle, &target.mmu_mapping)
         };
         if (hw_config)
             target.hw_config = std::move(*hw_config);
@@ -2393,6 +2404,8 @@ private:
         const std::string& vendor_id{hw_config.vendor_id};
         const PresetKind kind{Domain::Preset::printer_kind(hw_config.technology)};
         std::vector<std::string> reasons;
+        if (!target.mmu_mapping.empty())
+            reasons.push_back(target.mmu_mapping);
         const std::string name{unique_name(source.name, vendor_id, kind, reasons)};
         if (name.empty()) {
             skip(entry, "Its name cannot be the name of a preset of PrusaSlicer 3.0.");

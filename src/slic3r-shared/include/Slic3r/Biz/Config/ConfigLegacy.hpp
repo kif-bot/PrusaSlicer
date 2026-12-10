@@ -34,6 +34,11 @@ struct LegacyPresetMetadata
     std::string printer_settings_id;
     std::string print_settings_id;
     std::vector<std::string> material_settings_id;
+    // The parent preset of the printer preset (`inherits` of a preset, the last value of
+    // `inherits_cummulative` of a project or a configuration).
+    std::string printer_inherits;
+    // A multi-material printer with a single nozzle: an extruder per filament.
+    bool single_extruder_multi_material{false};
 };
 
 // Loads config from INI / GCODE / BGCODE produced by PrusaSlicer < 3.0.0 and converts

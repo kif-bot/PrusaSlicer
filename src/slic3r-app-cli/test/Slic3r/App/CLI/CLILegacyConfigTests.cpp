@@ -5,6 +5,7 @@
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/Init.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <map>
 #include <set>
@@ -340,6 +341,60 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x printer whose nozzle its model does not
           != std::string::npos);
     CHECK(errors.text().find("has no 0.2 mm standard flow nozzle (extruder 1)") != std::string::npos);
     CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE(
+    "CLI slices a PrusaSlicer 2.x single extruder multi-material printer with its MMU",
+    "[cli][legacy_config]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path printer_path  = temp_dir.path() / "printer.ini";
+    // A user printer of PrusaSlicer 2.x on the Original Prusa i3 MK3S with single extruder multi
+    // material switched on and three filaments; the infill is printed with the second one. The
+    // printer model of the MK3S has one filament slot, its MMU3 five (#695).
+    write_file(
+        printer_path,
+        "printer_settings_id = My MK3S MMU\nprinter_model = MK3S\n"
+        "printer_notes = PRINTER_VENDOR_PRUSA3D\\nPRINTER_MODEL_MK3\\n\n"
+        "inherits_cummulative = ;;;;\"Original Prusa i3 MK3S & MK3S+\"\n"
+        "nozzle_diameter = 0.4,0.4,0.4\nsingle_extruder_multi_material = 1\n"
+        "filament_settings_id = \"Prusament PLA\";\"Prusament PETG\";\"Prusament PLA\"\n"
+        "infill_extruder = 2\nwipe_tower = 1\n"
+    );
+
+    const ErrorOutput errors;
+    const int result = run_cli(make_legacy_params(
+        {data_path("legacy_2_9_7_mk4s_full.ini"), printer_path},
+        cube_stl_path,
+        gcode_path
+    ));
+    INFO(errors.text());
+    REQUIRE(result == EXIT_SUCCESS);
+    REQUIRE(fs::is_regular_file(gcode_path));
+    CHECK(
+        errors.text().find(
+            "PrusaSlicer 3.0 loads the printer preset \"My MK3S MMU\" (printer model MK3S, single extruder multi "
+            "material with 3 filaments) as Prusa MK3S & MK3S+ MMU3 0.4. It names no multi-material unit, the "
+            "newest one of its printer model is used. If the printer has another multi-material unit, switch the "
+            "printer to Prusa MK3S & MK3S+ MMU2S 0.4."
+        )
+        != std::string::npos
+    );
+
+    // The G-code is for the five filament slots of the MMU3, with the tool changes of the filaments.
+    const std::map<std::string, std::string> actual{read_config_block(gcode_path)};
+    REQUIRE(actual.count("filament_type") > 0);
+    CHECK(std::ranges::count(actual.at("filament_type"), ';') == 4);
+    CHECK(actual.at("nozzle_diameter") == "0.4,0.4,0.4,0.4,0.4");
+    boost::nowide::ifstream gcode(gcode_path.string());
+    std::size_t tool_changes{0};
+    for (std::string line; std::getline(gcode, line);)
+        if (line == "T1")
+            ++tool_changes;
+    CHECK(tool_changes > 0);
 }
 
 TEST_CASE("CLI reports a PrusaSlicer 2.x configuration that cannot be read", "[cli][legacy_config]")
