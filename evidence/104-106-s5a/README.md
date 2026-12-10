@@ -60,7 +60,7 @@ printer with "0.20mm BALANCED @COREONE 0.4HF" and Prusament PLA.
   print mode (vase mode) is saved without its "name" and "overrides", so `--load` drops it. It
   passes on the head.
 - `tests/head-targeted.txt`: the new and the existing `--save` tests on the head.
-- `tests/ctest-head-summary.txt`: the full ctest of the head: 22/22 passed.
+- `tests/ctest-head-summary.txt`: the full ctest of the head `abfc30b759`: 22/22 passed.
 
 The other new tests (`ConfigFileTests`, `ConfigExportTests`, `CLIConfigFileTests` "Export Config
 writes the file --save writes" and "--load of an exported configuration gives the same
