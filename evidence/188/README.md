@@ -68,8 +68,9 @@ and 7 changed:
   totals are the same in both runs:
   - `roof_on_block`: support interface 4281 to 4801 mm (2 to 4 layers).
   - `A_upsidedown`: 875 to 1039 mm (4 to 6 layers).
-  - `extruder_idler`: 513 to 577 mm (29 to 40 layers). The 11 new layers come in pairs (contact and one interface
-    layer) on the model at several heights, and floating support (`floating2.py`) stays at 8.1 mm.
+  - `extruder_idler`: 513 to 577 mm (29 to 40 layers). The 11 new layers are on the model: five pairs (contact and
+    one interface layer, at Z 6.6/6.8, 7.2/7.4, 20.4/20.6, 23.8/24.0 and 28.8/29.0) and one layer at Z 4.6, next to an
+    existing interface layer at 4.4, and floating support (`floating2.py`) stays at 8.1 mm.
 - `i189` (organic, bottom interface layers 0, where the changed code is gated off): every run differs, on master as
   well. Five more runs of the first fix build give five more hashes.
 
@@ -80,3 +81,10 @@ to text.
 Follow-up: #753 (the bottom contacts of dropped-down branches are one layer off; older, also in 2.9.7).
 
 Print test: not done (label `needs-print-test`). The bottom interface now lies on the model, as with grid support.
+
+## Limits
+
+Branches dropped down onto sloped or curved surfaces of the object can still get partial or no bottom interface. This
+is older behaviour (master also prints some interface under them), tracked in #753. Measured in review r2 with a 0.2 mm
+gap and 2 bottom interface layers (interface / support resting on the model, mm): flat tops and 45 and 60 degree ramps
+all interface; 30 degree ramp 196 / 225; 15 degree ramp 131 / 274 (master 110 / 276); dome 26 / 33; cone 5 / 30.
