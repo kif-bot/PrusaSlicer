@@ -163,3 +163,46 @@ Tests (head ce73a07c4e):
   of the error payload).
 - `r1/validator-tests.txt`: `IntValidator*`, `DoubleValidator*` (invalid text keeps the
   previous value; out-of-range values are clamped before narrowing).
+
+## Round 2 of the review (head 5ee8afc158, on master e6c120dae6)
+
+- 2ce06ffe91 Post-processors: Tell what kind of problem stops an entry
+- 467294941c Post-processors: Edit an entry keeping the keys it does not know
+- 69bcd6d6d8 Post-processors: Model the list editor of the entries
+- 93ba80711b Settings: Edit the lists of post-processors
+- cec96aa3da Preview: Switch between the G-code before and after post-processing
+- 85756ad782 Notifications: Offer to install or disable a post-processor which cannot run
+- 97f43e2226 Export: Show the progress and the warnings of the on_export entry points
+- 5ee8afc158 Preferences: Set the limits of the post-processors
+
+The same headless setup, with only the `org.evidence.postprocessors` bundle. Its new
+post-processor `Choices` (`choices.lua`) keeps the G-code and warns with its parameters. It has
+four choice parameters (`combobox`):
+
+- `empty`: no `allowed_values` (this stopped the application on Apply before the fix);
+- `typo`: a mistyped `allowed_value` key, which is the same as no choices;
+- `mode`: the choices `fast` and `slow`;
+- `level`: an int default `2` with the choices `"1"` and `"2"`; the slicing reads an int.
+
+The script (`r2/r2-results.txt` lists its checks, all PASS):
+
+1. Add `Choices` to the print list (`r2/r2-01-print-add-choices.png`).
+2. Open its parameters (`r2/r2-02-params-dialog.png`): the dialog shows `Mode` as a labelled
+   choice and `Level` as a number; the two choices without choices are left out.
+3. Apply unchanged (`r2/r2-03-applied-unchanged.png`): the application keeps running.
+4. Open the parameters again, choose `slow` and apply (`r2/r2-05-mode-slow.png`,
+   `r2/r2-06-applied-slow.png`).
+5. Slice (`r2/r2-08-sliced.png`): the warning of `process` reads "Mode slow, level 2, choice a.":
+   the chosen mode, and the default of the choice left out of the dialog.
+
+Tests (head 5ee8afc158):
+
+- `r2/ctest.txt`: the full ctest, 22/22 test executables passed.
+- `r2/slic3r-shared-tests.txt`: `slic3r-shared-tests
+  "[PostProcessorList],[PostProcess],[PostProcessor],[export],[AppConfig]"` (new: a choice
+  without choices is left out and keeps its configured value; the limits keep their value for a
+  text which is not a number; an export is no longer pending once it is cancelled).
+- `r2/validator-tests.txt`: `IntValidator*`, `DoubleValidator*` (new: an integer field without
+  the option still shows 0 for an empty text).
+- `r2/slic3r-domain-tests.txt`: `slic3r-domain-tests "[PostProcessorEntry]"`.
+- `r2/fff_print-PostProcessHook.txt`: `fff_print_tests "[PostProcessHook]"`.

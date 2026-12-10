@@ -1,0 +1,6 @@
+PASS: the dialog shows the valid choice
+PASS: the dialog shows a choice with an int default as a number
+PASS: the dialog leaves out the choices without choices
+PASS: applying the dialog unchanged keeps the application running
+PASS: applying a changed choice keeps the application running
+PASS: the plate is sliced with the chosen mode and the default of the hidden choice
