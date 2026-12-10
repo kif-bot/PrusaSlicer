@@ -1,0 +1,5 @@
+Filters: "Scenario: A perimeter resting only on a part too thin to print overhangs"
+Randomness seeded to: 917431630
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+

@@ -1,0 +1,15 @@
+c i131-BridgeTestQuad.gcode Bridge infill: 0->1067  Overhang perimeter: 2201->1226  Solid infill: 6877->6803
+c i136-Variera_Lid_bigger_2.gcode Bridge infill: 69781->69804  Internal infill: 87987->87974  Solid infill: 727204->727203
+c i151-pi3b-hextop-stl.gcode External perimeter: 37336->37325  Overhang perimeter: 2957->2968
+c i151-pi3b-hextop.gcode External perimeter: 37353->37352  Overhang perimeter: 2948->2949
+c i159-TestModels.gcode External perimeter: 228729->228727  Overhang perimeter: 5958->5960
+a i131-BridgeTestQuad.gcode Bridge infill: 1164->714  Overhang perimeter: 1156->1499  Solid infill: 7114->7140
+a i140-Prusa2.7.0bridgeissue.gcode External perimeter: 47173->46935  Overhang perimeter: 994->1232
+a i151-pi3b-hextop-stl.gcode External perimeter: 37253->37211  Overhang perimeter: 2904->2946
+a i151-pi3b-hextop.gcode External perimeter: 37266->37234  Overhang perimeter: 2901->2933
+a i156-Soap_Stand.gcode External perimeter: 52668->52536  Overhang perimeter: 779->911
+a i159-TestModels.gcode External perimeter: 228724->228721  Overhang perimeter: 6020->6023
+a i160-03chamferaddedSWSpacerRevB.gcode External perimeter: 53408->53407  Overhang perimeter: 9->10
+a i160-SWSpacerRevB.gcode External perimeter: 26714->26712  Overhang perimeter: 1->2
+a i160-magnet_bar.gcode Internal infill: 42435->42437
+same 94 changed 14

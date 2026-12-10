@@ -1,0 +1,11 @@
+c i151-pi3b-hextop-stl.gcode External perimeter: 37336->37325  Overhang perimeter: 2957->2968
+c i151-pi3b-hextop.gcode External perimeter: 37353->37352  Overhang perimeter: 2948->2949
+c i159-TestModels.gcode External perimeter: 228729->228727  Overhang perimeter: 2999->3001
+a i140-Prusa2.7.0bridgeissue.gcode External perimeter: 47173->46935  Overhang perimeter: 994->1232
+a i151-pi3b-hextop-stl.gcode External perimeter: 37253->37211  Overhang perimeter: 2904->2946
+a i151-pi3b-hextop.gcode External perimeter: 37266->37234  Overhang perimeter: 2900->2932
+a i156-Soap_Stand.gcode External perimeter: 52668->52536  Overhang perimeter: 779->911
+a i159-TestModels.gcode External perimeter: 228724->228721  Overhang perimeter: 3001->3004
+a i160-03chamferaddedSWSpacerRevB.gcode External perimeter: 53408->53407  Overhang perimeter: 9->10
+a i160-SWSpacerRevB.gcode External perimeter: 26714->26712  Overhang perimeter: 1->2
+same 98 changed 10

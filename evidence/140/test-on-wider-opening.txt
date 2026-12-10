@@ -1,0 +1,34 @@
+Filters: "Scenario: A perimeter resting only on a part too thin to print overhangs"
+Randomness seeded to: 3274711130
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: A perimeter resting only on a part too thin to print overhangs
+       When: the layer below holds a sliver 0.13 mm wide, just above the
+             minimum feature size
+       Then: the bar is mostly a plain perimeter over the gap
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:908
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:910: FAILED:
+  CHECK( perimeter > 0.8 * 56. )
+with expansion:
+  0.0 > 44.80000000000000426
+with message:
+  0 mm of perimeters, 59.6 mm of overhang perimeters
+
+tests/fff_print/test_perimeters.cpp:911: FAILED:
+  CHECK( overhang < 0.5 * perimeter )
+with expansion:
+  59.600006103515625 < 0.0
+with message:
+  0 mm of perimeters, 59.6 mm of overhang perimeters
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 4 passed | 2 failed
+
