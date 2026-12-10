@@ -1,0 +1,39 @@
+### run 1
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+### run 2
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+### run 3
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
+tests/fff_print/test_printobject.cpp:160: FAILED:
+  CHECK( layer->height == Approx(0.2) )
+with expansion:
+  0.09999999999999964
