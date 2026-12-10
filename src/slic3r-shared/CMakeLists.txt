@@ -1450,6 +1450,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Lua/PostProcessPlugins.cpp
         include/Slic3r/App/Lua/PostProcessPlanResolver.hpp
         src/Slic3r/App/Lua/PostProcessPlanResolver.cpp
+        include/Slic3r/App/Lua/PostProcessorList.hpp
+        src/Slic3r/App/Lua/PostProcessorList.cpp
         include/Slic3r/App/Lua/GCodePostProcessorRunner.hpp
         src/Slic3r/App/Lua/GCodePostProcessorRunner.cpp
         src/Slic3r/App/Lua/GCodePostProcessorApi.hpp
@@ -1809,6 +1811,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
             test/Slic3r/App/Lua/PluginTypesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorTests.cpp
+            test/Slic3r/App/Lua/PostProcessorListTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorModulesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp
             test/Slic3r/App/Lua/PluginSystemFontsTests.cpp
