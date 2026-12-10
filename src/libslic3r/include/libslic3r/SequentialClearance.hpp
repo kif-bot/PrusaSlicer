@@ -72,8 +72,9 @@ struct SequentialClearanceShape
     Domain::Polygon plate;
 
     /**
-     * @brief The slices of the gantry model above the nozzle level, from the lowest one. Empty
-     * when the printer has no gantry model.
+     * @brief The slices of the gantry model above the nozzle level, from the lowest one, that
+     * the plater draws (see sequential_clearance_shape()). Empty when the printer has no gantry
+     * model.
      */
     std::vector<SequentialGantrySlice> higher_slices;
 
@@ -107,11 +108,29 @@ SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialCle
  * height of the nozzle.
  *
  * The hull is in the orientation of the bed, relative to the XY offset of the instance: moving
- * the instance in XY moves the hull without changing it. Empty when the instance is not taller
- * than @p height.
+ * the instance in XY moves the hull without changing it. Empty when the instance does not reach
+ * @p height.
  */
 Domain::Polygon
 sequential_clearance_hull(const Domain::ModelInstance& instance, Domain::coord_t height = 0);
+
+/**
+ * @brief sequential_clearance_hull() at each of @p heights, from one pass over the mesh.
+ *
+ * Each hull is the hull of the points of sequential_clearance_hull() at its height (the vertices
+ * at or above the height and the crossings of the edges with it), but each vertex is sorted in the
+ * hull of one band of heights only, so the cost is about that of one hull, not one per height.
+ *
+ * It is equal to sequential_clearance_hull(), except on meshes of a few triangles: that one takes
+ * the hull of each range of triangles first, and loses a range with fewer than three distinct
+ * points (its_convex_hull_2d_above()), while this one keeps them.
+ *
+ * @param heights Ascending (scaled).
+ */
+std::vector<Domain::Polygon> sequential_clearance_hulls(
+    const Domain::ModelInstance& instance,
+    const std::vector<Domain::coord_t>& heights
+);
 
 /**
  * @brief The clearance outline around an object with the hull @p hull (see
@@ -141,7 +160,7 @@ sequential_clearance_outline(const Domain::Polygon& hull, const SequentialCleara
  * is printed, this part of the extruder or gantry passes over the printed object.
  *
  * @param plate The plate of the printer as the solver sees it (SequentialClearanceShape::plate).
- * @return Empty for an empty hull (an object not taller than the slice), and for a hull that the
+ * @return Empty for an empty hull (an object that does not reach the slice), and for a hull that the
  * check rejects as too large: the check then reports that instead of a conflict.
  */
 Domain::Polygons sequential_gantry_zone(

@@ -5,10 +5,12 @@
 #include <cmath>
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
@@ -210,6 +212,7 @@ void check_zones_against_check(
         return check_sequential_conflict(model, config.get_view()).has_value();
     };
 
+    std::set<std::size_t> probed;
     for (const double height : heights) {
         INFO(printer_model << ", tall object of " << height << " mm");
         const TallZones zones = tall_zones(shape, height);
@@ -278,6 +281,7 @@ void check_zones_against_check(
             // Printed after the short probe, the tall object does not trap it there.
             CHECK_FALSE(conflict(height, probe, false));
             highest_probed = i;
+            probed.insert(i);
         }
         // The highest slice the object is taller than adds a place of its own on these printers.
         CHECK(highest_probed == highest);
@@ -316,6 +320,8 @@ void check_zones_against_check(
             CHECK(found_inside);
         }
     }
+    // Each slice adds a place of its own at one of the heights at least.
+    CHECK(probed.size() == shape.higher_slices.size());
 }
 
 } // namespace
@@ -413,6 +419,78 @@ TEST_CASE(
         Biz::Algorithms::Polygon::area(sequential_clearance_hull(instance, scaled(99.)))
         < 0.3 * Biz::Algorithms::Polygon::area(sequential_clearance_hull(instance))
     );
+}
+
+TEST_CASE(
+    "Sequential clearance hulls from one pass are the hulls at each height",
+    "[SequentialPrint]"
+)
+{
+    // The heights of the slices of the CORE One, one exactly at the top of the object, and one
+    // above it.
+    const std::vector<coord_t>
+        heights{scaled(2.), scaled(23.), scaled(33.), scaled(100.), scaled(120.), scaled(170.)};
+    // The hull of all points of the check at a height (the vertices at or above it and the
+    // crossings of the edges with it), collected in one piece.
+    const auto exact_hull = [](const Domain::ModelInstance& instance, const coord_t height)
+    {
+        Domain::Points points;
+        Biz::Algorithms::TriangleMesh::its_collect_mesh_projection_points_above(
+            instance.get_object()->raw_mesh().its,
+            instance.get_matrix_no_offset().cast<float>(),
+            float(unscaled(height) - instance.get_offset().z()),
+            points
+        );
+        return Biz::Algorithms::Geometry::convex_hull(std::move(points));
+    };
+    const auto check = [&](const Domain::ModelInstance& instance, const bool as_check)
+    {
+        const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(instance, heights);
+        REQUIRE(hulls.size() == heights.size());
+        for (std::size_t i = 0; i < heights.size(); ++i) {
+            INFO("height " << unscaled(heights[i]));
+            CHECK(hulls[i] == exact_hull(instance, heights[i]));
+            // The check takes the hull of each range of triangles first. A range of a few
+            // triangles with fewer than three distinct points has no hull and is lost, so on the
+            // meshes of a few triangles below its hull may lack a point.
+            if (as_check) {
+                CHECK(hulls[i] == sequential_clearance_hull(instance, heights[i]));
+            }
+        }
+    };
+
+    Domain::Model model;
+    Domain::ModelInstance& frustum =
+        *add_prism(model, "frustum", square_mm(20.), {100., 100.}, 100., 0.5)->instances.front();
+    SECTION("A rotated frustum")
+    {
+        frustum.set_rotation(Domain::Z, 0.3);
+        check(frustum, false);
+        CHECK(sequential_clearance_hulls(frustum, heights)[4].points.empty());
+    }
+    SECTION("A tilted frustum, partly sunk below the bed")
+    {
+        frustum.set_rotation(Vec3d{0.4, -0.2, 0.7});
+        frustum.set_offset(Vec3d{100., 100., -12.5});
+        check(frustum, false);
+    }
+    SECTION("A scaled sphere")
+    {
+        Domain::ModelObject* object = model.add_object();
+        add_volume(
+            object,
+            Domain::TriangleMesh{Biz::Algorithms::TriangleMesh::its_make_sphere(50., 0.1)}
+        );
+        Domain::ModelInstance& sphere = *object->add_instance();
+        sphere.set_scaling_factor(Vec3d{1., 0.8, 1.8});
+        sphere.set_rotation(Vec3d{0.1, 0.2, 0.3});
+        sphere.set_offset(Vec3d{120., 110., 90.});
+        check(sphere, true);
+    }
+    SECTION("No heights")
+    {
+        CHECK(sequential_clearance_hulls(frustum, {}).empty());
+    }
 }
 
 TEST_CASE_METHOD(
