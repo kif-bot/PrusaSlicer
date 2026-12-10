@@ -600,7 +600,9 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
 	    for (const auto& scheduled_polygon: scheduled_polygons)
 	    {
-		coord_t X, Y;
+		// In 64 bits: the position of an object moved by its shift can leave coord_t, while the
+		// position moved back fits it.
+		int64_t X, Y;
 		
 		scaleUp_PositionForSlicer(poly_positions_X[scheduled_polygon.second],
 					  poly_positions_Y[scheduled_polygon.second],

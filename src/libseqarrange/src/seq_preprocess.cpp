@@ -422,6 +422,18 @@ void scaleUp_PositionForSlicer(coord_t        scale_factor,
 }
 
 
+void scaleUp_PositionForSlicer(
+    const Rational& position_X,
+    const Rational& position_Y,
+    int64_t& scaled_position_X,
+    int64_t& scaled_position_Y
+)
+{
+    scaled_position_X = (position_X.normalize() * SEQ_SLICER_SCALE_FACTOR).as_int64();
+    scaled_position_Y = (position_Y.normalize() * SEQ_SLICER_SCALE_FACTOR).as_int64();
+}
+
+
 
 void scaleUp_PositionForSlicer(double position_X, double position_Y, coord_t &scaled_position_X, coord_t &scaled_position_Y)
 {
@@ -1158,14 +1170,14 @@ bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration
 
     if (solver_configuration.plate_bounding_polygon.points.size() == 0)
     {
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (solver_configuration.plate_bounding_box.max.x() - solver_configuration.plate_bounding_box.min.x()))
+	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
+	if (x_size > (int64_t{solver_configuration.plate_bounding_box.max.x()} - solver_configuration.plate_bounding_box.min.x()))
 	{
 	    return false;
 	}
 	
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (solver_configuration.plate_bounding_box.max.y() - solver_configuration.plate_bounding_box.min.y()))
+	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
+	if (y_size > (int64_t{solver_configuration.plate_bounding_box.max.y()} - solver_configuration.plate_bounding_box.min.y()))
 	{
 	    return false;
 	}
@@ -1174,14 +1186,14 @@ bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration
     {
 	BoundingBox plate_box = get_extents(solver_configuration.plate_bounding_polygon);
 
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (plate_box.max.x() - plate_box.min.x()))
+	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
+	if (x_size > (int64_t{plate_box.max.x()} - plate_box.min.x()))
 	{
 	    return false;
 	}
 	
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (plate_box.max.y() - plate_box.min.y()))
+	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
+	if (y_size > (int64_t{plate_box.max.y()} - plate_box.min.y()))
 	{
 	    return false;
 	}
@@ -1228,13 +1240,13 @@ bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration
 
     if (solver_configuration.plate_bounding_polygon.points.size() == 0)
     {
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (solver_configuration.plate_bounding_box.max.x() - solver_configuration.plate_bounding_box.min.x()) * scale_factor)
+	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
+	if (x_size > (int64_t{solver_configuration.plate_bounding_box.max.x()} - solver_configuration.plate_bounding_box.min.x()) * scale_factor)
 	{
 	    return false;
 	}    
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (solver_configuration.plate_bounding_box.max.y() - solver_configuration.plate_bounding_box.min.y()) * scale_factor)
+	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
+	if (y_size > (int64_t{solver_configuration.plate_bounding_box.max.y()} - solver_configuration.plate_bounding_box.min.y()) * scale_factor)
 	{
 	    return false;
 	}
@@ -1243,14 +1255,14 @@ bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration
     {
 	BoundingBox plate_box = get_extents(solver_configuration.plate_bounding_polygon);
 
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (plate_box.max.x() - plate_box.min.x()) * scale_factor)
+	int64_t x_size = int64_t{polygon_box.max.x()} - polygon_box.min.x();
+	if (x_size > (int64_t{plate_box.max.x()} - plate_box.min.x()) * scale_factor)
 	{
 	    return false;
 	}
 	
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (plate_box.max.y() - plate_box.min.y()) * scale_factor)
+	int64_t y_size = int64_t{polygon_box.max.y()} - polygon_box.min.y();
+	if (y_size > (int64_t{plate_box.max.y()} - plate_box.min.y()) * scale_factor)
 	{
 	    return false;
 	}

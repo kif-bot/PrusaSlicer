@@ -113,6 +113,16 @@ void scaleUp_PositionForSlicer(coord_t         scale_factor,
 			       coord_t        &scaled_position_X,
 			       coord_t        &scaled_position_Y);    
 
+// As scaleUp_PositionForSlicer() above, the same truncation of the rational position, with the
+// result kept in 64 bits: a position of an object moved by an ObjectShift can leave coord_t before
+// the shift is taken back.
+void scaleUp_PositionForSlicer(
+    const Rational& position_X,
+    const Rational& position_Y,
+    int64_t& scaled_position_X,
+    int64_t& scaled_position_Y
+);
+
 void scaleUp_PositionForSlicer(double   position_X,
 			       double   position_Y,
 			       coord_t &scaled_position_X,

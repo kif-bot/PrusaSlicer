@@ -1343,7 +1343,10 @@ TEST_CASE(
     printer_geometry.plate           = square(Point(125 * mm, 105 * mm), 100 * mm);
     printer_geometry.convex_heights  = {0};
     printer_geometry.extruder_slices = {{0, {square(Point(0, 0), 20 * mm)}}};
-    const SolverConfiguration solver_configuration(printer_geometry);
+    // Without the timeout of the optimisation, so that the arrange of the moved object and of its
+    // translated mesh complete the same search and can be compared exactly.
+    SolverConfiguration solver_configuration(printer_geometry);
+    solver_configuration.optimization_timeout = "0";
 
     // With the extruder slice (20 mm), the zone of the far square (up to 1065 mm from its origin)
     // leaves the range of the 32-bit Clipper (about 1073.7 mm). The reference is the far mesh
@@ -1425,8 +1428,10 @@ TEST_CASE(
     {
         // A quadrilateral with a vertex near the center: depending on its height, the decimation
         // keeps it or falls back to the bounding rectangle, also depending on where the polygon is.
-        // Moved by anything but whole steps of the solver (grown, for example), a far one could be
-        // prepared smaller than its mesh translated near the origin.
+        // Translated by a fraction of a step of the solver, a far one would be truncated
+        // differently; grown, it would pass another shape to the decimation, which can change the
+        // vertices it keeps. Either way it could be prepared smaller than its mesh translated near
+        // the origin.
         const auto quadrilateral = [&](const int i)
         {
             Slic3r::Polygon polygon{
@@ -1656,6 +1661,161 @@ TEST_CASE(
         } catch (const ObjectOutOfRangeException& error) {
             CHECK(error.object_id == 5);
         }
+        // Through the check, with and without the decimation, the object is too large for the
+        // plate: its extent, computed in 64 bits, is rejected before the range is considered.
+        for (const bool decimation : {true, false}) {
+            CAPTURE(decimation);
+            SolverConfiguration spanning_configuration = solver_configuration;
+            if (!decimation) {
+                spanning_configuration.decimation_precision = SEQ_DECIMATION_PRECISION_UNDEFINED;
+            }
+            try {
+                check_ScheduledObjectsForSequentialConflict(
+                    spanning_configuration,
+                    printer_geometry,
+                    {small, spanning},
+                    {}
+                );
+                FAIL("The object was not rejected");
+            } catch (const ObjectOutOfRangeException&) {
+                FAIL("The object was reported out of the range instead of too large");
+            } catch (const ObjectTooLargeException&) {
+                SUCCEED("The object is too large for the plate");
+            }
+        }
+    }
+
+    // An object whose polygon at the nozzle height stays within the range and whose polygon at a
+    // later height leaves it: the first level is prepared, then dropped, and the object is
+    // prepared again moved by a shift in both X and Y (1100 mm, 40 mm). Its bounding box,
+    // 995..1205 mm by 25.07..55 mm, keeps a residual of 0.035 mm in Y.
+    const coord_t level_height = 5 * mm;
+    PrinterGeometry level_geometry;
+    level_geometry.plate          = printer_geometry.plate;
+    level_geometry.convex_heights = {0};
+    level_geometry.box_heights    = {level_height};
+    level_geometry.extruder_slices =
+        {{0, {square(Point(0, 0), 20 * mm)}}, {level_height, {square(Point(0, 0), 20 * mm)}}};
+    const auto two_levels = [&](const int id, const Point& first, const Point& second)
+    {
+        ObjectToPrint object_to_print;
+        object_to_print.id           = id;
+        object_to_print.total_height = 10 * mm;
+        object_to_print.pgns_at_height.emplace_back(0, square(first, 5 * mm));
+        object_to_print.pgns_at_height.emplace_back(level_height, square(second, 5 * mm));
+        return object_to_print;
+    };
+    const ObjectToPrint two_level_far =
+        two_levels(1, Point(1000 * mm, 30 * mm + 70000), Point(1200 * mm, 50 * mm));
+    const ObjectShift two_level_shift{1100 * mm, 40 * mm};
+
+    SECTION("A later level out of the range drops the levels prepared before the retry")
+    {
+        // Prepared independently, at the translated coordinates, after another object.
+        const ObjectToPrint two_level_translated =
+            two_levels(1, Point(-100 * mm, -10 * mm + 70000), Point(100 * mm, 10 * mm));
+        REQUIRE(calc_ObjectCenterShift(two_level_far) == two_level_shift);
+        for (const bool extra_safety : {false, true}) {
+            CAPTURE(extra_safety);
+            const SolverConfiguration level_configuration(level_geometry);
+            std::vector<Slic3r::Polygon> convex, box, expected_convex, expected_box;
+            std::vector<std::vector<Slic3r::Polygon>> extruder_convex, extruder_box,
+                expected_extruder_convex, expected_extruder_box;
+            prepare_ExtruderPolygons(
+                level_configuration,
+                level_geometry,
+                small,
+                convex,
+                box,
+                extruder_convex,
+                extruder_box,
+                extra_safety
+            );
+            {
+                // As given, the first level is prepared before the second one is rejected.
+                std::vector<Slic3r::Polygon> as_given_convex, as_given_box;
+                std::vector<std::vector<Slic3r::Polygon>> as_given_extruder_convex,
+                    as_given_extruder_box;
+                REQUIRE_THROWS_AS(
+                    prepare_ExtruderPolygons(
+                        level_configuration,
+                        level_geometry,
+                        two_level_far,
+                        as_given_convex,
+                        as_given_box,
+                        as_given_extruder_convex,
+                        as_given_extruder_box,
+                        extra_safety
+                    ),
+                    ObjectOutOfRangeException
+                );
+                REQUIRE(as_given_convex.size() == 1);
+                REQUIRE(as_given_box.empty());
+            }
+            CHECK(
+                prepare_ExtruderPolygonsAboutCenter(
+                    level_configuration,
+                    level_geometry,
+                    two_level_far,
+                    convex,
+                    box,
+                    extruder_convex,
+                    extruder_box,
+                    extra_safety
+                )
+                == two_level_shift
+            );
+            for (const ObjectToPrint& prepared : {small, two_level_translated}) {
+                prepare_ExtruderPolygons(
+                    level_configuration,
+                    level_geometry,
+                    prepared,
+                    expected_convex,
+                    expected_box,
+                    expected_extruder_convex,
+                    expected_extruder_box,
+                    extra_safety
+                );
+            }
+            REQUIRE(expected_convex.size() == 2);
+            REQUIRE(expected_box.size() == 1);
+            CHECK(convex == expected_convex);
+            CHECK(box == expected_box);
+            CHECK(extruder_convex == expected_extruder_convex);
+            CHECK(extruder_box == expected_extruder_box);
+        }
+    }
+
+    SECTION("An arranged position beyond coord_t before the shift is taken back")
+    {
+        // A plate at X 2080..2120 mm: the solver places the moved object, whose first level is
+        // centred 100 mm left of its origin, near X 2200 mm, beyond coord_t; taken back by the
+        // shift of 1100 mm, the object origin is near X 1100 mm and fits.
+        PrinterGeometry far_plate_geometry = level_geometry;
+        far_plate_geometry.plate           = Slic3r::Polygon{
+            Point(2080 * mm, 0),
+            Point(2120 * mm, 0),
+            Point(2120 * mm, 200 * mm),
+            Point(2080 * mm, 200 * mm)
+        };
+        SolverConfiguration far_plate_configuration(far_plate_geometry);
+        far_plate_configuration.optimization_timeout = "0";
+        const std::vector<ScheduledPlate> plates     = schedule_ObjectsForSequentialPrint(
+            far_plate_configuration,
+            far_plate_geometry,
+            {two_level_far}
+        );
+        REQUIRE(plates.size() == 1);
+        REQUIRE(plates[0].scheduled_objects.size() == 1);
+        const ScheduledObject& placed = plates[0].scheduled_objects[0];
+        CHECK(placed.id == 1);
+        // The first level, 995..1005 mm by 25.07..35.07 mm in the coordinates of the object, lies
+        // on the plate.
+        const BoundingBox first_level = get_extents(two_level_far.pgns_at_height[0].second);
+        CHECK(int64_t{first_level.min.x()} + placed.x >= 2080 * mm);
+        CHECK(int64_t{first_level.max.x()} + placed.x <= 2120 * mm);
+        CHECK(int64_t{first_level.min.y()} + placed.y >= 0);
+        CHECK(int64_t{first_level.max.y()} + placed.y <= 200 * mm);
     }
 
     SECTION("A position that leaves coord_t when moved back is out of the range")
