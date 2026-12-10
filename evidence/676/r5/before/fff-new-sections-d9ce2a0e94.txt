@@ -1,0 +1,24 @@
+Filters: "Sequential check and arrange of an object whose zone leaves the range of Clipper"
+Randomness seeded to: 622497335
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of an object whose zone leaves the range of
+Clipper
+  With rotations, the object that no rotation fits is reported
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:814
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:856: FAILED:
+  CHECK( sequential_object_name(rotated, int(*result.out_of_range_instance_id)) == "wide" )
+with expansion:
+  "bar" == "wide"
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 13 | 12 passed | 1 failed
+

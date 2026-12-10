@@ -1,0 +1,59 @@
+Filters: "Sequential check of an object close to the range keeps its verdicts"
+Randomness seeded to: 373451065
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check of an object close to the range keeps its verdicts
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:720
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:746: PASSED:
+  REQUIRE( conflicts(start) )
+with expansion:
+  true
+
+tests/fff_print/test_sequential_clearance.cpp:746: PASSED:
+  REQUIRE( conflicts(start) )
+with expansion:
+  true
+
+tests/fff_print/test_sequential_clearance.cpp:746: PASSED:
+  REQUIRE( conflicts(start) )
+with expansion:
+  true
+
+tests/fff_print/test_sequential_clearance.cpp:746: PASSED:
+  REQUIRE( conflicts(start) )
+with expansion:
+  true
+
+tests/fff_print/test_sequential_clearance.cpp:758: warning:
+  first free step right 530, left 651, up 370, down 729
+
+tests/fff_print/test_sequential_clearance.cpp:761: PASSED:
+  CHECK( right == 530 )
+with expansion:
+  530 (0x212) == 530 (0x212)
+
+tests/fff_print/test_sequential_clearance.cpp:762: PASSED:
+  CHECK( left == 651 )
+with expansion:
+  651 (0x28b) == 651 (0x28b)
+
+tests/fff_print/test_sequential_clearance.cpp:763: PASSED:
+  CHECK( up == 370 )
+with expansion:
+  370 (0x172) == 370 (0x172)
+
+tests/fff_print/test_sequential_clearance.cpp:764: PASSED:
+  CHECK( down == 729 )
+with expansion:
+  729 (0x2d9) == 729 (0x2d9)
+
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+

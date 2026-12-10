@@ -1,0 +1,8 @@
+Filters: [probe709r5]
+Randomness seeded to: 1206718314
+arrange: object origin at (1099900000, 49200000)
+check of that schedule: ObjectOutOfRangeException id 1
+===============================================================================
+test cases: 1 | 1 passed
+assertions: - none -
+
