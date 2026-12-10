@@ -149,7 +149,8 @@ smoothed as before. The wrap fix is rebased onto it unchanged: `326b5b25d4`, `19
 - `tests-on-widening-r4.txt`, `fff-on-widening-r4.txt`: `Perimeters3` passes, and the 243 FFF test
   cases without the wrap scenario pass.
 - `tests-on-stack-r4.txt`, `ctest-stack-r4.txt`: the stack passes both scenarios and 22 of 22 suites.
-- `changed-layers-r4.txt`: the widening against round 3 changes only `i134` z 2.2 and 5.2 and the
-  support and perimeters of `i151` and `i160`, all run-to-run variations (`run-to-run.txt`). The
+- `changed-layers-r4.txt`: the widening against round 3 changes only `i134` z 2.2 and 5.2, the
+  support and perimeters of the `i151` variants and the support of `i160`. `run-to-run.txt` shows
+  the `i134` layers, and the same model variants and roles, varying between runs of one build. The
   stack against the widening changes the same bridges of `i133` and `i149` as before, to the
   millimetre, besides those variations.
