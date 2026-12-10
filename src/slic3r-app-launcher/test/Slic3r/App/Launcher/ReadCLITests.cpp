@@ -7,6 +7,7 @@
 
 #include <CLI/CLI.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <optional>
@@ -1037,5 +1038,54 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         REQUIRE_FALSE(params.exit_code.has_value());
         CHECK(params.input.material_profile_presets == Values{"PLA", "{},%%"});
         CHECK(params.input.input_files == Values{"project.3mf"});
+    }
+}
+
+TEST_CASE("--help tells what --save writes", "[cli]")
+{
+    std::string program = "prusa-slicer";
+    std::vector<char*> argv{program.data()};
+    CLI::App app;
+    App::Launcher::read_cli(app, "test", static_cast<int>(argv.size()), argv.data());
+    // The help is wrapped, so a phrase may span lines: compare with single spaces.
+    std::string help = app.help();
+    std::replace(help.begin(), help.end(), '\n', ' ');
+    help.erase(
+        std::unique(
+            help.begin(),
+            help.end(),
+            [](const char a, const char b) { return a == ' ' && b == ' '; }
+        ),
+        help.end()
+    );
+    CHECK(help.find("--save FILE") != std::string::npos);
+    CHECK(help.find("configuration file of PrusaSlicer 3.0 in JSON") != std::string::npos);
+    CHECK(help.find("File > Export > Export Config") != std::string::npos);
+    CHECK(help.find("PrusaSlicer 3.0 loads it with --load") != std::string::npos);
+    CHECK(help.find("PrusaSlicer 2.x cannot load it") != std::string::npos);
+    CHECK(help.find("the virtual extruders") != std::string::npos);
+    CHECK(help.find("--output, when given, is written instead of FILE") != std::string::npos);
+}
+
+TEST_CASE("--output is written instead of the FILE of --save", "[cli]")
+{
+    SECTION("--save alone")
+    {
+        const InitParams params = read_arguments({"--save", "saved.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.action.configuration_save);
+        CHECK(params.misc.output == std::optional<std::string>{"saved.json"});
+    }
+    SECTION("--output after --save")
+    {
+        const InitParams params = read_arguments({"--save", "saved.json", "--output", "out.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == std::optional<std::string>{"out.json"});
+    }
+    SECTION("--output before --save")
+    {
+        const InitParams params = read_arguments({"--output", "out.json", "--save", "saved.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == std::optional<std::string>{"out.json"});
     }
 }

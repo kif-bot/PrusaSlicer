@@ -309,6 +309,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/SearchObservableList.cpp
         include/Slic3r/App/SearchResultRow.hpp
         src/Slic3r/App/SearchResultRow.cpp
+        include/Slic3r/App/ConfigExport.hpp
+        src/Slic3r/App/ConfigExport.cpp
         include/Slic3r/App/ConfigSettingsDialog.hpp
         src/Slic3r/App/ConfigSettingsDialog.cpp
         include/Slic3r/App/PreferencesDialog.hpp
@@ -1258,6 +1260,8 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/Biz/Config/ConfigLoad.hpp
         src/Slic3r/Biz/Config/ConfigLoad.cpp
+        include/Slic3r/Biz/Config/ConfigFile.hpp
+        src/Slic3r/Biz/Config/ConfigFile.cpp
         src/Slic3r/Biz/Config/ConfigJson.hpp
         src/Slic3r/Biz/Config/ConfigJson.cpp
 
@@ -1816,6 +1820,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/LegacyImport/LegacyImportOfferTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportReportModelTests.cpp
             test/Slic3r/App/WildcardsTests.cpp
+            test/Slic3r/App/ConfigExportTests.cpp
 
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
@@ -1953,6 +1958,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Config/ConfigLegacyTests.cpp
             test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp
             test/Slic3r/Biz/Config/ConfigLoadTests.cpp
+            test/Slic3r/Biz/Config/ConfigFileTests.cpp
             test/Slic3r/Biz/Config/ConfigRoundtripTests.cpp
 
             test/Slic3r/Biz/Config/HwConfigJsonTests.cpp

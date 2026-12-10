@@ -802,9 +802,15 @@ void add_action_options(CLI::App& app, App::InitParams& params)
                    params.misc.output = file;
                }
            },
-           "Save configuration to the specified file."
+           "Save the configuration of the printer to FILE (for example config.json) as a "
+           "configuration file of PrusaSlicer 3.0 in JSON: the selected presets and printer "
+           "(\"preset\"), the configuration values (\"configuration\") and the virtual "
+           "extruders (\"virtual_extruders\"), as a 3MF project stores them with its printer. "
+           "--output, when given, is written instead of FILE. "
+           "File > Export > Export Config of the desktop application writes the same file. "
+           "PrusaSlicer 3.0 loads it with --load; PrusaSlicer 2.x cannot load it."
     )
-        ->option_text("ABCD");
+        ->option_text("FILE");
 
     app.add_flag(
         "--slice,-s",

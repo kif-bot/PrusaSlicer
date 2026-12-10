@@ -41,6 +41,7 @@ if (SLIC3R_BUILD_TESTS)
             test/main.cpp
             test/Slic3r/App/CLI/CLITestUtils.hpp
             test/Slic3r/App/CLI/CLITestUtils.cpp
+            test/Slic3r/App/CLI/CLIConfigFileTests.cpp
             test/Slic3r/App/CLI/CLIExitCodeTests.cpp
             test/Slic3r/App/CLI/CLIGCodeSubstitutionsTests.cpp
             test/Slic3r/App/CLI/CLILegacyConfigTests.cpp
