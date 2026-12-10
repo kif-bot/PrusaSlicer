@@ -92,6 +92,13 @@ std::string wildcard_of(TypeFlag flag)
             "*.ini;*.gcode;*.bgcode"
         );
     }
+    if (flag == TypeFlag::Config) {
+        return make_wildcard(
+            // TRN Filter of the file dialog of File > Export > Export Config.
+            Biz::_u8L("PrusaSlicer 3.0 configuration files (*.json)"),
+            "*.json"
+        );
+    }
     const auto& map = get_wildcard_map();
     auto it         = map.find(flag);
     ASSERT(it != map.end());

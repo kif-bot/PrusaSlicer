@@ -44,7 +44,8 @@ enum class PopNotificationType
     UserAccountCredentialExpiry,
     ResultExportError,
     SaveError,
-    LegacyPresetImport
+    LegacyPresetImport,
+    ConfigExport
 };
 
 /*

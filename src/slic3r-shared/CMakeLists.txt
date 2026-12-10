@@ -309,6 +309,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/SearchObservableList.cpp
         include/Slic3r/App/SearchResultRow.hpp
         src/Slic3r/App/SearchResultRow.cpp
+        include/Slic3r/App/ConfigExport.hpp
+        src/Slic3r/App/ConfigExport.cpp
         include/Slic3r/App/ConfigSettingsDialog.hpp
         src/Slic3r/App/ConfigSettingsDialog.cpp
         include/Slic3r/App/PreferencesDialog.hpp
@@ -1806,6 +1808,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/LegacyImport/LegacyImportFlowTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportReportModelTests.cpp
             test/Slic3r/App/WildcardsTests.cpp
+            test/Slic3r/App/ConfigExportTests.cpp
 
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
