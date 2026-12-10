@@ -1,0 +1,6 @@
+# Effective support extruders, from the config block of the master G-code of the first repeat run (repeat727.sh via slice.sh)
+A_upsidedown-grid: support_material_extruder = 0, support_material_interface_extruder = 0
+A_upsidedown-snug: support_material_extruder = 0, support_material_interface_extruder = 0
+overhang-grid: support_material_extruder = 0, support_material_interface_extruder = 0
+overhang-snug: support_material_extruder = 0, support_material_interface_extruder = 0
+issue-i234: support_material_extruder = 0, support_material_interface_extruder = 0
