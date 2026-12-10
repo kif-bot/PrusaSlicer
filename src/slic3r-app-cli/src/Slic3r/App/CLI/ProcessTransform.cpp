@@ -456,6 +456,8 @@ static bool arrange_or_check(
         }
 
         bool arrange_finished{false};
+        // A check that ended without a result: failed, canceled, or for another project.
+        bool check_without_result{false};
         const Arrange::Settings
             settings{.scaled_offset = scaled_offset, .allow_rotations = allow_rotations};
         if (action == ArrangeAction::CheckSequential) {
@@ -468,9 +470,17 @@ static bool arrange_or_check(
                 instances,
                 settings,
                 [&arrange_finished,
-                 checked](const std::optional<Biz::CheckedSequentialArrange>& result)
+                 &check_without_result,
+                 checked](const std::optional<Biz::CheckedSequentialArrange>& interactor_result)
                 {
-                    if (result && checked != nullptr) {
+                    std::optional<Biz::CheckedSequentialArrange> result{interactor_result};
+                    if (const SequentialArrangeTestHooks& hooks{test_hooks()};
+                        hooks.on_check_result) {
+                        hooks.on_check_result(result);
+                    }
+                    if (!result) {
+                        check_without_result = true;
+                    } else if (checked != nullptr) {
                         checked->push_back(*result);
                     }
                     arrange_finished = true;
@@ -528,6 +538,16 @@ static bool arrange_or_check(
             );
         }
         runtime.wait_until([&arrange_finished]() { return arrange_finished; });
+        // Nothing may be applied that was not checked: a check without a result fails also when
+        // no failure was reported, e.g. when it was canceled.
+        if (check_without_result && !reporter.failed) {
+            if (on_failure == SequentialArrangeFailure::Error) {
+                boost::nowide::cerr
+                    << "Error: The arrange for sequential printing was not checked."
+                    << std::endl;
+            }
+            reporter.failed = true;
+        }
         if (reporter.failed) {
             break;
         }

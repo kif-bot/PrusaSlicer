@@ -1109,3 +1109,28 @@ TEST_CASE(
     CHECK(run.solves == 1);
     CHECK(run.output_files.size() == 2);
 }
+
+TEST_CASE(
+    "CLI fails before the model exports when a sequential check gives no result",
+    "[cli][sequential][timeout]"
+)
+{
+    // As a canceled check: no result, and no failure reported by the interactor.
+    const HookedRun run = run_center_and_slice(
+        App::CLI::SequentialArrangeTestHooks{
+            .on_check_result = [](std::optional<Biz::CheckedSequentialArrange>& result)
+            {
+                CHECK(result.has_value());
+                result.reset();
+            }
+        }
+    );
+    CAPTURE(run.errors);
+    CHECK(run.exit_code == App::CLI::exit_code_sequential_arrange_failed);
+    CHECK(run.solves == 1);
+    CHECK(run.output_files.empty());
+    CHECK(
+        run.errors.find("Error: The arrange for sequential printing was not checked.")
+        != std::string::npos
+    );
+}

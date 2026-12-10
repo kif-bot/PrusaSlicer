@@ -87,6 +87,12 @@ struct SequentialArrangeTestHooks
     /** Called each time a printer starts the sequential arrange solver, to check or to arrange. */
     std::function<void()> on_solve;
     /**
+     * Called with the result of the check of each printer, as the interactor gives it, before
+     * check_sequential_arrange_and_wait() uses it. It may change it, e.g. drop it as a canceled
+     * check does.
+     */
+    std::function<void(std::optional<Biz::CheckedSequentialArrange>& result)> on_check_result;
+    /**
      * Called with the results of check_sequential_arrange_and_wait() before it returns them. It may
      * change them, e.g. to break what the slicing expects from them.
      */
@@ -111,9 +117,10 @@ const SequentialArrangeTestHooks& sequential_arrange_test_hooks();
 
 /**
  * @brief Runs the sequential arrange of arrange_and_wait() for the printers with complete_objects,
- * without changing anything, and waits for it. A failure is printed as an error.
+ * without changing anything, and waits for it. A failure is printed as an error. A check that ends
+ * without a result and without a reported failure, e.g. a canceled one, fails too.
  * @return The checked results, to be applied by apply_checked_arrange_and_wait(), or std::nullopt
- * when arrange_and_wait() would fail.
+ * when arrange_and_wait() would fail or a check gave no result.
  */
 std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
     CLIRuntime& runtime,
