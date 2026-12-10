@@ -68,6 +68,10 @@ src/slic3r-shared/src/Slic3r/App/DisplayStrings.cpp
 src/slic3r-shared/src/Slic3r/App/EffectiveValuesDialog.cpp
 src/slic3r-shared/src/Slic3r/App/ExportDestinationButton.cpp
 src/slic3r-shared/src/Slic3r/App/InvalidDataDialog.cpp
+src/slic3r-shared/src/Slic3r/App/LegacyImport/LegacyImportFlow.cpp
+src/slic3r-shared/src/Slic3r/App/LegacyImport/LegacyImportReportDialog.cpp
+src/slic3r-shared/src/Slic3r/App/LegacyImport/LegacyImportReportModel.cpp
+src/slic3r-shared/src/Slic3r/App/LegacyImport/LegacyPresetImportController.cpp
 src/slic3r-shared/src/Slic3r/App/LogicalPrinterSettingsButton.cpp
 src/slic3r-shared/src/Slic3r/App/Lua/PluginBundle.cpp
 src/slic3r-shared/src/Slic3r/App/Lua/PluginDialog.cpp
@@ -179,6 +183,7 @@ src/slic3r-shared/src/Slic3r/App/Yoga/CollapsibleWindow.cpp
 src/slic3r-shared/src/Slic3r/App/Yoga/MaterialSettingsButton.cpp
 src/slic3r-shared/src/Slic3r/Biz/Config/BedShape.cpp
 src/slic3r-shared/src/Slic3r/Biz/Config/Legacy/3mf_legacy.cpp
+src/slic3r-shared/src/Slic3r/Biz/Config/LegacyConfigImport.cpp
 src/slic3r-shared/src/Slic3r/Biz/Emboss/Emboss.cpp
 src/slic3r-shared/src/Slic3r/Biz/Emboss/TextPresetManager.cpp
 src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp
