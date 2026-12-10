@@ -1,0 +1,63 @@
+== empty: --gcode-substitutions  --export-gcode -o empty.gcode cube.stl
+exit code: 0
+G-code written: yes
+; gcode_substitutions = 
+error output (without log lines):
+== one_value: --gcode-substitutions a --export-gcode -o one_value.gcode cube.stl
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Invalid G-code substitutions.
+    Each substitution needs four values (find, replace, options and notes), but the number of values is 1.
+    See config keys: gcode_substitutions
+    
+== semicolons: --gcode-substitutions a;b;; --export-gcode -o semicolons.gcode cube.stl
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Invalid G-code substitutions.
+    Each substitution needs four values (find, replace, options and notes), but the number of values is 1.
+    See config keys: gcode_substitutions
+    
+== five_values: --gcode-substitutions G1,G0,i,n,M107 --export-gcode -o five_values.gcode cube.stl
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Invalid G-code substitutions.
+    Each substitution needs four values (find, replace, options and notes), but the number of values is 5.
+    See config keys: gcode_substitutions
+    
+== invalid_regexp: --gcode-substitutions (,x,r,n --export-gcode -o invalid_regexp.gcode cube.stl
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Invalid G-code substitutions.
+    The regular expression of substitution 1 is invalid: Unmatched marking parenthesis ( or \(.  The error occurred while parsing the regular expression: '(>>>HERE>>>'.
+    See config keys: gcode_substitutions
+    
+== valid: --gcode-substitutions M107,M107 ; replaced,i,n --export-gcode -o valid.gcode cube.stl
+exit code: 0
+G-code written: yes
+; gcode_substitutions = M107;"M107 ; replaced";i;n
+error output (without log lines):
+valid: lines replaced: 6
+== project_export: --gcode-substitutions a --export-3mf -o project.3mf cube.stl
+exit code: 0
+G-code written: no
+error output (without log lines):
+== project: --export-gcode -o project.gcode project.3mf
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Invalid G-code substitutions.
+    Each substitution needs four values (find, replace, options and notes), but the number of values is 1.
+    See config keys: gcode_substitutions
+    
+== legacy_ini: --export-gcode -o legacy_ini.gcode --load <data>/legacy_2_9_7_mk4s_full.ini --load substitutions.ini cube.stl
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Invalid G-code substitutions.
+    Each substitution needs four values (find, replace, options and notes), but the number of values is 2.
+    See config keys: gcode_substitutions
+    

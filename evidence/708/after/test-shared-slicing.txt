@@ -1,0 +1,5 @@
+Filters: "Malformed G-code substitutions: slicing reports InvalidGCodeSubstitutions error"
+Randomness seeded to: 769971822
+===============================================================================
+All tests passed (33 assertions in 1 test case)
+

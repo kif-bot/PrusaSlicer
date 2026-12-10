@@ -1,0 +1,22 @@
+Filters: "ConfigItemSubstitutions: shows an incomplete substitution"
+Randomness seeded to: 2021994844
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+ConfigItemSubstitutions: shows an incomplete substitution
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp:60
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp:66: FAILED:
+  REQUIRE( editor->size() == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+

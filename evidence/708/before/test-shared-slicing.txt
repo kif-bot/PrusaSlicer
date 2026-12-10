@@ -1,0 +1,24 @@
+terminate called after throwing an instance of 'Slic3r::RuntimeError'
+  what():  Invalid length of gcode_substitutions parameter
+Filters: "Malformed G-code substitutions: slicing reports InvalidGCodeSubstitutions error"
+Randomness seeded to: 1865531957
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Malformed G-code substitutions: slicing reports InvalidGCodeSubstitutions error
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp:36
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp:45: FAILED:
+due to a fatal error condition:
+  1
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

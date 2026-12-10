@@ -1,0 +1,22 @@
+Filters: "CLI reads an empty value of a list option as an empty list"
+Randomness seeded to: 3481142886
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-launcher-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI reads an empty value of a list option as an empty list
+-------------------------------------------------------------------------------
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:349
+...............................................................................
+
+src/slic3r-app-launcher/test/Slic3r/App/Launcher/ReadCLITests.cpp:356: FAILED:
+  CHECK( convert_only_option(params, Domain::PrinterTechnology::FFF) .get<std::vector<std::string>>() .empty() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 9 passed | 1 failed
+

@@ -1,0 +1,5 @@
+Filters: "CLI reports invalid G-code substitutions*"
+Randomness seeded to: 209771211
+===============================================================================
+All tests passed (14 assertions in 2 test cases)
+

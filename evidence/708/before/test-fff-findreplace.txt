@@ -1,0 +1,43 @@
+Filters: [GCodeFindReplace]
+Randomness seeded to: 124740134
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Find/Replace reports invalid substitutions as a slicing error
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcodefindreplace.cpp:296
+...............................................................................
+
+tests/fff_print/test_gcodefindreplace.cpp:306: FAILED:
+  CHECK_THROWS_AS( GCodeFindReplace(substitutions), Biz::Slicing::Exception )
+due to unexpected exception with messages:
+  1
+  Invalid length of gcode_substitutions parameter
+
+tests/fff_print/test_gcodefindreplace.cpp:306: FAILED:
+  CHECK_THROWS_AS( GCodeFindReplace(substitutions), Biz::Slicing::Exception )
+due to unexpected exception with messages:
+  1
+  Invalid length of gcode_substitutions parameter
+
+tests/fff_print/test_gcodefindreplace.cpp:306: FAILED:
+  CHECK_THROWS_AS( GCodeFindReplace(substitutions), Biz::Slicing::Exception )
+due to unexpected exception with messages:
+  6
+  Invalid length of gcode_substitutions parameter
+
+tests/fff_print/test_gcodefindreplace.cpp:306: FAILED:
+  CHECK_THROWS_AS( GCodeFindReplace(substitutions), Biz::Slicing::Exception )
+due to unexpected exception with messages:
+  8
+  Invalid gcode_substitutions parameter, failed to compile regular expression:
+  Unmatched marking parenthesis ( or \(.  The error occurred while parsing the
+  regular expression: '(>>>HERE>>>'.
+
+===============================================================================
+test cases:  3 |  2 passed | 1 failed
+assertions: 28 | 24 passed | 4 failed
+

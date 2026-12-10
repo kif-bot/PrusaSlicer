@@ -1,0 +1,5 @@
+fff-findreplace rc=0
+shared-slicing rc=0
+shared-editor rc=0
+cli-substitutions rc=0
+launcher-empty rc=0

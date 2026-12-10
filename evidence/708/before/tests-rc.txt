@@ -1,0 +1,5 @@
+fff-findreplace rc=42
+shared-slicing rc=134
+shared-editor rc=42
+cli-substitutions rc=134
+launcher-empty rc=42

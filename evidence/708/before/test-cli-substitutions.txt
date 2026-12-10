@@ -1,0 +1,23 @@
+terminate called after throwing an instance of 'Slic3r::RuntimeError'
+  what():  Invalid length of gcode_substitutions parameter
+Filters: "CLI reports invalid G-code substitutions*"
+Randomness seeded to: 569837441
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI reports invalid G-code substitutions
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIGCodeSubstitutionsTests.cpp:75
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIGCodeSubstitutionsTests.cpp:87: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

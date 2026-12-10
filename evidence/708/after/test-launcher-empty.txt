@@ -1,0 +1,5 @@
+Filters: "CLI reads an empty value of a list option as an empty list"
+Randomness seeded to: 2295366856
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+
