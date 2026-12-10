@@ -423,6 +423,74 @@ bool is_scheduled(int i, const std::vector<int> &decided_polygons)
     return false;
 }
 
+// Places an object alone on a plate, centred, if it fits the plate by its own polygons. An object
+// alone needs no clearance to other objects, so neither the margin nor the growth of the polygons
+// of the arrangement apply to it. Its polygons are checked as those of a placed object, the range
+// of the unreachable zones included. Returns false if the object does not fit.
+bool place_ObjectAloneOnPlate(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    ScheduledPlate& scheduled_plate
+)
+{
+    std::vector<Slic3r::Polygon> convex_level_polygons;
+    std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
+    try {
+        prepare_ExtruderPolygons(
+            solver_configuration,
+            printer_geometry,
+            object_to_print,
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            false
+        );
+    } catch (const ObjectTooLargeException&) {
+        return false;
+    }
+
+    // The box of the polygons at all heights, centred on the box of the plate.
+    bool empty    = true;
+    coord_t min_x = 0, min_y = 0, max_x = 0, max_y = 0;
+    for (const auto& [height, polygon] : object_to_print.pgns_at_height) {
+        for (const Point& point : polygon.points) {
+            min_x = empty ? point.x() : std::min(min_x, point.x());
+            min_y = empty ? point.y() : std::min(min_y, point.y());
+            max_x = empty ? point.x() : std::max(max_x, point.x());
+            max_y = empty ? point.y() : std::max(max_y, point.y());
+            empty = false;
+        }
+    }
+    const BoundingBox plate_box = get_extents(printer_geometry.plate);
+    if (empty
+        || max_x - min_x > plate_box.max.x() - plate_box.min.x()
+        || max_y - min_y > plate_box.max.y() - plate_box.min.y())
+    {
+        return false;
+    }
+    const coord_t x =
+        plate_box.min.x() + (plate_box.max.x() - plate_box.min.x() - (max_x - min_x)) / 2 - min_x;
+    const coord_t y =
+        plate_box.min.y() + (plate_box.max.y() - plate_box.min.y() - (max_y - min_y)) / 2 - min_y;
+
+    // The plate, a rectangle or not, contains the corners of the box of the object.
+    for (const Point& corner :
+         {Point(x + min_x, y + min_y),
+          Point(x + max_x, y + min_y),
+          Point(x + max_x, y + max_y),
+          Point(x + min_x, y + max_y)})
+    {
+        if (!Slic3r::Biz::Algorithms::Polygon::contains(printer_geometry.plate, corner, true)) {
+            return false;
+        }
+    }
+    scheduled_plate.scheduled_objects.push_back(ScheduledObject(object_to_print.id, x, y));
+    return true;
+}
 
 void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_configuration,
 					const PrinterGeometry            &printer_geometry,
@@ -450,6 +518,9 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     }
     #endif
     
+    // The objects that fit the plate only alone, each on a plate of its own after the others.
+    std::vector<ScheduledPlate> alone_plates;
+
     for (unsigned int i = 0; i < objects_to_print.size(); ++i)
     {
 	std::vector<Slic3r::Polygon> convex_level_polygons;	    
@@ -461,18 +532,33 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 	std::vector<std::vector<Slic3r::Polygon> > box_level_references;
 
 	SolvableObject solvable_object;
-	original_index_map[i] = objects_to_print[i].id;
-	    
-	prepare_ExtruderPolygons(solver_configuration,
-				 printer_geometry,
-				 objects_to_print[i],
-				 convex_level_polygons,
-				 box_level_polygons,
-				 convex_level_references,
-				 box_level_references,
-				 extruder_convex_level_polygons,
-				 extruder_box_level_polygons,
-				 true);
+
+	try
+	{
+	    prepare_ExtruderPolygons(solver_configuration,
+				     printer_geometry,
+				     objects_to_print[i],
+				     convex_level_polygons,
+				     box_level_polygons,
+				     convex_level_references,
+				     box_level_references,
+				     extruder_convex_level_polygons,
+				     extruder_box_level_polygons,
+				     true);
+	}
+	catch (const ObjectTooLargeException &)
+	{
+	    // An object glued to another one shares its plate, so it cannot be alone.
+	    const bool glued = objects_to_print[i].glued_to_next || (i > 0 && objects_to_print[i - 1].glued_to_next);
+	    ScheduledPlate alone_plate;
+	    if (glued || !place_ObjectAloneOnPlate(solver_configuration, printer_geometry, objects_to_print[i], alone_plate))
+	    {
+		throw;
+	    }
+	    alone_plates.push_back(alone_plate);
+	    continue;
+	}
+	original_index_map[solvable_objects.size()] = objects_to_print[i].id;
 
 	prepare_ObjectPolygons(solver_configuration,
 			       convex_level_polygons,
@@ -508,7 +594,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
     bool trans_bed_lepox = false;
     
-    do
+    while (!solvable_objects.empty())
     {
 	ScheduledPlate scheduled_plate;
 		
@@ -644,7 +730,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
 	scheduled_plates.push_back(scheduled_plate);
     }
-    while (!remaining_polygons.empty());
+    scheduled_plates.insert(scheduled_plates.end(), alone_plates.begin(), alone_plates.end());
 
     progress_callback(SEQ_PROGRESS_RANGE);
 

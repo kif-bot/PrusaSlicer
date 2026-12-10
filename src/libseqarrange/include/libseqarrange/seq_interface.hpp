@@ -192,6 +192,11 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
   is detected by timeout and should not normally happen. These failures
   are reported via exceptions.
 
+  An object that fits the plate by its own polygons, but not with the
+  clearance and growth of the polygons of the arrangement, is placed
+  alone on a plate of its own, centred, after the other plates. An
+  object glued to another one is too large in that case.
+
   The trans_bed_glue parameter should be set to false when scheduling
   all objects. If only objects on a separate bed are scheduled, then
   trans_bed_glue should be set to true when there is an object on the

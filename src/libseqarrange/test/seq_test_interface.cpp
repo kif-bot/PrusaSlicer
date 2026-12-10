@@ -2423,3 +2423,99 @@ TEST_CASE(
         double(largest_move) / SEQ_TEST_MM
     );
 }
+
+TEST_CASE(
+    "An object that fits the plate only alone is arranged alone on a plate, centred",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // A round object 4 mm smaller than the plate of 250 x 220 mm: its polygon of the arrangement,
+    // grown by the margin and the growth steps, does not fit the plate, its own polygon does. Alone
+    // on a plate, it needs no clearance to other objects.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const coord_t mm          = SEQ_TEST_MM;
+    const ObjectToPrint round = make_LowObject(3, make_EllipsePolygon(128, 108., 108., 0.));
+    CHECK_THROWS_AS(
+        prepare_SolverPolygons(solver_configuration, printer_geometry, round, true),
+        ObjectTooLargeException
+    );
+    CHECK_NOTHROW(prepare_SolverPolygons(solver_configuration, printer_geometry, round, false));
+
+    const auto check_centred{
+        [&](const ScheduledObject& placed)
+        {
+            const BoundingBox box = get_extents(round.pgns_at_height.front().second);
+            CHECK(std::abs(placed.x + (box.min.x() + box.max.x()) / 2 - 125 * mm) <= 1);
+            CHECK(std::abs(placed.y + (box.min.y() + box.max.y()) / 2 - 110 * mm) <= 1);
+        }
+    };
+
+    // Alone.
+    std::vector<ScheduledPlate> plates;
+    schedule_ObjectsForSequentialPrint(solver_configuration, printer_geometry, {round}, plates);
+    REQUIRE(plates.size() == 1);
+    REQUIRE(plates[0].scheduled_objects.size() == 1);
+    CHECK(plates[0].scheduled_objects[0].id == 3);
+    check_centred(plates[0].scheduled_objects[0]);
+    CHECK(
+        !check_ScheduledObjectsForSequentialConflict(
+             solver_configuration,
+             printer_geometry,
+             {round},
+             plates
+        )
+             .has_value()
+    );
+
+    // With small objects that fit: they are arranged on the first plate, the round object alone on
+    // the last one.
+    const std::vector<ObjectToPrint> objects = {
+        make_LowObject(0, make_RectanglePolygon(-10., -10., 10., 10.)),
+        make_LowObject(1, make_RectanglePolygon(-10., -10., 10., 10.)),
+        round,
+        make_LowObject(2, make_RectanglePolygon(-10., -10., 10., 10.)),
+    };
+    plates.clear();
+    schedule_ObjectsForSequentialPrint(solver_configuration, printer_geometry, objects, plates);
+    REQUIRE(plates.size() == 2);
+    CHECK(plates[0].scheduled_objects.size() == 3);
+    for (const ScheduledObject& placed : plates[0].scheduled_objects) {
+        CHECK(placed.id != 3);
+    }
+    REQUIRE(plates[1].scheduled_objects.size() == 1);
+    CHECK(plates[1].scheduled_objects[0].id == 3);
+    check_centred(plates[1].scheduled_objects[0]);
+    CHECK(
+        !check_ScheduledObjectsForSequentialConflict(
+             solver_configuration,
+             printer_geometry,
+             objects,
+             plates
+        )
+             .has_value()
+    );
+
+    // An object glued to another one shares its plate, so it is too large still.
+    std::vector<ObjectToPrint> glued =
+        {round, make_LowObject(0, make_RectanglePolygon(-10., -10., 10., 10.))};
+    glued[0].glued_to_next = true;
+    plates.clear();
+    CHECK_THROWS_AS(
+        schedule_ObjectsForSequentialPrint(solver_configuration, printer_geometry, glued, plates),
+        ObjectTooLargeException
+    );
+
+    // An object larger than the plate is too large alone as well.
+    const ObjectToPrint larger = make_LowObject(4, make_EllipsePolygon(128, 110.5, 110.5, 0.));
+    plates.clear();
+    CHECK_THROWS_AS(
+        schedule_ObjectsForSequentialPrint(
+            solver_configuration,
+            printer_geometry,
+            {larger},
+            plates
+        ),
+        ObjectTooLargeException
+    );
+}
