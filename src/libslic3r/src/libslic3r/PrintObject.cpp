@@ -465,17 +465,18 @@ void PrintObject::infill()
     if (this->set_started(posInfill)) {
         // TRN Status for the Print calculation 
         m_print->set_status(Domain::Percentage{45}, Biz::Slicing::ProgressInfo::MakingInfill);
-        const auto& adaptive_fill_octree = this->m_adaptive_fill_octrees.first;
-        const auto& support_fill_octree = this->m_adaptive_fill_octrees.second;
-
         SPDLOG_DEBUG("Filling layers in parallel - start");
         tbb::parallel_for(
             tbb::blocked_range<size_t>(0, m_layers.size()),
-            [this, &adaptive_fill_octree = adaptive_fill_octree, &support_fill_octree = support_fill_octree](const tbb::blocked_range<size_t>& range) {
+            [this](const tbb::blocked_range<size_t>& range)
+            {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
                 for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++ layer_idx) {
                     m_print->throw_if_canceled();
-                    m_layers[layer_idx]->make_fills(adaptive_fill_octree.get(), support_fill_octree.get(), this->m_lightning_generator.get());
+                    m_layers[layer_idx]->make_fills(
+                        this->m_adaptive_fill_octrees,
+                        this->m_lightning_generator.get()
+                    );
                 }
             }
         );
@@ -869,14 +870,20 @@ void PrintObject::calculate_extrusion_speed_limits()
     }
 }
 
-std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> PrintObject::prepare_adaptive_infill_data(
-    const std::vector<std::pair<const Surface *, float>> &surfaces_w_bottom_z) const
+FillAdaptive::Octrees PrintObject::prepare_adaptive_infill_data(
+    const std::vector<std::pair<const Surface*, float>>& surfaces_w_bottom_z
+) const
 {
     using namespace FillAdaptive;
 
-    auto [adaptive_line_spacing, support_line_spacing] = adaptive_fill_line_spacing(*this);
-    if ((adaptive_line_spacing == 0. && support_line_spacing == 0.) || this->layers().empty())
-        return std::make_pair(OctreePtr(), OctreePtr());
+    const std::vector<RegionLineSpacing> region_line_spacing = adaptive_fill_line_spacing(*this);
+    if (this->layers().empty()
+        || std::all_of(
+            region_line_spacing.begin(),
+            region_line_spacing.end(),
+            [](const RegionLineSpacing& s) { return s.line_spacing == 0.; }
+        ))
+        return {};
 
     indexed_triangle_set mesh = this->model_object()->raw_indexed_triangle_set();
     // Rotate mesh and build octree on it with axis-aligned (standart base) cubes.
@@ -904,9 +911,28 @@ std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> PrintObject::prepare
     for (size_t i = 1; i < overhangs.size(); ++ i)
         append(overhangs.front(), std::move(overhangs[i]));
 
-    return std::make_pair(
-        adaptive_line_spacing ? build_octree(mesh, overhangs.front(), adaptive_line_spacing, false) : OctreePtr(),
-        support_line_spacing  ? build_octree(mesh, overhangs.front(), support_line_spacing, true) : OctreePtr());
+    // One octree for each distinct line spacing, shared by the regions with that spacing.
+    Octrees out;
+    out.by_region.assign(region_line_spacing.size(), nullptr);
+    std::map<std::pair<double, bool>, Octree*> octree_by_spacing;
+    for (size_t region_id = 0; region_id < region_line_spacing.size(); ++region_id) {
+        const RegionLineSpacing& spacing = region_line_spacing[region_id];
+        if (spacing.line_spacing == 0.)
+            continue;
+        Octree*& octree = octree_by_spacing[{spacing.line_spacing, spacing.support_overhangs_only}];
+        if (octree == nullptr) {
+            m_print->throw_if_canceled();
+            out.octrees.emplace_back(build_octree(
+                mesh,
+                overhangs.front(),
+                spacing.line_spacing,
+                spacing.support_overhangs_only
+            ));
+            octree = out.octrees.back().get();
+        }
+        out.by_region[region_id] = octree;
+    }
+    return out;
 }
 
 FillLightning::GeneratorPtr PrintObject::prepare_lightning_infill_data()
@@ -2014,10 +2040,11 @@ void PrintObject::bridge_over_infill()
             PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
             for (size_t job_idx = r.begin(); job_idx < r.end(); job_idx++) {
                 size_t lidx = layers_to_generate_infill[job_idx];
-                infill_lines.at(
-                    lidx) = po->get_layer(lidx)->generate_sparse_infill_polylines_for_anchoring(po->m_adaptive_fill_octrees.first.get(),
-                                                                                                po->m_adaptive_fill_octrees.second.get(),
-                                                                                                po->m_lightning_generator.get());
+                infill_lines
+                    .at(lidx) = po->get_layer(lidx)->generate_sparse_infill_polylines_for_anchoring(
+                    po->m_adaptive_fill_octrees,
+                    po->m_lightning_generator.get()
+                );
             }
         });
 #ifdef DEBUG_BRIDGE_OVER_INFILL
