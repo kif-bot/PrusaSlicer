@@ -1,6 +1,6 @@
 # #170: a height range with a layer height overrides the variable layer height profile
 
-Commit under test: `129a453370` (branch `epic/170-ranges-over-vlh`, on master `03a39a4f18`). Round 3 was `c8192d7569`. Round 1 was `de37ceaabe` and round 2 `ed4889e9ef`, both on master `6503a3ded6`. The review fixes are below, in "Round 2", "Round 3" and "Round 4".
+Commit under test: `f0d1ba6ee4` (branch `epic/170-ranges-over-vlh`, on master `03a39a4f18`). Round 3 was `c8192d7569`; the round 4 tests below ran on `129a453370`, which differs from `f0d1ba6ee4` only in a code comment and the commit message. Round 1 was `de37ceaabe` and round 2 `ed4889e9ef`, both on master `6503a3ded6`. The review fixes are below, in "Round 2", "Round 3" and "Round 4".
 Owner decision (E18): B, the range wins inside its z span, with smooth transitions at its edges.
 
 ## Rule
@@ -66,7 +66,7 @@ Fixes of review round 2:
 The corpus profiles have no steps away from their ranges, so round 3 does not change them.
 
 ## Round 4
-Fix of review round 3: when the painted profile steps exactly where a transition ends (3 × max layer height from a range edge), the transition zig-zagged between two ramps, one ending at each side of the step. The ends of a transition are now read from the profile on the side away from the range, and a sample at the very end of a transition counts as outside it, so the step stays a step and the ramp is one line.
+Fix of review round 3: when the painted profile steps exactly where a transition ends (3 × max layer height from a range edge), the transition zig-zagged between two ramps, one ending at each side of the step. A transition now ramps to the profile height on the side of its end that faces the range, and a sample at the very end of a transition counts as outside it, so the step stays a step and the ramp is one line.
 
 | Build | Result |
 |---|---|
