@@ -1,0 +1,18 @@
+== Sequential clearance shape lists the higher slices of the gantry model
+All tests passed (30 assertions in 1 test case)
+
+== Sequential clearance hull at a height is the hull of the check at that slice
+All tests passed (10 assertions in 1 test case)
+
+== Sequential gantry zone of a box slice sweeps the bounding boxes
+All tests passed (14 assertions in 1 test case)
+
+== Sequential gantry zones of the CORE One agree with the collision check
+All tests passed (2076 assertions in 1 test case)
+
+== Sequential gantry zones of the MK4S agree with the collision check
+All tests passed (2272 assertions in 1 test case)
+
+== Sequential gantry zones: a short object printed first adds nothing
+All tests passed (9 assertions in 1 test case)
+
