@@ -5,12 +5,25 @@ Branch `epic/7-640-cli-exit4`, on master 69061cd24c:
 - d96ad35262 `CLI: Count the sequential arrange solves in a test`: test hooks for the
   sequential arrange of the CLI (`SequentialArrangeTestHooks`, set like the offscreen context
   provider), plus the CLI test that exactly one solve runs.
-- b1ebe1a60a `CLI: Reserve exit code 4 for the sequential arrange before the writers`:
+- 86fcff185c `CLI: Reserve exit code 4 for the sequential arrange before the writers`:
   `perform_slicing_exports()` reports a failed arrange after the writers as an internal error
   with `EXIT_FAILURE`, plus the CLI test that forces this path.
 
 All runs: Release build, the CLI tests in `src/slic3r-app-cli`, filter `[sequential]`.
 Only the 5 changed files differ between the variants below. Every other file is the same.
+
+The runs below were made on b1ebe1a60a. 86fcff185c has the same tree, and only its commit
+message changed (it adds the exit code table).
+
+## Exit codes of the CLI after this change
+
+| Code | Meaning |
+|---|---|
+| 0 | Success, also `--help`. |
+| 1 | `EXIT_FAILURE`: any other error (loading, writing, slicing, options that cannot be combined), and now also the internal error of a sequential arrange that fails after the writers. |
+| 3 | `exit_code_sequential_collision`: `--fail-on-sequential-collision` found a collision; nothing was exported. |
+| 4 | `exit_code_sequential_arrange_failed`: only the arrange for sequential printing that failed before any writer; nothing was written. |
+| 100-127 | A command line that cannot be read, from CLI11 2.5.0 (e.g. 104 `ConversionError`, 105 `ValidationError` for a refused option value, 109 `ExtrasError`). |
 
 ## The new tests
 
@@ -38,7 +51,7 @@ Only the 5 changed files differ between the variants below. Every other file is 
 - `mutation/cli-sequential.txt`: test 1 fails with `solves == 1` → `2 == 1`. The 3MF and the
   G-code are the same as without the mutation, so only the counter shows the second solve.
 
-## After (head b1ebe1a60a)
+## After (head 86fcff185c)
 
 - `after/cli-sequential.txt`: `[sequential]`, 13 test cases, 200 assertions passed.
 - `after/commit1-cli-sequential.txt`: the first commit alone (with its own tests) builds and
