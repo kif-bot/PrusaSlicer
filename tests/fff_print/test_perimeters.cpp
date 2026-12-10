@@ -1,14 +1,20 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
+#include <limits>
 #include <numeric>
 #include <sstream>
 
 #include "libslic3r/ClipperUtils.hpp"
+#include "libslic3r/Geometry/ConvexHull.hpp"
 #include "libslic3r/Layer.hpp"
 #include "libslic3r/PerimeterGenerator.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/SurfaceCollection.hpp"
 #include "libslic3r/libslic3r.h"
+#include "Slic3r/Biz/Algorithms/Line.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 
@@ -650,4 +656,146 @@ SCENARIO("Seam alignment", "[Perimeters]")
     GIVEN("small_dorito") {
         test(Slic3r::Test::TestMesh::small_dorito);
     }
+}
+
+namespace {
+
+// Bounding box of the points of the polylines: min x, min y, max x, max y.
+std::array<coord_t, 4> extents(const Polylines& polylines)
+{
+    std::array<coord_t, 4> box{
+        std::numeric_limits<coord_t>::max(),
+        std::numeric_limits<coord_t>::max(),
+        std::numeric_limits<coord_t>::lowest(),
+        std::numeric_limits<coord_t>::lowest()
+    };
+    for (const Polyline& polyline : polylines)
+        for (const Point& p : polyline.points) {
+            box[0] = std::min(box[0], p.x());
+            box[1] = std::min(box[1], p.y());
+            box[2] = std::max(box[2], p.x());
+            box[3] = std::max(box[3], p.y());
+        }
+    return box;
+}
+
+// The largest distance in mm of a point of the polylines from the boundary of their convex hull. A smooth
+// convex loop lies on its hull, while fuzzy skin moves its points inside the hull by up to its thickness
+// (0.3 mm).
+double distance_inside_convex_hull(const Polylines& polylines)
+{
+    Points points;
+    for (const Polyline& polyline : polylines)
+        append(points, polyline.points);
+    const Lines hull    = Biz::Algorithms::Polygon::to_lines(Geometry::convex_hull(points));
+    double max_distance = 0.;
+    for (const Point& p : points) {
+        double distance = std::numeric_limits<double>::max();
+        for (const Line& line : hull)
+            distance = std::min(distance, Biz::Algorithms::Line::distance_to(line, p));
+        max_distance = std::max(max_distance, distance);
+    }
+    return unscaled(max_distance);
+}
+
+} // namespace
+
+namespace {
+
+// A 20 x 20 x 5 mm box whose outer walls are painted with fuzzy skin.
+Domain::ModelObject* add_box_with_painted_walls(Domain::Model& model)
+{
+    indexed_triangle_set box_its     = Biz::Algorithms::TriangleMesh::its_make_cube(20., 20., 5.);
+    const std::vector<Vec3f> normals = Biz::Algorithms::TriangleMesh::its_face_normals(box_its);
+    std::vector<int> outer_wall_facets;
+    for (size_t facet = 0; facet < normals.size(); ++facet)
+        if (std::abs(normals[facet].z()) < 0.5f)
+            outer_wall_facets.push_back(int(facet));
+    REQUIRE(outer_wall_facets.size() == 8);
+
+    Domain::ModelObject* object = model.add_object();
+    object->name += "box.stl";
+    Domain::ModelVolume* volume =
+        Biz::Algorithms::ModelObject::add_volume(object, Domain::TriangleMesh(std::move(box_its)));
+    Biz::Algorithms::TriangleSelector selector{volume->mesh()};
+    for (const int facet : outer_wall_facets)
+        selector.set_facet(facet, Domain::TriangleSelector::TriangleStateType::FUZZY_SKIN);
+    volume->fuzzy_skin_facets.triangle_splitting_data = selector.serialize();
+    REQUIRE(volume->is_fuzzy_skin_painted());
+    return object;
+}
+
+} // namespace
+
+TEST_CASE("Painted fuzzy skin stays on the painted walls", "[Perimeters][FuzzySkin]")
+{
+    // Only the outer walls of a 20 mm box are painted with fuzzy skin. A modifier in the middle of the box
+    // gives a 4 x 4 mm column another number of perimeters, so the column has its own perimeters and the
+    // perimeters of the box run around it, 8 mm away from the painted walls. The painted walls cover most
+    // of each layer, but the inside of the layer is not painted, so none of the perimeters around or in
+    // the column is fuzzy.
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    Domain::Model model;
+    Domain::ModelObject* object = add_box_with_painted_walls(model);
+    Domain::TriangleMesh column = Biz::Algorithms::TriangleMesh::make_cube(4., 4., 5.);
+    column.translate(Vec3f(8.f, 8.f, 0.f));
+    Domain::ModelVolume* modifier = Biz::Algorithms::ModelObject::
+        add_volume(object, std::move(column), Domain::ModelVolumeType::PARAMETER_MODIFIER);
+    modifier->volume_settings.overrides.set("perimeters", 1);
+    object->add_instance();
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+
+    const PrintObject& print_object = *print.objects().front();
+    const Layer& layer              = *print_object.get_layer(int(print_object.layer_count() / 2));
+    // Each perimeter loop around or in the 4 mm column is less than 10 mm wide, the outer ones about 20 mm.
+    std::vector<Polylines> column_loops;
+    Polylines outer;
+    for (const LayerRegion* layerm : layer.regions())
+        for (const ExtrusionEntity* entity : layerm->perimeters().flatten().entities) {
+            if (!entity->role().is_perimeter())
+                continue;
+            Polylines polylines              = entity->as_polylines();
+            const std::array<coord_t, 4> box = extents(polylines);
+            if (box[2] - box[0] < scaled<coord_t>(10.))
+                column_loops.emplace_back(std::move(polylines));
+            else if (entity->role().is_external_perimeter())
+                append(outer, std::move(polylines));
+        }
+    REQUIRE(column_loops.size() >= 2);
+    REQUIRE(!outer.empty());
+    for (size_t i = 0; i < column_loops.size(); ++i) {
+        INFO("perimeter loop " << i << " around the column");
+        CHECK(distance_inside_convex_hull(column_loops[i]) < 0.02);
+    }
+    CHECK(distance_inside_convex_hull(outer) > 0.1);
+}
+
+TEST_CASE(
+    "Painted fuzzy skin stays with a negative XY size compensation",
+    "[Perimeters][FuzzySkin]"
+)
+{
+    // A negative XY size compensation moves the external perimeter inwards after the painting has been
+    // projected to the layers. The external perimeter of the painted walls must still be fuzzy.
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("xy_size_compensation").set(-0.3);
+    Domain::Model model;
+    add_box_with_painted_walls(model)->add_instance();
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+
+    const PrintObject& print_object = *print.objects().front();
+    const Layer& layer              = *print_object.get_layer(int(print_object.layer_count() / 2));
+    Polylines outer;
+    for (const LayerRegion* layerm : layer.regions())
+        for (const ExtrusionEntity* entity : layerm->perimeters().flatten().entities)
+            if (entity->role().is_external_perimeter())
+                append(outer, entity->as_polylines());
+    REQUIRE(!outer.empty());
+    CHECK(distance_inside_convex_hull(outer) > 0.1);
 }
