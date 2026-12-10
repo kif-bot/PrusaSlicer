@@ -1,0 +1,5 @@
+Filters: [Bridging]
+Randomness seeded to: 3013596331
+===============================================================================
+All tests passed (234 assertions in 15 test cases)
+

@@ -73,3 +73,9 @@ file. `i135` and `i148` fail to slice with this profile on both.
 The corpus was not rerun for round 1: its runs have no support enforced in layers
 (`support_material_enforce_layers` 0, where the blockers are not affected) and no change of a print
 already sliced (the command line slices once).
+
+## Rebased onto master `d15093b9bc`
+After #777 (#141) merged, the branch was rebased onto master `d15093b9bc`. The only conflict was an include line in `test_bridges.cpp`. Head `a4de76ebdf`. In `rebased/`:
+- `test-on-head.txt`: the scenario, 20 assertions pass;
+- `bridging-tests-on-head.txt`: `[Bridging]`, 234 pass (with the scenario of #777);
+- `ctest-on-head.txt`: all 22 test suites pass.
