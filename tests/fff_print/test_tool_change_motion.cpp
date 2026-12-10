@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <array>
@@ -23,6 +24,7 @@
 #include "libslic3r/Print.hpp"
 #include "libslic3r/libslic3r.h"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
+#include "Slic3r/Biz/libpgcode/Utils.hpp"
 
 #include "test_data.hpp"
 #include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
@@ -2675,4 +2677,91 @@ TEST_CASE(
         }
     }
     CHECK(moves_off_wipe_tower.empty());
+}
+
+TEST_CASE(
+    "A negative extra length on restart after a tool change keeps the de-retraction in place",
+    "[Multi][ToolChangeMotion][retraction]"
+)
+{
+    // The wipe tower spreads the de-retraction over the start of the purge line only when it pushes filament back.
+    // With an extra length longer than the retraction nothing is pushed back, the wipe tower travels to the purge
+    // start as without spreading.
+    const auto configure = [](const double restart_extra, const double spread_ratio)
+    {
+        TestConfig config{tool_changer_config(true)};
+        for (auto& filament_settings : config.filament) {
+            filament_settings.items.opt("filament_multitool_ramming").set(true);
+        }
+        // Only the tool changes retract.
+        config.print.items.opt("retract_length").set(0.);
+        config.print.items.opt("retract_length_toolchange").set(1.0);
+        config.print.items.opt("retract_restart_extra_toolchange").set(restart_extra);
+        config.print.items.opt("wipe_tower_deretraction_spread_ratio").set(spread_ratio);
+        return config;
+    };
+    const auto count_spreads = [](const std::string& gcode)
+    {
+        const std::string spread_tag{
+            ";"
+            + std::
+                string{Biz::libpgcode::reserved_tag(Biz::libpgcode::Tags::Moving_Unretract_Start)}
+        };
+        std::size_t spreads{0};
+        for (std::size_t position{gcode.find(spread_tag)}; position != std::string::npos;
+             position = gcode.find(spread_tag, position + 1))
+        {
+            ++spreads;
+        }
+        return spreads;
+    };
+    // After each tool change: the end of the last travel before the first extrusion, if any, and the start of the
+    // first extrusion, the purge start.
+    const auto purge_starts = [](const std::string& gcode)
+    {
+        std::vector<std::array<double, 4>> starts;
+        GCodeReader parser;
+        parser.set_use_relative_e_distances(true);
+        bool after_tool_change{false};
+        std::optional<Vec2d> travel_end;
+        int stationary_deretractions{0};
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (line.raw().find(tool_change_marker) != std::string_view::npos) {
+                    after_tool_change = true;
+                    travel_end.reset();
+                } else if (after_tool_change && line.cmd_is("G1")) {
+                    const double dE{line.dist_E(self)};
+                    const bool moves_xy{line.dist_XY(self) > 0.};
+                    if (dE > 0. && !moves_xy) {
+                        ++stationary_deretractions;
+                    } else if (dE == 0. && moves_xy) {
+                        travel_end = Vec2d{line.new_X(self), line.new_Y(self)};
+                    } else if (dE > 0. && moves_xy) {
+                        // No travel when the tool change leaves the head at the purge start already.
+                        const Vec2d travel{travel_end.value_or(Vec2d{-1., -1.})};
+                        starts.push_back({travel.x(), travel.y(), self.x(), self.y()});
+                        after_tool_change = false;
+                    }
+                }
+            }
+        );
+        CHECK(stationary_deretractions == 0);
+        return starts;
+    };
+
+    // The configuration spreads the de-retraction at all.
+    CHECK(count_spreads(slice_two_cubes_with_different_extruders(configure(0., 1.), 2.)) > 0);
+
+    const std::string gcode{slice_two_cubes_with_different_extruders(configure(-1.5, 1.), 2.)};
+    REQUIRE(gcode.find(tool_change_marker) != std::string::npos);
+    CHECK(count_spreads(gcode) == 0);
+    // The same travels and purge starts as without spreading.
+    const std::vector<std::array<double, 4>> starts{purge_starts(gcode)};
+    CHECK(!starts.empty());
+    CHECK(
+        starts == purge_starts(slice_two_cubes_with_different_extruders(configure(-1.5, 0.), 2.))
+    );
 }

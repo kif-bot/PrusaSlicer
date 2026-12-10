@@ -53,8 +53,11 @@ std::pair<double, double> Extruder::retract(double retract_length, double restar
     // Quantize extruder delta to G-code resolution.
     double to_retract = this->retract_to_go(retract_length);
     if (to_retract > 0.) {
-        m_E             -= to_retract;
-        m_absolute_E    -= to_retract;
+        // The firmware keeps its E position over its own retraction, the retraction is only tracked.
+        if (!m_config->use_firmware_retraction) {
+            m_E -= to_retract;
+            m_absolute_E -= to_retract;
+        }
         m_retracted     += to_retract;
         m_restart_extra  = restart_extra;
     }
@@ -68,8 +71,11 @@ double Extruder::retract_to_go(double retract_length) const
 
 std::pair<double, double> Extruder::unretract()
 {
-    // A negative extra length pushes back less than was retracted, but never retracts more.
-    auto [dE, emitE] = this->extrude(std::max(0., m_retracted + m_restart_extra));
+    // A negative extra length pushes back less than was retracted, but never retracts more. The firmware
+    // de-retracts by its own length and keeps its E position.
+    auto [dE, emitE] = this->extrude(
+        m_config->use_firmware_retraction ? 0. : std::max(0., m_retracted + m_restart_extra)
+    );
     m_retracted     = 0.;
     m_restart_extra = 0.;
     return std::make_pair(dE, emitE);

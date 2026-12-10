@@ -1,5 +1,6 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -542,4 +543,36 @@ TEST_CASE("GCodeWriter emits G1 code correctly according to XYZF_EXPORT_DIGITS",
         std::string result3{ writer.travel_to_xyz(v3) };
         CHECK(result3 == "");
     }
+}
+
+TEST_CASE(
+    "A color change keeps the E position after a firmware retraction",
+    "[GCodeWriter][retraction]"
+)
+{
+    // The color change G-code de-retracts by itself, the writer emits nothing for it. The firmware keeps its E
+    // position over G10 and G11, so does the writer, also with an extra length on restart that cancels the
+    // retraction.
+    const double restart_extra = GENERATE(0., -1.);
+    const bool reported        = GENERATE(false, true);
+    CAPTURE(restart_extra, reported);
+    Test::TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(false);
+    config.printer.items.opt("use_firmware_retraction").set(true);
+    config.print.items.opt("retract_restart_extra").set(restart_extra);
+    GCodeWriter writer{config.get_view()};
+    writer.set_extruders({0});
+    writer.set_extruder(0);
+
+    writer.extrude_to_xy({10., 0.}, 2.);
+    CHECK_THAT(writer.retract(), Catch::Matchers::ContainsSubstring("G10"));
+    if (reported) {
+        // The color change G-code ends with G92 E5 and reports it.
+        writer.extruder()->set_position(5.);
+    }
+    writer.unretracted_by_custom_gcode();
+    CHECK(writer.extruder()->retracted() == 0.);
+
+    const std::string gcode{writer.extrude_to_xy({20., 0.}, 0.5)};
+    CHECK_THAT(gcode, Catch::Matchers::ContainsSubstring(reported ? "E5.5" : "E2.5"));
 }

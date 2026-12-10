@@ -709,3 +709,52 @@ TEST_CASE("A negative extra length longer than the retraction de-retracts nothin
         CHECK(deretractions == 0);
     }
 }
+
+TEST_CASE(
+    "Firmware de-retraction keeps absolute E in sync with a negative extra length on restart",
+    "[retraction]"
+)
+{
+    // The firmware keeps its E position over G10 and G11, and so must the slicer. The filament start G-code primes
+    // to E1 and the extra length cancels the de-retraction: the first extrusion must still continue from E1, or from
+    // E0 after a reset.
+    TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(false);
+    config.printer.items.opt("use_firmware_retraction").set(true);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    config.print.items.opt("retract_restart_extra").set(-1.5);
+    config.print.items.opt("wipe").set(false);
+    for (auto& filament_settings : config.filament) {
+        filament_settings.items.opt("start_filament_gcode")
+            .set(std::string{"G92 E0\nG1 E1 F300\n{e_position[0] = 1}\n"});
+    }
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+    CHECK(gcode.find("G11") != std::string::npos);
+
+    GCodeReader parser;
+    // The E position of the firmware, which G10 and G11 do not change.
+    double e{0.};
+    int extrusions{0};
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (line.cmd_is("G92")) {
+                if (line.has_e()) {
+                    e = line.e();
+                }
+            } else if ((line.cmd_is("G1") || line.cmd_is("G2") || line.cmd_is("G3"))
+                       && line.has_e()) {
+                if (line.dist_XY(self) > 0.) {
+                    INFO("An extruding move from E" << e << ", line " << line.raw());
+                    CHECK(line.e() > e);
+                    ++extrusions;
+                }
+                e = line.e();
+            }
+        }
+    );
+    CHECK(extrusions > 0);
+}

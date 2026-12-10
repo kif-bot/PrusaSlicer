@@ -583,8 +583,8 @@ std::string GCodeWriter::unretract()
     if (FLAVOR_IS(gcfMakerWare))
         gcode = "M101 ; extruder on\n";
 
-    // The firmware de-retracts by its own length, so it de-retracts whenever it retracted, also
-    // when a negative extra length leaves nothing to push back.
+    // The firmware de-retracts by its own length, so it de-retracts whenever it retracted. The extruder
+    // tracks no E for it.
     const bool firmware_retracted{
         this->config.use_firmware_retraction && m_extruder->retracted() > 0.
     };
@@ -603,6 +603,13 @@ std::string GCodeWriter::unretract()
     }
 
     return gcode;
+}
+
+void GCodeWriter::unretracted_by_custom_gcode()
+{
+    // Nothing is emitted, not even the E reset after a firmware de-retraction: the E position stays the one the
+    // custom G-code reported, or the one the extruder tracks.
+    m_extruder->unretract();
 }
 
 bool GCodeWriter::can_unretract_while_moving(const unsigned int extruder_id) const
