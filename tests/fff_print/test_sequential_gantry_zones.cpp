@@ -168,12 +168,16 @@ TallZones tall_zones(const SequentialClearanceShape& shape, const double height)
         sequential_clearance_outline(hull, reversed_sequential_clearance_shape(shape)),
         {}
     };
+    // The hulls of the plater, from one pass over the mesh.
+    std::vector<coord_t> heights;
     for (const SequentialGantrySlice& slice : shape.higher_slices) {
-        zones.slices.push_back(sequential_gantry_zone(
-            sequential_clearance_hull(tall, slice.height),
-            slice,
-            shape.plate
-        ));
+        heights.push_back(slice.height);
+    }
+    const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(tall, heights);
+    for (std::size_t i = 0; i < shape.higher_slices.size(); ++i) {
+        zones.slices.push_back(
+            sequential_gantry_zone(hulls[i], shape.higher_slices[i], shape.plate)
+        );
     }
     return zones;
 }
@@ -217,7 +221,7 @@ void check_zones_against_check(
         INFO(printer_model << ", tall object of " << height << " mm");
         const TallZones zones = tall_zones(shape, height);
 
-        // A zone for each slice the object is taller than, and none for the others.
+        // A zone for each slice the object reaches, and none for the others.
         for (std::size_t i = 0; i < shape.higher_slices.size(); ++i) {
             const SequentialGantrySlice& slice = shape.higher_slices[i];
             INFO("slice at " << unscaled(slice.height) << " mm");
@@ -283,7 +287,7 @@ void check_zones_against_check(
             highest_probed = i;
             probed.insert(i);
         }
-        // The highest slice the object is taller than adds a place of its own on these printers.
+        // The highest slice the object reaches adds a place of its own on these printers.
         CHECK(highest_probed == highest);
 
         // Probes along rays from the tall object: a probe whose clear distance from the boundary
@@ -445,16 +449,24 @@ TEST_CASE(
     };
     const auto check = [&](const Domain::ModelInstance& instance, const bool as_check)
     {
-        const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(instance, heights);
-        REQUIRE(hulls.size() == heights.size());
-        for (std::size_t i = 0; i < heights.size(); ++i) {
-            INFO("height " << unscaled(heights[i]));
-            CHECK(hulls[i] == exact_hull(instance, heights[i]));
-            // The check takes the hull of each range of triangles first. A range of a few
-            // triangles with fewer than three distinct points has no hull and is lost, so on the
-            // meshes of a few triangles below its hull may lack a point.
-            if (as_check) {
-                CHECK(hulls[i] == sequential_clearance_hull(instance, heights[i]));
+        // Ranges as TBB splits them, and ranges of one triangle: on the frustum, a side triangle
+        // whose crossing at 33 mm is its vertex has fewer than three distinct points.
+        for (const std::size_t range_size : {std::size_t{0}, std::size_t{1}}) {
+            INFO("range size " << range_size);
+            const std::vector<Domain::Polygon> hulls =
+                sequential_clearance_hulls(instance, heights, range_size);
+            REQUIRE(hulls.size() == heights.size());
+            for (std::size_t i = 0; i < heights.size(); ++i) {
+                INFO("height " << unscaled(heights[i]));
+                CHECK(hulls[i] == exact_hull(instance, heights[i]));
+                // The check takes the hull of each range of triangles first, and loses a range
+                // with fewer than three distinct points: its hull may lack a point on the meshes
+                // of a few triangles, but it never reaches out of this one.
+                const Domain::Polygon check_hull = sequential_clearance_hull(instance, heights[i]);
+                CHECK(Biz::Algorithms::ClipperUtils::diff(check_hull, hulls[i]).empty());
+                if (as_check) {
+                    CHECK(hulls[i] == check_hull);
+                }
             }
         }
     };
@@ -490,6 +502,17 @@ TEST_CASE(
     SECTION("No heights")
     {
         CHECK(sequential_clearance_hulls(frustum, {}).empty());
+    }
+    SECTION("Heights in any order")
+    {
+        frustum.set_rotation(Domain::Z, 0.3);
+        const std::vector<coord_t> shuffled{heights[3], heights[0], heights[5], heights[2]};
+        const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(frustum, shuffled);
+        REQUIRE(hulls.size() == shuffled.size());
+        for (std::size_t i = 0; i < shuffled.size(); ++i) {
+            INFO("height " << unscaled(shuffled[i]));
+            CHECK(hulls[i] == exact_hull(frustum, shuffled[i]));
+        }
     }
 }
 

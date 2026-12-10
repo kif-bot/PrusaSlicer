@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <numeric>
 
 #include <oneapi/tbb/blocked_range.h>
 #include <oneapi/tbb/concurrent_vector.h>
 #include <oneapi/tbb/parallel_for.h>
+#include <oneapi/tbb/partitioner.h>
 
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
 #include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
@@ -131,9 +133,28 @@ sequential_clearance_hull(const Domain::ModelInstance& instance, const Domain::c
 
 std::vector<Domain::Polygon> sequential_clearance_hulls(
     const Domain::ModelInstance& instance,
-    const std::vector<Domain::coord_t>& heights
+    const std::vector<Domain::coord_t>& heights,
+    const std::size_t range_size
 )
 {
+    if (!std::ranges::is_sorted(heights)) {
+        // The bands need ascending planes: compute in that order, return in the given one.
+        std::vector<std::size_t> order(heights.size());
+        std::iota(order.begin(), order.end(), std::size_t{0});
+        std::ranges::stable_sort(order, {}, [&](const std::size_t i) { return heights[i]; });
+        std::vector<Domain::coord_t> sorted;
+        for (const std::size_t i : order) {
+            sorted.push_back(heights[i]);
+        }
+        std::vector<Domain::Polygon> sorted_hulls =
+            sequential_clearance_hulls(instance, sorted, range_size);
+        std::vector<Domain::Polygon> hulls(heights.size());
+        for (std::size_t k = 0; k < order.size(); ++k) {
+            hulls[order[k]] = std::move(sorted_hulls[k]);
+        }
+        return hulls;
+    }
+
     const std::size_t count = heights.size();
     if (count == 0) {
         return {};
@@ -157,54 +178,60 @@ std::vector<Domain::Polygon> sequential_clearance_hulls(
     };
 
     tbb::concurrent_vector<Hulls> parts;
-    tbb::parallel_for(
-        tbb::blocked_range<std::size_t>(0, its.indices.size()),
-        [&](const tbb::blocked_range<std::size_t>& range)
-        {
-            std::vector<Domain::Points> bands(count);
-            std::vector<Domain::Points> crossings(count);
-            for (std::size_t i = range.begin(); i < range.end(); ++i) {
-                const auto& triangle          = its.indices[i];
-                const Domain::Vec3f points[3] = {
-                    transform * its.vertices[triangle[0]],
-                    transform * its.vertices[triangle[1]],
-                    transform * its.vertices[triangle[2]]
-                };
-                int previous = 2;
-                for (int edge = 0; edge < 3; ++edge) {
-                    const Domain::Vec3f& p1 = points[previous];
-                    const Domain::Vec3f& p2 = points[edge];
-                    std::size_t band        = 0;
-                    for (std::size_t k = 0; k < count; ++k) {
-                        const float z = planes[k];
-                        if ((p1.z() < z && p2.z() > z) || (p2.z() < z && p1.z() > z)) {
-                            const float t = (z - p1.z()) / (p2.z() - p1.z());
-                            crossings[k].emplace_back(
-                                scaled<Domain::coord_t>(p1.x() + (p2.x() - p1.x()) * t),
-                                scaled<Domain::coord_t>(p1.y() + (p2.y() - p1.y()) * t)
-                            );
-                        }
-                        if (p2.z() >= z) {
-                            band = k + 1;
-                        }
-                    }
-                    if (band > 0) {
-                        bands[band - 1].emplace_back(
-                            scaled<Domain::coord_t>(p2.x()),
-                            scaled<Domain::coord_t>(p2.y())
+    const auto collect = [&](const tbb::blocked_range<std::size_t>& range)
+    {
+        std::vector<Domain::Points> bands(count);
+        std::vector<Domain::Points> crossings(count);
+        for (std::size_t i = range.begin(); i < range.end(); ++i) {
+            const auto& triangle          = its.indices[i];
+            const Domain::Vec3f points[3] = {
+                transform * its.vertices[triangle[0]],
+                transform * its.vertices[triangle[1]],
+                transform * its.vertices[triangle[2]]
+            };
+            int previous = 2;
+            for (int edge = 0; edge < 3; ++edge) {
+                const Domain::Vec3f& p1 = points[previous];
+                const Domain::Vec3f& p2 = points[edge];
+                std::size_t band        = 0;
+                for (std::size_t k = 0; k < count; ++k) {
+                    const float z = planes[k];
+                    if ((p1.z() < z && p2.z() > z) || (p2.z() < z && p1.z() > z)) {
+                        const float t = (z - p1.z()) / (p2.z() - p1.z());
+                        crossings[k].emplace_back(
+                            scaled<Domain::coord_t>(p1.x() + (p2.x() - p1.x()) * t),
+                            scaled<Domain::coord_t>(p1.y() + (p2.y() - p1.y()) * t)
                         );
                     }
-                    previous = edge;
+                    if (p2.z() >= z) {
+                        band = k + 1;
+                    }
                 }
+                if (band > 0) {
+                    bands[band - 1].emplace_back(
+                        scaled<Domain::coord_t>(p2.x()),
+                        scaled<Domain::coord_t>(p2.y())
+                    );
+                }
+                previous = edge;
             }
-            Hulls hulls;
-            for (std::size_t k = 0; k < count; ++k) {
-                hulls.bands.push_back(extreme_points(std::move(bands[k])));
-                hulls.crossings.push_back(extreme_points(std::move(crossings[k])));
-            }
-            parts.push_back(std::move(hulls));
         }
-    );
+        Hulls hulls;
+        for (std::size_t k = 0; k < count; ++k) {
+            hulls.bands.push_back(extreme_points(std::move(bands[k])));
+            hulls.crossings.push_back(extreme_points(std::move(crossings[k])));
+        }
+        parts.push_back(std::move(hulls));
+    };
+    if (range_size == 0) {
+        tbb::parallel_for(tbb::blocked_range<std::size_t>(0, its.indices.size()), collect);
+    } else {
+        tbb::parallel_for(
+            tbb::blocked_range<std::size_t>(0, its.indices.size(), range_size),
+            collect,
+            tbb::simple_partitioner{}
+        );
+    }
 
     // From the highest plane down: the vertices at or above a plane are those of its band and of
     // the bands above it, whose extreme points are already known.

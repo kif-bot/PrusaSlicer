@@ -1,6 +1,7 @@
 #ifndef libslic3r_SequentialClearance_hpp_
 #define libslic3r_SequentialClearance_hpp_
 
+#include <cstddef>
 #include <vector>
 
 #include "Slic3r/Domain/Polygon.hpp"
@@ -125,11 +126,14 @@ sequential_clearance_hull(const Domain::ModelInstance& instance, Domain::coord_t
  * the hull of each range of triangles first, and loses a range with fewer than three distinct
  * points (its_convex_hull_2d_above()), while this one keeps them.
  *
- * @param heights Ascending (scaled).
+ * @param heights Scaled, in any order: the hulls are in the same order.
+ * @param range_size 0: the triangles are split into ranges as TBB decides. Otherwise ranges of at
+ * most this many triangles, so that tests can cover ranges with fewer than three distinct points.
  */
 std::vector<Domain::Polygon> sequential_clearance_hulls(
     const Domain::ModelInstance& instance,
-    const std::vector<Domain::coord_t>& heights
+    const std::vector<Domain::coord_t>& heights,
+    std::size_t range_size = 0
 );
 
 /**
