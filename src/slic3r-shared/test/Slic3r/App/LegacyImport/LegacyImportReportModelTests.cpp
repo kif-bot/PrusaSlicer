@@ -417,3 +417,82 @@ TEST_CASE(
     boost::system::error_code error;
     fs::remove_all(temp, error);
 }
+
+TEST_CASE("The report of Import Config is one configuration row", "[legacy_import_dialog]")
+{
+    Slic3r::Biz::LegacyImportReport report;
+    report.issues.push_back(
+        {Slic3r::Biz::LegacyImportIssue::Kind::Approximated,
+         "avoid_crossing_perimeters_max_detour",
+         "20%",
+         "avoid_crossing_perimeters_max_detour",
+         "0",
+         "No limit."}
+    );
+    report.issues.push_back(
+        {Slic3r::Biz::LegacyImportIssue::Kind::Dropped,
+         "post_process",
+         "/usr/bin/true",
+         {},
+         {},
+         "Not run."}
+    );
+    report.imported_keys = {"layer_height", "perimeters"};
+
+    LegacyImportReportModel model{LegacyImportReportModel::from_config_report(report, "mk4s.ini")};
+    CHECK(model.mode() == LegacyImportReportModel::Mode::Configuration);
+    // Read only, nothing to confirm.
+    CHECK_FALSE(model.can_import());
+    CHECK(model.password_hint().empty());
+    CHECK_FALSE(model.has_failures());
+    REQUIRE(model.rows().size() == 1);
+    const LegacyImportReportModel::Row& row = model.rows().front();
+    CHECK(row.kind == "Configuration");
+    CHECK(row.title == "mk4s.ini");
+    CHECK(row.outcome == "Imported");
+    CHECK(row.problem);
+    CHECK(
+        row.details
+        == std::vector<std::string>{
+            "approximated: avoid_crossing_perimeters_max_detour = 20% -> "
+            "avoid_crossing_perimeters_max_detour = 0. No limit.",
+            "not imported: post_process = /usr/bin/true. Not run."
+        }
+    );
+    model.set_only_problems(true);
+    CHECK(model.visible_row_count() == 1);
+
+    CHECK(
+        model.result_notification_text()
+        == "Imported the configuration of mk4s.ini with 2 differences"
+    );
+    CHECK(model.summary() == "Imported the configuration of mk4s.ini with 2 differences.");
+    CHECK(
+        model.report_text()
+        == "mk4s.ini: configuration: Imported.\n"
+           "    approximated: avoid_crossing_perimeters_max_detour = 20% -> "
+           "avoid_crossing_perimeters_max_detour = 0. No limit.\n"
+           "    not imported: post_process = /usr/bin/true. Not run.\n"
+    );
+
+    SECTION("one difference")
+    {
+        report.issues.pop_back();
+        CHECK(
+            LegacyImportReportModel::from_config_report(report, "mk4s.ini")
+                .result_notification_text()
+            == "Imported the configuration of mk4s.ini with 1 difference"
+        );
+    }
+    SECTION("no difference")
+    {
+        report.issues.clear();
+        const LegacyImportReportModel same{
+            LegacyImportReportModel::from_config_report(report, "mk4s.ini")
+        };
+        CHECK(same.result_notification_text() == "Imported the configuration of mk4s.ini");
+        CHECK_FALSE(same.rows().front().problem);
+        CHECK(same.rows().front().details.empty());
+        CHECK(same.report_text() == "mk4s.ini: configuration: Imported.\n");
+    }
+}
