@@ -1,9 +1,13 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
 
 #include <numeric>
+#include <optional>
 #include <sstream>
 
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "libslic3r/libslic3r.h"
 
 #include "libslic3r/ClipperUtils.hpp"
@@ -633,4 +637,71 @@ bool test_if_solid_surface_filled(const ExPolygon& expolygon, double flow_spacin
 #endif
 
     return uncovered.empty(); // solid surface is fully filled
+}
+
+namespace {
+
+// Length of the sparse infill of the layers of the only object of the print with print_z in <min_print_z, max_print_z>.
+double sparse_infill_length_between(const Print& print, double min_print_z, double max_print_z)
+{
+    double length = 0.;
+    for (const Layer* layer : print.objects().front()->layers()) {
+        if (layer->print_z < min_print_z)
+            continue;
+        if (layer->print_z > max_print_z)
+            break;
+        for (const LayerRegion* layerm : layer->regions())
+            for (const ExtrusionEntity* ee : layerm->fills().flatten().entities)
+                if (ee->role() == ExtrusionRole::InternalInfill)
+                    length += ee->length();
+    }
+    return length;
+}
+
+// Sparse infill lengths of a 20 mm adaptive cubic box with 10 % density, optionally with a modifier over the
+// upper half that sets the given density: of the lower half up to 8 mm, and of the upper half from 12 to 18 mm,
+// below its top solid layers.
+std::pair<double, double> adaptive_infill_lengths(std::optional<double> upper_half_density)
+{
+    using Biz::Algorithms::ModelObject::add_volume;
+    using Slic3r::Biz::Algorithms::TriangleMesh::make_cube;
+
+    TestConfig config;
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipAdaptiveCubic);
+    config.print.items.opt("fill_density").set(Percentage{10.});
+    config.print.items.opt("skirts").set(0);
+
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "box.stl";
+    add_volume(object, make_cube(20., 20., 20.));
+    if (upper_half_density) {
+        Domain::TriangleMesh modifier = make_cube(30., 30., 10.);
+        modifier.translate(Vec3f(-5.f, -5.f, 10.f));
+        Domain::ModelVolume* volume =
+            add_volume(object, std::move(modifier), Domain::ModelVolumeType::PARAMETER_MODIFIER);
+        volume->volume_settings.overrides.set("fill_density", Percentage{*upper_half_density});
+    }
+    object->add_instance();
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+    REQUIRE(print.objects().size() == 1);
+    return {sparse_infill_length_between(print, 0., 8.), sparse_infill_length_between(print, 12., 18.)};
+}
+
+} // namespace
+
+TEST_CASE("Adaptive cubic infill of each region has the density of that region", "[Fill]")
+{
+    // A modifier that sets another adaptive cubic density over the upper half of the box does not
+    // change the infill of the lower half, which has the density of the object, and the upper half gets
+    // the density of the modifier.
+    const auto [lower_without, upper_without] = adaptive_infill_lengths(std::nullopt);
+    REQUIRE(lower_without > 0.);
+    REQUIRE(upper_without > 0.);
+    const auto [lower_with, upper_with] = adaptive_infill_lengths(50.);
+    CHECK(lower_with == Catch::Approx(lower_without).epsilon(1e-6));
+    // Five times the density gives several times the infill, the octree of the 10 % base would not.
+    CHECK(upper_with > 2. * upper_without);
 }

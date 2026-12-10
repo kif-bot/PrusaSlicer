@@ -699,7 +699,10 @@ void Layer::clear_fills()
 			island.fills.clear();
 }
 
-void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive::Octree* support_fill_octree, FillLightning::Generator* lightning_generator)
+void Layer::make_fills(
+    const FillAdaptive::Octrees& adaptive_fill_octrees,
+    FillLightning::Generator* lightning_generator
+)
 {
 	this->clear_fills();
 
@@ -728,7 +731,7 @@ void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive:
         f->layer_id = this->id() - first_object_layer_id;
         f->z 		= this->print_z;
         f->angle 	= surface_fill.params.angle;
-        f->adapt_fill_octree   = (surface_fill.params.pattern == Domain::InfillPattern::ipSupportCubic) ? support_fill_octree : adaptive_fill_octree;
+        f->adapt_fill_octree = adaptive_fill_octrees.for_region(surface_fill.region_id);
         f->region_config = layerm.region().config();
 
         if (surface_fill.params.pattern == Domain::InfillPattern::ipLightning)
@@ -882,7 +885,10 @@ void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive:
 #endif
 }
 
-Polylines Layer::generate_sparse_infill_polylines_for_anchoring(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive::Octree* support_fill_octree,  FillLightning::Generator* lightning_generator) const
+Polylines Layer::generate_sparse_infill_polylines_for_anchoring(
+    const FillAdaptive::Octrees& adaptive_fill_octrees,
+    FillLightning::Generator* lightning_generator
+) const
 {
     std::vector<SurfaceFill>      surface_fills = group_fills(*this);
     const Domain::BoundingBox2crd bbox          = this->object()->bounding_box();
@@ -930,7 +936,7 @@ Polylines Layer::generate_sparse_infill_polylines_for_anchoring(FillAdaptive::Oc
         f->layer_id = this->id() - this->object()->get_layer(0)->id(); // We need to subtract raft layers.
         f->z        = this->print_z;
         f->angle    = surface_fill.params.angle;
-        f->adapt_fill_octree   = (surface_fill.params.pattern == Domain::InfillPattern::ipSupportCubic) ? support_fill_octree : adaptive_fill_octree;
+        f->adapt_fill_octree = adaptive_fill_octrees.for_region(surface_fill.region_id);
         f->region_config = layerm.region().config();
 
         if (surface_fill.params.pattern == Domain::InfillPattern::ipLightning)
