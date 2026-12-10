@@ -1,0 +1,9 @@
+Filters: "~Scenario: Bridge over a void crosses its short span"
+Randomness seeded to: 1235430966
+[2026-12-10 03:40:27.757] [error] [TriangleMesh.cpp:1401] its_convex_hull: Unable to create convex hull
+[2026-12-10 03:42:44.280] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: <tree>/tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-10 03:42:45.807] [error] [Print.cpp:1549] The sequential collision check failed: OBJECT TOO LARGE
+[2026-12-10 03:42:46.079] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: <tree>/tests/data/no-such-resources/data/printer_gantries/geometries.json
+===============================================================================
+All tests passed (358841 assertions in 243 test cases)
+

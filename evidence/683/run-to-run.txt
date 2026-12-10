@@ -1,0 +1,16 @@
+# The same build (widening round 3, 5921481435) slicing a model three times: the corpus run (c) and two reruns (a, b).
+# Changed layers per role in mm, from ../e15-corpus/tools/zdiff.py.
+
+i134-box-5x4-15-magnets-6x2: a vs c 1 layer, a vs b 2 layers:
+ z 2.2 {'Bridge infill': (8747, 8745)}
+ z 5.2 {'Bridge infill': (70252, 70268), 'Solid infill': (5493, 5506)}
+i137-brueckengraddurcheinander: a vs c 0 layers, a vs b 1 layer:
+ z 4.6 {'Bridge infill': (8982, 8984)}
+ a: main directions: 17 deg 24%, 10 deg 24%, 13 deg 24%, 11 deg 24%, 90 deg 2%, 0 deg 1%
+ b: main directions: 10 deg 48%, 18 deg 24%, 13 deg 24%, 90 deg 2%, 0 deg 1%, 163 deg 0%
+i151-pi3b-hextop: a vs c 0 layers, a vs b 19 layers (support).
+i151-pi3b-hextop-stl: a vs c 6 layers, a vs b 7 layers (perimeters).
+i160-usbadustcoverextended-grip: a vs c 7 layers, a vs b 6 layers (support).
+
+Identical in all three runs: i133-Saxhllare-Saxhllare, i133-Saxhllare-onshape_tesselated_fine,
+i147-TPUDuckNoInfillBugSample, i149-hot-wheels-launcher-snug-bridges.

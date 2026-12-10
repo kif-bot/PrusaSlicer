@@ -6,13 +6,17 @@ lands without the widening.
 
 - **Widening**, #714 (`epic/15-widen-narrow-bridge`):
   - `054cc0dedb` "Bridges: Widen a bridge over a void over the layers above it";
-  - `0e957510cf` "Bridges: Keep the widening of a bridge over a void to that void" (review round 1).
+  - `0e957510cf` "Bridges: Keep the widening of a bridge over a void to that void" (review round 1);
+  - `5921481435` "Bridges: Look ahead past a layer whose bridge does not reach, and keep the widening to
+    its void" (review round 2).
 - **Wrap fix**, #715 (`epic/15-bridge-angle-wrap`, on top of the widening):
-  - `ead9f8bfe9` "Bridges: Average the bridge directions at both ends of their range as one";
-  - `1c21dd217c` "Bridges: Average a direction window ending at its range end with the other end"
+  - `ca76d25d2a` "Bridges: Average the bridge directions at both ends of their range as one";
+  - `94656c846b` "Bridges: Average a direction window ending at its range end with the other end"
     (review round 1).
+  These are `ead9f8bfe9` and `1c21dd217c` rebased onto the widening of round 2, unchanged.
 
-Both are based on master `80209e5523`. All results below are from these heads.
+Both are based on master `80209e5523`. The sections up to the corpus are from the heads before review
+round 2 of the widening; see "Widening, review round 2" at the end for what changed since.
 
 ## Widening
 This applies in `bridge_over_infill()` when the bridged area has no anchors (no sparse infill below,
@@ -78,9 +82,10 @@ three builds: master `80209e5523` with the new tests, the widening, and the wrap
 **Widening against master** (`changed-layers-widening-vs-master.txt`):
 - `i147-TPUDuckNoInfillBugSample` z 22.7 (0 % infill): the bridge covers one more line at its top
   end, 210 -> 233 mm, in the same direction, 159 degrees (`sheets/widening-i147.png`).
-- `i134` z 5.2: the bridge changes by 13 mm out of 70 m, in the same direction.
+- `i134` z 5.2: the bridge changes by 13 mm out of 70 m, in the same direction. This layer varies
+  between runs of the same build (`run-to-run.txt`).
 - Perimeters and support of a few models change by a millimetre or two from run to run, in steps the
-  change does not touch.
+  change does not touch (`run-to-run.txt`).
 
 **Wrap fix against the widening** (`changed-layers-wrap-vs-widening.txt`). Two bridges change their
 main direction, and both now cross a shorter span:
@@ -94,9 +99,40 @@ main direction, and both now cross a shorter span:
 Smaller changes:
 - `i133-Saxhllare-Saxhllare` z 16.89: one of its bridges turns 112 -> 107 degrees, with the same line
   lengths.
-- `i137` z 4.6: one of its bridges turns 10 -> 11 degrees.
-- The bridge lengths of `i133-Saxhllare-Saxhllare` z 3.83 (+0.13 %), `i134` and `i137` change by
-  0.13 % or less, in the same directions.
+- `i133-Saxhllare-Saxhllare` z 3.83: the bridge length changes by +0.13 %; the main direction stays
+  19 degrees, while the 93-degree bin (5 %) drops out of the main directions and the 90-degree bin
+  rises to 9 %.
+- `i137` z 4.6 and `i134` z 2.2 and 5.2 change, but they vary just as much between runs of the
+  same build (`run-to-run.txt`), so they are not changes of the wrap fix. The earlier reading of
+  `i137` as a turn of 10 -> 11 degrees was such a variation.
 
 Sheets: left the base, right the head; blue is the bridge infill, grey the rest of the layer
 (`../e15-corpus/tools/bsheet.py`).
+
+## Widening, review round 2
+Review round 2 found two problems:
+- The look-ahead stopped at the first layer above whose bridge height did not reach down to this
+  layer. A later layer, with a greater bridge height, could still reach it. The scan now goes on up
+  to the greatest bridge height of the cluster. The job of each layer sorts its candidates stably,
+  so that its first candidate, which gives the bridge height, is the one the look-ahead takes.
+- The widening limits applied only to the area handed to `construct_anchored_polygon`, whose lines
+  can run on to anchors beyond them. The widening now takes only the parts of the void and of the
+  region that the surface lies over. What it adds to the reconstructed bridge is cut to that void,
+  with 2 spacings to anchor on its walls, and to the region. The bridge as without the widening is
+  kept whole.
+
+Results of `5921481435`:
+- `tests-on-widening-r3.txt`: `Perimeters3` passes, the rotated V included.
+- `fff-on-widening-r3.txt`: `fff_print_tests` without the scenario of the wrap fix passes
+  (243 test cases).
+- `changed-layers-widening-r3-vs-r2.txt`: the corpus against round 2. Only `i134`, `i137`, `i151`
+  and `i160` change, and `run-to-run.txt` shows the same layers change between runs of one build.
+  `i147`, the change of the widening, is identical.
+
+
+Results of the stack, the wrap fix rebased onto `5921481435` (head `94656c846b`):
+- `tests-on-stack-r3.txt`: `Perimeters3` and "Bridge over a void crosses its short span" pass.
+- `ctest-stack-r3.txt`: 22 of 22 suites pass in one run.
+- `changed-layers-stack-r3-vs-widening-r3.txt`: the corpus against the widening of round 3. The bridge
+  changes of `i133-Saxhllare-onshape_tesselated_fine`, `i133-Saxhllare-Saxhllare` and `i149` are the
+  same as before the rebase, to the millimetre; the rest are the run-to-run variations above.

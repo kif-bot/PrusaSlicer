@@ -1,0 +1,34 @@
+# Widening, round 3 (5921481435) against round 2 (0e957510cf), changed layers per role (base, head) in mm, from ../e15-corpus/tools/zdiff.py
+### i134-box-5x4-15-magnets-6x2.gcode
+ z 5.2 {'Solid infill': (5511, 5504), 'Bridge infill': (70270, 70262)}
+### i137-brueckengraddurcheinander.gcode
+ z 4.6 {'Bridge infill': (8984, 8982)}
+### i151-pi3b-hextop.gcode
+ z 0.3 {'Support material': (904, 904)}
+ z 1.15 {'Support material': (888, 891)}
+ z 1.375 {'Support material': (884, 889)}
+ z 1.6 {'Support material': (884, 889)}
+ z 1.825 {'Support material': (884, 889)}
+ z 2.05 {'Support material': (884, 889)}
+ z 2.275 {'Support material': (881, 883)}
+ z 2.5 {'Support material': (881, 883)}
+ z 2.7 {'Support material': (881, 883)}
+ z 11.98 {'Support material': (688, 691)}
+ z 12.58 {'Support material': (523, 557)}
+ z 12.78 {'Support material interface': (2094, 2097)}
+### i151-pi3b-hextop-stl.gcode
+ z 0.2 {'External perimeter': (271, 272)}
+ z 0.4 {'External perimeter': (309, 310)}
+ z 0.8 {'External perimeter': (346, 347), 'Perimeter': (204, 206)}
+ z 1.2 {'External perimeter': (426, 424)}
+ z 1.4 {'External perimeter': (461, 460)}
+ z 3.2 {'Perimeter': (417, 417)}
+ z 3.4 {'Perimeter': (468, 467)}
+### i160-usbadustcoverextended-grip.gcode
+ z 0.2 {'Support material': (270, 270)}
+ z 1.696 {'Support material': (42, 46)}
+ z 2.07 {'Support material': (42, 46)}
+ z 2.44 {'Support material': (42, 46)}
+ z 2.818 {'Support material': (42, 46)}
+ z 3.192 {'Support material interface': (35, 36)}
+ z 3.566 {'Support material interface': (33, 35)}
