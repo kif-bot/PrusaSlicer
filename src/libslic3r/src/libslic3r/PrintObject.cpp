@@ -2224,9 +2224,10 @@ void PrintObject::bridge_over_infill()
             // The span of the directions is 0.5 PI to 1.5 PI (due to the approach), and they are periodic with PI: a
             // window reaching over one end of the span continues at the other end. The directions there are shifted by
             // PI to be averaged with the rest of the window.
-            if (window_start_angle < 0.5 * PI)
+            // A window ending right at one end of the span takes the directions at the other end too.
+            if (window_start_angle <= 0.5 * PI)
                 accumulate(window_start_angle + PI, 1.5 * PI, -PI);
-            if (window_end_angle > 1.5 * PI)
+            if (window_end_angle >= 1.5 * PI)
                 accumulate(0.5 * PI, window_end_angle - PI, PI);
 
             if (score_acc > best_dir.second) {
