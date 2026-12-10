@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
@@ -7,6 +8,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -19,6 +21,7 @@
 #include <libslic3r/Print.hpp>
 #include <libslic3r/Geometry.hpp>
 #include <Slic3r/Biz/Algorithms/ModelObject.hpp>
+#include <Slic3r/Biz/Algorithms/TriangleSelector.hpp>
 #include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
 #include <Slic3r/Domain/ConfigBoxesFDM.hpp>
 
@@ -349,6 +352,241 @@ SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side",
             const int direction = dominant_direction(it_ceiling->second);
             INFO("ceiling bridge " << direction << " deg at z " << it_ceiling->first);
             CHECK(direction_difference(direction, 90) <= 10);
+        }
+    }
+}
+
+SCENARIO(
+    "With soluble support only the overhangs reached by the support are not bridged",
+    "[Bridging]"
+)
+{
+    // A 40 x 10 mm roof on three posts, over two gaps 14 mm wide. With the support at contact
+    // distance 0 (soluble), the roof is printed on the soluble interface where the support reaches
+    // it, as a solid layer; it is bridged where nothing is under it.
+    Test::TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("support_material_contact_distance").set(0.);
+    const Domain::TriangleMesh mesh = boxes_mesh({
+        {{0., 0., 0.}, {4., 10., 6.}},
+        {{18., 0., 0.}, {4., 10., 6.}},
+        {{36., 0., 0.}, {4., 10., 6.}},
+        // The roof in two halves, so that the bottom of the left one can be painted.
+        {{0., 0., 6.}, {20., 10., 2.}},
+        {{20., 0., 6.}, {20., 10., 2.}},
+    });
+    // Over the whole gap between x = 4 and 18 mm, up to the first layer of the roof.
+    const Domain::TriangleMesh under_left_gap = boxes_mesh({{{3., -1., 0.}, {16., 12., 6.5}}});
+
+    // Lengths of the bridge infill over the left and the right gap on the first layer of the roof,
+    // the layer printed on the support. The object is placed on the bed, its left edge is the
+    // leftmost extrusion of that layer.
+    const auto bridges = [](const std::string& gcode)
+    {
+        const double roof = 6.2;
+        std::vector<std::tuple<double, double, double>> lines; // x of the ends, length
+        double left_edge = std::numeric_limits<double>::max();
+        std::string role;
+        GCodeReader parser;
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                    role = std::string(comment.substr(5));
+                else if (line.cmd_is("G1")
+                         && std::abs(self.z() - roof) < EPSILON
+                         && line.extruding(self)
+                         && line.dist_XY(self) > 0
+                         && !role.starts_with("Support"))
+                {
+                    left_edge = std::min({left_edge, double(self.x()), double(line.new_X(self))});
+                    if (role == "Bridge infill")
+                        lines.emplace_back(self.x(), line.new_X(self), line.dist_XY(self));
+                }
+            }
+        );
+        // A bridge over both gaps may run along X across the middle post: a line is split at
+        // x = 20 mm, in proportion to its extent along X.
+        std::pair<double, double> out{0., 0.};
+        for (const auto& [x_start, x_end, length] : lines) {
+            const double from = std::min(x_start, x_end) - left_edge;
+            const double to   = std::max(x_start, x_end) - left_edge;
+            const double left = to - from < EPSILON ?
+                (from < 20. ? 1. : 0.) :
+                (std::clamp(20., from, to) - from) / (to - from);
+            out.first += left * length;
+            out.second += (1. - left) * length;
+        }
+        return out;
+    };
+    // Slices the mesh with a support enforcer or blocker of the given type.
+    const auto slice =
+        [&mesh](
+            const Test::TestConfig& config,
+            const Domain::TriangleMesh* volume,
+            Domain::ModelVolumeType type
+        )
+    {
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Biz::Algorithms::ModelObject::add_volume(object, mesh);
+        if (volume)
+            Biz::Algorithms::ModelObject::add_volume(object, Domain::TriangleMesh{*volume}, type);
+        object->add_instance();
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        return Test::gcode(print);
+    };
+    // Some 14 / 0.5 lines 10 mm long over a gap.
+    const double gap_bridge = 14. * 10. / 0.5;
+
+    WHEN("the support is only from an enforcer under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        const auto [left, right] =
+            bridges(slice(config, &under_left_gap, Domain::ModelVolumeType::SUPPORT_ENFORCER));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the right gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+    }
+    WHEN("the support is everywhere, but for a blocker under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const auto [left, right] =
+            bridges(slice(config, &under_left_gap, Domain::ModelVolumeType::SUPPORT_BLOCKER));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the left gap is bridged")
+        {
+            CHECK(left > 0.5 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+    WHEN("the support is everywhere")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const auto [left, right] =
+            bridges(slice(config, nullptr, Domain::ModelVolumeType::MODEL_PART));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("neither gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+    WHEN("the support is on enforcers only and enforced in the layers up to the roof")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        config.print.items.opt("support_material_enforce_layers").set(40);
+        const auto [left, right] =
+            bridges(slice(config, nullptr, Domain::ModelVolumeType::MODEL_PART));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("neither gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+    WHEN("the support is on enforcers only and enforced in the first layers only")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        config.print.items.opt("support_material_enforce_layers").set(2);
+        const auto [left, right] =
+            bridges(slice(config, nullptr, Domain::ModelVolumeType::MODEL_PART));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("both gaps are bridged")
+        {
+            CHECK(left > 0.5 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+    }
+
+    // Paints the bottom of the left half of the roof as a support enforcer.
+    const auto paint_enforcer_under_left_gap = [](Domain::ModelVolume& volume)
+    {
+        const indexed_triangle_set& its = volume.mesh().its;
+        Biz::Algorithms::TriangleSelector selector{volume.mesh()};
+        const auto enforcer = Domain::TriangleSelector::TriangleStateType::ENFORCER;
+        for (size_t facet = 0; facet < its.indices.size(); ++facet) {
+            const Vec3f& a         = its.vertices[its.indices[facet][0]];
+            const Vec3f& b         = its.vertices[its.indices[facet][1]];
+            const Vec3f& c         = its.vertices[its.indices[facet][2]];
+            const bool facing_down = (b - a).cross(c - a).z() < 0.f;
+            if (facing_down
+                && std::max({a.x(), b.x(), c.x()}) < 20.5f
+                && std::abs(a.z() - 6.f) < EPSILON
+                && std::abs(b.z() - 6.f) < EPSILON
+                && std::abs(c.z() - 6.f) < EPSILON)
+                selector.set_facet(int(facet), enforcer);
+        }
+        // Through set_data(), which touches the timestamp, so that a print already sliced sees the change.
+        volume.supported_facets.set_data(selector.serialize());
+    };
+    WHEN("the support is only from an enforcer painted under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        paint_enforcer_under_left_gap(*Biz::Algorithms::ModelObject::add_volume(object, mesh));
+        object->add_instance();
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        const auto [left, right] = bridges(Test::gcode(print));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the right gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+    }
+    WHEN("the support changes on a print already sliced")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Domain::ModelVolume* volume = Biz::Algorithms::ModelObject::add_volume(object, mesh);
+        object->add_instance();
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        const auto [left_before, right_before] = bridges(Test::gcode(print));
+        INFO(
+            "before: "
+            << left_before
+            << " mm over the left gap, "
+            << right_before
+            << " mm over the right one"
+        );
+        REQUIRE(left_before > 0.5 * gap_bridge);
+        REQUIRE(right_before > 0.5 * gap_bridge);
+        THEN("the bridges follow an enforcer painted under the left gap")
+        {
+            paint_enforcer_under_left_gap(*volume);
+            Test::update_print(print, model, config);
+            const auto [left, right] = bridges(Test::gcode(print));
+            INFO(
+                left << " mm of bridge infill over the left gap, " << right << " over the right one"
+            );
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+        THEN("the bridges follow the layers the support is enforced in")
+        {
+            config.print.items.opt("support_material_enforce_layers").set(40);
+            Test::update_print(print, model, config);
+            const auto [left, right] = bridges(Test::gcode(print));
+            INFO(
+                left << " mm of bridge infill over the left gap, " << right << " over the right one"
+            );
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
         }
     }
 }
