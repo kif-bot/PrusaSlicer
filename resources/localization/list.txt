@@ -192,6 +192,7 @@ src/slic3r-shared/src/Slic3r/Biz/Network/HttpCurl.cpp
 src/slic3r-shared/src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfig.cpp
 src/slic3r-shared/src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterInteractor.cpp
 src/slic3r-shared/src/Slic3r/Biz/Preset/AbstractConfigManipulation.cpp
+src/slic3r-shared/src/Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.cpp
 src/slic3r-shared/src/Slic3r/Biz/Preset/NameValidator.cpp
 src/slic3r-shared/src/Slic3r/Biz/Preset/PresetInteractor.cpp
 src/slic3r-shared/src/Slic3r/Biz/Preset/PresetSelectionCheck.cpp
