@@ -4,7 +4,9 @@ One cause for the three issues. The organic support subtracted the painted block
 overhangs as they were. The snug and grid supports first expand the blockers by 0.1 mm, because
 painted blockers project to strips that may leave narrow residues of the overhangs. With organic
 support those residues became contact areas, and branches grew from them. The fix expands the
-blockers by the same 0.1 mm in the organic support. Fix: `43d78affa4`, base master `d77966b7fb`.
+painted blockers by the same 0.1 mm in the organic support. Blocker volumes are subtracted as before.
+Fix: `43d78affa4` with the review change `25ab7b2669` (only painted blockers expanded; the issue
+projects give identical G-code with both), base master `d77966b7fb`.
 
 All issue projects use organic support (#230 and #233 with support on the build plate only).
 
@@ -19,20 +21,27 @@ Master: 5519.6 mm of support with all strips painted (`master-test.txt`). Master
 
 ## Issue projects
 `blocked-support.txt` (`blocked2.py`): total support length, and the part of it lying up to 1.2 mm
-below a painted down-facing triangle, for master, the fix and 2.9.7.
+below a painted down-facing triangle, for master, the fix and 2.9.7. The painted triangles are read
+from the 3MF with `paint.py` in world coordinates (the item transform applied), which are the G-code
+coordinates. The metric is approximate: triangles are binned by centroid, so a segment next to a
+painted triangle can count and one under a large triangle with a distant centroid can be missed.
+`overlay.py` draws the triangles whose centroid lies 0..1.2 mm above the layer.
 
 - **#230** (infill modifier): master has 158,681 mm of support and 3,629 mm of it under blockers.
   The fix gives 66,092 mm and none under blockers. 2.9.7 gives 65,919 mm and none. The same project
   without the modifier gives 65,976 mm on master and with the fix.
   `png/i230-*-z54.05.png`: master has branches under the painted arches; the fix and 2.9.7 have none.
 - **#231** (mirrored part): master has 26 mm under blockers in 10 layers, the fix none. Its support,
-  27,636 mm, matches the project without mirroring (27,607 mm).
+  27,636 mm, is close to the project without mirroring (27,607 mm, `i231nm`: the same project with
+  the mirroring removed from the item transform).
 - **#233**: partly fixed. Support under blockers goes from 544 to 352 mm (0.15 mm cells); 2.9.7 has
-  662 mm. `png/i233n-master-z32.85.png` shows a branch standing inside a painted region on master;
-  with the fix (`png/i233n-fix-z32.15.png`, the worst remaining layer) the flagged support runs
-  along the edges of the painted regions. Blockers remove contact areas, not branch paths, so
-  branches to unblocked overhangs may still pass under painted regions. The project as saved
-  crashes on load (a separate problem); `i233n` is the same object saved again.
+  662 mm. `png/i233n-{master,fix}-z{32.15,32.85}.png`, at the same heights: master has a branch
+  ending under the left painted region (about x 85.5, y 91.7), the fix has none. The branch along the
+  left edge of that region is the same in both. Blockers remove contact areas, not branch paths, so
+  a possible explanation of the remainder is branches to unpainted overhangs passing near or under
+  painted regions; where they attach was not traced. The project as saved fails to load on 3.0
+  (the 0.2 mm nozzle preset import, #705); `i233n` is the same project with the nozzle diameter set
+  to 0.25 mm. The report's 121 % scaled variant was not tested.
 
 ## G-code corpus
 `corpus-hashes.txt`: master `d77966b7fb` against the fix, one run each: the issue projects and nine

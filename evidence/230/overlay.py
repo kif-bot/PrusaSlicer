@@ -32,4 +32,4 @@ ax.add_collection(LineCollection(segs['Support material interface'], colors='#00
 if a.bbox: b = [float(v) for v in a.bbox.split(',')]; ax.set_xlim(b[0], b[2]); ax.set_ylim(b[1], b[3])
 else: ax.autoscale()
 ax.set_aspect('equal'); ax.set_title(f'z={a.z}: support (green), object (grey), painted blockers {a.gap} mm above (red)')
-fig.savefig(a.out, dpi=90, bbox_inches='tight')
+fig.savefig(a.out, dpi=90, bbox_inches='tight', metadata={'Software': None})
