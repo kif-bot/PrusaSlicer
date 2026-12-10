@@ -1245,6 +1245,28 @@ void organic_draw_branches(
                     if (slices.front().empty()) {
                         // Some of the initial layers are empty.
                         num_empty = std::find_if(slices.begin(), slices.end(), [](auto &s) { return !s.empty(); }) - slices.begin();
+                        // The bottom of a branch resting on the object lies inside the object's collision area. The first
+                        // non-empty slice rests on the object, it is the bottom contact. The bottom contacts are indexed
+                        // like the slices, the bottom interface layers above the contact are added when the support
+                        // layers are generated.
+                        if (branch.has_root
+                            && layer_begin + LayerIndex(num_empty) > 0
+                            && num_empty < slices.size()
+                            && config.settings.support_floor_layers > 0)
+                        {
+                            Polygons contact = intersection_clipped(
+                                slices[num_empty],
+                                volumes.getPlaceableAreas(
+                                    0,
+                                    layer_begin + LayerIndex(num_empty),
+                                    [] {}
+                                )
+                            );
+                            if (!contact.empty()) {
+                                bottom_contacts.assign(num_empty, {});
+                                bottom_contacts.emplace_back(std::move(contact));
+                            }
+                        }
                     } else {
                         if (branch.has_root) {
                             if (branch.path.front()->state.to_model_gracious) {
