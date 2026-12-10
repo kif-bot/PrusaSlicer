@@ -142,6 +142,10 @@ TreeSupportSettings::TreeSupportSettings(const TreeSupportMeshGroupSettings &mes
         xy_min_distance = std::max(xy_min_distance, scaled<coord_t>(0.1));
         xy_distance     = std::max(xy_distance, xy_min_distance);
     }
+    // The avoidance areas and the branch movement are calculated in steps derived from xy_min_distance, which must not
+    // be zero. Treat an XY distance below 0.01 mm, far below what a printer resolves, as 0.01 mm.
+    xy_min_distance = std::max(xy_min_distance, scaled<coord_t>(0.01));
+    xy_distance     = std::max(xy_distance, xy_min_distance);
 
 //            const std::unordered_map<std::string, InterfacePreference> interface_map = { { "support_area_overwrite_interface_area", InterfacePreference::SupportAreaOverwritesInterface }, { "interface_area_overwrite_support_area", InterfacePreference::InterfaceAreaOverwritesSupport }, { "support_lines_overwrite_interface_area", InterfacePreference::SupportLinesOverwriteInterface }, { "interface_lines_overwrite_support_area", InterfacePreference::InterfaceLinesOverwriteSupport }, { "nothing", InterfacePreference::Nothing } };
 //            interface_preference = interface_map.at(mesh_group_settings.get<std::string>("support_interface_priority"));

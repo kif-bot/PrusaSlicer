@@ -882,8 +882,7 @@ TEST_CASE(
         config.print.items.opt("support_material").set(SupportMode::Everywhere);
         config.print.items.opt("support_material_style")
             .set(Domain::SupportMaterialStyle::smsOrganic);
-        // The test configuration leaves the XY separation at 0, which the organic support doesn't handle
-        // with the other test defaults.
+        // A realistic XY separation, the test configuration leaves it at 0.
         config.print.items.opt("support_material_xy_spacing").set(FloatOrPercentage{0.6});
         config.print.items.opt("layer_height").set(0.2);
         Domain::Model model;
@@ -1026,4 +1025,40 @@ TEST_CASE(
     // The top contact printed at the same height stays an interface.
     CHECK(top_contact_interface > 0.);
     CHECK(interface_over_block == 0.);
+}
+
+TEST_CASE("SupportMaterial: Organic support with a zero XY separation", "[SupportMaterial]")
+{
+    // A sphere standing on the bed, organic support with no XY separation between the object and the support.
+    // The avoidance areas and the branch movement are calculated in steps derived from the XY separation, a zero
+    // separation made them zero and the slicer divided by zero.
+    auto support_length = [](const double bottom_contact_distance)
+    {
+        TestConfig config;
+        config.print.items.opt("support_material").set(SupportMode::Everywhere);
+        config.print.items.opt("support_material_style")
+            .set(Domain::SupportMaterialStyle::smsOrganic);
+        config.print.items.opt("support_material_xy_spacing").set(FloatOrPercentage{0.});
+        config.print.items.opt("support_material_bottom_contact_distance")
+            .set(bottom_contact_distance);
+        config.print.items.opt("layer_height").set(0.2);
+        TriangleMesh sphere = Biz::Algorithms::TriangleMesh::make_sphere(20., 2. * M_PI / 36.);
+        sphere.translate(Vec3f(0.f, 0.f, 20.f));
+        Print print;
+        Test::init_and_process_print({sphere}, print, config);
+        double length = 0.;
+        for (const SupportLayer* layer : print.objects().front()->support_layers()) {
+            Polylines polylines;
+            for (const ExtrusionEntity* entity : layer->support_fills.entities)
+                entity->collect_polylines(polylines);
+            for (const Polyline& polyline : polylines)
+                length += unscaled(polyline.length());
+        }
+        return length;
+    };
+    // The avoidance areas.
+    CHECK(support_length(0.2) > 0.);
+    // A bottom contact distance that rounds to zero layers adds no minimum feature size to the step of the branch
+    // movement.
+    CHECK(support_length(0.05) > 0.);
 }
