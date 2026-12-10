@@ -4572,7 +4572,8 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->order = 4;
     def->gui_type = ConfigItemDef::GUIType::textfield;
     // TRN PrintSettings: "Organic supports" > "Branch diameter"
-    def->tooltip = L("Branches with area larger than the area of a circle of this diameter will be printed with double walls for stability. "
+    def->tooltip = L("Organic support branches are printed as loops, with one wall, or with two walls above this diameter. "
+                     "Branches with area larger than the area of a circle of this diameter will be printed with double walls for stability. "
                      "Set this value to zero for no double walls.");
     def->units = {L("mm")};
     def->min = 0;
