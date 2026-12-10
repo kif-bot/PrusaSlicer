@@ -22,7 +22,9 @@ support, XY 0, with a bottom contact distance of 0.2 mm and of 0.05 mm. Master: 
 
 ## Output changes
 - `xy-sweep.txt` (`xy731.sh`): nine standard models with organic support at XY 0.005, 0.01, 0.02 and 0.05 mm.
-  At 0.005 mm six models change, and each now gives the result of 0.01 mm. At 0.01 mm and above all are identical
+  At 0.005 mm six models change. Four now give exactly their 0.01 mm result (bridge, frog_legs, overhang,
+  U_overhang), `A_upsidedown` one of its 0.01 mm results, and `extruder_idler` a result of its own (code outside
+  `TreeSupportSettings` still uses the configured distance). At 0.01 mm and above all are identical
   except `A_upsidedown` (0.01 and 0.05 mm). Six repeated runs (`rep731.sh`) give 5 to 6 different results for
   `A_upsidedown` on master and on the fix, with shared results (#713).
 - `corpus-hashes.txt` (`corpus.sh`, `runhash.py`, default settings): 44 of 46 outputs identical. `A_upsidedown-grid`
