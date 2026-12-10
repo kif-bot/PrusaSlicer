@@ -1,6 +1,6 @@
 # #191 (part a): Organic support avoids other objects nearby
 
-Branch `epic/20-support-avoid-objects` (PR #803), r2, on master `701b134337`. Tree and organic supports used only the
+Branch `epic/20-support-avoid-objects` (PR #803). Library code: r2 (`4878b759d8`, on master `701b134337`); tests extended after the r2 and r3 reviews (head `a299d0490a`); merge result on master `ebdad07e7b`. Tree and organic supports used only the
 slices of their own object. Now the instances of other objects whose XY bounding box lies within 10 mm of the
 object are obstacles like the object itself. For an object with several instances, an obstacle counts only if it is
 next to every instance at the same offset (see Limits); the instances of one object are never obstacles to each other. Part (b), the conflict warning on the command line, is in
@@ -61,12 +61,13 @@ of their order (`scripts/runhash.py`).
 
 ## Tests
 
-- `test-master.txt`: the new tests built with the master library files. Failing on master:
+- `test-master.txt`: the r2 version of the new tests built with the master library files (not rerun for the later test
+  additions; the instances test uses a function that master does not have). Failing on master:
   - the block test, single instance and two instances with the block next to both: support inside the block on every
     layer from 0.2 to 7.8 mm;
   - invalidation: the block moving next to the table and away again, the table moving over the block, the block
     deleted, switching sequential printing: the support of the table stays valid.
-- `test-fix.txt`: with this change, the 6 new tests, `[SupportMaterial]` and `[PrintApply]` pass; the full build and
+- `test-fix.txt`: with this change, the new tests (7 since r3), `[SupportMaterial]` and `[PrintApply]` pass; the full build and
   ctest of the commit at the end.
 
 ## Limits
@@ -78,4 +79,9 @@ of their order (`scripts/runhash.py`).
   includes the other instances of the same object.
   Follow-up: #811.
 - With a raft, the raft layers and their first-layer expansion do not take the other objects into account (not
-  measured here): #804.
+  measured here): #804. The raft of an obstacle is not an obstacle either.
+- An obstacle is one object at one offset. Separate objects with the same shape, each next to a different instance,
+  are not one common obstacle and are ignored.
+- Where the support rests on a neighbour, the tests check only that support is there, not the bottom contact or the
+  bottom interface layers (#750).
+- The tests and the evidence use organic support. Tree support shares the code but was not run separately.

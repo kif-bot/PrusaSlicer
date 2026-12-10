@@ -33,3 +33,18 @@ All tests passed (51 assertions in 10 test cases)
 
 == ctest -R fff_print_tests
 100% tests passed, 0 tests failed out of 1
+
+# Commit a299d0490a (r3 review: the neighbour is sliced again in place), merge result on master ebdad07e7b
+== "Moving an object invalidates the organic support of a nearby object only"
+All tests passed (16 assertions in 1 test case)
+== [SupportMaterial]
+All tests passed (189 assertions in 18 test cases)
+== [PrintApply]
+All tests passed (54 assertions in 10 test cases)
+
+== mutant check: `|| slices_invalidated(steps, object)` replaced by `|| false` in changed_footprint (PrintApply.cpp)
+tests/fff_print/test_support_material.cpp:1338: FAILED:
+  CHECK( !table.is_step_done(posSupportMaterial) )
+test cases:  1 |  0 passed | 1 failed
+== restored
+All tests passed (16 assertions in 1 test case)
