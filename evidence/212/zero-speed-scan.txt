@@ -1,0 +1,19 @@
+# Perimeter-related speeds in all 104 corpus files (base and head of cor212.sh, cor212b.sh, cor212c.sh, cor212d.sh). None is 0.
+# key = value; count of files
+    104 ; bridge_speed = 50
+     24 ; external_perimeter_speed = 170
+     16 ; external_perimeter_speed = 180
+     32 ; external_perimeter_speed = 20
+     32 ; external_perimeter_speed = 200
+     56 ; max_print_speed = 200
+     48 ; max_print_speed = 300
+     16 ; perimeter_speed = 150
+     48 ; perimeter_speed = 170
+     16 ; perimeter_speed = 200
+     16 ; perimeter_speed = 250
+      8 ; perimeter_speed = 80
+     56 ; small_perimeter_speed = 170
+     16 ; small_perimeter_speed = 200
+     32 ; small_perimeter_speed = 45
+
+files scanned: 104

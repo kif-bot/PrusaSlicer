@@ -107,6 +107,12 @@ def main():
             changed_layers[role] |= ls
     for role, ls in sorted(changed_layers.items()):
         print(f'    layers with changed {role} moves: {len(ls)} ({min(ls)}..{max(ls)})')
+    # Every role against the others: the layers where only the other roles changed.
+    for role, ls in sorted(changed_layers.items()):
+        rest = set().union(*(o for r, o in changed_layers.items() if r != role))
+        if rest:
+            print(f'    layers with changed moves of roles other than {role}: {len(rest)}, '
+                  f'of them outside the {role} layers: {len(rest - ls)}')
     if other:
         ratios = Counter(round(o[4], 3) for o in other)
         print('    other ratios (ratio: count): ' + ', '.join(f'{r}: {n}' for r, n in ratios.most_common(8)))

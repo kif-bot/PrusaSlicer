@@ -31,6 +31,12 @@ i212-noarc.gcode: EM 1.04, cap 8.0, 35878 extruding moves: faster, now at the ca
     layers with changed Solid infill moves: 42 (6..74)
     layers with changed Support material moves: 43 (6..50)
     layers with changed Support material interface moves: 3 (51..53)
+    layers with changed moves of roles other than External perimeter: 51, of them outside the External perimeter layers: 0
+    layers with changed moves of roles other than Internal infill: 54, of them outside the Internal infill layers: 3
+    layers with changed moves of roles other than Perimeter: 54, of them outside the Perimeter layers: 4
+    layers with changed moves of roles other than Solid infill: 54, of them outside the Solid infill layers: 12
+    layers with changed moves of roles other than Support material: 54, of them outside the Support material layers: 11
+    layers with changed moves of roles other than Support material interface: 54, of them outside the Support material interface layers: 51
     other ratios (ratio: count): 0.444: 1379, 1.103: 605, 1.102: 468, 1.105: 411, 1.104: 392, 1.177: 374, 1.256: 365, 1.216: 363
     other: layer 6 External perimeter F 2637.65 -> 1195.38 (ratio 0.4532), flow 3.72 -> 1.69
     other: layer 6 External perimeter F 2700 -> 1200 (ratio 0.4444), flow 3.81 -> 1.69
