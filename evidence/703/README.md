@@ -55,6 +55,6 @@ Base: `master` `7a5c142bc5`. Head: `5e5fd04d0a` (`epic/703-config-validation`).
 ### Tests
 
 - `r1/before-master/fff-round1.txt`: the new fff cases on master (`r1/scripts/test_config_validation_base.cpp`, "Round 1" test case with the master error codes): 5 of 16 assertions fail.
-- `r1/before-master/shared-*.txt`: the new `BackgroundProcess` tests on master. A throwing update escapes the constructor, the organic support widths never reach invalid data, and a `std::runtime_error` in the slicing thread aborts the test binary (exit 134, #723).
+- `r1/before-master/shared-*.txt`: the new `BackgroundProcess` tests on master. A throwing update escapes the `BackgroundProcess` constructor, both organic support widths throw `FlowErrorNegativeSpacing` out of `SlicingInteractor::update_process()`, and a `std::runtime_error` in the slicing thread aborts the test binary (exit 134, #723).
 - `r1/tests/`: on the head, fff `[ConfigValidation]` (95 assertions, 9 test cases), CLI `[config_validation]` (56 assertions, 6 test cases), shared `[ConfigValidation]` (4 test cases: the shipped presets with 71106 raw preset checks and 203 printer/print compositions through `Print::update()`, no preset rejected; the three `BackgroundProcess` tests), domain (74 test cases) and the full ctest with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` (22 of 22 suites pass).
 - `r1/scripts/`: the scripts of the runs (`DEPS_PREFIX` is the prefix of the dependencies).
