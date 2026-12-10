@@ -1,0 +1,34 @@
+Filters: "SupportMaterial: Organic support standing on the object has bottom interface layers"
+Randomness seeded to: 3286101149
+[2026-12-10 10:32:30.425] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 10:32:30.425] [error] [MutablePolygon.cpp:253] Invalid parameter!
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Organic support standing on the object has bottom interface
+                 layers
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:1066
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1126: FAILED:
+  CHECK( interface_over_block(2) > 0. )
+with expansion:
+  0.0 > 0.0
+
+[2026-12-10 10:32:30.601] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 10:32:30.602] [error] [MutablePolygon.cpp:253] Invalid parameter!
+tests/fff_print/test_support_material.cpp:1128: FAILED:
+  CHECK( interface_over_block(-1) > 0. )
+with expansion:
+  0.0 > 0.0
+
+[2026-12-10 10:32:30.768] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 10:32:30.768] [error] [MutablePolygon.cpp:253] Invalid parameter!
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 4 passed | 2 failed
+
