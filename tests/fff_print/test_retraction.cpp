@@ -578,3 +578,183 @@ TEST_CASE(
     );
     CHECK(deretractions > 0);
 }
+
+TEST_CASE("A template may report a negative extra length on restart", "[retraction]")
+{
+    // The extra length of a de-retraction may be negative, in the configuration as from a
+    // template. It pushes back less than was retracted, but never retracts more.
+    const double restart_extra = GENERATE(-0.1, -5.);
+    CAPTURE(restart_extra);
+    TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.print.items.opt("retract_layer_change").set(true);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    config.print.items.opt("retract_restart_extra").set(0.);
+    // The template after the layer change retracts 0.2 mm more and asks for a negative extra.
+    config.printer.items.opt("layer_gcode")
+        .set(
+            "G1 E-0.2 F1500\n{e_retracted[0] = e_retracted[0] + 0.2}{e_restart_extra[0] = "
+            + std::to_string(restart_extra)
+            + "}"
+        );
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+    CHECK(gcode.find("Failed to process the custom G-code template") == std::string::npos);
+
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(true);
+    double retracted{0.};
+    bool after_template{false};
+    int templates{0};
+    int deretractions{0};
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const double dE{line.dist_E(self)};
+            const bool moves_xy{line.dist_XY(self) > 0.};
+            if (dE < 0.) {
+                INFO(
+                    "No retraction follows the template before the next extrusion, line "
+                    << line.raw()
+                );
+                CHECK(!after_template);
+                retracted -= dE;
+                // The retraction of the template, without a move.
+                if (!moves_xy && std::abs(dE + 0.2) < 1e-6) {
+                    after_template = true;
+                    ++templates;
+                }
+            } else if (dE > 0. && !moves_xy) {
+                if (after_template) {
+                    CHECK(dE == Approx(retracted + restart_extra).margin(1e-5));
+                    ++deretractions;
+                }
+                retracted      = 0.;
+                after_template = false;
+            } else if (dE > 0.) {
+                retracted      = 0.;
+                after_template = false;
+            }
+        }
+    );
+    CHECK(templates > 0);
+    if (restart_extra > -1.2) {
+        // The retracted length is 1.2 mm.
+        CHECK(deretractions == templates);
+    } else {
+        // Nothing is pushed back, the next extrusion starts retracted.
+        CHECK(deretractions == 0);
+    }
+}
+
+TEST_CASE("A negative extra length longer than the retraction de-retracts nothing", "[retraction]")
+{
+    // The de-retraction pushes back the retracted length plus the extra, but never less than
+    // nothing: it does not retract further.
+    const bool firmware = GENERATE(false, true);
+    CAPTURE(firmware);
+    TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.printer.items.opt("use_firmware_retraction").set(firmware);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    config.print.items.opt("retract_restart_extra").set(-1.5);
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(true);
+    int retractions{0};
+    int deretractions{0};
+    bool retracted{false};
+    bool firmware_retracted{false};
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (line.cmd_is("G10")) {
+                ++retractions;
+                firmware_retracted = true;
+            } else if (line.cmd_is("G11")) {
+                ++deretractions;
+                firmware_retracted = false;
+            } else if (line.cmd_is("G1") && line.dist_XY(self) == 0.) {
+                const double dE{line.dist_E(self)};
+                if (dE < 0.) {
+                    INFO("A retraction while retracted, line " << line.raw());
+                    CHECK(!retracted);
+                    ++retractions;
+                    retracted = true;
+                } else if (dE > 0.) {
+                    ++deretractions;
+                }
+            } else if (line.extruding(self) && line.dist_XY(self) > 0.) {
+                // Firmware retraction de-retracts by its own length, so every extrusion after
+                // a G10 must follow a G11.
+                INFO("An extrusion while retracted by the firmware, line " << line.raw());
+                CHECK(!firmware_retracted);
+                retracted = false;
+            }
+        }
+    );
+    CHECK(retractions > 0);
+    if (firmware) {
+        CHECK(deretractions > 0);
+    } else {
+        // Nothing is pushed back after a retraction of 1 mm with an extra length of -1.5 mm.
+        CHECK(deretractions == 0);
+    }
+}
+
+TEST_CASE(
+    "Firmware de-retraction keeps absolute E in sync with a negative extra length on restart",
+    "[retraction]"
+)
+{
+    // The firmware keeps its E position over G10 and G11, and so must the slicer. The filament start G-code primes
+    // to E1 and the extra length cancels the de-retraction: the first extrusion must still continue from E1, or from
+    // E0 after a reset.
+    TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(false);
+    config.printer.items.opt("use_firmware_retraction").set(true);
+    config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    config.print.items.opt("retract_before_travel").set(2.0);
+    config.print.items.opt("retract_restart_extra").set(-1.5);
+    config.print.items.opt("wipe").set(false);
+    for (auto& filament_settings : config.filament) {
+        filament_settings.items.opt("start_filament_gcode")
+            .set(std::string{"G92 E0\nG1 E1 F300\n{e_position[0] = 1}\n"});
+    }
+
+    const std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
+    CHECK(gcode.find("G11") != std::string::npos);
+
+    GCodeReader parser;
+    // The E position of the firmware, which G10 and G11 do not change.
+    double e{0.};
+    int extrusions{0};
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (line.cmd_is("G92")) {
+                if (line.has_e()) {
+                    e = line.e();
+                }
+            } else if ((line.cmd_is("G1") || line.cmd_is("G2") || line.cmd_is("G3"))
+                       && line.has_e()) {
+                if (line.dist_XY(self) > 0.) {
+                    INFO("An extruding move from E" << e << ", line " << line.raw());
+                    CHECK(line.e() > e);
+                    ++extrusions;
+                }
+                e = line.e();
+            }
+        }
+    );
+    CHECK(extrusions > 0);
+}

@@ -112,6 +112,10 @@ public:
     void retracted_by_wipe(bool toolchange, bool restart = true);
     std::string unretract();
     /**
+     * @brief Marks the extruder de-retracted by custom G-code, such as a color change, without emitting G-code.
+     */
+    void unretracted_by_custom_gcode();
+    /**
      * @brief Whether unretract() would de-retract the extruder and the de-retraction can be done while moving.
      */
     bool can_unretract_while_moving(unsigned int extruder_id) const;
