@@ -263,6 +263,26 @@ LegacyPresetImportPlan plan_legacy_preset_import(
     const std::vector<std::string>& physical_printer_names = {}
 );
 
+// What an import of presets of PrusaSlicer 2.x reads.
+enum class LegacyPresetImportSourceType
+{
+    // A config bundle (Export Config Bundle).
+    ConfigBundle,
+    // A data directory, with its vendor profiles and installed printers.
+    DataDir,
+};
+
+// Reads the presets of a config bundle (read_legacy_config_bundle()), or of a data directory with
+// its system presets (read_legacy_data_dir(), read_legacy_system_presets()), and plans their import
+// into `bundle` (plan_legacy_preset_import()). Nothing is written. Throws when the source cannot be
+// read; a source without presets gives a plan without entries.
+LegacyPresetImportPlan plan_legacy_preset_import(
+    LegacyPresetImportSourceType type,
+    const boost::filesystem::path& path,
+    const Domain::Preset::Bundle& bundle,
+    const std::vector<std::string>& physical_printer_names = {}
+);
+
 // A system printer of PrusaSlicer 2.9 as PrusaSlicer 3.0 has it: its 2.9 name, made from a system
 // printer preset of PrusaSlicer 3.0 and a nozzle of its printer configuration as the vendor profiles
 // of PrusaSlicer 2.9.7 name their printers ("Original Prusa MK4S 0.4 nozzle", "... HF0.4 nozzle",

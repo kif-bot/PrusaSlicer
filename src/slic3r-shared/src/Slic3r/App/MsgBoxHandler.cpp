@@ -10,6 +10,7 @@
 #include "Slic3r/App/Yoga/RootItem.hpp"
 #include "Slic3r/App/NumberEntryDialog.hpp"
 #include "Slic3r/App/OpenFiles/OpenFilesDialog.hpp"
+#include "Slic3r/App/LegacyImport/LegacyImportReportDialog.hpp"
 
 using namespace Slic3r::App::Yoga;
 
@@ -325,6 +326,16 @@ void MsgBoxHandler::confirm_open_files(
         std::move(done),
         m_navigator
     );
+}
+
+void MsgBoxHandler::show_legacy_import_report(
+    LegacyImport::LegacyImportReportModel model,
+    std::function<void(bool import)> done
+)
+{
+    ASSERT(!m_current_modal, "There is already modal window opened");
+    m_current_modal = m_root_item.emplace_back<
+        LegacyImport::LegacyImportReportDialog>(std::move(model), std::move(done), m_navigator);
 }
 
 void MsgBoxHandler::open_modal()

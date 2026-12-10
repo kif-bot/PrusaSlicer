@@ -75,6 +75,16 @@ AccountServiceSwitcher& AppServices::account_service_switcher() const
     return *m_account_service_switcher;
 }
 
+void AppServices::set_legacy_preset_import(LegacyImport::LegacyPresetImportController* controller)
+{
+    m_legacy_preset_import = controller;
+}
+
+LegacyImport::LegacyPresetImportController* AppServices::legacy_preset_import() const
+{
+    return m_legacy_preset_import;
+}
+
 void AppServices::set_pop_notification_center(
     std::unique_ptr<PopNotification::PopNotificationCenter>&& ptr
 )

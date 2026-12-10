@@ -24,6 +24,10 @@ namespace Slic3r::App::Lua {
 class PluginSystem;
 } // namespace Slic3r::App::Lua
 
+namespace Slic3r::App::LegacyImport {
+class LegacyPresetImportController;
+} // namespace Slic3r::App::LegacyImport
+
 namespace Slic3r::App {
 
 class MenuManager;
@@ -80,6 +84,12 @@ private:
      * picked in any file dialog.
      */
     boost::filesystem::path default_dialog_folder() const;
+
+    /**
+     * @brief The import of presets of PrusaSlicer 2.9, nullptr when it cannot start (none in this
+     * application, or an import is being written).
+     */
+    LegacyImport::LegacyPresetImportController* legacy_preset_import() const;
 
     void load_project();
 

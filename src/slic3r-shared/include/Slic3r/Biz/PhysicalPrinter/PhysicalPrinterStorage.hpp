@@ -33,6 +33,13 @@ public:
     /// {data_dir}/physical_printer, of the data directory when it was first asked for.
     static boost::filesystem::path default_dir();
 
+    /**
+     * @brief Loads the printers of the folder again, e.g. after files were added by an import.
+     * Throws std::runtime_error when the folder cannot be read, or is gone while printers were
+     * loaded; the printers loaded before stay then.
+     */
+    void reload();
+
     void remove_one(const std::string& uuid);
 
     const UuidPrinterMap& all_printers() const;
@@ -45,7 +52,14 @@ public:
     );
 
 private:
-    void load_all();
+    /// Whether the folder could be listed (Missing: it does not exist).
+    enum class LoadStatus
+    {
+        Loaded,
+        Missing,
+        Failed,
+    };
+    LoadStatus load_all();
     void save_one(const std::string& uuid);
     void save_all();
     /**

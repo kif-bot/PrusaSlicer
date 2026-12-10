@@ -5,6 +5,7 @@
 #include "Slic3r/App/Platform/AbstractRenderCanvas.hpp"
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/AppConfigInteractor.hpp"
+#include "Slic3r/App/LegacyImport/LegacyImportReportModel.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 
@@ -312,6 +313,22 @@ bool Navigator::confirm_open_files(
     current_render_module()->msg_box_handler()->confirm_open_files(
         std::move(files),
         options,
+        std::move(done)
+    );
+    set_modal_dialog(ModalDialog::MsgBox);
+    return true;
+}
+
+bool Navigator::show_legacy_import_report(
+    LegacyImport::LegacyImportReportModel model,
+    std::function<void(bool import)> done
+)
+{
+    if (!has_modules() || is_any_modal_dialog_opened()) {
+        return false;
+    }
+    current_render_module()->msg_box_handler()->show_legacy_import_report(
+        std::move(model),
         std::move(done)
     );
     set_modal_dialog(ModalDialog::MsgBox);
