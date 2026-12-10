@@ -1,7 +1,7 @@
 # #695 part A: refusal of a 2.x configuration with more filaments than its 3.0 slots
 
-Before: `7a5c142bc5` (master, the base of PR #735). After: `cd39189a1f` (PR #735 head, round 1 fixes).
-Both are Release builds of the CLI. The same script ran on each: `inputs/run.sh <slic3r-app-launcher> <out>`.
+Before: `7a5c142bc5` (master, the base of PR #735). After: `63ee1a5c4b` (PR #735 head, round 2).
+Both are Release builds of the CLI. The same script ran on each. To rerun it, put `Bridges_fail.3mf` and `legacy_2_9_7_mk4s_full.ini` into `inputs/`, then from this directory run `sh inputs/run.sh <slic3r-app-launcher> <out>`. (The captures were made with the same commands from a staging copy of `inputs/`.)
 The D-Bus warnings of a headless run are removed from the outputs.
 
 Cases:
