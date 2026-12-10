@@ -1,0 +1,34 @@
+Menu
+File
+New project
+Object list
+Add printer group
+Prusa CORE One & One+ 0.4 HF
+Bed 1
+Prepare
+Preview
+The configuration of PrusaSlicer 2.x cannot be used for the printer model "NO_SUCH_PRINTER": Cannot find compatible printer HW config
+Bed 1
+Prusa CORE One & One+ & One+ (Gen2)
+Prusa CORE One & One+ 0.4 HF
+Preset
+1
+Prusament PLA
+0.4 HF
+Print preset
+Print Goals
+Walls & perimeters
+Perimeters
+2
+2
+Infill
+Fill density
+Fill pattern
+Bed adhesion
+Brim type
+Supports
+Generate supports
+Style
+Export to
+Local drive
+Add objects to slice

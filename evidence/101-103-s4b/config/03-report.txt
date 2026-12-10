@@ -1,0 +1,47 @@
+Menu
+File
+New project
+New project (1)
+Object list
+Add printer group
+Prusa MK4S 0.4
+Bed 1
+Prepare
+Preview
+Imported the configuration of legacy_2_9_7_mk4s_e2e.ini with 3 differences
+Show report
+Save report...
+Bed 1
+(From 3mf) Prusa MK4S 0.4
+(From 3mf) Prusa MK4S 
+Preset
+1
+(From 3mf) 
+0.4
+Print preset
+Print Goals
+Walls & perimeters
+Perimeters
+4
+4
+Infill
+Fill density
+Fill pattern
+Bed adhesion
+Brim type
+Supports
+Generate supports
+Style
+Export to
+Local drive
+Add objects to slice
+Import from PrusaSlicer 2.9
+Imported the configuration of legacy_2_9_7_mk4s_e2e.ini with 3 differences.
+Only problems
+Configuration: legacy_2_9_7_mk4s_e2e.ini · Imported
+approximated: avoid_crossing_perimeters_max_detour = 20% -> avoid_crossing_perimeters_max_detour = 0. PrusaSlicer 3.0 has no detour limit in percent. 0 (no limit) is used.
+approximated: filament_load_time = 7 -> filament_change_time = 10.5. PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.
+approximated: filament_unload_time = 3.5 -> filament_change_time = 10.5. PrusaSlicer 3.0 has one filament change time per printer: the longest load time plus the longest unload time.
+Save report...
+Copy
+Close

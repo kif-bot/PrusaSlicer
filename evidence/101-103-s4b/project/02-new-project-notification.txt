@@ -1,0 +1,37 @@
+Menu
+File
+New project
+New project (1)
+Object list
+Add printer group
+Prusa MK4S 0.4
+Bed 1
+Prepare
+Preview
+Imported the configuration of legacy_2_9_7_mk4s_e2e.3mf with 3 differences
+Show report
+Save report...
+Bed 1
+(From 3mf) Prusa MK4S 0.4
+(From 3mf) Prusa MK4S 
+Preset
+1
+(From 3mf) 
+0.4
+Print preset
+Print Goals
+Walls & perimeters
+Perimeters
+4
+4
+Infill
+Fill density
+Fill pattern
+Bed adhesion
+Brim type
+Supports
+Generate supports
+Style
+Export to
+Local drive
+Add objects to slice
