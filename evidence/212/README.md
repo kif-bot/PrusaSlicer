@@ -17,7 +17,7 @@ Base `330ddd5f00`, head `dda91fa9e8`. The fix uses the lower of the small perime
 - `cor212c.sh`: the issue's project without arcs, with and without cooling.
 
 `corpus-compare.txt` (`cmpcorpus.py`): every file of `cor212.sh` except the issue's project differs only in 3 lines (the timestamp and two random ids). The reasons:
-- The profile speeds (external perimeter 170 mm/s, small perimeter 170 mm/s on MK4) never have an external perimeter slower than the small perimeter speed.
+- The profile speeds never make an external perimeter slower than the small perimeter speed: on MK4 both are 170 mm/s; on CORE One L the external perimeter is 200 mm/s and the small perimeter 170 mm/s, so the small perimeter speed stays the lower one, as before.
 - With the issue's speeds, the cooling slowdown (`slowdown_below_layer_time`) already slows the small layers of the cylinder to 20 mm/s on both sides. The cube, the wedge and the tube have no loop short enough to be a small perimeter.
 
 `corpus-paired.txt` (`pairf.py`, move by move, arc-free files only):
