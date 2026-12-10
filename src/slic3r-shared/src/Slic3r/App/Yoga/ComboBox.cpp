@@ -494,9 +494,10 @@ const std::string& ComboBox::override_label() const
     return m_override_label;
 }
 
-void ComboBox::set_override_label(const std::string& override_label)
+void ComboBox::set_override_label(const std::string& override_label, int wheel_from_index)
 {
-    m_override_label = override_label;
+    m_override_label       = override_label;
+    m_override_wheel_index = wheel_from_index;
 }
 
 Validator* ComboBox::validator() const
@@ -632,7 +633,10 @@ int ComboBox::wheel_index(int step) const
 {
     const int last = static_cast<int>(m_items.size()) - 1;
     if (!m_override_label.empty()) {
-        return step > 0 ? 0 : last;
+        if (m_override_wheel_index < 0 || m_override_wheel_index > last)
+            return step > 0 ? 0 : last;
+        const int index = std::clamp(m_override_wheel_index + step, 0, last);
+        return index != m_override_wheel_index ? index : -1;
     }
     if (!m_current_number) {
         return m_current_index >= 0 ? std::clamp(m_current_index + step, 0, last) : -1;

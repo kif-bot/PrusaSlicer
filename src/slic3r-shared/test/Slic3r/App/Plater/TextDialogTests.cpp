@@ -335,18 +335,55 @@ TEST_CASE_METHOD(
     loads = false;
     preset_combo().set_current_index(1);
     preset_combo().callbacks().selection_changed(1);
-    CHECK(preset_combo().override_label().empty());
+    CHECK(preset_combo().override_label() == "NORMAL");
     CHECK(preset_combo().current_index() == 0);
 
     // A text whose preset has the name of a stored preset without using it, e.g. because the font
     // of the stored preset does not open, is told apart from the stored preset.
     dialog->set_presets(presets, stored_count, "NORMAL");
-    CHECK_FALSE(preset_combo().override_label().empty());
-    CHECK(preset_combo().override_label() != "NORMAL");
-    CHECK(preset_combo().override_label().find("NORMAL") != std::string::npos);
+    const std::string same_name_label = preset_combo().override_label();
+    CHECK(same_name_label != "NORMAL");
+    // The marker is in front of the name, so a long clipped name does not hide it.
+    const size_t name_at = same_name_label.find("NORMAL");
+    CHECK(name_at != std::string::npos);
+    CHECK(name_at > 0);
 
     // A stored preset is shown as selected.
     dialog->set_presets(presets, 1, "MODERN");
     CHECK(preset_combo().override_label().empty());
     CHECK(preset_combo().current_index() == 1);
+}
+
+TEST_CASE_METHOD(
+    TextDialogFixture,
+    "Text dialog lets the mouse wheel pass a stored preset which does not load",
+    "[Emboss]"
+)
+{
+    const std::vector<std::string> presets{"NORMAL", "MODERN", "BOLD"};
+    dialog->set_presets(presets, 0);
+    App::Yoga::ComboBox* preset_combo = nullptr;
+    for (App::Yoga::ComboBox* combo : items_of<App::Yoga::ComboBox>(*dialog))
+        if (combo->items() == presets)
+            preset_combo = combo;
+    REQUIRE(preset_combo != nullptr);
+
+    // The font file of MODERN was moved.
+    std::vector<int> attempts;
+    dialog->callbacks().preset_selection_changed = [&attempts](int index)
+    {
+        attempts.push_back(index);
+        return index != 1;
+    };
+
+    hover(preset_combo);
+    mouse_wheel(1.f);
+    CHECK(attempts == std::vector<int>{1});
+    CHECK(preset_combo->override_label() == "NORMAL"); // the active preset stays shown
+    CHECK(preset_combo->current_index() == 0);
+
+    mouse_wheel(1.f);
+    CHECK(attempts == std::vector<int>{1, 2});
+    CHECK(preset_combo->override_label().empty());
+    CHECK(preset_combo->current_index() == 2);
 }
