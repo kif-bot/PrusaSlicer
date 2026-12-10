@@ -1,7 +1,7 @@
 Filters: "SupportMaterial: Organic support standing on the object has bottom interface layers"
-Randomness seeded to: 3286101149
-[2026-12-10 10:32:30.425] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:32:30.425] [error] [MutablePolygon.cpp:253] Invalid parameter!
+Randomness seeded to: 1321469828
+[2026-12-10 11:07:18.170] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:07:18.170] [error] [MutablePolygon.cpp:253] Invalid parameter!
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 fff_print_tests is a Catch2 v3.8.0 host application.
@@ -14,21 +14,28 @@ SupportMaterial: Organic support standing on the object has bottom interface
 tests/fff_print/test_support_material.cpp:1066
 ...............................................................................
 
-tests/fff_print/test_support_material.cpp:1126: FAILED:
-  CHECK( interface_over_block(2) > 0. )
+tests/fff_print/test_support_material.cpp:1130: FAILED:
+  CHECK( interface_layers_over_block(2, 0.2) == 2 )
 with expansion:
-  0.0 > 0.0
+  0 == 2
 
-[2026-12-10 10:32:30.601] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:32:30.602] [error] [MutablePolygon.cpp:253] Invalid parameter!
-tests/fff_print/test_support_material.cpp:1128: FAILED:
-  CHECK( interface_over_block(-1) > 0. )
+[2026-12-10 11:07:18.405] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:07:18.405] [error] [MutablePolygon.cpp:253] Invalid parameter!
+tests/fff_print/test_support_material.cpp:1132: FAILED:
+  CHECK( interface_layers_over_block(-1, 0.2) == 3 )
 with expansion:
-  0.0 > 0.0
+  0 == 3
 
-[2026-12-10 10:32:30.768] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:32:30.768] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:07:18.587] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:07:18.587] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:07:18.806] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:07:18.806] [error] [MutablePolygon.cpp:253] Invalid parameter!
+tests/fff_print/test_support_material.cpp:1135: FAILED:
+  CHECK( interface_layers_over_block(-1, 0.) == 3 )
+with expansion:
+  0 == 3
+
 ===============================================================================
 test cases: 1 | 1 failed
-assertions: 6 | 4 passed | 2 failed
+assertions: 8 | 5 passed | 3 failed
 

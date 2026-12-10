@@ -1,42 +1,46 @@
 Filters: "SupportMaterial: Organic support standing on the object has bottom interface layers"
-Randomness seeded to: 239243576
-[2026-12-10 10:31:03.640] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:03.640] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:03.869] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:03.869] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:04.056] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:04.056] [error] [MutablePolygon.cpp:253] Invalid parameter!
+Randomness seeded to: 3135716624
+[2026-12-10 11:05:30.519] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:30.520] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:30.782] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:30.782] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:30.968] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:30.968] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:31.185] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:31.185] [error] [MutablePolygon.cpp:253] Invalid parameter!
 ===============================================================================
-All tests passed (6 assertions in 1 test case)
+All tests passed (8 assertions in 1 test case)
 
 Filters: [SupportMaterial]
-Randomness seeded to: 2905359265
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.152] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.648] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:07.804] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:07.804] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:08.053] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:08.053] [error] [MutablePolygon.cpp:253] Invalid parameter!
-[2026-12-10 10:31:08.240] [error] [MutablePolygon.cpp:242] Impossible distance!
-[2026-12-10 10:31:08.240] [error] [MutablePolygon.cpp:253] Invalid parameter!
+Randomness seeded to: 967668611
+[2026-12-10 11:05:34.366] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.366] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.366] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.366] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.366] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.366] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.367] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.367] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.367] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.367] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.367] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.367] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.951] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.951] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.951] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.952] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.952] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.952] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:34.952] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:34.952] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:35.104] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:35.104] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:35.287] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:35.287] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:35.570] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:35.570] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-10 11:05:35.768] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 11:05:35.768] [error] [MutablePolygon.cpp:253] Invalid parameter!
 ===============================================================================
-All tests passed (69 assertions in 11 test cases)
+All tests passed (71 assertions in 11 test cases)
 

@@ -1,11 +1,11 @@
-# corpus188.sh: master f064a3dab8 (m1, m2) and the fix (f1, f2), two runs each. runhash.py hash of the normalized
-# G-code (comments, M73, M117 dropped; i231/i231nm converted from binary G-code first). i233 fails to load on both (#233).
-# class: identical = one hash for all four runs; noise = master and fix share a hash; changed = no shared hash.
+# corpus188.sh: master f064a3dab8 (m1, m2) and the fix 6eb3afc1a0 (f1, f2), two runs each. runhash.py hash of the
+# normalized G-code (comments, M73, M117 dropped; i231/i231nm converted from binary G-code first). i233 fails to load
+# on both (#233). class: identical = one hash for all four runs; noise = master and fix share a hash; changed = none shared.
 output                             m1           m2           f1           f2           class
-A_upsidedown-grid-b2               5a4a07cf0378 5a4a07cf0378 d438db067d03 5a4a07cf0378 noise
-A_upsidedown-organic-b-1           91a1a3417f57 47971e1581ca a027ba5e6794 6e6e496551b3 changed
+A_upsidedown-grid-b2               5a4a07cf0378 5a4a07cf0378 328826afc99e 5a4a07cf0378 noise
+A_upsidedown-organic-b-1           91a1a3417f57 47971e1581ca 6e6e496551b3 6e6e496551b3 changed
 A_upsidedown-organic-b0            91a1a3417f57 789b66f91a9e 91a1a3417f57 91a1a3417f57 noise
-A_upsidedown-organic-b2            91a1a3417f57 91a1a3417f57 3a6a07df700f 9628b2b75a76 changed
+A_upsidedown-organic-b2            91a1a3417f57 91a1a3417f57 6e6e496551b3 6e6e496551b3 changed
 U_overhang-grid-b2                 fe956767d2e1 fe956767d2e1 fe956767d2e1 fe956767d2e1 identical
 U_overhang-organic-b-1             678b3c9d6a65 678b3c9d6a65 678b3c9d6a65 678b3c9d6a65 identical
 U_overhang-organic-b0              678b3c9d6a65 678b3c9d6a65 678b3c9d6a65 678b3c9d6a65 identical
@@ -15,16 +15,16 @@ bridge-organic-b-1                 9f05b78bd76d 9f05b78bd76d 9f05b78bd76d 9f05b7
 bridge-organic-b0                  9f05b78bd76d 9f05b78bd76d 9f05b78bd76d 9f05b78bd76d identical
 bridge-organic-b2                  9f05b78bd76d 9f05b78bd76d 9f05b78bd76d 9f05b78bd76d identical
 extruder_idler-grid-b2             43ceaa4bd6a4 43ceaa4bd6a4 43ceaa4bd6a4 43ceaa4bd6a4 identical
-extruder_idler-organic-b-1         d897e728f8f9 e7fc58a0c274 e7fc58a0c274 d897e728f8f9 noise
+extruder_idler-organic-b-1         d897e728f8f9 e7fc58a0c274 bc43287d813d bc43287d813d changed
 extruder_idler-organic-b0          e7fc58a0c274 e7fc58a0c274 e7fc58a0c274 e7fc58a0c274 identical
-extruder_idler-organic-b2          e7fc58a0c274 d897e728f8f9 e7fc58a0c274 d897e728f8f9 noise
+extruder_idler-organic-b2          e7fc58a0c274 d897e728f8f9 bc43287d813d bc43287d813d changed
 frog_legs-grid-b2                  c93784f56fb6 c93784f56fb6 c93784f56fb6 c93784f56fb6 identical
 frog_legs-organic-b-1              afa29e644bad afa29e644bad afa29e644bad afa29e644bad identical
 frog_legs-organic-b0               afa29e644bad afa29e644bad afa29e644bad afa29e644bad identical
 frog_legs-organic-b2               afa29e644bad afa29e644bad afa29e644bad afa29e644bad identical
-i189                               c6f7da80404b 40107018f876 60cfe1c0977b 53b181d36d2f changed
-i190                               2838f301868c 368d5ac7bfbd 619eb0876898 2838f301868c noise
-i191                               cd1e039a1d36 cd1e039a1d36 cd1e039a1d36 cd1e039a1d36 identical
+i189                               c6f7da80404b 40107018f876 aa4ee560e69a cb88ea588404 changed
+i190                               2838f301868c 368d5ac7bfbd 63495153bb6d 2838f301868c noise
+i191                               cd1e039a1d36 cd1e039a1d36 b03e2fabb8b4 cd1e039a1d36 noise
 i229                               36f102c6f36d 36f102c6f36d 36f102c6f36d 36f102c6f36d identical
 i230                               c78048a64dff c78048a64dff c78048a64dff c78048a64dff identical
 i230nomod                          fa911b4212fb fa911b4212fb fa911b4212fb fa911b4212fb identical
@@ -32,7 +32,7 @@ i231                               51fe9a873d0e 51fe9a873d0e 51fe9a873d0e 51fe9a
 i231nm                             0f5e358cbdc9 0f5e358cbdc9 0f5e358cbdc9 0f5e358cbdc9 identical
 i232                               0f0a43b8ecbb 0f0a43b8ecbb 0f0a43b8ecbb 0f0a43b8ecbb identical
 i233n                              69bfa05402cf 69bfa05402cf 69bfa05402cf 69bfa05402cf identical
-i234                               5b0cf938ebee 5b0cf938ebee 4ff93a26ec07 4ff93a26ec07 changed
+i234                               5b0cf938ebee 5b0cf938ebee 4ff93a26ec07 5b0cf938ebee noise
 i235                               e70967e5eb47 e70967e5eb47 e70967e5eb47 e70967e5eb47 identical
 i236_bed1                          bbaeed95eb70 bbaeed95eb70 bbaeed95eb70 bbaeed95eb70 identical
 i236_bed2                          5512b0de150e 6287244a0296 6287244a0296 5512b0de150e noise
@@ -57,7 +57,7 @@ small_dorito-organic-b-1           173942058314 173942058314 173942058314 173942
 small_dorito-organic-b0            173942058314 173942058314 173942058314 173942058314 identical
 small_dorito-organic-b2            173942058314 173942058314 173942058314 173942058314 identical
 
-# Repeated runs of the fix build (same binary as f1, f2):
+# Repeated runs of the fix build df83e8111e (i189, i234; the r2 change does not apply at bottom interface layers 0):
 i189-1.gcode 2b8742023e6c
 i189-2.gcode 2b641a43a8fb
 i189-3.gcode bd555df290c2
@@ -79,6 +79,14 @@ c188/m1/A_upsidedown-organic-b2.gcode {'Support material': (12456, 148), 'Suppor
 c188/m2/A_upsidedown-organic-b2.gcode {'Support material': (12456, 148), 'Support material interface': (875, 4)}
 c188/f1/A_upsidedown-organic-b2.gcode {'Support material': (12324, 148), 'Support material interface': (1039, 6)}
 c188/f2/A_upsidedown-organic-b2.gcode {'Support material': (12324, 148), 'Support material interface': (1039, 6)}
+c188/m1/extruder_idler-organic-b-1.gcode {'Support material': (22101, 176), 'Support material interface': (513, 29)}
+c188/m2/extruder_idler-organic-b-1.gcode {'Support material': (22101, 176), 'Support material interface': (513, 29)}
+c188/f1/extruder_idler-organic-b-1.gcode {'Support material': (22040, 176), 'Support material interface': (577, 40)}
+c188/f2/extruder_idler-organic-b-1.gcode {'Support material': (22040, 176), 'Support material interface': (577, 40)}
+c188/m1/extruder_idler-organic-b2.gcode {'Support material': (22101, 176), 'Support material interface': (513, 29)}
+c188/m2/extruder_idler-organic-b2.gcode {'Support material': (22101, 176), 'Support material interface': (513, 29)}
+c188/f1/extruder_idler-organic-b2.gcode {'Support material': (22040, 176), 'Support material interface': (577, 40)}
+c188/f2/extruder_idler-organic-b2.gcode {'Support material': (22040, 176), 'Support material interface': (577, 40)}
 c188/m1/roof_on_block-organic-b-1.gcode {'Support material': (29255, 57), 'Support material interface': (4281, 2)}
 c188/m2/roof_on_block-organic-b-1.gcode {'Support material': (29255, 57), 'Support material interface': (4281, 2)}
 c188/f1/roof_on_block-organic-b-1.gcode {'Support material': (28902, 57), 'Support material interface': (4801, 4)}
@@ -87,3 +95,7 @@ c188/m1/roof_on_block-organic-b2.gcode {'Support material': (29255, 57), 'Suppor
 c188/m2/roof_on_block-organic-b2.gcode {'Support material': (29255, 57), 'Support material interface': (4281, 2)}
 c188/f1/roof_on_block-organic-b2.gcode {'Support material': (28902, 57), 'Support material interface': (4801, 4)}
 c188/f2/roof_on_block-organic-b2.gcode {'Support material': (28902, 57), 'Support material interface': (4801, 4)}
+c188/m1/i189.gcode {'Support material': (1388450, 1718), 'Support material interface': (93238, 960)}
+c188/m2/i189.gcode {'Support material': (1400062, 1718), 'Support material interface': (93333, 960)}
+c188/f1/i189.gcode {'Support material': (1385509, 1718), 'Support material interface': (93135, 960)}
+c188/f2/i189.gcode {'Support material': (1400841, 1718), 'Support material interface': (93335, 960)}
