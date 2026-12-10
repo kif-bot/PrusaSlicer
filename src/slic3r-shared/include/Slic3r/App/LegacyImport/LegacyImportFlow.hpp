@@ -87,17 +87,18 @@ struct LegacyImportCommitOutcome
     std::optional<Biz::Preset::LegacyPresetImportResult> result;
     /// Why the commit failed; some files may be written then.
     std::string commit_error;
-    /// Why the presets or the physical printers could not be loaded again after the commit. The
-    /// written files appear after a restart then.
+    /// Why the presets or the physical printers could not be loaded again after the commit; the
+    /// written files stay.
     std::string reload_error;
-    /// How many presets and physical printers the commit wrote are not loaded after the reload
-    /// (see count_not_loaded()). They appear after a restart.
+    /// How many presets, printer configurations and physical printers the commit wrote are not
+    /// loaded after the reload (see count_not_loaded()).
     std::size_t not_loaded{0};
 };
 
 /**
- * @brief How many of the presets and the physical printers that `result` wrote are missing from
- * the loaded `presets` (a user preset of its kind and name) and `physical_printer_uuids`.
+ * @brief How many of the presets, the printer configurations and the physical printers that
+ * `result` wrote are missing from the loaded `presets` (a user preset of its kind and name, a
+ * printer configuration of its id) and `physical_printer_uuids`.
  *
  * The loaders log a file they cannot read and go on, so a reload that does not throw may still
  * miss a written file.

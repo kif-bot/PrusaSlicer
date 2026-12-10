@@ -7,6 +7,7 @@
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
+#include "Slic3r/Biz/Preset/IO/UserPresetState.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 
 #include <boost/filesystem/directory.hpp>
@@ -278,6 +279,7 @@ TEST_CASE("A legacy import counts what it wrote and is not loaded", "[legacy_imp
         presets.bundle
     )};
     REQUIRE_FALSE(plan.presets.empty());
+    REQUIRE_FALSE(plan.printer_configs.empty());
     REQUIRE_FALSE(plan.physical_printers.empty());
 
     // A file the loader cannot read: it logs it and goes on, the reload does not fail.
@@ -307,7 +309,21 @@ TEST_CASE("A legacy import counts what it wrote and is not loaded", "[legacy_imp
                     }
                 }
             }
+            const fs::path printer_configs{
+                fs::path{presets.paths.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME
+            };
+            if (corrupt) {
+                // Empty: the printer configurations cannot be read.
+                overwrite(printer_configs, "");
+            }
             loaded = IO::load_bundle(presets.paths);
+            // As PresetInteractor::load_preset_bundle() adds the configurations of the user; one
+            // it cannot read is logged.
+            if (const auto configs = IO::load_user_printer_configs(printer_configs)) {
+                for (const auto& config : configs->configs) {
+                    loaded->printer_configs.emplace(config.id, config);
+                }
+            }
         },
         [&]
         {
@@ -333,8 +349,9 @@ TEST_CASE("A legacy import counts what it wrote and is not loaded", "[legacy_imp
     CHECK(outcome.reload_error.empty());
     REQUIRE_FALSE(outcome.result->files.empty());
     REQUIRE_FALSE(outcome.result->physical_printer_files.empty());
-    // One preset and one physical printer are written but not loaded.
-    CHECK(outcome.not_loaded == (corrupt ? 2 : 0));
+    REQUIRE_FALSE(outcome.result->printer_configs_file.empty());
+    // One preset, the printer configurations and one physical printer are written but not loaded.
+    CHECK(outcome.not_loaded == (corrupt ? 2 + plan.printer_configs.size() : 0));
 }
 
 TEST_CASE(

@@ -159,6 +159,14 @@ std::size_t count_not_loaded(
         const bool loaded = is_loaded();
         missing += loaded ? 0 : 1;
     }
+    // The printer configurations, when they were written.
+    if (!result.printer_configs_file.empty()) {
+        for (const Biz::Preset::LegacyPresetImportPlan::PrinterConfig& planned :
+             plan.printer_configs)
+        {
+            missing += presets.printer_configs.contains(planned.hw_config.id) ? 0 : 1;
+        }
+    }
     for (const std::string& file : result.physical_printer_files) {
         // Stored as "<uuid>.json".
         missing +=

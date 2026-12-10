@@ -402,8 +402,9 @@ void LegacyPresetImportController::on_committed(
                 // TRN Notification of an import of presets of PrusaSlicer 2.9, after the presets were written but some could not be loaded. {} is their number.
                 fmt::runtime(
                     Biz::_u8L(
-                        "The presets were written, but {} presets or physical printers cannot be "
-                        "loaded now. They appear after a restart of PrusaSlicer."
+                        "The presets were written, but {} presets, printer configurations or "
+                        "physical printers could not be loaded now. Check that the profile folder "
+                        "can be read, then restart PrusaSlicer."
                     )
                 ),
                 not_loaded
@@ -413,8 +414,8 @@ void LegacyPresetImportController::on_committed(
         text +=
             "\n"
             + Biz::_u8L(
-                "The presets were written, but they cannot be loaded now. They appear after a restart "
-                "of PrusaSlicer."
+                "The presets were written, but they could not be loaded now. Check that the profile "
+                "folder can be read, then restart PrusaSlicer."
             );
     }
 
