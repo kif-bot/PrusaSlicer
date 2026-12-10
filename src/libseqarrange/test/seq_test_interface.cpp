@@ -17,6 +17,9 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include <cmath>
+#include <random>
+#include <string>
 
 #include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
@@ -1247,4 +1250,226 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 
 /*----------------------------------------------------------------*/
 
+/*----------------------------------------------------------------*/
 
+namespace {
+
+using Slic3r::coord_t;
+using Slic3r::Point;
+
+const coord_t SEQ_TEST_MM = 1000000;
+
+Slic3r::Polygon make_RectanglePolygon(double min_x, double min_y, double max_x, double max_y)
+{
+    const auto c = [](double value) { return coord_t(std::llround(value * SEQ_TEST_MM)); };
+    return Slic3r::Polygon{
+        Point(c(min_x), c(min_y)),
+        Point(c(max_x), c(min_y)),
+        Point(c(max_x), c(max_y)),
+        Point(c(min_x), c(max_y))
+    };
+}
+
+// The geometry of the extruder of the Original Prusa CORE One, as the printer gantry data give it.
+PrinterGeometry make_CoreOnePrinterGeometry()
+{
+    const coord_t mm = SEQ_TEST_MM;
+    PrinterGeometry printer_geometry;
+    printer_geometry.plate                   = make_RectanglePolygon(0., 0., 250., 220.);
+    printer_geometry.convex_heights          = {0, 2 * mm, 23 * mm};
+    printer_geometry.box_heights             = {33 * mm, 120 * mm, 170 * mm};
+    printer_geometry.extruder_slices[0]      = {make_RectanglePolygon(-33., -37., 27., 19.)};
+    printer_geometry.extruder_slices[2 * mm] = {make_RectanglePolygon(-40., -69., 27., 20.)};
+    printer_geometry.extruder_slices[23 * mm] =
+        {make_RectanglePolygon(-44., -52., 35., 23.), make_RectanglePolygon(-37., -98., 26., -47.)};
+    printer_geometry.extruder_slices[33 * mm]  = {make_RectanglePolygon(-300., -49., 300., -19.)};
+    printer_geometry.extruder_slices[120 * mm] = {make_RectanglePolygon(-300., -300., 300., 10.)};
+    printer_geometry.extruder_slices[170 * mm] = {make_RectanglePolygon(-300., -300., 300., 300.)};
+    return printer_geometry;
+}
+
+// A polygon with the vertices on an ellipse with the semi-axes in mm about the origin, the first
+// one at the given angle.
+Slic3r::Polygon make_EllipsePolygon(int vertices, double semi_x, double semi_y, double rotation)
+{
+    Slic3r::Polygon polygon;
+    for (int i = 0; i < vertices; ++i) {
+        const double angle = rotation + 2. * M_PI * i / vertices;
+        polygon.points.emplace_back(
+            coord_t(std::llround(semi_x * std::cos(angle) * SEQ_TEST_MM)),
+            coord_t(std::llround(semi_y * std::sin(angle) * SEQ_TEST_MM))
+        );
+    }
+    return polygon;
+}
+
+// Two nearly round objects like those of a reported project, a tall one printed first and a short
+// one behind it: the short one passes the unreachable zone of the tall one within tenths of a
+// millimeter, where the decimated polygons depend on float noise.
+std::vector<ObjectToPrint> make_TallAndShortObjects()
+{
+    const coord_t mm = SEQ_TEST_MM;
+    ObjectToPrint tall;
+    tall.id             = 0;
+    tall.total_height   = 146345443;
+    tall.pgns_at_height = {
+        {0, make_EllipsePolygon(88, 52.5, 52.5, 0.)},
+        {2 * mm, make_EllipsePolygon(88, 52.5, 52.5, 0.)},
+        {23 * mm, make_EllipsePolygon(77, 42.2, 42.2, 0.)},
+        {33 * mm, make_EllipsePolygon(88, 41.9, 41.9, 0.)},
+        {120 * mm, make_EllipsePolygon(154, 12.2, 12.2, 0.)},
+        {170 * mm, Slic3r::Polygon{}},
+    };
+    ObjectToPrint short_object;
+    short_object.id             = 1;
+    short_object.total_height   = 40 * mm;
+    short_object.pgns_at_height = {
+        {0, make_EllipsePolygon(100, 33.95, 33.95, M_PI)},
+        {2 * mm, make_EllipsePolygon(100, 33.95, 33.95, M_PI)},
+        {23 * mm, make_EllipsePolygon(82, 21.44, 24.45, M_PI)},
+        {33 * mm, make_EllipsePolygon(92, 21.44, 23.33, M_PI)},
+        {120 * mm, Slic3r::Polygon{}},
+        {170 * mm, Slic3r::Polygon{}},
+    };
+    return {tall, short_object};
+}
+
+// Whether the check reports a conflict, with the short object moved by (dx, dy) mm and every
+// vertex moved by noise of up to +-amplitude units from the seed (none for seed 0). With
+// "decimated", the objects are checked with the decimated polygons as the check used them before
+// the envelope.
+bool
+check_TallAndShortConflict(double dx, double dy, unsigned seed, coord_t amplitude, bool decimated)
+{
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    SolverConfiguration solver_configuration(printer_geometry);
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+
+    std::vector<ObjectToPrint> objects = make_TallAndShortObjects();
+    std::mt19937 generator(seed);
+    std::uniform_int_distribution<coord_t> noise(-amplitude, amplitude);
+    for (ObjectToPrint& object : objects) {
+        for (auto& [height, polygon] : object.pgns_at_height) {
+            if (seed != 0) {
+                for (Point& point : polygon.points) {
+                    point += Point(noise(generator), noise(generator));
+                }
+            }
+            if (decimated && !polygon.points.empty()) {
+                Slic3r::Polygon decimated_polygon;
+                decimate_PolygonForSequentialSolver(tolerance, polygon, decimated_polygon, false);
+                polygon = decimated_polygon;
+            }
+        }
+    }
+    if (decimated) {
+        solver_configuration.decimation_precision = SEQ_DECIMATION_PRECISION_UNDEFINED;
+    }
+    ScheduledPlate plate;
+    plate.scheduled_objects.emplace_back(0, 86 * SEQ_TEST_MM, coord_t(82.4 * SEQ_TEST_MM));
+    plate.scheduled_objects.emplace_back(
+        1,
+        coord_t(std::llround((181.906428 + dx) * SEQ_TEST_MM)),
+        coord_t(std::llround((156.1 + dy) * SEQ_TEST_MM))
+    );
+    return check_ScheduledObjectsForSequentialConflict(
+               solver_configuration,
+               printer_geometry,
+               objects,
+               std::vector<ScheduledPlate>(1, plate)
+    )
+        .has_value();
+}
+
+} // namespace
+
+TEST_CASE(
+    "The check of placed objects keeps its verdict under float noise",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // The short object moves away from the tall one along X or Y, from -2 to 4 mm in steps of 0.1 mm. For every
+    // position, the check runs on the polygons as given and with noise of up to 1e-4 mm on every
+    // vertex (7 seeds), and so does the check with the decimated polygons. Printed per position:
+    // "C" all the checks report the conflict, "-" none does, or the number that do.
+    const coord_t amplitude = 100;
+    const int seeds         = 8;
+    const int steps         = 20; // from -2 mm
+    const int far_steps     = 40; // to 4 mm
+    for (const bool along_x : {true, false}) {
+        INFO("along " << (along_x ? "X" : "Y"));
+        std::vector<int> envelope_conflicts, decimation_conflicts;
+        std::string envelope_row, decimation_row;
+        const auto symbol = [&](int conflicts)
+        {
+            return conflicts == seeds ?
+                std::string(" C") :
+                conflicts == 0 ?
+                std::string(" -") :
+                " " + std::to_string(conflicts);
+        };
+        for (int step = -steps; step <= far_steps; ++step) {
+            const double shift = 0.1 * step;
+            int envelope = 0, decimation = 0;
+            for (unsigned seed = 0; seed < unsigned(seeds); ++seed) {
+                envelope += check_TallAndShortConflict(
+                    along_x ? shift : 0.,
+                    along_x ? 0. : shift,
+                    seed,
+                    amplitude,
+                    false
+                );
+                decimation += check_TallAndShortConflict(
+                    along_x ? shift : 0.,
+                    along_x ? 0. : shift,
+                    seed,
+                    amplitude,
+                    true
+                );
+            }
+            envelope_conflicts.push_back(envelope);
+            decimation_conflicts.push_back(decimation);
+            envelope_row += symbol(envelope);
+            decimation_row += symbol(decimation);
+        }
+        std::printf(
+            "Shift along %s from -2 to 4 mm, envelope:  %s\n",
+            along_x ? "X" : "Y",
+            envelope_row.c_str()
+        );
+        std::printf(
+            "Shift along %s from -2 to 4 mm, decimation:%s\n",
+            along_x ? "X" : "Y",
+            decimation_row.c_str()
+        );
+
+        // The reported position: the decimated polygons give the conflict only with some noise,
+        // the envelope always.
+        CHECK(envelope_conflicts[steps] == seeds);
+        // Wherever the decimation reports the conflict with some noise, the envelope reports it
+        // with any; it changes its verdict once, at most at one position (within the rounding of
+        // the solver, 0.1 mm), and not more than 3 mm beyond the farthest conflict of the
+        // decimation.
+        int last_decimation = -1, last_envelope = -1, mixed = 0;
+        for (int i = 0; i <= steps + far_steps; ++i) {
+            if (decimation_conflicts[i] > 0) {
+                CHECK(envelope_conflicts[i] == seeds);
+                last_decimation = i;
+            }
+            if (envelope_conflicts[i] > 0) {
+                last_envelope = i;
+            }
+            mixed += envelope_conflicts[i] > 0 && envelope_conflicts[i] < seeds;
+        }
+        CHECK(mixed <= 1);
+        for (int i = 0; i < last_envelope; ++i) {
+            CHECK(envelope_conflicts[i] == seeds);
+        }
+        CHECK(last_envelope >= last_decimation);
+        // The envelope is more cautious than the decimation with the worst noise by about its
+        // margin for each of the two polygons.
+        CHECK(last_envelope <= last_decimation + 30);
+    }
+}

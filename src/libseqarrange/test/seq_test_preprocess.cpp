@@ -19,7 +19,9 @@
 #include <math.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <random>
 #include <vector>
 #include "seq_slic3r_types.hpp"
@@ -1754,6 +1756,270 @@ TEST_CASE(
         );
     }
     CHECK(compared > 1000);
+}
+
+// The hulls of the comparison above, convex hulls of random points and regular polygons.
+static std::vector<Slic3r::Polygon> make_RandomHulls(int count)
+{
+    const coord_t mm = 1000000;
+    std::mt19937 generator(98);
+    std::uniform_real_distribution<double> unit(0., 1.);
+    std::vector<Slic3r::Polygon> hulls;
+    for (int i = 0; i < count; ++i) {
+        const double width    = 1. + 299. * unit(generator);
+        const double height   = 1. + 299. * unit(generator);
+        const double offset_x = 300. * unit(generator) - 150.;
+        const double offset_y = 300. * unit(generator) - 150.;
+        Slic3r::Points points;
+        if (i % 2 == 0) {
+            const int vertices = 3 + int(37 * unit(generator));
+            for (int j = 0; j < vertices; ++j) {
+                points.emplace_back(
+                    coord_t((offset_x + width * (unit(generator) - 0.5)) * mm),
+                    coord_t((offset_y + height * (unit(generator) - 0.5)) * mm)
+                );
+            }
+        } else {
+            const int vertices    = 5 + int(124 * unit(generator));
+            const double rotation = 2. * M_PI * unit(generator);
+            for (int j = 0; j < vertices; ++j) {
+                const double angle = rotation + 2. * M_PI * j / vertices;
+                points.emplace_back(
+                    coord_t((offset_x + width / 2. * std::cos(angle)) * mm),
+                    coord_t((offset_y + height / 2. * std::sin(angle)) * mm)
+                );
+            }
+        }
+        Slic3r::Polygon hull = Slic3r::Biz::Algorithms::Geometry::convex_hull(points);
+        if (hull.points.size() >= 3) {
+            Slic3r::Biz::Algorithms::Polygon::make_counter_clockwise(hull);
+            hulls.push_back(hull);
+        }
+    }
+    return hulls;
+}
+
+// Every vertex moved by a pseudo-random offset of up to +-amplitude units in each coordinate, as
+// float noise of the input does.
+static Slic3r::Polygon
+jitter_Polygon(const Slic3r::Polygon& polygon, std::mt19937& generator, coord_t amplitude)
+{
+    std::uniform_int_distribution<coord_t> offset(-amplitude, amplitude);
+    Slic3r::Polygon jittered = polygon;
+    for (Point& point : jittered.points) {
+        point += Point(offset(generator), offset(generator));
+    }
+    return jittered;
+}
+
+// The largest value of the dot product of the vertices with the unit vector in the given angle.
+static double calc_PolygonSupport(const Slic3r::Polygon& polygon, double angle)
+{
+    double support = -std::numeric_limits<double>::infinity();
+    for (const Point& point : polygon.points) {
+        support = std::max(support, std::cos(angle) * point.x() + std::sin(angle) * point.y());
+    }
+    return support;
+}
+
+// The largest distance of a vertex of the polygon outside the convex counter-clockwise outer one.
+static double calc_PolygonOutside(const Slic3r::Polygon& outer, const Slic3r::Polygon& polygon)
+{
+    double outside = 0.;
+    for (const Point& point : polygon.points) {
+        if (Slic3r::Biz::Algorithms::Polygon::contains(outer, point)) {
+            continue;
+        }
+        double distance = std::numeric_limits<double>::infinity();
+        for (size_t i = 0; i < outer.points.size(); ++i) {
+            const Vec2d a  = outer.points[i].cast<double>();
+            const Vec2d b  = outer.points[(i + 1) % outer.points.size()].cast<double>();
+            const Vec2d p  = point.cast<double>();
+            const double t = std::clamp((p - a).dot(b - a) / (b - a).squaredNorm(), 0., 1.);
+            distance       = std::min(distance, (p - a - t * (b - a)).norm());
+        }
+        outside = std::max(outside, distance);
+    }
+    return outside;
+}
+
+TEST_CASE(
+    "The polygon of the check contains the decimated polygon and follows the vertices",
+    "[Sequential Arrangement Preprocessing]"
+)
+{
+    // The check of placed objects uses the envelope, together with the decimated polygon where the
+    // decimation reaches beyond it. The envelope contains the hull and moves with its vertices by
+    // no more than they move; the polygon of the check contains the decimated polygon of the same
+    // input. With float noise, the decimated polygon of one noise is within the polygon of the
+    // check of another one, but for the hulls whose decimation grows beyond the envelope (thin
+    // and irregular ones; never the nearly round ones, whose decimation depends on noise). Also
+    // prints how far the envelope, the decimated polygon and the polygon of the check reach beyond
+    // the bounding box of the hull, relative to its larger side.
+    const coord_t mm        = 1000000;
+    const coord_t amplitude = 100; // 1e-4 mm
+    const SolverConfiguration solver_configuration;
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+    std::mt19937 generator(707);
+
+    int hulls = 0, compared = 0, beyond_envelope = 0, across_noise_outside = 0, round_hulls = 0;
+    double max_across_noise_mm = 0.;
+    std::vector<double> envelope_ratios, decimation_ratios, check_ratios, beyond_mm, beyond_ratios;
+    for (const Slic3r::Polygon& hull : make_RandomHulls(4000)) {
+        ++hulls;
+        const BoundingBox hull_box = get_extents(hull);
+        const double size          = double(
+            std::max(hull_box.max.x() - hull_box.min.x(), hull_box.max.y() - hull_box.min.y())
+        );
+        const auto extension = [&](const Slic3r::Polygon& polygon)
+        {
+            const BoundingBox box = get_extents(polygon);
+            return double(std::max(
+                {hull_box.min.x() - box.min.x(),
+                 hull_box.min.y() - box.min.y(),
+                 box.max.x() - hull_box.max.x(),
+                 box.max.y() - hull_box.max.y()}
+            ));
+        };
+
+        const Slic3r::Polygon envelope = calc_PolygonSequentialEnvelope(tolerance, hull);
+        REQUIRE(envelope.points.size() >= 3);
+        REQUIRE(envelope.points.size() <= size_t(SEQ_POLYGON_ENVELOPE_DIRECTIONS));
+        for (const Point& point : hull.points) {
+            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(envelope, point, false));
+        }
+        // One growth step of the half diagonal, the margin and the corners between directions.
+        CHECK(
+            extension(envelope)
+            <= 0.005 * 0.75 * size + SEQ_POLYGON_ENVELOPE_MARGIN * tolerance + 0.002 * size + 3.
+        );
+
+        Slic3r::Polygon decimated_polygon, check_polygon;
+        decimate_PolygonForSequentialSolver(tolerance, hull, decimated_polygon, false);
+        prepare_PolygonForSequentialSolver(solver_configuration, hull, check_polygon, false);
+        const double beyond_distance = calc_PolygonOutside(envelope, decimated_polygon);
+        const bool beyond            = beyond_distance > 0.;
+        // Nearly round hulls, as of turned parts: the decimation depends on float noise there, and
+        // stays within the envelope.
+        const double aspect = double(hull_box.max.x() - hull_box.min.x())
+            / double(hull_box.max.y() - hull_box.min.y());
+        if (hull.points.size() >= 24 && aspect >= 0.8 && aspect <= 1.25) {
+            ++round_hulls;
+            INFO(
+                "nearly round hull of "
+                << hull.points.size()
+                << " vertices, size "
+                << size / mm
+                << " mm, aspect "
+                << aspect
+                << ", decimated beyond the envelope by "
+                << beyond_distance / mm
+                << " mm, decimation extension "
+                << extension(decimated_polygon) / mm
+                << " mm"
+            );
+            CHECK_FALSE(beyond);
+        }
+        if (beyond) {
+            beyond_mm.push_back(beyond_distance / mm);
+            beyond_ratios.push_back(beyond_distance / size);
+        }
+        beyond_envelope += beyond;
+        envelope_ratios.push_back(extension(envelope) / size);
+        decimation_ratios.push_back(extension(decimated_polygon) / size);
+        check_ratios.push_back(extension(check_polygon) / size);
+
+        for (int seed = 0; seed < 4; ++seed) {
+            const Slic3r::Polygon polygon =
+                seed == 0 ? hull : jitter_Polygon(hull, generator, amplitude);
+            const Slic3r::Polygon jittered_envelope =
+                calc_PolygonSequentialEnvelope(tolerance, polygon);
+            // The support lines move by at most the growth of the largest move of a vertex
+            // (amplitude * sqrt(2)), and the center of the bounding box by half a unit more, and by
+            // the change of the margin: SEQ_POLYGON_ENVELOPE_MARGIN times the change of the
+            // distance of a vertex from the chord between its neighbors (2 * sqrt(2) * amplitude).
+            for (int k = 0; k < SEQ_POLYGON_ENVELOPE_DIRECTIONS; ++k) {
+                const double angle = 2. * M_PI * (k + 0.5) / SEQ_POLYGON_ENVELOPE_DIRECTIONS;
+                CHECK(
+                    std::abs(
+                        calc_PolygonSupport(jittered_envelope, angle)
+                        - calc_PolygonSupport(envelope, angle)
+                    )
+                    <= 1.01 * (1.5 * amplitude + 2.)
+                        + 4.
+                        + SEQ_POLYGON_ENVELOPE_MARGIN * 2.83 * amplitude
+                );
+            }
+
+            Slic3r::Polygon jittered_decimated, jittered_check;
+            decimate_PolygonForSequentialSolver(tolerance, polygon, jittered_decimated, false);
+            prepare_PolygonForSequentialSolver(
+                solver_configuration,
+                polygon,
+                jittered_check,
+                false
+            );
+            ++compared;
+            CHECK(calc_PolygonOutside(jittered_check, jittered_decimated) == 0.);
+            // The decimated polygon of this noise within the polygon of the check without noise,
+            // up to the move of the vertices (where the decimation keeps all of them, the margin
+            // is none).
+            const double across = calc_PolygonOutside(check_polygon, jittered_decimated);
+            if (across > 1.01 * 1.5 * amplitude + 4.) {
+                ++across_noise_outside;
+                max_across_noise_mm = std::max(max_across_noise_mm, across / mm);
+                CHECK((beyond || calc_PolygonOutside(jittered_envelope, jittered_decimated) > 0.));
+            }
+        }
+    }
+    std::printf(
+        "Hulls: %d, nearly round: %d, decimated beyond the envelope: %d; decimations under noise: %d, outside the check polygon without noise: %d, by at most %.4f mm\n",
+        hulls,
+        round_hulls,
+        beyond_envelope,
+        compared,
+        across_noise_outside,
+        max_across_noise_mm
+    );
+    for (std::vector<double>* values : {&beyond_mm, &beyond_ratios}) {
+        std::sort(values->begin(), values->end());
+        const auto at = [&](double q)
+        {
+            return values->empty() ?
+                0. :
+                (*values)[std::min(values->size() - 1, size_t(q * values->size()))];
+        };
+        std::printf(
+            "Decimated beyond the envelope, %s: median %.4f, 90%% %.4f, 99%% %.4f, max %.4f\n",
+            values == &beyond_mm ? "mm" : "relative to the size",
+            at(0.5),
+            at(0.9),
+            at(0.99),
+            values->empty() ? 0. : values->back()
+        );
+    }
+    for (std::vector<double>* values : {&envelope_ratios, &decimation_ratios, &check_ratios}) {
+        std::sort(values->begin(), values->end());
+        const auto at = [&](double q)
+        { return (*values)[std::min(values->size() - 1, size_t(q * values->size()))]; };
+        std::printf(
+            "%s extension / size: %zu values, median %.4f, 90%% %.4f, 99%% %.4f, max %.4f\n",
+            values == &envelope_ratios ?
+                "Envelope" :
+                values == &decimation_ratios ?
+                "Decimation" :
+                "Check polygon",
+            values->size(),
+            at(0.5),
+            at(0.9),
+            at(0.99),
+            values->back()
+        );
+    }
+    CHECK(compared > 10000);
+    CHECK(round_hulls > 200);
 }
 
 /*----------------------------------------------------------------*/

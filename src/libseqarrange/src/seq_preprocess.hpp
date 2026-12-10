@@ -191,6 +191,49 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
 					 Slic3r::Polygon       &decimated_polygon,
 					 bool                   extra_safety);
 
+// The number of fixed directions of the envelope, see calc_PolygonSequentialEnvelope().
+const int SEQ_POLYGON_ENVELOPE_DIRECTIONS = 64;
+// The margin of the envelope beyond one growth step of the hull, in decimation tolerances: the
+// tolerance, and the largest shift of the decimated polygon that the growth centers (half the
+// tolerance in each axis, the tolerance / sqrt(2)).
+const double SEQ_POLYGON_ENVELOPE_MARGIN = 1. + 0.70710678118654752;
+
+// How far the envelope reaches beyond one growth step of the hull: SEQ_POLYGON_ENVELOPE_MARGIN
+// decimation tolerances where the decimation may drop a vertex of the hull (a vertex within the
+// tolerance of the chord between its neighbors), none where it keeps them all (every vertex at
+// least twice the tolerance off that chord, as of a box), and in between it changes continuously.
+double calc_PolygonSequentialEnvelopeMargin(double DP_tolerance, const Slic3r::Polygon& polygon);
+
+// The polygon that the check of placed objects uses for an object polygon: the outer polygon of
+// the support lines in SEQ_POLYGON_ENVELOPE_DIRECTIONS fixed directions of the convex hull of the
+// polygon, grown by one step of the decimation growth about the center of its bounding box and by
+// calc_PolygonSequentialEnvelopeMargin().
+//
+// The decimation (decimate_PolygonForSequentialSolver()) chooses its vertices by the
+// Douglas-Peucker algorithm, which for a nearly round hull depends on float noise of the input: a
+// noise of 1e-5 mm turns the decimated polygon and moves its edges by tenths of a millimeter. The
+// envelope changes continuously with the vertices, so the check gives the same verdict under such
+// noise, and it contains the decimated polygon of a nearly round hull: the growth of the
+// decimation stops at the first step that contains the polygon, which is within the decimation
+// tolerance of the decimated one, and the growth centers the decimated polygon, whose bounding box
+// is within half the tolerance of that of the polygon in each axis.
+// Returns the convex hull of a polygon beyond SEQ_POLYGON_DECIMATION_MAX_COORDINATE, as the
+// decimation does.
+Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r::Polygon& polygon);
+
+// The polygon of an object that the solver uses at a height. For the check of placed objects, the
+// convex hull of the envelope and of the decimated polygon: the envelope where the decimation stays
+// within it, as it does for nearly round hulls, whose decimation depends on float noise; the
+// decimated polygon where its growth goes further, so that the check is never less cautious than
+// with the decimated polygon alone. With extra safety (the arrangement), the decimation of that
+// polygon, which contains it, so that an arranged plate passes the check.
+void prepare_PolygonForSequentialSolver(
+    const SolverConfiguration& solver_configuration,
+    const Slic3r::Polygon& polygon,
+    Slic3r::Polygon& prepared_polygon,
+    bool extra_safety
+);
+
 void extend_PolygonConvexUnreachableZone(const SolverConfiguration          &solver_configuration,
 					 const Slic3r::Polygon              &polygon,
 					 const std::vector<Slic3r::Polygon> &extruder_polygons,

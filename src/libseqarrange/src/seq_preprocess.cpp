@@ -402,6 +402,19 @@ Slic3r::Polygon scaleDown_PolygonForSequentialSolver(coord_t scale_factor, const
 }
 
 
+// The convex hull of the polygon as the solver truncates it. The truncation moves the vertices of a
+// convex polygon by less than one step, so that vertices closer than a few steps, as of a round
+// corner, may coincide or turn the polygon non-convex, and the solver tests points against convex
+// polygons.
+static Slic3r::Polygon scaleDown_ConvexPolygonForSequentialSolver(const Slic3r::Polygon &polygon)
+{
+    Slic3r::Polygon scale_down_polygon = scaleDown_PolygonForSequentialSolver(SEQ_SLICER_SCALE_FACTOR, polygon);
+    Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(scale_down_polygon.points);
+    Algorithms::Polygon::make_counter_clockwise(hull);
+    return hull;
+}
+
+
 void scaleUp_PositionForSlicer(const Rational &position_X,
 			       const Rational &position_Y,			       
 			       coord_t        &scaled_position_X,
@@ -691,12 +704,15 @@ void decimate_PolygonForSequentialSolver(const SolverConfiguration &solver_confi
 }
 
     
-void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
-					 const Slic3r::Polygon &polygon,
-					 Slic3r::Polygon       &decimated_polygon,
-					 bool                   extra_safety)
+// The decimation of the source polygon, grown until it contains the polygon, which contains the
+// source polygon; the fallbacks of the growth are those of the polygon.
+static void decimate_PolygonForContainedness(double                 DP_tolerance,
+					     const Slic3r::Polygon &source_polygon,
+					     const Slic3r::Polygon &polygon,
+					     Slic3r::Polygon       &decimated_polygon,
+					     bool                   extra_safety)
 {
-    decimated_polygon = polygon;
+    decimated_polygon = source_polygon;
     Algorithms::Polygon::make_counter_clockwise(decimated_polygon);
 
     Algorithms::DouglasPeucker::douglas_peucker(decimated_polygon, DP_tolerance);
@@ -806,6 +822,143 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
     #endif
 }
 
+void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
+					 const Slic3r::Polygon &polygon,
+					 Slic3r::Polygon       &decimated_polygon,
+					 bool                   extra_safety)
+{
+    decimate_PolygonForContainedness(DP_tolerance, polygon, polygon, decimated_polygon, extra_safety);
+}
+
+
+double calc_PolygonSequentialEnvelopeMargin(double DP_tolerance, const Slic3r::Polygon& polygon)
+{
+    // The decimation drops a vertex of the hull only within the tolerance of the chord that spans
+    // it, at least as far as the chord between its neighbors. The margin is full where the closest
+    // vertex to that chord is within the tolerance, and decreases to none at twice the tolerance,
+    // so that it changes continuously with the vertices.
+    Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(polygon.points);
+    const size_t count   = hull.points.size();
+    if (count < 3) {
+        return 0.;
+    }
+    double closest = std::numeric_limits<double>::infinity();
+    for (size_t i = 0; i < count; ++i) {
+        const Vec2d previous = hull.points[(i + count - 1) % count].cast<double>();
+        const Vec2d vertex   = hull.points[i].cast<double>();
+        const Vec2d next     = hull.points[(i + 1) % count].cast<double>();
+        const Vec2d chord    = next - previous;
+        const double length  = chord.norm();
+        if (length == 0.) {
+            return DP_tolerance * SEQ_POLYGON_ENVELOPE_MARGIN;
+        }
+        const Vec2d offset = vertex - previous;
+        const double distance = std::abs(chord.x() * offset.y() - chord.y() * offset.x()) / length;
+        closest               = std::min(closest, distance);
+    }
+    const double weight = std::clamp((2. * DP_tolerance - closest) / DP_tolerance, 0., 1.);
+    return weight * DP_tolerance * SEQ_POLYGON_ENVELOPE_MARGIN;
+}
+
+
+Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r::Polygon& polygon)
+{
+    const BoundingBox polygon_box = get_extents(polygon);
+    // The envelope reaches beyond the bounding box by at most the growth of its half diagonal, the
+    // margin, the slack and its corners between the directions (less than 0.2 % of the size).
+    const double half_size = 0.5
+        * std::max(double(polygon_box.max.x()) - polygon_box.min.x(),
+                   double(polygon_box.max.y()) - polygon_box.min.y());
+    const double reach = 0.01 * half_size
+        + 2. * SEQ_POLYGON_ENVELOPE_MARGIN * DP_tolerance
+        + 10. * SEQ_SLICER_SCALE_FACTOR;
+    if (std::max(
+            {-double(polygon_box.min.x()),
+             -double(polygon_box.min.y()),
+             double(polygon_box.max.x()),
+             double(polygon_box.max.y())}
+        ) + reach
+        > SEQ_POLYGON_DECIMATION_MAX_COORDINATE)
+    {
+        // Out of the range; the unreachable zones reject such a polygon.
+        Slic3r::Polygon hull = Algorithms::Geometry::convex_hull(polygon.points);
+        Algorithms::Polygon::make_counter_clockwise(hull);
+        return hull;
+    }
+
+    const double center_x = std::floor((double(polygon_box.min.x()) + polygon_box.max.x()) / 2);
+    const double center_y = std::floor((double(polygon_box.min.y()) + polygon_box.max.y()) / 2);
+    const int directions  = SEQ_POLYGON_ENVELOPE_DIRECTIONS;
+    // The support lines u_k . (p - c) = d_k of the hull grown about the center c and by the margin,
+    // see calc_PolygonSequentialEnvelopeMargin(). 2 units more cover the rounding of the vertices
+    // (by less than 1 unit).
+    const double margin = calc_PolygonSequentialEnvelopeMargin(DP_tolerance, polygon);
+    std::vector<double> cosines(directions), sines(directions), distances(directions);
+    for (int k = 0; k < directions; ++k) {
+        const double angle = 2. * M_PI * k / directions;
+        cosines[k]         = std::cos(angle);
+        sines[k]           = std::sin(angle);
+        double support     = -std::numeric_limits<double>::infinity();
+        for (const Point& point : polygon.points) {
+            support = std::max(
+                support,
+                cosines[k] * (point.x() - center_x) + sines[k] * (point.y() - center_y)
+            );
+        }
+        distances[k] = std::max(0., support) * SEQ_POLYGON_DECIMATION_GROW_FACTOR + margin + 2.;
+    }
+    // The vertices are the intersections of the lines in consecutive directions: every line
+    // touches the envelope, as it touches the grown hull, which the envelope contains.
+    Slic3r::Polygon envelope;
+    for (int k = 0; k < directions; ++k) {
+        const int l      = (k + 1) % directions;
+        const double det = cosines[k] * sines[l] - cosines[l] * sines[k];
+        const double x   = (distances[k] * sines[l] - distances[l] * sines[k]) / det;
+        const double y   = (cosines[k] * distances[l] - cosines[l] * distances[k]) / det;
+        const Point
+            vertex(coord_t(std::llround(center_x + x)), coord_t(std::llround(center_y + y)));
+        if (envelope.points.empty() || envelope.points.back() != vertex) {
+            envelope.points.push_back(vertex);
+        }
+    }
+    while (envelope.points.size() > 1 && envelope.points.front() == envelope.points.back()) {
+        envelope.points.pop_back();
+    }
+    return envelope;
+}
+
+
+void prepare_PolygonForSequentialSolver(
+    const SolverConfiguration& solver_configuration,
+    const Slic3r::Polygon& polygon,
+    Slic3r::Polygon& prepared_polygon,
+    bool extra_safety
+)
+{
+    const double DP_tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+    const Slic3r::Polygon envelope = calc_PolygonSequentialEnvelope(DP_tolerance, polygon);
+
+    // Where the growth of the decimation goes further than the envelope (the center of the growth
+    // close to a kept edge, or the bounding box of a polygon that the decimation reduces to fewer
+    // than 4 vertices), the decimated polygon is kept as well.
+    Slic3r::Polygon decimated_polygon;
+    decimate_PolygonForSequentialSolver(DP_tolerance, polygon, decimated_polygon, false);
+    Slic3r::Points points = envelope.points;
+    points.insert(points.end(), decimated_polygon.points.begin(), decimated_polygon.points.end());
+    Slic3r::Polygon check_polygon = Algorithms::Geometry::convex_hull(points);
+    Algorithms::Polygon::make_counter_clockwise(check_polygon);
+
+    if (extra_safety) {
+        // The decimation of the polygon, which has as few vertices as before the envelope, grown to
+        // contain the polygon of the check.
+        decimate_PolygonForContainedness(DP_tolerance, polygon, check_polygon, prepared_polygon, true);
+    } else {
+        prepared_polygon = check_polygon;
+    }
+}
+
 
 void extend_PolygonConvexUnreachableZone(const SolverConfiguration          &SEQ_UNUSED(solver_configuration),
 					 const Slic3r::Polygon              &polygon,
@@ -876,10 +1029,10 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 
 	    if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
 	    {
-		decimate_PolygonForSequentialSolver(solver_configuration,
-						    object_to_print.pgns_at_height[j].second,
-						    decimated_polygon,
-						    extra_safety);
+		prepare_PolygonForSequentialSolver(solver_configuration,
+						   object_to_print.pgns_at_height[j].second,
+						   decimated_polygon,
+						   extra_safety);
 	    }
 	    else
 	    {
@@ -953,9 +1106,7 @@ void prepare_ObjectPolygons(const SolverConfiguration                        &so
     assert(convex_level_polygons.size() >= 1);
     Polygon raw_polygon = convex_level_polygons[0];
 
-    scaleDown_PolygonForSequentialSolver(raw_polygon,
-					 object_polygon);
-    Algorithms::Polygon::make_counter_clockwise(object_polygon);
+    object_polygon = scaleDown_ConvexPolygonForSequentialSolver(raw_polygon);
 }
 
 
@@ -992,12 +1143,7 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
     {
 	for (unsigned int j = 0; j < scaled_unreachable_polygons[i].size(); ++j)
 	{	
-	    Polygon scale_down_polygon;
-	
-	    scaleDown_PolygonForSequentialSolver(scaled_unreachable_polygons[i][j],
-						 scale_down_polygon);
-        Algorithms::Polygon::make_counter_clockwise(scale_down_polygon);
-	    unreachable_polygons.push_back(scale_down_polygon);
+	    unreachable_polygons.push_back(scaleDown_ConvexPolygonForSequentialSolver(scaled_unreachable_polygons[i][j]));
 	}
     }    
 }
@@ -1039,12 +1185,7 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
     {
 	for (unsigned int j = 0; j < scaled_unreachable_polygons[i].size(); ++j)
 	{	
-	    Polygon scale_down_polygon;
-	    
-	    scaleDown_PolygonForSequentialSolver(scaled_unreachable_polygons[i][j],
-						 scale_down_polygon);
-        Algorithms::Polygon::make_counter_clockwise(scale_down_polygon);
-	    unreachable_polygons.push_back(scale_down_polygon);
+	    unreachable_polygons.push_back(scaleDown_ConvexPolygonForSequentialSolver(scaled_unreachable_polygons[i][j]));
 	}
     }
 }

@@ -698,10 +698,10 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 
 		if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
 		{
-		    decimate_PolygonForSequentialSolver(solver_configuration,
-							objects_to_print[i].pgns_at_height[j].second,
-							decimated_polygon,
-							true);
+		    prepare_PolygonForSequentialSolver(solver_configuration,
+						       objects_to_print[i].pgns_at_height[j].second,
+						       decimated_polygon,
+						       true);
 		}
 		else
 		{
@@ -1148,10 +1148,10 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 
 		if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
 		{
-		    decimate_PolygonForSequentialSolver(solver_configuration,
-							objects_to_print[i].pgns_at_height[j].second,
-							decimated_polygon,
-							true);
+		    prepare_PolygonForSequentialSolver(solver_configuration,
+						       objects_to_print[i].pgns_at_height[j].second,
+						       decimated_polygon,
+						       true);
 		}
 		else
 		{
