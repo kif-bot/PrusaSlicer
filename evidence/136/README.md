@@ -59,9 +59,7 @@ tile without gaps.
   A 20 x 20 mm surface, filled along X on this layer, over a bridge along X and, from `x = edge`
   on, a bridge along Y, which the layer already crosses. For the edge at 19.6, 19.2 and 14 mm, it
   runs the internal solid filler (`ipEnsuring`) on the parts and checks (the edge at 15.8 mm added
-  in round 4; in round 5 also the X bridge starting at y = 8 mm with the edge at 15.8 mm, where the
-  rest of the surface is L-shaped and its leg is the 4.2 mm strip over the Y bridge, checked
-  between y = 9 and 19 mm):
+  in round 4):
   - every part survives a shrink by 2 spacings on each side, so it is wider than 4 spacings;
   - over the Y bridge (from the edge to 20 mm), the lines cross it: more than 80 % of the
     `18 mm / spacing` rows between y = 1 and 19 mm have a line at least 4 mm long reaching into it
@@ -69,6 +67,11 @@ tile without gaps.
     1 mm long (round 4; the window was empty before, and the links between line ends along the
     edge are left out);
   - over the middle of the X bridge, the lines run along Y, across it, with under 2 mm along X.
+
+  Round 5 adds an L-shaped case: the X bridge starts at y = 8 mm and the Y bridge at x = 15.8 mm,
+  so the rest of the surface has a base below y = 8 mm and a 4.2 mm leg over the Y bridge. Over the
+  leg (x 15.8 to 20 mm, y 9 to 19 mm) more than 80 % of the `10 mm / spacing` rows must have a line
+  at least 4 mm long reaching into it, with under 2 mm of line along Y.
   `bridging-tests-on-a20ea155f8-with-unit-test.txt` (round 2 version of the test): on `a20ea155f8`
   a 16 mm2 part of the X bridge is too narrow to fill. `bridging-tests-on-235b71f353-with-round3-test.txt`:
   on the round-2 head, 3 assertions fail: with the edge at 19.6 mm a part of 30.5 mm2 is too narrow
@@ -235,7 +238,8 @@ as good as master:
 ## Round 5 (`66988cd2f9`)
 Review round 5, on the round-4 head, found two gaps in the check:
 - It measured the whole remainder. An L-shaped remainder, with a 6.65 mm base off the bridges and
-  a 4.2 mm leg over the Y bridge, passed on the long lines of its base, while the lines of the leg
+  a 4.2 mm leg over the Y bridge, passed on the long lines of its base (mostly off the bridges; only
+  its rightmost 4.2 mm is over the Y bridge), while the lines of the leg
   were dropped and the leg went to gap fill along the bridge. The check now measures only the lines
   over the part of the remainder resting on a bridge: at least half of their length (in the area
   inset by half a spacing) has to be in lines at least 4 mm long. The unit test covers this case.
