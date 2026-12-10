@@ -4,9 +4,11 @@
 
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/CLI/ProcessActions.hpp"
+#include "Slic3r/App/CLI/ProcessTransform.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Biz/ArrangeInteractor.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
@@ -16,11 +18,16 @@
 #include "Slic3r/Domain/Percentage.hpp"
 #include "Slic3r/Domain/Preset/Bundle.hpp"
 #include "Slic3r/Domain/Project.hpp"
+#include "libslic3r/SequentialArrange.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
+#include <limits>
+#include <map>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -168,6 +175,43 @@ const TestProfileSet* core_one_profile_set()
         }
     }
     return nullptr;
+}
+
+/**
+ * @brief Sets the test hooks of the sequential arrange while it lives.
+ */
+class ScopedSequentialArrangeTestHooks
+{
+public:
+    explicit ScopedSequentialArrangeTestHooks(App::CLI::SequentialArrangeTestHooks hooks)
+    {
+        App::CLI::set_sequential_arrange_test_hooks(std::move(hooks));
+    }
+
+    ~ScopedSequentialArrangeTestHooks()
+    {
+        App::CLI::set_sequential_arrange_test_hooks({});
+    }
+
+    ScopedSequentialArrangeTestHooks(const ScopedSequentialArrangeTestHooks&)            = delete;
+    ScopedSequentialArrangeTestHooks& operator=(const ScopedSequentialArrangeTestHooks&) = delete;
+};
+
+/**
+ * @brief Parameters exporting a 3MF and slicing a single 20 mm box with sequential printing, placed
+ * by --center: the sequential arrange is checked before the 3MF is written, and the slicing applies
+ * the checked result after it.
+ */
+App::InitParams center_and_slice_params(const fs::path& directory, const fs::path& output_dir)
+{
+    App::InitParams params = make_params(resolved_profile_sets().front());
+    params.config_options.push_back(complete_objects());
+    params.input.input_files   = {write_cube_stl(directory, "cube.stl", 20.).string()};
+    params.transform.center    = Vec2d{50., 50.};
+    params.action.export_3mf   = true;
+    params.action.export_gcode = true;
+    params.misc.output         = output_dir.string();
+    return params;
 }
 
 struct SequentialRun
@@ -897,4 +941,210 @@ TEST_CASE(
         CHECK(list_file_names(output_dir).empty());
         CHECK(errors.text().find("Error: One of the objects is too large") != std::string::npos);
     }
+}
+
+TEST_CASE(
+    "CLI slices with the sequential arrange checked before the model exports, without solving "
+    "again",
+    "[cli][sequential][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    App::InitParams params = center_and_slice_params(temp_dir.path(), output_dir);
+
+    // A second solve after the 3MF is written could fail, or give another result, when the 3MF is
+    // already written. Two solves with the same result cannot be told apart by the output: count
+    // them.
+    std::size_t solves{0};
+    const ScopedSequentialArrangeTestHooks hooks{
+        App::CLI::SequentialArrangeTestHooks{.on_solve = [&solves]() { ++solves; }}
+    };
+    REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+    CHECK(solves == 1);
+
+    const std::vector<std::string> files = list_file_names(output_dir);
+    CAPTURE(files);
+    CHECK(files.size() == 2);
+    CHECK(
+        std::ranges::any_of(
+            files,
+            [](const std::string& file) { return fs::path{file}.extension() == ".3mf"; }
+        )
+    );
+    CHECK(
+        std::ranges::any_of(
+            files,
+            [](const std::string& file) { return fs::path{file}.extension() == ".gcode"; }
+        )
+    );
+}
+
+namespace {
+
+struct HookedRun
+{
+    int exit_code;
+    std::size_t solves;
+    std::vector<std::string> output_files;
+    std::string errors;
+};
+
+/**
+ * @brief Runs center_and_slice_params() with @p hooks, and counts the solves.
+ */
+HookedRun run_center_and_slice(App::CLI::SequentialArrangeTestHooks hooks)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    App::InitParams params = center_and_slice_params(temp_dir.path(), output_dir);
+
+    std::size_t solves{0};
+    hooks.on_solve = [&solves]() { ++solves; };
+    const ScopedSequentialArrangeTestHooks scoped_hooks{std::move(hooks)};
+    const ErrorOutput errors;
+    const int exit_code = App::CLI::run(params);
+    return {exit_code, solves, list_file_names(output_dir), errors.text()};
+}
+
+/**
+ * @brief Replaces the result of the only checked printer by @p change of a copy of it.
+ */
+std::function<void(App::CLI::CheckedSequentialArranges&)>
+change_checked_result(std::function<void(SequentialArrangeResult&)> change)
+{
+    return [change = std::move(change)](App::CLI::CheckedSequentialArranges& checked)
+    {
+        // A failed assertion must not throw through the run.
+        CHECK(checked.size() == 1);
+        if (checked.size() != 1 || checked.front().result == nullptr) {
+            return;
+        }
+        SequentialArrangeResult result{*checked.front().result};
+        change(result);
+        checked.front().result = std::make_shared<const SequentialArrangeResult>(std::move(result));
+    };
+}
+
+} // namespace
+
+TEST_CASE(
+    "CLI reports a failed sequential arrange after the model exports as an internal error",
+    "[cli][sequential][timeout]"
+)
+{
+    // The check before the 3MF succeeds, but the slicing, after the 3MF is written, cannot obtain
+    // or apply its result. Exit code 4 tells that nothing was written, so it must not be used, and
+    // the slicing must not solve again.
+    App::CLI::SequentialArrangeTestHooks hooks;
+    SECTION("The checked results of the project lack its printer")
+    {
+        hooks.on_checked = [](App::CLI::CheckedSequentialArranges& checked) { checked.clear(); };
+    }
+    SECTION("The checked results lack the project")
+    {
+        hooks.on_gate_passed =
+            [](std::map<Domain::SelectionId, App::CLI::CheckedSequentialArranges>& checked)
+        {
+            CHECK(checked.size() == 1);
+            checked.clear();
+        };
+    }
+    SECTION("The checked result of the printer has no solver result")
+    {
+        hooks.on_checked = [](App::CLI::CheckedSequentialArranges& checked)
+        {
+            CHECK(checked.size() == 1);
+            if (!checked.empty()) {
+                checked.front().result.reset();
+            }
+        };
+    }
+    SECTION("The checked result places an instance that does not exist")
+    {
+        hooks.on_checked = change_checked_result(
+            [](SequentialArrangeResult& result)
+            {
+                CHECK_FALSE(result.placements.empty());
+                if (result.placements.empty()) {
+                    return;
+                }
+                result.placements.front().instance_id = std::numeric_limits<std::size_t>::max();
+            }
+        );
+    }
+    SECTION("The checked result has nothing to place but names another project")
+    {
+        // Found under the keys of the project and of its printer, but the interactor refuses
+        // it: it must not pass as a result with nothing to place.
+        hooks.on_checked = [](App::CLI::CheckedSequentialArranges& checked)
+        {
+            CHECK(checked.size() == 1);
+            if (checked.empty()) {
+                return;
+            }
+            checked.front().result     = std::make_shared<const SequentialArrangeResult>();
+            checked.front().project_id = Domain::INVALID_ID;
+        };
+    }
+
+    const HookedRun run = run_center_and_slice(std::move(hooks));
+    CAPTURE(run.errors, run.output_files);
+    CHECK(run.exit_code != App::CLI::exit_code_sequential_arrange_failed);
+    CHECK(run.exit_code == EXIT_FAILURE);
+    CHECK(run.solves == 1);
+    CHECK(run.errors.find("Internal error") != std::string::npos);
+    // The 3MF was written before, nothing was sliced.
+    REQUIRE(run.output_files.size() == 1);
+    CHECK(fs::path{run.output_files.front()}.extension() == ".3mf");
+}
+
+TEST_CASE(
+    "CLI applies a checked sequential arrange with nothing to place as no change",
+    "[cli][sequential][timeout]"
+)
+{
+    // Not a refusal: the interactor changes nothing for a result without placements.
+    const HookedRun run = run_center_and_slice(
+        App::CLI::SequentialArrangeTestHooks{
+            .on_checked = change_checked_result(
+                [](SequentialArrangeResult& result)
+                {
+                    result.placements.clear();
+                    result.bed_count = 0;
+                }
+            )
+        }
+    );
+    CAPTURE(run.errors, run.output_files);
+    CHECK(run.exit_code == EXIT_SUCCESS);
+    CHECK(run.solves == 1);
+    CHECK(run.output_files.size() == 2);
+}
+
+TEST_CASE(
+    "CLI fails before the model exports when a sequential check gives no result",
+    "[cli][sequential][timeout]"
+)
+{
+    // As a canceled check: no result, and no failure reported by the interactor.
+    const HookedRun run = run_center_and_slice(
+        App::CLI::SequentialArrangeTestHooks{
+            .on_check_result = [](std::optional<Biz::CheckedSequentialArrange>& result)
+            {
+                CHECK(result.has_value());
+                result.reset();
+            }
+        }
+    );
+    CAPTURE(run.errors);
+    CHECK(run.exit_code == App::CLI::exit_code_sequential_arrange_failed);
+    CHECK(run.solves == 1);
+    CHECK(run.output_files.empty());
+    CHECK(
+        run.errors.find("Error: The arrange for sequential printing was not checked.")
+        != std::string::npos
+    );
 }

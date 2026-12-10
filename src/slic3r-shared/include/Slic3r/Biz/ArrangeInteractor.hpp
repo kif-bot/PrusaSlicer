@@ -51,6 +51,21 @@ struct CheckedSequentialArrange
     std::shared_ptr<const SequentialArrangeResult> result;
 };
 
+/**
+ * @brief What ArrangeInteractor::apply_checked_sequential_arrange_outcome() did with a checked
+ *        result.
+ */
+enum class CheckedSequentialArrangeOutcome
+{
+    // The result was applied: the scene changed.
+    Applied,
+    // The result is valid and places nothing (no printable instance): nothing changed.
+    NothingToPlace,
+    // The result was refused, reported by IArrangeEventsListener::on_sequential_arrange_failed()
+    // or not: nothing changed.
+    Refused
+};
+
 class ArrangeInteractor : public WithListeners<IArrangeEventsListener>
 {
 public:
@@ -131,6 +146,15 @@ public:
      *         project is no longer the selected one.
      */
     bool apply_checked_sequential_arrange(const CheckedSequentialArrange& checked);
+
+    /**
+     * @brief apply_checked_sequential_arrange(), telling a refusal apart from a valid result with
+     *        nothing to place. Both change nothing, but only the refusal means that the result could
+     *        not be applied: @p checked has no solver result, its project is gone or no longer the
+     *        selected one, its printer is gone, or the refusals of arrange_beds() hold.
+     */
+    CheckedSequentialArrangeOutcome
+    apply_checked_sequential_arrange_outcome(const CheckedSequentialArrange& checked);
 
     /**
      * @brief Whether arrange_beds() arranges the beds of the config container for sequential

@@ -15,6 +15,8 @@
 #include "Slic3r/TestUtils/TestData.hpp"
 #include "libslic3r/SequentialArrange.hpp"
 #include <algorithm>
+#include <limits>
+#include <memory>
 #include <chrono>
 #include <cmath>
 #include <optional>
@@ -1269,6 +1271,71 @@ struct JobRecorder : Biz::Platform::JobManager::IJobManagerStatusChangedListener
 };
 
 } // namespace
+
+TEST_CASE_METHOD(
+    SequentialArrangeFixture,
+    "Applying a checked sequential arrange tells a refusal from nothing to place",
+    "[ArrangeInteractor][SequentialArrange]"
+)
+{
+    const Domain::ModelInstance* box{add_box(20., 10.)};
+    check_only = true;
+    arrange_all();
+    REQUIRE(sequential_listener.errors.empty());
+    REQUIRE(checked.has_value());
+    REQUIRE(checked->result != nullptr);
+    REQUIRE_FALSE(checked->result->placements.empty());
+
+    using Biz::CheckedSequentialArrangeOutcome;
+    const Domain::Vec3d offset_before{box->get_offset()};
+    const std::vector<std::size_t> order_before{object_order()};
+
+    // A valid result without placements, under the keys of the checked one.
+    Biz::CheckedSequentialArrange empty{*checked};
+    empty.result = std::make_shared<const SequentialArrangeResult>();
+    CHECK(
+        arrange_interactor.apply_checked_sequential_arrange_outcome(empty)
+        == CheckedSequentialArrangeOutcome::NothingToPlace
+    );
+    CHECK_FALSE(arrange_interactor.apply_checked_sequential_arrange(empty));
+
+    // The same empty result is refused when it cannot be applied.
+    Biz::CheckedSequentialArrange other_project{empty};
+    other_project.project_id = Domain::INVALID_ID;
+    CHECK(
+        arrange_interactor.apply_checked_sequential_arrange_outcome(other_project)
+        == CheckedSequentialArrangeOutcome::Refused
+    );
+    Biz::CheckedSequentialArrange other_printer{empty};
+    other_printer.config_container_id = std::numeric_limits<std::size_t>::max();
+    CHECK(
+        arrange_interactor.apply_checked_sequential_arrange_outcome(other_printer)
+        == CheckedSequentialArrangeOutcome::Refused
+    );
+    Biz::CheckedSequentialArrange no_result{*checked};
+    no_result.result.reset();
+    CHECK(
+        arrange_interactor.apply_checked_sequential_arrange_outcome(no_result)
+        == CheckedSequentialArrangeOutcome::Refused
+    );
+    Biz::CheckedSequentialArrange other_project_placed{*checked};
+    other_project_placed.project_id = Domain::INVALID_ID;
+    CHECK(
+        arrange_interactor.apply_checked_sequential_arrange_outcome(other_project_placed)
+        == CheckedSequentialArrangeOutcome::Refused
+    );
+
+    // Nothing changed so far.
+    CHECK(box->get_offset() == offset_before);
+    CHECK(object_order() == order_before);
+
+    // The checked result itself applies.
+    CHECK(
+        arrange_interactor.apply_checked_sequential_arrange_outcome(*checked)
+        == CheckedSequentialArrangeOutcome::Applied
+    );
+    CHECK(sequential_listener.errors.empty());
+}
 
 TEST_CASE_METHOD(
     SequentialArrangeFixture,

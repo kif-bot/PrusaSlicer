@@ -1281,27 +1281,37 @@ static int perform_slicing_exports(
         // honored when printing (they will be only centered, unless --dont-arrange
         // is supplied).
         if (!transform.dont_arrange.has_value() || !transform.dont_arrange.value()) {
+            // Every project that arranges sequentially was arranged, or checked, before anything
+            // was written, where a failed arrange fails the run with
+            // exit_code_sequential_arrange_failed. The model exports may be written by now, so the
+            // arrange here must not fail: when it does, it is an internal error.
             const bool allow_rotations{transform.arrange_rotations.value_or(false)};
+            bool arranged{true};
             if (const auto checked = checked_arranges.find(project_id);
                 checked != checked_arranges.end())
             {
                 // The final arrange was checked before anything was written: apply its result
                 // instead of solving again, which could fail now. Nothing changed the model since,
                 // so the result applies as checked.
-                if (!apply_checked_arrange_and_wait(
-                        runtime,
-                        project_id,
-                        allow_rotations,
-                        checked->second
-                    ))
-                {
-                    return exit_code_sequential_arrange_failed;
-                }
+                arranged = apply_checked_arrange_and_wait(
+                    runtime,
+                    project_id,
+                    allow_rotations,
+                    checked->second
+                );
             } else if (std::ranges::find(arranged_project_ids, project_id)
-                           == arranged_project_ids.end()
-                       && !arrange_and_wait(runtime, project_id, allow_rotations))
+                       == arranged_project_ids.end())
             {
-                return exit_code_sequential_arrange_failed;
+                // The ordinary arrange, which cannot fail.
+                arranged = !arranges_sequentially(runtime, project_id)
+                    && arrange_and_wait(runtime, project_id, allow_rotations);
+            }
+            if (!arranged) {
+                boost::nowide::cerr
+                    << "Internal error: Slicing could not obtain or apply the checked arrange for "
+                       "sequential printing. Nothing was sliced."
+                    << std::endl;
+                return EXIT_FAILURE;
             }
             if (transform.center.has_value()) {
                 center_selected_project_beds_around_point(runtime, transform.center.value());
@@ -1548,6 +1558,11 @@ int process_actions(
         }
         if (!project_ids.empty()) {
             project_interactor.select_project(selected_project_id);
+        }
+        if (const SequentialArrangeTestHooks& hooks{sequential_arrange_test_hooks()};
+            hooks.on_gate_passed)
+        {
+            hooks.on_gate_passed(checked_arranges);
         }
     }
 
