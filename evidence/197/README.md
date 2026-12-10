@@ -22,8 +22,10 @@ Base: fork master `49a1e5714a`. Head: branch `epic/21-leftover-part-extruder` (t
 | `4-preview-tool` | legend "Extruder 1" only | legend "Extruder 6" only |
 | `gcode-tools.txt` | **T0 only** (2 `T0` lines), 720.5 mm on T0 | **T5 only** (3 `T5` lines incl. the indented one of the INDX tool-change macro), 720.5 mm on T5 |
 
-Head only, the other branch of the delete rule (the object already has its own extruder):
-- `5-object-own-extruder4`: a second two-file object, set to extruder 4 while it still has two parts (parts keep 1 and 2).
-- `6-after-deleting-part-keeps4`: its second part deleted. The part extruder is dropped, the object prints with its own extruder 4 (badge 4, drawn red).
+Head only, an object with its own extruder before the part delete (parity with 2.9.7: the remaining part's extruder moves to the object and replaces its value, so the part keeps printing with the extruder it printed with):
+- `5-object-own-extruder4-before-delete`: a two-file object set to extruder 4 while it still has two parts (the parts keep 1 and 2, they print with 1 and 2).
+- `6-after-delete-part-extruder1`: its second part deleted. The sidebar and the list badge show 1, the extruder of the remaining part.
+- `7-after-delete-deselected`, `8-preview-tool`: drawn in the colour of extruder 1, preview legend "Extruder 1".
+- `gcode-tools-own-extruder.txt`: **T0 only**, 720.5 mm on T0, the same tool the part printed with before the deletion.
 
 The G-code was counted for every `T<n>` line including indented ones, and for the filament of moves with XY and positive E (G1/G2/G3) per tool.
