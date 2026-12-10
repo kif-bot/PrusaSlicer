@@ -72,7 +72,8 @@ three builds: master `80209e5523` with the new tests, the widening, and the wrap
 - `../e15-corpus/tools/zdiff.py` lists per layer the extrusion length per role that changes.
 - `bridge-directions.txt` has, for every layer whose bridge infill changes, the main directions of
   the bridge lines in 1-degree bins with their share of the length, and the mean and median length
-  of the lines over 1 mm (`../e15-corpus/tools/bdir.py`).
+  of the lines over 1 mm (`../e15-corpus/tools/bdir.py`). For an even count of lines, the median
+  is the upper of the two middle values.
 
 **Widening against master** (`changed-layers-widening-vs-master.txt`):
 - `i147-TPUDuckNoInfillBugSample` z 22.7 (0 % infill): the bridge covers one more line at its top
