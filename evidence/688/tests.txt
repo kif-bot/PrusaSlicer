@@ -1,18 +1,43 @@
-# Head e7c28a6d23 on master afeb085b6f
+# Head 2071e82ff7 on master e6c120dae6, incremental build. The full build of 920780e846 (the same head before the comment and include fixes) passed the same suites.
 == head [retraction]
-All tests passed (161827 assertions in 14 test cases)
+All tests passed (168564 assertions in 16 test cases)
 == head [GCodeWriter]
-All tests passed (180 assertions in 5 test cases)
+All tests passed (190 assertions in 6 test cases)
 == head [Multi]
 All tests passed (1846 assertions in 17 test cases)
 == head [ToolChangeMotion]
 All tests passed (1701 assertions in 15 test cases)
 == head [AvoidCrossingPerimeters]
-All tests passed (202 assertions in 3 test cases)
+All tests passed (203 assertions in 3 test cases)
 == head [PressureAdvance]
-All tests passed (113996 assertions in 10 test cases)
+All tests passed (114036 assertions in 10 test cases)
 
-== control: color change through the writer's unretract() with its output dropped (as on master)
+# Controls at the round 3 commit on afeb085b6f
+== color change slice with writer().unretract()
+CONTROL_CC_exit=42
+tests/fff_print/test_line_context.cpp:1557: FAILED:
+  CHECK( *new_e > e )
+with expansion:
+  0.60663999999999996 > 5.0
+--
+tests/fff_print/test_line_context.cpp:1557: FAILED:
+  CHECK( *new_e > e )
+with expansion:
+  0.60663999999999996 > 5.0
+test cases:    1 |    0 passed | 1 failed
+assertions: 6978 | 6976 passed | 2 failed
+
+== used filament with the previous Extruder.cpp
+CONTROL_UF_exit=42
+tests/fff_print/test_gcodewriter.cpp:599: FAILED:
+  CHECK( writer.extruder()->used_filament() == Approx(2.) )
+with expansion:
+  3.0 == Approx( 2.0 )
+with message:
+test cases:  1 | 1 failed
+assertions: 10 | 9 passed | 1 failed
+
+# Control at the round 2 commit: writer-level color change through unretract()
 NOFIX_CC_exit=42
 tests/fff_print/test_gcodewriter.cpp:577: FAILED:
   CHECK_THAT( gcode, Catch::Matchers::ContainsSubstring(reported ? "E5.5" : "E2.5") )
@@ -40,7 +65,6 @@ with expansion:
   reported := true
 test cases:  1 | 1 failed
 assertions: 12 | 8 passed | 4 failed
-
 == master sources: A negative extra length on restart after a tool change keeps the de-retraction in place
 (run at cf505d9ed1, the spread check is unchanged)
 tests/fff_print/test_tool_change_motion.cpp: FAILED: CHECK( spreads == 0 ) with expansion 10 == 0, restart_extra := -1.5

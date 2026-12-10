@@ -1,0 +1,28 @@
+### mk4-fw-abs-extra.gcode
+76d75
+< G92 E0
+81a81
+> G11 ; unretract
+106a107
+> G11 ; unretract
+229a231
+> G11 ; unretract
+269a272
+> G11 ; unretract
+413a417
+> G11 ; unretract
+434a439
+### mk4-fw-abs.gcode
+76d75
+< G92 E0
+83d81
+< G92 E0
+110d107
+< G92 E0
+235d231
+< G92 E0
+277d272
+< G92 E0
+423d417
+< G92 E0
+446d439

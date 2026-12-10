@@ -1,0 +1,1175 @@
+### mk4-fw-abs-extra.gcode
+76d75
+< G92 E0
+81a81
+> G11 ; unretract
+106a107
+> G11 ; unretract
+229a231
+> G11 ; unretract
+269a272
+> G11 ; unretract
+413a417
+> G11 ; unretract
+434a439
+> G11 ; unretract
+577a583
+> G11 ; unretract
+598a605
+> G11 ; unretract
+612a620
+> G11 ; unretract
+641a650
+> G11 ; unretract
+662a672
+> G11 ; unretract
+676a687
+> G11 ; unretract
+705a717
+> G11 ; unretract
+726a739
+> G11 ; unretract
+740a754
+> G11 ; unretract
+769a784
+> G11 ; unretract
+790a806
+> G11 ; unretract
+804a821
+> G11 ; unretract
+833a851
+> G11 ; unretract
+854a873
+> G11 ; unretract
+868a888
+> G11 ; unretract
+897a918
+> G11 ; unretract
+918a940
+> G11 ; unretract
+932a955
+> G11 ; unretract
+961a985
+> G11 ; unretract
+982a1007
+> G11 ; unretract
+996a1022
+> G11 ; unretract
+1025a1052
+> G11 ; unretract
+1046a1074
+> G11 ; unretract
+1060a1089
+> G11 ; unretract
+1089a1119
+> G11 ; unretract
+1110a1141
+> G11 ; unretract
+1124a1156
+> G11 ; unretract
+1153a1186
+> G11 ; unretract
+1174a1208
+> G11 ; unretract
+1188a1223
+> G11 ; unretract
+1217a1253
+> G11 ; unretract
+1238a1275
+> G11 ; unretract
+1252a1290
+> G11 ; unretract
+1281a1320
+> G11 ; unretract
+1302a1342
+> G11 ; unretract
+1316a1357
+> G11 ; unretract
+1345a1387
+> G11 ; unretract
+1366a1409
+> G11 ; unretract
+1380a1424
+> G11 ; unretract
+1409a1454
+> G11 ; unretract
+1430a1476
+> G11 ; unretract
+1444a1491
+> G11 ; unretract
+1473a1521
+> G11 ; unretract
+1494a1543
+> G11 ; unretract
+1508a1558
+> G11 ; unretract
+1537a1588
+> G11 ; unretract
+1558a1610
+> G11 ; unretract
+1572a1625
+> G11 ; unretract
+1601a1655
+> G11 ; unretract
+1622a1677
+> G11 ; unretract
+1636a1692
+> G11 ; unretract
+1665a1722
+> G11 ; unretract
+1686a1744
+> G11 ; unretract
+1700a1759
+> G11 ; unretract
+1729a1789
+> G11 ; unretract
+1750a1811
+> G11 ; unretract
+1764a1826
+> G11 ; unretract
+1793a1856
+> G11 ; unretract
+1814a1878
+> G11 ; unretract
+1828a1893
+> G11 ; unretract
+1857a1923
+> G11 ; unretract
+1878a1945
+> G11 ; unretract
+1892a1960
+> G11 ; unretract
+1921a1990
+> G11 ; unretract
+1942a2012
+> G11 ; unretract
+1956a2027
+> G11 ; unretract
+1985a2057
+> G11 ; unretract
+2006a2079
+> G11 ; unretract
+2020a2094
+> G11 ; unretract
+2049a2124
+> G11 ; unretract
+2070a2146
+> G11 ; unretract
+2084a2161
+> G11 ; unretract
+2113a2191
+> G11 ; unretract
+2134a2213
+> G11 ; unretract
+2148a2228
+> G11 ; unretract
+2177a2258
+> G11 ; unretract
+2198a2280
+> G11 ; unretract
+2212a2295
+> G11 ; unretract
+2241a2325
+> G11 ; unretract
+2262a2347
+> G11 ; unretract
+2276a2362
+> G11 ; unretract
+2305a2392
+> G11 ; unretract
+2326a2414
+> G11 ; unretract
+2340a2429
+> G11 ; unretract
+2369a2459
+> G11 ; unretract
+2390a2481
+> G11 ; unretract
+2404a2496
+> G11 ; unretract
+2433a2526
+> G11 ; unretract
+2454a2548
+> G11 ; unretract
+2468a2563
+> G11 ; unretract
+2497a2593
+> G11 ; unretract
+2518a2615
+> G11 ; unretract
+2532a2630
+> G11 ; unretract
+2561a2660
+> G11 ; unretract
+2582a2682
+> G11 ; unretract
+2596a2697
+> G11 ; unretract
+2625a2727
+> G11 ; unretract
+2646a2749
+> G11 ; unretract
+2660a2764
+> G11 ; unretract
+2689a2794
+> G11 ; unretract
+2710a2816
+> G11 ; unretract
+2724a2831
+> G11 ; unretract
+2753a2861
+> G11 ; unretract
+2774a2883
+> G11 ; unretract
+2788a2898
+> G11 ; unretract
+2817a2928
+> G11 ; unretract
+2838a2950
+> G11 ; unretract
+2852a2965
+> G11 ; unretract
+2881a2995
+> G11 ; unretract
+2902a3017
+> G11 ; unretract
+2916a3032
+> G11 ; unretract
+2945a3062
+> G11 ; unretract
+2966a3084
+> G11 ; unretract
+2980a3099
+> G11 ; unretract
+3009a3129
+> G11 ; unretract
+3030a3151
+> G11 ; unretract
+3044a3166
+> G11 ; unretract
+3073a3196
+> G11 ; unretract
+3094a3218
+> G11 ; unretract
+3108a3233
+> G11 ; unretract
+3137a3263
+> G11 ; unretract
+3158a3285
+> G11 ; unretract
+3172a3300
+> G11 ; unretract
+3201a3330
+> G11 ; unretract
+3222a3352
+> G11 ; unretract
+3236a3367
+> G11 ; unretract
+3265a3397
+> G11 ; unretract
+3286a3419
+> G11 ; unretract
+3300a3434
+> G11 ; unretract
+3329a3464
+> G11 ; unretract
+3350a3486
+> G11 ; unretract
+3364a3501
+> G11 ; unretract
+3393a3531
+> G11 ; unretract
+3414a3553
+> G11 ; unretract
+3428a3568
+> G11 ; unretract
+3457a3598
+> G11 ; unretract
+3478a3620
+> G11 ; unretract
+3492a3635
+> G11 ; unretract
+3521a3665
+> G11 ; unretract
+3542a3687
+> G11 ; unretract
+3556a3702
+> G11 ; unretract
+3585a3732
+> G11 ; unretract
+3606a3754
+> G11 ; unretract
+3620a3769
+> G11 ; unretract
+3649a3799
+> G11 ; unretract
+3670a3821
+> G11 ; unretract
+3684a3836
+> G11 ; unretract
+3713a3866
+> G11 ; unretract
+3734a3888
+> G11 ; unretract
+3748a3903
+> G11 ; unretract
+3777a3933
+> G11 ; unretract
+3798a3955
+> G11 ; unretract
+3812a3970
+> G11 ; unretract
+3841a4000
+> G11 ; unretract
+3862a4022
+> G11 ; unretract
+3876a4037
+> G11 ; unretract
+3905a4067
+> G11 ; unretract
+3926a4089
+> G11 ; unretract
+3940a4104
+> G11 ; unretract
+3969a4134
+> G11 ; unretract
+3990a4156
+> G11 ; unretract
+4004a4171
+> G11 ; unretract
+4033a4201
+> G11 ; unretract
+4054a4223
+> G11 ; unretract
+4068a4238
+> G11 ; unretract
+4097a4268
+> G11 ; unretract
+4118a4290
+> G11 ; unretract
+4132a4305
+> G11 ; unretract
+4161a4335
+> G11 ; unretract
+4182a4357
+> G11 ; unretract
+4196a4372
+> G11 ; unretract
+4225a4402
+> G11 ; unretract
+4246a4424
+> G11 ; unretract
+4260a4439
+> G11 ; unretract
+4289a4469
+> G11 ; unretract
+4310a4491
+> G11 ; unretract
+4324a4506
+> G11 ; unretract
+4353a4536
+> G11 ; unretract
+4374a4558
+> G11 ; unretract
+4388a4573
+> G11 ; unretract
+4417a4603
+> G11 ; unretract
+4438a4625
+> G11 ; unretract
+4452a4640
+> G11 ; unretract
+4481a4670
+> G11 ; unretract
+4502a4692
+> G11 ; unretract
+4516a4707
+> G11 ; unretract
+4545a4737
+> G11 ; unretract
+4566a4759
+> G11 ; unretract
+4580a4774
+> G11 ; unretract
+4609a4804
+> G11 ; unretract
+4630a4826
+> G11 ; unretract
+4644a4841
+> G11 ; unretract
+4673a4871
+> G11 ; unretract
+4694a4893
+> G11 ; unretract
+4708a4908
+> G11 ; unretract
+4737a4938
+> G11 ; unretract
+4758a4960
+> G11 ; unretract
+4772a4975
+> G11 ; unretract
+4801a5005
+> G11 ; unretract
+4822a5027
+> G11 ; unretract
+4836a5042
+> G11 ; unretract
+4865a5072
+> G11 ; unretract
+4886a5094
+> G11 ; unretract
+4900a5109
+> G11 ; unretract
+4929a5139
+> G11 ; unretract
+4950a5161
+> G11 ; unretract
+4964a5176
+> G11 ; unretract
+4993a5206
+> G11 ; unretract
+5014a5228
+> G11 ; unretract
+5028a5243
+> G11 ; unretract
+5057a5273
+> G11 ; unretract
+5078a5295
+> G11 ; unretract
+5092a5310
+> G11 ; unretract
+5121a5340
+> G11 ; unretract
+5142a5362
+> G11 ; unretract
+5156a5377
+> G11 ; unretract
+5185a5407
+> G11 ; unretract
+5206a5429
+> G11 ; unretract
+5220a5444
+> G11 ; unretract
+5249a5474
+> G11 ; unretract
+5270a5496
+> G11 ; unretract
+5284a5511
+> G11 ; unretract
+5313a5541
+> G11 ; unretract
+5334a5563
+> G11 ; unretract
+5348a5578
+> G11 ; unretract
+5377a5608
+> G11 ; unretract
+5398a5630
+> G11 ; unretract
+5412a5645
+> G11 ; unretract
+5441a5675
+> G11 ; unretract
+5462a5697
+> G11 ; unretract
+5476a5712
+> G11 ; unretract
+5505a5742
+> G11 ; unretract
+5526a5764
+> G11 ; unretract
+5540a5779
+> G11 ; unretract
+5569a5809
+> G11 ; unretract
+5590a5831
+> G11 ; unretract
+5604a5846
+> G11 ; unretract
+5633a5876
+> G11 ; unretract
+5654a5898
+> G11 ; unretract
+5668a5913
+> G11 ; unretract
+5697a5943
+> G11 ; unretract
+5718a5965
+> G11 ; unretract
+5732a5980
+> G11 ; unretract
+5761a6010
+> G11 ; unretract
+5782a6032
+> G11 ; unretract
+5796a6047
+> G11 ; unretract
+5825a6077
+> G11 ; unretract
+5846a6099
+> G11 ; unretract
+5860a6114
+> G11 ; unretract
+5889a6144
+> G11 ; unretract
+5910a6166
+> G11 ; unretract
+5924a6181
+> G11 ; unretract
+5953a6211
+> G11 ; unretract
+5974a6233
+> G11 ; unretract
+5988a6248
+> G11 ; unretract
+6017a6278
+> G11 ; unretract
+6038a6300
+> G11 ; unretract
+6052a6315
+> G11 ; unretract
+6081a6345
+> G11 ; unretract
+6102a6367
+> G11 ; unretract
+6116a6382
+> G11 ; unretract
+6145a6412
+> G11 ; unretract
+6166a6434
+> G11 ; unretract
+6180a6449
+> G11 ; unretract
+6209a6479
+> G11 ; unretract
+6230a6501
+> G11 ; unretract
+6244a6516
+> G11 ; unretract
+6273a6546
+> G11 ; unretract
+6294a6568
+> G11 ; unretract
+6308a6583
+> G11 ; unretract
+6337a6613
+> G11 ; unretract
+6358a6635
+> G11 ; unretract
+6372a6650
+> G11 ; unretract
+6401a6680
+> G11 ; unretract
+6422a6702
+> G11 ; unretract
+6436a6717
+> G11 ; unretract
+6456a6738
+> G11 ; unretract
+6506a6789
+> G11 ; unretract
+6653a6937
+> G11 ; unretract
+6674a6959
+> G11 ; unretract
+6817a7103
+> G11 ; unretract
+6838a7125
+> G11 ; unretract
+6981a7269
+> G11 ; unretract
+7002a7291
+> G11 ; unretract
+7145a7435
+> G11 ; unretract
+### mk4-fw-abs.gcode
+76d75
+< G92 E0
+83d81
+< G92 E0
+110d107
+< G92 E0
+235d231
+< G92 E0
+277d272
+< G92 E0
+423d417
+< G92 E0
+446d439
+< G92 E0
+591d583
+< G92 E0
+614d605
+< G92 E0
+630d620
+< G92 E0
+661d650
+< G92 E0
+684d672
+< G92 E0
+700d687
+< G92 E0
+731d717
+< G92 E0
+754d739
+< G92 E0
+770d754
+< G92 E0
+801d784
+< G92 E0
+824d806
+< G92 E0
+840d821
+< G92 E0
+871d851
+< G92 E0
+894d873
+< G92 E0
+910d888
+< G92 E0
+941d918
+< G92 E0
+964d940
+< G92 E0
+980d955
+< G92 E0
+1011d985
+< G92 E0
+1034d1007
+< G92 E0
+1050d1022
+< G92 E0
+1081d1052
+< G92 E0
+1104d1074
+< G92 E0
+1120d1089
+< G92 E0
+1151d1119
+< G92 E0
+1174d1141
+< G92 E0
+1190d1156
+< G92 E0
+1221d1186
+< G92 E0
+1244d1208
+< G92 E0
+1260d1223
+< G92 E0
+1291d1253
+< G92 E0
+1314d1275
+< G92 E0
+1330d1290
+< G92 E0
+1361d1320
+< G92 E0
+1384d1342
+< G92 E0
+1400d1357
+< G92 E0
+1431d1387
+< G92 E0
+1454d1409
+< G92 E0
+1470d1424
+< G92 E0
+1501d1454
+< G92 E0
+1524d1476
+< G92 E0
+1540d1491
+< G92 E0
+1571d1521
+< G92 E0
+1594d1543
+< G92 E0
+1610d1558
+< G92 E0
+1641d1588
+< G92 E0
+1664d1610
+< G92 E0
+1680d1625
+< G92 E0
+1711d1655
+< G92 E0
+1734d1677
+< G92 E0
+1750d1692
+< G92 E0
+1781d1722
+< G92 E0
+1804d1744
+< G92 E0
+1820d1759
+< G92 E0
+1851d1789
+< G92 E0
+1874d1811
+< G92 E0
+1890d1826
+< G92 E0
+1921d1856
+< G92 E0
+1944d1878
+< G92 E0
+1960d1893
+< G92 E0
+1991d1923
+< G92 E0
+2014d1945
+< G92 E0
+2030d1960
+< G92 E0
+2061d1990
+< G92 E0
+2084d2012
+< G92 E0
+2100d2027
+< G92 E0
+2131d2057
+< G92 E0
+2154d2079
+< G92 E0
+2170d2094
+< G92 E0
+2201d2124
+< G92 E0
+2224d2146
+< G92 E0
+2240d2161
+< G92 E0
+2271d2191
+< G92 E0
+2294d2213
+< G92 E0
+2310d2228
+< G92 E0
+2341d2258
+< G92 E0
+2364d2280
+< G92 E0
+2380d2295
+< G92 E0
+2411d2325
+< G92 E0
+2434d2347
+< G92 E0
+2450d2362
+< G92 E0
+2481d2392
+< G92 E0
+2504d2414
+< G92 E0
+2520d2429
+< G92 E0
+2551d2459
+< G92 E0
+2574d2481
+< G92 E0
+2590d2496
+< G92 E0
+2621d2526
+< G92 E0
+2644d2548
+< G92 E0
+2660d2563
+< G92 E0
+2691d2593
+< G92 E0
+2714d2615
+< G92 E0
+2730d2630
+< G92 E0
+2761d2660
+< G92 E0
+2784d2682
+< G92 E0
+2800d2697
+< G92 E0
+2831d2727
+< G92 E0
+2854d2749
+< G92 E0
+2870d2764
+< G92 E0
+2901d2794
+< G92 E0
+2924d2816
+< G92 E0
+2940d2831
+< G92 E0
+2971d2861
+< G92 E0
+2994d2883
+< G92 E0
+3010d2898
+< G92 E0
+3041d2928
+< G92 E0
+3064d2950
+< G92 E0
+3080d2965
+< G92 E0
+3111d2995
+< G92 E0
+3134d3017
+< G92 E0
+3150d3032
+< G92 E0
+3181d3062
+< G92 E0
+3204d3084
+< G92 E0
+3220d3099
+< G92 E0
+3251d3129
+< G92 E0
+3274d3151
+< G92 E0
+3290d3166
+< G92 E0
+3321d3196
+< G92 E0
+3344d3218
+< G92 E0
+3360d3233
+< G92 E0
+3391d3263
+< G92 E0
+3414d3285
+< G92 E0
+3430d3300
+< G92 E0
+3461d3330
+< G92 E0
+3484d3352
+< G92 E0
+3500d3367
+< G92 E0
+3531d3397
+< G92 E0
+3554d3419
+< G92 E0
+3570d3434
+< G92 E0
+3601d3464
+< G92 E0
+3624d3486
+< G92 E0
+3640d3501
+< G92 E0
+3671d3531
+< G92 E0
+3694d3553
+< G92 E0
+3710d3568
+< G92 E0
+3741d3598
+< G92 E0
+3764d3620
+< G92 E0
+3780d3635
+< G92 E0
+3811d3665
+< G92 E0
+3834d3687
+< G92 E0
+3850d3702
+< G92 E0
+3881d3732
+< G92 E0
+3904d3754
+< G92 E0
+3920d3769
+< G92 E0
+3951d3799
+< G92 E0
+3974d3821
+< G92 E0
+3990d3836
+< G92 E0
+4021d3866
+< G92 E0
+4044d3888
+< G92 E0
+4060d3903
+< G92 E0
+4091d3933
+< G92 E0
+4114d3955
+< G92 E0
+4130d3970
+< G92 E0
+4161d4000
+< G92 E0
+4184d4022
+< G92 E0
+4200d4037
+< G92 E0
+4231d4067
+< G92 E0
+4254d4089
+< G92 E0
+4270d4104
+< G92 E0
+4301d4134
+< G92 E0
+4324d4156
+< G92 E0
+4340d4171
+< G92 E0
+4371d4201
+< G92 E0
+4394d4223
+< G92 E0
+4410d4238
+< G92 E0
+4441d4268
+< G92 E0
+4464d4290
+< G92 E0
+4480d4305
+< G92 E0
+4511d4335
+< G92 E0
+4534d4357
+< G92 E0
+4550d4372
+< G92 E0
+4581d4402
+< G92 E0
+4604d4424
+< G92 E0
+4620d4439
+< G92 E0
+4651d4469
+< G92 E0
+4674d4491
+< G92 E0
+4690d4506
+< G92 E0
+4721d4536
+< G92 E0
+4744d4558
+< G92 E0
+4760d4573
+< G92 E0
+4791d4603
+< G92 E0
+4814d4625
+< G92 E0
+4830d4640
+< G92 E0
+4861d4670
+< G92 E0
+4884d4692
+< G92 E0
+4900d4707
+< G92 E0
+4931d4737
+< G92 E0
+4954d4759
+< G92 E0
+4970d4774
+< G92 E0
+5001d4804
+< G92 E0
+5024d4826
+< G92 E0
+5040d4841
+< G92 E0
+5071d4871
+< G92 E0
+5094d4893
+< G92 E0
+5110d4908
+< G92 E0
+5141d4938
+< G92 E0
+5164d4960
+< G92 E0
+5180d4975
+< G92 E0
+5211d5005
+< G92 E0
+5234d5027
+< G92 E0
+5250d5042
+< G92 E0
+5281d5072
+< G92 E0
+5304d5094
+< G92 E0
+5320d5109
+< G92 E0
+5351d5139
+< G92 E0
+5374d5161
+< G92 E0
+5390d5176
+< G92 E0
+5421d5206
+< G92 E0
+5444d5228
+< G92 E0
+5460d5243
+< G92 E0
+5491d5273
+< G92 E0
+5514d5295
+< G92 E0
+5530d5310
+< G92 E0
+5561d5340
+< G92 E0
+5584d5362
+< G92 E0
+5600d5377
+< G92 E0
+5631d5407
+< G92 E0
+5654d5429
+< G92 E0
+5670d5444
+< G92 E0
+5701d5474
+< G92 E0
+5724d5496
+< G92 E0
+5740d5511
+< G92 E0
+5771d5541
+< G92 E0
+5794d5563
+< G92 E0
+5810d5578
+< G92 E0
+5841d5608
+< G92 E0
+5864d5630
+< G92 E0
+5880d5645
+< G92 E0
+5911d5675
+< G92 E0
+5934d5697
+< G92 E0
+5950d5712
+< G92 E0
+5981d5742
+< G92 E0
+6004d5764
+< G92 E0
+6020d5779
+< G92 E0
+6051d5809
+< G92 E0
+6074d5831
+< G92 E0
+6090d5846
+< G92 E0
+6121d5876
+< G92 E0
+6144d5898
+< G92 E0
+6160d5913
+< G92 E0
+6191d5943
+< G92 E0
+6214d5965
+< G92 E0
+6230d5980
+< G92 E0
+6261d6010
+< G92 E0
+6284d6032
+< G92 E0
+6300d6047
+< G92 E0
+6331d6077
+< G92 E0
+6354d6099
+< G92 E0
+6370d6114
+< G92 E0
+6401d6144
+< G92 E0
+6424d6166
+< G92 E0
+6440d6181
+< G92 E0
+6471d6211
+< G92 E0
+6494d6233
+< G92 E0
+6510d6248
+< G92 E0
+6541d6278
+< G92 E0
+6564d6300
+< G92 E0
+6580d6315
+< G92 E0
+6611d6345
+< G92 E0
+6634d6367
+< G92 E0
+6650d6382
+< G92 E0
+6681d6412
+< G92 E0
+6704d6434
+< G92 E0
+6720d6449
+< G92 E0
+6751d6479
+< G92 E0
+6774d6501
+< G92 E0
+6790d6516
+< G92 E0
+6821d6546
+< G92 E0
+6844d6568
+< G92 E0
+6860d6583
+< G92 E0
+6891d6613
+< G92 E0
+6914d6635
+< G92 E0
+6930d6650
+< G92 E0
+6961d6680
+< G92 E0
+6984d6702
+< G92 E0
+7000d6717
+< G92 E0
+7022d6738
+< G92 E0
+7074d6789
+< G92 E0
+7223d6937
+< G92 E0
+7246d6959
+< G92 E0
+7391d7103
+< G92 E0
+7414d7125
+< G92 E0
+7559d7269
+< G92 E0
+7582d7291
+< G92 E0
+7727d7435
+< G92 E0
+### mk4-fw.gcode
+### mk4.gcode
+### xl2t-both-tower.gcode
+### xl2t-both.gcode
+### xl2t-first.gcode
