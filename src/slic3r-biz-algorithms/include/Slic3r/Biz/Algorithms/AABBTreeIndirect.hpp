@@ -550,6 +550,16 @@ namespace detail {
 		}
 	};
 
+    // Squared distance of a point from the outside of a box, computed in the type of the distance.
+    // A box of integer coordinates computes it in its own type, and the sum of the squared coordinate
+    // differences does not fit in 32 bits once it exceeds 2^31 - 1, which a difference of
+    // 46341 units (0.05 mm scaled) on one axis already does.
+    template <typename Scalar, typename BoundingBox, typename Vector>
+    static inline Scalar squared_exterior_distance(const BoundingBox& bbox, const Vector& point)
+    {
+        return bbox.template cast<Scalar>().squaredExteriorDistance(point.template cast<Scalar>());
+    }
+
 	template<typename IndexedPrimitivesDistancerType, typename Scalar>
     static inline Scalar squared_distance_to_indexed_primitives_recursive(
         IndexedPrimitivesDistancerType	&distancer,
@@ -616,8 +626,10 @@ namespace detail {
             if (node_right.bbox.contains(distancer.origin.template cast<BBoxScalar>()))
 			  	look_right();
 			// if haven't looked left and could be less than current min, then look
-			Scalar left_up_sqr_d  = node_left.bbox.squaredExteriorDistance(distancer.origin);
-			Scalar right_up_sqr_d = node_right.bbox.squaredExteriorDistance(distancer.origin);
+            Scalar left_up_sqr_d =
+                squared_exterior_distance<Scalar>(node_left.bbox, distancer.origin);
+            Scalar right_up_sqr_d =
+                squared_exterior_distance<Scalar>(node_right.bbox, distancer.origin);
 			if (left_up_sqr_d < right_up_sqr_d) {
 			  	if (! looked_left && left_up_sqr_d < up_sqr_d)
 			    	look_left();
@@ -653,11 +665,15 @@ namespace detail {
             assert(node_left.is_valid());
             assert(node_right.is_valid());
 
-            if (node_left.bbox.squaredExteriorDistance(distancer.origin) < squared_distance_limit) {
+            if (squared_exterior_distance<Scalar>(node_left.bbox, distancer.origin)
+                < squared_distance_limit)
+            {
                 indexed_primitives_within_distance_squared_recurisve(distancer, left_node_idx, squared_distance_limit,
                                                                      found_primitives_indices);
             }
-            if (node_right.bbox.squaredExteriorDistance(distancer.origin) < squared_distance_limit) {
+            if (squared_exterior_distance<Scalar>(node_right.bbox, distancer.origin)
+                < squared_distance_limit)
+            {
                 indexed_primitives_within_distance_squared_recurisve(distancer, right_node_idx, squared_distance_limit,
                                                                      found_primitives_indices);
             }
