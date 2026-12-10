@@ -48,11 +48,3 @@ tests/fff_print/test_support_material.cpp:1338: FAILED:
 test cases:  1 |  0 passed | 1 failed
 == restored
 All tests passed (16 assertions in 1 test case)
-
-# Merge result of a299d0490a on master 8200639633 (CMake and StepsInvalidation.cpp changed on master; clean merge), full build
-== [SupportMaterial]
-All tests passed (189 assertions in 18 test cases)
-== [PrintApply]
-All tests passed (54 assertions in 10 test cases)
-== ctest -j4
-100% tests passed, 0 tests failed out of 22
