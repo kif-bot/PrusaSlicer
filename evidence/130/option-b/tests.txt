@@ -1,13 +1,22 @@
 == [Shells]
-All tests passed (43636 assertions in 5 test cases)
+All tests passed (43668 assertions in 6 test cases)
 == [SpiralVase]
-All tests passed (83 assertions in 2 test cases)
+All tests passed (115 assertions in 3 test cases)
 == [retraction]
 All tests passed (152204 assertions in 9 test cases)
 == [AvoidCrossingPerimeters]
 All tests passed (202 assertions in 3 test cases)
 == [Multi]
-All tests passed (1802 assertions in 14 test cases)
+All tests passed (1836 assertions in 16 test cases)
+== 'A print with a single spiral vase layer repeats no retraction after it' without the fix of SpiralVase.cpp
+CHECK( retractions.after_last_extrusion == 1 )
+with expansion:
+2 == 1
+CHECK( retractions.after_last_extrusion == 1 )
+with expansion:
+2 == 1
+test cases: 1 | 1 failed
+assertions: 8 | 6 passed | 2 failed
 == [SpiralVase] with master sources
-test cases:  2 |  0 passed |  2 failed
-assertions: 82 | 63 passed | 19 failed
+test cases:   3 |  0 passed |  3 failed
+assertions: 114 | 93 passed | 21 failed
