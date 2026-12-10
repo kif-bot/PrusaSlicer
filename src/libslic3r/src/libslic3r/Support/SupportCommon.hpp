@@ -47,6 +47,33 @@ std::pair<SupportGeneratorLayersPtr, SupportGeneratorLayersPtr> generate_interfa
     SupportGeneratorLayersPtr         &intermediate_layers,
     SupportGeneratorLayerStorage      &layer_storage);
 
+// Other objects closer than this to an object (between their XY bounding boxes) are obstacles for its supports.
+static constexpr const coord_t SUPPORT_OBSTACLE_MARGIN = scaled<coord_t>(10.);
+
+// An instance placed near an object: another object, or another instance of the same object.
+struct SupportObstacle
+{
+    const PrintObject* object;
+    // Shift of the obstacle's object coordinates to the coordinates of the supported object.
+    Point offset;
+};
+
+// The obstacles of the supports of an object: the instances whose XY bounding box lies within
+// SUPPORT_OBSTACLE_MARGIN of the object. The supports are generated once per object and printed under all its
+// instances, so an obstacle counts only if it is next to every instance of the object at the same offset. Otherwise a
+// support avoiding it or resting on it would end in the air under the instances without it.
+// Empty for sequential printing, where the objects are kept apart.
+std::vector<SupportObstacle> support_obstacles(const PrintObject& print_object);
+
+// Slices of the obstacles overlapping the layer [bottom_z, print_z] in height, in the coordinates of the supported
+// object, clipped to the reach of its supports.
+Polygons support_obstacle_outlines(
+    const PrintObject& print_object,
+    const std::vector<SupportObstacle>& obstacles,
+    double bottom_z,
+    double print_z
+);
+
 // Generate raft layers, also expand the 1st support layer
 // in case there is no raft layer to improve support adhesion.
 SupportGeneratorLayersPtr generate_raft_base(

@@ -28,7 +28,7 @@
 #include "libslic3r/SlicingInput.hpp"
 #include "libslic3r/libslic3r.h"
 #include "libslic3r/StepsInvalidation.hpp"
-#include "libslic3r/Support/TreeModelVolumes.hpp"
+#include "libslic3r/Support/SupportCommon.hpp"
 #include "libslic3r/ShrinkageCompensation.hpp"
 #include "Slic3r/Biz/Parser/IO.hpp"
 
@@ -1459,7 +1459,7 @@ bool has_tree_supports(const PrintObject& object)
 }
 
 /**
- * @brief The tree supports of an object avoid the instances near it (FFFTreeSupport::support_tree_obstacles()).
+ * @brief The tree supports of an object avoid the instances near it (FFFSupport::support_obstacles()).
  * Invalidates them when an instance near them was added, removed, moved or sliced again, and when the object
  * itself moved next to another object or away from it.
  * @param old_footprints The footprints of the print objects before the change.
@@ -1506,10 +1506,7 @@ InvalidatedSteps invalidate_tree_supports_near_changes(
         return result;
     }
 
-    const Point margin{
-        FFFTreeSupport::SUPPORT_TREE_OBSTACLE_MARGIN,
-        FFFTreeSupport::SUPPORT_TREE_OBSTACLE_MARGIN
-    };
+    const Point margin{FFFSupport::SUPPORT_OBSTACLE_MARGIN, FFFSupport::SUPPORT_OBSTACLE_MARGIN};
     for (PrintObject* object : objects) {
         if (!has_tree_supports(*object)) {
             continue;

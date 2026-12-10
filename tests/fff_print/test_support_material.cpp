@@ -8,7 +8,6 @@
 #include "libslic3r/Layer.hpp"
 #include "libslic3r/Support/SupportCommon.hpp"
 #include "libslic3r/Support/SupportParameters.hpp"
-#include "libslic3r/Support/TreeModelVolumes.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
 
@@ -1246,7 +1245,7 @@ TEST_CASE("SupportMaterial: Organic support avoids another object", "[SupportMat
     }
     // The support of the plate over the block rests on the block.
     CHECK(support_over_block > 0.);
-    CHECK(FFFTreeSupport::support_tree_obstacles(table).size() == 1);
+    CHECK(FFFSupport::support_obstacles(table).size() == 1);
 }
 
 TEST_CASE("SupportMaterial: Organic support ignores an object farther away", "[SupportMaterial]")
@@ -1365,7 +1364,7 @@ TEST_CASE(
     }
     Test::update_print(print, model, config);
     REQUIRE(print.objects().front()->instances().size() == 3);
-    CHECK(FFFTreeSupport::support_tree_obstacles(*print.objects().front()).empty());
+    CHECK(FFFSupport::support_obstacles(*print.objects().front()).empty());
 }
 
 TEST_CASE(
@@ -1379,12 +1378,12 @@ TEST_CASE(
     slice_table_and_block(print, model, config, Vec2d(20., 0.));
     const PrintObject& table = *print.objects()[0];
     REQUIRE(table.is_step_done(posSupportMaterial));
-    CHECK(FFFTreeSupport::support_tree_obstacles(table).size() == 1);
+    CHECK(FFFSupport::support_obstacles(table).size() == 1);
 
     // The objects are printed one after another, kept apart by the extruder clearance.
     config.print.items.opt("complete_objects").set(true);
     Test::update_print(print, model, config);
-    CHECK(FFFTreeSupport::support_tree_obstacles(table).empty());
+    CHECK(FFFSupport::support_obstacles(table).empty());
     // The support was generated with the block as an obstacle.
     CHECK(!table.is_step_done(posSupportMaterial));
 }
@@ -1424,7 +1423,7 @@ TEST_CASE(
     slice_two_tables(with_block, model, config, true);
     const PrintObject& table = *with_block.objects()[0];
     REQUIRE(table.instances().size() == 2);
-    CHECK(FFFTreeSupport::support_tree_obstacles(table).empty());
+    CHECK(FFFSupport::support_obstacles(table).empty());
 
     Print alone;
     Domain::Model model_alone;
@@ -1461,7 +1460,7 @@ TEST_CASE(
     const PrintObject& block = *print.objects()[1];
     REQUIRE(table.instances().size() == 2);
     REQUIRE(block.instances().size() == 2);
-    REQUIRE(FFFTreeSupport::support_tree_obstacles(table).size() == 1);
+    REQUIRE(FFFSupport::support_obstacles(table).size() == 1);
 
     const Domain::BoundingBox2crd footprint = bed_footprint(block);
     const Point shift                       = table.instances().front().shift();
