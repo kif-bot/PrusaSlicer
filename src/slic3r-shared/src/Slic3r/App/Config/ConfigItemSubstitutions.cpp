@@ -1,5 +1,10 @@
 #include "Slic3r/App/Config/ConfigItemSubstitutions.hpp"
 
+#include <initializer_list>
+#include <iterator>
+
+#include <fmt/format.h>
+
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/IConfigBoxSetter.hpp"
 
@@ -56,6 +61,10 @@ void ConfigItemSubstitutions::set_field(size_t index, Field field, const std::st
     std::vector<Substitution> substitutions = m_substitutions;
 
     Substitution& edited_row = substitutions.at(index);
+    // An incomplete substitution is not edited, only removed.
+    if (edited_row.incomplete_values.has_value()) {
+        return;
+    }
     switch (field) {
     case Field::Find:
         edited_row.find = value;
@@ -77,6 +86,10 @@ void ConfigItemSubstitutions::set_option(size_t index, Option option, bool value
     std::vector<Substitution> substitutions = m_substitutions;
 
     Substitution& edited_row = substitutions.at(index);
+    // An incomplete substitution is not edited, only removed.
+    if (edited_row.incomplete_values.has_value()) {
+        return;
+    }
     switch (option) {
     case Option::RegExp:
         edited_row.regexp = value;
@@ -118,22 +131,38 @@ void ConfigItemSubstitutions::on_data_update()
 {
     // deserializ vector of strings
     const std::vector<std::string> data = m_state->value().get<std::vector<std::string>>();
-    const size_t count                  = data.size() / 4;
+    // A value from a project or a configuration may end with an incomplete substitution. It is
+    // shown with the missing fields empty and kept as it is, see Substitution::incomplete_values.
+    const size_t count = (data.size() + 3) / 4;
+    const auto incomplete_values = [&data](const size_t index)
+    {
+        std::optional<std::vector<std::string>> result;
+        if (index + 4 > data.size()) {
+            result.emplace(data.begin() + index, data.end());
+        }
+        return result;
+    };
+    const auto field   = [&data](const size_t index) -> const std::string&
+    {
+        static const std::string missing;
+        return index < data.size() ? data[index] : missing;
+    };
     if (count != m_substitutions.size()) {
         // reset whole table
         invoke_listeners<Biz::IListObserver<Substitution>>([&](Biz::IListObserver<Substitution>* l)
                                                            { l->on_will_be_reset(); });
 
         m_substitutions.clear();
-        m_substitutions.reserve(data.size() / 4);
+        m_substitutions.reserve(count);
 
         for (size_t index = 0; index < data.size(); index += 4) {
             m_substitutions.emplace_back(
-                data.at(index + 0),
-                data.at(index + 1),
-                data.at(index + 2),
-                data.at(index + 3)
+                field(index + 0),
+                field(index + 1),
+                field(index + 2),
+                field(index + 3)
             );
+            m_substitutions.back().incomplete_values = incomplete_values(index);
         }
 
         invoke_listeners<Biz::IListObserver<Substitution>>([&](Biz::IListObserver<Substitution>* l)
@@ -142,10 +171,11 @@ void ConfigItemSubstitutions::on_data_update()
         // only update data (if there are any)
         for (size_t index = 0, row = 0; index < data.size(); index += 4, ++row) {
             Substitution& substitution = m_substitutions.at(row);
-            substitution.find          = data.at(index + 0);
-            substitution.replace       = data.at(index + 1);
-            substitution.notes         = data.at(index + 3);
-            substitution.load_options(data.at(index + 2));
+            substitution.find          = field(index + 0);
+            substitution.replace       = field(index + 1);
+            substitution.notes         = field(index + 3);
+            substitution.load_options(field(index + 2));
+            substitution.incomplete_values = incomplete_values(index);
         }
         invoke_listeners<Biz::IListObserver<Substitution>>(
             [&](Biz::IListObserver<Substitution>* l)
@@ -162,6 +192,14 @@ void ConfigItemSubstitutions::send_data(const std::vector<Substitution>& substit
     data.reserve(m_substitutions.size() * 4);
 
     for (const Substitution& substitution : substitutions) {
+        if (substitution.incomplete_values.has_value()) {
+            data.insert(
+                data.end(),
+                substitution.incomplete_values->begin(),
+                substitution.incomplete_values->end()
+            );
+            continue;
+        }
         data.push_back(substitution.find);
         data.push_back(substitution.replace);
         data.push_back(substitution.serialize_options());
@@ -174,7 +212,10 @@ void ConfigItemSubstitutions::send_data(const std::vector<Substitution>& substit
 void ConfigItemSubstitutions::add_substitution()
 {
     std::vector<Substitution> substitutions = m_substitutions;
-    substitutions.emplace_back();
+    // An incomplete substitution stays the last one, the values after it would complete it.
+    const bool has_incomplete =
+        !substitutions.empty() && substitutions.back().incomplete_values.has_value();
+    substitutions.emplace(has_incomplete ? std::prev(substitutions.end()) : substitutions.end());
 
     send_data(substitutions);
 }
@@ -194,6 +235,9 @@ SubstitutionRow::SubstitutionRow(
 {
     set_orientation(Orientation::Vertical);
     set_gap(5);
+
+    m_text_incomplete = emplace_back<Text>(std::string{});
+    m_text_incomplete->set_wrap_mode(Text::WrapMode::Wrap);
 
     Item* first_row = emplace_back<Item>();
     first_row->set_gap(5);
@@ -247,7 +291,8 @@ SubstitutionRow::SubstitutionRow(
             ->set_field(m_index, ConfigItemSubstitutions::Field::Notes, m_textfield_notes->text());
     };
 
-    Item* checkbox_row = emplace_back<Item>();
+    m_checkbox_row     = emplace_back<Item>();
+    Item* checkbox_row = m_checkbox_row;
     checkbox_row->set_flex_wrap(YGWrap::YGWrapWrap);
     checkbox_row->set_gap(5);
     m_checkbox_regexp =
@@ -308,6 +353,35 @@ void SubstitutionRow::on_data_update()
     m_checkbox_single_line->set_checked(m_state->single_line);
     m_checkbox_whole_word->set_checked(m_state->whole_word);
     m_checkbox_single_line->set_visible(m_state->regexp);
+
+    // An incomplete substitution can only be removed.
+    const bool incomplete = m_state->incomplete_values.has_value();
+    for (Item* item :
+         std::initializer_list<Item*>{
+             m_textfield_find,
+             m_textfield_replace,
+             m_textfield_notes,
+             m_checkbox_row,
+             m_checkbox_single_line
+         })
+    {
+        item->set_enabled(!incomplete);
+    }
+    m_text_incomplete->set_visible(incomplete);
+    if (incomplete) {
+        m_text_incomplete->set_text(
+            fmt::format(
+                // TRN {} is the number of values of an incomplete G-code substitution.
+                fmt::runtime(
+                    Biz::_u8L(
+                        "This substitution is incomplete, it has {} of the four values (find, replace, "
+                        "options and notes). The G-code cannot be exported until it is removed."
+                    )
+                ),
+                m_state->incomplete_values->size()
+            )
+        );
+    }
 }
 
 Substitution::Substitution(
