@@ -12,6 +12,8 @@
 #include <optional>
 #include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace Slic3r {
 namespace Biz {
@@ -62,6 +64,10 @@ namespace Slic3rLegacy {
     // Returns true if the 3mf file with the given filename is a PrusaSlicer project file (i.e. if it contains a config).
     extern std::pair<bool, std::optional<Slic3r::Semver>> is_project_3mf(const std::string&);
 
+    // The keys of the settings of each object (by its name) of a project of PrusaSlicer 2.x that no
+    // settings of PrusaSlicer 3.0 hold, so they are not loaded.
+    using DroppedObjectKeys = std::vector<std::pair<std::string, std::vector<std::string>>>;
+
     // Load the content of a 3mf file into the given model and preset bundle.
     // On failure, the errors reported by the importer are stored into error_message (if not null).
     extern bool load_3mf_legacy(
@@ -74,7 +80,8 @@ namespace Slic3rLegacy {
         Slic3r::Domain::WipeTowersOnBeds& wipe_towers,
         Slic3r::Domain::CustomGCodesOnBeds& custom_gcodes,
         Slic3r::Biz::VirtualExtrudersConfig& out_virtual_extruders_config,
-        std::string* error_message = nullptr
+        std::string* error_message             = nullptr,
+        DroppedObjectKeys* dropped_object_keys = nullptr
     );
 
     // Save the given model and the config data contained in the given Print into a 3mf file.

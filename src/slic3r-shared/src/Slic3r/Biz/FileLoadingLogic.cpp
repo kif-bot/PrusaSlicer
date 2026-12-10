@@ -686,6 +686,7 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
     Domain::ConfigPack config_pack;
     LegacyPresetMetadata hw_printer;
     std::string error_message;
+    Slic3rLegacy::DroppedObjectKeys dropped_object_keys;
     if (!Slic3rLegacy::load_3mf_legacy(
             file_path.c_str(),
             config_pack,
@@ -696,7 +697,8 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
             loaded_3mf.config_containers_data.back().wipe_towers,
             loaded_3mf.config_containers_data.back().custom_gcodes,
             loaded_3mf.config_containers_data.back().virtual_extruders_config,
-            &error_message
+            &error_message,
+            &dropped_object_keys
         ))
         throw Loaded3MFException(Read3mfIssue(
             Read3mfIssueType::legacy_loader_failed,
@@ -735,6 +737,26 @@ static Loaded3MF load_legacy_project(const std::string& file_path, OptionalPrese
     }
     //
     // This will provide enough info to create a complete Preset further down the road.
+
+    if (!dropped_object_keys.empty()) {
+        std::string objects;
+        for (const auto& [name, keys] : dropped_object_keys) {
+            objects += (objects.empty() ? "\"" : "; \"") + name + "\":";
+            for (std::size_t i = 0; i < keys.size(); ++i)
+                objects += (i == 0 ? " " : ", ") + keys[i];
+        }
+        // Told to the user once the project is loaded (convert_to_project()).
+        loaded_3mf.issues_map.add_issue(Read3mfIssue(
+            Read3mfIssueType::legacy_object_settings_dropped,
+            fmt::format(
+                // TRN {} lists objects of a project, each with settings: "Cube": seam_preferred_direction, support_material_auto
+                fmt::runtime(_u8L(
+                    "PrusaSlicer 3.0 has no place for these settings of objects of the PrusaSlicer 2.x project, so they are not loaded: {}"
+                )),
+                objects
+            )
+        ));
+    }
 
     // Old project did not store bed positions explicitly.
     if (loaded_3mf.version && *loaded_3mf.version < Semver(3, 0, 0)) {
@@ -1179,10 +1201,13 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
         );
     }
 
-    // The printer of a project of PrusaSlicer 2.x loaded with a multi-material unit (#695).
+    // The printer of a project of PrusaSlicer 2.x loaded with a multi-material unit (#695), settings
+    // of its objects that PrusaSlicer 3.0 does not have (#792).
     if (dialog_provider != nullptr) {
         for (const Read3mfIssue& issue : loaded_3mf.issues_map.issues) {
-            if (issue.type == Read3mfIssueType::legacy_printer_with_mmu) {
+            if (issue.type == Read3mfIssueType::legacy_printer_with_mmu
+                || issue.type == Read3mfIssueType::legacy_object_settings_dropped)
+            {
                 dialog_provider->show_info_dialog(issue.msg, _u8L("Loading 3MF file"));
             }
         }

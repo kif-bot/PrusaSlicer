@@ -1148,11 +1148,58 @@ TEST_CASE(
     fs::remove_all(temp_dir, cleanup_error);
 }
 
+TEST_CASE("Legacy 3MF says which object settings PrusaSlicer 3.0 does not have", "[config]")
+{
+    const std::string object_2{"  <metadata type=\"object\" key=\"name\" value=\"Merged\"/>"};
+    const fs::path temp_dir =
+        fs::temp_directory_path() / fs::unique_path("slic3r-legacy-test-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+    const fs::path path{write_legacy_3mf_with_model_config(
+        temp_dir / "dropped.3mf",
+        {{object_2,
+          "  <metadata type=\"object\" key=\"support_material_auto\" value=\"0\"/>\n"
+          "  <metadata type=\"object\" key=\"wipe_into_infill\" value=\"1\"/>\n"}}
+    )};
+    // The project is of a Prusa XL 5T.
+    const Biz::Preset::IO::BundlePaths paths{
+        Biz::Preset::IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})
+    };
+    const Domain::Preset::Bundle bundle{Biz::Preset::IO::load_bundle(paths)};
+
+    InfoRecordingDialogProvider dialog_provider;
+    try {
+        const Domain::Project project =
+            Biz::FileLoadingLogic::load_file_as_project(path, bundle, &dialog_provider);
+        CHECK(project.model().objects.size() == 2);
+    } catch (const Loaded3MFException& exception) {
+        FAIL(exception.issue.msg);
+    }
+    const std::string message{
+        "PrusaSlicer 3.0 has no place for these settings of objects of the PrusaSlicer 2.x project, so they are "
+        "not loaded: "
+    };
+    const auto info = std::ranges::find_if(
+        dialog_provider.infos,
+        [&message](const std::string& text) { return boost::starts_with(text, message); }
+    );
+    REQUIRE(info != dialog_provider.infos.end());
+    INFO(*info);
+    // Only the settings of PrusaSlicer 2.x that PrusaSlicer 3.0 has nowhere; wipe_into_infill is
+    // loaded into the parts.
+    CHECK(info->find("\"Merged\": support_material_auto") != std::string::npos);
+    CHECK(info->find("wipe_into_infill") == std::string::npos);
+
+    boost::system::error_code cleanup_error;
+    fs::remove_all(temp_dir, cleanup_error);
+    fs::remove_all(fs::path{paths.user_bundle_path}.parent_path(), cleanup_error);
+}
+
 TEST_CASE("Legacy 3MF object options that 3.0 keeps per part only", "[config]")
 {
     // Every option PrusaSlicer 2.x sets per object (its object and region options) either has a
     // place in the object settings of PrusaSlicer 3.0, or only in the part settings, where the
-    // 3MF loader puts the object value into each part. Others have no place in 3.0.
+    // 3MF loader puts the object value into each part. Others have no place in 3.0, the loader
+    // lists them in a notice.
     const Domain::ObjectSettings object_settings;
     const Domain::SLAObjectSettings object_settings_sla;
     const Domain::VolumeSettings volume_settings;

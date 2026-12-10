@@ -579,6 +579,7 @@ namespace Slic3rLegacy {
 
         // Semantic version of PrusaSlicer, that generated this 3MF.
         boost::optional<Semver> m_prusaslicer_generator_version;
+        DroppedObjectKeys m_dropped_object_keys;
         unsigned int m_fdm_supports_painting_version = 0;
         unsigned int m_seam_painting_version         = 0;
         unsigned int m_fuzzy_skin_painting_version   = 0;
@@ -627,6 +628,7 @@ namespace Slic3rLegacy {
         );
         unsigned int version() const { return m_version; }
         boost::optional<Semver> prusaslicer_generator_version() const { return m_prusaslicer_generator_version; }
+        const DroppedObjectKeys& dropped_object_keys() const { return m_dropped_object_keys; }
 
     private:
         void _destroy_xml_parser();
@@ -1112,6 +1114,16 @@ namespace Slic3rLegacy {
                     model_object->object_settings_sla = {};
                     Slic3r::Biz::fill_config_box_from_legacy(dpc, model_object->object_settings_sla);
                 }
+                // The keys that no settings of PrusaSlicer 3.0 hold are not loaded; the user is told.
+                std::vector<std::string> dropped;
+                for (const std::string& key : dpc.keys()) {
+                    if (model_object->object_settings.find(key).item == nullptr
+                        && model_object->object_settings_sla.find(key).item == nullptr
+                        && Domain::VolumeSettings{}.find(key).item == nullptr)
+                        dropped.push_back(key);
+                }
+                if (!dropped.empty())
+                    m_dropped_object_keys.emplace_back(model_object->name, std::move(dropped));
 
                 // select object's detected volumes
                 volumes_ptr = &obj_metadata->second.volumes;
@@ -4776,7 +4788,8 @@ bool load_3mf_legacy(
     Slic3r::Domain::WipeTowersOnBeds& wipe_towers,
     Slic3r::Domain::CustomGCodesOnBeds& custom_gcodes,
     VirtualExtrudersConfig& out_virtual_extruders_config,
-    std::string* error_message
+    std::string* error_message,
+    DroppedObjectKeys* dropped_object_keys
 )
 {
     // This is set here for the legacy loading. It used to be an argument.
@@ -4793,6 +4806,8 @@ bool load_3mf_legacy(
     if (!res && error_message != nullptr)
         *error_message = boost::algorithm::join(importer.errors(), "\n");
     prusaslicer_generator_version = importer.prusaslicer_generator_version();
+    if (dropped_object_keys != nullptr)
+        *dropped_object_keys = importer.dropped_object_keys();
 
     return res;
 }
