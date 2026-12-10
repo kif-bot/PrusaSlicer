@@ -85,6 +85,9 @@ void ConfigItemSpinBox::update_value(const Domain::ConfigValue& value)
         set_enabled(val.has_value());
         if (val.has_value()) {
             set_text(std::to_string(val.value()));
+        } else if (!m_state->def().nil_label.empty()) {
+            set_override_label(Biz::_u8(m_state->def().nil_label));
+            set_font_type(Render::ImguiFontType::Italic);
         }
     }
 }

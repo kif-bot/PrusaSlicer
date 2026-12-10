@@ -4,7 +4,9 @@
 
 #include "Slic3r/App/Yoga/Text.hpp"
 #include "Slic3r/App/Yoga/LayoutButton.hpp"
+#include "Slic3r/App/Yoga/ToggleButton.hpp"
 #include "Slic3r/App/Config/ConfigItemControl.hpp"
+#include "Slic3r/App/Config/ConfigItemSpinBox.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 
 using namespace Slic3r::App::Yoga;
@@ -66,7 +68,7 @@ void OverrideItemRow::on_data_update()
 
         m_control = ConfigItemControl::config_item_control_factory(
             this,
-            1,
+            m_toggle_enable != nullptr ? 2 : 1, // after the toggle of an optional value
             m_index,
             *m_state->config_item,
             m_preset_interactor,
@@ -79,6 +81,30 @@ void OverrideItemRow::on_data_update()
         m_control_item->set_flex_grow(1);
         m_control_item->set_max_width(200_fpx);
     }
+
+    // As in the settings dialog, a toggle before the field of an optional value sets it or clears it.
+    const bool optional_value = *m_state->config_item->def().type == typeid(std::optional<int>);
+    if (optional_value && m_toggle_enable == nullptr) {
+        m_toggle_enable = emplace<ToggleButton>(1);
+        m_toggle_enable->set_flex_shrink(0);
+        m_toggle_enable->callbacks().action = [this]()
+        {
+            std::optional<int> value;
+            if (m_toggle_enable->checked()) {
+                const auto* spin_box = dynamic_cast<const ConfigItemSpinBox*>(m_control);
+                value                = spin_box != nullptr ? spin_box->value() : 0;
+            }
+            m_preset_interactor
+                .set_item_value(*m_state->config_item, Domain::ConfigValue{value}, {0});
+        };
+    } else if (!optional_value && m_toggle_enable != nullptr) {
+        remove_later(m_toggle_enable);
+        m_toggle_enable = nullptr;
+    }
+    if (m_toggle_enable != nullptr)
+        m_toggle_enable->set_checked(
+            m_state->config_item->value().get<std::optional<int>>().has_value()
+        );
 
     m_label->set_text(Biz::_u8(m_state->config_item->def().label));
     m_control->set_mixed(m_state->mixed);
