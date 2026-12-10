@@ -216,6 +216,8 @@ std::string file_dialog_mode(FileDialogType type)
         return "open_multiple";
     case FileDialogType::Save:
         return "save";
+    case FileDialogType::Directory:
+        return "directory";
     }
     return "unknown";
 }

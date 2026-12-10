@@ -4,7 +4,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -38,6 +40,21 @@ struct PostProcessorEntryRef
     std::size_t index{0};
 
     bool operator==(const PostProcessorEntryRef&) const = default;
+};
+
+/**
+ * @brief Why an entry of a post-processor cannot run, as far as the user can act on it.
+ */
+enum class PostProcessorIssueKind : uint8_t
+{
+    // Any other problem, e.g. a failure of the post-processor itself.
+    Other,
+    // The entry cannot be parsed (see PostProcessorEntry::parse()).
+    InvalidEntry,
+    // No post-processor with the id of the entry is installed.
+    NotInstalled,
+    // The condition of the post-processor does not match the printer.
+    NotCompatible
 };
 
 using PostProcessorParamValue = std::variant<bool, int, double, std::string>;
@@ -91,6 +108,33 @@ struct PostProcessorEntry
      */
     std::string serialize() const;
 };
+
+/**
+ * @brief Why a parameter cannot be stored in an entry, nothing if it can: its name and a text
+ * value must be valid UTF-8 (JSON text) and a number finite (JSON has no NaN or infinity).
+ */
+std::optional<std::string>
+post_processor_param_problem(std::string_view name, const PostProcessorParamValue& value);
+
+/**
+ * @brief True if the text is a JSON object with "enabled": false, also when it is not a valid
+ * entry. Such an entry never runs (D20).
+ */
+bool is_disabled_post_processor_entry(std::string_view text);
+
+/**
+ * @brief Changes a valid entry.
+ *
+ * Parses the entry, applies `edit` and serialises it (see PostProcessorEntry::serialize()). The
+ * keys an older version does not know (written by a newer version) are kept with their values.
+ *
+ * @return The new text of the entry, or why the entry or the edited entry is not valid. An
+ * invalid entry cannot be edited, only kept or removed (D20).
+ */
+tl::expected<std::string, std::string> edit_post_processor_entry(
+    std::string_view text,
+    const std::function<void(PostProcessorEntry&)>& edit
+);
 
 /**
  * @brief An enabled entry with its position in the config options.

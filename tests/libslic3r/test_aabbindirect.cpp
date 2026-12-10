@@ -7,6 +7,7 @@
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include <Slic3r/Biz/Algorithms/AABBTreeIndirect.hpp>
 #include <Slic3r/Biz/Algorithms/AABBTreeLines.hpp>
+#include <Slic3r/Biz/Algorithms/Scaling.hpp>
 
 using namespace Slic3r;
 using namespace Slic3r::Biz;
@@ -118,6 +119,28 @@ TEST_CASE("Creating a several 2d lines, testing all lines in radius query", "[AA
     REQUIRE(std::find(indices.begin(),indices.end(), 1) != indices.end());
     REQUIRE(std::find(indices.begin(),indices.end(), 4) != indices.end());
     REQUIRE(indices.size() == 3);
+}
+
+TEST_CASE("Lines of scaled coordinates, distance from a point far away", "[AABBIndirect]")
+{
+    // The tree of scaled lines has boxes of 32-bit coordinates. The square of their distance from a
+    // point a few millimetres away does not fit in 32 bits, so it has to be computed in double.
+    using Biz::Algorithms::Scaling::scaled;
+    std::vector<Domain::Line> lines;
+    const Domain::Polygon
+        square{{0, 0}, {scaled(10.), 0}, {scaled(10.), scaled(10.)}, {0, scaled(10.)}};
+    for (size_t i = 0; i < square.size(); ++i)
+        lines.emplace_back(square[i], square[(i + 1) % square.size()]);
+    const AABBTreeLines::LinesDistancer<Domain::Line> tree{lines};
+
+    const Domain::Point point{scaled(5.), scaled(-3.)};
+    auto [distance, index, nearest] = tree.distance_from_lines_extra<false>(point);
+    CHECK(distance == Approx(scaled(3.)));
+    CHECK(index == 0);
+    CHECK(nearest.x() == Approx(scaled(5.)));
+
+    CHECK(tree.all_lines_in_radius(point, scaled(4.)) == std::vector<size_t>{0});
+    CHECK(tree.all_lines_in_radius(point, scaled(2.)).empty());
 }
 
 TEST_CASE("Find the closest point from ExPolys", "[ClosestPoint]") {

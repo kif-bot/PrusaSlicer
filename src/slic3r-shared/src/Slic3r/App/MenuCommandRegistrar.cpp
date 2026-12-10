@@ -13,8 +13,10 @@
 #include "Slic3r/App/Navigator.hpp"
 #include "Slic3r/App/ThumbnailStore.hpp"
 #include "Slic3r/App/AppServices.hpp"
+#include "Slic3r/App/ConfigExport.hpp"
 #include "Slic3r/App/AppConfigInteractor.hpp"
 #include "Slic3r/App/IDialogManager.hpp"
+#include "Slic3r/App/LegacyImport/LegacyPresetImportController.hpp"
 #include "Slic3r/App/Wildcards.hpp"
 #include "Slic3r/App/AppConfig.hpp"
 #include "Slic3r/App/Localization.hpp"
@@ -2167,7 +2169,89 @@ void MenuCommandRegistrar::register_file_menu_import_commands()
                     }
                 }
             )
+        )
+        // File -> Import -> Separator
+        .register_menu_separator_item({MenuItemName::FileMenu, MenuItemName::Import})
+        // File -> Import -> Import Config (Ctrl+L, as in PrusaSlicer 2.9)
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportConfig},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportConfig,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_config(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .keyboard_shortcuts = Platform::KeyboardShortcuts{Platform::KeyboardShortcut{
+                        Platform::KeyModifiers(Platform::KeyModifier::Ctrl),
+                        Platform::KeyCode::L
+                    }},
+                    .enabled            = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
+        )
+        // File -> Import -> Import Config from Project
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportConfigFromProject},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportConfigFromProject,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_config_from_project(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .enabled = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
+        )
+        // File -> Import -> Import Config Bundle
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportConfigBundle},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportConfigBundle,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_config_bundle(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .enabled = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
+        )
+        // File -> Import -> Import Presets from PrusaSlicer 2.9
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportLegacyPresets},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportLegacyPresets,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_data_dir(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .enabled = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
         );
+}
+
+LegacyImport::LegacyPresetImportController* MenuCommandRegistrar::legacy_preset_import() const
+{
+    LegacyImport::LegacyPresetImportController* import =
+        AppServices::instance().legacy_preset_import();
+    // One import at a time: disabled while an import is planned or its report dialog is open.
+    return import != nullptr && !import->busy() ? import : nullptr;
 }
 
 void MenuCommandRegistrar::register_file_menu_export_commands()
@@ -2225,6 +2309,31 @@ void MenuCommandRegistrar::register_file_menu_export_commands()
                         return ExportActions::can_export(m_project_interactor)
                             && m_project_interactor.removable_drive_service()
                                    .has_removable_drives();
+                    }
+                }
+            )
+        )
+        // File -> Export -> Separator
+        .register_menu_separator_item({MenuItemName::FileMenu, MenuItemName::Export})
+        // File -> Export -> Export Config (Ctrl+E, as in PrusaSlicer 2.9): the file of --save
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Export, MenuItemName::ExportConfig},
+            std::make_unique<UIItemCommand>(
+                CommandName::ExportConfig,
+                [this]()
+                {
+                    ConfigExport::
+                        export_config_with_dialog(m_project_interactor, default_dialog_folder());
+                },
+                UIItemCommandExtraOpts{
+                    .keyboard_shortcuts = Platform::KeyboardShortcuts{Platform::KeyboardShortcut{
+                        Platform::KeyModifiers(Platform::KeyModifier::Ctrl),
+                        Platform::KeyCode::E
+                    }},
+                    .enabled            = [this]()
+                    {
+                        return ConfigExport::exported_config_container(m_project_interactor)
+                            != nullptr;
                     }
                 }
             )

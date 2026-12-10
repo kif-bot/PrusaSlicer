@@ -1,4 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
@@ -15,6 +17,7 @@
 #include "libslic3r/Print.hpp"
 #include "test_data.hpp"
 
+#include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/nowide/fstream.hpp>
 
@@ -1484,4 +1487,81 @@ TEST_CASE("Spoofed line context markers are escaped", "[LineContext]")
     const auto& reports =
         std::get<Biz::Slicing::CustomGCodeReservedKeywordsWarningPayload>(warning->payload).reports;
     CHECK(reports.find("@ctx layer=9999") != std::string::npos);
+}
+
+TEST_CASE(
+    "A color change keeps the E position its G-code leaves after a firmware retraction",
+    "[retraction]"
+)
+{
+    // The color change G-code de-retracts by itself and sets E5. With absolute E, the first extrusion after it
+    // continues from E5: the slicer emits no de-retraction and keeps no E reset of its own.
+    const double restart_extra = GENERATE(0., -1.);
+    CAPTURE(restart_extra);
+    Job job{
+        "color change with firmware retraction",
+        base_config(),
+        {TestMesh::cube_20x20x20},
+        {},
+        1
+    };
+    job.config.printer.items.opt("use_relative_e_distances").set(false);
+    job.config.printer.items.opt("use_firmware_retraction").set(true);
+    job.config.print.items.opt("retract_layer_change").set(true);
+    job.config.print.items.opt("retract_restart_extra").set(restart_extra);
+    // Travels do not retract, nothing resets E between the color change and the first extrusion after it.
+    job.config.print.items.opt("retract_before_travel").set(1000.);
+    job.config.print.items.opt("only_retract_when_crossing_perimeters").set(false);
+    job.config.printer.items.opt("color_change_gcode")
+        .set(std::string{"M600 ;COLOR_CHANGE_MARK\nG92 E5\n{e_position[0] = 5}"});
+    job.custom_gcode = Info{
+        Mode::SingleExtruder,
+        {Item{.print_z = 2.0, .type = Type::ColorChange, .extruder = 1, .color = "#FF0000"}}
+    };
+    const Exported exported = export_gcode(job);
+    REQUIRE(exported.gcode);
+
+    // The E position of the firmware, which G10 and G11 do not change.
+    double e{0.};
+    bool after_color_change{false};
+    int checked{0};
+    for (const std::string_view raw : *exported.gcode) {
+        std::string_view line{raw.substr(0, raw.find(';'))};
+        while (!line.empty() && std::isspace(static_cast<unsigned char>(line.back())))
+            line.remove_suffix(1);
+        if (raw.find("COLOR_CHANGE_MARK") != std::string_view::npos)
+            after_color_change = true;
+        std::vector<std::string> words;
+        boost::split(words, std::string{line}, boost::is_any_of(" "), boost::token_compress_on);
+        if (words.empty() || words.front().empty())
+            continue;
+        std::optional<double> new_e;
+        bool moves_xy{false};
+        for (size_t i = 1; i < words.size(); ++i) {
+            if (words[i].empty())
+                continue;
+            if (words[i][0] == 'E')
+                new_e = std::stod(words[i].substr(1));
+            moves_xy = moves_xy || words[i][0] == 'X' || words[i][0] == 'Y';
+        }
+        if (words.front() == "G92") {
+            if (new_e)
+                e = *new_e;
+        } else if ((words.front() == "G1" || words.front() == "G2" || words.front() == "G3")
+                   && new_e)
+        {
+            if (moves_xy) {
+                INFO("An extruding move from E" << e << ", line " << raw);
+                CHECK(*new_e > e);
+                if (after_color_change) {
+                    // The first extrusion after the color change.
+                    CHECK(e == Catch::Approx(5.));
+                    ++checked;
+                    after_color_change = false;
+                }
+            }
+            e = *new_e;
+        }
+    }
+    CHECK(checked == 1);
 }

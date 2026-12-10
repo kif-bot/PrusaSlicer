@@ -1185,12 +1185,25 @@ void ArrangeInteractor::arrange_sequential(
 
 bool ArrangeInteractor::apply_checked_sequential_arrange(const CheckedSequentialArrange& checked)
 {
+    return apply_checked_sequential_arrange_outcome(checked)
+        == CheckedSequentialArrangeOutcome::Applied;
+}
+
+CheckedSequentialArrangeOutcome
+ArrangeInteractor::apply_checked_sequential_arrange_outcome(const CheckedSequentialArrange& checked)
+{
     // Nothing to apply, or the scene changes the selected project only.
+    const Project* project{m_workbench.find_project_by_id(checked.project_id)};
     if (!checked.result
-        || m_workbench.find_project_by_id(checked.project_id) == nullptr
-        || m_scene_interactor.selected_project_id() != checked.project_id)
+        || project == nullptr
+        || m_scene_interactor.selected_project_id() != checked.project_id
+        || project->find_config_container(checked.config_container_id) == nullptr)
     {
-        return false;
+        return CheckedSequentialArrangeOutcome::Refused;
+    }
+    // Nothing to place, see apply_sequential_arrange_result(): no change, and no failure.
+    if (checked.result->placements.empty()) {
+        return CheckedSequentialArrangeOutcome::NothingToPlace;
     }
     // The refusals run again, on the same result: they hold unless the scene changed meanwhile.
     const bool applied{apply_sequential_arrange_result(
@@ -1207,7 +1220,9 @@ bool ArrangeInteractor::apply_checked_sequential_arrange(const CheckedSequential
             { listener->on_sequential_arrange_kept_other_printers(checked.project_id); }
         );
     }
-    return applied;
+    return applied ?
+        CheckedSequentialArrangeOutcome::Applied :
+        CheckedSequentialArrangeOutcome::Refused;
 }
 
 bool ArrangeInteractor::apply_sequential_arrange_result(

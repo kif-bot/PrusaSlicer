@@ -23,6 +23,10 @@ struct ArchiveSelection;
 struct OpenFilesOptions;
 } // namespace Slic3r::Biz::FileOpen
 
+namespace Slic3r::App::LegacyImport {
+class LegacyImportReportModel;
+} // namespace Slic3r::App::LegacyImport
+
 namespace Slic3r::App {
 
 class RenderModuleBase;
@@ -166,6 +170,16 @@ public:
         std::vector<Biz::FileOpen::ArchiveFile> files,
         Biz::FileOpen::OpenFilesOptions options,
         std::function<void(std::optional<Biz::FileOpen::ArchiveSelection>)> done
+    );
+
+    /**
+     * @brief Opens the report of an import of presets of PrusaSlicer 2.9 (LegacyImportReportDialog).
+     * @return false when another modal dialog is opened (or the modules do not exist yet), the
+     * dialog is not shown then and done is not called.
+     */
+    bool show_legacy_import_report(
+        LegacyImport::LegacyImportReportModel model,
+        std::function<void(bool import)> done
     );
 
     bool has_fullscreen() const;

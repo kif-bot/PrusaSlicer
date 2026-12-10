@@ -5,6 +5,7 @@
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Exception.hpp"
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -96,6 +97,18 @@ enum class ErrorCode
     HwConfigLessMaterialsThanTools,
     NoHwConfigTools,
     FailedToParseCustomParameters,
+    // A numeric value lies outside of the <min, max> range of its definition.
+    ValueOutOfRange,
+    // A value that has to be greater than zero is not.
+    ValueNotPositive,
+    FilamentDiameterTooSmall,
+    NozzleDiameterTooSmall,
+    FirmwareRetractionGCodeFlavor,
+    FirmwareRetractionWithWipe,
+    // A full fill density with a sparse fill pattern, which does not fill the volume.
+    FillPatternNotSolid,
+    // No valid extrusion flow results from the settings.
+    InvalidFlow,
     FatalError,
 
     // FDM
@@ -105,6 +118,7 @@ enum class ErrorCode
     EmptyPrint, // "The print is empty. The model is not printable with current print settings."
     InvalidThumbnailRequest,
     PostProcessor,
+    InvalidGCodeSubstitutions,
 
     // SLA
     NoPadGenerated,
@@ -131,13 +145,41 @@ struct PostProcessorErrorPayload
     std::string message;
     // Where the error happened in the plugin (e.g. "main.lua:12"), if known.
     std::string location;
+    // What the user can do about it, e.g. install the post-processor or disable its entry.
+    Domain::PostProcessorIssueKind kind{Domain::PostProcessorIssueKind::Other};
+    // The config value of the entry when the error happened, if known.
+    std::string entry_value;
+};
+
+/**
+ * @brief The G-code substitutions (gcode_substitutions) cannot be applied.
+ */
+struct InvalidGCodeSubstitutionsPayload
+{
+    // The number of values when it is not a multiple of four (find, replace, options, notes).
+    std::optional<std::size_t> value_count;
+    // The 0-based index of the substitution whose regular expression is invalid.
+    std::optional<std::size_t> substitution_index;
+    // The error of the regular expression.
+    std::string message;
+};
+
+/**
+ * @brief The limits of a value out of range (ErrorCode::ValueOutOfRange).
+ */
+struct ValueOutOfRangeErrorPayload
+{
+    std::optional<double> min;
+    std::optional<double> max;
 };
 
 using ErrorPayload = std::variant<
     std::monostate,
     PlaceholderParserErrorPayload,
     InvalidThumbnailRequestPayload,
-    PostProcessorErrorPayload>;
+    PostProcessorErrorPayload,
+    InvalidGCodeSubstitutionsPayload,
+    ValueOutOfRangeErrorPayload>;
 
 struct Error {
     ErrorCode code{ErrorCode::None};
@@ -146,6 +188,8 @@ struct Error {
     std::vector<std::string> item_keys;
     std::optional<Domain::ObjectID> model_object_id;
     ErrorPayload payload;
+    // The 0-based tools whose values are invalid, empty if the error is not about some tools.
+    std::vector<std::size_t> tool_indices;
 };
 
 enum class WarningCode

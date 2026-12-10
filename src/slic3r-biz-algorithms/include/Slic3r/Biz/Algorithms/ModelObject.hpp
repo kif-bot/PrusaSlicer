@@ -32,6 +32,19 @@ void mirror(Domain::ModelObject& model_object, Domain::Axis axis);
  */
 void normalize_instance_handedness(Domain::ModelObject& model_object);
 
+/**
+ * The `extruder` the whole object prints with, as the extruder selector of the object shows it
+ * (0 = default). The `extruder` of a volume wins over the object one, so for an object with exactly
+ * one volume this is the volume `extruder` when it is set, otherwise the object `extruder`.
+ */
+int object_extruder(const Domain::ModelObject& model_object);
+
+/**
+ * Drops the `extruder` of the only volume of an object, so that the object `extruder` is the one
+ * that prints. Returns false and changes nothing for an object with more volumes or without it.
+ */
+bool clear_single_volume_extruder(Domain::ModelObject& model_object);
+
 Domain::ModelVolume* add_volume(Domain::ModelObject* model_object, const Domain::TriangleMesh& mesh);
 
 Domain::ModelVolume* add_volume(Domain::ModelObject* model_object, Domain::TriangleMesh&& mesh, Domain::ModelVolumeType type);

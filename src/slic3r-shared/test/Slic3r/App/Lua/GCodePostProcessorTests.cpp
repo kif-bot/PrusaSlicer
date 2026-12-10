@@ -90,12 +90,16 @@ TEST_CASE("The plan reports the entries which cannot run", "[PostProcessor]")
             == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1}
         );
         CHECK_THAT(plan.errors[0].message, ContainsSubstring("is not installed"));
+        CHECK(plan.errors[0].kind == Domain::PostProcessorIssueKind::NotInstalled);
+        // Tells the entry apart from another entry of the same post-processor.
+        CHECK(plan.errors[0].source_value == entry("org.test.missing.plugin"));
     }
     SECTION("a post-processor of a bundle requiring a later API is not installed")
     {
         const Domain::PostProcessPlan plan{resolve(plugins, {entry("org.test.future.identity")})};
         REQUIRE(plan.errors.size() == 1);
         CHECK_THAT(plan.errors[0].message, ContainsSubstring("is not installed"));
+        CHECK(plan.errors[0].kind == Domain::PostProcessorIssueKind::NotInstalled);
     }
     SECTION("an invalid entry is an error at its position")
     {
@@ -108,6 +112,8 @@ TEST_CASE("The plan reports the entries which cannot run", "[PostProcessor]")
             == Domain::PostProcessorEntryRef{Domain::PostProcessorList::Print, 1}
         );
         CHECK_THAT(plan.errors[0].message, ContainsSubstring("Invalid entry"));
+        CHECK(plan.errors[0].kind == Domain::PostProcessorIssueKind::InvalidEntry);
+        CHECK(plan.errors[0].source_value == R"({"plugin":"x","version":"1.2."})");
     }
     SECTION("the condition of the post-processor must match the printer")
     {
@@ -121,6 +127,7 @@ TEST_CASE("The plan reports the entries which cannot run", "[PostProcessor]")
             plan.errors[0].message,
             ContainsSubstring("is not compatible with this printer")
         );
+        CHECK(plan.errors[0].kind == Domain::PostProcessorIssueKind::NotCompatible);
         CHECK(resolve(plugins, {entry("printer_condition")}).errors.empty());
     }
     SECTION("another major version is a warning")
@@ -132,6 +139,7 @@ TEST_CASE("The plan reports the entries which cannot run", "[PostProcessor]")
             plan.warnings[0].message,
             ContainsSubstring("configured for version 2.0.0, installed version 1.2.0")
         );
+        CHECK(plan.warnings[0].kind == Domain::PostProcessorIssueKind::Other);
         CHECK(plan.entries.size() == 1);
     }
     SECTION("unknown parameters and parameters of a wrong type are warnings")

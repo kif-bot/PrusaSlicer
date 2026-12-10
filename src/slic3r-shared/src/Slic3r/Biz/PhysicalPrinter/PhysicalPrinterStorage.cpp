@@ -43,7 +43,31 @@ boost::filesystem::path PhysicalPrinterStorage::default_dir()
 
 PhysicalPrinterStorage::~PhysicalPrinterStorage() {}
 
-void PhysicalPrinterStorage::load_all()
+void PhysicalPrinterStorage::reload()
+{
+    UuidPrinterMap map                             = std::move(m_map);
+    std::vector<StoredPrinterLoadFailure> failures = std::move(m_load_failures);
+    decltype(m_untouchable) untouchable            = std::move(m_untouchable);
+    m_map.clear();
+    m_load_failures.clear();
+    m_untouchable.clear();
+    LoadStatus status = LoadStatus::Failed;
+    try {
+        status = load_all();
+    } catch (const std::exception& e) {
+        // E.g. the listing of the folder fails after it was opened.
+        SPDLOG_ERROR("Failed to load Physical Printer Configurations: {}", e.what());
+    }
+    if (status == LoadStatus::Failed || (status == LoadStatus::Missing && !map.empty())) {
+        // Nothing was read: a folder that cannot be read does not mean the printers are gone.
+        m_map           = std::move(map);
+        m_load_failures = std::move(failures);
+        m_untouchable   = std::move(untouchable);
+        throw std::runtime_error("The physical printers cannot be read.");
+    }
+}
+
+PhysicalPrinterStorage::LoadStatus PhysicalPrinterStorage::load_all()
 {
     const fs::path dir_path = m_dir;
     boost::system::error_code ec;
@@ -51,11 +75,11 @@ void PhysicalPrinterStorage::load_all()
 
     if (ec == boost::system::errc::no_such_file_or_directory) {
         SPDLOG_INFO("No Physical Printer Configurations stored yet.");
-        return;
+        return LoadStatus::Missing;
     }
     if (ec) {
         SPDLOG_ERROR("Failed to load Physical Printer Configurations: {}", ec.message());
-        return;
+        return LoadStatus::Failed;
     }
 
     // Loaded file name -> uuid of its printer, and the files which were not loaded.
@@ -67,7 +91,28 @@ void PhysicalPrinterStorage::load_all()
             // Left by a save which was interrupted, see save_one(). The printer file is intact.
             continue;
         }
-        if (!fs::is_regular_file(entry.path(), ec)) {
+        const fs::file_status status = fs::status(entry.path(), ec);
+        if (ec == boost::system::errc::no_such_file_or_directory) {
+            // A link whose target is gone (e.g. on a drive which is not mounted): skipped, as the
+            // other entries which are not printer files.
+            ec.clear();
+            kept_files.insert(file_name);
+            continue;
+        }
+        const bool regular_file = fs::is_regular_file(status);
+        if (ec) {
+            // E.g. a folder without search permission: its entries are listed, but none can be
+            // read. Nothing is loaded, and no file is touched.
+            SPDLOG_ERROR(
+                "Failed to load Physical Printer Configurations: {}: {}",
+                file_name,
+                ec.message()
+            );
+            m_map.clear();
+            m_load_failures.clear();
+            return LoadStatus::Failed;
+        }
+        if (!regular_file) {
             kept_files.insert(file_name);
             continue;
         }
@@ -89,10 +134,15 @@ void PhysicalPrinterStorage::load_all()
         }
 
         nlohmann::ordered_json json;
+        // A fixed message with the place of the error: the message of the parser can quote the
+        // file, which may hold a password or an API key.
         try {
             file >> json;
-        } catch (const std::exception& e) {
-            fail(fmt::format("The file is not a valid JSON: {}", e.what()));
+        } catch (const nlohmann::json::parse_error& e) {
+            fail(fmt::format("The file is not a valid JSON (error at byte {}).", e.byte));
+            continue;
+        } catch (const std::exception&) {
+            fail("The file is not a valid JSON.");
             continue;
         }
 
@@ -112,6 +162,7 @@ void PhysicalPrinterStorage::load_all()
     }
 
     consolidate_files(loaded_files, kept_files);
+    return LoadStatus::Loaded;
 }
 
 void PhysicalPrinterStorage::consolidate_files(

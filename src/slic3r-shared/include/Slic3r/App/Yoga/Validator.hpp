@@ -40,6 +40,11 @@ public:
 
     std::string process(const std::string& input) override;
 
+    /// A text which is not a number keeps the previous value instead of giving 0, for a field
+    /// where 0 means something, e.g. no limit. Off by default: some forms clear a field with an
+    /// empty text to show 0.
+    void set_keep_value_on_invalid_text(bool keep);
+
     int from() const;
     void set_from(int from);
 
@@ -53,6 +58,7 @@ private:
     Slic3r::Biz::Expr::Eval m_eval;
 
     int m_value = 0; // holds parsed value
+    bool m_keep_value_on_invalid_text{false};
     int m_from  = 0;
     int m_to    = 0;
 };

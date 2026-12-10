@@ -512,19 +512,23 @@ std::string GCodeWriter::retract(bool before_wipe)
     );
 }
 
-std::string GCodeWriter::retract_for_toolchange(bool before_wipe)
+std::string GCodeWriter::retract_for_toolchange(bool before_wipe, bool restart)
 {
     double factor = before_wipe ? m_extruder->retract_before_wipe() : 1.;
     assert(factor >= 0. && factor <= 1. + EPSILON);
     return this->_retract(
         factor * m_extruder->retract_length_toolchange(),
-        m_extruder->retract_restart_extra_toolchange(),
+        restart ? m_extruder->retract_restart_extra_toolchange() : 0.,
         "retract for toolchange"
     );
 }
 
-void GCodeWriter::retracted_by_wipe(const bool toolchange)
+void GCodeWriter::retracted_by_wipe(const bool toolchange, const bool restart)
 {
+    if (!restart) {
+        m_extruder->set_restart_extra(0.);
+        return;
+    }
     double restart_extra = toolchange ?
         m_extruder->retract_restart_extra_toolchange() :
         m_extruder->retract_restart_extra();
@@ -578,8 +582,13 @@ std::string GCodeWriter::unretract()
     
     if (FLAVOR_IS(gcfMakerWare))
         gcode = "M101 ; extruder on\n";
-    
-    if (auto [dE, emitE] = m_extruder->unretract(); dE != 0) {
+
+    // The firmware de-retracts by its own length, so it de-retracts whenever it retracted. The extruder
+    // keeps its E position for it.
+    const bool firmware_retracted{
+        this->config.use_firmware_retraction && m_extruder->retracted() > 0.
+    };
+    if (auto [dE, emitE] = m_extruder->unretract(); dE != 0 || firmware_retracted) {
         if (this->config.use_firmware_retraction) {
             gcode += FLAVOR_IS(gcfMachinekit) ? "G23 ; unretract\n" : "G11 ; unretract\n";
             gcode += this->reset_e();
@@ -592,8 +601,15 @@ std::string GCodeWriter::unretract()
             gcode += w.string();
         }
     }
-    
+
     return gcode;
+}
+
+void GCodeWriter::unretracted_by_custom_gcode()
+{
+    // Nothing is emitted, not even the E reset after a firmware de-retraction: the E position stays the one the
+    // custom G-code reported, or the one the extruder tracks.
+    m_extruder->unretract();
 }
 
 bool GCodeWriter::can_unretract_while_moving(const unsigned int extruder_id) const
@@ -610,8 +626,7 @@ bool GCodeWriter::can_unretract_while_moving(const unsigned int extruder_id) con
         && FLAVOR_IS_NOT(gcfMakerWare)
         && it_extruder != m_extruders.end()
         && it_extruder->id() == extruder_id
-        && GCodeFormatter::quantize_e(it_extruder->retracted() + it_extruder->restart_extra())
-        != 0.;
+        && GCodeFormatter::quantize_e(it_extruder->retracted() + it_extruder->restart_extra()) > 0.;
 }
 
 std::string GCodeWriter::unretract_while_moving(const Domain::Vec2d& end, const double max_feedrate)

@@ -31,7 +31,11 @@ enum class FileDialogType
 {
     Open,
     OpenMultiple,
-    Save
+    Save,
+    /**
+     * @brief Picks an existing folder; the default file name and the wildcards are not used.
+     */
+    Directory
 };
 
 struct WipingDialogResult {

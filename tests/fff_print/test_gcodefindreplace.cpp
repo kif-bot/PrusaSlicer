@@ -1,8 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <memory>
+#include <optional>
 
 #include "libslic3r/GCode/FindReplace.hpp"
+#include "libslic3r/SlicingStatus.hpp"
 
 using namespace Slic3r;
 
@@ -289,4 +291,50 @@ SCENARIO("Find/Replace with regexp", "[GCodeFindReplace]") {
                 "G1 X1 Y.3 Z.431 E0.1\n");
         }
     }
+}
+
+TEST_CASE("Find/Replace reports invalid substitutions as a slicing error", "[GCodeFindReplace]")
+{
+    using Biz::Slicing::ErrorCode;
+    using Biz::Slicing::InvalidGCodeSubstitutionsPayload;
+
+    // The error of constructing the substitutions, which must be a slicing error.
+    const auto error_of = [](const std::vector<std::string>& substitutions)
+    {
+        try {
+            GCodeFindReplace find_replace(substitutions);
+        } catch (const Biz::Slicing::Exception& exception) {
+            return std::optional<Biz::Slicing::Error>{exception.error()};
+        }
+        return std::optional<Biz::Slicing::Error>{};
+    };
+
+    for (const std::vector<std::string>& substitutions :
+         {std::vector<std::string>{""},
+          std::vector<std::string>{"a"},
+          std::vector<std::string>{"a", "b", "", "", "c", "d"}})
+    {
+        INFO(substitutions.size());
+        const std::optional<Biz::Slicing::Error> error = error_of(substitutions);
+        REQUIRE(error.has_value());
+        CHECK(error->code == ErrorCode::InvalidGCodeSubstitutions);
+        CHECK(error->item_keys == std::vector<std::string>{"gcode_substitutions"});
+        const auto* payload = std::get_if<InvalidGCodeSubstitutionsPayload>(&error->payload);
+        REQUIRE(payload != nullptr);
+        CHECK(payload->value_count == substitutions.size());
+        CHECK_FALSE(payload->substitution_index.has_value());
+    }
+
+    const std::optional<Biz::Slicing::Error> error =
+        error_of({"G1", "G0", "", "", "(", "", "r", ""});
+    REQUIRE(error.has_value());
+    CHECK(error->code == ErrorCode::InvalidGCodeSubstitutions);
+    const auto* payload = std::get_if<InvalidGCodeSubstitutionsPayload>(&error->payload);
+    REQUIRE(payload != nullptr);
+    CHECK_FALSE(payload->value_count.has_value());
+    CHECK(payload->substitution_index == 1u);
+    CHECK_FALSE(payload->message.empty());
+
+    CHECK_FALSE(error_of({}).has_value());
+    CHECK_FALSE(error_of({"G1", "G0", "", ""}).has_value());
 }

@@ -336,6 +336,24 @@ std::pair<SupportGeneratorLayersPtr, SupportGeneratorLayersPtr> generate_interfa
     return base_and_interface_layers;
 }
 
+// Polygons of the support layers printed directly on top of the support layer ending at print_z: the
+// layers starting at print_z. Support layers of different columns may have different heights, so each
+// of them may end at another height. Layers starting higher above are not on top of it.
+static Polygons support_printed_on_top_of(
+    const double print_z,
+    std::initializer_list<const SupportGeneratorLayersPtr*> layer_lists
+)
+{
+    Polygons out;
+    for (const SupportGeneratorLayersPtr* layers : layer_lists)
+        for (const SupportGeneratorLayer* layer : *layers)
+            if (layer != nullptr
+                && layer->print_z > print_z + EPSILON
+                && layer->bottom_print_z() < print_z + EPSILON)
+                Slic3r::append(out, layer->polygons);
+    return out;
+}
+
 SupportGeneratorLayersPtr generate_raft_base(
     const PrintObject                 &object,
     const SupportParameters           &support_params,
@@ -344,7 +362,8 @@ SupportGeneratorLayersPtr generate_raft_base(
     const SupportGeneratorLayersPtr   &interface_layers,
     const SupportGeneratorLayersPtr   &base_interface_layers,
     const SupportGeneratorLayersPtr   &base_layers,
-    SupportGeneratorLayerStorage      &layer_storage)
+    SupportGeneratorLayerStorage      &layer_storage,
+    const Polygons                    &first_layer_obstacles)
 {
     // If there is brim to be generated, calculate the trimming regions.
     Polygons brim;
@@ -522,6 +541,8 @@ SupportGeneratorLayersPtr generate_raft_base(
             // Expand the bases of the support columns in the 1st layer.
             Polygons &support_columns = columns_base->polygons;
             Polygons  trimming = offset(object.layers().front()->lslices, (float)scale_(support_params.gap_xy), SUPPORT_SURFACES_OFFSET_PARAMETERS);
+            if (! first_layer_obstacles.empty())
+                trimming = union_(trimming, offset(first_layer_obstacles, (float)scale_(support_params.gap_xy), SUPPORT_SURFACES_OFFSET_PARAMETERS));
             if (inflate_factor_1st_layer > SCALED_EPSILON) {
                 // Inflate in multiple steps to avoid leaking of the support 1st layer through object walls.
                 auto  nsteps = std::max(5, int(ceil(inflate_factor_1st_layer / support_params.first_layer_flow.scaled_width())));
@@ -541,17 +562,23 @@ SupportGeneratorLayersPtr generate_raft_base(
             if (columns_base) {
                 columns_base->polygons = opening(diff(columns_base->polygons, brim), static_cast<float>(support_params.first_layer_flow.scaled_width()));
 
-                // Filter out unnecessary support base islands.
-                if (base_layers.size() > 1) {
-                    Polygons filtered_polygons;
-                    for (Polygon& polygon : columns_base->polygons) {
-                        if (!intersection(polygon, base_layers[1]->polygons).empty()) {
-                            filtered_polygons.emplace_back(std::move(polygon));
-                        }
-                    }
-
-                    columns_base->polygons = std::move(filtered_polygons);
-                }
+                // Filter out unnecessary support base islands: keep an island only if some support is
+                // printed on top of it. That support is not necessarily a base layer: the interface or
+                // contact layers may start right on top of the first layer, leaving the second base layer
+                // empty there.
+                const Polygons supported = support_printed_on_top_of(
+                    columns_base->print_z,
+                    {&base_layers, &interface_layers, &base_interface_layers, &top_contacts}
+                );
+                ExPolygons islands       = union_ex(columns_base->polygons);
+                const size_t num_islands = islands.size();
+                std::erase_if(
+                    islands,
+                    [&supported](const ExPolygon& island)
+                    { return intersection_ex(island, supported).empty(); }
+                );
+                if (islands.size() != num_islands)
+                    columns_base->polygons = Algorithms::ExPolygon::to_polygons(std::move(islands));
             }
 
             if (contacts)
@@ -1829,13 +1856,22 @@ void generate_support_toolpaths(
                 // to trim other layers.
                 if (top_contact_layer.could_merge(interface_layer) && ! raft_layer)
                     top_contact_layer.merge(std::move(interface_layer));
-            } 
-            if ((config.get<int>("support_material_interface_layers") == 0 || config.get<int>("support_material_bottom_interface_layers") == 0) && support_params.can_merge_support_regions) {
-                if (base_layer.could_merge(bottom_contact_layer))
-                    base_layer.merge(std::move(bottom_contact_layer));
-                else if (base_layer.empty() && ! bottom_contact_layer.empty() && ! bottom_contact_layer.layer->bridging)
-                    base_layer = std::move(bottom_contact_layer);
-            } else if (bottom_contact_layer.could_merge(top_contact_layer) && ! raft_layer)
+            }
+            if (config.get<int>("support_material_interface_layers") == 0
+                || config.get<int>("support_material_bottom_interface_layers") == 0)
+            {
+                // Without bottom interfaces, the bottom contact is a base layer. It may join the base layer, but never
+                // the top contact or the interface printed at the same height, which would print it as an interface.
+                // Not merged, it is extruded below as a base layer.
+                if (support_params.can_merge_support_regions) {
+                    if (base_layer.could_merge(bottom_contact_layer))
+                        base_layer.merge(std::move(bottom_contact_layer));
+                    else if (base_layer.empty()
+                             && !bottom_contact_layer.empty()
+                             && !bottom_contact_layer.layer->bridging)
+                        base_layer = std::move(bottom_contact_layer);
+                }
+            } else if (bottom_contact_layer.could_merge(top_contact_layer) && !raft_layer)
                 top_contact_layer.merge(std::move(bottom_contact_layer));
             else if (bottom_contact_layer.could_merge(interface_layer))
                 bottom_contact_layer.merge(std::move(interface_layer));

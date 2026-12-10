@@ -535,6 +535,13 @@ void PopNotificationView::update_buttons(const std::vector<PopNotificationButton
 {
     if (!m_button_line)
         return;
+    if (buttons.size() != m_buttons.size()) {
+        // A button left from the previous state would run its action, e.g. for another plate, and
+        // a new one would miss the margins of the layout.
+        reset();
+        layout();
+        return;
+    }
     for (size_t i = 0; i < buttons.size(); i++) {
         if (m_buttons.size() <= i) {
             style_button(m_buttons.emplace_back(

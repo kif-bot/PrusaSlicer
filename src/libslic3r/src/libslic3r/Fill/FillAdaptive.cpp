@@ -284,92 +284,48 @@ void OctreeDeleter::operator()(Octree *p) {
     delete p;
 }
 
-std::pair<double, double> adaptive_fill_line_spacing(const PrintObject &print_object)
+std::vector<RegionLineSpacing> adaptive_fill_line_spacing(const PrintObject& print_object)
 {
-    // Output, spacing for icAdaptiveCubic and icSupportCubic
-    double  adaptive_line_spacing = 0.;
-    double  support_line_spacing = 0.;
+    std::vector<RegionLineSpacing> out(print_object.num_printing_regions());
 
-    enum class Tristate {
-        Yes,
-        No,
-        Maybe
-    };
-    struct RegionFillData {
-        Tristate        has_adaptive_infill;
-        Tristate        has_support_infill;
-        Domain::Percentage          density;
-        double          extrusion_width;
-    };
-    std::vector<RegionFillData> region_fill_data;
-    region_fill_data.reserve(print_object.num_printing_regions());
-    bool                       build_octree                   = false;
     const std::vector<double>  nozzle_diameters               = Biz::Slicing::get_nozzle_diameters(print_object.config().hw_config());
     double                     max_nozzle_diameter            = *std::max_element(nozzle_diameters.begin(), nozzle_diameters.end());
     double                     default_infill_extrusion_width = Flow::auto_extrusion_width(FlowRole::frInfill, float(max_nozzle_diameter));
     for (size_t region_id = 0; region_id < print_object.num_printing_regions(); ++ region_id) {
-        const PrintRegion &region                       = print_object.printing_region(region_id);
-        bool                     nonempty               = region.extruder_config_value<Domain::Percentage>("fill_density", FlowRole::frInfill) > Domain::Percentage{0};
-        bool                     has_adaptive_infill    = nonempty && region.extruder_config_value<Domain::InfillPattern>("fill_pattern", FlowRole::frInfill) == Domain::InfillPattern::ipAdaptiveCubic;
-        bool                     has_support_infill     = nonempty && region.extruder_config_value<Domain::InfillPattern>("fill_pattern", FlowRole::frInfill) == Domain::InfillPattern::ipSupportCubic;
+        const PrintRegion& region = print_object.printing_region(region_id);
+        const Domain::Percentage density =
+            region.extruder_config_value<Domain::Percentage>("fill_density", FlowRole::frInfill);
+        const Domain::InfillPattern pattern =
+            region.extruder_config_value<Domain::InfillPattern>("fill_pattern", FlowRole::frInfill);
+        if (density <= Domain::Percentage{0}
+            || (pattern != Domain::InfillPattern::ipAdaptiveCubic
+                && pattern != Domain::InfillPattern::ipSupportCubic))
+            continue;
+        // Only regions with something to fill get an octree.
+        bool has_fill = false;
+        for (const Layer* layer : print_object.layers())
+            if (region_id < layer->regions().size()
+                && !layer->regions()[region_id]->fill_surfaces().empty())
+            {
+                has_fill = true;
+                break;
+            }
+        if (!has_fill)
+            continue;
         double infill_extrusion_width = region
             .extruder_config_value<Domain::FloatOrPercentage>(
                 "infill_extrusion_width",
                 FlowRole::frInfill
             )
             .get_abs_value(default_infill_extrusion_width);
-        region_fill_data.push_back(RegionFillData({
-            has_adaptive_infill ? Tristate::Maybe : Tristate::No,
-            has_support_infill ? Tristate::Maybe : Tristate::No,
-            region.extruder_config_value<Domain::Percentage>("fill_density", FlowRole::frInfill),
-            infill_extrusion_width != 0. ? infill_extrusion_width : default_infill_extrusion_width
-        }));
-        build_octree |= has_adaptive_infill || has_support_infill;
-    }
-
-    if (build_octree) {
-        // Compute the average of above parameters over all layers
-        for (const Layer *layer : print_object.layers())
-            for (size_t region_id = 0; region_id < layer->regions().size(); ++ region_id) {
-                RegionFillData &rd = region_fill_data[region_id];
-                if (rd.has_adaptive_infill == Tristate::Maybe && ! layer->regions()[region_id]->fill_surfaces().empty())
-                    rd.has_adaptive_infill = Tristate::Yes;
-                if (rd.has_support_infill == Tristate::Maybe && ! layer->regions()[region_id]->fill_surfaces().empty())
-                    rd.has_support_infill = Tristate::Yes;
-            }
-
-        double  adaptive_fill_density           = 0.;
-        double  adaptive_infill_extrusion_width = 0.;
-        int     adaptive_cnt                    = 0;
-        double  support_fill_density            = 0.;
-        double  support_infill_extrusion_width  = 0.;
-        int     support_cnt                     = 0;
-
-        for (const RegionFillData &rd : region_fill_data) {
-            if (rd.has_adaptive_infill == Tristate::Yes) {
-                adaptive_fill_density           += rd.density.value;
-                adaptive_infill_extrusion_width += rd.extrusion_width;
-                ++ adaptive_cnt;
-            } else if (rd.has_support_infill == Tristate::Yes) {
-                support_fill_density           += rd.density.value;
-                support_infill_extrusion_width += rd.extrusion_width;
-                ++ support_cnt;
-            }
-        }
-
-        auto to_line_spacing = [](int cnt, double density, double extrusion_width) {
-            if (cnt) {
-                density         /= double(cnt);
-                extrusion_width /= double(cnt);
-                return extrusion_width / ((density / 100.0f) * 0.333333333f);
-            } else
-                return 0.;
+        if (infill_extrusion_width == 0.)
+            infill_extrusion_width = default_infill_extrusion_width;
+        out[region_id] = RegionLineSpacing{
+            infill_extrusion_width / ((density.value / 100.0f) * 0.333333333f),
+            pattern == Domain::InfillPattern::ipSupportCubic
         };
-        adaptive_line_spacing = to_line_spacing(adaptive_cnt, adaptive_fill_density, adaptive_infill_extrusion_width);
-        support_line_spacing  = to_line_spacing(support_cnt, support_fill_density, support_infill_extrusion_width);
     }
-
-    return std::make_pair(adaptive_line_spacing, support_line_spacing);
+    return out;
 }
 
 // Context used by generate_infill_lines() when recursively traversing an octree in a DDA fashion

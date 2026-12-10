@@ -2,7 +2,9 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
 #include <iostream>
+#include <map>
 
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
@@ -13,7 +15,10 @@
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
 #include <boost/regex.hpp>
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
+#include "Slic3r/Biz/Format/ResultLoad3mf.hpp"
+#include "Slic3r/Biz/IMessageDialogProvider.hpp"
 #include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
+#include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 #include "Slic3r/Domain/Preset/Bundle.hpp"
 #include "Slic3r/Domain/Project.hpp"
@@ -816,6 +821,152 @@ TEST_CASE("Legacy SLA 3MF support points follow a tilted and scaled instance", "
     for (const Domain::SLA::SupportPoint& point : loaded_points) {
         CHECK(mesh.squared_distance(point.pos.cast<double>()) < 1e-6);
     }
+}
+
+namespace {
+
+// Keeps the texts of the info dialogs, answers nothing else.
+class InfoRecordingDialogProvider : public Biz::IMessageDialogProvider
+{
+public:
+    std::vector<std::string> infos;
+
+    void show_yesno_dialog(const std::string&, const std::string&, const YesNoCallback&) override {}
+    void show_rich_yesno_dialog(
+        const std::string&, const std::string&, const std::string&, const YesNoCallback&, const CheckBoxCheckedCallback&
+    ) override
+    {}
+    void show_yesnocancel_dialog(const std::string&, const std::string&, const Button&, const Button&, const Button&)
+        override
+    {}
+    void show_info_dialog(const std::string& text, const std::string&, bool) override { infos.push_back(text); }
+    void show_warning_dialog(const std::string&, const std::string&) override {}
+    void show_error_dialog(const std::string&, const std::string&) override {}
+    std::optional<Biz::StepLoadDialogResult> show_load_step_dialog(const std::string&, double, double, bool) override
+    {
+        return std::nullopt;
+    }
+};
+
+} // namespace
+
+TEST_CASE("Legacy 3MF of a single extruder multi-material printer says which multi-material unit it is loaded with", "[config]")
+{
+    // The 5 extruder project, as if it were saved by a PrusaSlicer 2.x MK3S with single extruder
+    // multi material: MK3S has 1 filament slot, its MMU3 variant has 5. The values are as the 3MF
+    // stores them (a list quoted, a new line escaped).
+    const fs::path original_path{fs::path(TEST_DATA_DIR) / "fdm_roundtrip1.3mf"};
+    const Zip original{original_path.string().c_str()};
+    const fs::path temp_dir = fs::temp_directory_path() / fs::unique_path("slic3r-legacy-test-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+    const auto write_3mf = [&](const std::string& file_name, const std::map<std::string, std::string>& values) {
+        const fs::path file_path = temp_dir / file_name;
+        Biz::Algorithms::ZipArchive writer{
+            Biz::Algorithms::ZipArchive::open(file_path.string(), Biz::Algorithms::ZipArchive::Mode::Write)
+        };
+        REQUIRE(writer.is_open());
+        for (const auto& [name, data] : original.files()) {
+            std::string content{to_string(data)};
+            if (name == config_file) {
+                std::map<std::string, std::string> all{
+                    {"printer_model", "MK3S"},
+                    {"printer_settings_id", "My MK3S"},
+                    {"printer_notes", ""},
+                    {"single_extruder_multi_material", "1"},
+                };
+                for (const auto& [key, value] : values)
+                    all[key] = value;
+                for (const auto& [key, value] : all) {
+                    const std::string line_start{"\n; " + key + " = "};
+                    const std::size_t begin{content.find(line_start)};
+                    if (begin == std::string::npos) {
+                        content += "; " + key + " = " + value + "\n";
+                        continue;
+                    }
+                    const std::size_t value_begin{begin + line_start.size()};
+                    content.replace(value_begin, content.find('\n', value_begin) - value_begin, value);
+                }
+            }
+            REQUIRE(writer.add_entry(name, content.data(), content.size()));
+        }
+        REQUIRE(writer.close());
+        return file_path;
+    };
+
+    const Biz::Preset::IO::BundlePaths paths{Biz::Preset::IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})};
+    const Domain::Preset::Bundle bundle{Biz::Preset::IO::load_bundle(paths)};
+
+    SECTION("The default unit")
+    {
+        InfoRecordingDialogProvider dialog_provider;
+        const Domain::Project project =
+            Biz::FileLoadingLogic::load_file_as_project(write_3mf("semm.3mf", {}), bundle, &dialog_provider);
+        CHECK_FALSE(project.model().objects.empty());
+        CHECK(
+            std::count(
+                dialog_provider.infos.begin(),
+                dialog_provider.infos.end(),
+                "PrusaSlicer 3.0 loads the printer preset \"My MK3S\" (printer model MK3S, single extruder multi material "
+                "with 5 filaments) as Prusa MK3S & MK3S+ MMU3 0.4. It names no multi-material unit, so the newest one for its "
+                "printer model is used. If the printer has another multi-material unit, switch the printer to Prusa MK3S "
+                "& MK3S+ MMU2S 0.4."
+            )
+            == 1
+        );
+    }
+
+    SECTION("The parent preset of the printer, the last one of inherits_cummulative, names the MMU2S")
+    {
+        InfoRecordingDialogProvider dialog_provider;
+        const Domain::Project project = Biz::FileLoadingLogic::load_file_as_project(
+            write_3mf(
+                "semm-mmu2s.3mf",
+                {{"inherits_cummulative", R"("";"";"";"";"";"Original Prusa i3 MK3S & MK3S+ MMU2S")"}}
+            ),
+            bundle,
+            &dialog_provider
+        );
+        CHECK_FALSE(project.model().objects.empty());
+        CHECK(
+            std::count(
+                dialog_provider.infos.begin(),
+                dialog_provider.infos.end(),
+                "PrusaSlicer 3.0 loads the printer preset \"My MK3S\" (printer model MK3S, single extruder multi material "
+                "with 5 filaments) as Prusa MK3S & MK3S+ MMU2S 0.4. Its parent preset \"Original Prusa i3 MK3S & MK3S+ "
+                "MMU2S\" names MMU2S."
+            )
+            == 1
+        );
+    }
+
+    SECTION("A tool change by hand (M600) is refused with the advice to use color changes")
+    {
+        InfoRecordingDialogProvider dialog_provider;
+        std::string error;
+        try {
+            Biz::FileLoadingLogic::load_file_as_project(
+                write_3mf("semm-m600.3mf", {{"toolchange_gcode", R"(G1 E-2 F2400\nM600\nG1 E2 F2400)"}}),
+                bundle,
+                &dialog_provider
+            );
+        } catch (const Loaded3MFException& exception) {
+            error = exception.issue.msg;
+        }
+        INFO(error);
+        CHECK(error.find("lists 5 filaments") != std::string::npos);
+        CHECK(
+            error.find(
+                "Its tool change G-code changes the filament by hand (M600). In PrusaSlicer 3.0, print with one "
+                "filament and use color changes instead"
+            )
+            != std::string::npos
+        );
+        CHECK(dialog_provider.infos.empty());
+    }
+
+    boost::system::error_code cleanup_error;
+    fs::remove_all(temp_dir, cleanup_error);
+    fs::remove_all(fs::path{paths.user_bundle_path}.parent_path(), cleanup_error);
 }
 
 }

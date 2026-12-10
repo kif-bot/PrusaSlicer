@@ -36,6 +36,7 @@
 #include "libslic3r/Polygon.hpp"
 #include "libslic3r/Polyline.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/StepsInvalidation.hpp"
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/I18N.hpp"
 #include "libslic3r/Layer.hpp"
@@ -465,17 +466,18 @@ void PrintObject::infill()
     if (this->set_started(posInfill)) {
         // TRN Status for the Print calculation 
         m_print->set_status(Domain::Percentage{45}, Biz::Slicing::ProgressInfo::MakingInfill);
-        const auto& adaptive_fill_octree = this->m_adaptive_fill_octrees.first;
-        const auto& support_fill_octree = this->m_adaptive_fill_octrees.second;
-
         SPDLOG_DEBUG("Filling layers in parallel - start");
         tbb::parallel_for(
             tbb::blocked_range<size_t>(0, m_layers.size()),
-            [this, &adaptive_fill_octree = adaptive_fill_octree, &support_fill_octree = support_fill_octree](const tbb::blocked_range<size_t>& range) {
+            [this](const tbb::blocked_range<size_t>& range)
+            {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
                 for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++ layer_idx) {
                     m_print->throw_if_canceled();
-                    m_layers[layer_idx]->make_fills(adaptive_fill_octree.get(), support_fill_octree.get(), this->m_lightning_generator.get());
+                    m_layers[layer_idx]->make_fills(
+                        this->m_adaptive_fill_octrees,
+                        this->m_lightning_generator.get()
+                    );
                 }
             }
         );
@@ -869,14 +871,20 @@ void PrintObject::calculate_extrusion_speed_limits()
     }
 }
 
-std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> PrintObject::prepare_adaptive_infill_data(
-    const std::vector<std::pair<const Surface *, float>> &surfaces_w_bottom_z) const
+FillAdaptive::Octrees PrintObject::prepare_adaptive_infill_data(
+    const std::vector<std::pair<const Surface*, float>>& surfaces_w_bottom_z
+) const
 {
     using namespace FillAdaptive;
 
-    auto [adaptive_line_spacing, support_line_spacing] = adaptive_fill_line_spacing(*this);
-    if ((adaptive_line_spacing == 0. && support_line_spacing == 0.) || this->layers().empty())
-        return std::make_pair(OctreePtr(), OctreePtr());
+    const std::vector<RegionLineSpacing> region_line_spacing = adaptive_fill_line_spacing(*this);
+    if (this->layers().empty()
+        || std::all_of(
+            region_line_spacing.begin(),
+            region_line_spacing.end(),
+            [](const RegionLineSpacing& s) { return s.line_spacing == 0.; }
+        ))
+        return {};
 
     indexed_triangle_set mesh = this->model_object()->raw_indexed_triangle_set();
     // Rotate mesh and build octree on it with axis-aligned (standart base) cubes.
@@ -904,9 +912,28 @@ std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> PrintObject::prepare
     for (size_t i = 1; i < overhangs.size(); ++ i)
         append(overhangs.front(), std::move(overhangs[i]));
 
-    return std::make_pair(
-        adaptive_line_spacing ? build_octree(mesh, overhangs.front(), adaptive_line_spacing, false) : OctreePtr(),
-        support_line_spacing  ? build_octree(mesh, overhangs.front(), support_line_spacing, true) : OctreePtr());
+    // One octree for each distinct line spacing, shared by the regions with that spacing.
+    Octrees out;
+    out.by_region.assign(region_line_spacing.size(), nullptr);
+    std::map<std::pair<double, bool>, Octree*> octree_by_spacing;
+    for (size_t region_id = 0; region_id < region_line_spacing.size(); ++region_id) {
+        const RegionLineSpacing& spacing = region_line_spacing[region_id];
+        if (spacing.line_spacing == 0.)
+            continue;
+        Octree*& octree = octree_by_spacing[{spacing.line_spacing, spacing.support_overhangs_only}];
+        if (octree == nullptr) {
+            m_print->throw_if_canceled();
+            out.octrees.emplace_back(build_octree(
+                mesh,
+                overhangs.front(),
+                spacing.line_spacing,
+                spacing.support_overhangs_only
+            ));
+            octree = out.octrees.back().get();
+        }
+        out.by_region[region_id] = octree;
+    }
+    return out;
 }
 
 FillLightning::GeneratorPtr PrintObject::prepare_lightning_infill_data()
@@ -974,7 +1001,21 @@ bool PrintObject::invalidate_step(FDMPrintObjectStep step)
         m_slicing_params.valid = false;
     }
 
-	return Inherited::invalidate_step(step);
+    bool invalidated = Inherited::invalidate_step(step);
+    // With soluble support the bottom surfaces are typed by where the support reaches them (detect_surfaces_type()), so
+    // they are typed again when the support changes, e.g. its enforcers or blockers.
+    if (step == posSupportMaterial
+        && this->has_support()
+        && m_config.get<double>("support_material_contact_distance") == 0)
+    {
+        for (const SlicingSync::Step& dependent : SlicingSync::propagate(posPrepareInfill)) {
+            if (const auto* object_step = std::get_if<FDMPrintObjectStep>(&dependent))
+                invalidated |= Inherited::invalidate_step(*object_step);
+            else
+                invalidated |= m_print->invalidate_step(std::get<FDMPrintStep>(dependent));
+        }
+    }
+    return invalidated;
 }
 
 bool PrintObject::invalidate_all_steps()
@@ -1026,6 +1067,38 @@ void PrintObject::detect_surfaces_type()
     bool interface_shells = ! spiral_vase && m_config.get<bool>("interface_shells");
     size_t num_layers     = spiral_vase ? std::min(size_t(this->printing_region(0).extruder_config_value<int>("bottom_solid_layers", FlowRole::frSolidInfill)), m_layers.size()) : m_layers.size();
 
+    // With soluble support (contact distance 0) a bottom hanging in the air is not bridged but squished against the soluble
+    // interface, where the support reaches it: everywhere with automatic support or in the enforced layers, except over the
+    // blockers (not in the enforced layers with tree or organic supports), and over the enforcers. Elsewhere nothing is
+    // under it and it is bridged.
+    const bool soluble_interface =
+        this->has_support() && m_config.get<double>("support_material_contact_distance") == 0;
+    const bool support_auto =
+        m_config.get<Domain::SupportMode>("support_material") == Domain::SupportMode::Everywhere;
+    const size_t support_enforce_layers =
+        size_t(std::max(0, m_config.get<int>("support_material_enforce_layers")));
+    // Tree and organic supports ignore the blockers in the enforced layers, snug and grid supports do not.
+    const Domain::SupportMaterialStyle support_style =
+        m_config.get<Domain::SupportMaterialStyle>("support_material_style");
+    const bool blockers_in_enforced_layers = support_style != Domain::SupportMaterialStyle::smsTree
+        && support_style != Domain::SupportMaterialStyle::smsOrganic;
+    std::vector<Polygons> support_enforcers;
+    std::vector<Polygons> support_blockers;
+    if (soluble_interface) {
+        support_enforcers = this->slice_support_enforcers();
+        support_blockers  = this->slice_support_blockers();
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::ENFORCER,
+            support_enforcers
+        );
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::BLOCKER,
+            support_blockers
+        );
+    }
+
     for (size_t region_id = 0; region_id < this->num_printing_regions(); ++ region_id) {
         SPDLOG_DEBUG("Detecting solid surfaces for region {} in parallel - start", region_id);
 #ifdef SLIC3R_DEBUG_SLICE_PROCESSING
@@ -1046,13 +1119,8 @@ void PrintObject::detect_surfaces_type()
             		((num_layers > 1) ? num_layers - 1 : num_layers) :
             		// In non-spiral vase mode, go over all layers.
             		m_layers.size()),
-            [this, region_id, interface_shells, &surfaces_new](const tbb::blocked_range<size_t>& range) {
+            [&, this, region_id, interface_shells](const tbb::blocked_range<size_t>& range) {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
-                // If we have soluble support material, don't bridge. The overhang will be squished against a soluble layer separating
-                // the support from the print.
-                SurfaceType surface_type_bottom_other =
-                    (this->has_support() && m_config.get<double>("support_material_contact_distance") == 0) ?
-                    stBottom : stBottomBridge;
                 for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++ idx_layer) {
                     m_print->throw_if_canceled();
                     // SPDLOG_TRACE("Detecting solid surfaces for region {} and layer {} at Z={}", region_id, idx_layer, m_layers[idx_layer]->print_z());
@@ -1095,12 +1163,44 @@ void PrintObject::detect_surfaces_type()
                             surface_type_bottom_other);
 #else
                         // Any surface lying on the void is a true bottom bridge (an overhang)
-                        surfaces_append(
-                            bottom,
-                            opening_ex(
-                                diff_ex(layerm->slices().surfaces, lower_layer->lslices, ApplySafetyOffset::Yes),
-                                filtering_offset),
-                            surface_type_bottom_other);
+                        ExPolygons overhangs = opening_ex(
+                            diff_ex(
+                                layerm->slices().surfaces,
+                                lower_layer->lslices,
+                                ApplySafetyOffset::Yes
+                            ),
+                            filtering_offset
+                        );
+                        if (soluble_interface && !overhangs.empty()) {
+                            // If we have soluble support material, don't bridge where the support reaches. The overhang will be
+                            // squished against a soluble layer separating the support from the print.
+                            Polygons supported;
+                            if (support_auto || idx_layer < support_enforce_layers) {
+                                supported = Algorithms::ExPolygon::to_polygons(overhangs);
+                                if ((blockers_in_enforced_layers
+                                     || idx_layer >= support_enforce_layers)
+                                    && idx_layer < support_blockers.size()
+                                    && !support_blockers[idx_layer].empty())
+                                    supported = diff(
+                                        supported,
+                                        expand(
+                                            union_(support_blockers[idx_layer]),
+                                            float(1000. * SCALED_EPSILON)
+                                        )
+                                    );
+                            }
+                            if (idx_layer < support_enforcers.size()
+                                && !support_enforcers[idx_layer].empty())
+                                supported = union_(
+                                    supported,
+                                    intersection(overhangs, support_enforcers[idx_layer])
+                                );
+                            ExPolygons bridges =
+                                opening_ex(diff_ex(overhangs, supported), filtering_offset);
+                            surfaces_append(bottom, diff_ex(overhangs, bridges), stBottom);
+                            overhangs = std::move(bridges);
+                        }
+                        surfaces_append(bottom, std::move(overhangs), stBottomBridge);
                         // if user requested internal shells, we need to identify surfaces
                         // lying on other slices not belonging to this region
                         if (interface_shells) {
@@ -2014,10 +2114,11 @@ void PrintObject::bridge_over_infill()
             PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
             for (size_t job_idx = r.begin(); job_idx < r.end(); job_idx++) {
                 size_t lidx = layers_to_generate_infill[job_idx];
-                infill_lines.at(
-                    lidx) = po->get_layer(lidx)->generate_sparse_infill_polylines_for_anchoring(po->m_adaptive_fill_octrees.first.get(),
-                                                                                                po->m_adaptive_fill_octrees.second.get(),
-                                                                                                po->m_lightning_generator.get());
+                infill_lines
+                    .at(lidx) = po->get_layer(lidx)->generate_sparse_infill_polylines_for_anchoring(
+                    po->m_adaptive_fill_octrees,
+                    po->m_lightning_generator.get()
+                );
             }
         });
 #ifdef DEBUG_BRIDGE_OVER_INFILL
@@ -2206,27 +2307,29 @@ void PrintObject::bridge_over_infill()
             double dir_acc            = 0;
             double window_start_angle = dir.first - PI * 0.1;
             double window_end_angle   = dir.first + PI * 0.1;
-            for (auto dirs_window = counted_directions.lower_bound(window_start_angle);
-                 dirs_window != counted_directions.upper_bound(window_end_angle); dirs_window++) {
-                dir_acc += dirs_window->first * dirs_window->second;
-                score_acc += dirs_window->second;
-            }
-            // current span of directions is 0.5 PI to 1.5 PI (due to the aproach.). Edge values should also account for the
-            //  opposite direction.
-            if (window_start_angle < 0.5 * PI) {
-                for (auto dirs_window = counted_directions.lower_bound(1.5 * PI - (0.5 * PI - window_start_angle));
-                     dirs_window != counted_directions.end(); dirs_window++) {
-                    dir_acc += dirs_window->first * dirs_window->second;
+            // Accumulate the directions in <first_angle, last_angle>, shifted by angle_shift.
+            auto accumulate =
+                [&counted_directions,
+                 &dir_acc,
+                 &score_acc](double first_angle, double last_angle, double angle_shift)
+            {
+                for (auto dirs_window = counted_directions.lower_bound(first_angle);
+                     dirs_window != counted_directions.upper_bound(last_angle);
+                     dirs_window++)
+                {
+                    dir_acc += (dirs_window->first + angle_shift) * dirs_window->second;
                     score_acc += dirs_window->second;
                 }
-            }
-            if (window_start_angle > 1.5 * PI) {
-                for (auto dirs_window = counted_directions.begin();
-                     dirs_window != counted_directions.upper_bound(window_start_angle - 1.5 * PI); dirs_window++) {
-                    dir_acc += dirs_window->first * dirs_window->second;
-                    score_acc += dirs_window->second;
-                }
-            }
+            };
+            accumulate(window_start_angle, window_end_angle, 0.);
+            // The span of the directions is 0.5 PI to 1.5 PI (due to the approach), and they are periodic with PI: a
+            // window reaching over one end of the span continues at the other end. The directions there are shifted by
+            // PI to be averaged with the rest of the window.
+            // A window ending right at one end of the span takes the directions at the other end too.
+            if (window_start_angle <= 0.5 * PI)
+                accumulate(window_start_angle + PI, 1.5 * PI, -PI);
+            if (window_end_angle >= 1.5 * PI)
+                accumulate(0.5 * PI, window_end_angle - PI, PI);
 
             if (score_acc > best_dir.second) {
                 best_dir = {dir_acc / score_acc, score_acc};
@@ -2425,7 +2528,35 @@ void PrintObject::bridge_over_infill()
                                                                                            construct_anchored_polygon](
                                                                                               tbb::blocked_range<size_t> r) {
         PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
+        // The order of the candidates by the minimum of their bounding box. The first candidate in it gives
+        // the job of its layer its bridge height, which the widening below looks ahead to.
+        const auto by_bounding_box_min =
+            [](const CandidateSurface& left, const CandidateSurface& right)
+        {
+            auto a = get_extents(left.new_polys);
+            auto b = get_extents(right.new_polys);
+
+            if (a.min.x() == b.min.x()) {
+                return a.min.y() < b.min.y();
+            };
+            return a.min.x() < b.min.x();
+        };
         for (size_t cluster_idx = r.begin(); cluster_idx < r.end(); cluster_idx++) {
+            // The bridge height of each job of the cluster, from its first candidate, and the greatest one.
+            std::vector<double> bridge_heights;
+            double max_bridge_height = 0.;
+            for (size_t lidx : clustered_layers_for_threads[cluster_idx]) {
+                const std::vector<CandidateSurface>& surfaces = surfaces_by_layer[lidx];
+                double height                                 = 0.;
+                if (!surfaces.empty()) {
+                    const CandidateSurface& first =
+                        *std::min_element(surfaces.begin(), surfaces.end(), by_bounding_box_min);
+                    height = first.region->bridging_flow(frSolidInfill, true).height()
+                        * target_flow_height_factor;
+                }
+                bridge_heights.push_back(height);
+                max_bridge_height = std::max(max_bridge_height, height);
+            }
             for (size_t job_idx = 0; job_idx < clustered_layers_for_threads[cluster_idx].size(); job_idx++) {
                 size_t       lidx  = clustered_layers_for_threads[cluster_idx][job_idx];
                 const Layer *layer = po->get_layer(lidx);
@@ -2433,17 +2564,13 @@ void PrintObject::bridge_over_infill()
                 // clustered_layers_for_threads[cluster_idx]
 
                 // Presort the candidate polygons. This will help choose the same angle for neighbournig surfaces, that
-                // would otherwise compete over anchoring sparse infill lines, leaving one area unachored
-                std::sort(surfaces_by_layer[lidx].begin(), surfaces_by_layer[lidx].end(),
-                          [](const CandidateSurface &left, const CandidateSurface &right) {
-                              auto a = get_extents(left.new_polys);
-                              auto b = get_extents(right.new_polys);
-
-                              if (a.min.x() == b.min.x()) {
-                                  return a.min.y() < b.min.y();
-                              };
-                              return a.min.x() < b.min.x();
-                          });
+                // would otherwise compete over anchoring sparse infill lines, leaving one area unachored.
+                // Stable, so that the first one is the first of the equal ones, as std::min_element picks it.
+                std::stable_sort(
+                    surfaces_by_layer[lidx].begin(),
+                    surfaces_by_layer[lidx].end(),
+                    by_bounding_box_min
+                );
                 if (surfaces_by_layer[lidx].size() > 2) {
                     Vec2d origin = get_extents(surfaces_by_layer[lidx].front().new_polys).max.cast<double>();
                     std::stable_sort(surfaces_by_layer[lidx].begin() + 1, surfaces_by_layer[lidx].end(),
@@ -2600,7 +2727,129 @@ void PrintObject::bridge_over_infill()
                     if (!lightning_area.empty() && !intersection(area_to_be_bridge, lightning_area).empty()) {
                         boundary_plines = intersection_pl(boundary_plines, expand(area_to_be_bridge, scale_(10)));
                     }
-                    Polygons bridging_area = construct_anchored_polygon(area_to_be_bridge, Algorithms::Polyline::to_lines(boundary_plines), flow, bridging_angle);
+                    // A bridge over a void (no infill lines to anchor on) may run along a narrow area, which
+                    // then needs another bridge on the next, wider layer. Widen it over the areas the layers
+                    // right above it would bridge over the same void, so that a single layer of bridges
+                    // carries them. These are the layers that will not bridge over this one: those whose
+                    // own bridge height reaches down to it, see filled_polyons_on_lower_layers above. The
+                    // widening keeps to the parts of the void under this layer and of the area of this
+                    // region that this surface lies over, and to the parts of the areas above that overlap
+                    // this bridge, holes included. What the widening adds to the bridge keeps to that void,
+                    // with room to anchor on its walls, and to the area of this region.
+                    Polygons area_to_anchor = area_to_be_bridge;
+                    Polygons widening_limit;
+                    if (anchors.empty()) {
+                        Polygons needed_above;
+                        const auto& cluster = clustered_layers_for_threads[cluster_idx];
+                        for (size_t upper_job_idx = job_idx + 1; upper_job_idx < cluster.size();
+                             ++upper_job_idx)
+                        {
+                            const std::vector<CandidateSurface>& upper_surfaces =
+                                surfaces_by_layer[cluster[upper_job_idx]];
+                            const double upper_z = po->get_layer(cluster[upper_job_idx])->print_z;
+                            if (layer->print_z < upper_z - max_bridge_height - EPSILON)
+                                break;
+                            // A layer whose bridge height does not reach down here may be followed by
+                            // one with a greater bridge height, which does.
+                            if (upper_surfaces.empty()
+                                || layer->print_z
+                                    < upper_z - bridge_heights[upper_job_idx] - EPSILON)
+                                continue;
+                            for (const CandidateSurface& upper : upper_surfaces)
+                                if (&upper.region->region() == &candidate.region->region())
+                                    needed_above.insert(
+                                        needed_above.end(),
+                                        upper.new_polys.begin(),
+                                        upper.new_polys.end()
+                                    );
+                        }
+                        if (!needed_above.empty()) {
+                            // The void under this layer: the internal surfaces of the layer below without
+                            // infill lines.
+                            Polygons void_below;
+                            for (const LayerRegion* lower_region :
+                                 po->get_layer(lidx - 1)->regions())
+                            {
+                                const bool no_infill =
+                                    lower_region->region()
+                                        .extruder_config_value<
+                                            Domain::Percentage>("fill_density", FlowRole::frInfill)
+                                        .value
+                                    <= 0;
+                                append(
+                                    void_below,
+                                    to_polygons(
+                                        no_infill ?
+                                            lower_region->fill_surfaces()
+                                                .filter_by_types({stInternal, stInternalVoid}) :
+                                            lower_region->fill_surfaces()
+                                                .filter_by_type(stInternalVoid)
+                                    )
+                                );
+                            }
+                            const Polygons region_area = Algorithms::ExPolygon::to_polygons(
+                                candidate.region->fill_expolygons()
+                            );
+                            Polygons void_under_candidate;
+                            for (const ExPolygon& part : intersection_ex(
+                                     intersection(deep_infill_area, void_below),
+                                     region_area
+                                 ))
+                                if (const Polygons part_polygons =
+                                        Algorithms::ExPolygon::to_polygons(part);
+                                    !intersection(part_polygons, candidate.new_polys).empty())
+                                    append(void_under_candidate, part_polygons);
+                            if (!void_under_candidate.empty()) {
+                                for (const ExPolygon& part :
+                                     intersection_ex(union_(needed_above), void_under_candidate))
+                                    if (const Polygons part_polygons =
+                                            Algorithms::ExPolygon::to_polygons(part);
+                                        !intersection(part_polygons, area_to_be_bridge).empty())
+                                        append(area_to_anchor, part_polygons);
+                                area_to_anchor = union_(area_to_anchor);
+                                widening_limit = intersection(
+                                    expand(void_under_candidate, 2. * flow.scaled_spacing()),
+                                    region_area
+                                );
+                            }
+                        }
+                    }
+                    // The bridge at an angle, smoothed below. With a widening, it is the bridge as without the
+                    // widening, and what the widening adds within its limit, each smoothed before they are
+                    // joined, so that the smoothing cannot fill a gap of the limit again.
+                    const auto smoothed = [&flow](Polygons area)
+                    {
+                        return closing(opening(area, flow.scaled_spacing()), flow.scaled_spacing());
+                    };
+                    const auto construct_bridge = [&](double angle)
+                    {
+                        Polygons bridge = construct_anchored_polygon(
+                            area_to_anchor,
+                            Algorithms::Polyline::to_lines(boundary_plines),
+                            flow,
+                            angle
+                        );
+                        if (widening_limit.empty())
+                            return bridge;
+                        return union_(
+                            smoothed(construct_anchored_polygon(
+                                area_to_be_bridge,
+                                Algorithms::Polyline::to_lines(boundary_plines),
+                                flow,
+                                angle
+                            )),
+                            // Opened to drop what the limit cuts too thin, and cut again, as the mitred
+                            // corners of the opening may reach a little past it.
+                            intersection(
+                                opening(
+                                    intersection(smoothed(std::move(bridge)), widening_limit),
+                                    flow.scaled_spacing()
+                                ),
+                                widening_limit
+                            )
+                        );
+                    };
+                    Polygons bridging_area = construct_bridge(bridging_angle);
 
                     // Check collision with other expanded surfaces
                     {
@@ -2613,13 +2862,12 @@ void PrintObject::bridge_over_infill()
                                 break;
                             }
                         }
-                        if (reconstruct) {
-                            bridging_area = construct_anchored_polygon(area_to_be_bridge, Algorithms::Polyline::to_lines(boundary_plines), flow, bridging_angle);
-                        }
+                        if (reconstruct)
+                            bridging_area = construct_bridge(bridging_angle);
                     }
 
-                    bridging_area          = opening(bridging_area, flow.scaled_spacing());
-                    bridging_area          = closing(bridging_area, flow.scaled_spacing());
+                    if (widening_limit.empty())
+                        bridging_area = smoothed(std::move(bridging_area));
                     bridging_area          = intersection(bridging_area, limiting_area);
                     bridging_area          = intersection(bridging_area, total_fill_area);
                     bridging_area          = diff(bridging_area, total_top_area);
@@ -2820,6 +3068,13 @@ bool PrintObject::update_layer_height_profile(const Domain::ModelObject &model_o
         layer_height_profile = layer_height_profile_from_ranges(slicing_parameters, model_object.layer_config_ranges);
         // The layer height profile is already compressed.
         updated = true;
+    } else {
+        // The height ranges that set a layer height override the variable layer height profile.
+        layer_height_profile = Algorithms::LayerHeight::override_layer_height_profile_by_ranges(
+            layer_height_profile,
+            model_object.layer_config_ranges,
+            Algorithms::LayerHeight::range_transition_length(slicing_parameters.max_layer_height)
+        );
     }
 
     Algorithms::LayerHeight::clamp_layer_height_profile(

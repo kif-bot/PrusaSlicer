@@ -71,11 +71,16 @@ enum class MenuItemName
     Import,
     ImportGeometry,
     ImportZip,
+    ImportConfig,
+    ImportConfigFromProject,
+    ImportConfigBundle,
+    ImportLegacyPresets,
 
     Export,
     ExportGcode,
     SendGcode,
     ExportGcodeToFlash,
+    ExportConfig,
 
     OnlinePresetUpdate,
     PresetReposManagement,

@@ -374,9 +374,6 @@ public:
 
     void                set_num_extruders(unsigned int num_extruders);
 
-    // Validate the PrintConfig. Returns an empty string on success, otherwise an error message is returned.
-    std::string         validate();
-
     // Verify whether the opt_key has not been obsoleted or renamed.
     // Both opt_key and value may be modified by handle_legacy().
     // If the opt_key is no more valid in this version of Slic3r, opt_key is cleared by handle_legacy().
@@ -1038,9 +1035,6 @@ PRINT_CONFIG_CLASS_DERIVED_DEFINE0(
     FullPrintConfig,
     (PrintObjectConfig, PrintRegionConfig, PrintConfig)
 )
-
-// Validate the FullPrintConfig. Returns an empty string on success, otherwise an error message is returned.
-std::string validate(const FullPrintConfig &config);
 
 PRINT_CONFIG_CLASS_DEFINE(
     SLAPrintConfig,

@@ -12,6 +12,7 @@ class PresetInteractor;
 
 namespace Slic3r::App::Yoga {
 class Text;
+class ToggleButton;
 } // namespace Slic3r::App::Yoga
 
 namespace Slic3r::App {
@@ -37,6 +38,8 @@ private:
     Yoga::Text* m_label{nullptr};
     ConfigItemControl* m_control{nullptr};
     Yoga::Item* m_control_item{nullptr};
+    // Sets or clears an optional value, which the control alone cannot do.
+    Yoga::ToggleButton* m_toggle_enable{nullptr};
     Domain::ConfigItemDef::GUIType m_gui_type{Domain::ConfigItemDef::GUIType::undefined};
 };
 

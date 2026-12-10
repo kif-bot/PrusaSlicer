@@ -1667,6 +1667,24 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->max = 360;
     def->init_fn = init_with(45.);
 
+    def = defs.add("solid_fill_angle", typeid(std::optional<int>));
+    def->location = Print;
+    def->overrides_in = Locations{ Object, Volume, MacroOverrides };
+    def->label = L("Solid infill angle");
+    def->option_group = ConfigItemDef::OptionGroup::Print_Infill_Advanced;
+    def->category = ConfigItemDef::Category::Print_Infill;
+    def->order = 4;
+    def->gui_type = ConfigItemDef::GUIType::spinbox;
+    def->tooltip = L("Base angle for the solid infill, including the top and bottom surfaces. Cross-hatching "
+                   "will be applied to this. When not set, the solid infill uses the fill angle. Ironing "
+                   "always uses the fill angle. A bridge over sparse infill is laid across the sparse infill, "
+                   "and the solid layer above a bridge is laid across the bridge.");
+    def->nil_label = L("Fill angle");
+    def->units = {L("°")};
+    def->min = 0;
+    def->max = 360;
+    def->init_fn = init_with(std::optional<int>());
+
     def = defs.add("fill_density", typeid(Percentage));
     def->location = Print;
     def->overrides_in = Locations{ Tool, Object, Volume, MacroSlotOverrides };
@@ -3136,7 +3154,9 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->height = 6;
     def->init_fn = init_with(std::vector<std::string>{});
 
-    // Lists of Domain::PostProcessorEntry. Hidden until they have a list editor.
+    // Lists of Domain::PostProcessorEntry, edited by the list editor of the post-processors. Not
+    // command line options of their own: the CLI registers --print-post-processors and
+    // --printer-post-processors, which take the shorthand form of an entry too (spec E06, D21).
     const std::string post_processors_tooltip{L(
         "G-code post-processors (Lua plugins) which modify the G-code of the plate, in the order "
         "they run. The post-processors of the print settings run before those of the printer "
@@ -3146,8 +3166,10 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def               = defs.add("print_post_processors", typeid(std::vector<std::string>));
     def->location     = Print;
     def->label        = L("Post-processors");
-    def->option_group = ConfigItemDef::OptionGroup::Print_OutputOptions_OutputFile;
-    def->category     = ConfigItemDef::Category::Hidden;
+    def->option_group = ConfigItemDef::OptionGroup::Print_OutputOptions_PostProcessing;
+    def->category     = ConfigItemDef::Category::Print_OutputOptions;
+    def->gui_type     = ConfigItemDef::GUIType::post_processors;
+    def->cli          = ConfigItemDef::nocli;
     def->tooltip      = post_processors_tooltip;
     def->full_width   = true;
     def->init_fn      = init_with(std::vector<std::string>{});
@@ -3155,8 +3177,10 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def               = defs.add("printer_post_processors", typeid(std::vector<std::string>));
     def->location     = Printer;
     def->label        = L("Post-processors");
-    def->option_group = ConfigItemDef::OptionGroup::Printer_CustomGCode;
-    def->category     = ConfigItemDef::Category::Hidden;
+    def->option_group = ConfigItemDef::OptionGroup::Printer_CustomGCode_PostProcessing;
+    def->category     = ConfigItemDef::Category::Printer_CustomGCode;
+    def->gui_type     = ConfigItemDef::GUIType::post_processors;
+    def->cli          = ConfigItemDef::nocli;
     def->tooltip      = post_processors_tooltip;
     def->full_width   = true;
     def->init_fn      = init_with(std::vector<std::string>{});
@@ -3715,6 +3739,7 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->gui_type = ConfigItemDef::GUIType::spinbox;
     def->tooltip = L("Height of skirt expressed in layers.");
     def->units = {L("layers")};
+    def->min = 0;
     def->init_fn = init_with(1);
 
     def = defs.add("draft_shield", typeid(EnumWrapper));
@@ -4572,7 +4597,8 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->order = 4;
     def->gui_type = ConfigItemDef::GUIType::textfield;
     // TRN PrintSettings: "Organic supports" > "Branch diameter"
-    def->tooltip = L("Branches with area larger than the area of a circle of this diameter will be printed with double walls for stability. "
+    def->tooltip = L("Organic support branches are printed as loops, with one wall, or with two walls above this diameter. "
+                     "Branches with area larger than the area of a circle of this diameter will be printed with double walls for stability. "
                      "Set this value to zero for no double walls.");
     def->units = {L("mm")};
     def->min = 0;
@@ -4642,7 +4668,8 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->order = 4;
     def->gui_type = ConfigItemDef::GUIType::checkbox;
     def->tooltip = L("If enabled, bridges are more reliable, can bridge longer distances, but may look worse. "
-                     "If disabled, bridges look better but are reliable just for shorter bridged distances.");
+                     "If disabled, bridges look better but are reliable just for shorter bridged distances. "
+                     "Bridges over sparse infill are always printed thick, regardless of this setting.");
     def->init_fn = init_with(true);
 
     def = defs.add("thin_walls", typeid(bool));

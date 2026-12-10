@@ -39,6 +39,7 @@
 #include "Slic3r/Biz/MatDb/MatDbInteractor.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 
+#include <map>
 #include <optional>
 #include <set>
 
@@ -742,6 +743,17 @@ public:
     }
 
     /**
+     * @brief Cancels the export which waits for the `on_export` entry points in the job
+     * `job_name`: it ends silently, also when the entry points have already finished and only
+     * their result waits for the main thread.
+     * @return False if there is no such export: it has already been written or uploaded, or failed.
+     */
+    bool cancel_gcode_export(const std::string& job_name);
+
+    /// Whether the export which waits for the job `job_name` can still be cancelled.
+    bool is_gcode_export_pending(const std::string& job_name) const;
+
+    /**
      * @brief Whether the objects of a loaded 3MF without configuration are placed on the bed, see
      * FileLoadingLogic::place_geometry_on_bed(). On by default; the command line keeps them where
      * the file has them and places them by its own options.
@@ -765,6 +777,11 @@ public:
     }
 
     PhysicalPrinter::PhysicalPrinterInteractor& physical_printer_interactor()
+    {
+        return m_physical_printer_interactor;
+    }
+
+    const PhysicalPrinter::PhysicalPrinterInteractor& physical_printer_interactor() const
     {
         return m_physical_printer_interactor;
     }
@@ -846,6 +863,8 @@ private:
     {
         PhysicalPrinter::PhysicalPrinterConfig config;
         PrintHost::PrintHostJobData data;
+        // Set on the main thread by cancel_gcode_export().
+        bool canceled{false};
     };
 
     /**
@@ -863,6 +882,7 @@ private:
      * @brief Applies what the `on_export` entry points decided, on the main thread.
      */
     void finish_gcode_export(
+        const std::string& job_name,
         std::shared_ptr<PendingGCodeExport> pending,
         ResultExport::GCodeExportHookResult&& result
     );
@@ -948,6 +968,9 @@ private:
     IMessageDialogProvider* m_dialog_provider{ nullptr };
     std::shared_ptr<const ResultExport::IGCodeExportHook> m_gcode_export_hook;
     size_t m_gcode_export_job_counter{0};
+    // The exports whose `on_export` entry points run or whose result waits for the main thread,
+    // by the name of their job.
+    std::map<std::string, std::shared_ptr<PendingGCodeExport>> m_pending_gcode_exports;
     bool m_places_geometry_on_bed{true};
     std::unique_ptr<IUndoProvider> m_undo_provider;
     size_t m_file_load_job_counter{0};

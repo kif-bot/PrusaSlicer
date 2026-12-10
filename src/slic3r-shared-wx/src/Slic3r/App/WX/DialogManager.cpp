@@ -19,6 +19,7 @@
 #include "Slic3r/App/WX/SavePresetDialog.hpp"
 
 #include <wx/msgdlg.h>
+#include <wx/dirdlg.h>
 #include <wx/filedlg.h>
 #include <wx/string.h>
 #include <wx/textdlg.h>
@@ -108,6 +109,8 @@ const char* file_dialog_name(FileDialogType dialog_type)
         return "open_files";
     case FileDialogType::Save:
         return "save_file";
+    case FileDialogType::Directory:
+        return "open_directory";
     }
     return "file";
 }
@@ -129,6 +132,8 @@ DialogManager::show_file_dialog(FileDialogType dialog_type, const std::string& d
     case FileDialogType::Save:
         flags |= wxFD_SAVE | wxFD_OVERWRITE_PROMPT;
         break;
+    case FileDialogType::Directory:
+        break;
     }
 
     boost::filesystem::path dir;
@@ -137,6 +142,31 @@ DialogManager::show_file_dialog(FileDialogType dialog_type, const std::string& d
         dir = override_dir;
     } else if (!m_last_dir.empty() && boost::filesystem::exists(m_last_dir, ec) && boost::filesystem::is_directory(m_last_dir, ec)) {
         dir = m_last_dir;
+    }
+
+    if (dialog_type == FileDialogType::Directory) {
+        wxDirDialog dlg(
+            nullptr,
+            from_u8(dialog_title),
+            from_u8(dir.string()),
+            wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST
+        );
+        dlg.SetName(from_u8(file_dialog_name(dialog_type)));
+        if (dlg.ShowModal() != wxID_OK) {
+            callback(false, {});
+            return;
+        }
+        const boost::filesystem::path picked = into_path(dlg.GetPath());
+        // The parent, so that the next dialog shows the picked folder among its siblings.
+        if (boost::filesystem::is_directory(picked.parent_path(), ec)) {
+            m_last_dir = picked.parent_path();
+            AppServices::instance().app_config().set<std::string>(
+                "last_used_directory",
+                m_last_dir.string()
+            );
+        }
+        callback(true, {picked});
+        return;
     }
     wxFileDialog dlg(nullptr, from_u8(dialog_title), from_u8(dir.string()), from_u8(default_file_name), from_u8(wildcards), flags);
     dlg.SetName(from_u8(file_dialog_name(dialog_type)));

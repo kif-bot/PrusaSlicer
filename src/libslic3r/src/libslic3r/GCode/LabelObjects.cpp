@@ -62,22 +62,43 @@ void LabelObjects::init(const SpanOfConstPtrs<PrintObject>& objects, Domain::Lab
     if (m_label_objects_style == Domain::LabelObjectsStyle::Disabled)
         return;
 
-    std::map<const Domain::ModelObject*, std::vector<const PrintInstance*>> model_object_to_print_instances;
+    // The PrintInstances of each ModelObject, by the index of the ModelObject in its model. The labels
+    // thus follow the order of the objects in the model (as the object list shows them), not the
+    // addresses of the ModelObjects, which differ from run to run.
+    std::map<int, std::vector<const PrintInstance*>> model_object_to_print_instances;
 
     // Iterate over all PrintObjects and their PrintInstances, collect PrintInstances which
     // belong to the same ModelObject.
     for (const PrintObject* po : objects)
-        for (const PrintInstance& pi : po->instances())
-            model_object_to_print_instances[pi.model_instance.get_object()].emplace_back(&pi);
+        for (const PrintInstance& pi : po->instances()) {
+            const Domain::ModelObject* model_object      = pi.model_instance.get_object();
+            const Domain::ModelObjectPtrs& model_objects = model_object->get_model()->objects;
+            const int object_id                          = int(
+                std::find(model_objects.begin(), model_objects.end(), model_object)
+                - model_objects.begin()
+            );
+            model_object_to_print_instances[object_id].emplace_back(&pi);
+        }
+
+    // The instances of an object with different rotations are in different PrintObjects, in the order of
+    // their transformations. Put them in the order of the instances of the ModelObject.
+    for (auto& [object_id, print_instances] : model_object_to_print_instances)
+        std::sort(
+            print_instances.begin(),
+            print_instances.end(),
+            [](const PrintInstance* left, const PrintInstance* right)
+            { return left->model_instance_index < right->model_instance_index; }
+        );
 
     // Now go through the map, assign a unique_id to each of the PrintInstances and get the indices of the
     // respective ModelObject and ModelInstance so we can use them in the tags. This will maintain
     // indices even in case that some instances are rotated (those end up in different PrintObjects)
     // or when some are out of bed (these ModelInstances have no corresponding PrintInstances).
     int unique_id = 0;
-    for (const auto& [model_object, print_instances] : model_object_to_print_instances) {
-        const Domain::ModelObjectPtrs& model_objects = model_object->get_model()->objects;
-        int object_id = int(std::find(model_objects.begin(), model_objects.end(), model_object) - model_objects.begin());
+    for (const auto& [model_object_id, print_instances] : model_object_to_print_instances) {
+        const Domain::ModelObject* model_object =
+            print_instances.front()->model_instance.get_object();
+        int object_id = model_object_id;
         for (const PrintInstance* const pi : print_instances) {
             bool object_has_more_instances = print_instances.size() > 1u;
             int instance_id = int(pi->model_instance_index);

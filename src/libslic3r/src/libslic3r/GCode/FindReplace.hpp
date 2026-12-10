@@ -14,6 +14,8 @@ namespace Slic3r {
 class GCodeFindReplace {
 public:
     GCodeFindReplace(const PrintConfigView &print_config) : GCodeFindReplace(print_config.get<std::vector<std::string>>("gcode_substitutions")) {}
+    // @throw Biz::Slicing::Exception with ErrorCode::InvalidGCodeSubstitutions when the number of
+    // values is not a multiple of four or a regular expression cannot be compiled.
     GCodeFindReplace(const std::vector<std::string> &gcode_substitutions);
 
     // Applies the substitutions to a chunk of G-code. Line context markers of the generator are

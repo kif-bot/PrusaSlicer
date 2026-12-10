@@ -198,10 +198,34 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L("Material count is less than tool count");
     case ErrorCode::FailedToParseCustomParameters:
         return _u8L("Unable to parse custom parameters.");
+    case ErrorCode::ValueOutOfRange:
+        return _u8L("A setting is out of its allowed range.");
+    case ErrorCode::ValueNotPositive:
+        return _u8L("A setting must be greater than zero.");
+    case ErrorCode::FilamentDiameterTooSmall:
+        return _u8L("Filament diameter must be at least 1 mm.");
+    case ErrorCode::NozzleDiameterTooSmall:
+        return _u8L("Nozzle diameter must be at least 0.005 mm.");
+    case ErrorCode::FirmwareRetractionGCodeFlavor:
+        return _u8L(
+            "Firmware retraction is only supported by Marlin, Klipper, Smoothie, RepRapFirmware, "
+            "Repetier and Machinekit firmware. Prusa Buddy firmware has no firmware retraction."
+        );
+    case ErrorCode::FirmwareRetractionWithWipe:
+        return _u8L("Firmware retraction is not compatible with wipe while retracting.");
+    case ErrorCode::FillPatternNotSolid:
+        return _u8L("The selected fill pattern is not supposed to work at 100% density.");
+    case ErrorCode::InvalidFlow:
+        return _u8L(
+            "No valid extrusion flow results from the current settings. Check the extrusion "
+            "widths, the layer height and the flow ratios."
+        );
     case ErrorCode::UnsupportedOutputFormat:
         return _u8L("Unsupported output format.");
     case ErrorCode::PostProcessor:
         return _u8L("G-code post-processing failed.");
+    case ErrorCode::InvalidGCodeSubstitutions:
+        return _u8L("Invalid G-code substitutions.");
     }
     return _u8L("Unknown error.");
 }
@@ -235,6 +259,16 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
             ""
     };
     const std::string object_info{object != nullptr ? _u8L("\nObject: ") + object->name : ""};
+    std::string tool_info;
+    if (!error.tool_indices.empty()) {
+        std::vector<std::string> tools;
+        for (const std::size_t tool_index : error.tool_indices) {
+            tools.push_back(std::to_string(tool_index + 1));
+        }
+        // TRN The numbers of the tools whose settings are invalid, e.g. "Tool: 2" or "Tools: 1, 3".
+        const std::string format{tools.size() == 1 ? _u8L("Tool: {}") : _u8L("Tools: {}")};
+        tool_info = "\n" + fmt::format(fmt::runtime(format), boost::join(tools, ", "));
+    }
 
     switch (error.code) {
     case Biz::Slicing::ErrorCode::InvalidThumbnailRequest: {
@@ -262,7 +296,60 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
             error_str += "\n" + payload.message;
         return error_str + item_keys_info;
     }
-    default: return to_display_string(error.code) + item_keys_info + object_info;
+    case Biz::Slicing::ErrorCode::InvalidGCodeSubstitutions: {
+        const auto& payload =
+            std::get<Biz::Slicing::InvalidGCodeSubstitutionsPayload>(error.payload);
+        std::string error_str = to_display_string(error.code);
+        if (payload.value_count.has_value()) {
+            error_str +=
+                "\n"
+                + fmt::format(
+                    // TRN {} is the number of values of the G-code substitutions option.
+                    fmt::runtime(_u8L(
+                        "Each substitution needs four values (find, replace, options and notes), "
+                        "but the number of values is {}."
+                    )),
+                    payload.value_count.value()
+                );
+        }
+        if (payload.substitution_index.has_value()) {
+            error_str +=
+                "\n"
+                + fmt::format(
+                    // TRN {} is the 1-based position of a G-code substitution.
+                    fmt::runtime(_u8L("The regular expression of substitution {} is invalid:")),
+                    payload.substitution_index.value() + 1
+                );
+            error_str += " " + payload.message;
+        }
+        return error_str + item_keys_info;
+    }
+    case Biz::Slicing::ErrorCode::ValueOutOfRange: {
+        std::string error_str = to_display_string(error.code);
+        if (const auto* payload =
+                std::get_if<Biz::Slicing::ValueOutOfRangeErrorPayload>(&error.payload))
+        {
+            if (payload->min && payload->max) {
+                // TRN The limits of a setting, e.g. "Allowed range: 0 to 2".
+                error_str +=
+                    "\n"
+                    + fmt::format(
+                        fmt::runtime(_u8L("Allowed range: {} to {}")),
+                        *payload->min,
+                        *payload->max
+                    );
+            } else if (payload->min) {
+                // TRN The lower limit of a setting, e.g. "Minimum: 0".
+                error_str += "\n" + fmt::format(fmt::runtime(_u8L("Minimum: {}")), *payload->min);
+            } else if (payload->max) {
+                // TRN The upper limit of a setting, e.g. "Maximum: 2".
+                error_str += "\n" + fmt::format(fmt::runtime(_u8L("Maximum: {}")), *payload->max);
+            }
+        }
+        return error_str + item_keys_info + object_info + tool_info;
+    }
+    default:
+        return to_display_string(error.code) + item_keys_info + object_info + tool_info;
     }
 }
 

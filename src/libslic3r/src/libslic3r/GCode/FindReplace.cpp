@@ -10,6 +10,7 @@
 #include <utility>
 #include <cstring>
 
+#include "libslic3r/SlicingStatus.hpp"
 #include "libslic3r/Utils.hpp"
 #include "Slic3r/Exception.hpp"
 #include "libslic3r/ConfigViews.hpp"
@@ -33,10 +34,24 @@ const void unescape_extended_search_mode(std::string &s)
 // \u: The hexadecimal representation of a two-byte character, made of 4 digits in the 0-9, A-F/a-f range.
 }
 
+namespace {
+[[noreturn]] void
+throw_invalid_substitutions(Biz::Slicing::InvalidGCodeSubstitutionsPayload payload)
+{
+    throw Biz::Slicing::Exception(
+        Biz::Slicing::Error{
+            .code      = Biz::Slicing::ErrorCode::InvalidGCodeSubstitutions,
+            .item_keys = {"gcode_substitutions"},
+            .payload   = std::move(payload)
+        }
+    );
+}
+} // namespace
+
 GCodeFindReplace::GCodeFindReplace(const std::vector<std::string> &gcode_substitutions)
 {
     if ((gcode_substitutions.size() % 4) != 0)
-        throw RuntimeError("Invalid length of gcode_substitutions parameter");
+        throw_invalid_substitutions({.value_count = gcode_substitutions.size()});
 
     m_substitutions.reserve(gcode_substitutions.size() / 4);
     for (size_t i = 0; i < gcode_substitutions.size(); i += 4) {
@@ -60,7 +75,7 @@ GCodeFindReplace::GCodeFindReplace(const std::vector<std::string> &gcode_substit
                 unescape_extended_search_mode(out.format);
             }
         } catch (const std::exception &ex) {
-            throw RuntimeError(std::string("Invalid gcode_substitutions parameter, failed to compile regular expression: ") + ex.what());
+            throw_invalid_substitutions({.substitution_index = i / 4, .message = ex.what()});
         }
         m_substitutions.emplace_back(std::move(out));
     }

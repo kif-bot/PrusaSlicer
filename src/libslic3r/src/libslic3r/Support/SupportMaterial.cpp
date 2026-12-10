@@ -1897,7 +1897,15 @@ static inline std::pair<Polygons, Polygons> project_support_to_grid(const Layer 
 {
     // Remove the areas that touched from the projection that will continue on next, lower, top surfaces.
 //            Polygons trimming = union_(to_polygons(layer.slices), touching, true);
-    Polygons trimming = layer_buildplate_covered ? std::move(*layer_buildplate_covered) : offset(layer.lslices, float(SCALED_EPSILON));
+    // With support on the build plate only, the area covered by the layers below is added. It does not contain
+    // the current layer, which would leave the first layer without any trimming: the support grid would then be
+    // seeded into the holes of the object, giving support islands with nothing above them.
+    Polygons trimming = offset(layer.lslices, float(SCALED_EPSILON));
+    if (layer_buildplate_covered) {
+        // The covered area is consumed here, release it.
+        const Polygons buildplate_covered = std::move(*layer_buildplate_covered);
+        trimming                          = union_(trimming, buildplate_covered);
+    }
     Polygons overhangs_projection = diff(overhangs, trimming);
 
 #ifdef SLIC3R_DEBUG

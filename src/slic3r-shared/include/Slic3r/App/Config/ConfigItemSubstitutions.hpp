@@ -1,5 +1,9 @@
 #pragma once
 
+#include <optional>
+#include <string>
+#include <vector>
+
 #include "Slic3r/Biz/IObservableList.hpp"
 
 #include "Slic3r/App/Config/ConfigItemControl.hpp"
@@ -12,6 +16,7 @@ class IConfigBoxSetter;
 
 namespace Slic3r::App::Yoga {
 class InputTextField;
+class Text;
 class ToggleButton;
 class LayoutButton;
 } // namespace Slic3r::App::Yoga
@@ -37,6 +42,11 @@ struct Substitution
     bool case_insensitive{false};
     bool whole_word{false};
     bool single_line{false};
+
+    // The values of a substitution read with fewer than four values (the last one of a value from
+    // a project or a configuration). It is written back as it is, so that it cannot change the
+    // G-code, until it is removed.
+    std::optional<std::vector<std::string>> incomplete_values;
 };
 
 class ConfigItemSubstitutions;
@@ -62,6 +72,8 @@ private:
     Yoga::ToggleButton* m_checkbox_case_insensitive{nullptr};
     Yoga::ToggleButton* m_checkbox_whole_word{nullptr};
     Yoga::ToggleButton* m_checkbox_single_line{nullptr};
+    Yoga::Item* m_checkbox_row{nullptr};
+    Yoga::Text* m_text_incomplete{nullptr};
 };
 
 class ConfigItemSubstitutions :

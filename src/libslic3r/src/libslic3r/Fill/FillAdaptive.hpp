@@ -39,11 +39,31 @@ struct Octree;
 struct OctreeDeleter { void operator()(Octree *p); };
 using  OctreePtr = std::unique_ptr<Octree, OctreeDeleter>;
 
-// Calculate line spacing for
-// 1) adaptive cubic infill
-// 2) adaptive internal support cubic infill
-// Returns zero for a particular infill type if no such infill is to be generated.
-std::pair<double, double>       adaptive_fill_line_spacing(const PrintObject &print_object);
+// Line spacing of the adaptive cubic or the adaptive internal support cubic infill of a printing
+// region, zero if the region has no such infill to be generated.
+struct RegionLineSpacing
+{
+    double line_spacing = 0.;
+    // True for the support cubic infill, which is densified below internal overhangs only.
+    bool support_overhangs_only = false;
+};
+
+// Line spacing of each printing region of the object, indexed by the printing region ID.
+std::vector<RegionLineSpacing> adaptive_fill_line_spacing(const PrintObject& print_object);
+
+// Octrees of the adaptive cubic and the support cubic infill of one object: one octree for each
+// distinct line spacing, so that each region gets the density of its own configuration.
+struct Octrees
+{
+    std::vector<OctreePtr> octrees;
+    // Octree of each printing region, null for a region without adaptive or support cubic infill.
+    std::vector<Octree*> by_region;
+
+    Octree* for_region(size_t region_id) const
+    {
+        return region_id < by_region.size() ? by_region[region_id] : nullptr;
+    }
+};
 
 // Rotation of the octree to stand on one of its corners.
 Eigen::Quaterniond              transform_to_world();

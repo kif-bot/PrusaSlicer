@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <set>
 #include <variant>
 
 namespace Slic3r::Biz::PhysicalPrinter {
@@ -108,6 +109,37 @@ void PhysicalPrinterInteractor::read_storage()
     }
 
     m_observable_list.reset(std::move(printers));
+}
+
+void PhysicalPrinterInteractor::reload_storage()
+{
+    // Throws when the folder cannot be read, before the list is touched.
+    m_storage.reload();
+    const UuidPrinterMap& stored = m_storage.all_printers();
+
+    // The stored printers follow the Connect and the runtime printers.
+    const size_t first_stored =
+        CONNECT_PRINTERS_OFFSET + m_connect_printer_count + m_runtime_printer_count;
+    std::set<std::string> listed;
+    for (size_t index = m_observable_list.size(); index > first_stored; --index) {
+        const size_t position  = index - 1;
+        const std::string uuid = m_observable_list.at(position).uuid;
+        if (const auto it = stored.find(uuid); it != stored.end()) {
+            m_observable_list.set(it->second, position);
+            listed.insert(uuid);
+        } else {
+            m_observable_list.remove({position, position});
+        }
+    }
+    for (const auto& [uuid, printer] : stored) {
+        if (!listed.contains(uuid)) {
+            m_observable_list.append(printer);
+        }
+    }
+    // No selection stays none; a selected printer that is gone falls back as usual.
+    if (!m_selected_uuid.empty()) {
+        sync_selection();
+    }
 }
 
 void PhysicalPrinterInteractor::restore_last_used_selection()

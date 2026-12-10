@@ -3,6 +3,7 @@
 #include "Slic3r/App/Yoga/ListView.hpp"
 #include "Slic3r/App/Yoga/Rectangle.hpp"
 #include "Slic3r/Biz/ObservableList.hpp"
+#include "Slic3r/Biz/Slicing/PostProcessView.hpp"
 
 #include <string>
 #include <vector>
@@ -43,6 +44,12 @@ public:
      * @brief Shows the estimates of the selected bed, hides the panel if the bed isn't sliced.
      */
     void update();
+
+    /**
+     * @brief Shows the estimates of the G-code of a post-processed bed before or after the
+     * post-processors (default after).
+     */
+    void set_post_process_view(Biz::Slicing::PostProcessView view);
 
 private:
     /**
@@ -125,6 +132,7 @@ private:
     Yoga::Item* m_first_layer_time_row{nullptr};
     Yoga::Item* m_estimated_stealth_time_row{nullptr};
     Yoga::Item* m_toolchanges_row{nullptr};
+    Biz::Slicing::PostProcessView m_post_process_view{Biz::Slicing::PostProcessView::After};
 };
 
 } // namespace ObjectList

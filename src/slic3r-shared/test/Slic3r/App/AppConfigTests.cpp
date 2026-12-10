@@ -412,3 +412,36 @@ TEST_CASE("The load report says what was not loaded and where the file was kept"
     boost::system::error_code ignored;
     fs::remove_all(dir, ignored);
 }
+
+TEST_CASE("The limits of the G-code post-processors are preferences", "[AppConfig][PostProcess]")
+{
+    using Slic3r::Domain::ConfigItemDef;
+    Slic3r::App::AppConfig app_config;
+    for (const char* key :
+         {"post_process_timeout",
+          "post_process_export_timeout",
+          "post_process_memory_limit",
+          "post_process_output_limit"})
+    {
+        INFO("preference " << key);
+        const Slic3r::Domain::ConfigItem* item = app_config.get_config_box().find(key).item;
+        REQUIRE(item != nullptr);
+        const ConfigItemDef& def = item->def();
+        // Shown on the Plugins page of the preferences.
+        CHECK(def.category == ConfigItemDef::Category::AppConfig_Plugins);
+        CHECK(def.option_group == ConfigItemDef::OptionGroup::AppConfig_Plugins_PostProcessing);
+        CHECK(def.gui_type == ConfigItemDef::GUIType::spinbox);
+        CHECK_FALSE(def.label.empty());
+        // The tooltip tells what -1 and 0 mean.
+        CHECK(def.tooltip.find("-1: default") != std::string::npos);
+        CHECK(def.tooltip.find("0: unlimited") != std::string::npos);
+        CHECK(def.units.size() == 1);
+        // The spinbox accepts -1 (the default) and 0 (unlimited), nothing below.
+        CHECK(def.min == -1.);
+        REQUIRE(def.max.has_value());
+        CHECK(*def.max > 0.);
+        // A mistyped limit keeps the limit instead of setting 0 (unlimited).
+        CHECK(def.keep_value_on_invalid_text);
+        CHECK(item->get<int>() == -1);
+    }
+}

@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <functional>
 #include <iterator>
 #include <memory>
@@ -13,7 +14,9 @@
 #include <ranges>
 #include <set>
 #include <string>
+#include <thread>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #ifndef _WIN32
@@ -21,8 +24,10 @@
 #endif
 
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
+#include "Slic3r/TestUtils/BeforeReplaceScope.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
+#include "Slic3r/TestUtils/LockAttemptScope.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
@@ -38,6 +43,7 @@
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 #include "Slic3r/Biz/Preset/IO/UserPresetState.hpp"
+#include "Slic3r/Biz/Utils/FileLock.hpp"
 #include "Slic3r/Biz/Slicing/TestUtils.hpp"
 
 namespace {
@@ -126,10 +132,9 @@ struct Run
     NoGizmoController gizmo_controller;
     Slic3r::Domain::Workbench workbench;
     Slic3r::App::Platform::StdMainThreadDispatcher main_thread_dispatcher;
-    Tests::AppInstanceMessageHandlerScope app_instance_message_handler_scope{
-        main_thread_dispatcher
-    };
-    Tests::JobManagerScope job_manager_scope{main_thread_dispatcher};
+    /** @brief Null in a second instance, which uses those of the first one. */
+    std::unique_ptr<Tests::AppInstanceMessageHandlerScope> app_instance_message_handler_scope;
+    std::unique_ptr<Tests::JobManagerScope> job_manager_scope;
     Slic3r::Test::MockThumbnailImageGenerator thumbnail_image_generator;
     Slic3r::Biz::ProjectInteractor
         project_interactor{workbench, main_thread_dispatcher, thumbnail_image_generator};
@@ -143,12 +148,25 @@ struct Run
      * empty). Without it, as in the command line application: with the default printer.
      * @param undo_store With the undo store of the desktop application, which takes the first
      * snapshot of each project when it is loaded.
+     * @param second_instance Another instance of the application at the same time as a Run
+     * which exists already: it shares that Run's process-wide platform services.
      */
     explicit Run(
         const IO::BundlePaths& paths,
         std::optional<std::function<FavoritePrinter()>> favorite_printer = std::nullopt,
-        bool undo_store                                                  = false
-    )
+        bool undo_store                                                  = false,
+        bool second_instance                                             = false
+    ) :
+        app_instance_message_handler_scope{
+            second_instance ?
+                nullptr :
+                std::make_unique<Tests::AppInstanceMessageHandlerScope>(main_thread_dispatcher)
+        },
+        job_manager_scope{
+            second_instance ?
+                nullptr :
+                std::make_unique<Tests::JobManagerScope>(main_thread_dispatcher)
+        }
     {
         if (undo_store) {
             auto store = std::make_unique<Slic3r::App::Undo::Store>(project_interactor);
@@ -949,6 +967,294 @@ TEST_CASE(
     json = read_json(folder.printer_configs_file());
     CHECK(config_entry(json, xl5_id).at("tools").at("4").at("id") == "0.6");
     CHECK(config_entry(json, xl2_id).at("tools").at("1").at("id") == "0.6");
+}
+
+TEST_CASE(
+    "Two instances which store at the same time keep each other's changes",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl5_id;
+    std::string xl2_id;
+    {
+        Run run{folder.paths};
+        xl5_id = run.config_id_of_template("xl-5t");
+        xl2_id = run.config_id_of_template("xl-2t");
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+
+    // Each instance changes a nozzle of another printer.
+    Run first{folder.paths};
+    Run second{folder.paths, std::nullopt, false, true};
+    first.presets().select_printer_config(xl5_id);
+    REQUIRE(first.presets().select_printer_tool_item(4, "0.6"));
+    second.presets().select_printer_config(xl2_id);
+    REQUIRE(second.presets().select_printer_tool_item(1, "0.6"));
+
+    // The second instance stores while the first one has read the file of the printer
+    // configurations and is about to replace it.
+    bool second_stored_in_between = false;
+    {
+        Tests::BeforeReplaceScope hook{
+            folder.printer_configs_file(),
+            [&]()
+            {
+                if (second_stored_in_between) {
+                    return;
+                }
+                second_stored_in_between = true;
+                // It may also find the files busy and keep its change for its next call.
+                second.presets().save_user_preset_state();
+            }
+        };
+        REQUIRE(first.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    REQUIRE(second_stored_in_between);
+    // The periodic save of the second instance.
+    REQUIRE(second.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+
+    ordered_json json = read_json(folder.printer_configs_file());
+    CHECK(config_entry(json, xl5_id).at("tools").at("4").at("id") == "0.6");
+    CHECK(config_entry(json, xl2_id).at("tools").at("1").at("id") == "0.6");
+}
+
+TEST_CASE(
+    "A store which finds the files locked keeps the change for the next call",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl5_id;
+    {
+        Run run{folder.paths};
+        xl5_id = run.config_id_of_template("xl-5t");
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    const std::string stored_configs   = read_text(folder.printer_configs_file());
+    const std::string stored_selection = read_text(folder.selection_file());
+
+    Run run{folder.paths};
+    run.presets().select_printer_config(xl5_id);
+    REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+
+    // Another instance holds the lock and does not finish (it hangs).
+    std::optional<tl::expected<Slic3r::Biz::Utils::FileLock, std::error_code>> other =
+        Slic3r::Biz::Utils::FileLock::
+            acquire(folder.printer_configs_file().string() + ".lock", std::chrono::seconds{0});
+    REQUIRE(other->has_value());
+    const auto start = std::chrono::steady_clock::now();
+    CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+    CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds{5});
+    CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+    CHECK(read_text(folder.selection_file()) == stored_selection);
+
+    // The other instance goes on, or ends: the next call stores the change and the selection.
+    other.reset();
+    REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    ordered_json json = read_json(folder.printer_configs_file());
+    CHECK(config_entry(json, xl5_id).at("tools").at("4").at("id") == "0.6");
+    CHECK(read_text(folder.selection_file()) != stored_selection);
+}
+
+#ifndef _WIN32
+TEST_CASE(
+    "Two profiles which link the same printer configurations keep each other's changes",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl5_id;
+    std::string xl2_id;
+    {
+        Run run{folder.paths};
+        xl5_id = run.config_id_of_template("xl-5t");
+        xl2_id = run.config_id_of_template("xl-2t");
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    // Another profile, whose file of the printer configurations is a link to the one of the first.
+    IO::BundlePaths other_profile  = folder.paths;
+    other_profile.user_config_path = (folder.root / "other-configs").string();
+    fs::create_directories(other_profile.user_config_path);
+    fs::create_symlink(
+        folder.printer_configs_file(),
+        fs::path{other_profile.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME
+    );
+
+    Run first{folder.paths};
+    Run second{other_profile, std::nullopt, false, true};
+    first.presets().select_printer_config(xl5_id);
+    REQUIRE(first.presets().select_printer_tool_item(4, "0.6"));
+    second.presets().select_printer_config(xl2_id);
+    REQUIRE(second.presets().select_printer_tool_item(1, "0.6"));
+
+    // The second instance stores while the first one has read the file of the printer
+    // configurations and is about to replace it.
+    bool second_stored_in_between = false;
+    {
+        Tests::BeforeReplaceScope hook{
+            folder.printer_configs_file(),
+            [&]()
+            {
+                if (second_stored_in_between) {
+                    return;
+                }
+                second_stored_in_between = true;
+                // It may also find the files busy and keep its change for its next call.
+                second.presets().save_user_preset_state();
+            }
+        };
+        REQUIRE(first.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    REQUIRE(second_stored_in_between);
+    // The periodic save of the second instance.
+    REQUIRE(second.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+
+    CHECK(fs::is_symlink(
+        fs::path{other_profile.user_config_path} / IO::USER_PRINTER_CONFIGS_FILE_NAME
+    ));
+    ordered_json json = read_json(folder.printer_configs_file());
+    CHECK(config_entry(json, xl5_id).at("tools").at("4").at("id") == "0.6");
+    CHECK(config_entry(json, xl2_id).at("tools").at("1").at("id") == "0.6");
+}
+#endif
+
+TEST_CASE(
+    "A store which cannot lock the files writes them only without lock support",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl5_id;
+    {
+        Run run{folder.paths};
+        xl5_id = run.config_id_of_template("xl-5t");
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    const std::string stored_configs   = read_text(folder.printer_configs_file());
+    const std::string stored_selection = read_text(folder.selection_file());
+
+    Run run{folder.paths};
+    run.presets().select_printer_config(xl5_id);
+    REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+
+    SECTION("A network share reports the lock of another instance as an error")
+    {
+        const tl::expected<Slic3r::Biz::Utils::FileLock, std::error_code> other =
+            Slic3r::Biz::Utils::FileLock::
+                acquire(folder.printer_configs_file().string() + ".lock", std::chrono::seconds{0});
+        REQUIRE(other.has_value());
+        bool first_attempt = true;
+        const Tests::LockAttemptScope hook{
+            [&]()
+            {
+                const bool first = std::exchange(first_attempt, false);
+                return first ? Tests::LockError::held_elsewhere : 0;
+            }
+        };
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+
+    SECTION("Another error")
+    {
+        const Tests::LockAttemptScope hook{[]() { return Tests::LockError::other; }};
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+
+#ifndef _WIN32
+    SECTION("No free lock record while another instance holds the lock")
+    {
+        const tl::expected<Slic3r::Biz::Utils::FileLock, std::error_code> other =
+            Slic3r::Biz::Utils::FileLock::
+                acquire(folder.printer_configs_file().string() + ".lock", std::chrono::seconds{0});
+        REQUIRE(other.has_value());
+        const Tests::LockAttemptScope hook{[]() { return Tests::LockError::no_lock_resources; }};
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+#endif
+
+    SECTION("No lock support reported by opening the lock file: not stored")
+    {
+        const Tests::LockAttemptScope hook{
+            []() { return Tests::LockError::unsupported; },
+            Tests::LockAttemptScope::Operation::Open
+        };
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+
+    SECTION("No lock support reported by following the link: not stored")
+    {
+        // The file to lock is unknown, whatever the error. Only the first check fails: the write
+        // itself, which follows the link again, would succeed.
+        bool first_check = true;
+        const Tests::LockAttemptScope hook{
+            [&]() { return std::exchange(first_check, false) ? Tests::LockError::unsupported : 0; },
+            Tests::LockAttemptScope::Operation::ResolveLink
+        };
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Failed);
+        CHECK(read_text(folder.printer_configs_file()) == stored_configs);
+        CHECK(read_text(folder.selection_file()) == stored_selection);
+    }
+
+    SECTION("A file system without locks: stored without the lock")
+    {
+        const Tests::LockAttemptScope hook{[]() { return Tests::LockError::unsupported; }};
+        CHECK(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+        CHECK(read_text(folder.printer_configs_file()) != stored_configs);
+    }
+
+    // The next call which gets the lock stores the change and the selection.
+    REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    ordered_json json = read_json(folder.printer_configs_file());
+    CHECK(config_entry(json, xl5_id).at("tools").at("4").at("id") == "0.6");
+    CHECK(read_text(folder.selection_file()) != stored_selection);
+}
+
+TEST_CASE(
+    "The last store of the printer configurations waits longer for another instance",
+    "[PresetStatePersistence]"
+)
+{
+    DataFolder folder;
+    std::string xl5_id;
+    {
+        Run run{folder.paths};
+        xl5_id = run.config_id_of_template("xl-5t");
+        REQUIRE(run.presets().save_user_preset_state() == PresetStateSaveResult::Saved);
+    }
+    Run run{folder.paths};
+    run.presets().select_printer_config(xl5_id);
+    REQUIRE(run.presets().select_printer_tool_item(4, "0.6"));
+
+    // Another instance stores slowly: it holds the lock for longer than a periodic store waits,
+    // but releases it within the wait of the last store.
+    std::optional<tl::expected<Slic3r::Biz::Utils::FileLock, std::error_code>> other =
+        Slic3r::Biz::Utils::FileLock::
+            acquire(folder.printer_configs_file().string() + ".lock", std::chrono::seconds{0});
+    REQUIRE(other->has_value());
+    std::thread other_instance{[&other]()
+                               {
+                                   std::this_thread::sleep_for(std::chrono::milliseconds{1500});
+                                   other.reset();
+                               }};
+    // As when the application closes.
+    const auto start = std::chrono::steady_clock::now();
+    const PresetStateSaveResult result =
+        run.presets().save_user_preset_state(Slic3r::Biz::Utils::SaveAttempt::Final);
+    const auto duration = std::chrono::steady_clock::now() - start;
+    other_instance.join();
+    CHECK(result == PresetStateSaveResult::Saved);
+    CHECK(duration < std::chrono::seconds{5});
+    ordered_json json = read_json(folder.printer_configs_file());
+    CHECK(config_entry(json, xl5_id).at("tools").at("4").at("id") == "0.6");
 }
 
 TEST_CASE("The files of a newer version are read, but not written", "[PresetStatePersistence]")

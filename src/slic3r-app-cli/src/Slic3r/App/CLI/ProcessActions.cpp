@@ -12,6 +12,7 @@
 #include "Slic3r/App/Lua/PluginCliOps.hpp"
 #include "Slic3r/Biz/Algorithms/Model.hpp"
 #include "Slic3r/Biz/ArrangeInteractor.hpp"
+#include "Slic3r/Biz/Config/ConfigFile.hpp"
 #include "Slic3r/Biz/Config/ConfigSerialize.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Biz/Format/3mf.hpp"
@@ -71,8 +72,6 @@ namespace fs = boost::filesystem;
 using namespace Slic3r;
 using namespace Slic3r::Biz;
 
-using Slic3r::Biz::Format::ProjectFileConstants::CONFIGURATION;
-using Slic3r::Biz::Format::ProjectFileConstants::PRESET_METADATA;
 using Slic3r::Biz::Platform::PlatformServices;
 using Slic3r::Biz::Platform::JobManager::IJobManagerStatusChangedListener;
 using Slic3r::Biz::Preset::IO::BundlePaths;
@@ -1090,50 +1089,25 @@ static bool perform_preset_cache_generation(CLIRuntime& runtime)
 }
 
 /**
- * @brief Saves the selected configuration (--save) as a JSON with the preset metadata
- * and the configuration boxes (the same format as the project JSON stored in 3MF).
+ * @brief Saves the selected configuration (--save) as the configuration file of PrusaSlicer 3.0,
+ * the same file File > Export > Export Config of the desktop application writes (see
+ * Biz::Config::write_configuration_file()).
  */
 static bool perform_configuration_save(CLIRuntime& runtime, const MiscParams& misc)
 {
     const std::string config_save_path =
         misc.output.has_value() ? misc.output.value() : "config.json";
 
-    const ConfigContainer& config_container =
-        runtime.project_interactor().selected_config_container();
-
-    nlohmann::ordered_json config_json;
-    config_json[PRESET_METADATA] =
-        nlohmann::ordered_json(config_container.selected_preset().metadata());
-
-    const ConfigPack config_pack{config_container.build_print_config()};
-    if (std::holds_alternative<ConfigPackFDM>(config_pack)) {
-        config_json[CONFIGURATION] =
-            nlohmann::ordered_json(Domain::as_boxes(std::get<ConfigPackFDM>(config_pack)));
-    } else if (std::holds_alternative<ConfigPackSLA>(config_pack)) {
-        config_json[CONFIGURATION] =
-            nlohmann::ordered_json(Domain::as_boxes(std::get<ConfigPackSLA>(config_pack)));
-    } else {
-        PANIC("Unexpected config type!");
-    }
-
-    boost::nowide::ofstream config_file;
-    config_file.open(config_save_path, std::ios::out | std::ios::trunc);
-    if (!config_file.is_open()) {
-        boost::nowide::cerr
-            << "Cannot open file "
-            << config_save_path
-            << " for writing"
-            << std::endl;
-        return false;
-    }
-
-    config_file << config_json.dump() << std::endl;
-    config_file.close();
-    // Covers a failure to write the configuration and to flush it on close.
-    if (!config_file) {
+    const tl::expected<void, std::string> written = Config::write_configuration_file(
+        runtime.project_interactor().selected_config_container(),
+        fs::path(config_save_path)
+    );
+    if (!written.has_value()) {
         boost::nowide::cerr
             << "Cannot write the configuration into "
             << config_save_path
+            << ": "
+            << written.error()
             << std::endl;
         return false;
     }
@@ -1209,12 +1183,13 @@ update_selected_bed_process(CLIRuntime& runtime, const BedExport& bed_export)
 }
 
 /**
- * @brief Prints the sequential collisions, and the failures of the sequential collision check,
- * of the sliced beds, also of those that failed later.
- * @return Whether there is any.
+ * @brief Prints the sequential collisions, the failures of the sequential collision check and the
+ * conflicts of G-code paths of different objects, of the sliced beds, also of those that failed
+ * later. The desktop app shows them as slicing warnings.
+ * @return Whether there is any sequential collision or failure of its check.
  */
 static bool
-report_sequential_collisions(CLIRuntime& runtime, const std::vector<ProjectExport>& project_exports)
+report_collision_warnings(CLIRuntime& runtime, const std::vector<ProjectExport>& project_exports)
 {
     ProjectInteractor& project_interactor = runtime.project_interactor();
     bool found                            = false;
@@ -1232,12 +1207,12 @@ report_sequential_collisions(CLIRuntime& runtime, const std::vector<ProjectExpor
                 continue;
             }
             for (const Slicing::Warning& warning : status->warrnings) {
-                if (warning.code != Slicing::WarningCode::SequentialCollision
-                    && warning.code != Slicing::WarningCode::SequentialCollisionCheckFailed)
-                {
+                const bool sequential = warning.code == Slicing::WarningCode::SequentialCollision
+                    || warning.code == Slicing::WarningCode::SequentialCollisionCheckFailed;
+                if (!sequential && warning.code != Slicing::WarningCode::GCodeConflict) {
                     continue;
                 }
-                found = true;
+                found = found || sequential;
                 boost::nowide::cerr << "Warning: ";
                 if (project_export.several_beds) {
                     boost::nowide::cerr << "Bed " << bed_export.label << ": ";
@@ -1281,27 +1256,37 @@ static int perform_slicing_exports(
         // honored when printing (they will be only centered, unless --dont-arrange
         // is supplied).
         if (!transform.dont_arrange.has_value() || !transform.dont_arrange.value()) {
+            // Every project that arranges sequentially was arranged, or checked, before anything
+            // was written, where a failed arrange fails the run with
+            // exit_code_sequential_arrange_failed. The model exports may be written by now, so the
+            // arrange here must not fail: when it does, it is an internal error.
             const bool allow_rotations{transform.arrange_rotations.value_or(false)};
+            bool arranged{true};
             if (const auto checked = checked_arranges.find(project_id);
                 checked != checked_arranges.end())
             {
                 // The final arrange was checked before anything was written: apply its result
                 // instead of solving again, which could fail now. Nothing changed the model since,
                 // so the result applies as checked.
-                if (!apply_checked_arrange_and_wait(
-                        runtime,
-                        project_id,
-                        allow_rotations,
-                        checked->second
-                    ))
-                {
-                    return exit_code_sequential_arrange_failed;
-                }
+                arranged = apply_checked_arrange_and_wait(
+                    runtime,
+                    project_id,
+                    allow_rotations,
+                    checked->second
+                );
             } else if (std::ranges::find(arranged_project_ids, project_id)
-                           == arranged_project_ids.end()
-                       && !arrange_and_wait(runtime, project_id, allow_rotations))
+                       == arranged_project_ids.end())
             {
-                return exit_code_sequential_arrange_failed;
+                // The ordinary arrange, which cannot fail.
+                arranged = !arranges_sequentially(runtime, project_id)
+                    && arrange_and_wait(runtime, project_id, allow_rotations);
+            }
+            if (!arranged) {
+                boost::nowide::cerr
+                    << "Internal error: Slicing could not obtain or apply the checked arrange for "
+                       "sequential printing. Nothing was sliced."
+                    << std::endl;
+                return EXIT_FAILURE;
             }
             if (transform.center.has_value()) {
                 center_selected_project_beds_around_point(runtime, transform.center.value());
@@ -1395,8 +1380,9 @@ static int perform_slicing_exports(
     }
 
     // A sequential collision is a warning, as in the desktop app, unless the run is strict. It is
-    // checked first, so that no other failure of a bed hides it.
-    if (report_sequential_collisions(runtime, project_exports) && fail_on_sequential_collision) {
+    // checked first, so that no other failure of a bed hides it. A conflict of G-code paths is
+    // always only a warning.
+    if (report_collision_warnings(runtime, project_exports) && fail_on_sequential_collision) {
         boost::nowide::cerr
             << "Nothing was exported because of the sequential printing check "
                "(--fail-on-sequential-collision)."
@@ -1548,6 +1534,11 @@ int process_actions(
         }
         if (!project_ids.empty()) {
             project_interactor.select_project(selected_project_id);
+        }
+        if (const SequentialArrangeTestHooks& hooks{sequential_arrange_test_hooks()};
+            hooks.on_gate_passed)
+        {
+            hooks.on_gate_passed(checked_arranges);
         }
     }
 

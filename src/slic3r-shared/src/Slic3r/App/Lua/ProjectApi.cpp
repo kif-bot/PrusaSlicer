@@ -533,7 +533,7 @@ Mesh emboss_svg(Biz::Lua::LuaEngine& lua, const std::string& file_path, double d
 
 struct EmbossTextOpts
 {
-    const Domain::FontDescriptor& font;
+    const Domain::FontDescriptor font; // a copy: the font of the options table or the default font
     const std::string text;
     double depth{1.0};
     Domain::FontProp font_prop;
@@ -837,8 +837,11 @@ void ProjectApi::register_api(Biz::Lua::LuaEngine& lua)
     //--@class FontDescriptor
     //--@field name string
     //- local FontDescriptor = {}
-    state.new_usertype<Domain::FontDescriptor>("Font", sol::no_constructor,
-        "name", sol::property(&Domain::FontDescriptor::name)
+    state.new_usertype<Domain::FontDescriptor>(
+        "Font",
+        sol::no_constructor,
+        "name",
+        sol::readonly(&Domain::FontDescriptor::name)
     );
 
     //-- Defines the behavior or role of a specific volume within a model.

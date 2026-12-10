@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Assert.hpp"
+#include <cmath>
 
 namespace Slic3r::Biz::Algorithms::BoundingBox {
 
@@ -47,8 +48,7 @@ template bool empty<BoundingBox3d>(const BoundingBox3d&);
 /** @brief Zero if the point is inside the box */
 template<Domain::BoundingBoxConcept BoxType>
 [[nodiscard]] double distance(const BoxType &box, const typename BoxType::VecType &point) {
-    Eigen::AlignedBox<typename BoxType::Scalar, BoxType::Dim> eigen_box{box.min, box.max};
-    return eigen_box.exteriorDistance(point);
+    return std::sqrt(distance_squared(box, point));
 }
 template double distance<BoundingBox2crd>(const BoundingBox2crd&, const Vec2crd&);
 template double distance<BoundingBox3crd>(const BoundingBox3crd&, const Vec3crd&);
@@ -60,8 +60,12 @@ template double distance<BoundingBox3d>(const BoundingBox3d&, const Vec3d&);
 /** @brief Zero if the point is inside the box */
 template<Domain::BoundingBoxConcept BoxType>
 [[nodiscard]] double distance_squared(const BoxType &box, const typename BoxType::VecType &point) {
-    const Eigen::AlignedBox<typename BoxType::Scalar, BoxType::Dim> eigen_box{box.min, box.max};
-    return eigen_box.squaredExteriorDistance(point);
+    // In double: Eigen computes it in the scalar of the box, and for scaled coordinates the sum of the
+    // squared differences does not fit in 32 bits once it exceeds 2^31 - 1, which a difference of
+    // 46341 units (0.05 mm) on one axis already does. For float boxes, double also rounds less.
+    const Eigen::AlignedBox<double, BoxType::Dim>
+        eigen_box{box.min.template cast<double>(), box.max.template cast<double>()};
+    return eigen_box.squaredExteriorDistance(point.template cast<double>());
 }
 template double distance_squared<BoundingBox2crd>(const BoundingBox2crd&, const Vec2crd&);
 template double distance_squared<BoundingBox3crd>(const BoundingBox3crd&, const Vec3crd&);
@@ -73,10 +77,11 @@ template double distance_squared<BoundingBox3d>(const BoundingBox3d&, const Vec3
 /** @brief Zero if the boxes overlap */
 template<Domain::BoundingBoxConcept BoxType>
 [[nodiscard]] double distance(const BoxType &a, const BoxType &b) {
-    using EigenBox = Eigen::AlignedBox<typename BoxType::Scalar, BoxType::Dim>;
+    // In double, see distance_squared().
+    using EigenBox = Eigen::AlignedBox<double, BoxType::Dim>;
 
-    const EigenBox eigen_box_a{a.min, a.max};
-    const EigenBox eigen_box_b{b.min, b.max};
+    const EigenBox eigen_box_a{a.min.template cast<double>(), a.max.template cast<double>()};
+    const EigenBox eigen_box_b{b.min.template cast<double>(), b.max.template cast<double>()};
 
     return eigen_box_a.exteriorDistance(eigen_box_b);
 }

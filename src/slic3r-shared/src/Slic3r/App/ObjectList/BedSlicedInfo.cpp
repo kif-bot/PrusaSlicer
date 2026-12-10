@@ -328,6 +328,15 @@ void BedSlicedInfo::set_used_material(
     material_row.length->set_text(format_length(length_mm));
 }
 
+void BedSlicedInfo::set_post_process_view(const Biz::Slicing::PostProcessView view)
+{
+    if (m_post_process_view == view) {
+        return;
+    }
+    m_post_process_view = view;
+    update();
+}
+
 void BedSlicedInfo::update()
 {
     const Domain::SlicingId id = m_project_interactor.selected_bed_slicing_id();
@@ -341,14 +350,17 @@ void BedSlicedInfo::update()
     }
 
     // Without the statistics the panel is hidden, so it doesn't show values of another bed.
-    const std::optional<Biz::FDMResultRef> fdm_result{
-        m_project_interactor.fdm_result_cache().get_result(id)
+    const std::optional<Biz::FDMResultPayloadRef> payload{
+        m_project_interactor.fdm_result_cache().get_payload(id)
     };
-    if (fdm_result) {
+    if (payload) {
+        const Biz::libpgcode::ProcessorResult& fdm_result{
+            Biz::Slicing::preview_result(*payload, m_post_process_view)
+        };
         const auto* print_statistics =
-            std::get_if<Domain::FullPrintStatistics>(&fdm_result->get().print_statistics);
+            std::get_if<Domain::FullPrintStatistics>(&fdm_result.print_statistics);
         if (print_statistics) {
-            update_fdm(*print_statistics, fdm_result->get().extruder_str_colors);
+            update_fdm(*print_statistics, fdm_result.extruder_str_colors);
         }
         set_visible(print_statistics != nullptr);
         return;

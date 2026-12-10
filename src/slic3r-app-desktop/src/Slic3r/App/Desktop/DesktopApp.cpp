@@ -18,6 +18,7 @@
 #include <Slic3r/App/ThumbnailStore.hpp>
 #include <Slic3r/App/ThumbnailStoreUpdater.hpp>
 #include <Slic3r/App/PopNotification/PopNotificationCenter.hpp>
+#include <Slic3r/App/LegacyImport/LegacyPresetImportController.hpp>
 #include <Slic3r/App/AppServices.hpp>
 #include <Slic3r/App/PresetUpdater/PresetUpdaterController.hpp>
 #include <Slic3r/App/AppConfig.hpp>
@@ -30,6 +31,7 @@
 #include <Slic3r/App/Plater/ThumbnailImageGenerator.hpp>
 #include <Slic3r/App/WX/StringConversions.hpp>
 #include <Slic3r/App/WX/DialogManager.hpp>
+#include "Slic3r/App/Browser/BrowserLogicPluginMarketplace.hpp"
 #include <Slic3r/App/WX/WindowMetrics.hpp>
 #include <Slic3r/App/WX/UrlProtocolRegistration.hpp>
 #include <Slic3r/App/ProjectSaver.hpp>
@@ -435,6 +437,10 @@ bool DesktopApp::OnInit()
         std::make_unique<PopNotification::PopNotificationCenter>(*m_project_interactor.get())
     );
 
+    m_legacy_preset_import = std::make_unique<
+        LegacyImport::LegacyPresetImportController>(*m_project_interactor, navigator);
+    app_services.set_legacy_preset_import(m_legacy_preset_import.get());
+
     app_services.set_mouse_3d_controller(
         std::make_unique<Mouse3D::Mouse3DController>(
             app_services.app_config(),
@@ -482,6 +488,10 @@ bool DesktopApp::OnInit()
         );
     m_project_interactor->result_export_interactor()
         .add_listener<Biz::ResultExport::IResultExportFailedListener>(
+            &app_services.pop_notification_center()
+        );
+    m_project_interactor->result_export_interactor()
+        .add_listener<Biz::ResultExport::IResultExportWarningsListener>(
             &app_services.pop_notification_center()
         );
     m_project_interactor->physical_printer_interactor()
@@ -748,6 +758,18 @@ void DesktopApp::finish_init()
     app_services.pop_notification_center().set_open_invalid_data_dialog_fn(
         [&navigator]() { navigator.set_modal_dialog(ModalDialog::InvalidData); }
     );
+    app_services.pop_notification_center().set_open_plugin_marketplace_fn(
+        [this]()
+        {
+            AppServices::instance().dialog_manager().show_webview_dialog(
+                std::make_unique<Browser::BrowserLogicPluginMarketplace>(
+                    *m_project_interactor,
+                    m_plater_module->plugin_system()
+                ),
+                m_project_interactor.get()
+            );
+        }
+    );
 
     m_plater_module->plugin_system().add_listener<Lua::IPluginInstallationListener>(
         &app_services.pop_notification_center()
@@ -796,11 +818,25 @@ void DesktopApp::finish_init()
 DesktopApp::~DesktopApp()
 {
     m_settings_save_timer.Stop();
+    // First: a plan job of an import may still run, and its result or a confirmed write may be
+    // queued; they must do nothing on the teardown below, nor when platform close drains the main
+    // thread dispatcher.
+    if (m_legacy_preset_import) {
+        m_legacy_preset_import->shut_down();
+    }
     // Here and not only when the settings are destroyed at exit, so that a failure in the
-    // teardown below does not lose them.
-    AppServices::instance().app_config().save_if_changed();
-    if (m_project_interactor) {
-        m_project_interactor->preset_interactor().save_user_preset_state();
+    // teardown below does not lose them. The final attempt: it waits longer for another instance
+    // which saves the same files, as what it does not save is lost.
+    AppServices::instance().save_before_exit();
+    if (m_project_interactor
+        && m_project_interactor->preset_interactor().save_user_preset_state(
+               Biz::Utils::SaveAttempt::Final
+           ) != Biz::Preset::PresetStateSaveResult::Saved)
+    {
+        SPDLOG_ERROR(
+            "The printers and the selected presets changed since the last save are lost: they "
+            "could not be stored before the application closed."
+        );
     }
 
     m_test_mode.reset();
@@ -821,6 +857,9 @@ DesktopApp::~DesktopApp()
     }
 
     Biz::Platform::close();
+    // After platform close drained and closed the main thread dispatcher: no callback of the
+    // import runs any more.
+    AppServices::instance().set_legacy_preset_import(nullptr);
     // Again after the teardown, which may change settings: when Windows ends the session, wx
     // ends the process with exit() after it destroys the application, without a return to main().
     AppServices::instance().save_before_exit();

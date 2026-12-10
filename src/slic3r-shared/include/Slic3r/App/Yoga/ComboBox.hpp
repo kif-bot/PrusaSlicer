@@ -86,7 +86,12 @@ public:
     void reset() override;
 
     const std::string& override_label() const;
-    void set_override_label(const std::string& override_label);
+    /**
+     * @brief Shows the label instead of the current item, with no item highlighted.
+     * @param wheel_from_index Item the mouse wheel steps from while the label is shown; by default
+     * the wheel selects the first or the last item.
+     */
+    void set_override_label(const std::string& override_label, int wheel_from_index = -1);
 
     Render::ImguiFontType label_font_type() const;
     void set_label_font_type(Render::ImguiFontType label_font_type);
@@ -148,6 +153,7 @@ private:
     bool m_updated = false;
     bool m_hovered = false;
     std::string m_override_label;
+    int m_override_wheel_index{-1};
     Render::ImguiFontType m_label_font_type = Render::ImguiFontType::Regular;
     ImColor m_label_color;
     bool m_wheel_enabled{true};

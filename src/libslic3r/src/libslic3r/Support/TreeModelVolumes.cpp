@@ -56,6 +56,96 @@ static Polygons calculateMachineBorderCollision(Polygon machine_border)
 #endif
 }
 
+std::vector<SupportTreeObstacle> support_tree_obstacles(const PrintObject& print_object)
+{
+    std::vector<SupportTreeObstacle> obstacles;
+    const Print& print = *print_object.print();
+    if (print.config().get<bool>("complete_objects"))
+        return obstacles;
+
+    const Domain::BoundingBox2crd own = print_object.bounding_box();
+    const Point margin{SUPPORT_TREE_OBSTACLE_MARGIN, SUPPORT_TREE_OBSTACLE_MARGIN};
+    const Domain::BoundingBox2crd reach{own.min - margin, own.max + margin};
+    for (const PrintObject* other : print.objects()) {
+        const Domain::BoundingBox2crd other_box = other->bounding_box();
+        for (const PrintInstance& instance : print_object.instances())
+            for (const PrintInstance& other_instance : other->instances()) {
+                if (&other_instance == &instance)
+                    continue;
+                const Point offset{other_instance.shift() - instance.shift()};
+                if (!Domain::BoundingBox2crd{other_box.min + offset, other_box.max + offset}
+                         .overlap(reach))
+                    continue;
+                if (std::find_if(
+                        obstacles.begin(),
+                        obstacles.end(),
+                        [other, &offset](const SupportTreeObstacle& o)
+                        { return o.object == other && o.offset == offset; }
+                    )
+                    == obstacles.end())
+                    obstacles.push_back({other, offset});
+            }
+    }
+    // Keep the obstacles next to every instance of the object at the same offset.
+    obstacles.erase(
+        std::remove_if(
+            obstacles.begin(),
+            obstacles.end(),
+            [&print_object](const SupportTreeObstacle& obstacle)
+            {
+                return !std::all_of(
+                    print_object.instances().begin(),
+                    print_object.instances().end(),
+                    [&obstacle](const PrintInstance& instance)
+                    {
+                        return std::any_of(
+                            obstacle.object->instances().begin(),
+                            obstacle.object->instances().end(),
+                            [&instance, &obstacle](const PrintInstance& other_instance)
+                            {
+                                return &other_instance != &instance
+                                    && other_instance.shift() - instance.shift() == obstacle.offset;
+                            }
+                        );
+                    }
+                );
+            }
+        ),
+        obstacles.end()
+    );
+    return obstacles;
+}
+
+Polygons support_tree_obstacle_outlines(
+    const PrintObject& print_object,
+    const std::vector<SupportTreeObstacle>& obstacles,
+    const double bottom_z,
+    const double print_z
+)
+{
+    const Domain::BoundingBox2crd own = print_object.bounding_box();
+    const Point margin{SUPPORT_TREE_OBSTACLE_MARGIN, SUPPORT_TREE_OBSTACLE_MARGIN};
+    const Domain::BoundingBox2crd reach{own.min - margin, own.max + margin};
+    Polygons out;
+    for (const SupportTreeObstacle& obstacle : obstacles) {
+        const auto& layers = obstacle.object->layers();
+        // The first layer whose top is above the bottom of this layer.
+        auto it = std::upper_bound(
+            layers.begin(),
+            layers.end(),
+            bottom_z + EPSILON,
+            [](const double z, const Layer* layer) { return z < layer->print_z; }
+        );
+        for (; it != layers.end() && (*it)->bottom_z() < print_z - EPSILON; ++it) {
+            Polygons polygons = Algorithms::ExPolygon::to_polygons((*it)->lslices);
+            for (Polygon& polygon : polygons)
+                polygon.translate(obstacle.offset);
+            append(out, ClipperUtils::clip_clipper_polygons_with_subject_bbox(polygons, reach));
+        }
+    }
+    return out;
+}
+
 TreeModelVolumes::TreeModelVolumes(
     const PrintObject &print_object,
     const BuildVolume &build_volume,
@@ -118,6 +208,34 @@ TreeModelVolumes::TreeModelVolumes(
             for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++ layer_idx)
                 outlines[layer_idx] = polygons_simplify(Algorithms::ExPolygon::to_polygons(print_object.get_layer(layer_idx - num_raft_layers)->lslices), mesh_settings.resolution, polygons_strictly_simple);
         });
+
+        // Other objects and other instances of this object near it are obstacles like the object itself:
+        // the supports avoid them, and may rest on them.
+        if (const std::vector<SupportTreeObstacle> obstacles = support_tree_obstacles(print_object);
+            !obstacles.empty())
+        {
+            tbb::parallel_for(
+                tbb::blocked_range<size_t>(num_raft_layers, num_layers),
+                [&](const tbb::blocked_range<size_t>& range)
+                {
+                    for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++layer_idx) {
+                        const Layer& layer = *print_object.get_layer(layer_idx - num_raft_layers);
+                        if (Polygons other = support_tree_obstacle_outlines(
+                                print_object,
+                                obstacles,
+                                layer.bottom_z(),
+                                layer.print_z
+                            );
+                            !other.empty())
+                            outlines[layer_idx] = polygons_simplify(
+                                union_(outlines[layer_idx], other),
+                                mesh_settings.resolution,
+                                polygons_strictly_simple
+                            );
+                    }
+                }
+            );
+        }
     }
 #endif
 

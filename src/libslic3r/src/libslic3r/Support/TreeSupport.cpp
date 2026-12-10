@@ -231,8 +231,14 @@ static std::vector<std::pair<TreeSupportSettings, std::vector<size_t>>> group_me
     const int                support_enforce_layers = config.get<int>("support_material_enforce_layers");
     std::vector<Polygons>    enforcers_layers{ print_object.slice_support_enforcers() };
     std::vector<Polygons>    blockers_layers{ print_object.slice_support_blockers() };
+    // Painted blockers are kept apart from the blocker volumes, they are expanded before subtracting them.
+    std::vector<Polygons> painted_blockers_layers;
     print_object.project_and_append_custom_facets(false, Domain::TriangleSelector::TriangleStateType::ENFORCER, enforcers_layers);
-    print_object.project_and_append_custom_facets(false, Domain::TriangleSelector::TriangleStateType::BLOCKER, blockers_layers);
+    print_object.project_and_append_custom_facets(
+        false,
+        Domain::TriangleSelector::TriangleStateType::BLOCKER,
+        painted_blockers_layers
+    );
     const int                support_threshold      = config.get<int>("support_material_threshold");
     const bool               support_threshold_auto = support_threshold == 0;
     // +1 makes the threshold inclusive
@@ -242,7 +248,7 @@ static std::vector<std::pair<TreeSupportSettings, std::vector<size_t>>> group_me
 
     size_t num_overhang_layers = support_auto ? num_object_layers : std::min(num_object_layers, std::max(size_t(support_enforce_layers), enforcers_layers.size()));
     tbb::parallel_for(tbb::blocked_range<LayerIndex>(1, num_overhang_layers),
-        [&print_object, &config, &print_config, &enforcers_layers, &blockers_layers, 
+        [&print_object, &config, &print_config, &enforcers_layers, &blockers_layers, &painted_blockers_layers,
          support_auto, support_enforce_layers, support_threshold_auto, tan_threshold, enforcer_overhang_offset, num_raft_layers, &throw_on_cancel, &out]
         (const tbb::blocked_range<LayerIndex> &range) {
         for (LayerIndex layer_id = range.begin(); layer_id < range.end(); ++ layer_id) {
@@ -276,6 +282,16 @@ static std::vector<std::pair<TreeSupportSettings, std::vector<size_t>>> group_me
                 }
                 if (! (enforced_layer || blockers_layers.empty() || blockers_layers[layer_id].empty()))
                     overhangs = diff(overhangs, blockers_layers[layer_id], ApplySafetyOffset::Yes);
+                if (!(enforced_layer
+                      || painted_blockers_layers.empty()
+                      || painted_blockers_layers[layer_id].empty()))
+                    // Expand the painted blockers a bit as the snug and grid supports do. They produce strips
+                    // spanning just the projection between two slices, subtracting them as they are may leave
+                    // narrow residues of the overhangs, which would grow into support branches.
+                    overhangs = diff(
+                        overhangs,
+                        expand(union_(painted_blockers_layers[layer_id]), float(1000. * SCALED_EPSILON))
+                    );
                 if (config.get<bool>("dont_support_bridges")) {
                     for (const LayerRegion *layerm : current_layer.regions())
                         remove_bridges_from_contacts(print_config, lower_layer, *layerm, 
@@ -3606,8 +3622,11 @@ static void generate_support_areas(Print &print, const BuildVolume &build_volume
 
         // Produce the support G-code.
         // Used by both classic and tree supports.
+        // The expanded 1st support layer avoids the objects nearby, as the branches do.
+        const Polygons first_layer_obstacles = support_tree_obstacle_outlines(
+            print_object, support_tree_obstacles(print_object), 0., print_object.slicing_parameters().first_print_layer_height);
         SupportGeneratorLayersPtr raft_layers = generate_raft_base(print_object, support_params, print_object.slicing_parameters(), 
-            top_contacts, interface_layers, base_interface_layers, intermediate_layers, layer_storage);
+            top_contacts, interface_layers, base_interface_layers, intermediate_layers, layer_storage, first_layer_obstacles);
 #if 1 //#ifdef SLIC3R_DEBUG
         SupportGeneratorLayersPtr layers_sorted =
 #endif // SLIC3R_DEBUG

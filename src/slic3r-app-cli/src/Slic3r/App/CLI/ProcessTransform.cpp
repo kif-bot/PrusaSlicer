@@ -296,6 +296,33 @@ void center_selected_project_beds_around_point(CLIRuntime& runtime, const Vec2d&
     }
 }
 
+namespace {
+
+SequentialArrangeTestHooks& test_hooks()
+{
+    static SequentialArrangeTestHooks hooks;
+    return hooks;
+}
+
+void notify_sequential_solve()
+{
+    if (const SequentialArrangeTestHooks& hooks{test_hooks()}; hooks.on_solve) {
+        hooks.on_solve();
+    }
+}
+
+} // namespace
+
+void set_sequential_arrange_test_hooks(SequentialArrangeTestHooks hooks)
+{
+    test_hooks() = std::move(hooks);
+}
+
+const SequentialArrangeTestHooks& sequential_arrange_test_hooks()
+{
+    return test_hooks();
+}
+
 bool has_explicit_placement(const TransformParams& transform)
 {
     return transform.center.has_value()
@@ -428,10 +455,13 @@ static bool arrange_or_check(
         }
 
         bool arrange_finished{false};
+        // A check that ended without a result: failed, canceled, or for another project.
+        bool check_without_result{false};
         const Arrange::Settings
             settings{.scaled_offset = scaled_offset, .allow_rotations = allow_rotations};
         if (action == ArrangeAction::CheckSequential) {
             // Each printer is checked against the current model order, which nothing changes.
+            notify_sequential_solve();
             arrange_interactor.check_sequential_arrange(
                 project_id,
                 beds,
@@ -439,9 +469,17 @@ static bool arrange_or_check(
                 instances,
                 settings,
                 [&arrange_finished,
-                 checked](const std::optional<Biz::CheckedSequentialArrange>& result)
+                 &check_without_result,
+                 checked](const std::optional<Biz::CheckedSequentialArrange>& interactor_result)
                 {
-                    if (result && checked != nullptr) {
+                    std::optional<Biz::CheckedSequentialArrange> result{interactor_result};
+                    if (const SequentialArrangeTestHooks& hooks{test_hooks()};
+                        hooks.on_check_result) {
+                        hooks.on_check_result(result);
+                    }
+                    if (!result) {
+                        check_without_result = true;
+                    } else if (checked != nullptr) {
                         checked->push_back(*result);
                     }
                     arrange_finished = true;
@@ -463,9 +501,21 @@ static bool arrange_or_check(
                 reporter.failed = true;
                 break;
             }
-            arrange_interactor.apply_checked_sequential_arrange(*found);
+            // A valid result with nothing to place changes nothing and is no refusal. A refusal,
+            // reported or not, means that the result was not applied.
+            if (arrange_interactor.apply_checked_sequential_arrange_outcome(*found)
+                == CheckedSequentialArrangeOutcome::Refused)
+            {
+                SPDLOG_ERROR(
+                    "The checked sequential arrange of the config container {} was not applied.",
+                    config_container_id
+                );
+                reporter.failed = true;
+                break;
+            }
             arrange_finished = true;
         } else if (sequential) {
+            notify_sequential_solve();
             arrange_interactor.arrange_beds(
                 project_id,
                 beds,
@@ -487,6 +537,16 @@ static bool arrange_or_check(
             );
         }
         runtime.wait_until([&arrange_finished]() { return arrange_finished; });
+        // Nothing may be applied that was not checked: a check without a result fails also when
+        // no failure was reported, e.g. when it was canceled.
+        if (check_without_result && !reporter.failed) {
+            if (on_failure == SequentialArrangeFailure::Error) {
+                boost::nowide::cerr
+                    << "Error: The arrange for sequential printing was not checked."
+                    << std::endl;
+            }
+            reporter.failed = true;
+        }
         if (reporter.failed) {
             break;
         }
@@ -533,6 +593,9 @@ std::optional<CheckedSequentialArranges> check_sequential_arrange_and_wait(
         ))
     {
         return std::nullopt;
+    }
+    if (const SequentialArrangeTestHooks& hooks{test_hooks()}; hooks.on_checked) {
+        hooks.on_checked(checked);
     }
     return checked;
 }

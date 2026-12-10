@@ -22,6 +22,16 @@ enum class IncludeTopAndBottomLayers {
     No
 };
 
+// Which state gets the area of an island farther than the segmentation max width from its outline.
+enum class SegmentationCore {
+    // The state that covers most of the island (multi-material painting: the inside is printed with
+    // the extruder painted on most of the surface).
+    DominantState,
+    // The unpainted state (fuzzy skin painting: only the painted surface is fuzzy, so the inside,
+    // and with it any perimeter around a hole or a region boundary there, stays unpainted).
+    UnpaintedState
+};
+
 struct ModelVolumeFacetsInfo {
     const Domain::FacetsAnnotation &facets_annotation;
     // Indicate if model volume is painted.
@@ -38,6 +48,8 @@ std::vector<std::vector<ExPolygons>> segmentation_by_painting(const PrintObject 
                                                               size_t                                                                   num_facets_states,
                                                               float                                                                    segmentation_max_width,
                                                               float                                                                    segmentation_interlocking_depth,
+                                                              bool                                                                     segmentation_interlocking_beam,
+                                                              SegmentationCore                                                         segmentation_core,
                                                               IncludeTopAndBottomLayers                                                include_top_and_bottom_layers,
                                                               const std::function<void()>                                             &throw_on_cancel_callback);
 

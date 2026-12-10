@@ -28,6 +28,7 @@
 #include "libslic3r/SlicingInput.hpp"
 #include "libslic3r/libslic3r.h"
 #include "libslic3r/StepsInvalidation.hpp"
+#include "libslic3r/Support/TreeModelVolumes.hpp"
 #include "libslic3r/ShrinkageCompensation.hpp"
 #include "Slic3r/Biz/Parser/IO.hpp"
 
@@ -101,17 +102,29 @@ static std::vector<PrintObjectTrafoAndInstances> print_objects_from_model_object
 }
 
 // Compare just the layer ranges and their layer heights, not the associated configs.
-// Ignore the layer heights if check_layer_heights is false.
-static bool layer_height_ranges_equal(const Domain::LayerConfigRanges &lr1, const Domain::LayerConfigRanges &lr2, bool check_layer_height)
+// With a variable layer height profile, a range changes the layer height only where it overrides
+// the layer height, so whether a range overrides the layer height is compared as well: adding an
+// override equal to the object's layer height changes the layers. Without a profile, the layers
+// follow the layer heights of the ranges, overridden or not.
+static bool layer_height_ranges_equal(const Domain::LayerConfigRanges &lr1, const Domain::LayerConfigRanges &lr2, bool has_layer_height_profile)
 {
     if (lr1.size() != lr2.size())
         return false;
+    const auto layer_heights_differ = [has_layer_height_profile](const Domain::VolumeSettings &s1, const Domain::VolumeSettings &s2) {
+        if (has_layer_height_profile) {
+            const std::optional<Domain::ConfigItem> h1 = s1.overrides.get("layer_height");
+            const std::optional<Domain::ConfigItem> h2 = s2.overrides.get("layer_height");
+            return h1.has_value() != h2.has_value() ||
+                (h1.has_value() && std::abs(h1->get<double>() - h2->get<double>()) > EPSILON);
+        }
+        return std::abs(s1.find("layer_height").item->get<double>() - s2.find("layer_height").item->get<double>()) > EPSILON;
+    };
     auto it2 = lr2.begin();
     for (const auto &kvp1 : lr1) {
         const auto &kvp2 = *it2 ++;
         if (std::abs(kvp1.first.first  - kvp2.first.first ) > EPSILON ||
             std::abs(kvp1.first.second - kvp2.first.second) > EPSILON ||
-            (check_layer_height && std::abs(kvp1.second.find("layer_height").item->get<double>() - kvp2.second.find("layer_height").item->get<double>()) > EPSILON))
+            layer_heights_differ(kvp1.second, kvp2.second))
             return false;
     }
     return true;
@@ -904,7 +917,7 @@ bool get_layers_or_translation_differ(
     const bool layer_height_ranges_differ = !layer_height_ranges_equal(
         model_object.layer_config_ranges,
         model_object_new.layer_config_ranges,
-        model_object_new.layer_height_profile.empty()
+        !model_object_new.layer_height_profile.empty()
     );
 
     const bool model_origin_translation_differ = model_object.origin_translation
@@ -1379,6 +1392,199 @@ void delete_old_model_objects(const Domain::ModelObjectPtrs& old_objects, const 
     }
 }
 
+// The XY bounding boxes of the instances of each print object on the bed.
+using Footprints = std::vector<std::pair<const PrintObject*, std::vector<Domain::BoundingBox2crd>>>;
+
+Footprints get_footprints(const PrintObjectPtrs& objects)
+{
+    Footprints result;
+    for (const PrintObject* object : objects) {
+        const Domain::BoundingBox2crd box{object->bounding_box()};
+        std::vector<Domain::BoundingBox2crd> boxes;
+        for (const PrintInstance& instance : object->instances()) {
+            boxes.push_back({box.min + instance.shift(), box.max + instance.shift()});
+        }
+        result.emplace_back(object, std::move(boxes));
+    }
+    return result;
+}
+
+const std::vector<Domain::BoundingBox2crd>*
+find_footprint(const Footprints& footprints, const PrintObject* object)
+{
+    const auto it{std::find_if(
+        footprints.begin(),
+        footprints.end(),
+        [object](const auto& footprint) { return footprint.first == object; }
+    )};
+    return it == footprints.end() ? nullptr : &it->second;
+}
+
+bool footprints_equal(
+    const std::vector<Domain::BoundingBox2crd>& lhs,
+    const std::vector<Domain::BoundingBox2crd>& rhs
+)
+{
+    return std::equal(
+        lhs.begin(),
+        lhs.end(),
+        rhs.begin(),
+        rhs.end(),
+        [](const Domain::BoundingBox2crd& a, const Domain::BoundingBox2crd& b)
+        { return a.min == b.min && a.max == b.max; }
+    );
+}
+
+bool slices_invalidated(const InvalidatedSteps& steps, const PrintObject* object)
+{
+    const auto it{steps.object.find(const_cast<PrintObject*>(object))};
+    if (it == steps.object.end()) {
+        return false;
+    }
+    return std::visit(
+        Domain::overloaded{
+            [](const AllSteps&) { return true; },
+            [](const FDMPrintObjectSteps& object_steps) { return object_steps.contains(posSlice); },
+        },
+        it->second
+    );
+}
+
+bool has_tree_supports(const PrintObject& object)
+{
+    const auto style{object.config().get<Domain::SupportMaterialStyle>("support_material_style")};
+    return object.has_support()
+        && (style == Domain::SupportMaterialStyle::smsTree
+            || style == Domain::SupportMaterialStyle::smsOrganic);
+}
+
+/**
+ * @brief The tree supports of an object avoid the instances near it (FFFTreeSupport::support_tree_obstacles()).
+ * Invalidates them when an instance near them was added, removed, moved or sliced again, and when the object
+ * itself moved next to another object or away from it.
+ * @param old_footprints The footprints of the print objects before the change.
+ * @param steps The steps invalidated by the change.
+ */
+InvalidatedSteps invalidate_tree_supports_near_changes(
+    const Footprints& old_footprints,
+    const PrintObjectPtrs& objects,
+    const InvalidatedSteps& steps,
+    const bool complete_objects
+)
+{
+    InvalidatedSteps result;
+    if (complete_objects) {
+        return result;
+    }
+
+    const Footprints new_footprints{get_footprints(objects)};
+    const auto changed_footprint{
+        [&steps](const PrintObject* object, const auto* before, const auto* after)
+        {
+            return before == nullptr
+                || after == nullptr
+                || !footprints_equal(*before, *after)
+                || slices_invalidated(steps, object);
+        }
+    };
+    std::vector<std::pair<const PrintObject*, Domain::BoundingBox2crd>> changed;
+    for (const auto& [object, boxes] : old_footprints) {
+        if (changed_footprint(object, &boxes, find_footprint(new_footprints, object))) {
+            for (const Domain::BoundingBox2crd& box : boxes) {
+                changed.emplace_back(object, box);
+            }
+        }
+    }
+    for (const auto& [object, boxes] : new_footprints) {
+        if (changed_footprint(object, find_footprint(old_footprints, object), &boxes)) {
+            for (const Domain::BoundingBox2crd& box : boxes) {
+                changed.emplace_back(object, box);
+            }
+        }
+    }
+    if (changed.empty()) {
+        return result;
+    }
+
+    const Point margin{
+        FFFTreeSupport::SUPPORT_TREE_OBSTACLE_MARGIN,
+        FFFTreeSupport::SUPPORT_TREE_OBSTACLE_MARGIN
+    };
+    for (PrintObject* object : objects) {
+        if (!has_tree_supports(*object)) {
+            continue;
+        }
+        const std::vector<Domain::BoundingBox2crd>& own{*find_footprint(new_footprints, object)};
+        const std::vector<Domain::BoundingBox2crd>* own_before{
+            find_footprint(old_footprints, object)
+        };
+        const auto near{
+            [&margin](
+                const std::vector<Domain::BoundingBox2crd>& boxes,
+                const Domain::BoundingBox2crd& box
+            )
+            {
+                return std::any_of(
+                    boxes.begin(),
+                    boxes.end(),
+                    [&box, &margin](const Domain::BoundingBox2crd& own_box)
+                    {
+                        return Domain::BoundingBox2crd{own_box.min - margin, own_box.max + margin}
+                            .overlap(box);
+                    }
+                );
+            }
+        };
+        bool invalidate{false};
+        if (own_before != nullptr && !footprints_equal(own, *own_before)) {
+            // The object moved or its instances changed: the instances of the object are obstacles to each other,
+            // and the objects near its old or its new place are.
+            invalidate = std::max(own.size(), own_before->size()) > 1;
+            for (const Footprints* footprints : {&old_footprints, &new_footprints}) {
+                for (const auto& [other, boxes] : *footprints) {
+                    if (invalidate) {
+                        break;
+                    }
+                    if (other == object) {
+                        continue;
+                    }
+                    invalidate = std::any_of(
+                        boxes.begin(),
+                        boxes.end(),
+                        [&](const Domain::BoundingBox2crd& box)
+                        { return near(own, box) || near(*own_before, box); }
+                    );
+                }
+            }
+        }
+        for (const auto& [source, box] : changed) {
+            if (invalidate) {
+                break;
+            }
+            if (source != object) {
+                invalidate = near(own, box);
+            }
+        }
+        if (invalidate) {
+            for (const SlicingSync::Step& step : SlicingSync::propagate(posSupportMaterial)) {
+                std::visit(
+                    Domain::overloaded{
+                        [&](const FDMPrintObjectStep& object_step)
+                        {
+                            std::get<FDMPrintObjectSteps>(result.object[object])
+                                .insert(object_step);
+                        },
+                        [&](const FDMPrintStep& print_step)
+                        { std::get<FDMPrintSteps>(result.print).insert(print_step); },
+                    },
+                    step
+                );
+            }
+        }
+    }
+    return result;
+}
+
 InvalidatedSteps delete_old_print_objects(const PrintObjectPtrs& old_objects, const PrintObjectPtrs& new_objects) {
     InvalidatedSteps result;
     const std::set<PrintObject*> print_objects_set{
@@ -1600,6 +1806,8 @@ Biz::Slicing::UpdateResult Print::apply(
     const Vec3d shrinkage_compensation{
         shrinkage_compensation_optional.value_or(Vec3d{1.0, 1.0, 1.0})
     };
+    // Before the sync moves the instances of the reused print objects.
+    const Footprints old_footprints{get_footprints(m_objects)};
     const auto model_sync_result{sync_model(
         m_model,
         model,
@@ -1694,7 +1902,7 @@ Biz::Slicing::UpdateResult Print::apply(
             InvalidatedSteps{}
     };
 
-    const InvalidatedSteps invalidated_steps{SlicingSync::merge(
+    const InvalidatedSteps changes_invalidated_steps{SlicingSync::merge(
         {hw_config_invalidated_steps,
          wipe_tower_invalidated_steps,
          custom_gcode_invalidated_steps,
@@ -1703,6 +1911,15 @@ Biz::Slicing::UpdateResult Print::apply(
          changed_objects_invalidated_steps,
          deleted_objects_invalidated_steps,
          virtual_extruders_invalidated_steps}
+    )};
+    const InvalidatedSteps invalidated_steps{SlicingSync::merge(
+        changes_invalidated_steps,
+        invalidate_tree_supports_near_changes(
+            old_footprints,
+            m_objects,
+            changes_invalidated_steps,
+            m_config.get<bool>("complete_objects")
+        )
     )};
 
     if (can_have_wipe_tower()) {

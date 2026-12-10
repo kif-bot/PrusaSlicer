@@ -7,6 +7,7 @@
 
 #include <CLI/CLI.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <optional>
@@ -344,6 +345,55 @@ TEST_CASE("CLI converts a configuration value for the technology of its printer"
         REQUIRE(converted.has_value());
         CHECK_FALSE(converted->has_value());
     }
+}
+
+TEST_CASE("CLI reads an empty value of a list option as an empty list", "[cli]")
+{
+    // As in PrusaSlicer 2.x: an empty value is no G-code substitutions, not a list of one empty
+    // value.
+    {
+        const App::InitParams params = read_export_cli({"--gcode-substitutions", ""});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(convert_only_option(params, Domain::PrinterTechnology::FFF)
+                  .get<std::vector<std::string>>()
+                  .empty());
+    }
+
+    // A value is still read as it is.
+    const App::InitParams params = read_export_cli({"--gcode-substitutions", "a"});
+    REQUIRE_FALSE(params.exit_code.has_value());
+    CHECK(
+        convert_only_option(params, Domain::PrinterTechnology::FFF).get<std::vector<std::string>>()
+        == std::vector<std::string>{"a"}
+    );
+
+    // The occurrences of the option are joined, an empty one adds no item.
+    const std::vector<std::string> printers{"Prusa MK3 0.4"};
+    const auto converted = [&printers](const std::vector<std::string>& args)
+    {
+        INFO(CLI::detail::join(args, " "));
+        const auto items = convert_options(args, printers);
+        INFO((items.has_value() ? std::string{} : items.error()));
+        REQUIRE(items.has_value());
+        REQUIRE(items->size() == 1);
+        return items->front().get<std::vector<std::string>>();
+    };
+    CHECK(
+        converted(
+            {"--gcode-substitutions", "", "--gcode-substitutions", "M107,M107 ; replaced,i,n"}
+        )
+        == std::vector<std::string>{"M107", "M107 ; replaced", "i", "n"}
+    );
+    CHECK(
+        converted(
+            {"--gcode-substitutions", "M107,M107 ; replaced,i,n", "--gcode-substitutions", ""}
+        )
+        == std::vector<std::string>{"M107", "M107 ; replaced", "i", "n"}
+    );
+    CHECK(converted({"--gcode-substitutions", "", "--gcode-substitutions", ""}).empty());
+
+    // A missing value is still an error of the command line.
+    CHECK(read_export_cli({"--gcode-substitutions"}).exit_code.has_value());
 }
 
 TEST_CASE("CLI reads a list in brackets also after a printer name", "[cli]")
@@ -988,5 +1038,54 @@ TEST_CASE("Profile options keep one value per occurrence", "[cli]")
         REQUIRE_FALSE(params.exit_code.has_value());
         CHECK(params.input.material_profile_presets == Values{"PLA", "{},%%"});
         CHECK(params.input.input_files == Values{"project.3mf"});
+    }
+}
+
+TEST_CASE("--help tells what --save writes", "[cli]")
+{
+    std::string program = "prusa-slicer";
+    std::vector<char*> argv{program.data()};
+    CLI::App app;
+    App::Launcher::read_cli(app, "test", static_cast<int>(argv.size()), argv.data());
+    // The help is wrapped, so a phrase may span lines: compare with single spaces.
+    std::string help = app.help();
+    std::replace(help.begin(), help.end(), '\n', ' ');
+    help.erase(
+        std::unique(
+            help.begin(),
+            help.end(),
+            [](const char a, const char b) { return a == ' ' && b == ' '; }
+        ),
+        help.end()
+    );
+    CHECK(help.find("--save FILE") != std::string::npos);
+    CHECK(help.find("configuration file of PrusaSlicer 3.0 in JSON") != std::string::npos);
+    CHECK(help.find("File > Export > Export Config") != std::string::npos);
+    CHECK(help.find("PrusaSlicer 3.0 loads it with --load") != std::string::npos);
+    CHECK(help.find("PrusaSlicer 2.x cannot load it") != std::string::npos);
+    CHECK(help.find("the virtual extruders") != std::string::npos);
+    CHECK(help.find("--output, when given, is written instead of FILE") != std::string::npos);
+}
+
+TEST_CASE("--output is written instead of the FILE of --save", "[cli]")
+{
+    SECTION("--save alone")
+    {
+        const InitParams params = read_arguments({"--save", "saved.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.action.configuration_save);
+        CHECK(params.misc.output == std::optional<std::string>{"saved.json"});
+    }
+    SECTION("--output after --save")
+    {
+        const InitParams params = read_arguments({"--save", "saved.json", "--output", "out.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == std::optional<std::string>{"out.json"});
+    }
+    SECTION("--output before --save")
+    {
+        const InitParams params = read_arguments({"--output", "out.json", "--save", "saved.json"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.output == std::optional<std::string>{"out.json"});
     }
 }

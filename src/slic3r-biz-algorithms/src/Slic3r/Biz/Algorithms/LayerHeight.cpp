@@ -557,6 +557,172 @@ bool check_object_layers_fixed(
     return true;
 }
 
+ZHeightPairs override_layer_height_profile_by_ranges(
+    const ZHeightPairs& layer_height_profile,
+    const Domain::LayerConfigRanges& layer_config_ranges,
+    const double transition_length
+)
+{
+    if (layer_height_profile.empty()) {
+        return layer_height_profile;
+    }
+
+    // The ranges that set a layer height, clipped to the object. All the ranges are trimmed one by
+    // the other to make them non-overlapping, as layer_height_profile_from_ranges() does, so a
+    // range without a layer height still trims the range above it. The ranges are sorted by their
+    // low and high boundaries.
+    struct Override
+    {
+        double lo;
+        double hi;
+        double layer_height;
+    };
+
+    const double top = layer_height_profile.back().z;
+    std::vector<Override> overrides;
+    double last_hi = 0.;
+    for (const auto& [range, settings] : layer_config_ranges) {
+        const double lo = std::max(range.first, last_hi);
+        const double hi = std::min(range.second, top);
+        if (lo + Domain::EPSILON >= hi) {
+            // Ignore too narrow ranges.
+            continue;
+        }
+        last_hi = hi;
+        if (const std::optional<ConfigItem> layer_height = settings.overrides.get("layer_height")) {
+            overrides.push_back({lo, hi, layer_height->get<double>()});
+        }
+    }
+    if (overrides.empty()) {
+        return layer_height_profile;
+    }
+
+    // The profiles are piecewise linear and may step: two points at the same z give the height
+    // below and above that z. The heights are evaluated on either side of a z.
+    enum class Side
+    {
+        Below,
+        Above
+    };
+
+    // Height of the input profile on one side of z, linearly interpolated, constant beyond its
+    // ends.
+    const auto profile_height = [&layer_height_profile](const double z, const Side side)
+    {
+        if (side == Side::Below) {
+            // The first point at z or above it.
+            const auto it = std::find_if(
+                layer_height_profile.begin(),
+                layer_height_profile.end(),
+                [z](const ZHeightPair& pair) { return pair.z > z - Domain::EPSILON; }
+            );
+            if (it == layer_height_profile.end()) {
+                return layer_height_profile.back().layer_height;
+            }
+            if (it == layer_height_profile.begin() || std::abs(it->z - z) < Domain::EPSILON) {
+                return it->layer_height;
+            }
+            const ZHeightPair& prev = *std::prev(it);
+            return std::lerp(prev.layer_height, it->layer_height, (z - prev.z) / (it->z - prev.z));
+        }
+        // The first point above z.
+        const auto it = std::find_if(
+            layer_height_profile.begin(),
+            layer_height_profile.end(),
+            [z](const ZHeightPair& pair) { return pair.z > z + Domain::EPSILON; }
+        );
+        if (it == layer_height_profile.begin()) {
+            return it->layer_height;
+        }
+        const ZHeightPair& prev = *std::prev(it);
+        if (it == layer_height_profile.end() || std::abs(prev.z - z) < Domain::EPSILON) {
+            return prev.layer_height;
+        }
+        return std::lerp(prev.layer_height, it->layer_height, (z - prev.z) / (it->z - prev.z));
+    };
+
+    const auto height = [&](const double z, const Side side)
+    {
+        // The range containing this side of z. Where two ranges touch, the lower one is below
+        // their shared edge and the upper one above it.
+        for (const Override& o : overrides) {
+            const bool contains = side == Side::Above ?
+                z > o.lo - Domain::EPSILON && z < o.hi - Domain::EPSILON :
+                z > o.lo + Domain::EPSILON && z < o.hi + Domain::EPSILON;
+            if (contains) {
+                return o.layer_height;
+            }
+        }
+        // Outside the ranges: the ranges right below and right above z.
+        const auto next_it = std::find_if(
+            overrides.begin(),
+            overrides.end(),
+            [z](const Override& o) { return o.lo > z - Domain::EPSILON; }
+        );
+        const Override* below = next_it == overrides.begin() ? nullptr : &*std::prev(next_it);
+        const Override* next  = next_it == overrides.end() ? nullptr : &*next_it;
+        if (below != nullptr && next != nullptr && next->lo - below->hi < 2. * transition_length) {
+            return std::lerp(
+                below->layer_height,
+                next->layer_height,
+                (z - below->hi) / (next->lo - below->hi)
+            );
+        }
+        // A transition ramps to the profile height at its end, taken on the side of the end that
+        // faces the range. A step of the profile right at that end is then kept as a step after
+        // the transition instead of being repeated along the ramp.
+        if (below != nullptr && z < below->hi + transition_length - Domain::EPSILON) {
+            return std::lerp(
+                below->layer_height,
+                profile_height(below->hi + transition_length, Side::Below),
+                (z - below->hi) / transition_length
+            );
+        }
+        if (next != nullptr && z > next->lo - transition_length + Domain::EPSILON) {
+            return std::lerp(
+                next->layer_height,
+                profile_height(next->lo - transition_length, Side::Above),
+                (next->lo - z) / transition_length
+            );
+        }
+        return profile_height(z, side);
+    };
+
+    // The result is linear between these heights, and may step at them.
+    std::vector<double> zs;
+    for (const ZHeightPair& pair : layer_height_profile) {
+        zs.push_back(pair.z);
+    }
+    for (const Override& o : overrides) {
+        for (const double z : {o.lo - transition_length, o.lo, o.hi, o.hi + transition_length}) {
+            zs.push_back(std::clamp(z, 0., top));
+        }
+    }
+    std::sort(zs.begin(), zs.end());
+    zs.erase(
+        std::unique(
+            zs.begin(),
+            zs.end(),
+            [](const double a, const double b) { return b - a < Domain::EPSILON; }
+        ),
+        zs.end()
+    );
+
+    // A step of the input profile outside the ranges and their transitions is kept, as is the
+    // step between two ranges that touch, as in layer_height_profile_from_ranges().
+    ZHeightPairs out;
+    out.reserve(2 * zs.size());
+    for (const double z : zs) {
+        const double below = height(z, Side::Below);
+        const double above = height(z, Side::Above);
+        out.push_back({z, below});
+        if (std::abs(above - below) > Domain::EPSILON) {
+            out.push_back({z, above});
+        }
+    }
+    return out;
+}
+
 void clamp_layer_height_profile(
     ZHeightPairs& layer_height_profile,
     const double min_layer_height,
