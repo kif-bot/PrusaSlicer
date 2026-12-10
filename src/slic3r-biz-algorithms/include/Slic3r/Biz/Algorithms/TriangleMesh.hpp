@@ -419,6 +419,15 @@ Domain::Polygon its_convex_hull_2d_above(
     const float z
 );
 
+// As above, with the triangles split into ranges of at most grain_size triangles (at least 1),
+// whose hulls are computed in parallel and then merged. For tests of the merge.
+Domain::Polygon its_convex_hull_2d_above_in_ranges(
+    const indexed_triangle_set& its,
+    const Domain::Transform3f& t,
+    const float z,
+    const size_t grain_size
+);
+
 // Index of a vertex inside triangle_indices.
 inline int its_triangle_vertex_index(const stl_triangle_vertex_indices& triangle_indices, int vertex_idx)
 {
