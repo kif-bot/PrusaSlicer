@@ -3622,8 +3622,11 @@ static void generate_support_areas(Print &print, const BuildVolume &build_volume
 
         // Produce the support G-code.
         // Used by both classic and tree supports.
+        // The expanded 1st support layer avoids the objects nearby, as the branches do.
+        const Polygons first_layer_obstacles = support_tree_obstacle_outlines(
+            print_object, support_tree_obstacles(print_object), 0., print_object.slicing_parameters().first_print_layer_height);
         SupportGeneratorLayersPtr raft_layers = generate_raft_base(print_object, support_params, print_object.slicing_parameters(), 
-            top_contacts, interface_layers, base_interface_layers, intermediate_layers, layer_storage);
+            top_contacts, interface_layers, base_interface_layers, intermediate_layers, layer_storage, first_layer_obstacles);
 #if 1 //#ifdef SLIC3R_DEBUG
         SupportGeneratorLayersPtr layers_sorted =
 #endif // SLIC3R_DEBUG
