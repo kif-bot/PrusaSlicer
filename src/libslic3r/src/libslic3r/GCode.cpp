@@ -3557,10 +3557,12 @@ std::string GCodeGenerator::change_layer(
         m_wipe.reset_path();
     }
 
+    // A vase layer continues the spiral of the layer below, its layer change is not a travel. It
+    // retracts only when the move to its start needs it, as with retract on layer change off.
     if (this->last_position
         && first_point
         && print_z > previous_layer_z
-        && !config.retract_layer_change.at(m_writer.extruder()->id()))
+        && (vase_mode || !config.retract_layer_change.at(m_writer.extruder()->id())))
     {
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
         const Vec3d to{to_3d(get_first_point_gcode(), print_z)};

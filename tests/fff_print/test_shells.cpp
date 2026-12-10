@@ -422,12 +422,18 @@ TEST_CASE(
     config.print.items.opt("retract_length").set(1.0);
     config.print.items.opt("wipe").set(true);
     config.print.items.opt("retract_before_wipe").set(Percentage{50});
+    // A vase layer retracts only when the move to its start needs it: the seam of a flat pyramid
+    // moves by about 0.28 mm per layer.
+    config.print.items.opt("retract_before_travel").set(0.1);
 
     double retracted       = 0.;
     unsigned deretractions = 0;
     GCodeReader parser;
     parser.parse_buffer(
-        Slic3r::Test::slice({TestMesh::cube_20x20x20}, config),
+        Slic3r::Test::slice(
+            {Slic3r::Test::mesh(TestMesh::pyramid, Vec3d::Zero(), Vec3d{1., 1., 0.25})},
+            config
+        ),
         [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
         {
             if (line.retracting(self)) {
@@ -441,4 +447,92 @@ TEST_CASE(
         }
     );
     CHECK(deretractions > 1);
+}
+
+namespace {
+
+// The de-retractions once the spiral started: the extruding moves without an XY move.
+unsigned spiral_deretractions(const std::string& gcode)
+{
+    unsigned deretractions{0};
+    bool is_spiral{false};
+    GCodeReader parser;
+    parser.set_use_relative_e_distances(true);
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (!line.cmd_is("G1") || !line.extruding(self)) {
+                return;
+            }
+            if (line.has_z() && line.dist_XY(self) > 0.f) {
+                // The spiral vase filter raises Z along the extrusions of the spiral.
+                is_spiral = true;
+            } else if (is_spiral && line.dist_XY(self) == 0.f) {
+                ++deretractions;
+            }
+        }
+    );
+    REQUIRE(is_spiral);
+    return deretractions;
+}
+
+TestConfig vase_retraction_config()
+{
+    TestConfig config;
+    config.print.items.opt("spiral_vase").set(true);
+    config.print.items.opt("perimeters").set(1);
+    config.print.items.opt("fill_density").set(Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("retract_length").set(1.0);
+    config.print.items.opt("retract_layer_change").set(true);
+    config.printer.items.opt("use_relative_e_distances").set(true);
+    config.printer.items.opt("start_gcode").set("");
+    config.printer.items.opt("end_gcode").set("");
+    return config;
+}
+
+} // namespace
+
+TEST_CASE(
+    "A spiral vase layer retracts at its layer change only when the move needs it",
+    "[Shells][SpiralVase]"
+)
+{
+    TestConfig config{vase_retraction_config()};
+    SECTION("The spiral of a cube continues in place")
+    {
+        // The seam of every layer is at the same point, the move to the next layer is vertical.
+        CHECK(spiral_deretractions(Slic3r::Test::slice({TestMesh::cube_20x20x20}, config)) == 0);
+    }
+    SECTION("The seam of a flat pyramid moves by less than the minimum travel")
+    {
+        config.print.items.opt("retract_before_travel").set(2.);
+        CHECK(
+            spiral_deretractions(
+                Slic3r::Test::slice(
+                    {Slic3r::Test::mesh(TestMesh::pyramid, Vec3d::Zero(), Vec3d{1., 1., 0.25})},
+                    config
+                )
+            )
+            == 0
+        );
+    }
+    SECTION("The seam of a flat pyramid moves by more than the minimum travel")
+    {
+        config.print.items.opt("retract_before_travel").set(0.1);
+        CHECK(
+            spiral_deretractions(
+                Slic3r::Test::slice(
+                    {Slic3r::Test::mesh(TestMesh::pyramid, Vec3d::Zero(), Vec3d{1., 1., 0.25})},
+                    config
+                )
+            )
+            > 0
+        );
+    }
 }
