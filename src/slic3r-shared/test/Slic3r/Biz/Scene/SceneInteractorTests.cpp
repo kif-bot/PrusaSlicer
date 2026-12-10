@@ -8,8 +8,10 @@
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
 #include "Slic3r/TestUtils/ScopedThreadDispatcher.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp"
+#include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Biz/IMessageDialogProvider.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
@@ -21,6 +23,9 @@
 #include "Slic3r/Math.hpp"
 
 #include "Slic3r/Directories.hpp"
+
+#include <chrono>
+#include <thread>
 
 using Slic3r::Domain::BedInstance;
 using Slic3r::Domain::BedRef;
@@ -1063,4 +1068,160 @@ TEST_CASE_METHOD(
     CHECK(object().object_settings.items.opt("extruder").get<int>() == 0);
     CHECK(part.volume_settings.overrides.get("extruder"));
     CHECK(extruder_candidates(project(), part) == std::set<unsigned>{0});
+}
+
+namespace {
+
+/**
+ * @brief A single-part object which still has the `extruder` of a former part: the part prints
+ * with 1, the object `extruder` is 6. Projects saved before the deletion of parts moved the
+ * value to the object look like this.
+ */
+struct LeftoverPartExtruderFixture : SceneInteractorFixture
+{
+    LeftoverPartExtruderFixture()
+    {
+        // Setting values takes undo snapshots.
+        project_interactor.set_undo_provider(std::make_unique<NoopUndoProvider>());
+        ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+        scene_interactor.new_object_from_mesh(Domain::TriangleMesh{TriMesh::make_cube(20, 20, 20)});
+        Domain::ModelObject& object{*project_interactor.selected_project().model().objects.front()};
+        object.object_settings.items.opt("extruder").set(6);
+        object.volumes.front()->volume_settings.overrides.set("extruder", 1);
+    }
+
+    const Project& project() const
+    {
+        return project_interactor.selected_project();
+    }
+
+    const Domain::ModelObject& object() const
+    {
+        return *project().model().objects.front();
+    }
+
+    /**
+     * @brief Selects the object and sets the extruder, as the extruder selector of the sidebar.
+     */
+    void select_extruder(int extruder)
+    {
+        ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+        Domain::ModelObject& model_object{
+            *project_interactor.selected_project().model().objects.front()
+        };
+        scene_interactor.set_object_selection(
+            Scene::ObjectSelection{
+                Scene::SelectionMode::Instance,
+                {{model_object.id().id, model_object.instances.front()->id().id}}
+            }
+        );
+        Algorithms::ModelObject::clear_single_volume_extruder(model_object);
+        project_interactor.preset_interactor().set_item_value(
+            model_object.object_settings.items.opt("extruder"),
+            Domain::ConfigValue{extruder}
+        );
+    }
+};
+
+} // namespace
+
+TEST_CASE_METHOD(
+    LeftoverPartExtruderFixture,
+    "The extruder selector shows and sets the extruder a single-part object prints with",
+    "[SceneInteractor]"
+)
+{
+    const Domain::ModelVolume& part{*object().volumes.front()};
+
+    // Shown as the object list badge and the preview colour show it.
+    CHECK(Algorithms::ModelObject::object_extruder(object()) == 1);
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{0});
+
+    select_extruder(6);
+    CHECK(Algorithms::ModelObject::object_extruder(object()) == 6);
+    CHECK_FALSE(part.volume_settings.overrides.get("extruder"));
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{5});
+}
+
+TEST_CASE_METHOD(
+    SceneInteractorFixture,
+    "The extruder selector keeps the extruders of the parts of a multi-part object",
+    "[SceneInteractor]"
+)
+{
+    ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+    scene_interactor.new_object_from_mesh(Domain::TriangleMesh{TriMesh::make_cube(20, 20, 20)});
+    scene_interactor.add_volume_from_mesh(
+        Domain::TriangleMesh{TriMesh::make_cube(20, 20, 20)},
+        Domain::ModelVolumeType::MODEL_PART
+    );
+    Domain::ModelObject& object{*project_interactor.selected_project().model().objects.front()};
+    REQUIRE(object.volumes.size() == 2);
+    object.object_settings.items.opt("extruder").set(6);
+    object.volumes.front()->volume_settings.overrides.set("extruder", 2);
+
+    CHECK(Algorithms::ModelObject::object_extruder(object) == 6);
+    CHECK_FALSE(Algorithms::ModelObject::clear_single_volume_extruder(object));
+    const std::optional<Domain::ConfigItem> part_extruder{
+        object.volumes.front()->volume_settings.overrides.get("extruder")
+    };
+    REQUIRE(part_extruder);
+    CHECK(part_extruder->get<int>() == 2);
+}
+
+TEST_CASE_METHOD(
+    LeftoverPartExtruderFixture,
+    "A loaded project with a leftover part extruder prints with the extruder the sidebar shows",
+    "[SceneInteractor]"
+)
+{
+    const fs::path path{
+        fs::temp_directory_path() / fs::unique_path("leftover-part-extruder-%%%%-%%%%.3mf")
+    };
+    store_3mf(path.string(), project());
+
+    struct LoadedListener : IProjectsChangedListener
+    {
+        bool loaded{false};
+        bool failed{false};
+
+        void on_project_loaded(SelectionId) override
+        {
+            loaded = true;
+        }
+
+        void on_project_load_failed(const std::string&) override
+        {
+            failed = true;
+        }
+    } listener;
+
+    {
+        ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+        ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_removed(_));
+        project_interactor.add_listener<IProjectsChangedListener>(&listener);
+        project_interactor.load_project(path);
+        const auto deadline{std::chrono::steady_clock::now() + std::chrono::seconds(10)};
+        while (!listener.loaded && !listener.failed && std::chrono::steady_clock::now() < deadline)
+        {
+            dispatcher.dispatch_enqueued();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        project_interactor.remove_listener<IProjectsChangedListener>(&listener);
+    }
+    boost::system::error_code ignored;
+    fs::remove(path, ignored);
+    REQUIRE(listener.loaded);
+
+    REQUIRE(project().model().objects.size() == 1);
+    REQUIRE(object().volumes.size() == 1);
+    const Domain::ModelVolume& part{*object().volumes.front()};
+
+    // Loading changes nothing, the part prints with 1 as before.
+    CHECK(object().object_settings.items.opt("extruder").get<int>() == 6);
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{0});
+    CHECK(Algorithms::ModelObject::object_extruder(object()) == 1);
+
+    select_extruder(4);
+    CHECK(extruder_candidates(project(), part) == std::set<unsigned>{3});
 }
