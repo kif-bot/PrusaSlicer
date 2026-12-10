@@ -20,3 +20,16 @@ All tests passed (47 assertions in 10 test cases)
 100% tests passed, 0 tests failed out of 22
 
 [exited with code 0]
+
+# Commit 4b500abfe9 (r2 review fixes, tests only), merge result on master ebdad07e7b
+== new and changed tests: Moving an object invalidates..., does not avoid the other instances of its object, avoids another object, avoids an obstacle next to all instances
+All tests passed (103 assertions in 4 test cases)
+
+== [SupportMaterial]
+All tests passed (186 assertions in 18 test cases)
+
+== [PrintApply]
+All tests passed (51 assertions in 10 test cases)
+
+== ctest -R fff_print_tests
+100% tests passed, 0 tests failed out of 1

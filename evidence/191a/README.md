@@ -1,9 +1,9 @@
 # #191 (part a): Organic support avoids other objects nearby
 
 Branch `epic/20-support-avoid-objects` (PR #803), r2, on master `701b134337`. Tree and organic supports used only the
-slices of their own object. Now other objects, and other instances, whose XY bounding box lies within 10 mm of the
+slices of their own object. Now the instances of other objects whose XY bounding box lies within 10 mm of the
 object are obstacles like the object itself. For an object with several instances, an obstacle counts only if it is
-next to every instance at the same offset (see Limits). Part (b), the conflict warning on the command line, is in
+next to every instance at the same offset (see Limits); the instances of one object are never obstacles to each other. Part (b), the conflict warning on the command line, is in
 `evidence/191`.
 
 All slicing here uses the `Prusa MK4 0.4` printer, `0.20mm SPEED @MK4 0.4` print and `Prusament PLA @MK4 0.4`
@@ -40,7 +40,8 @@ offsets between neighbours all differ.
 | `g4s.3mf` 16 tables 15 mm apart, 16 objects | 4.99 | 5.27 | +5.6 % | 4.92 / 5.03 (+2.2 %) | 4.99, 8.54, 4.95, 5.64, 4.92 | 5.27, 5.33, 5.03, 11.22, 5.06 | 1781 / 1775 |
 
 Single runs of both builds took up to 2x longer (other work on the machine), so the table gives the median and the
-fastest run. `g4s` has no obstacles at all, so its difference shows the spread of the measurement. The change is within
+fastest run. `g4s` has no obstacles at all, and neither have `g5i` and `g10i` (instances of one object), so their differences show the
+spread of the measurement. The change is within
 that spread for all grids. In all grids except `g5c` the supports do not reach the neighbours, so the output is the same
 as on master and the time shows the cost of finding the obstacles.
 
@@ -73,7 +74,8 @@ of their order (`scripts/runhash.py`).
 - The obstacles are found by the XY bounding boxes with a 10 mm margin. A branch that would move farther than 10 mm
   out of the bounding box of its object does not see objects beyond it.
 - One support is generated per object and printed under all its instances. A neighbour next to only some instances of
-  an object is ignored, as on master: the support may reach into it, and the G-code conflict check warns (#760).
+  an object is ignored, as on master: the support may reach into it, and the G-code conflict check warns (#760). This
+  includes the other instances of the same object.
   Follow-up: #811.
 - With a raft, the raft layers and their first-layer expansion do not take the other objects into account (not
   measured here): #804.
