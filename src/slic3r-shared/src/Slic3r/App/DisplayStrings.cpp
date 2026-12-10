@@ -202,6 +202,8 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L("Unsupported output format.");
     case ErrorCode::PostProcessor:
         return _u8L("G-code post-processing failed.");
+    case ErrorCode::InvalidGCodeSubstitutions:
+        return _u8L("Invalid G-code substitutions.");
     }
     return _u8L("Unknown error.");
 }
@@ -260,6 +262,34 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
             error_str += "\n" + _u8L("Config") + ": " + entry_position(payload.entry);
         if (!payload.message.empty())
             error_str += "\n" + payload.message;
+        return error_str + item_keys_info;
+    }
+    case Biz::Slicing::ErrorCode::InvalidGCodeSubstitutions: {
+        const auto& payload =
+            std::get<Biz::Slicing::InvalidGCodeSubstitutionsPayload>(error.payload);
+        std::string error_str = to_display_string(error.code);
+        if (payload.value_count.has_value()) {
+            error_str +=
+                "\n"
+                + fmt::format(
+                    // TRN {} is the number of values of the G-code substitutions option.
+                    fmt::runtime(_u8L(
+                        "Each substitution needs four values (find, replace, options and notes), "
+                        "but the number of values is {}."
+                    )),
+                    payload.value_count.value()
+                );
+        }
+        if (payload.substitution_index.has_value()) {
+            error_str +=
+                "\n"
+                + fmt::format(
+                    // TRN {} is the 1-based position of a G-code substitution.
+                    fmt::runtime(_u8L("The regular expression of substitution {} is invalid:")),
+                    payload.substitution_index.value() + 1
+                );
+            error_str += " " + payload.message;
+        }
         return error_str + item_keys_info;
     }
     default: return to_display_string(error.code) + item_keys_info + object_info;

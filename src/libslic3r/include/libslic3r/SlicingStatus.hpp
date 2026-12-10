@@ -5,6 +5,7 @@
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Exception.hpp"
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -105,6 +106,7 @@ enum class ErrorCode
     EmptyPrint, // "The print is empty. The model is not printable with current print settings."
     InvalidThumbnailRequest,
     PostProcessor,
+    InvalidGCodeSubstitutions,
 
     // SLA
     NoPadGenerated,
@@ -133,11 +135,25 @@ struct PostProcessorErrorPayload
     std::string location;
 };
 
+/**
+ * @brief The G-code substitutions (gcode_substitutions) cannot be applied.
+ */
+struct InvalidGCodeSubstitutionsPayload
+{
+    // The number of values when it is not a multiple of four (find, replace, options, notes).
+    std::optional<std::size_t> value_count;
+    // The 0-based index of the substitution whose regular expression is invalid.
+    std::optional<std::size_t> substitution_index;
+    // The error of the regular expression.
+    std::string message;
+};
+
 using ErrorPayload = std::variant<
     std::monostate,
     PlaceholderParserErrorPayload,
     InvalidThumbnailRequestPayload,
-    PostProcessorErrorPayload>;
+    PostProcessorErrorPayload,
+    InvalidGCodeSubstitutionsPayload>;
 
 struct Error {
     ErrorCode code{ErrorCode::None};
