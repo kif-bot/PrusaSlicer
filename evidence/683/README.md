@@ -136,3 +136,20 @@ Results of the stack, the wrap fix rebased onto `5921481435` (head `94656c846b`)
 - `changed-layers-stack-r3-vs-widening-r3.txt`: the corpus against the widening of round 3. The bridge
   changes of `i133-Saxhllare-onshape_tesselated_fine`, `i133-Saxhllare-Saxhllare` and `i149` are the
   same as before the rebase, to the millimetre; the rest are the run-to-run variations above.
+
+## Widening, review round 3
+Review round 3 found that smoothing the bridge (opening and closing by a spacing) ran after the
+widening was cut to its limit, and could fill again a narrow gap that the cut left, such as a small
+island of another region. In `20e7528513` the bridge as without the widening and the widened one
+are smoothed each on its own; the widened one is then cut to the limit, opened again to drop what
+the cut leaves too thin (opening only takes away), and joined to the other. The collision check
+with the neighbouring bridges now sees this joined bridge. A bridge without a widening is built and
+smoothed as before. The wrap fix is rebased onto it unchanged: `326b5b25d4`, `198024db7e`.
+
+- `tests-on-widening-r4.txt`, `fff-on-widening-r4.txt`: `Perimeters3` passes, and the 243 FFF test
+  cases without the wrap scenario pass.
+- `tests-on-stack-r4.txt`, `ctest-stack-r4.txt`: the stack passes both scenarios and 22 of 22 suites.
+- `changed-layers-r4.txt`: the widening against round 3 changes only `i134` z 2.2 and 5.2 and the
+  support and perimeters of `i151` and `i160`, all run-to-run variations (`run-to-run.txt`). The
+  stack against the widening changes the same bridges of `i133` and `i149` as before, to the
+  millimetre, besides those variations.

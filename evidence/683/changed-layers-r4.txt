@@ -1,0 +1,92 @@
+# Round 4: widening 20e7528513 against 5921481435 (A3 vs A4), and the stack 198024db7e against the widening 20e7528513 (A4 vs B4). Changed layers per role (base, head) in mm, from ../e15-corpus/tools/zdiff.py
+#### A3 vs A4
+### i134-box-5x4-15-magnets-6x2.gcode
+ z 2.2 {'Bridge infill': (8747, 8746)}
+ z 5.2 {'Bridge infill': (70262, 70252), 'Solid infill': (5504, 5492)}
+### i151-pi3b-hextop.gcode
+ z 0.3 {'Support material': (904, 904)}
+ z 1.15 {'Support material': (891, 888)}
+ z 1.375 {'Support material': (889, 884)}
+ z 1.6 {'Support material': (889, 884)}
+ z 1.825 {'Support material': (889, 884)}
+ z 2.05 {'Support material': (889, 884)}
+ z 2.275 {'Support material': (883, 881)}
+ z 2.5 {'Support material': (883, 881)}
+ z 2.7 {'Support material': (883, 881)}
+ z 11.98 {'Support material': (691, 688)}
+ z 12.58 {'Support material': (557, 523)}
+ z 12.78 {'Support material interface': (2097, 2094)}
+ z 12.9 {'Support material interface': (822, 814)}
+ z 12.98 {'Support material': (332, 328)}
+ z 13.1 {'Support material': (296, 291)}
+ z 13.3 {'Support material': (626, 596)}
+ z 13.5 {'Support material': (567, 559)}
+ z 13.7 {'Support material': (115, 112)}
+ z 13.9 {'Support material': (108, 105)}
+### i151-pi3b-hextop-stl.gcode
+ z 0.2 {'External perimeter': (272, 273), 'Perimeter': (113, 115)}
+ z 0.4 {'Overhang perimeter': (1, 0), 'External perimeter': (310, 310)}
+ z 0.6 {'External perimeter': (329, 328)}
+ z 1 {'External perimeter': (368, 367)}
+ z 1.4 {'External perimeter': (460, 461)}
+ z 3.2 {'Perimeter': (417, 417)}
+ z 3.4 {'Perimeter': (467, 468)}
+### i160-usbadustcoverextended-grip.gcode
+ z 0.2 {'Support material': (270, 270)}
+ z 1.696 {'Support material': (46, 42)}
+ z 2.07 {'Support material': (46, 42)}
+ z 2.44 {'Support material': (46, 42)}
+ z 2.818 {'Support material': (46, 42)}
+ z 3.192 {'Support material interface': (36, 35)}
+ z 3.566 {'Support material interface': (35, 33)}
+#### A4 vs B4
+### i133-Saxhllare-onshape_tesselated_fine.gcode
+ z 21.8 {'Bridge infill': (5507, 5510), 'Solid infill': (1409, 1416)}
+### i133-Saxhllare-Saxhllare.gcode
+ z 3.52792 {'Internal infill': (1348, 1343), 'Solid infill': (1183, 1200)}
+ z 3.82792 {'Internal infill': (566, 558), 'Bridge infill': (41777, 41831), 'Solid infill': (116, 82)}
+ z 16.5926 {'Solid infill': (1731, 1730)}
+ z 16.8908 {'Bridge infill': (2551, 2548)}
+### i134-box-5x4-15-magnets-6x2.gcode
+ z 2.2 {'Bridge infill': (8746, 8748)}
+ z 5.2 {'Solid infill': (5492, 5481), 'Bridge infill': (70252, 70242)}
+### i149-hot-wheels-launcher-snug-bridges.gcode
+ z 28.4 {'Bridge infill': (761, 782), 'Solid infill': (72, 63)}
+### i151-pi3b-hextop.gcode
+ z 0.3 {'Support material': (904, 904)}
+ z 1.15 {'Support material': (888, 891)}
+ z 1.375 {'Support material': (884, 889)}
+ z 1.6 {'Support material': (884, 889)}
+ z 1.825 {'Support material': (884, 889)}
+ z 2.05 {'Support material': (884, 889)}
+ z 2.275 {'Support material': (881, 883)}
+ z 2.5 {'Support material': (881, 883)}
+ z 2.7 {'Support material': (881, 883)}
+ z 11.98 {'Support material': (688, 691)}
+ z 12.58 {'Support material': (523, 557)}
+ z 12.78 {'Support material interface': (2094, 2097)}
+ z 12.9 {'Support material interface': (814, 822)}
+ z 12.98 {'Support material': (328, 332)}
+ z 13.1 {'Support material': (291, 296)}
+ z 13.3 {'Support material': (596, 626)}
+ z 13.5 {'Support material': (559, 567)}
+ z 13.7 {'Support material': (112, 115)}
+ z 13.9 {'Support material': (105, 108)}
+### i151-pi3b-hextop-stl.gcode
+ z 0.2 {'External perimeter': (273, 271), 'Perimeter': (115, 113)}
+ z 0.4 {'Overhang perimeter': (0, 1)}
+ z 0.6 {'External perimeter': (328, 329)}
+ z 0.8 {'External perimeter': (347, 346), 'Perimeter': (206, 204)}
+ z 1 {'External perimeter': (367, 368)}
+ z 1.2 {'External perimeter': (424, 426)}
+### i160-usbadustcoverextended-grip.gcode
+ z 0.2 {'Support material': (270, 270)}
+ z 0.574 {'Support material': (47, 47)}
+ z 0.948 {'Support material': (47, 47)}
+ z 1.322 {'Support material': (47, 47)}
+ z 1.696 {'Support material': (42, 46)}
+ z 2.07 {'Support material': (42, 46)}
+ z 2.44 {'Support material': (42, 46)}
+ z 2.818 {'Support material': (42, 46)}
+ z 3.192 {'Support material interface': (35, 36)}
+ z 3.566 {'Support material interface': (33, 35)}
