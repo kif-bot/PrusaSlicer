@@ -5,7 +5,7 @@ Before = fork master `330ddd5f00`, after = branch `epic/23-placeholder-int-toler
 ## Unit test
 `slic3r-biz-parser-tests "[PlaceholderParser]"`, including the new test case
 "int() and ceil() of a value equal to an integer return that integer":
-- `before/unit-test.txt`: 5 of 29 assertions of the new test fail (`int(1.9999999999999998)` is 1, `ceil(3.0000000000000004)` is 4, assigning 1.9999999999999998 to an integer variable gives 1).
+- `before/unit-test.txt`: five sections of the new test fail (`int(1.9999999999999998)` is 1, `ceil(3.0000000000000004)` is 4, assigning 1.9999999999999998 to an integer variable gives 1).
 - `after/unit-test.txt`: all tests pass.
 
 ## CLI
@@ -16,3 +16,5 @@ Prusa MK4 0.4, `0.20mm SPEED @MK4 0.4`, `Prusament PLA @MK4 0.4`, a 20 mm cube (
 - after: 0 and 0.
 
 2.9.7 gives the same 12 wrong `int(layer_z)` values on this model (it has no `ceil()`).
+
+Round 2 (head `61454efea5`): the test case gains sections for `ceil()` of a negative value near an integer and for the 1e-8 tolerance boundary. `[PlaceholderParser]` on the head: all tests passed (226 assertions in 5 test cases).
