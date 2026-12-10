@@ -862,14 +862,18 @@ TEST_CASE(
     // strips are 0.1 mm wide unpainted gaps, as left by brush painting. The other support styles close
     // such gaps of the blockers, organic support has to as well. As a check that the slab needs
     // support at all, one of the strips is left unpainted.
+    const int num_strips = 12;
     std::vector<float> widths;
-    for (int i = 0; i < 12; ++i) {
+    for (int i = 0; i < num_strips; ++i) {
         if (i > 0)
             widths.push_back(0.1f);
         widths.push_back(2.f);
     }
     std::vector<std::array<int, 2>> strip_facets;
     TriangleMesh mesh = make_box_with_bottom_strips(widths, 20.f, 2.f, strip_facets);
+    // The strips are at the even indices, the gaps at the odd ones. The control strip is in the middle.
+    const size_t control_strip = 2 * (num_strips / 2);
+    REQUIRE(widths[control_strip] == 2.f);
     mesh.rotate(float(20. * M_PI / 180.), Domain::Axis::Y);
 
     auto support_length = [&](const bool paint_all_strips)
@@ -888,8 +892,8 @@ TEST_CASE(
         Domain::ModelVolume* volume = Biz::Algorithms::ModelObject::add_volume(object, mesh);
         Biz::Algorithms::TriangleSelector selector{volume->mesh()};
         for (size_t i = 0; i < strip_facets.size(); ++i)
-            // The 2 mm strips, all of them or all but the middle one.
-            if (widths[i] > 1.f && (paint_all_strips || i != 12))
+            // The 2 mm strips, all of them or all but the control strip.
+            if (i % 2 == 0 && (paint_all_strips || i != control_strip))
                 for (const int facet : strip_facets[i])
                     selector.set_facet(facet, Domain::TriangleSelector::TriangleStateType::BLOCKER);
         volume->supported_facets.triangle_splitting_data = selector.serialize();
