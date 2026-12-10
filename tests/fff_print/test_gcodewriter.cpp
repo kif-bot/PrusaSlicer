@@ -576,3 +576,29 @@ TEST_CASE(
     const std::string gcode{writer.extrude_to_xy({20., 0.}, 0.5)};
     CHECK_THAT(gcode, Catch::Matchers::ContainsSubstring(reported ? "E5.5" : "E2.5"));
 }
+
+TEST_CASE("A firmware retraction keeps the used filament", "[GCodeWriter][retraction]")
+{
+    // The retracted filament still counts as used, as with a retraction by the slicer. The firmware pushes back
+    // what it retracted.
+    const bool firmware = GENERATE(false, true);
+    CAPTURE(firmware);
+    Test::TestConfig config;
+    config.printer.items.opt("use_relative_e_distances").set(false);
+    config.printer.items.opt("use_firmware_retraction").set(firmware);
+    config.print.items.opt("retract_length").set(1.);
+    config.print.items.opt("retract_restart_extra").set(0.);
+    GCodeWriter writer{config.get_view()};
+    writer.set_extruders({0});
+    writer.set_extruder(0);
+
+    writer.extrude_to_xy({10., 0.}, 2.);
+    CHECK(writer.extruder()->used_filament() == Approx(2.));
+    writer.retract();
+    CHECK(writer.extruder()->retracted() > 0.);
+    CHECK(writer.extruder()->used_filament() == Approx(2.));
+    writer.unretract();
+    CHECK(writer.extruder()->used_filament() == Approx(2.));
+    writer.extrude_to_xy({20., 0.}, 0.5);
+    CHECK(writer.extruder()->used_filament() == Approx(2.5));
+}

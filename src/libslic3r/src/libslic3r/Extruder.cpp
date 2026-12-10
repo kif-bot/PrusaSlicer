@@ -53,11 +53,11 @@ std::pair<double, double> Extruder::retract(double retract_length, double restar
     // Quantize extruder delta to G-code resolution.
     double to_retract = this->retract_to_go(retract_length);
     if (to_retract > 0.) {
-        // The firmware keeps its E position over its own retraction, the retraction is only tracked.
-        if (!m_config->use_firmware_retraction) {
+        // The firmware keeps its E position over its own retraction. The absolute E leaves the retracted
+        // filament out until it is pushed back, used_filament() still counts it.
+        if (!m_config->use_firmware_retraction)
             m_E -= to_retract;
-            m_absolute_E -= to_retract;
-        }
+        m_absolute_E -= to_retract;
         m_retracted     += to_retract;
         m_restart_extra  = restart_extra;
     }
@@ -76,6 +76,8 @@ std::pair<double, double> Extruder::unretract()
     auto [dE, emitE] = this->extrude(
         m_config->use_firmware_retraction ? 0. : std::max(0., m_retracted + m_restart_extra)
     );
+    if (m_config->use_firmware_retraction)
+        m_absolute_E += m_retracted;
     m_retracted     = 0.;
     m_restart_extra = 0.;
     return std::make_pair(dE, emitE);

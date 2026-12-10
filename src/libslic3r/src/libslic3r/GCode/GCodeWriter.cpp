@@ -584,7 +584,7 @@ std::string GCodeWriter::unretract()
         gcode = "M101 ; extruder on\n";
 
     // The firmware de-retracts by its own length, so it de-retracts whenever it retracted. The extruder
-    // tracks no E for it.
+    // keeps its E position for it.
     const bool firmware_retracted{
         this->config.use_firmware_retraction && m_extruder->retracted() > 0.
     };
