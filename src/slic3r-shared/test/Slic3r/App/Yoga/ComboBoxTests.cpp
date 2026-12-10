@@ -214,6 +214,27 @@ TEST_CASE_METHOD(YogaComponentFixture, "ComboBox: mouse wheel on Mixed selects f
     REQUIRE(changed_indices == std::vector<int>{2, 0});
 }
 
+TEST_CASE_METHOD(
+    YogaComponentFixture,
+    "ComboBox: mouse wheel on an override label steps from the given item"
+)
+{
+    ComboBox* combo = make_combo(*this, {"alpha", "beta", "gamma"});
+    combo->set_current_index(0);
+    combo->set_override_label("alpha", 1);
+    std::vector<int> changed_indices;
+    combo->callbacks().selection_changed = [&](int index) { changed_indices.push_back(index); };
+
+    hover(combo);
+    mouse_wheel(1.f);
+    REQUIRE(changed_indices == std::vector<int>{2});
+
+    // At the bound the wheel does nothing.
+    combo->set_override_label("alpha", 2);
+    mouse_wheel(1.f);
+    REQUIRE(changed_indices == std::vector<int>{2});
+}
+
 TEST_CASE_METHOD(YogaComponentFixture, "ComboBox: mouse wheel steps from a label set from outside")
 {
     ComboBox* combo = make_combo(*this, {"0%", "5%", "10%"});
