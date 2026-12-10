@@ -2735,10 +2735,14 @@ void PrintObject::bridge_over_infill()
                                 flow,
                                 angle
                             )),
-                            // Opening only takes away, it drops what the limit cuts too thin.
-                            opening(
-                                intersection(smoothed(std::move(bridge)), widening_limit),
-                                flow.scaled_spacing()
+                            // Opened to drop what the limit cuts too thin, and cut again, as the mitred
+                            // corners of the opening may reach a little past it.
+                            intersection(
+                                opening(
+                                    intersection(smoothed(std::move(bridge)), widening_limit),
+                                    flow.scaled_spacing()
+                                ),
+                                widening_limit
                             )
                         );
                     };
