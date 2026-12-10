@@ -26,7 +26,7 @@ The slicing test slices a 20 mm cube with sparse rectilinear infill and ironing.
 | i168, i169, i170-vlh-range | identical | identical |
 | overhang, fill angle 30° | identical | identical |
 | upside-down A, fill angle 30°, ironing | identical | identical |
-| i171, i172 (adaptive cubic modifiers) | differ (#778) | differ in move order only: 0 of 750 and 0 of 180 layers differ in their extrusions ( of ) |
+| i171, i172 (adaptive cubic modifiers) | differ (#778) | differ in move order only: 0 of 750 and 0 of 180 layers differ in their extrusions (`difflayers.py` of `evidence/171`) |
 
 i171 and i172 vary between two slices of the same master build: only the order of the infill moves changes, and every layer has the same geometry. That is #778, so these two cannot be compared byte by byte here.
 
