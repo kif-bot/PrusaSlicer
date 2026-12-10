@@ -1327,10 +1327,16 @@ TEST_CASE(
     CHECK(!table.is_step_done(posSupportMaterial));
 
     print.process();
-    // The copy is sliced again with the same footprint: half its height.
-    model.objects[2]->instances.front()->set_scaling_factor(Vec3d(1., 1., 0.5));
-    Test::update_print(print, model, config);
-    CHECK(!table.is_step_done(posSupportMaterial));
+    // The copy is sliced again in place, with the same footprint: a per-object slicing setting changes.
+    {
+        const PrintObject* const copy = print.objects()[2];
+        model.objects[2]->object_settings.overrides.set("slice_closing_radius", 0.1);
+        Test::update_print(print, model, config);
+        REQUIRE(print.objects().size() == 3);
+        REQUIRE(print.objects()[2] == copy);
+        REQUIRE(!copy->is_step_done(posSlice));
+        CHECK(!table.is_step_done(posSupportMaterial));
+    }
 
     print.process();
     // The copy is deleted.
