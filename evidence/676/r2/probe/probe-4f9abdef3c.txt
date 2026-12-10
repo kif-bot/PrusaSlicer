@@ -1,0 +1,51 @@
+Filters: [probe709r2]
+Randomness seeded to: 2178473153
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Probe 709 r2
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:1519
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:1570: 
+warning:
+  case 0 extra_safety 0: centred polygon (-250,-250) (250,-250) (250,250) (-
+  250,250); moved polygon (-10851,-251) (-10349,-251) (-10349,251) (-10851,251)
+
+src/libseqarrange/test/seq_test_interface.cpp:1570: 
+warning:
+  case 0 extra_safety 1: centred polygon (-250,-250) (250,-250) (250,250) (-
+  250,250); moved polygon (-10851,-251) (-10349,-251) (-10349,251) (-10851,251)
+
+src/libseqarrange/test/seq_test_interface.cpp:1586: 
+warning:
+  shapes whose moved zones do not contain the centred zones: 200 of 200;
+  layouts that the centred object flags and the moved one clears: 6000 (first
+  case 74)
+
+src/libseqarrange/test/seq_test_interface.cpp:1587: FAILED:
+  CHECK( not_contained == 0 )
+with expansion:
+  200 == 0
+
+src/libseqarrange/test/seq_test_interface.cpp:1588: FAILED:
+  CHECK( cleared == 0 )
+with expansion:
+  6000 (0x1770) == 0
+
+src/libseqarrange/test/seq_test_interface.cpp:1595: warning:
+  far left placement x -2030067296, y 104900000; the footprint on the bed
+  starts at x -4175.07 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:1596: FAILED:
+explicitly with message:
+  wrapped placement returned
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 3 failed
+

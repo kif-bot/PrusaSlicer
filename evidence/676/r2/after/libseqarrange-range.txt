@@ -1,0 +1,5 @@
+Filters: "An object out of the range where it is is solved as the same object centred"
+Randomness seeded to: 1123738942
+===============================================================================
+All tests passed (3254 assertions in 1 test case)
+
