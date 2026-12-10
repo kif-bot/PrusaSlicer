@@ -74,6 +74,7 @@ const std::map<TypeFlag, std::string>& get_wildcard_map()
         {TypeFlag::AllFiles,       "All files|*.*"},
         {TypeFlag::Ini,            make_wildcard("INI files (*.ini)", "*.ini")},
         {TypeFlag::Txt,            make_wildcard("Text files (*.txt)", "*.txt")},
+        {TypeFlag::LegacyConfig,   make_wildcard("Configuration files (*.ini, *.gcode, *.bgcode)", "*.ini;*.gcode;*.bgcode")},
     };
     return map;
 }

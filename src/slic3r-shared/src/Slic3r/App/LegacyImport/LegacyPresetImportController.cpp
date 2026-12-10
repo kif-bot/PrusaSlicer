@@ -235,6 +235,184 @@ void LegacyPresetImportController::
         .start();
 }
 
+void LegacyPresetImportController::import_config(const boost::filesystem::path& default_folder)
+{
+    AppServices::instance().dialog_manager().show_file_dialog(
+        FileDialogType::Open,
+        // TRN Title of the file dialog of File > Import > Import Config.
+        Biz::_u8L("Import a configuration of PrusaSlicer 2.x"),
+        default_folder,
+        "",
+        Wildcards::generate_wildcards(
+            Wildcards::TypeFlag::LegacyConfig
+                | Wildcards::TypeFlag::Ini
+                | Wildcards::TypeFlag::GCode
+                | Wildcards::TypeFlag::BinaryGCode
+                | Wildcards::TypeFlag::AllFiles,
+            Wildcards::TypeFlag::LegacyConfig
+        ),
+        [this](bool result, const std::vector<boost::filesystem::path>& paths)
+        {
+            if (result && !paths.empty()) {
+                start_config(LegacyConfigSourceType::ConfigFile, paths.front());
+            }
+        }
+    );
+}
+
+void LegacyPresetImportController::import_config_from_project(
+    const boost::filesystem::path& default_folder
+)
+{
+    AppServices::instance().dialog_manager().show_file_dialog(
+        FileDialogType::Open,
+        // TRN Title of the file dialog of File > Import > Import Config from Project.
+        Biz::_u8L("Import the configuration of a project of PrusaSlicer 2.x"),
+        default_folder,
+        "",
+        Wildcards::generate_wildcards(
+            Wildcards::TypeFlag::Project3mf | Wildcards::TypeFlag::AllFiles,
+            Wildcards::TypeFlag::Project3mf
+        ),
+        [this](bool result, const std::vector<boost::filesystem::path>& paths)
+        {
+            if (result && !paths.empty()) {
+                start_config(LegacyConfigSourceType::Project, paths.front());
+            }
+        }
+    );
+}
+
+void LegacyPresetImportController::
+    start_config(LegacyConfigSourceType type, const boost::filesystem::path& path)
+{
+    // One import at a time, as start(): the import menu items are disabled while the job runs.
+    const std::optional<std::size_t> started = m_session.start();
+    if (!started) {
+        return;
+    }
+    const std::size_t generation = *started;
+    notification_center().close_notifications_of_type(
+        PopNotification::PopNotificationType::LegacyPresetImport
+    );
+
+    using Loaded = tl::expected<LegacyConfigLoad, std::string>;
+
+    struct ConfigInput
+    {
+        LegacyConfigSourceType type{LegacyConfigSourceType::ConfigFile};
+        boost::filesystem::path path;
+        Domain::Preset::Bundle bundle;
+    };
+
+    // Copied here: the job must not read the presets of the application while it changes them.
+    ConfigInput input{type, path, m_project_interactor.workbench().preset_bundle()};
+    Biz::Platform::PlatformServices::instance()
+        .job_manager()
+        .create_job(
+            CONFIG_JOB_NAME,
+            [](Biz::JThread::StopToken stop_token, ConfigInput input) -> std::optional<Loaded>
+            {
+                Loaded loaded = load_legacy_config(input.type, input.path, input.bundle);
+                if (stop_token.stop_requested()) {
+                    return std::nullopt;
+                }
+                return loaded;
+            },
+            std::move(input)
+        )
+        .on_result(
+            [this, generation, path](std::optional<Loaded> loaded)
+            {
+                if (!m_session.is_current(generation)) {
+                    return;
+                }
+                m_session.finished(generation);
+                if (!loaded) {
+                    return;
+                }
+                if (!*loaded) {
+                    notify_error(loaded->error());
+                    return;
+                }
+                on_config_loaded(path, std::move(**loaded));
+            }
+        )
+        .on_exception(
+            [this, generation](std::exception_ptr exception)
+            {
+                if (!m_session.is_current(generation)) {
+                    return;
+                }
+                m_session.finished(generation);
+                notify_error(
+                    fmt::format(
+                        // TRN Error of File > Import > Import Config. {} is the reason.
+                        fmt::runtime(
+                            Biz::_u8L("The configuration of PrusaSlicer 2.x cannot be read: {}")
+                        ),
+                        exception_message(exception)
+                    )
+                );
+            }
+        )
+        .start();
+}
+
+void LegacyPresetImportController::
+    on_config_loaded(const boost::filesystem::path& path, LegacyConfigLoad loaded)
+{
+    const tl::expected<Domain::SelectionId, std::string> project =
+        m_project_interactor.new_project_with_preset(loaded.preset_and_config);
+    if (!project) {
+        notify_error(
+            fmt::format(
+                // TRN Error of File > Import > Import Config. {} is the reason.
+                fmt::runtime(Biz::_u8L("No project can be opened with the configuration: {}")),
+                project.error()
+            )
+        );
+        return;
+    }
+    m_result = LegacyImportReportModel::from_config_report(loaded.report, path.filename().string());
+    SPDLOG_INFO("Legacy config import: {}", m_result->summary());
+    if (loaded.report.issues.empty()) {
+        upsert_notification(
+            PopNotification::PopNotificationLevel::Regular,
+            PopNotification::PopNotificationLayoutText{m_result->result_notification_text()}
+        );
+        return;
+    }
+    upsert_notification(
+        PopNotification::PopNotificationLevel::Regular,
+        PopNotification::PopNotificationLayoutTextButtons{
+            m_result->result_notification_text(),
+            {
+                PopNotification::PopNotificationButtonData{
+                    // TRN Button of a notification of an import of presets of PrusaSlicer 2.9.
+                    Biz::_u8L("Show report"),
+                    [this]()
+                    {
+                        show_result();
+                        return false;
+                    }
+                },
+                PopNotification::PopNotificationButtonData{
+                    // TRN Button of a notification of an import of presets of PrusaSlicer 2.9.
+                    Biz::_u8L("Save report..."),
+                    [this]()
+                    {
+                        if (m_result) {
+                            save_report_with_dialog(m_result->report_text());
+                        }
+                        return false;
+                    }
+                },
+            }
+        }
+    );
+}
+
 void LegacyPresetImportController::shut_down()
 {
     // A plan job may still run, and its result or a confirmed write may be queued. Platform close

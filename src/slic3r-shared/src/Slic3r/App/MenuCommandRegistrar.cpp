@@ -2171,6 +2171,44 @@ void MenuCommandRegistrar::register_file_menu_import_commands()
         )
         // File -> Import -> Separator
         .register_menu_separator_item({MenuItemName::FileMenu, MenuItemName::Import})
+        // File -> Import -> Import Config (Ctrl+L, as in PrusaSlicer 2.9)
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportConfig},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportConfig,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_config(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .keyboard_shortcuts = Platform::KeyboardShortcuts{Platform::KeyboardShortcut{
+                        Platform::KeyModifiers(Platform::KeyModifier::Ctrl),
+                        Platform::KeyCode::L
+                    }},
+                    .enabled            = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
+        )
+        // File -> Import -> Import Config from Project
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportConfigFromProject},
+            std::make_unique<UIItemCommand>(
+                CommandName::ImportConfigFromProject,
+                [this]()
+                {
+                    if (LegacyImport::LegacyPresetImportController* import =
+                            legacy_preset_import()) {
+                        import->import_config_from_project(default_dialog_folder());
+                    }
+                },
+                UIItemCommandExtraOpts{
+                    .enabled = [this]() { return legacy_preset_import() != nullptr; }
+                }
+            )
+        )
         // File -> Import -> Import Config Bundle
         .register_menu_item(
             {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportConfigBundle},

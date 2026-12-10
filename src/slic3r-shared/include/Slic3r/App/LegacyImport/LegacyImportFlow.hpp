@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Slic3r/Biz/Config/ConfigLoad.hpp"
+#include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 #include "Slic3r/Domain/Preset/Bundle.hpp"
@@ -12,8 +14,11 @@
 #include <set>
 #include <string>
 
+#include <tl/expected.hpp>
+
 // The steps of the import of presets of PrusaSlicer 2.9 in the desktop application that do not need
-// the UI: whether an import is busy, and the commit with the reload that follows it.
+// the UI: whether an import is busy, and the commit with the reload that follows it. Also the
+// import of one configuration of PrusaSlicer 2.x (Import Config, Import Config from Project).
 
 namespace Slic3r::App::LegacyImport {
 
@@ -132,6 +137,37 @@ LegacyImportCommitOutcome commit_and_reload(
     const boost::filesystem::path& physical_printer_dir = {},
     const std::function<std::size_t(const Biz::Preset::LegacyPresetImportResult&)>&
         count_not_loaded = {}
+);
+
+/// Where Import Config reads the configuration of PrusaSlicer 2.x from.
+enum class LegacyConfigSourceType
+{
+    /// An INI file written by Export Config, or a G-code or binary G-code with its configuration.
+    ConfigFile,
+    /// A project (3MF), its configuration only.
+    Project,
+};
+
+/// A configuration of PrusaSlicer 2.x, ready for a new project.
+struct LegacyConfigLoad
+{
+    Biz::Config::PresetAndConfig preset_and_config;
+    /// The values not imported as they were.
+    Biz::LegacyImportReport report;
+};
+
+/**
+ * @brief Reads a configuration of PrusaSlicer 2.x and makes the preset and configuration of a new
+ * project from it, on the printer of `bundle` its printer model matches, as `--load` of the
+ * command line does. Nothing is written. Runs in a job.
+ *
+ * @return Why there is none, a translated message: the file cannot be read or is not a
+ * configuration of PrusaSlicer 2.x, or the configuration does not fit a printer of `bundle`.
+ */
+tl::expected<LegacyConfigLoad, std::string> load_legacy_config(
+    LegacyConfigSourceType type,
+    const boost::filesystem::path& path,
+    const Domain::Preset::Bundle& bundle
 );
 
 } // namespace Slic3r::App::LegacyImport

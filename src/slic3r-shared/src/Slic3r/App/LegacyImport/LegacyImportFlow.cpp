@@ -1,7 +1,10 @@
 #include "Slic3r/App/LegacyImport/LegacyImportFlow.hpp"
 
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Biz/Preset/IO/PresetMetadataLegacyLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
+
+#include <fmt/format.h>
 
 #include <algorithm>
 #include <exception>
@@ -173,6 +176,64 @@ std::size_t count_not_loaded(
             physical_printer_uuids.contains(boost::filesystem::path{file}.stem().string()) ? 0 : 1;
     }
     return missing;
+}
+
+tl::expected<LegacyConfigLoad, std::string> load_legacy_config(
+    LegacyConfigSourceType type,
+    const boost::filesystem::path& path,
+    const Domain::Preset::Bundle& bundle
+)
+{
+    const std::string file = path.string();
+    std::optional<Biz::LegacyConfigImport> imported;
+    try {
+        if (type == LegacyConfigSourceType::Project) {
+            imported.emplace(Biz::import_legacy_config_from_3mf(file));
+        } else {
+            if (!Biz::is_legacy_config_file(file)) {
+                return tl::unexpected{fmt::format(
+                    // TRN Error of File > Import > Import Config. {} is a file.
+                    fmt::runtime(
+                        Biz::_u8L(
+                            "{} is not a configuration of PrusaSlicer 2.x (it is a configuration of "
+                            "PrusaSlicer 3.0)."
+                        )
+                    ),
+                    file
+                )};
+            }
+            imported.emplace(Biz::import_legacy_config_files({file}));
+        }
+    } catch (const std::exception& e) {
+        return tl::unexpected{fmt::format(
+            // TRN Error of File > Import > Import Config. {} is the reason.
+            fmt::runtime(Biz::_u8L("The configuration of PrusaSlicer 2.x cannot be read: {}")),
+            e.what()
+        )};
+    }
+
+    tl::expected<Biz::Config::PresetAndConfig, std::string> preset_and_config{
+        tl::unexpected{std::string{}}
+    };
+    try {
+        preset_and_config = Biz::Preset::IO::
+            make_legacy_preset_and_config(imported->metadata, imported->config, bundle);
+    } catch (const std::exception& e) {
+        preset_and_config = tl::unexpected{std::string{e.what()}};
+    }
+    if (!preset_and_config) {
+        return tl::unexpected{fmt::format(
+            // TRN Error of File > Import > Import Config. The first {} is a printer model of PrusaSlicer 2.x, the second the reason.
+            fmt::runtime(
+                Biz::_u8L(
+                    "The configuration of PrusaSlicer 2.x cannot be used for the printer model \"{}\": {}"
+                )
+            ),
+            imported->metadata.printer_model,
+            preset_and_config.error()
+        )};
+    }
+    return LegacyConfigLoad{std::move(*preset_and_config), std::move(imported->report)};
 }
 
 } // namespace Slic3r::App::LegacyImport

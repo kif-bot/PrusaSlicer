@@ -79,6 +79,10 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                     return Biz::_u8L("Import STL/3MF");
                 case MenuItemName::ImportZip:
                     return Biz::_u8L("Import ZIP archive");
+                case MenuItemName::ImportConfig:
+                    return Biz::_u8L("Import Config") + dots;
+                case MenuItemName::ImportConfigFromProject:
+                    return Biz::_u8L("Import Config from Project") + dots;
                 case MenuItemName::ImportConfigBundle:
                     return Biz::_u8L("Import Config Bundle") + dots;
                 case MenuItemName::ImportLegacyPresets:
@@ -340,6 +344,8 @@ Render::Icon MenuBuilder::item_icon(UniversalMenuItemName menu_item_name)
         return Render::Icon::SupportModifier;
 
     case MenuItemName::Import:
+    case MenuItemName::ImportConfig:
+    case MenuItemName::ImportConfigFromProject:
     case MenuItemName::ImportConfigBundle:
     case MenuItemName::ImportLegacyPresets:
     case MenuItemName::Edit:
