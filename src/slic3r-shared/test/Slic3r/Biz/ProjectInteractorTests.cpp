@@ -25,9 +25,12 @@
 
 #include <chrono>
 #include <thread>
+#include <algorithm>
+#include <stdexcept>
 
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 
 #include <nlohmann/json.hpp>
 
@@ -891,4 +894,76 @@ TEST_CASE_METHOD(
     CHECK(listed(imported));
     CHECK(list.size() == count - 1);
     CHECK(physical_printers().selected_uuid() != selected);
+}
+
+TEST_CASE_METHOD(
+    PhysicalPrinterFromProjectFixture,
+    "A physical printer written by another program is not selected by reload_storage()",
+    "[PhysicalPrinterInteractor]"
+)
+{
+    REQUIRE(physical_printers().selected_uuid().empty());
+
+    Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage other{
+        Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()
+    };
+    PhysicalPrinterConfig printer;
+    printer.payload            = FileSystemExport{false};
+    printer.name               = "Imported printer";
+    printer.hw_config          = current_hw_config();
+    const std::string imported = other.save_or_create(printer).uuid;
+    stored_uuids.push_back(imported);
+
+    physical_printers().reload_storage();
+    // Listed, and compatible with the selected printer preset, but no selection stays none.
+    const auto& list = physical_printers().observable_list();
+    bool listed      = false;
+    for (size_t i = 0; i < list.size(); ++i) {
+        listed = listed || list.at(i).uuid == imported;
+    }
+    CHECK(listed);
+    CHECK(physical_printers().selected_uuid().empty());
+}
+
+TEST_CASE_METHOD(
+    PhysicalPrinterFromProjectFixture,
+    "Physical printers stay when their folder cannot be read by reload_storage()",
+    "[PhysicalPrinterInteractor]"
+)
+{
+    const std::string selected = create_stored_printer("Selected printer", current_hw_config());
+    const auto uuids           = [this]()
+    {
+        std::vector<std::string> result;
+        const auto& list = physical_printers().observable_list();
+        for (size_t i = 0; i < list.size(); ++i) {
+            result.push_back(list.at(i).uuid);
+        }
+        return result;
+    };
+    const std::vector<std::string> before = uuids();
+    REQUIRE(std::ranges::find(before, selected) != before.end());
+
+    const fs::path dir{Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()};
+    const fs::path aside{dir.string() + ".aside"};
+    fs::rename(dir, aside);
+
+    SECTION("the folder is gone")
+    {
+        CHECK_THROWS_AS(physical_printers().reload_storage(), std::runtime_error);
+    }
+    SECTION("a file is in the place of the folder")
+    {
+        boost::nowide::ofstream{dir.string()} << "not a folder";
+        CHECK_THROWS_AS(physical_printers().reload_storage(), std::runtime_error);
+        fs::remove(dir);
+    }
+    CHECK(uuids() == before);
+    CHECK(physical_printers().selected_uuid() == selected);
+
+    // Readable again: the same printers.
+    fs::rename(aside, dir);
+    physical_printers().reload_storage();
+    CHECK(uuids() == before);
+    CHECK(physical_printers().selected_uuid() == selected);
 }

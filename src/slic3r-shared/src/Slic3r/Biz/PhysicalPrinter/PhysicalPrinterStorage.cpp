@@ -45,13 +45,23 @@ PhysicalPrinterStorage::~PhysicalPrinterStorage() {}
 
 void PhysicalPrinterStorage::reload()
 {
+    UuidPrinterMap map                             = std::move(m_map);
+    std::vector<StoredPrinterLoadFailure> failures = std::move(m_load_failures);
+    decltype(m_untouchable) untouchable            = std::move(m_untouchable);
     m_map.clear();
     m_load_failures.clear();
     m_untouchable.clear();
-    load_all();
+    const LoadStatus status = load_all();
+    if (status == LoadStatus::Failed || (status == LoadStatus::Missing && !map.empty())) {
+        // Nothing was read: a folder that cannot be read does not mean the printers are gone.
+        m_map           = std::move(map);
+        m_load_failures = std::move(failures);
+        m_untouchable   = std::move(untouchable);
+        throw std::runtime_error("The physical printers cannot be read.");
+    }
 }
 
-void PhysicalPrinterStorage::load_all()
+PhysicalPrinterStorage::LoadStatus PhysicalPrinterStorage::load_all()
 {
     const fs::path dir_path = m_dir;
     boost::system::error_code ec;
@@ -59,11 +69,11 @@ void PhysicalPrinterStorage::load_all()
 
     if (ec == boost::system::errc::no_such_file_or_directory) {
         SPDLOG_INFO("No Physical Printer Configurations stored yet.");
-        return;
+        return LoadStatus::Missing;
     }
     if (ec) {
         SPDLOG_ERROR("Failed to load Physical Printer Configurations: {}", ec.message());
-        return;
+        return LoadStatus::Failed;
     }
 
     // Loaded file name -> uuid of its printer, and the files which were not loaded.
@@ -125,6 +135,7 @@ void PhysicalPrinterStorage::load_all()
     }
 
     consolidate_files(loaded_files, kept_files);
+    return LoadStatus::Loaded;
 }
 
 void PhysicalPrinterStorage::consolidate_files(

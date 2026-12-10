@@ -113,6 +113,7 @@ void PhysicalPrinterInteractor::read_storage()
 
 void PhysicalPrinterInteractor::reload_storage()
 {
+    // Throws when the folder cannot be read, before the list is touched.
     m_storage.reload();
     const UuidPrinterMap& stored = m_storage.all_printers();
 
@@ -135,7 +136,10 @@ void PhysicalPrinterInteractor::reload_storage()
             m_observable_list.append(printer);
         }
     }
-    sync_selection();
+    // No selection stays none; a selected printer that is gone falls back as usual.
+    if (!m_selected_uuid.empty()) {
+        sync_selection();
+    }
 }
 
 void PhysicalPrinterInteractor::restore_last_used_selection()

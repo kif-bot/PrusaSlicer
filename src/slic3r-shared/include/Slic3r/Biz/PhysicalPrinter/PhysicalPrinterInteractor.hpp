@@ -104,6 +104,7 @@ public:
      * @brief Reads the stored printers again (e.g. after an import wrote printer files) and
      * updates the list: a new stored printer is appended, a printer whose file is gone is removed.
      * Connect and runtime printers stay. Nothing is selected, unless the selected printer is gone.
+     * Throws std::runtime_error when the folder cannot be read; the list and the selection stay.
      */
     void reload_storage();
 
