@@ -31,3 +31,12 @@ Head only, an object with its own extruder before the part delete (parity with 2
 - `gcode-tools-own-extruder.txt`: **T0 only**, 720.5 mm on T0, the same tool the part printed with before the deletion.
 
 The G-code was counted for every `T<n>` line including indented ones, and for the filament of moves with XY and positive E (G1/G2/G3) per tool.
+
+Commit B, a loaded project that already has the leftover state (head only):
+- The project: a single 20 mm cube with object extruder 6 and part extruder 1, the state an old project or base 3.0 leaves behind. It was saved from the head GUI with object extruder 6, then the part override `extruder` = 1 was added to its JSON. The 3MF is not published because it contains a local source path.
+- Before: base shows this state as `base/3-sidebar6-badge1`, with sidebar 6 and list badge 1, while the G-code prints with T0 (`base/gcode-tools.txt`). The base was not rebuilt for this project; the existing base screenshot shows the same data state.
+- `9-loaded-project-sidebar1-badge1`: head, the project opened. The sidebar shows 1, the extruder that prints, and so does the badge.
+- `10-loaded-project-deselected`: drawn in the colour of extruder 1.
+- `11-picked6-sidebar6-badge6`: extruder 6 picked in the sidebar. The sidebar and the badge show 6.
+- `12-picked6-deselected`, `13-picked6-preview-tool`: drawn in the colour of extruder 6, preview legend "Extruder 6".
+- `gcode-tools-loaded-project.txt`: as loaded **T0 only**, after the pick **T5 only**, 1245.2 mm each. Saved again after the pick, the project has object extruder 6 and no extruder on the volume.

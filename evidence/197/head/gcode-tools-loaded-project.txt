@@ -1,0 +1,16 @@
+Loaded project with object extruder 6 and part extruder 1 (single-part object).
+
+As loaded (sidebar 1, badge 1), T lines of the exported G-code:
+2261:T0 S1 L2 D0
+2287:T0 S1 L0 D0
+Filament per tool (moves with XY and E>0, G1/G2/G3):
+  tool T0: 1245.2 mm filament, X 114..134 Y 93..112 Z 0.2..20.0
+
+After picking extruder 6 in the sidebar, T lines of the exported G-code:
+2234:T5 S1 L2 D0
+2260:T5 S1 L0 D0
+2356:  T5 S1 L0 D0
+Filament per tool (moves with XY and E>0, G1/G2/G3):
+  tool T5: 1245.2 mm filament, X 114..134 Y 93..112 Z 0.2..20.0
+
+Project saved after the pick: object_settings extruder 6, no extruder on the volume.
