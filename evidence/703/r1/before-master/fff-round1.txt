@@ -1,0 +1,52 @@
+Filters: "Round 1: the validation rejects these values"
+Randomness seeded to: 2042739408
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Round 1: the validation rejects these values
+-------------------------------------------------------------------------------
+tests/fff_print/test_config_validation.cpp:308
+...............................................................................
+
+tests/fff_print/test_config_validation.cpp:340: FAILED:
+  CHECK_FALSE( errors.empty() )
+with expansion:
+  !true
+with message:
+  100 % fill density with lightning
+
+tests/fff_print/test_config_validation.cpp:340: FAILED:
+  CHECK_FALSE( errors.empty() )
+with expansion:
+  !true
+with message:
+  first layer extrusion width > 10 x nozzle diameter
+
+tests/fff_print/test_config_validation.cpp:340: FAILED:
+  CHECK_FALSE( errors.empty() )
+with expansion:
+  !true
+with message:
+  negative percentage of an automatic speed
+
+tests/fff_print/test_config_validation.cpp:339: FAILED:
+  CHECK_NOTHROW( errors = update_errors(config) )
+due to unexpected exception with messages:
+  negative support extrusion width with organic supports
+  Flow::spacing() produced negative spacing. Did you set some extrusion width
+  too small?
+
+tests/fff_print/test_config_validation.cpp:340: FAILED:
+  CHECK_FALSE( errors.empty() )
+with expansion:
+  !true
+with message:
+  negative support extrusion width with organic supports
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 16 | 11 passed | 5 failed
+

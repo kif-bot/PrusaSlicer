@@ -1,0 +1,67 @@
+== default: 
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; bridge_flow_ratio = 1
+; extruder_clearance_height = 33
+; extruder_clearance_radius = 75
+; extrusion_multiplier = 1
+; filament_diameter = 1.75
+; infill_every_layers = 1
+; perimeters = 2
+error output (without log lines):
+== extrusion_multiplier: --extrusion-multiplier -1
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting must be greater than zero.
+    See config keys: extrusion_multiplier
+    
+== filament_diameter: --filament-diameter 0.2
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Filament diameter must be at least 1 mm.
+    See config keys: filament_diameter
+    
+== bridge_flow_ratio: --bridge-flow-ratio 0
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting must be greater than zero.
+    See config keys: bridge_flow_ratio
+    
+== extruder_clearance: --extruder-clearance-radius 0 --extruder-clearance-height 0 --complete-objects --duplicate 2
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting must be greater than zero.
+    See config keys: extruder_clearance_height
+    A setting must be greater than zero.
+    See config keys: extruder_clearance_radius
+    
+== perimeters: --perimeters -2
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting is out of its allowed range.
+    Allowed range: 0 to 10000
+    See config keys: perimeters
+    
+== infill_every_layers: --infill-every-layers 0
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting is out of its allowed range.
+    Minimum: 1
+    See config keys: infill_every_layers
+    
+== layer_height: --layer-height 0
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting is out of its allowed range.
+    Minimum: 0.01
+    See config keys: layer_height
+    

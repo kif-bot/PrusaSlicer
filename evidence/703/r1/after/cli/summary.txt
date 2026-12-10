@@ -1,0 +1,84 @@
+== default: 
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; fill_density = 15%
+; fill_pattern = grid
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 60
+error output (without log lines):
+== organic_support_negative_width: --support-material everywhere --support-material-style organic --support-material-extrusion-width -0.5
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting is out of its allowed range.
+    Minimum: 0
+    See config keys: support_material_extrusion_width
+    
+== organic_support_no_flow: --support-material everywhere --support-material-style organic --support-material-extrusion-width 0.01
+exit code: 1
+G-code written: no
+error output (without log lines):
+    No valid extrusion flow results from the current settings. Check the extrusion widths, the layer height and the flow ratios.
+    
+== disabled_wipe_tower_zero_width: --wipe-tower-width 0
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; fill_density = 15%
+; fill_pattern = grid
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 0
+error output (without log lines):
+== first_layer_extrusion_width: --first-layer-extrusion-width 5
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Extrusion width is too large to be printable with the nozzle diameter.
+    See config keys: first_layer_extrusion_width
+    
+== first_layer_speed_negative_percent: --solid-infill-speed 0 --first-layer-solid-infill-speed -10%
+exit code: 1
+G-code written: no
+error output (without log lines):
+    A setting is out of its allowed range.
+    Minimum: 0
+    See config keys: first_layer_solid_infill_speed
+    
+== full_density_lightning: --fill-density 100% --fill-pattern lightning
+exit code: 1
+G-code written: no
+error output (without log lines):
+    The selected fill pattern is not supposed to work at 100% density.
+    See config keys: fill_pattern, fill_density
+    
+== full_density_rectilinear: --fill-density 100% --fill-pattern rectilinear
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 3452 mm
+; fill_density = 100%
+; fill_pattern = rectilinear
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 60
+error output (without log lines):

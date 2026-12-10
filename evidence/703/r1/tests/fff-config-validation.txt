@@ -1,0 +1,7 @@
+Filters: [ConfigValidation]
+Randomness seeded to: 4223666252
+[2026-12-10 07:47:03.218] [error] [Print.cpp:530] Validation failed on an invalid flow: Flow::spacing() produced negative spacing. Did you set some extrusion width too small?
+[2026-12-10 07:47:03.561] [error] [Print.cpp:1849] Slicing failed on an invalid flow: Flow::mm3_per_mm() produced negative flow. Did you set some extrusion width too small?
+===============================================================================
+All tests passed (95 assertions in 9 test cases)
+

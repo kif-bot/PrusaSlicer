@@ -1,0 +1,8 @@
+[2026-12-10 08:41:19.365] [error] [AppInstanceMessageHandlerLinux.cpp:329] DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-10 08:41:19.365] [error] [AppInstanceMessageHandlerLinux.cpp:330] Dbus Messages listening terminating.
+[2026-12-10 08:41:19.393] [error] [AppInstanceMessageHandlerLinux.cpp:484] listen_multicast: DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-10 08:41:19.393] [error] [AppInstanceMessageHandlerLinux.cpp:485] listen_multicast: Dbus Messages listening terminating.
+[2026-12-10 08:41:20.502] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
+[2026-12-10 08:41:20.502] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl
+terminate called after throwing an instance of 'Slic3r::FlowErrorNegativeSpacing'
+  what():  Flow::spacing() produced negative spacing. Did you set some extrusion width too small?

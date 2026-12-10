@@ -1,0 +1,26 @@
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  The slicing failed.
+Filters: "A failure of the slicing thread that is not a slicing error is published as a slicing error"
+Randomness seeded to: 1677713439
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A failure of the slicing thread that is not a slicing error is published as a
+slicing error
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:139
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:139: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+SHARED[A failure of the slicing thread that is not a slicing error is published as a slicing error]=134

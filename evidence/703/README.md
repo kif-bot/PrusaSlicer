@@ -30,3 +30,31 @@ Head: the PR branch `epic/703-config-validation`.
 - `before/unit-tests-on-master.txt`: the new `[ConfigValidation]` fff tests on master, with `scripts/test_config_validation_base.cpp` (the same cases, adapted to the error codes master has): 18 of 45 assertions fail.
 - `tests/`: on the head, the fff `[ConfigValidation]` tests, the CLI `[config_validation]` tests, the domain range test, the shipped presets test (71106 preset checks, 203 printer/print compositions, no failure), the perimeter tests and the full ctest (22 of 22 suites pass, with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`).
 - `scripts/each-case.sh` runs each test case of a binary in its own process; on the head all 249 fff test cases pass.
+
+## Round 1 (`r1/`)
+
+Base: `master` `7a5c142bc5`. Head: `5e5fd04d0a` (`epic/703-config-validation`).
+
+### CLI (`r1/before-master/cli/`, `r1/after/cli/`)
+
+`r1/scripts/repro-r1.sh <slicer> <dir>` slices the 20 mm cube with the default printer and each value of the review round.
+
+| Case | master | head |
+|---|---|---|
+| default | exit 0, E 1451 mm | exit 0, E 1451 mm |
+| organic supports, `--support-material-extrusion-width -0.5` | exit 134, `terminate` on `FlowErrorNegativeSpacing` | exit 1, "A setting is out of its allowed range. Minimum: 0" |
+| organic supports, `--support-material-extrusion-width 0.01` | exit 134, `terminate` on `FlowErrorNegativeSpacing` | exit 1, "No valid extrusion flow results from the current settings." |
+| `--wipe-tower-width 0` (single material, no wipe tower) | exit 0 | exit 0 (the r0 head rejected it) |
+| `--first-layer-extrusion-width 5` | exit 0 | exit 1, "Extrusion width is too large to be printable with the nozzle diameter." |
+| `--solid-infill-speed 0 --first-layer-solid-infill-speed -10%` | exit 0 | exit 1, "Minimum: 0" for `first_layer_solid_infill_speed` |
+| `--fill-density 100% --fill-pattern lightning` | exit 0, E 1368 mm | exit 1, "The selected fill pattern is not supposed to work at 100% density." (`fill_pattern`, `fill_density`) |
+| `--fill-density 100% --fill-pattern rectilinear` | exit 0, E 3452 mm | exit 0, E 3452 mm |
+
+`r1/after/r0-cases/`: the round 0 cases on the head, all still rejected with exit 1.
+
+### Tests
+
+- `r1/before-master/fff-round1.txt`: the new fff cases on master (`r1/scripts/test_config_validation_base.cpp`, "Round 1" test case with the master error codes): 5 of 16 assertions fail.
+- `r1/before-master/shared-*.txt`: the new `BackgroundProcess` tests on master. A throwing update escapes the constructor, the organic support widths never reach invalid data, and a `std::runtime_error` in the slicing thread aborts the test binary (exit 134, #723).
+- `r1/tests/`: on the head, fff `[ConfigValidation]` (95 assertions, 9 test cases), CLI `[config_validation]` (56 assertions, 6 test cases), shared `[ConfigValidation]` (4 test cases: the shipped presets with 71106 raw preset checks and 203 printer/print compositions through `Print::update()`, no preset rejected; the three `BackgroundProcess` tests), domain (74 test cases) and the full ctest with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` (22 of 22 suites pass).
+- `r1/scripts/`: the scripts of the runs (`DEPS_PREFIX` is the prefix of the dependencies).

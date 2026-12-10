@@ -1,0 +1,108 @@
+== default: 
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; fill_density = 15%
+; fill_pattern = grid
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 60
+error output (without log lines):
+== organic_support_negative_width: --support-material everywhere --support-material-style organic --support-material-extrusion-width -0.5
+exit code: 134
+G-code written: no
+error output (without log lines):
+    terminate called after throwing an instance of 'Slic3r::FlowErrorNegativeSpacing'
+      what():  Flow::spacing() produced negative spacing. Did you set some extrusion width too small?
+== organic_support_no_flow: --support-material everywhere --support-material-style organic --support-material-extrusion-width 0.01
+exit code: 134
+G-code written: no
+error output (without log lines):
+    terminate called after throwing an instance of 'Slic3r::FlowErrorNegativeSpacing'
+      what():  Flow::spacing() produced negative spacing. Did you set some extrusion width too small?
+== disabled_wipe_tower_zero_width: --wipe-tower-width 0
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; fill_density = 15%
+; fill_pattern = grid
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 0
+error output (without log lines):
+== first_layer_extrusion_width: --first-layer-extrusion-width 5
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1452 mm
+; fill_density = 15%
+; fill_pattern = grid
+; first_layer_extrusion_width = 5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 60
+error output (without log lines):
+== first_layer_speed_negative_percent: --solid-infill-speed 0 --first-layer-solid-infill-speed -10%
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; fill_density = 15%
+; fill_pattern = grid
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = -10%
+; solid_infill_speed = 0
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 60
+error output (without log lines):
+== full_density_lightning: --fill-density 100% --fill-pattern lightning
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1368 mm
+; fill_density = 100%
+; fill_pattern = lightning
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 60
+error output (without log lines):
+== full_density_rectilinear: --fill-density 100% --fill-pattern rectilinear
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 3452 mm
+; fill_density = 100%
+; fill_pattern = rectilinear
+; first_layer_extrusion_width = 0.5
+; first_layer_solid_infill_speed = 100
+; solid_infill_speed = 150
+; support_material = enforcers_only
+; support_material_extrusion_width = 0.4
+; support_material_style = snug
+; wipe_tower = 1
+; wipe_tower_width = 60
+error output (without log lines):

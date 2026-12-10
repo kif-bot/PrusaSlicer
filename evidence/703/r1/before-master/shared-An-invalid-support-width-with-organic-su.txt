@@ -1,0 +1,36 @@
+Filters: "An invalid support width with organic supports is invalid data"
+Randomness seeded to: 1128364686
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+An invalid support width with organic supports is invalid data
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:168
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:191: FAILED:
+  REQUIRE_NOTHROW( slicing.update_process( bed.model, bed.project_metadata, bed.preset_metadata, bed.config, bed.bed_instance ) )
+due to unexpected exception with message:
+  Flow::spacing() produced negative spacing. Did you set some extrusion width
+  too small?
+
+-------------------------------------------------------------------------------
+An invalid support width with organic supports is invalid data
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:168
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:191: FAILED:
+  REQUIRE_NOTHROW( slicing.update_process( bed.model, bed.project_metadata, bed.preset_metadata, bed.config, bed.bed_instance ) )
+due to unexpected exception with message:
+  Flow::spacing() produced negative spacing. Did you set some extrusion width
+  too small?
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+SHARED[An invalid support width with organic supports is invalid data]=42

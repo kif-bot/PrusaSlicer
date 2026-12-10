@@ -1,0 +1,110 @@
+Filters: [ConfigValidation]
+Randomness seeded to: 962942817
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A failure of the print update is published as invalid data
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:113
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:121: PASSED:
+  REQUIRE_NOTHROW( process = std::make_unique<Biz::Slicing::BackgroundProcess>( std::make_unique< Biz::Slicing::ThrowingPrint>(Biz::Slicing::ThrowingPrint::Step::Update), recorder, bed.model, bed.project_metadata, bed.preset_metadata, bed.config, bed.bed_instance, Domain::SlicingId{} ) )
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:134: PASSED:
+  CHECK( recorder.get_status({}) == StatusCode::InvalidData )
+with expansion:
+  Invalid data == Invalid data
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:135: PASSED:
+  REQUIRE( recorder.errors.size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:136: PASSED:
+  CHECK( recorder.errors.front().code == ErrorCode::FatalError )
+with expansion:
+  53 == 53
+
+-------------------------------------------------------------------------------
+A failure of the slicing thread that is not a slicing error is published as a
+slicing error
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:139
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:157: PASSED:
+  REQUIRE( recorder.get_status({}) == StatusCode::Modified )
+with expansion:
+  Modified == Modified
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:163: PASSED:
+  REQUIRE( recorder.invalid_data_errors.has_value() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:164: PASSED:
+  REQUIRE( recorder.invalid_data_errors->size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:165: PASSED:
+  CHECK( recorder.invalid_data_errors->front().code == ErrorCode::FatalError )
+with expansion:
+  53 == 53
+
+-------------------------------------------------------------------------------
+An invalid support width with organic supports is invalid data
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:168
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:191: PASSED:
+  REQUIRE_NOTHROW( slicing.update_process( bed.model, bed.project_metadata, bed.preset_metadata, bed.config, bed.bed_instance ) )
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:200: PASSED:
+  CHECK( wait_for_status( dispatcher, status_listener, 30s, [](const StatusEvents& events) { return !events.empty() && events.back().status_code == StatusCode::InvalidData; } ) )
+with expansion:
+  true
+
+-------------------------------------------------------------------------------
+An invalid support width with organic supports is invalid data
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:168
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:191: PASSED:
+  REQUIRE_NOTHROW( slicing.update_process( bed.model, bed.project_metadata, bed.preset_metadata, bed.config, bed.bed_instance ) )
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:200: PASSED:
+  CHECK( wait_for_status( dispatcher, status_listener, 30s, [](const StatusEvents& events) { return !events.empty() && events.back().status_code == StatusCode::InvalidData; } ) )
+with expansion:
+  true
+
+-------------------------------------------------------------------------------
+The shipped FFF presets pass the config validation
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:185
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:254: PASSED:
+  CHECK( failures.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:255: PASSED:
+  CHECK( checked_presets > 0 )
+with expansion:
+  71106 (0x115c2) > 0
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:256: PASSED:
+  CHECK( checked_compositions > 0 )
+with expansion:
+  203 > 0
+
+===============================================================================
+All tests passed (15 assertions in 4 test cases)
+

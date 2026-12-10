@@ -1,0 +1,23 @@
+Filters: "A failure of the print update is published as invalid data"
+Randomness seeded to: 1480981621
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A failure of the print update is published as invalid data
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:113
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp:121: FAILED:
+  REQUIRE_NOTHROW( process = std::make_unique<Biz::Slicing::BackgroundProcess>( std::make_unique< Biz::Slicing::ThrowingPrint>(Biz::Slicing::ThrowingPrint::Step::Update), recorder, bed.model, bed.project_metadata, bed.preset_metadata, bed.config, bed.bed_instance, Domain::SlicingId{} ) )
+due to unexpected exception with message:
+  The update failed.
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+SHARED[A failure of the print update is published as invalid data]=42
