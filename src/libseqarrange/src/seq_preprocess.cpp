@@ -667,6 +667,92 @@ bool check_PolygonUnreachableZoneRange(
     return true;
 }
 
+Slic3r::Point calc_ObjectCenterShift(const ObjectToPrint& object_to_print)
+{
+    int64_t min_x = std::numeric_limits<int64_t>::max();
+    int64_t min_y = std::numeric_limits<int64_t>::max();
+    int64_t max_x = std::numeric_limits<int64_t>::min();
+    int64_t max_y = std::numeric_limits<int64_t>::min();
+    for (const auto& [height, polygon] : object_to_print.pgns_at_height) {
+        for (const Point& point : polygon.points) {
+            min_x = std::min<int64_t>(min_x, point.x());
+            min_y = std::min<int64_t>(min_y, point.y());
+            max_x = std::max<int64_t>(max_x, point.x());
+            max_y = std::max<int64_t>(max_y, point.y());
+        }
+    }
+    if (min_x > max_x) {
+        return Point(0, 0);
+    }
+    const auto round_to_step = [](const int64_t value)
+    {
+        const int64_t half  = SEQ_SLICER_SCALE_FACTOR / 2;
+        const int64_t steps = value >= 0 ?
+            (value + half) / SEQ_SLICER_SCALE_FACTOR :
+            -((half - value) / SEQ_SLICER_SCALE_FACTOR);
+        return coord_t(steps * SEQ_SLICER_SCALE_FACTOR);
+    };
+    return Point(round_to_step((min_x + max_x) / 2), round_to_step((min_y + max_y) / 2));
+}
+
+ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const Slic3r::Point& shift)
+{
+    // A plain translation by whole steps of the solver: the moved object is the same object
+    // centred, so the solver prepares it exactly as that one (the decimation, its growth and the
+    // truncation toward zero depend on where the polygon is).
+    ObjectToPrint shifted = object_to_print;
+    for (auto& [height, polygon] : shifted.pgns_at_height) {
+        polygon.translate(Point(-shift.x(), -shift.y()));
+    }
+    return shifted;
+}
+
+Slic3r::Point prepare_ExtruderPolygonsAboutCenter(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    std::vector<Slic3r::Polygon>& convex_level_polygons,
+    std::vector<Slic3r::Polygon>& box_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_convex_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_box_level_polygons,
+    bool extra_safety
+)
+{
+    const std::size_t convex_count = convex_level_polygons.size();
+    const std::size_t box_count    = box_level_polygons.size();
+    try {
+        prepare_ExtruderPolygons(
+            solver_configuration,
+            printer_geometry,
+            object_to_print,
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            extra_safety
+        );
+        return Point(0, 0);
+    } catch (const ObjectOutOfRangeException&) {
+        // Only an object rejected where it is gets moved; the levels it prepared are dropped.
+        convex_level_polygons.resize(convex_count);
+        box_level_polygons.resize(box_count);
+        extruder_convex_level_polygons.resize(convex_count);
+        extruder_box_level_polygons.resize(box_count);
+    }
+    const Point shift = calc_ObjectCenterShift(object_to_print);
+    prepare_ExtruderPolygons(
+        solver_configuration,
+        printer_geometry,
+        shift_ObjectToPrint(object_to_print, shift),
+        convex_level_polygons,
+        box_level_polygons,
+        extruder_convex_level_polygons,
+        extruder_box_level_polygons,
+        extra_safety
+    );
+    return shift;
+}
+
 // Whether polygon contains all points of original_polygon.
 static bool
 contains_PolygonPoints(const Slic3r::Polygon& polygon, const Slic3r::Polygon& original_polygon)
@@ -907,7 +993,7 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 	    if (range_slice != printer_geometry.extruder_slices.end()
 		&& !check_PolygonUnreachableZoneRange(decimated_polygon, range_slice->second))
 	    {
-		throw ObjectTooLargeException("OBJECT TOO LARGE");
+		throw ObjectOutOfRangeException(object_to_print.id);
 	    }
 
 	    if (printer_geometry.convex_heights.find(height) != printer_geometry.convex_heights.end())

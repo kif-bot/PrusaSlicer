@@ -180,7 +180,12 @@ bool check_PolygonUnreachableZoneRange(
     const Slic3r::Polygon& polygon,
     const std::vector<Slic3r::Polygon>& extruder_polygons
 );
-    
+// The center of the bounding box of the polygons of the object, rounded to a multiple of
+// SEQ_SLICER_SCALE_FACTOR; zero for an object without polygons.
+Slic3r::Point calc_ObjectCenterShift(const ObjectToPrint& object_to_print);
+// The object with its polygons moved by -shift, a multiple of SEQ_SLICER_SCALE_FACTOR.
+ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const Slic3r::Point& shift);
+
 void decimate_PolygonForSequentialSolver(const SolverConfiguration &solver_configuration,
 					 const Slic3r::Polygon     &polygon,
 					 Slic3r::Polygon           &scale_down_polygon,
@@ -214,6 +219,22 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
 			      bool                                        extra_safety);
+
+// As prepare_ExtruderPolygons(). An object that it rejects because its unreachable zones leave
+// SEQ_CLIPPER_MAX_COORDINATE where it is (ObjectOutOfRangeException) is prepared again about its
+// center, moved by -calc_ObjectCenterShift(): exactly as the same object centred on its origin.
+// Returns the shift: zero for any other object, which is prepared exactly as by
+// prepare_ExtruderPolygons().
+Slic3r::Point prepare_ExtruderPolygonsAboutCenter(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    std::vector<Slic3r::Polygon>& convex_level_polygons,
+    std::vector<Slic3r::Polygon>& box_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_convex_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_box_level_polygons,
+    bool extra_safety
+);
 
 void prepare_ObjectPolygons(const SolverConfiguration                        &solver_configuration,
 			    const std::vector<Slic3r::Polygon>               &convex_level_polygons,

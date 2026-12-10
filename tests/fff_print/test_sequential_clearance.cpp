@@ -602,52 +602,120 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     ResourcesFixture,
-    "Sequential clearance and check of an object whose zone leaves the range of Clipper",
+    "Sequential clearance, check and arrange of an object far from its origin",
     "[SequentialPrint]"
 )
 {
     // A 10 mm square that fits the CORE One bed, but whose mesh lies about 1045 mm from its
-    // origin: its hull, relative to the instance, plus the nozzle slice (at most 37 mm) leaves the
-    // range of the 32-bit Clipper (about 1073.7 mm). The check and the arrange reject it as too
-    // large instead of overflowing, and the plater draws no outline for it.
+    // origin: its hull, relative to the instance, plus the nozzle slice (at most 37 mm) would leave
+    // the range of the 32-bit Clipper (about 1073.7 mm). The solver takes it as the same square
+    // centred on its origin, so the check and the arrange are those of the centred square, moved by
+    // 1045 mm. The outline of the plater, in the coordinates of the instance,
+    // stays out of that range, so the plater draws none.
     const TestConfig config              = printer("COREONE");
     const SequentialClearanceShape shape = sequential_clearance_shape(config);
     REQUIRE_FALSE(shape.nozzle_polygons.empty());
+    const Vec2d distance{1045., 0.};
     const std::vector<Vec2d> far{{1040., -5.}, {1050., -5.}, {1050., 5.}, {1040., 5.}};
     // On the bed at X 120..130, Y 105..115.
-    const Vec2d far_position{-920., 110.};
+    const Vec2d bed_position{125., 110.};
 
-    Domain::Model model;
-    add_prism(model, "far", far, far_position);
-    add_prism(model, "square", square_mm(2.5), Vec2d{40., 40.});
-
-    SECTION("The check fails as too large")
+    // The square far from its origin, or centred, followed by a small square.
+    const auto make_model = [&](const bool centred, const Vec2d& square_position)
     {
-        CHECK_THROWS_AS(
-            check_sequential_conflict(model, config.get_view()),
-            Sequential::ObjectTooLargeException
-        );
+        Domain::Model model;
+        if (centred) {
+            add_prism(model, "square", square_mm(5.), bed_position);
+        } else {
+            add_prism(model, "square", far, bed_position - distance);
+        }
+        add_prism(model, "small", square_mm(2.5), square_position);
+        return model;
+    };
+
+    SECTION("The check gives the verdicts of the centred square")
+    {
+        // Far from the square, and close to it on each side.
+        int conflicts = 0;
+        for (const Vec2d& square_position :
+             {Vec2d{40., 40.},
+              Vec2d{140., 110.},
+              Vec2d{110., 110.},
+              Vec2d{125., 135.},
+              Vec2d{125., 60.},
+              Vec2d{200., 180.}})
+        {
+            CAPTURE(square_position);
+            const auto far_conflict =
+                check_sequential_conflict(make_model(false, square_position), config.get_view());
+            const auto centred_conflict =
+                check_sequential_conflict(make_model(true, square_position), config.get_view());
+            CHECK(far_conflict == centred_conflict);
+            conflicts += far_conflict.has_value() ? 1 : 0;
+        }
+        // Both verdicts are tested.
+        CHECK(conflicts > 0);
+        CHECK(conflicts < 6);
     }
 
-    SECTION("The arrange fails as too large")
+    SECTION("The arrange places it as the centred square")
     {
-        std::vector<const Domain::ModelInstance*> instances;
-        for (const Domain::ModelObject* object : model.objects) {
-            instances.push_back(object->instances.front());
-        }
         const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
-        const SequentialArrangeResult result       = sequential_arrange(
-            sequential_arrange_input(instances, geometry),
-            geometry,
-            SequentialArrangeOptions{},
-            [](int) {},
-            []() { return false; }
-        );
-        CHECK(result.status == SequentialArrangeStatus::ObjectTooLarge);
+        const auto arrange                         = [&](const Domain::Model& model)
+        {
+            std::vector<const Domain::ModelInstance*> instances;
+            for (const Domain::ModelObject* object : model.objects) {
+                instances.push_back(object->instances.front());
+            }
+            return sequential_arrange(
+                sequential_arrange_input(instances, geometry),
+                geometry,
+                SequentialArrangeOptions{},
+                [](int) {},
+                []() { return false; }
+            );
+        };
+        const Domain::Model far_model                = make_model(false, Vec2d{40., 40.});
+        const Domain::Model centred_model            = make_model(true, Vec2d{40., 40.});
+        const SequentialArrangeResult far_result     = arrange(far_model);
+        const SequentialArrangeResult centred_result = arrange(centred_model);
+        REQUIRE(far_result.status == SequentialArrangeStatus::Done);
+        REQUIRE(centred_result.status == SequentialArrangeStatus::Done);
+        REQUIRE(far_result.placements.size() == 2);
+        REQUIRE(centred_result.placements.size() == 2);
+        const std::size_t far_square_id = far_model.objects.front()->instances.front()->id().id;
+        for (std::size_t i = 0; i < 2; ++i) {
+            const SequentialArrangePlacement& far_placement     = far_result.placements[i];
+            const SequentialArrangePlacement& centred_placement = centred_result.placements[i];
+            const bool square = far_placement.instance_id == far_square_id;
+            CHECK(
+                (centred_placement.instance_id
+                 == centred_model.objects.front()->instances.front()->id().id)
+                == square
+            );
+            const Vec2d expected =
+                square ? Vec2d{centred_placement.position - distance} : centred_placement.position;
+            CHECK(far_placement.position.x() == Approx(expected.x()).margin(1e-6));
+            CHECK(far_placement.position.y() == Approx(expected.y()).margin(1e-6));
+            CHECK(far_placement.bed == centred_placement.bed);
+            CHECK(far_placement.rotation == centred_placement.rotation);
+        }
+        // The square is on the bed.
+        for (const SequentialArrangePlacement& placement : far_result.placements) {
+            if (placement.instance_id == far_square_id) {
+                const Vec2d on_bed = placement.position + distance;
+                CHECK(on_bed.x() > 0.);
+                CHECK(on_bed.x() < 250.);
+                CHECK(on_bed.y() > 0.);
+                CHECK(on_bed.y() < 220.);
+            }
+        }
     }
 
     SECTION("The plater draws no outline")
     {
+        // The outline is in the coordinates of the instance, out of the range of Clipper.
+        const Domain::Model model             = make_model(false, Vec2d{40., 40.});
         const Domain::ModelInstance& instance = *model.objects.front()->instances.front();
         const Domain::Polygon hull            = sequential_clearance_hull(instance);
         REQUIRE_FALSE(hull.points.empty());
@@ -656,4 +724,51 @@ TEST_CASE_METHOD(
             sequential_clearance_outline(hull, reversed_sequential_clearance_shape(shape)).empty()
         );
     }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential check of an object close to the range keeps its verdicts",
+    "[SequentialPrint]"
+)
+{
+    // A 10 mm square whose mesh lies 1021.03 to 1031.03 mm from its origin, off the 0.1 mm grid of
+    // the solver. With the CORE One nozzle slice (at most 37 mm) its zone stays within the range of
+    // the 32-bit Clipper, so the check takes it where it is, as the base did. A small square printed
+    // after it, swept in steps of 0.05 mm away from it on each side, finds the same positions where
+    // the verdict changes as on the base.
+    const TestConfig config = printer("COREONE");
+    const std::vector<Vec2d>
+        boundary{{1021.03, -4.97}, {1031.03, -4.97}, {1031.03, 5.03}, {1021.03, 5.03}};
+    // On the bed at X 120..130, Y 105..115.
+    const Vec2d position{125. - 1026.03, 110. - 0.03};
+    const auto conflicts = [&](const Vec2d& small_position)
+    {
+        Domain::Model model;
+        add_prism(model, "boundary", boundary, position);
+        add_prism(model, "small", square_mm(2.5), small_position);
+        return check_sequential_conflict(model, config.get_view()).has_value();
+    };
+    // The first position, going away from the square, from which there is no conflict.
+    const auto first_free = [&](const Vec2d& start, const Vec2d& step)
+    {
+        REQUIRE(conflicts(start));
+        for (int i = 1; i <= 2000; ++i) {
+            if (!conflicts(start + i * step)) {
+                return i;
+            }
+        }
+        return -1;
+    };
+    const int right = first_free(Vec2d{133., 110.}, Vec2d{0.05, 0.});
+    const int left  = first_free(Vec2d{117., 110.}, Vec2d{-0.05, 0.});
+    const int up    = first_free(Vec2d{125., 118.}, Vec2d{0., 0.05});
+    const int down  = first_free(Vec2d{125., 102.}, Vec2d{0., -0.05});
+    WARN(
+        "first free step right " << right << ", left " << left << ", up " << up << ", down " << down
+    );
+    CHECK(right == 530);
+    CHECK(left == 651);
+    CHECK(up == 370);
+    CHECK(down == 729);
 }

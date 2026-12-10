@@ -39,6 +39,21 @@ namespace Sequential
 // like them, stay within it; otherwise the object is rejected as too large.
 const int64_t SEQ_CLIPPER_MAX_COORDINATE = int64_t{65536} * 16383;
 
+// An object rejected because its unreachable zones leave SEQ_CLIPPER_MAX_COORDINATE. The check
+// and the arrange then take the object about its center, and throw it only when the zones leave
+// the range there too: the object with the extruder slices is larger than the range, even when it
+// fits the plate. object_id is the id of its ObjectToPrint.
+class ObjectOutOfRangeException : public ObjectTooLargeException
+{
+public:
+    explicit ObjectOutOfRangeException(const int object_id) :
+        ObjectTooLargeException("OBJECT OUT OF RANGE"),
+        object_id(object_id)
+    {}
+
+    int object_id;
+};
+
 
     
 /*----------------------------------------------------------------*/
@@ -171,7 +186,10 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
   with it when its decimated polygon overlaps the zone.
   The zone is in the coordinates of object_polygon (scaled), at the precision
   of the check (SEQ_SLICER_SCALE_FACTOR); empty for an empty polygon.
-  Throws ObjectTooLargeException when the object does not fit the plate.
+  Throws ObjectTooLargeException when the object does not fit the plate, and
+  ObjectOutOfRangeException when its zone is out of SEQ_CLIPPER_MAX_COORDINATE.
+  Unlike the check, it does not move an object far from its origin to its
+  center, as the zone is returned in the coordinates of object_polygon.
 */
 std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
     const SolverConfiguration& solver_configuration,

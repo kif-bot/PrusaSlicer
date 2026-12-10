@@ -16,6 +16,7 @@
 #include <sstream>
 #include <iostream>
 #include <fstream>
+#include <algorithm>
 #include <vector>
 
 #include "seq_slic3r_types.hpp"
@@ -1247,4 +1248,329 @@ TEST_CASE("Interface test 6", "[Sequential Arrangement Interface]")
 
 /*----------------------------------------------------------------*/
 
+TEST_CASE(
+    "An object out of the range where it is is solved as the same object centred",
+    "[Sequential Arrangement Interface]"
+)
+{
+    const coord_t mm  = 1000000;
+    const auto square = [](const Point& center, const coord_t half)
+    {
+        return Slic3r::Polygon{
+            Point(center.x() - half, center.y() - half),
+            Point(center.x() + half, center.y() - half),
+            Point(center.x() + half, center.y() + half),
+            Point(center.x() - half, center.y() + half)
+        };
+    };
+    const auto object = [](const int id, const Slic3r::Polygon& polygon)
+    {
+        ObjectToPrint object_to_print;
+        object_to_print.id           = id;
+        object_to_print.total_height = 10 * mm;
+        object_to_print.pgns_at_height.emplace_back(0, polygon);
+        return object_to_print;
+    };
 
+    struct Prepared
+    {
+        Point shift;
+        Slic3r::Polygon polygon;
+        std::vector<Slic3r::Polygon> zones;
+    };
+
+    // The solver polygon and zones of an object, in solver steps, moved back by the shift.
+    const auto prepare =
+        [](const SolverConfiguration& solver_configuration,
+           const PrinterGeometry& printer_geometry,
+           const ObjectToPrint& object_to_print,
+           const bool extra_safety,
+           const bool about_center)
+    {
+        std::vector<Slic3r::Polygon> convex, box;
+        std::vector<std::vector<Slic3r::Polygon>> extruder_convex, extruder_box;
+        Prepared prepared;
+        if (about_center) {
+            prepared.shift = prepare_ExtruderPolygonsAboutCenter(
+                solver_configuration,
+                printer_geometry,
+                object_to_print,
+                convex,
+                box,
+                extruder_convex,
+                extruder_box,
+                extra_safety
+            );
+        } else {
+            prepare_ExtruderPolygons(
+                solver_configuration,
+                printer_geometry,
+                object_to_print,
+                convex,
+                box,
+                extruder_convex,
+                extruder_box,
+                extra_safety
+            );
+        }
+        prepare_ObjectPolygons(
+            solver_configuration,
+            convex,
+            box,
+            extruder_convex,
+            extruder_box,
+            prepared.polygon,
+            prepared.zones
+        );
+        const Point back(
+            prepared.shift.x() / SEQ_SLICER_SCALE_FACTOR,
+            prepared.shift.y() / SEQ_SLICER_SCALE_FACTOR
+        );
+        for (Point& point : prepared.polygon.points) {
+            point += back;
+        }
+        for (Slic3r::Polygon& zone : prepared.zones) {
+            for (Point& point : zone.points) {
+                point += back;
+            }
+        }
+        return prepared;
+    };
+
+    PrinterGeometry printer_geometry;
+    printer_geometry.plate           = square(Point(125 * mm, 105 * mm), 100 * mm);
+    printer_geometry.convex_heights  = {0};
+    printer_geometry.extruder_slices = {{0, {square(Point(0, 0), 20 * mm)}}};
+    const SolverConfiguration solver_configuration(printer_geometry);
+
+    // With the extruder slice (20 mm), the zone of the far square (up to 1065 mm from its origin)
+    // leaves the range of the 32-bit Clipper (about 1073.7 mm).
+    const Point distance(1060 * mm, 0);
+    const ObjectToPrint far     = object(1, square(distance, 5 * mm));
+    const ObjectToPrint centred = object(1, square(Point(0, 0), 5 * mm));
+    const ObjectToPrint small   = object(2, square(Point(0, 0), 2 * mm));
+
+    SECTION("An object that is checked where it is keeps its solver input")
+    {
+        // Centred at (1040.03, -0.03) mm, off the grid of the solver, 1045 mm from its origin:
+        // within the range, close to it.
+        const ObjectToPrint boundary = object(3, square(Point(1040 * mm + 30000, -30000), 5 * mm));
+        for (const ObjectToPrint& tested : {boundary, centred, small}) {
+            for (const bool extra_safety : {false, true}) {
+                const Prepared about_center =
+                    prepare(solver_configuration, printer_geometry, tested, extra_safety, true);
+                const Prepared as_given =
+                    prepare(solver_configuration, printer_geometry, tested, extra_safety, false);
+                CHECK(about_center.shift == Point(0, 0));
+                CHECK(about_center.polygon.points == as_given.polygon.points);
+                CHECK(about_center.zones == as_given.zones);
+            }
+        }
+    }
+
+    // The prepared object, moved by the shift, is exactly the reference object.
+    const auto check_same =
+        [&](const ObjectToPrint& moved, const ObjectToPrint& reference, const bool extra_safety)
+    {
+        const Prepared shifted =
+            prepare(solver_configuration, printer_geometry, moved, extra_safety, true);
+        Prepared expected =
+            prepare(solver_configuration, printer_geometry, reference, extra_safety, false);
+        const Point shift = calc_ObjectCenterShift(moved);
+        CHECK(shifted.shift == shift);
+        const Point back(shift.x() / SEQ_SLICER_SCALE_FACTOR, shift.y() / SEQ_SLICER_SCALE_FACTOR);
+        for (Point& point : expected.polygon.points) {
+            point += back;
+        }
+        for (Slic3r::Polygon& zone : expected.zones) {
+            for (Point& point : zone.points) {
+                point += back;
+            }
+        }
+        CHECK(shifted.polygon.points == expected.polygon.points);
+        CHECK(shifted.zones == expected.zones);
+    };
+
+    SECTION("An object out of the range is prepared as the same object centred")
+    {
+        REQUIRE_THROWS_AS(
+            prepare(solver_configuration, printer_geometry, far, false, false),
+            ObjectOutOfRangeException
+        );
+        // Off the grid of the solver: the centred object is the far one moved by the shift.
+        const ObjectToPrint off_grid =
+            object(1, square(Point(distance.x() + 30000, -70000), 5 * mm));
+        const ObjectToPrint off_grid_centred = object(1, square(Point(30000, 30000), 5 * mm));
+        CHECK(calc_ObjectCenterShift(off_grid) == Point(distance.x(), -SEQ_SLICER_SCALE_FACTOR));
+        for (const bool extra_safety : {false, true}) {
+            check_same(far, centred, extra_safety);
+            check_same(off_grid, off_grid_centred, extra_safety);
+        }
+    }
+
+    SECTION("A quadrilateral that the decimation simplifies depending on its position")
+    {
+        // A quadrilateral with a vertex near the center: depending on its height, the decimation
+        // keeps it or falls back to the bounding rectangle, also depending on where the polygon is.
+        // Moved by more than one step of the solver (grown, for example), a far one could be
+        // prepared smaller than the centred one.
+        const auto quadrilateral = [&](const int i)
+        {
+            Slic3r::Polygon polygon{
+                Point(-25 * mm, -25 * mm),
+                Point(25 * mm, -25 * mm),
+                Point(0, 450000 + i * 5000),
+                Point(-25 * mm, 25 * mm)
+            };
+            const BoundingBox box = get_extents(polygon);
+            polygon.translate(
+                Point(-(box.min.x() + box.max.x()) / 2, -(box.min.y() + box.max.y()) / 2)
+            );
+            return polygon;
+        };
+        for (int i = 0; i < 100; ++i) {
+            CAPTURE(i);
+            Slic3r::Polygon far_polygon = quadrilateral(i);
+            far_polygon.translate(distance);
+            for (const bool extra_safety : {false, true}) {
+                check_same(object(1, far_polygon), object(1, quadrilateral(i)), extra_safety);
+            }
+        }
+        // The verdicts of the check around the quadrilateral whose decimation changes.
+        Slic3r::Polygon far_polygon = quadrilateral(74);
+        far_polygon.translate(distance);
+        const ObjectToPrint far_quadrilateral     = object(1, far_polygon);
+        const ObjectToPrint centred_quadrilateral = object(1, quadrilateral(74));
+        int conflicts                             = 0;
+        for (int x = -50; x <= 50; x += 2) {
+            for (int y = -50; y <= 50; y += 2) {
+                const auto conflict = [&](const ObjectToPrint& first, const Point& position)
+                {
+                    ScheduledPlate plate;
+                    plate.scheduled_objects.emplace_back(1, position.x(), position.y());
+                    plate.scheduled_objects.emplace_back(2, (125 + x) * mm, (105 + y) * mm);
+                    return check_ScheduledObjectsForSequentialConflict(
+                        solver_configuration,
+                        printer_geometry,
+                        {first, small},
+                        {plate}
+                    );
+                };
+                const Point position(125 * mm, 105 * mm);
+                const auto far_conflict = conflict(far_quadrilateral, position - distance);
+                CHECK(far_conflict == conflict(centred_quadrilateral, position));
+                conflicts += far_conflict.has_value() ? 1 : 0;
+            }
+        }
+        CHECK(conflicts > 0);
+        CHECK(conflicts < 51 * 51);
+    }
+
+    SECTION("The check gives the verdicts of the centred object")
+    {
+        int conflicts = 0;
+        for (const Point& small_position :
+             {Point(40 * mm, 40 * mm),
+              Point(140 * mm, 110 * mm),
+              Point(125 * mm, 120 * mm),
+              Point(200 * mm, 180 * mm)})
+        {
+            const auto plate = [&](const Point& position)
+            {
+                ScheduledPlate scheduled_plate;
+                scheduled_plate.scheduled_objects.emplace_back(1, position.x(), position.y());
+                scheduled_plate.scheduled_objects
+                    .emplace_back(2, small_position.x(), small_position.y());
+                return std::vector<ScheduledPlate>{scheduled_plate};
+            };
+            const Point position(125 * mm, 110 * mm);
+            const auto far_conflict = check_ScheduledObjectsForSequentialConflict(
+                solver_configuration,
+                printer_geometry,
+                {far, small},
+                plate(position - distance)
+            );
+            const auto centred_conflict = check_ScheduledObjectsForSequentialConflict(
+                solver_configuration,
+                printer_geometry,
+                {centred, small},
+                plate(position)
+            );
+            CHECK(far_conflict == centred_conflict);
+            conflicts += far_conflict.has_value() ? 1 : 0;
+        }
+        CHECK(conflicts > 0);
+        CHECK(conflicts < 4);
+    }
+
+    SECTION("The arrange places it as the centred object")
+    {
+        const std::vector<ScheduledPlate> far_plates = schedule_ObjectsForSequentialPrint(
+            solver_configuration,
+            printer_geometry,
+            {far, small}
+        );
+        const std::vector<ScheduledPlate> centred_plates = schedule_ObjectsForSequentialPrint(
+            solver_configuration,
+            printer_geometry,
+            {centred, small}
+        );
+        REQUIRE(far_plates.size() == 1);
+        REQUIRE(centred_plates.size() == 1);
+        REQUIRE(far_plates[0].scheduled_objects.size() == 2);
+        REQUIRE(centred_plates[0].scheduled_objects.size() == 2);
+        for (unsigned int i = 0; i < 2; ++i) {
+            const ScheduledObject& far_object     = far_plates[0].scheduled_objects[i];
+            const ScheduledObject& centred_object = centred_plates[0].scheduled_objects[i];
+            REQUIRE(far_object.id == centred_object.id);
+            const coord_t shift_x = far_object.id == 1 ? distance.x() : 0;
+            CHECK(far_object.x == centred_object.x - shift_x);
+            CHECK(far_object.y == centred_object.y);
+        }
+    }
+
+    SECTION("A position that leaves coord_t when moved back is out of the range")
+    {
+        // 2140 mm left of its origin: placed on the plate, the origin is at about 2265 mm, beyond
+        // the range of coord_t (about 2147 mm).
+        const ObjectToPrint far_left = object(1, square(Point(-2140 * mm, 0), 5 * mm));
+        try {
+            schedule_ObjectsForSequentialPrint(solver_configuration, printer_geometry, {far_left});
+            FAIL("The arrange did not fail");
+        } catch (const ObjectOutOfRangeException& error) {
+            CHECK(error.object_id == 1);
+        }
+        // A scheduled position whose sum with the shift leaves coord_t.
+        ScheduledPlate plate;
+        plate.scheduled_objects.emplace_back(1, -2000 * mm, 105 * mm);
+        plate.scheduled_objects.emplace_back(2, 40 * mm, 40 * mm);
+        try {
+            check_ScheduledObjectsForSequentialConflict(
+                solver_configuration,
+                printer_geometry,
+                {far_left, small},
+                {plate}
+            );
+            FAIL("The check did not fail");
+        } catch (const ObjectOutOfRangeException& error) {
+            CHECK(error.object_id == 1);
+        }
+    }
+
+    SECTION("An object out of the range about its center is reported with its id")
+    {
+        PrinterGeometry wide_geometry = printer_geometry;
+        wide_geometry.extruder_slices = {{0, {square(Point(0, 0), 1000 * mm)}}};
+        try {
+            check_ScheduledObjectsForSequentialConflict(
+                SolverConfiguration(wide_geometry),
+                wide_geometry,
+                {small, object(7, square(Point(0, 0), 90 * mm))},
+                {}
+            );
+            FAIL("The object was not rejected");
+        } catch (const ObjectOutOfRangeException& error) {
+            CHECK(error.object_id == 7);
+        }
+    }
+}
