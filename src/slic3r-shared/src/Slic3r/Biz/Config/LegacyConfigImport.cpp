@@ -550,18 +550,21 @@ LegacyConfigImport import_legacy_configs(
             throw LegacyConfigWrittenBy3_0(
                 file_3_0 + " was written by PrusaSlicer 3.0, not by PrusaSlicer 2.x."
             );
-        // PrusaSlicer 3.0 writes this format only into the configuration block of its G-code, always
-        // with the keys it added. Without any of them, the generator line contradicts the keys: the
+        // PrusaSlicer 3.0 writes this format with a generator line only into the configuration block
+        // of its FFF G-code, always with the keys it added (an SLA archive has the format without a
+        // generator line). Without any of them, the generator line contradicts the keys: the
         // values could have the meaning of 2.x (to be migrated) or of 3.0 (not to be). (An import of
         // LegacyConfigWriters::Only2x refused it above, as written by PrusaSlicer 3.0.)
         if (file_version && file_version->maj() >= 3 && !file_has_3_0_keys)
             throw std::runtime_error(
                 fmt::format(
-                    fmt::runtime(_u8L(
-                        "{} says in its first line that PrusaSlicer {} wrote it, but its options are those "
-                        "of PrusaSlicer 2.x: it has none of the options PrusaSlicer 3.0 writes. If PrusaSlicer "
-                        "2.x wrote it, restore the version in its first line."
-                    )),
+                    fmt::runtime(
+                        // TRN 1st {} is the name of a configuration file, 2nd {} a version of
+                        // PrusaSlicer, e.g. 3.0.0.
+                        _u8L("{} says in its first line that PrusaSlicer {} wrote it, but its options "
+                             "are those of PrusaSlicer 2.x: it has none of the options PrusaSlicer 3.0 "
+                             "writes. If PrusaSlicer 2.x wrote it, restore the version in its first line.")
+                    ),
                     filename,
                     file_version->to_string()
                 )
