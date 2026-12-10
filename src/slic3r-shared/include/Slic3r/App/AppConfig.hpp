@@ -2,6 +2,7 @@
 
 #include "Slic3r/Domain/Config.hpp"
 #include "Slic3r/App/AppSettingsAdvanced.hpp"
+#include "Slic3r/Biz/Utils/FileLock.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -139,11 +140,20 @@ public:
      *
      * When another instance saved the file since this one loaded or saved it, only the settings
      * this instance changed since then are written over the file; the other instance's changes
-     * stay.
+     * stay. Reading the file, merging and writing both files is done under a lock on the file
+     * + ".lock" (see Biz::Utils::FileLock), so that two instances which save at the same time do
+     * not lose each other's changes. When the settings file is a link (to a file which several
+     * profiles share, say), the file it points to is locked, read and replaced; the backup stays
+     * beside the link. The link is assumed not to change during the save, see
+     * Biz::Utils::resolve_link(). When another instance holds the lock for longer than
+     * Biz::Utils::lock_budget() of @p attempt, or the lock cannot be taken, nothing is written and
+     * the settings stay unsaved for the next save. Only when locking the open lock file reports a
+     * file system without locks (see Biz::Utils::FileLock::is_unsupported()) the files are written
+     * without the lock.
      * @return false when the settings file could not be written (it keeps its previous content then)
      * or saving is disabled, see AppConfigLoadReport::saving_disabled.
      */
-    bool save() const;
+    bool save(Biz::Utils::SaveAttempt attempt = Biz::Utils::SaveAttempt::Periodic) const;
 
     /**
      * @brief save() when the settings differ from the ones last loaded or saved. Called whenever
@@ -151,7 +161,14 @@ public:
      * closed normally; an instance which changed nothing does not overwrite the file.
      * @return false when the settings changed and could not be written.
      */
-    bool save_if_changed() const;
+    bool save_if_changed(Biz::Utils::SaveAttempt attempt = Biz::Utils::SaveAttempt::Periodic) const;
+
+    /**
+     * @brief save_if_changed() which waits at most @p lock_budget for another instance which
+     * saves the same file, instead of Biz::Utils::lock_budget() of an attempt: the saves before
+     * the exit share one budget, see AppServices::save_before_exit().
+     */
+    bool save_if_changed(std::chrono::milliseconds lock_budget) const;
 
     const AppConfigLoadReport& load_report() const
     {
@@ -304,6 +321,8 @@ private:
     mutable std::chrono::steady_clock::time_point m_retry_after{};
     /** @brief The backup is not written before this time after writing it failed. */
     mutable std::chrono::steady_clock::time_point m_backup_retry_after{};
+    /** @brief Why the last save could not lock the settings, logged once; empty after a lock. */
+    mutable std::string m_lock_error;
     AppConfigLoadReport m_load_report;
 
     std::string serialize() const;
@@ -314,8 +333,12 @@ private:
      * saved since this instance read or wrote all its settings.
      * @param all_written Set to whether the result is @p content, all settings of this instance.
      */
-    std::string merge_with_file(const std::string& content, bool& all_written) const;
-    bool write(const std::string& content) const;
+    std::string merge_with_file(
+        const boost::filesystem::path& path,
+        const std::string& content,
+        bool& all_written
+    ) const;
+    bool write(const std::string& content, std::chrono::milliseconds lock_budget) const;
 
     /**
      * @brief Loads the settings from the parsed content of a settings file.

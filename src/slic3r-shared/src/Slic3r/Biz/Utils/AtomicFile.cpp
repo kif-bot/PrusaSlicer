@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/Utils/AtomicFile.hpp"
 
 #include "Slic3r/Biz/AppInstance/AppInstanceUtils.hpp"
+#include "Slic3r/Biz/Utils/TestHooks.hpp"
 
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/cstdio.hpp>
@@ -667,6 +668,15 @@ void remove_temporary(const boost::filesystem::path& temporary)
  */
 std::error_code replace_file(const boost::filesystem::path& from, const boost::filesystem::path& to)
 {
+    if (const TestHooks::BeforeReplace& hook = TestHooks::before_replace();
+        hook.function != nullptr && hook.target != nullptr && *hook.target == to)
+    {
+        try {
+            hook.function(hook.context);
+        } catch (...) {
+            return std::make_error_code(std::errc::operation_canceled);
+        }
+    }
 #ifdef _WIN32
     const std::wstring wide_from = boost::nowide::widen(from.string());
     const std::wstring wide_to   = boost::nowide::widen(to.string());
@@ -700,27 +710,55 @@ std::error_code replace_file(const boost::filesystem::path& from, const boost::f
 #endif
 }
 
-/**
- * @brief The file a link at @p path points to, following a chain of links. Unlike canonical(), it
- * also resolves a link to a file which does not exist yet. @p path itself when it is no link.
- */
+} // namespace
+
+namespace TestHooks {
+
+BeforeReplace& before_replace()
+{
+    constinit thread_local BeforeReplace hook;
+    return hook;
+}
+
+} // namespace TestHooks
+
 std::error_code resolve_link(const boost::filesystem::path& path, boost::filesystem::path& target)
 {
     namespace fs = boost::filesystem;
     target       = path;
+    if (const TestHooks::LockAttempt& hook = TestHooks::lock_attempt(); hook.function != nullptr) {
+        if (const int error = hook.function(hook.context, TestHooks::LockOperation::ResolveLink)) {
+            // As the file system reports it below, converted the same way.
+            return static_cast<std::error_code>(
+                boost::system::error_code(error, boost::system::system_category())
+            );
+        }
+    }
     for (int depth = 0; depth < 40; ++depth) {
         boost::system::error_code error;
         if (!fs::is_symlink(target, error)) {
+            // A file which does not exist yet is the target. A file which cannot be checked (a
+            // folder on the way which may not be searched) may still be a link: not guessed.
+            if (error
+                && error != boost::system::errc::no_such_file_or_directory
+                && error != boost::system::errc::not_a_directory)
+            {
+                // Converted with its category: the same number means another error in another
+                // category, a Windows error code is no errno.
+                return static_cast<std::error_code>(error);
+            }
             return {};
         }
         const fs::path link = fs::read_symlink(target, error);
         if (error) {
-            return std::error_code(error.value(), std::generic_category());
+            return static_cast<std::error_code>(error);
         }
         target = link.is_absolute() ? link : target.parent_path() / link;
     }
     return std::make_error_code(std::errc::too_many_symbolic_link_levels);
 }
+
+namespace {
 
 /**
  * @brief Whether @p path is a device, a named pipe or a socket, which a renamed file would replace.
