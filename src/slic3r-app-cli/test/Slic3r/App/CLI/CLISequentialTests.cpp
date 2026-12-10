@@ -312,6 +312,42 @@ fs::path write_two_bed_project_with_collision(const fs::path& directory)
 }
 
 /**
+ * @brief Slices two 20 x 20 x 5 mm boxes, kept at their position on the bed, printed together
+ * (not sequentially), with --fail-on-sequential-collision.
+ * @param gap Distance between the boxes in X, negative when they overlap.
+ */
+SequentialRun slice_two_boxes_together(double gap)
+{
+    const ScopedTempDir temp_dir;
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    const Domain::BoundingBox2d bed   = bed_bounding_box(profile_set);
+    const fs::path output_dir         = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    const Vec3d first_corner{bed.min.x() + 10., bed.min.y() + 10., 0.};
+    App::InitParams slice_params   = make_params(profile_set);
+    slice_params.input.input_files = {
+        write_box_stl(temp_dir.path(), "first.stl", Vec3d{20., 20., 5.}, first_corner).string(),
+        write_box_stl(
+            temp_dir.path(),
+            "second.stl",
+            Vec3d{20., 20., 5.},
+            first_corner + Vec3d{20. + gap, 0., 0.}
+        )
+            .string()
+    };
+    slice_params.transform.merge                   = true;
+    slice_params.transform.dont_arrange            = true;
+    slice_params.action.export_gcode               = true;
+    slice_params.misc.output                       = (output_dir / "print.gcode").string();
+    slice_params.misc.fail_on_sequential_collision = true;
+
+    const ErrorOutput errors;
+    const int exit_code = App::CLI::run(slice_params);
+    return {exit_code, list_file_names(output_dir), errors.text()};
+}
+
+/**
  * @param block_second_bed_output Makes the output file of the second bed impossible to create (a
  * directory of its name).
  * @param filename_format Output filename format, the one of the project when empty.
@@ -359,6 +395,32 @@ TEST_CASE("CLI reports a sequential collision as a warning", "[cli][sequential][
         run.errors.find("Warning: Extruder will crash into first.stl while printing second.stl.")
         != std::string::npos
     );
+}
+
+TEST_CASE("CLI reports a conflict of G-code paths as a warning", "[cli][sequential][timeout]")
+{
+    // The boxes overlap by 5 mm, the paths of the two objects cross. It is not a sequential
+    // collision, so the strict run still exports.
+    const SequentialRun run = slice_two_boxes_together(-5.);
+    CHECK(run.exit_code == EXIT_SUCCESS);
+    CHECK(run.output_files == std::vector<std::string>{"print.gcode"});
+    CHECK(
+        run.errors.find("Warning: Conflicts in G-code paths have been detected at print height")
+        != std::string::npos
+    );
+    // The objects are named in either order.
+    CHECK((
+        run.errors.find("(first.stl <-> second.stl)") != std::string::npos
+        || run.errors.find("(second.stl <-> first.stl)") != std::string::npos
+    ));
+}
+
+TEST_CASE("CLI reports no conflict of G-code paths for objects apart", "[cli][sequential][timeout]")
+{
+    const SequentialRun run = slice_two_boxes_together(10.);
+    CHECK(run.exit_code == EXIT_SUCCESS);
+    CHECK(run.output_files == std::vector<std::string>{"print.gcode"});
+    CHECK(run.errors.find("Conflicts in G-code paths") == std::string::npos);
 }
 
 TEST_CASE(
