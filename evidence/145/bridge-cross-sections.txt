@@ -1,0 +1,14 @@
+# i145-cubocalibrao on master, XL profile, thick_bridges off (--no-thick-bridges)
+z   0.800 Bridge infill:   242.2 mm, cross-section 0.0817 mm2
+z  18.800 Bridge infill:   280.1 mm, cross-section 0.1334 mm2
+z  19.200 Bridge infill:   712.4 mm, cross-section 0.1289 mm2
+
+# same, thick_bridges on (--thick-bridges)
+z   0.800 Bridge infill:   219.5 mm, cross-section 0.1259 mm2
+z  18.800 Bridge infill:   280.1 mm, cross-section 0.1334 mm2
+z  19.200 Bridge infill:   712.4 mm, cross-section 0.1289 mm2
+
+# solid infill, for reference (thick_bridges off)
+z   0.200 Solid infill:   453.8 mm, cross-section 0.0910 mm2
+z   0.400 Solid infill:   610.1 mm, cross-section 0.0814 mm2
+z   0.600 Solid infill:   610.4 mm, cross-section 0.0814 mm2
