@@ -713,6 +713,13 @@ void appconfig_config_init_fn(Domain::ConfigDefinitions& defs)
     def->category = Domain::ConfigItemDef::Category::Hidden;
     def->init_fn  = []() { return Domain::ConfigValue{false}; };
 
+    // "Don't show again" of the offer of the welcome dialog to import the presets of PrusaSlicer 2.x
+    // (LegacyImport::OFFER_DISMISSED_KEY).
+    def           = defs.add("legacy_preset_import_offer_dismissed", typeid(bool));
+    def->location = Domain::AppConfigLocation{};
+    def->category = Domain::ConfigItemDef::Category::Hidden;
+    def->init_fn  = []() { return Domain::ConfigValue{false}; };
+
     def           = defs.add("hide_sidebars", typeid(bool));
     def->location = Domain::AppConfigLocation{};
     def->category = Domain::ConfigItemDef::Category::Hidden;
