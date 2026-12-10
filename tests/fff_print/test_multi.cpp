@@ -644,3 +644,70 @@ TEST_CASE("A printer with one extruder ends with the normal retraction", "[Multi
         CHECK(state.retracted.at(state.last_tool) == Approx(1.));
     }
 }
+
+namespace {
+// Counts the lines of @p text equal to @p line.
+size_t count_lines(const std::string& text, const std::string& line)
+{
+    const std::string pattern{"\n" + line + "\n"};
+    size_t count{0};
+    for (size_t pos{text.find(pattern)}; pos != std::string::npos; pos = text.find(pattern, pos + 1)) {
+        ++count;
+    }
+    return count;
+}
+
+// The custom G-code block at the end of the print, which holds the filament end G-code: from the last
+// role tag before the end G-code (@p end_gcode_line) to it. The filament end G-code at tool changes
+// and the configuration dump at the end of the file are outside of it.
+std::string end_of_print_block(const std::string& gcode, const std::string& end_gcode_line)
+{
+    const size_t end{gcode.find("\n" + end_gcode_line + "\n")};
+    REQUIRE(end != std::string::npos);
+    const size_t start{gcode.rfind("\n;TYPE:Custom\n", end)};
+    REQUIRE(start != std::string::npos);
+    return gcode.substr(start, end - start + 1);
+}
+} // namespace
+
+TEST_CASE("The filament end G-code is emitted for the used extruders only", "[Multi]")
+{
+    const std::string end_gcode{"; END_GCODE"};
+    TestConfig config{2};
+    config.filament.at(0).items.opt("end_filament_gcode").set(std::string{"; END_FILAMENT_0"});
+    config.filament.at(1).items.opt("end_filament_gcode").set(std::string{"; END_FILAMENT_1"});
+    config.printer.items.opt("end_gcode").set(end_gcode);
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("skirts").set(0);
+
+    SECTION("An unused extruder gets no filament end G-code")
+    {
+        const std::string block{end_of_print_block(
+            Slic3r::Test::slice({Slic3r::Test::TestMesh::cube_20x20x20}, config), end_gcode
+        )};
+        CHECK(count_lines(block, "; END_FILAMENT_0") == 1);
+        CHECK(count_lines(block, "; END_FILAMENT_1") == 0);
+    }
+    SECTION("A support extruder without support gets no filament end G-code")
+    {
+        // The support is enabled on the second extruder, but a cube needs none: the second extruder
+        // never starts.
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        config.print.items.opt("support_material_extruder").set(2);
+        config.print.items.opt("support_material_interface_extruder").set(2);
+        const std::string block{end_of_print_block(
+            Slic3r::Test::slice({Slic3r::Test::TestMesh::cube_20x20x20}, config), end_gcode
+        )};
+        CHECK(count_lines(block, "; END_FILAMENT_0") == 1);
+        CHECK(count_lines(block, "; END_FILAMENT_1") == 0);
+    }
+    SECTION("Every used extruder gets its filament end G-code once")
+    {
+        print_with_both_tools(config);
+        const std::string block{end_of_print_block(
+            Slic3r::Test::slice({Slic3r::Test::TestMesh::cube_20x20x20}, config), end_gcode
+        )};
+        CHECK(count_lines(block, "; END_FILAMENT_0") == 1);
+        CHECK(count_lines(block, "; END_FILAMENT_1") == 1);
+    }
+}
