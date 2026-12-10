@@ -40,7 +40,8 @@ standard models with snug, grid and organic support (three also with support on 
 only). Changed: the three issue projects above, and `A_upsidedown-grid`, `overhang-snug`,
 `overhang-snug-bp` and `issue-i236_bed2`. The fix changes only the organic support; those four
 use grid or snug support and differ between runs of master (`../236/repeat-runs.txt`). Three
-of them match an output seen there; `A_upsidedown-grid` is a new variant of an output that already
-had three different results in eight runs. The organic outputs of the standard models are identical.
+of them match a master output seen there. `A_upsidedown-grid` does not: it had two results in four
+master runs and a third in four runs of the #236 fix, and this is a fourth. It uses grid support,
+which doesn't run the changed code. The organic outputs of the standard models are identical.
 
 Print test: not done (label `needs-print-test`).

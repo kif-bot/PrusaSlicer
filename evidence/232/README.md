@@ -33,7 +33,7 @@ only:
   under the lip, standing on the bed inside the hole.
 
 Master: 56.5 mm of grid support in the hole, the snug and lip cases pass (`master-test.txt`). Fix
-`c75234368d`: all pass (`head-test.txt`). All 22 ctest suites pass on master `80209e5523` merged with the fix (`merge-ctest.txt`).
+`c75234368d`: all pass (`head-test.txt`). All 22 ctest suites pass with the fix rebased on master `a37dad5526` (`merge-ctest.txt`).
 
 ## G-code corpus
 `changed-layers.txt`, one run of master against one run of the fix:
