@@ -271,21 +271,10 @@ void PrintObjectSupportMaterial::generate(PrintObject &object)
 
     m_obstacles = FFFSupport::support_obstacles(object);
     m_obstacle_layers.clear();
-    if (!m_obstacles.empty()) {
-        m_obstacle_layers.assign(object.layers().size(), Polygons());
-        tbb::parallel_for(
-            tbb::blocked_range<size_t>(0, object.layers().size()),
-            [this, &object](const tbb::blocked_range<size_t>& range)
-            {
-                for (size_t layer_id = range.begin(); layer_id < range.end(); ++layer_id) {
-                    const Layer& layer          = *object.layers()[layer_id];
-                    m_obstacle_layers[layer_id] = union_(
-                        FFFSupport::support_obstacle_outlines(object, m_obstacles, layer.bottom_z(), layer.print_z)
-                    );
-                }
-            }
-        );
-    }
+    m_obstacle_tops.clear();
+    // Support on the build plate only needs the obstacles below each layer before the top contacts are known.
+    if (this->build_plate_only())
+        this->obstacle_layers(object);
 
     SPDLOG_INFO("Support generator - Creating top contacts");
 
@@ -302,6 +291,8 @@ void PrintObjectSupportMaterial::generate(PrintObject &object)
     if (top_contacts.empty())
         // Nothing is supported, no supports are generated.
         return;
+    if (!this->build_plate_only())
+        this->obstacle_layers(object);
 
 #ifdef SLIC3R_DEBUG
     static int iRun = 0;
@@ -1111,6 +1102,46 @@ namespace SupportMaterialInternal {
                 collect_bridging_perimeter_areas(*static_cast<const ExtrusionLoop*>(ee), expansion_scaled, out);
         }
     }
+}
+
+void PrintObjectSupportMaterial::obstacle_layers(const PrintObject& object)
+{
+    if (m_obstacles.empty())
+        return;
+    const size_t num_layers = object.layers().size();
+    m_obstacle_layers.assign(num_layers, Polygons());
+    m_obstacle_tops.assign(num_layers, Polygons());
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(0, num_layers),
+        [this, &object](const tbb::blocked_range<size_t>& range)
+        {
+            for (size_t layer_id = range.begin(); layer_id < range.end(); ++layer_id) {
+                const Layer& layer          = *object.layers()[layer_id];
+                m_obstacle_layers[layer_id] = union_(
+                    FFFSupport::support_obstacle_outlines(object, m_obstacles, layer.bottom_z(), layer.print_z)
+                );
+            }
+        }
+    );
+    // As the top surfaces of the object (PrintObject::detect_surfaces_type()), drop the slivers left by walls that
+    // are not exactly vertical. The top of the last layer is left empty: it is never visited.
+    const float filtering_offset = float(m_support_params.support_material_flow.scaled_width()) / 10.f;
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(0, num_layers > 0 ? num_layers - 1 : 0),
+        [this, filtering_offset](const tbb::blocked_range<size_t>& range)
+        {
+            for (size_t layer_id = range.begin(); layer_id < range.end(); ++layer_id)
+                if (!m_obstacle_layers[layer_id].empty())
+                    m_obstacle_tops[layer_id] = opening(
+                        diff(
+                            m_obstacle_layers[layer_id],
+                            m_obstacle_layers[layer_id + 1],
+                            ApplySafetyOffset::Yes
+                        ),
+                        filtering_offset
+                    );
+        }
+    );
 }
 
 std::vector<Polygons> PrintObjectSupportMaterial::buildplate_covered(const PrintObject &object) const
@@ -2082,15 +2113,11 @@ SupportGeneratorLayersPtr PrintObjectSupportMaterial::bottom_contact_layers_and_
         Polygons overhangs_projection_raw = union_(std::move(overhangs_projection));
         Polygons enforcers_projection_raw = union_(std::move(enforcers_projection));
 
-        // The objects nearby at the height of this layer, and their top surfaces: the parts not covered one layer up.
+        // The objects nearby at the height of this layer, and their top surfaces.
         static const Polygons no_obstacles;
-        const Polygons& obstacles =
-            size_t(layer_id) < m_obstacle_layers.size() ? m_obstacle_layers[layer_id] : no_obstacles;
-        Polygons obstacle_top;
-        if (!obstacles.empty())
-            obstacle_top = size_t(layer_id + 1) < m_obstacle_layers.size()
-                ? diff(obstacles, m_obstacle_layers[layer_id + 1])
-                : obstacles;
+        const bool has_obstacles = size_t(layer_id) < m_obstacle_layers.size();
+        const Polygons& obstacles    = has_obstacles ? m_obstacle_layers[layer_id] : no_obstacles;
+        const Polygons& obstacle_top = has_obstacles ? m_obstacle_tops[layer_id] : no_obstacles;
 
         tbb::task_group task_group;
         const Polygons &overhangs_for_bottom_contacts = buildplate_only ? enforcers_projection_raw : overhangs_projection_raw;
@@ -2584,6 +2611,12 @@ void PrintObjectSupportMaterial::trim_support_layers_by_object(
                     if (object_layer.bottom_z() > support_layer.print_z + gap_extra_above - EPSILON)
                         break;
                     Slic3r::append(polygons_trimming, offset(object_layer.lslices, gap_xy_scaled, SUPPORT_SURFACES_OFFSET_PARAMETERS));
+                    if (i < m_obstacle_layers.size())
+                        // The objects nearby at the height of this object layer.
+                        Slic3r::append(
+                            polygons_trimming,
+                            offset(m_obstacle_layers[i], gap_xy_scaled, SUPPORT_SURFACES_OFFSET_PARAMETERS)
+                        );
                 }
                 if (! m_slicing_params.soluble_interface && m_object_config->get<bool>("thick_bridges")) {
                     // Collect all bottom surfaces, which will be extruded with a bridging flow.
@@ -2604,19 +2637,6 @@ void PrintObjectSupportMaterial::trim_support_layers_by_object(
                         if (! some_region_overlaps)
                             break;
                     }
-                }
-                if (!m_obstacles.empty()) {
-                    // The objects nearby, in the same height range.
-                    const Polygons obstacles = union_(FFFSupport::support_obstacle_outlines(
-                        object,
-                        m_obstacles,
-                        support_layer.bottom_print_z() - gap_extra_below,
-                        support_layer.print_z + gap_extra_above
-                    ));
-                    Slic3r::append(
-                        polygons_trimming,
-                        offset(obstacles, gap_xy_scaled, SUPPORT_SURFACES_OFFSET_PARAMETERS)
-                    );
                 }
                 // $layer->slices contains the full shape of layer, thus including
                 // perimeter's width. $support contains the full shape of support

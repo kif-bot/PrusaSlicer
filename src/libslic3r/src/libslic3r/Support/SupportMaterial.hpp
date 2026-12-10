@@ -46,6 +46,9 @@ private:
 
 	std::vector<Polygons> buildplate_covered(const PrintObject &object) const;
 
+	// Fill m_obstacle_layers and m_obstacle_tops from m_obstacles.
+	void obstacle_layers(const PrintObject &object);
+
 	// Generate top contact layers supporting overhangs.
 	// For a soluble interface material synchronize the layer heights with the object, otherwise leave the layer height undefined.
 	// If supports over bed surface only are requested, don't generate contact layers over an object.
@@ -102,6 +105,9 @@ private:
     std::vector<FFFSupport::SupportObstacle> m_obstacles;
     // The outlines of the obstacles per object layer, at the height of the layer. Empty without obstacles.
     std::vector<Polygons> m_obstacle_layers;
+    // The top surfaces of the obstacles per object layer: their outlines not covered one layer up, filtered like the
+    // top surfaces of the object. Empty without obstacles.
+    std::vector<Polygons> m_obstacle_tops;
 };
 
 } // namespace Slic3r
