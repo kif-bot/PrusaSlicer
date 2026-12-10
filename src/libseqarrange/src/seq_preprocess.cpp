@@ -450,29 +450,50 @@ Slic3r::Polygon convert_PointsForSequentialSolver(const Slic3r::Points& points)
     if (contains) {
         return hull;
     }
-    // A point or a line on the grid, which the solver would skip: the rectangle of the grid steps
-    // around the points, at least one step wide, which contains the points before and after the
-    // truncation (toward zero).
-    const BoundingBox box = get_PointsExtents(points);
-    const coord_t min_x   = floor_StepForSequentialSolver(box.min.x());
-    const coord_t min_y   = floor_StepForSequentialSolver(box.min.y());
-    const coord_t max_x   = std::max(ceil_StepForSequentialSolver(box.max.x()), min_x + 1);
-    const coord_t max_y   = std::max(ceil_StepForSequentialSolver(box.max.y()), min_y + 1);
+    // A point or a line on the grid, which the solver would skip: the hull of the grid cells of
+    // the points (a cell at least one step wide), which contains them before and after the
+    // truncation (toward zero); along a slanted line, a strip of one or two steps.
+    Slic3r::Points corners;
+    corners.reserve(4 * points.size());
+    for (const Point& point : points) {
+        const coord_t min_x = floor_StepForSequentialSolver(point.x());
+        const coord_t min_y = floor_StepForSequentialSolver(point.y());
+        const coord_t max_x = std::max(ceil_StepForSequentialSolver(point.x()), min_x + 1);
+        const coord_t max_y = std::max(ceil_StepForSequentialSolver(point.y()), min_y + 1);
+        corners.insert(
+            corners.end(),
+            {{min_x, min_y}, {max_x, min_y}, {max_x, max_y}, {min_x, max_y}}
+        );
+    }
+    Slic3r::Polygon cells = Algorithms::Geometry::convex_hull(corners);
+    Algorithms::Polygon::make_counter_clockwise(cells);
 
-    return Slic3r::Polygon({{min_x, min_y}, {max_x, min_y}, {max_x, max_y}, {min_x, max_y}});
+    return cells;
 }
 
-// The points of the polygon and of the references, whose conversion contains all of them.
-static Slic3r::Points collect_PolygonPoints(
-    const Slic3r::Polygon& polygon,
-    const std::vector<Slic3r::Polygon>& references
-)
+// The conversion of nested point sets, the outermost first: the conversion of each set together
+// with the sets inside it and the conversion of those (exact on the grid), so that it contains the
+// conversion of the inner sets also where that is the hull of grid cells.
+static Slic3r::Polygon
+convert_NestedPointsForSequentialSolver(const std::vector<Slic3r::Points>& point_sets)
 {
-    Slic3r::Points points = polygon.points;
-    for (const Slic3r::Polygon& reference : references) {
-        points.insert(points.end(), reference.points.begin(), reference.points.end());
+    Slic3r::Polygon converted;
+    Slic3r::Points points;
+    for (auto point_set = point_sets.rbegin(); point_set != point_sets.rend(); ++point_set) {
+        if (point_set->empty()) {
+            continue;
+        }
+        points.insert(points.end(), point_set->begin(), point_set->end());
+        Slic3r::Points nested_points = points;
+        for (const Point& point : converted.points) {
+            nested_points.emplace_back(
+                point.x() * SEQ_SLICER_SCALE_FACTOR,
+                point.y() * SEQ_SLICER_SCALE_FACTOR
+            );
+        }
+        converted = convert_PointsForSequentialSolver(nested_points);
     }
-    return points;
+    return converted;
 }
 
 void scaleUp_PositionForSlicer(
@@ -482,9 +503,14 @@ void scaleUp_PositionForSlicer(
     coord_t& scaled_position_Y
 )
 {
-    scaleUp_PositionForSlicer(SEQ_SLICER_SCALE_FACTOR, position_X, position_Y, scaled_position_X, scaled_position_Y);
+    scaleUp_PositionForSlicer(
+        SEQ_SLICER_SCALE_FACTOR,
+        position_X,
+        position_Y,
+        scaled_position_X,
+        scaled_position_Y
+    );
 }
-
 
 void scaleUp_PositionForSlicer(coord_t        scale_factor,
 			       const Rational &position_X,
@@ -907,7 +933,11 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
     decimate_PolygonForContainedness(DP_tolerance, polygon, polygon, decimated_polygon, extra_safety);
 }
 
-double calc_PolygonSequentialCutDepth(double DP_tolerance, const Slic3r::Polygon& polygon)
+double calc_PolygonSequentialCutDepth(
+    double DP_tolerance,
+    const Slic3r::Polygon& polygon,
+    SequentialCutDepthWork* work
+)
 {
     const size_t count = polygon.points.size();
     if (count < 3 || DP_tolerance <= 0.) {
@@ -923,19 +953,59 @@ double calc_PolygonSequentialCutDepth(double DP_tolerance, const Slic3r::Polygon
     for (const Point& point : polygon.points) {
         points.push_back(point.cast<double>() - center);
     }
-    const auto support = [&points](const Vec2d& direction)
+    const auto unit = [](double angle) { return Vec2d(std::cos(angle), std::sin(angle)); };
+
+    // The support function from the hull of the points (the same maximum as over all of them): the
+    // vertex whose normal cone holds the angle, found by bisection over the angles of the outer
+    // normals of the edges, and its neighbors, which cover the rounding at the ends of the cones.
+    Slic3r::Polygon hull_polygon = Algorithms::Geometry::convex_hull(polygon.points);
+    Algorithms::Polygon::make_counter_clockwise(hull_polygon);
+    std::vector<Vec2d> hull;
+    for (const Point& point : hull_polygon.points) {
+        hull.push_back(point.cast<double>() - center);
+    }
+    std::vector<double> normal_angles;
+    if (hull.size() >= 3) {
+        for (size_t k = 0; k < hull.size(); ++k) {
+            const Vec2d edge = hull[(k + 1) % hull.size()] - hull[k];
+            double angle     = std::atan2(-edge.x(), edge.y());
+            while (!normal_angles.empty() && angle < normal_angles.back()) {
+                angle += 2. * M_PI;
+            }
+            normal_angles.push_back(angle);
+        }
+    }
+    const auto support = [&](double angle)
     {
-        double value = -std::numeric_limits<double>::infinity();
-        for (const Vec2d& point : points) {
-            value = std::max(value, direction.dot(point));
+        const Vec2d direction = unit(angle);
+        if (normal_angles.empty()) {
+            double value = -std::numeric_limits<double>::infinity();
+            for (const Vec2d& point : points) {
+                value = std::max(value, direction.dot(point));
+            }
+            return value;
+        }
+        const double first = normal_angles.front();
+        const double unwound =
+            first + std::fmod(std::fmod(angle - first, 2. * M_PI) + 2. * M_PI, 2. * M_PI);
+        const size_t edge = size_t(
+            std::upper_bound(normal_angles.begin(), normal_angles.end(), unwound)
+            - normal_angles.begin()
+        );
+        // The edge before the vertex has its normal at or below the angle.
+        const size_t vertex = edge % hull.size();
+        double value        = -std::numeric_limits<double>::infinity();
+        for (size_t shift : {hull.size() - 1, size_t(0), size_t(1)}) {
+            value = std::max(value, direction.dot(hull[(vertex + shift) % hull.size()]));
         }
         return value;
     };
-    const auto unit = [](double angle) { return Vec2d(std::cos(angle), std::sin(angle)); };
 
     // The points within SEQ_POLYGON_CUT_SUPPORT_BAND of the support line in a direction, weighted
     // by how close they are to it; the weights change continuously with the points, whether a point
-    // is a vertex of the hull or just inside it.
+    // is a vertex of the hull or just inside it. Of more than SEQ_POLYGON_CUT_CANDIDATES points,
+    // the weights are lowered by that of the next point after the closest ones, so that a point
+    // which drops out of them has a weight of zero as it does.
     struct Candidate
     {
         size_t index;
@@ -945,16 +1015,44 @@ double calc_PolygonSequentialCutDepth(double DP_tolerance, const Slic3r::Polygon
     const auto candidates = [&](double angle)
     {
         const Vec2d direction = unit(angle);
-        const double value    = support(direction);
+        const double value    = support(angle);
         std::vector<Candidate> result;
-        double sum = 0.;
         for (size_t i = 0; i < points.size(); ++i) {
             const double weight =
                 1. - (value - direction.dot(points[i])) / SEQ_POLYGON_CUT_SUPPORT_BAND;
             if (weight > 0.) {
                 result.push_back({i, weight});
-                sum += weight;
             }
+        }
+        if (work != nullptr) {
+            work->point_visits += points.size();
+        }
+        if (result.size() > SEQ_POLYGON_CUT_CANDIDATES) {
+            const auto heavier = [](const Candidate& a, const Candidate& b)
+            { return a.weight > b.weight || (a.weight == b.weight && a.index < b.index); };
+            std::nth_element(
+                result.begin(),
+                result.begin() + SEQ_POLYGON_CUT_CANDIDATES,
+                result.end(),
+                heavier
+            );
+            const double next_weight = result[SEQ_POLYGON_CUT_CANDIDATES].weight;
+            result.resize(SEQ_POLYGON_CUT_CANDIDATES);
+            std::vector<Candidate> lowered;
+            for (const Candidate& candidate : result) {
+                if (candidate.weight > next_weight) {
+                    lowered.push_back({candidate.index, candidate.weight - next_weight});
+                }
+            }
+            if (!lowered.empty()) {
+                result = std::move(lowered);
+            }
+            // Otherwise more than SEQ_POLYGON_CUT_CANDIDATES points lie at the same distance from
+            // the support line, all within the band: the first of them, with equal weights.
+        }
+        double sum = 0.;
+        for (const Candidate& candidate : result) {
+            sum += candidate.weight;
         }
         for (Candidate& candidate : result) {
             candidate.weight /= sum;
@@ -993,10 +1091,15 @@ double calc_PolygonSequentialCutDepth(double DP_tolerance, const Slic3r::Polygon
                     offset             = std::clamp(offset, -half_span, half_span);
                     normal_angle       = angle + offset;
                     const Vec2d normal = unit(normal_angle);
+                    if (work != nullptr) {
+                        ++work->chords;
+                    }
                     // Where the normal is clamped, the nearer end of the chord bounds the cut.
                     const double chord_offset =
                         std::max(normal.dot(points[start.index]), normal.dot(points[end.index]));
-                    depth += start.weight * end.weight * counted_depth(support(normal) - chord_offset);
+                    depth += start.weight
+                        * end.weight
+                        * counted_depth(support(normal_angle) - chord_offset);
                 }
             }
             cut_depth = std::max(cut_depth, depth);
@@ -1301,7 +1404,11 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 Slic3r::Polygon prepare_ObjectPolygonForSequentialSolver(const Slic3r::Polygon              &polygon,
 							 const std::vector<Slic3r::Polygon> &references)
 {
-    return convert_PointsForSequentialSolver(collect_PolygonPoints(polygon, references));
+    std::vector<Slic3r::Points> point_sets = {polygon.points};
+    for (const Slic3r::Polygon& reference : references) {
+        point_sets.push_back(reference.points);
+    }
+    return convert_NestedPointsForSequentialSolver(point_sets);
 }
 
 
@@ -1361,8 +1468,10 @@ static Slic3r::Polygon prepare_UnreachableZoneForSequentialSolver(const Slic3r::
 								  const Slic3r::Polygon              &extruder_polygon,
 								  bool                                convex_level)
 {
-    Slic3r::Points points;
+    std::vector<Slic3r::Points> point_sets;
     const auto add = [&](const Slic3r::Polygon &source) {
+	point_sets.emplace_back();
+	Slic3r::Points &points = point_sets.back();
 	if (source.points.empty() || extruder_polygon.points.empty()) {
 	    return;
 	}
@@ -1390,7 +1499,7 @@ static Slic3r::Polygon prepare_UnreachableZoneForSequentialSolver(const Slic3r::
     for (const Slic3r::Polygon &reference : references) {
 	add(reference);
     }
-    return convert_PointsForSequentialSolver(points);
+    return convert_NestedPointsForSequentialSolver(point_sets);
 }
 
 
@@ -1431,6 +1540,17 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
 			       bool                                convex_level) {
 	std::vector<Slic3r::Polygon> level_polygons;
 	if (!polygon.points.empty()) {
+	    // The range of Clipper for its Minkowski sums, which every caller meets (the overloads for
+	    // printer types did not check it before).
+	    if (convex_level) {
+		bool in_range = check_PolygonUnreachableZoneRange(polygon, extruder_polygons);
+		for (const Slic3r::Polygon &reference : references) {
+		    in_range = in_range && check_PolygonUnreachableZoneRange(reference, extruder_polygons);
+		}
+		if (!in_range) {
+		    throw ObjectTooLargeException("OBJECT TOO LARGE");
+		}
+	    }
 	    for (const Slic3r::Polygon &extruder_polygon : extruder_polygons) {
 		Slic3r::Polygon zone = prepare_UnreachableZoneForSequentialSolver(polygon, references, extruder_polygon, convex_level);
 		if (!zone.points.empty()) {

@@ -2037,7 +2037,8 @@ TEST_CASE(
     // The margin changes continuously: noise of 1e-4 mm moves it by far less than the margin.
     CHECK(max_margin_change < 0.05 * mm);
     CHECK(compared > 10000);
-    CHECK(round_hulls > 200);
+    // 335 of the 4000 hulls (the generator is portable up to the last unit of sin and cos).
+    CHECK(round_hulls >= 330);
 }
 
 /*----------------------------------------------------------------*/

@@ -205,6 +205,18 @@ inline constexpr double SEQ_POLYGON_CUT_HALF_SPANS[] = {0.02, 0.035, 0.06, 0.1, 
 const double SEQ_POLYGON_CUT_SUPPORT_BAND = 50000.;
 // The depth of a cut (units) below which it is rounding of the arithmetic, not a cut.
 const double SEQ_POLYGON_CUT_DEPTH_NOISE = 10.;
+// The most support points at each end of a span (the cost of the estimate is bounded by
+// SEQ_POLYGON_CUT_DIRECTIONS * half spans * SEQ_POLYGON_CUT_CANDIDATES^2 chords, each with a
+// bisection over the hull, and 2 * SEQ_POLYGON_CUT_DIRECTIONS * half spans scans of the points).
+const size_t SEQ_POLYGON_CUT_CANDIDATES = 8;
+
+// The work of calc_PolygonSequentialCutDepth(): the points visited by the scans for support points
+// and the chords evaluated.
+struct SequentialCutDepthWork
+{
+    size_t point_visits = 0;
+    size_t chords       = 0;
+};
 
 // How deep the decimation may cut into the polygon, estimated from chords between its support
 // points: in each of SEQ_POLYGON_CUT_DIRECTIONS directions and for each half span, the chord
@@ -214,14 +226,23 @@ const double SEQ_POLYGON_CUT_DEPTH_NOISE = 10.;
 // a point. The support points are all points within SEQ_POLYGON_CUT_SUPPORT_BAND of the support
 // line, weighted by their distance from it, so that the depth changes continuously with every
 // point, whether it is a vertex of the hull or not: a point that enters the hull by a unit adds a
-// cut of a unit at most.
-double calc_PolygonSequentialCutDepth(double DP_tolerance, const Slic3r::Polygon& polygon);
+// cut of a unit at most. Of more points within the band, the SEQ_POLYGON_CUT_CANDIDATES closest
+// count, with their weights lowered by that of the next one, which keeps the depth continuous (up
+// to more than SEQ_POLYGON_CUT_CANDIDATES points at exactly the same distance) and the work
+// bounded: linear in the number of points, with a bounded number of chords.
+double calc_PolygonSequentialCutDepth(
+    double DP_tolerance,
+    const Slic3r::Polygon& polygon,
+    SequentialCutDepthWork* work = nullptr
+);
 
 // How far the envelope reaches beyond one growth step of the hull: SEQ_POLYGON_ENVELOPE_MARGIN
 // decimation tolerances where calc_PolygonSequentialCutDepth() is at least half the tolerance (as
-// for a round hull), none where it is zero (a box of sides of at least twice the tolerance times
-// sqrt(2), at any rotation), proportionally in between, so that it changes continuously with the
-// points.
+// for a round hull), none where it is zero, proportionally in between, so that it changes
+// continuously with the points. For a square at the default tolerance (0.65 mm, full margin
+// 1.11 mm): the full margin up to a side of about 1.55 mm, tapering (1.0 mm at 1.6 mm, 0.62 mm at
+// 1.7 mm, 0.18 mm at 1.8 mm) to almost none at twice the tolerance times sqrt(2) (1.84 mm); above,
+// at most 2 micrometers for some rectangles and rotations, and none from a side of about 2.5 mm.
 double calc_PolygonSequentialEnvelopeMargin(double DP_tolerance, const Slic3r::Polygon& polygon);
 
 // The polygon that the check of placed objects uses for an object polygon: the outer polygon of
@@ -245,7 +266,10 @@ Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r
 // convex hull of the envelope and of the decimated polygon: the envelope where the decimation stays
 // within it, as it does for nearly round hulls, whose decimation depends on float noise; the
 // decimated polygon where its growth goes further, so that the check is never less cautious than
-// with the decimated polygon alone. With extra safety (the arrangement), the decimation of that
+// with the decimated polygon alone. Where the decimated polygon reaches beyond the envelope (ties
+// of a symmetric hull, elongated tips, fewer than 4 vertices), the check follows it and turns
+// under noise as before, but it always contains the hull and the decimated polygon of its input.
+// With extra safety (the arrangement), the decimation of that
 // polygon, which contains it, so that an arranged plate passes the check.
 // The references are the polygons whose conversion to the grid of the solver the solver polygons
 // of the prepared polygon must contain (prepare_ObjectPolygonForSequentialSolver()): for the check,

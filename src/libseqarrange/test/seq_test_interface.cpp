@@ -21,6 +21,7 @@
 #include <chrono>
 #include <cmath>
 #include <optional>
+#include <set>
 #include <random>
 #include <string>
 
@@ -1667,8 +1668,7 @@ TEST_CASE(
         CHECK(envelope_conflicts[steps] == seeds);
         // Wherever the decimation reports the conflict with some noise, the envelope reports it
         // with any; it changes its verdict once, at most at one position (within the rounding of
-        // the solver, 0.1 mm), and not more than 3 mm beyond the farthest conflict of the
-        // decimation.
+        // the solver, 0.1 mm), beyond the farthest conflict of the decimation by the margins.
         int last_decimation = -1, last_envelope = -1, mixed = 0;
         for (int i = 0; i <= steps + far_steps; ++i) {
             if (decimation_conflicts[i] > 0) {
@@ -1686,8 +1686,10 @@ TEST_CASE(
         }
         CHECK(last_envelope >= last_decimation);
         // The envelope is more cautious than the decimation with the worst noise by about its
-        // margin for each of the two polygons.
-        CHECK(last_envelope <= last_decimation + 30);
+        // margin for each of the two polygons (2.2 mm, 22 steps), and by the growth and the turn
+        // of the old polygon on the side away from the other object (up to 0.9 mm along Y).
+        CHECK(last_envelope - last_decimation >= 20);
+        CHECK(last_envelope - last_decimation <= (along_x ? 25 : 31));
     }
 }
 
@@ -1818,6 +1820,16 @@ TEST_CASE(
         }
     }
 
+    // A slanted line becomes a strip of a step or two along it, not its bounding box.
+    const Slic3r::Polygon diagonal =
+        convert_PointsForSequentialSolver({Point(0, 0), Point(50 * SEQ_TEST_MM, 50 * SEQ_TEST_MM)});
+    std::printf(
+        "Line of 50 x 50 mm on the grid: area %.0f steps, bounding box 250000\n",
+        calc_PolygonArea(diagonal)
+    );
+    CHECK(calc_PolygonArea(diagonal) > 0.);
+    CHECK(calc_PolygonArea(diagonal) <= 1001.);
+
     // A rectangle of 20 x 0.15 mm on the axis, without decimation, printed after a box that it
     // overlaps: the check reports the conflict.
     solver_configuration.decimation_precision = SEQ_DECIMATION_PRECISION_UNDEFINED;
@@ -1874,6 +1886,24 @@ TEST_CASE(
             extruder_convex_level_polygons,
             extruder_box_level_polygons,
             false
+        ),
+        ObjectTooLargeException
+    );
+
+    // The zones of the overloads for printer types (which do not call prepare_ExtruderPolygons())
+    // check the range of Clipper too.
+    const Slic3r::Polygon far_box = make_RectanglePolygon(1070., -10., 1090., 10.);
+    std::vector<Slic3r::Polygon> unreachable_polygons;
+    CHECK_THROWS_AS(
+        prepare_UnreachableZonePolygons(
+            solver_configuration,
+            {far_box, far_box},
+            {far_box, far_box},
+            {{}, {}},
+            {{}, {}},
+            SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK3S,
+            SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK3S,
+            unreachable_polygons
         ),
         ObjectTooLargeException
     );
@@ -2139,4 +2169,236 @@ TEST_CASE(
         int(legacy_conflict)
     );
     CHECK(conflict);
+}
+
+TEST_CASE("The margin of a dense hull takes bounded work", "[Sequential Arrangement Interface]")
+{
+    // The estimate of the cut depth evaluates a bounded number of chords and scans the points a
+    // bounded number of times, whatever the number of vertices; the preparation of hulls of
+    // thousands of vertices (finely tessellated round parts) stays in milliseconds.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+    const size_t spans        = std::size(SEQ_POLYGON_CUT_HALF_SPANS);
+    const size_t windows      = size_t(SEQ_POLYGON_CUT_DIRECTIONS) * spans;
+    const size_t chords_bound = windows * SEQ_POLYGON_CUT_CANDIDATES * SEQ_POLYGON_CUT_CANDIDATES;
+    const auto milliseconds   = [](auto start, auto end)
+    { return std::chrono::duration<double, std::milli>(end - start).count(); };
+    for (const auto& [vertices, radius] : std::vector<
+             std::pair<int, double>>{{64, 30.}, {1024, 30.}, {2048, 5.}, {4096, 30.}, {4096, 150.}})
+    {
+        INFO(vertices << " vertices of radius " << radius);
+        const Slic3r::Polygon polygon = make_EllipsePolygon(vertices, radius, radius, 0.1);
+        SequentialCutDepthWork work;
+        const auto start      = std::chrono::steady_clock::now();
+        const double depth    = calc_PolygonSequentialCutDepth(tolerance, polygon, &work);
+        const auto margin_end = std::chrono::steady_clock::now();
+        Slic3r::Polygon check_polygon, arrange_polygon, legacy_polygon;
+        prepare_PolygonForSequentialSolver(solver_configuration, polygon, check_polygon, false);
+        const auto check_end = std::chrono::steady_clock::now();
+        prepare_PolygonForSequentialSolver(solver_configuration, polygon, arrange_polygon, true);
+        const auto arrange_end = std::chrono::steady_clock::now();
+        decimate_PolygonForSequentialSolver(tolerance, polygon, legacy_polygon, false);
+        const auto legacy_end = std::chrono::steady_clock::now();
+        std::printf(
+            "Dense hull of %d vertices, radius %.0f mm: cut depth %.3f mm (%zu chords, %zu point "
+            "visits, %.2f ms), prepare check %.2f ms, arrangement %.2f ms, before %.3f ms\n",
+            vertices,
+            radius,
+            depth / SEQ_TEST_MM,
+            work.chords,
+            work.point_visits,
+            milliseconds(start, margin_end),
+            milliseconds(margin_end, check_end),
+            milliseconds(check_end, arrange_end),
+            milliseconds(arrange_end, legacy_end)
+        );
+        CHECK(work.chords <= chords_bound);
+        CHECK(work.point_visits == 2 * windows * polygon.points.size());
+        // Dense and round: the full margin (64 vertices of 30 mm, 2.9 mm apart, get 0.89 of it).
+        if (vertices >= 1024)
+            CHECK(
+                calc_PolygonSequentialEnvelopeMargin(tolerance, polygon)
+                == Catch::Approx(tolerance * SEQ_POLYGON_ENVELOPE_MARGIN)
+            );
+        // A generous cap (the estimate took 8 s for 4096 vertices of 30 mm before the bound).
+        CHECK(milliseconds(margin_end, arrange_end) < 1000.);
+    }
+}
+
+TEST_CASE("The margin of a box tapers between 1.6 and 2.5 mm", "[Sequential Arrangement Interface]")
+{
+    // The margin of squares at 48 rotations by their side: the full margin up to about 1.6 mm,
+    // decreasing to almost none at 2 sqrt(2) tolerances (1.84 mm) and to none from 2.5 mm. The
+    // values are those of the description of the margin.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+    const double full = tolerance * SEQ_POLYGON_ENVELOPE_MARGIN;
+    for (int hundredths = 140; hundredths <= 260; hundredths += 5) {
+        const double side = hundredths / 100.;
+        double smallest = full, largest = 0.;
+        for (int step = 0; step < 48; ++step) {
+            const double rotation = M_PI / 2. * step / 48.;
+            Slic3r::Polygon box;
+            for (int i = 0; i < 4; ++i) {
+                const double angle = rotation + M_PI / 4. + M_PI / 2. * i;
+                box.points.emplace_back(
+                    coord_t(std::llround(side / std::sqrt(2.) * std::cos(angle) * SEQ_TEST_MM)),
+                    coord_t(std::llround(side / std::sqrt(2.) * std::sin(angle) * SEQ_TEST_MM))
+                );
+            }
+            const double margin = calc_PolygonSequentialEnvelopeMargin(tolerance, box);
+            smallest            = std::min(smallest, margin);
+            largest             = std::max(largest, margin);
+        }
+        std::printf(
+            "Square of %.2f mm: margin %.4f to %.4f mm\n",
+            side,
+            smallest / SEQ_TEST_MM,
+            largest / SEQ_TEST_MM
+        );
+        if (side <= 1.55) {
+            CHECK(smallest == Catch::Approx(full));
+        }
+        if (side >= 1.85) {
+            CHECK(largest <= 0.002 * SEQ_TEST_MM);
+        }
+        if (side >= 2.5) {
+            CHECK(largest == 0.);
+        }
+    }
+}
+
+TEST_CASE(
+    "The arrangement polygon is wider than before by the margins and a growth step",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // The arrangement rejects an object whose polygon does not fit the bed. The polygon now grows
+    // until it contains the polygon of the check, which reaches beyond the grown hull by the margin
+    // on each side (round objects) and by 2 units of slack (boxes too), so it is wider than before
+    // by the margins and up to two growth steps (1 % of the size) for round objects, by up to two
+    // growth steps for boxes.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+    const double margin = tolerance * SEQ_POLYGON_ENVELOPE_MARGIN;
+    for (const auto& [name, polygon] :
+         std::vector<std::pair<std::string, Slic3r::Polygon>>{
+             {"circle of 20 mm", make_EllipsePolygon(128, 10., 10., 0.1)},
+             {"circle of 100 mm", make_EllipsePolygon(128, 50., 50., 0.1)},
+             {"circle of 200 mm", make_EllipsePolygon(256, 100., 100., 0.1)},
+             {"circle of 240 mm", make_EllipsePolygon(512, 120., 120., 0.1)},
+             {"box of 20 mm", make_RectanglePolygon(-10., -10., 10., 10.)},
+             {"box of 200 mm", make_RectanglePolygon(-100., -100., 100., 100.)}
+         })
+    {
+        INFO(name);
+        Slic3r::Polygon arrange_polygon, legacy_polygon;
+        prepare_PolygonForSequentialSolver(solver_configuration, polygon, arrange_polygon, true);
+        decimate_PolygonForSequentialSolver(tolerance, polygon, legacy_polygon, true);
+        const BoundingBox arrange_box = get_extents(arrange_polygon);
+        const BoundingBox legacy_box  = get_extents(legacy_polygon);
+        const double wider_x =
+            double(
+                (arrange_box.max.x() - arrange_box.min.x())
+                - (legacy_box.max.x() - legacy_box.min.x())
+            )
+            / SEQ_TEST_MM;
+        const double wider_y =
+            double(
+                (arrange_box.max.y() - arrange_box.min.y())
+                - (legacy_box.max.y() - legacy_box.min.y())
+            )
+            / SEQ_TEST_MM;
+        std::printf(
+            "Arrangement polygon of a %s: %.3f x %.3f mm, before %.3f x %.3f mm, wider by %.3f / %.3f mm\n",
+            name.c_str(),
+            double((arrange_box.max.x() - arrange_box.min.x())) / SEQ_TEST_MM,
+            double((arrange_box.max.y() - arrange_box.min.y())) / SEQ_TEST_MM,
+            double((legacy_box.max.x() - legacy_box.min.x())) / SEQ_TEST_MM,
+            double((legacy_box.max.y() - legacy_box.min.y())) / SEQ_TEST_MM,
+            wider_x,
+            wider_y
+        );
+        const double steps = 2.
+            * (SEQ_POLYGON_DECIMATION_GROW_FACTOR - 1.)
+            * double(legacy_box.max.x() - legacy_box.min.x())
+            / SEQ_TEST_MM;
+        const double bound =
+            name.rfind("box", 0) == 0 ? steps + 0.01 : 2. * margin / SEQ_TEST_MM + steps + 0.1;
+        CHECK(wider_x >= 0.);
+        CHECK(wider_x <= bound);
+        CHECK(wider_y <= bound);
+    }
+}
+
+TEST_CASE(
+    "Under noise the check polygon may turn but always covers the hull and the old polygon",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // A centrally symmetric hexagon, whose decimation keeps 4 to 6 vertices under noise of a unit
+    // (1e-6 mm): the check polygon follows the old polygon where it reaches beyond the envelope,
+    // so it moves, but for every input it contains the hull and the old polygon of that input, so
+    // a verdict can change between noisy inputs only between two polygons that both cover the
+    // object (never to a polygon smaller than the object).
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
+        solver_configuration.decimation_precision
+    );
+    const Slic3r::Polygon hexagon = make_UnitPolygon(
+        {{-3224558, 265986},
+         {-2310559, -788222},
+         {913999, -1054209},
+         {3224558, -265986},
+         {2310559, 788222},
+         {-913999, 1054209}}
+    );
+    Slic3r::Polygon reference;
+    prepare_PolygonForSequentialSolver(solver_configuration, hexagon, reference, false);
+    const BoundingBox reference_box = get_extents(reference);
+    std::mt19937 generator(707);
+    coord_t largest_move = 0;
+    std::set<size_t> decimated_sizes;
+    for (int seed = 0; seed < 200; ++seed) {
+        Slic3r::Polygon noisy = hexagon;
+        for (Point& point : noisy.points) {
+            const coord_t dx = draw_Noise(generator, 1);
+            const coord_t dy = draw_Noise(generator, 1);
+            point += Point(dx, dy);
+        }
+        Slic3r::Polygon check_polygon, decimated_polygon;
+        prepare_PolygonForSequentialSolver(solver_configuration, noisy, check_polygon, false);
+        decimate_PolygonForSequentialSolver(tolerance, noisy, decimated_polygon, false);
+        decimated_sizes.insert(decimated_polygon.points.size());
+        for (const Point& point : noisy.points) {
+            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check_polygon, point, true));
+        }
+        for (const Point& point : decimated_polygon.points) {
+            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check_polygon, point, true));
+        }
+        const BoundingBox box = get_extents(check_polygon);
+        largest_move          = std::max(
+            {largest_move,
+                      std::abs(box.min.x() - reference_box.min.x()),
+                      std::abs(box.min.y() - reference_box.min.y()),
+                      std::abs(box.max.x() - reference_box.max.x()),
+                      std::abs(box.max.y() - reference_box.max.y())}
+        );
+    }
+    std::printf(
+        "Hexagon under noise of 1e-6 mm: decimated to %zu to %zu vertices, the check box moves by up to %.3f mm\n",
+        *decimated_sizes.begin(),
+        *decimated_sizes.rbegin(),
+        double(largest_move) / SEQ_TEST_MM
+    );
 }
