@@ -102,6 +102,7 @@ if (SLIC3R_BUILD_TESTS)
         add_dependencies(slic3r-app-launcher-tests slic3r-app-launcher)
         target_compile_definitions(slic3r-app-launcher-tests PRIVATE
             LAUNCHER_EXECUTABLE="$<TARGET_FILE:slic3r-app-launcher>"
+            LAUNCHER_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/data"
         )
     endif ()
 
