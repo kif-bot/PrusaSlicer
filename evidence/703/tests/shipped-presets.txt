@@ -1,0 +1,31 @@
+Filters: [ConfigValidation]
+Randomness seeded to: 1345563636
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The shipped FFF presets pass the config validation
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:111
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:178: PASSED:
+  CHECK( failures.empty() )
+with expansion:
+  true
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:179: PASSED:
+  CHECK( checked_presets > 0 )
+with expansion:
+  71106 (0x115c2) > 0
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp:180: PASSED:
+  CHECK( checked_compositions > 0 )
+with expansion:
+  203 > 0
+
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+

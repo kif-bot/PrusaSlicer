@@ -1,0 +1,6 @@
+Filters: [config_validation]
+Randomness seeded to: 2447160867
+Slicing result exported to <tmp>
+===============================================================================
+All tests passed (38 assertions in 5 test cases)
+

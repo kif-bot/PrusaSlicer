@@ -1,0 +1,156 @@
+Filters: [ConfigValidation]
+Randomness seeded to: 933948175
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The validation rejects the values that 2.x rejected
+-------------------------------------------------------------------------------
+tests/fff_print/test_config_validation.cpp:144
+...............................................................................
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  perimeters < 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  top_solid_layers < 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  bottom_solid_layers < 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  infill_every_layers < 1
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  skirt_height < 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  fill_density > 100 %
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  extrusion_multiplier > max
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  extrusion_multiplier < 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  extrusion_multiplier == 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  bridge_flow_ratio == 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  extruder_clearance_radius == 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  extruder_clearance_height == 0
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  filament_diameter < 1
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  firmware retraction with a flavor without it
+
+tests/fff_print/test_config_validation.cpp:227: FAILED:
+  CHECK( has_error(errors, invalid.code, invalid.key) )
+with expansion:
+  false
+with message:
+  firmware retraction with wipe
+
+-------------------------------------------------------------------------------
+The validation checks the overrides of objects and volumes
+-------------------------------------------------------------------------------
+tests/fff_print/test_config_validation.cpp:240
+...............................................................................
+
+tests/fff_print/test_config_validation.cpp:258: FAILED:
+  CHECK_FALSE( errors.empty() )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+The validation checks the overrides of objects and volumes
+-------------------------------------------------------------------------------
+tests/fff_print/test_config_validation.cpp:240
+...............................................................................
+
+tests/fff_print/test_config_validation.cpp:258: FAILED:
+  CHECK_FALSE( errors.empty() )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A flow error of the slicing is a slicing error
+-------------------------------------------------------------------------------
+tests/fff_print/test_config_validation.cpp:268
+...............................................................................
+
+tests/fff_print/test_config_validation.cpp:268: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  Flow::mm3_per_mm() produced negative flow. Did you set some extrusion width
+  too small?
+
+===============================================================================
+test cases:  6 |  3 passed |  3 failed
+assertions: 45 | 27 passed | 18 failed
+

@@ -1,0 +1,91 @@
+== default: 
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; bridge_flow_ratio = 1
+; extruder_clearance_height = 33
+; extruder_clearance_radius = 75
+; extrusion_multiplier = 1
+; filament_diameter = 1.75
+; infill_every_layers = 1
+; perimeters = 2
+error output (without log lines):
+== extrusion_multiplier: --extrusion-multiplier -1
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 3833
+total positive E: 1253 mm
+; bridge_flow_ratio = 1
+; extruder_clearance_height = 33
+; extruder_clearance_radius = 75
+; extrusion_multiplier = -1
+; filament_diameter = 1.75
+; infill_every_layers = 1
+; perimeters = 2
+error output (without log lines):
+== filament_diameter: --filament-diameter 0.2
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 95529 mm
+; bridge_flow_ratio = 1
+; extruder_clearance_height = 33
+; extruder_clearance_radius = 75
+; extrusion_multiplier = 1
+; filament_diameter = 0.2
+; infill_every_layers = 1
+; perimeters = 2
+error output (without log lines):
+== bridge_flow_ratio: --bridge-flow-ratio 0
+exit code: 134
+G-code written: no
+error output (without log lines):
+    terminate called after throwing an instance of 'Slic3r::FlowErrorNegativeFlow'
+      what():  Flow::mm3_per_mm() produced negative flow. Did you set some extrusion width too small?
+== extruder_clearance: --extruder-clearance-radius 0 --extruder-clearance-height 0 --complete-objects --duplicate 2
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 2899 mm
+; bridge_flow_ratio = 1
+; extruder_clearance_height = 0
+; extruder_clearance_radius = 0
+; extrusion_multiplier = 1
+; filament_diameter = 1.75
+; infill_every_layers = 1
+; perimeters = 2
+error output (without log lines):
+== perimeters: --perimeters -2
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 3377 mm
+; bridge_flow_ratio = 1
+; extruder_clearance_height = 33
+; extruder_clearance_radius = 75
+; extrusion_multiplier = 1
+; filament_diameter = 1.75
+; infill_every_layers = 1
+; perimeters = -2
+error output (without log lines):
+== infill_every_layers: --infill-every-layers 0
+exit code: 0
+G-code written: yes
+extrusion moves with negative E: 0
+total positive E: 1451 mm
+; bridge_flow_ratio = 1
+; extruder_clearance_height = 33
+; extruder_clearance_radius = 75
+; extrusion_multiplier = 1
+; filament_diameter = 1.75
+; infill_every_layers = 0
+; perimeters = 2
+error output (without log lines):
+== layer_height: --layer-height 0
+exit code: 1
+G-code written: no
+error output (without log lines):
+    Layer height too small
+    See config keys: layer_height
+    

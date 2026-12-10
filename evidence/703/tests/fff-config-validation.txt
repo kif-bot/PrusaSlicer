@@ -1,0 +1,6 @@
+Filters: [ConfigValidation]
+Randomness seeded to: 4064177072
+[2026-12-10 02:28:13.417] [error] [Print.cpp:1823] Slicing failed on an invalid flow: Flow::mm3_per_mm() produced negative flow. Did you set some extrusion width too small?
+===============================================================================
+All tests passed (57 assertions in 6 test cases)
+
