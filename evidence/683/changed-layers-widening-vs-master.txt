@@ -1,19 +1,24 @@
 ### i134-box-5x4-15-magnets-6x2.gcode
- z 2.2 {'Bridge infill': (8748, 8749)}
- z 5.2 {'Solid infill': (5481, 5488), 'Bridge infill': (70257, 70252)}
-### i137-brueckengraddurcheinander.gcode
- z 4.6 {'Bridge infill': (8984, 8983), 'Solid infill': (596, 599)}
+ z 5.2 {'Solid infill': (5481, 5511), 'Bridge infill': (70257, 70270)}
 ### i147-TPUDuckNoInfillBugSample.gcode
- z 22.7 {'Solid infill': (448, 440), 'Bridge infill': (210, 233)}
-### i151-pi3b-hextop-stl.gcode
- z 3.2 {'Perimeter': (417, 417)}
- z 3.4 {'Perimeter': (468, 467)}
-### i160-usbadustcoverextended-grip.gcode
- z 0.2 {'Support material': (270, 271)}
- z 1.696 {'Support material': (42, 44)}
- z 2.07 {'Support material': (42, 44)}
- z 2.44 {'Support material': (42, 44)}
- z 2.818 {'Support material': (42, 44)}
- z 3.192 {'Support material interface': (35, 36)}
- z 3.566 {'Support material interface': (33, 35)}
- z 3.94 {'Support material interface': (35, 34)}
+ z 22.7 {'Bridge infill': (210, 233), 'Solid infill': (448, 440)}
+### i151-pi3b-hextop.gcode
+ z 0.3 {'Support material': (904, 904)}
+ z 1.15 {'Support material': (891, 888)}
+ z 1.375 {'Support material': (889, 884)}
+ z 1.6 {'Support material': (889, 884)}
+ z 1.825 {'Support material': (889, 884)}
+ z 2.05 {'Support material': (889, 884)}
+ z 2.275 {'Support material': (883, 881)}
+ z 2.5 {'Support material': (883, 881)}
+ z 2.7 {'Support material': (883, 881)}
+ z 11.98 {'Support material': (691, 688)}
+ z 12.58 {'Support material': (557, 523)}
+ z 12.78 {'Support material interface': (2097, 2094)}
+ z 12.9 {'Support material interface': (822, 814)}
+ z 12.98 {'Support material': (332, 328)}
+ z 13.1 {'Support material': (296, 291)}
+ z 13.3 {'Support material': (626, 596)}
+ z 13.5 {'Support material': (567, 559)}
+ z 13.7 {'Support material': (115, 112)}
+ z 13.9 {'Support material': (108, 105)}

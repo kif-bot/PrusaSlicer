@@ -1,0 +1,27 @@
+## i147-TPUDuckNoInfillBugSample z 22.7 (master -> widening)
+master: bridge 210 mm; main directions: 159 deg 78%, 157 deg 6%, 162 deg 4%, 156 deg 4%, 163 deg 3%, 115 deg 1%; lines over 1 mm: 22, mean 9.1, median 9.0 mm
+widening: bridge 233 mm; main directions: 159 deg 71%, 157 deg 10%, 163 deg 7%, 162 deg 5%, 156 deg 3%, 115 deg 1%; lines over 1 mm: 24, mean 9.3, median 9.3 mm
+## i134-box-5x4-15-magnets-6x2 z 5.2 (master -> widening)
+master: bridge 70257 mm; main directions: 90 deg 97%, 91 deg 2%, 0 deg 1%, 57 deg 0%, 107 deg 0%, 89 deg 0%; lines over 1 mm: 1790, mean 38.8, median 39.4 mm
+widening: bridge 70270 mm; main directions: 90 deg 96%, 91 deg 2%, 0 deg 1%, 57 deg 0%, 107 deg 0%, 89 deg 0%; lines over 1 mm: 1788, mean 38.9, median 39.4 mm
+## i149-hot-wheels-launcher-snug-bridges z 28.4 (widening -> wrap fix)
+widening: bridge 761 mm; main directions: 176 deg 94%, 0 deg 3%, 90 deg 2%, 163 deg 0%, 149 deg 0%, 24 deg 0%; lines over 1 mm: 41, mean 18.2, median 26.8 mm
+wrap fix: bridge 782 mm; main directions: 90 deg 95%, 0 deg 3%, 88 deg 2%, 71 deg 0%; lines over 1 mm: 59, mean 12.8, median 12.6 mm
+## i133-Saxhllare-onshape_tesselated_fine z 21.8 (widening -> wrap fix)
+widening: bridge 5507 mm; main directions: 123 deg 88%, 27 deg 1%, 7 deg 1%, 3 deg 1%, 10 deg 1%, 126 deg 1%; lines over 1 mm: 933, mean 5.4, median 4.6 mm
+wrap fix: bridge 5510 mm; main directions: 103 deg 88%, 27 deg 1%, 102 deg 1%, 7 deg 1%, 3 deg 1%, 10 deg 1%; lines over 1 mm: 981, mean 5.2, median 4.1 mm
+## i133-Saxhllare-Saxhllare z 3.82792 (widening -> wrap fix)
+widening: bridge 41777 mm; main directions: 19 deg 27%, 18 deg 16%, 21 deg 15%, 20 deg 7%, 22 deg 6%, 93 deg 5%; lines over 1 mm: 3325, mean 12.2, median 12.5 mm
+wrap fix: bridge 41831 mm; main directions: 19 deg 27%, 18 deg 16%, 21 deg 15%, 90 deg 9%, 20 deg 7%, 22 deg 6%; lines over 1 mm: 3319, mean 12.2, median 12.6 mm
+## i133-Saxhllare-Saxhllare z 16.8908 (widening -> wrap fix)
+widening: bridge 2551 mm; main directions: 117 deg 26%, 112 deg 24%, 113 deg 21%, 120 deg 7%, 118 deg 5%, 24 deg 3%; lines over 1 mm: 635, mean 3.6, median 3.2 mm
+wrap fix: bridge 2548 mm; main directions: 117 deg 26%, 107 deg 24%, 113 deg 21%, 120 deg 7%, 118 deg 5%, 24 deg 3%; lines over 1 mm: 635, mean 3.6, median 3.2 mm
+## i134-box-5x4-15-magnets-6x2 z 2.2 (widening -> wrap fix)
+widening: bridge 8748 mm; main directions: 90 deg 3%, 40 deg 2%, 43 deg 2%, 42 deg 2%, 109 deg 2%, 47 deg 2%; lines over 1 mm: 1464, mean 5.6, median 6.4 mm
+wrap fix: bridge 8743 mm; main directions: 90 deg 3%, 40 deg 2%, 43 deg 2%, 42 deg 2%, 109 deg 2%, 47 deg 2%; lines over 1 mm: 1464, mean 5.6, median 6.4 mm
+## i134-box-5x4-15-magnets-6x2 z 5.2 (widening -> wrap fix)
+widening: bridge 70270 mm; main directions: 90 deg 96%, 91 deg 2%, 0 deg 1%, 57 deg 0%, 107 deg 0%, 89 deg 0%; lines over 1 mm: 1788, mean 38.9, median 39.4 mm
+wrap fix: bridge 70263 mm; main directions: 90 deg 97%, 91 deg 2%, 0 deg 1%, 57 deg 0%, 107 deg 0%, 89 deg 0%; lines over 1 mm: 1791, mean 38.8, median 39.4 mm
+## i137-brueckengraddurcheinander z 4.6 (widening -> wrap fix)
+widening: bridge 8984 mm; main directions: 10 deg 48%, 17 deg 24%, 13 deg 24%, 90 deg 2%, 0 deg 1%, 163 deg 0%; lines over 1 mm: 319, mean 27.7, median 37.7 mm
+wrap fix: bridge 8982 mm; main directions: 17 deg 24%, 10 deg 24%, 13 deg 24%, 11 deg 24%, 90 deg 2%, 0 deg 1%; lines over 1 mm: 320, mean 27.6, median 37.8 mm
