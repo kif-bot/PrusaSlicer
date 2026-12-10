@@ -1,0 +1,21 @@
+Filters: "*keeps the virtual extruders*"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+--save keeps the virtual extruders of a loaded configuration for --load
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigFileTests.cpp:120
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigFileTests.cpp:143: FAILED:
+  REQUIRE( resaved.contains("virtual_extruders") )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+

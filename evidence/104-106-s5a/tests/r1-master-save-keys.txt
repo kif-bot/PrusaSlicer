@@ -1,0 +1,6 @@
+# Master a350bbf82a, a configuration without a print mode:
+#   prusa-slicer --save plain.json
+# and the keys of its "configuration" object (python3, json.load):
+plain exit=0
+plain.json configuration keys: ['print_settings', 'toolprint_settings', 'printer_settings', 'filament_settings', 'project_settings']
+contains macro_overrides: False, contains macro_slot_overrides: False

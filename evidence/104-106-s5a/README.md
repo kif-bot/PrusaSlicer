@@ -33,7 +33,8 @@ printer with "0.20mm BALANCED @COREONE 0.4HF" and Prusament PLA.
   /tmp/s5a-export/missing-folder/config.json: No such file or directory". No file is written.
 - `after/04-ctrl-e.txt`: Ctrl+E (a key event through the test server) opens the same dialog and
   writes `exported-ctrl-e.json`, byte for byte the same as `exported.json`.
-- `after/help-save.png` (`.txt`): the new help of `--save`.
+- `after/help-save.png` (`.txt`): the new help of `--save`, as of the r1 head (it names the virtual
+  extruders and says that `--output` is written instead of FILE).
 
 ![menu](after/01-file-export-menu.png)
 ![exported](after/02-exported-notification.png)
@@ -66,3 +67,23 @@ The other new tests (`ConfigFileTests`, `ConfigExportTests`, `CLIConfigFileTests
 writes the file --save writes" and "--load of an exported configuration gives the same
 configuration") use functions that do not exist on master. `ReadCLITests` "--help tells what --save
 writes" checks phrases that the help of master does not have (`before/help-save.txt`).
+
+## Review round r1 (head `30a0fb3cbf45c88db81cd2b562fcd015a56698dc`)
+
+- The configuration file now keeps the virtual extruders of the printer under `virtual_extruders`
+  (the key and form of a 3MF project), and `--load` reads them.
+  `tests/r1-base-virtual-extruders-test.txt`: `CLIConfigFileTests` "--save keeps the virtual
+  extruders of a loaded configuration for --load", run on master `a350bbf82a` with only this test
+  added: it fails, the file saved after `--load` has no `virtual_extruders`. It passes on the head,
+  as do "--load of an exported configuration keeps the virtual extruders and print modes" (a real
+  multi-tool profile with a blend and a print mode overriding a value of the second slot, Export
+  Config, `--load`, `--save`) and the new `ConfigFileTests`.
+- `tests/r1-master-save-keys.txt`: `--save` of master without a print mode writes only the five
+  settings keys in `configuration`. It never wrote empty `macro_overrides` or `macro_slot_overrides`
+  keys, so the output of a configuration without a print mode is unchanged by this branch.
+- `after/help-save.png` (`.txt`) are replaced by the help of the r1 head.
+- `tests/r1-ctest-head-summary.txt`: the full ctest of the r1 head: 22/22 passed.
+
+The GUI screenshots above are of the r0 build. The r1 changes do not change what they show: the
+default printer has no virtual extruders, so its exported file is the same.
+
