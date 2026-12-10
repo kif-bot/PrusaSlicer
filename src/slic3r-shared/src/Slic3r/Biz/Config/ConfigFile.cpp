@@ -16,6 +16,37 @@
 
 namespace Slic3r::Biz::Config {
 
+namespace {
+
+/**
+ * @brief Orders the keys of every "features" object in @p json, and of the objects within it.
+ *
+ * The features of the hardware, its tools and the materials are unordered maps, so the same
+ * printer would be written with its features in another order by another run, or after another
+ * way of loading it. Sorted, the configuration file of the same printer is the same file.
+ */
+void sort_features(nlohmann::ordered_json& json, const bool in_features = false)
+{
+    if (json.is_array()) {
+        for (nlohmann::ordered_json& element : json) {
+            sort_features(element, in_features);
+        }
+        return;
+    }
+    if (!json.is_object()) {
+        return;
+    }
+    for (auto& [key, value] : json.items()) {
+        sort_features(value, in_features || key == "features");
+    }
+    if (in_features) {
+        // A JSON object keeps its keys sorted.
+        json = nlohmann::ordered_json(nlohmann::json(json));
+    }
+}
+
+} // namespace
+
 nlohmann::ordered_json configuration_file_json(
     const Domain::Preset::SelectedPresetMetadata& preset_metadata,
     const Domain::ConfigPack& config_pack
@@ -26,6 +57,7 @@ nlohmann::ordered_json configuration_file_json(
 
     nlohmann::ordered_json json;
     json[PRESET_METADATA] = nlohmann::ordered_json(preset_metadata);
+    sort_features(json[PRESET_METADATA]);
     json[CONFIGURATION] =
         std::visit([](const auto& config) { return to_json(config); }, config_pack);
     return json;

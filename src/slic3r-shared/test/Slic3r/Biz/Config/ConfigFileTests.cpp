@@ -12,6 +12,7 @@
 #include <boost/nowide/fstream.hpp>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -109,6 +110,47 @@ TEST_CASE("The configuration file keeps a print mode", "[ConfigFile]")
     REQUIRE(loaded.has_value());
     CHECK(loaded->issues.empty());
     CHECK(loaded->config == config);
+}
+
+TEST_CASE("The configuration file of the same printer is the same file", "[ConfigFile]")
+{
+    using namespace Slic3r::Domain;
+    using Preset::FeatureValue;
+    std::vector<std::string> names;
+    for (int i = 0; i < 40; ++i) {
+        names.push_back("feature_" + std::to_string(i));
+    }
+
+    // The features are unordered maps: the same features, inserted in another order or into a
+    // map with another history, may be iterated in another order.
+    const auto make_metadata = [&names](const bool reversed)
+    {
+        Preset::SelectedPresetMetadata metadata{
+            .hw_config = Preset::HwPrinterConfig{.technology = PrinterTechnology::FFF}
+        };
+        Preset::FeatureValueMap& features = metadata.hw_config.features;
+        if (reversed) {
+            features.reserve(1000);
+            for (auto name = names.rbegin(); name != names.rend(); ++name) {
+                features.emplace(*name, FeatureValue{true});
+            }
+        } else {
+            for (const std::string& name : names) {
+                features.emplace(name, FeatureValue{true});
+            }
+        }
+        return metadata;
+    };
+    const ConfigPack config{ConfigPackFDM{}};
+    const ordered_json json = configuration_file_json(make_metadata(false), config);
+
+    CHECK(json.dump() == configuration_file_json(make_metadata(true), config).dump());
+    std::vector<std::string> keys;
+    for (const auto& [key, value] : json.at("preset").at("hw_config").at("features").items()) {
+        keys.push_back(key);
+    }
+    CHECK(std::is_sorted(keys.begin(), keys.end()));
+    CHECK(keys.size() == names.size());
 }
 
 TEST_CASE("The configuration file is written, or the reason why not is told", "[ConfigFile]")
