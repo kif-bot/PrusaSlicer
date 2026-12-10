@@ -128,3 +128,53 @@ TEST_CASE("PrintObject: extreme mesh coordinates (regression test for coord_t ov
         }
     }
 }
+
+namespace {
+
+// Islands of the first layer of an object made of two 10 x 10 x 2 mm boxes side by side with a
+// gap between them. The second box is a part with its own fill density, so that the object has
+// two regions.
+size_t first_layer_islands(double gap, double slice_closing_radius)
+{
+    using Biz::Algorithms::ModelObject::add_volume;
+    using Slic3r::Biz::Algorithms::TriangleMesh::make_cube;
+
+    TestConfig config;
+    config.print.items.opt("elefant_foot_compensation").set(0.2);
+    config.print.items.opt("slice_closing_radius").set(slice_closing_radius);
+    config.print.items.opt("skirts").set(0);
+
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "boxes.stl";
+    add_volume(object, make_cube(10., 10., 2.));
+    Domain::TriangleMesh second = make_cube(10., 10., 2.);
+    second.translate(Vec3f(float(10. + gap), 0.f, 0.f));
+    Domain::ModelVolume* volume = add_volume(object, second);
+    volume->volume_settings.overrides.set("fill_density", Domain::Percentage{50});
+    object->add_instance();
+    init_print(std::initializer_list<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+    REQUIRE(print.objects().size() == 1);
+    REQUIRE(!print.objects().front()->layers().empty());
+    return print.objects().front()->layers().front()->lslices.size();
+}
+
+} // namespace
+
+TEST_CASE(
+    "PrintObject: The first layer of an object with several regions is closed with its own slice closing radius",
+    "[PrintObject]"
+)
+{
+    // With elephant foot compensation, the first layer of an object with several regions is closed
+    // by 1.5 times the slice closing radius, which joins the two boxes across a 0.75 mm gap with a
+    // radius of 0.3 mm but not with the default radius. The slicing itself closes gaps up to twice
+    // the radius only. Each object is to use its own radius, also after an object with another one
+    // was sliced in the same process.
+    const double gap = 0.75;
+    CHECK(first_layer_islands(gap, 0.049) == 2);
+    CHECK(first_layer_islands(gap, 0.3) == 1);
+    CHECK(first_layer_islands(gap, 0.049) == 2);
+}
