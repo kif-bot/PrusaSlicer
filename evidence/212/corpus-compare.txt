@@ -1,0 +1,13 @@
+c1l-cube20.gcode: lines 12785 -> 12785, differing 3; feed rates unchanged
+c1l-cyl6.gcode: lines 5419 -> 5419, differing 3; feed rates unchanged
+c1l-tube.gcode: lines 19146 -> 19146, differing 3; feed rates unchanged
+c1l-wedge.gcode: lines 5458 -> 5458, differing 3; feed rates unchanged
+i212.gcode: lines 65329 -> 66668, differing 63188; External perimeter: max F 2700->1639; Internal infill: max F 5896->5896; Perimeter: max F 4800->4800; Solid infill: max F 7059->7200; Support material: max F 6721->6721; Support material interface: max F 3000->3000
+mk4-cube20.gcode: lines 10968 -> 10968, differing 3; feed rates unchanged
+mk4-cyl6.gcode: lines 4700 -> 4700, differing 3; feed rates unchanged
+mk4-tube.gcode: lines 18254 -> 18254, differing 3; feed rates unchanged
+mk4-wedge.gcode: lines 5170 -> 5170, differing 3; feed rates unchanged
+mk4issue-cube20.gcode: lines 10962 -> 10962, differing 3; feed rates unchanged
+mk4issue-cyl6.gcode: lines 4700 -> 4700, differing 3; feed rates unchanged
+mk4issue-tube.gcode: lines 18270 -> 18270, differing 3; feed rates unchanged
+mk4issue-wedge.gcode: lines 5166 -> 5166, differing 3; feed rates unchanged

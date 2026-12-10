@@ -1,0 +1,27 @@
+! job ps3-e15-base-20261209-201329-24b95a4d5030 expires at 2026-12-10 19:13 UTC
+! job ps3-e15-base-20261209-201344-2c1dfa268d91 expires at 2026-12-10 19:13 UTC
+! job ps3-e25-base-20261209-201548-6740c659844a expires at 2026-12-10 19:15 UTC
+Filters: "The small perimeter speed does not speed up a slower perimeter"
+Randomness seeded to: 1336933221
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The small perimeter speed does not speed up a slower perimeter
+  An external perimeter slower than the small perimeter speed keeps its speed
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:460
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:467: FAILED:
+  CHECK( feed_rates.at("External perimeter") == std::set<double>{20. * 60.} )
+with expansion:
+  { 2700.0 } == { 1200.0 }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 5 passed | 1 failed
+
+EXIT=42

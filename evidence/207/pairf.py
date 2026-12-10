@@ -37,6 +37,8 @@ def moves(path):
             for key in ('filament_diameter', 'filament_max_volumetric_speed', 'max_volumetric_speed'):
                 if line.startswith(f'; {key} ='):
                     cfg[key] = float(line.split('=')[1].split(',')[0])
+            if line.startswith(('G2 ', 'G3 ')):
+                raise SystemExit(f'{path}: has arcs (G2/G3), which this check does not follow; use a file sliced without arc fitting')
             if not line.startswith('G1 ') and not line.startswith('G0 '):
                 continue
             code = line.split(';')[0]

@@ -1,0 +1,28 @@
+! job ps3-e15-base-20261209-201329-24b95a4d5030 expires at 2026-12-10 19:13 UTC
+! job ps3-e15-base-20261209-201344-2c1dfa268d91 expires at 2026-12-10 19:13 UTC
+! job ps3-e25-base-20261209-201548-6740c659844a expires at 2026-12-10 19:15 UTC
+ 1/22 Test  #1: slic3r-base-tests ....................   Passed    0.07 sec
+ 2/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.02 sec
+ 3/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.09 sec
+ 4/22 Test  #7: libpgcode-tests ......................   Passed    0.05 sec
+ 5/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.10 sec
+ 6/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.16 sec
+ 7/22 Test  #2: slic3r-domain-tests ..................   Passed    0.28 sec
+ 8/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.02 sec
+ 9/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.29 sec
+10/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.37 sec
+11/22 Test #18: slic3r-shared-wx-tests ...............   Passed    1.57 sec
+12/22 Test #19: thumbnails_tests .....................   Passed    0.23 sec
+13/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    5.48 sec
+14/22 Test #20: libslic3r_tests ......................   Passed   18.35 sec
+15/22 Test #10: slic3r-biz-lua-tests .................   Passed   25.62 sec
+16/22 Test #13: slic3r-platform-tests ................   Passed   41.44 sec
+17/22 Test #22: sla_print_tests ......................   Passed   73.04 sec
+18/22 Test  #8: libseqarrange_tests ..................   Passed  124.61 sec
+19/22 Test #12: slic3r-app-launcher-tests ............   Passed  143.42 sec
+20/22 Test #21: fff_print_tests ......................   Passed  393.16 sec
+1/1 Test #11: slic3r-app-cli-tests .............   Passed  934.81 sec
+100% tests passed, 0 tests failed out of 1
+1/1 Test #16: slic3r-shared-tests ..............   Passed  1155.74 sec
+100% tests passed, 0 tests failed out of 1
+CTEST_EXIT=0
