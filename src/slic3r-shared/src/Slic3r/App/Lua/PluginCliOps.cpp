@@ -356,7 +356,12 @@ void plugin_init(PluginInitActionParams& params)
             check_params_value("license", params.license.value(), validate_license);
         }
 
-        auto base_dir = fs::path{resources_dir()} / "lua_template" / "project.plugin";
+        if (std::ranges::find(PLUGIN_INIT_TYPES, std::string_view{params.type})
+            == PLUGIN_INIT_TYPES.end())
+        {
+            fail_error(fmt::format("Unknown plugin type: {}", params.type));
+        }
+        auto base_dir = fs::path{resources_dir()} / "lua_template" / params.type;
         auto dest_dir = fs::path{params.dest_path} / params.id.value();
         if (fs::exists(dest_dir)) {
             bool handled = false;
@@ -379,10 +384,16 @@ void plugin_init(PluginInitActionParams& params)
         fs::create_directories(dest_dir);
         console_output(fmt::format("Created directory {}", dest_dir.string()));
 
-        auto script_path_src  = base_dir / "hello.lua";
-        auto script_path_dest = dest_dir / "hello.lua";
-        fs::copy_file(script_path_src, script_path_dest);
-        console_output(fmt::format("Created file {}", script_path_dest.string()));
+        // The scripts of the template: hello.lua of a project plugin, the post-processor of a
+        // bundle of G-code post-processors.
+        for (const fs::directory_entry& entry : fs::directory_iterator{base_dir}) {
+            if (!fs::is_regular_file(entry.path()) || entry.path().extension() != ".lua") {
+                continue;
+            }
+            auto script_path_dest = dest_dir / entry.path().filename();
+            fs::copy_file(entry.path(), script_path_dest);
+            console_output(fmt::format("Created file {}", script_path_dest.string()));
+        }
 
         auto manifest_path_src  = (base_dir / META_FILENAME).string();
         auto manifest_path_dest = (dest_dir / META_FILENAME).string();

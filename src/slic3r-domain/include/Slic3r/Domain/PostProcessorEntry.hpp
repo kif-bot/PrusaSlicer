@@ -137,6 +137,38 @@ tl::expected<std::string, std::string> edit_post_processor_entry(
 );
 
 /**
+ * @brief The short form of an entry on the command line (spec E06, D21):
+ * `<bundle id>.<plugin id>[@<version>]`, an enabled entry without parameters.
+ */
+struct PostProcessorShorthand
+{
+    // The full id of the post-processor: <bundle id>.<plugin id>.
+    std::string plugin;
+    // The version of the bundle, nothing if the short form gives none.
+    std::optional<std::string> version;
+
+    bool operator==(const PostProcessorShorthand&) const = default;
+
+    /**
+     * @brief Parses the short form.
+     *
+     * @return The short form, or a description of the first problem found.
+     */
+    static tl::expected<PostProcessorShorthand, std::string> parse(std::string_view text);
+
+    /**
+     * @brief The entry of the short form with the given version of the bundle.
+     */
+    PostProcessorEntry entry(std::string bundle_version) const;
+};
+
+/**
+ * @brief True if the text is written as a JSON entry: it starts with '{' (after white space).
+ * Other text given for an entry on the command line is the short form (PostProcessorShorthand).
+ */
+bool is_post_processor_json_text(std::string_view text);
+
+/**
  * @brief An enabled entry with its position in the config options.
  */
 struct ChainedPostProcessorEntry

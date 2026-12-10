@@ -208,8 +208,12 @@ int run(InitParams& init_params)
 
     CLIRuntime runtime{init_params};
 
-    // subcommands do not need loaded presets
-    if (!init_params.action.has_subcommand_action()) {
+    // Subcommands do not need loaded presets, except plugin post-process, which finds the printer
+    // of the configuration of the G-code among them.
+    if (!init_params.action.has_subcommand_action()
+        || std::holds_alternative<
+            PluginPostProcessActionParams>(init_params.action.subcommand_action))
+    {
         try {
             runtime.load_standard_preset_bundle();
         } catch (const boost::filesystem::filesystem_error& filesystem_error) {
@@ -229,8 +233,8 @@ int run(InitParams& init_params)
     if (const std::optional<int> exit_code = process_profiles_sharing(runtime, init_params)) {
         return exit_code.value();
     }
-    if (process_plugin_subcommand(runtime, init_params)) {
-        return EXIT_SUCCESS;
+    if (const std::optional<int> exit_code = process_plugin_subcommand(runtime, init_params)) {
+        return exit_code.value();
     }
 
     // A loaded 3MF brings its own placement, so skip arrange.

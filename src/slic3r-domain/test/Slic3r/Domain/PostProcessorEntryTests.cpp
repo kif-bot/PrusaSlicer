@@ -4,10 +4,12 @@
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/PostProcessPlan.hpp"
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
+#include "Slic3r/Domain/RemovedConfigOptions.hpp"
 
 #include <algorithm>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -279,6 +281,80 @@ TEST_CASE("The post-processor options are lists of entries", "[PostProcessorEntr
         CHECK(it->cli == ConfigItemDef::nocli);
         CHECK(it->full_width);
     }
+}
+
+TEST_CASE("The short form of a post-processor entry is read strictly", "[PostProcessorEntry]")
+{
+    SECTION("Without a version")
+    {
+        const auto shorthand{PostProcessorShorthand::parse("com.example.tools.pause")};
+        REQUIRE(shorthand.has_value());
+        CHECK(shorthand->plugin == "com.example.tools.pause");
+        CHECK_FALSE(shorthand->version.has_value());
+        // The installed version is given to the entry, which is enabled without parameters.
+        const PostProcessorEntry entry{shorthand->entry("1.2.0")};
+        CHECK(
+            entry.serialize()
+            == R"({"plugin":"com.example.tools.pause","version":"1.2.0","enabled":true,"params":{}})"
+        );
+    }
+    SECTION("With a version")
+    {
+        const auto shorthand{PostProcessorShorthand::parse("com.example.tools.pause@2.0.1")};
+        REQUIRE(shorthand.has_value());
+        CHECK(shorthand->plugin == "com.example.tools.pause");
+        CHECK(shorthand->version == std::optional<std::string>{"2.0.1"});
+        // The given version wins over the installed one.
+        CHECK(shorthand->entry("1.2.0").version == "2.0.1");
+        CHECK(PostProcessorEntry::parse(shorthand->entry("1.2.0").serialize()).has_value());
+    }
+    SECTION("Invalid text")
+    {
+        for (const std::string text :
+             {"",
+              "pause",
+              "com.example..pause",
+              ".com.example",
+              "com.example.",
+              "com.example/pause",
+              "C:\\plugins\\pause.lua",
+              "com.example.pause@",
+              "com.example.pause@1.2",
+              "com.example.pause@x.y.z",
+              "com.example.pause@1.2.0@1.2.0",
+              "@1.2.0"})
+        {
+            INFO(text);
+            const auto shorthand{PostProcessorShorthand::parse(text)};
+            REQUIRE_FALSE(shorthand.has_value());
+            CHECK_FALSE(shorthand.error().empty());
+        }
+    }
+}
+
+TEST_CASE(
+    "A post-processor entry on the command line is JSON when it starts with a brace",
+    "[PostProcessorEntry]"
+)
+{
+    CHECK(is_post_processor_json_text(valid_entry));
+    CHECK(is_post_processor_json_text("  \n{"));
+    // An invalid JSON entry is still an entry, kept as it is (D20).
+    CHECK(is_post_processor_json_text("{not json"));
+    CHECK_FALSE(is_post_processor_json_text("com.example.tools.pause"));
+    CHECK_FALSE(is_post_processor_json_text(""));
+    CHECK_FALSE(is_post_processor_json_text("   "));
+}
+
+TEST_CASE("post_process is a removed option", "[PostProcessorEntry]")
+{
+    const auto& defs{get_defs_fdm().defs()};
+    CHECK(std::ranges::find(defs, "post_process", &ConfigItemDef::name) == defs.end());
+    const std::optional<std::string_view> reason{removed_config_option_reason("post_process")};
+    REQUIRE(reason.has_value());
+    CHECK(reason->find("post-processor") != std::string_view::npos);
+    CHECK_FALSE(removed_config_option_reason("layer_height").has_value());
+    CHECK_FALSE(removed_config_option_reason("unknown_key").has_value());
 }
 
 TEST_CASE("An edited post-processor entry keeps what it does not know", "[PostProcessorEntry]")

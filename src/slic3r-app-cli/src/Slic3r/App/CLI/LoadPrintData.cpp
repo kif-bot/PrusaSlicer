@@ -1,5 +1,6 @@
 #include "Slic3r/App/CLI/LoadPrintData.hpp"
 
+#include "Slic3r/App/CLI/CLIPostProcessing.hpp"
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 #include "Slic3r/App/CLI/CLIUtils.hpp"
 #include "Slic3r/App/CLI/ConfigOptionSelection.hpp"
@@ -861,6 +862,14 @@ apply_config_overrides(CLIRuntime& runtime, const std::vector<ConfigItem>& confi
 }
 
 /**
+ * @return The configuration option is a list of G-code post-processors (D21).
+ */
+static bool is_post_processor_list(const std::string& key)
+{
+    return key == "print_post_processors" || key == "printer_post_processors";
+}
+
+/**
  * @brief Converts the configuration options given for the selected printer (config container) for
  * its technology and applies them to it.
  *
@@ -915,7 +924,30 @@ static bool apply_printer_config_options(
                 << std::endl;
             continue;
         }
-        config_items.push_back(std::move(converted->value()));
+        ConfigItem item = converted->value();
+        if (const CLIPostProcessing* post_processing = runtime.post_processing();
+            post_processing != nullptr && is_post_processor_list(item.def().name))
+        {
+            // The short forms of the entries are completed with the installed versions (D21).
+            const tl::expected<std::vector<std::string>, std::string> entries =
+                expand_post_processor_entries(
+                    item.get<std::vector<std::string>>(),
+                    post_processing->resolver()
+                );
+            if (!entries.has_value()) {
+                boost::nowide::cerr
+                    << "Error"
+                    << (printer_name.empty() ? std::string{} : " for the printer " + printer_name)
+                    << ": "
+                    << config_option.option->option
+                    << ": "
+                    << entries.error()
+                    << std::endl;
+                return false;
+            }
+            item.set(entries.value());
+        }
+        config_items.push_back(std::move(item));
     }
     return apply_config_overrides(runtime, config_items);
 }
