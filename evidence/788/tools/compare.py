@@ -20,9 +20,10 @@ def read_hulls(path):
     # row of placement 0 at z = 0.
     for line in Path(path).read_text().splitlines():
         f = line.split("\t")
-        if len(f) != 13 or not f[1].isdigit():
+        # 14 columns from the third revision on (the number of points of the exact hull).
+        if len(f) not in (13, 14) or not f[1].isdigit():
             continue
-        name, tris, placement, z, npts, check, grain1, exact, obj, c_out, c_area, g_out, g_area = f
+        name, tris, placement, z, npts, check, grain1, exact, obj, c_out, c_area, g_out, g_area = f[:13]
         if placement == "0" and z == "0.0":
             seen[name] = seen.get(name, 0) + 1
         mesh = name if seen[name] == 1 else f"{name} ({seen[name]})"

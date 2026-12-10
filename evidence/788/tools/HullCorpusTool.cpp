@@ -8,7 +8,8 @@
 //   - the exact hull (convex_hull() of its_collect_mesh_projection_points_above()),
 //   - ModelObject::convex_hull_2d() of a one-volume object (the arrange outline), on the z = 0 rows,
 // and, for the first two, how far the exact hull reaches outside them (mm; -1 when they are empty
-// although the exact hull is not) and the area they miss (mm2).
+// although the exact hull is not) and the area they miss (mm2), and the number of points of the exact
+// hull (2 for collinear points).
 // With HULL_TIMING set, it also times its_convex_hull_2d_above() per mesh.
 //
 // Run: HULL_MESHES=list.txt slic3r-biz-algorithms-tests "[.hull_corpus]" > out.tsv
@@ -156,7 +157,7 @@ TEST_CASE("Hull corpus dump", "[.hull_corpus]")
     // Placements: as is, rotated about Z, and tilted (sunk part below the bed is cut away).
     const std::vector<Vec3d> rotations{{0., 0., 0.}, {0., 0., 0.3}, {0.4, -0.2, 0.7}};
 
-    std::printf("mesh\ttriangles\tplacement\tz\tpoints\tcheck\tgrain1\texact\tobject\tcheck_out_mm\tcheck_missing_mm2\tgrain1_out_mm\tgrain1_missing_mm2\n");
+    std::printf("mesh\ttriangles\tplacement\tz\tpoints\tcheck\tgrain1\texact\tobject\tcheck_out_mm\tcheck_missing_mm2\tgrain1_out_mm\tgrain1_missing_mm2\texact_points\n");
     for (const std::string& file : files) {
         const indexed_triangle_set its = load_mesh(file);
         const std::string name         = file.substr(file.find_last_of('/') + 1);
@@ -194,11 +195,11 @@ TEST_CASE("Hull corpus dump", "[.hull_corpus]")
                 const Polygon check = Biz::Algorithms::TriangleMesh::its_convex_hull_2d_above(its, trafof, z);
                 const Polygon grain1 = Biz::Algorithms::TriangleMesh::its_convex_hull_2d_above_in_ranges(its, trafof, z, 1);
                 std::printf(
-                    "%s\t%zu\t%zu\t%.1f\t%zu\t%016llx\t%016llx\t%016llx\t%016llx\t%.6f\t%.6f\t%.6f\t%.6f\n", name.c_str(), its.indices.size(), r,
+                    "%s\t%zu\t%zu\t%.1f\t%zu\t%016llx\t%016llx\t%016llx\t%016llx\t%.6f\t%.6f\t%.6f\t%.6f\t%zu\n", name.c_str(), its.indices.size(), r,
                     double(z), n, (unsigned long long) hash(check), (unsigned long long) hash(grain1),
                     (unsigned long long) hash(exact), z == 0.f ? (unsigned long long) hash(object_hull) : 0ull,
                     max_outside_mm(exact, check), area_mm2(exact) - area_mm2(check), max_outside_mm(exact, grain1),
-                    area_mm2(exact) - area_mm2(grain1)
+                    area_mm2(exact) - area_mm2(grain1), exact.points.size()
                 );
             }
         }

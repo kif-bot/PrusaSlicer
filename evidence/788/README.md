@@ -1,6 +1,6 @@
 # #788: convex hull above a height lost the points of small TBB ranges
 
-Fork issue #788, part of epic #7 (sequential printing). Branch `epic/7-788-hull-ranges`, head 78ed8d96ea, based on `master` f8926ab4f7.
+Fork issue #788, part of epic #7 (sequential printing). Branch `epic/7-788-hull-ranges`. Sections 1 to 4 were measured on head 78ed8d96ea, based on `master` f8926ab4f7; section 5 on head 2a53efa915 (after the review fixes, with `master` 164688ef92 merged).
 
 `its_convex_hull_2d_above()` took the hull of each TBB range of triangles and then the hull of the hulls. A range with fewer than 3 distinct points has an empty hull, so its points were lost. `ModelObject::convex_hull_2d()` did the same one level up, per model part. The sequential collision check, the sequential arrange and the plater clearance outline use the first function; the G-code object labels, the bed containment check of a loaded project and bed tracking use the second.
 
@@ -59,7 +59,15 @@ Per layout: `results/cli.md`; the verdicts of every run: `results/cli-before.tsv
 
 Per mesh: `results/timing.md`.
 
-The fix keeps 1 or 2 points of a degenerate range instead of none. With the default grain of 1, TBB split meshes of up to a few thousand triangles into ranges of single triangles, so the hull of the hulls, which runs on one thread, got almost every point, and the kept points made it up to a third slower. The head therefore splits into ranges of 128 to 256 triangles, which makes the function faster than before.
+The fix keeps 1 or 2 points of a degenerate range instead of none. The head also splits the triangles into ranges of 128 to 256 triangles instead of the default grain of 1, so that the hulls of the ranges drop most points before the hull of the hulls, which runs on one thread; with the default grain, TBB may split a mesh into very small ranges, and their kept points all reach that merge. With the larger ranges the function is faster than before, as measured above.
+
+## 5. After the review: collinear points
+
+Collinear points above the height (3 or more distinct ones) gave the segment of their extreme points or nothing, depending on the split. The head now always returns the segment, the hull of all points: a range of collinear points keeps a third distinct point besides its extreme points, and `ModelObject::convex_hull_2d()` keeps all points of a part whose hull has fewer than 3 points.
+
+- **Unit tests** (`r2/unit-tests.txt`): `slic3r-biz-algorithms-tests "[convex_hull]"`, now with the collinear sheets, two identical collinear parts and the production split on a rim of 1800 triangles: all 22073 assertions in 6 test cases pass.
+- **ctest** (`r2/ctest.txt`): on the head with `master` merged, 21 of 22 suites passed. `slic3r-biz-algorithms-tests` failed in 4 assertions of the new collinear test, whose expected size of the exact hull was wrong for a single column between its bottom and top (its diagonal adds a third point, so the exact hull is a segment). The function equalled the exact hull there. After the fix of the expectation (`2fe2655e6f`), that suite passes.
+- **Hulls on real meshes** (`r2/hulls.tsv.gz`, with a new last column: the number of points of the exact hull): the same 119 meshes and 24758 cases as section 2. 24399 have a hull with area, 359 have fewer than 3 distinct points above the height (empty), and **none is collinear**. The check hull and the hull with one triangle per range equal the exact hull in all cases, and every row (including the object hull) is identical to `after/hulls.tsv.gz`, so the collinear fix changes nothing on this corpus. The CLI verdicts and the speed were not measured again.
 
 ## Reproduce
 
@@ -67,4 +75,5 @@ The fix keeps 1 or 2 points of a degenerate range instead of none. With the defa
 2. Put `corpus/`, the V3 `tools/` (as `v3tools/`) and the files of `tools/` here into `evidence-788/` at the root of a checkout of the branch.
 3. After: configure and build (Release); add `target_sources(slic3r-biz-algorithms-tests PRIVATE ${CMAKE_SOURCE_DIR}/evidence-788/HullCorpusTool.cpp)` to `src/slic3r-biz-algorithms/CMakeLists.txt`, build the test target, run `BUILD=<build dir> evidence-788/run_side.sh after evidence-788`.
 4. Before: apply `evidence-788/tools/without-fix.patch` (`patch -p1`), touch the two patched files, rebuild, run `run_side.sh before evidence-788`.
-5. `evidence-788/timing.sh evidence-788` (on reserved cores), then `python3 tools/compare.py evidence-788/out-before evidence-788/out-after results`.
+5. Section 5: the same as step 3 on the head with `SKIP_CLI=1`.
+6. `evidence-788/timing.sh evidence-788` (on reserved cores), then `python3 tools/compare.py evidence-788/out-before evidence-788/out-after results`.
