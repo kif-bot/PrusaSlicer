@@ -216,6 +216,9 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Hollowing");
     case ConfigItemDef::OptionGroup::Print_OutputOptions_OutputFile:
         return L("Output file");
+    case ConfigItemDef::OptionGroup::Print_OutputOptions_PostProcessing:
+    case ConfigItemDef::OptionGroup::Printer_CustomGCode_PostProcessing:
+        return L("Post-processing");
     case ConfigItemDef::OptionGroup::Print_CustomGCode:
         return L("Custom G-code");
     case ConfigItemDef::OptionGroup::Print_Notes_Notes:

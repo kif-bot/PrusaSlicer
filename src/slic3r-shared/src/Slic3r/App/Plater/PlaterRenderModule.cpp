@@ -1,5 +1,7 @@
 #include "Slic3r/App/Plater/PlaterRenderModule.hpp"
 
+#include "Slic3r/App/Config/ConfigItemPostProcessors.hpp"
+
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Domain/Image.hpp"
@@ -298,6 +300,7 @@ void PlaterRenderModule::on_init(
     Yoga::Item::set_imgui_render(&imgui_render); // Todo: move this somewhere where it is invoked once
     Yoga::Item::set_theme(&AppServices::instance().theme());
     ConfigItemControl::set_project_interactor(&m_project_interactor);
+    ConfigItemPostProcessors::set_post_process_plan_resolver(m_post_process_plugins.resolver());
     m_scene_presenter = std::make_unique<PlaterScenePresenter>(
         m_workbench,
         m_project_interactor,

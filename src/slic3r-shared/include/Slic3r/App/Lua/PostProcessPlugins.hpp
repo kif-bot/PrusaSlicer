@@ -30,6 +30,11 @@ public:
 
     void on_plugins_scanned(const PluginRegistry& registry) override;
 
+    /**
+     * @brief The installed post-processors, as the slicing resolves the entries with them.
+     */
+    std::shared_ptr<const PostProcessPlanResolver> resolver() const;
+
 private:
     Biz::ProjectInteractor& m_project_interactor;
     std::shared_ptr<PostProcessPlanResolver> m_resolver;

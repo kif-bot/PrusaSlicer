@@ -262,7 +262,8 @@ struct ConfigItemDef
 
         Print_CustomGCode = 1300,
 
-        Print_OutputOptions_OutputFile = 1400,
+        Print_OutputOptions_OutputFile     = 1400,
+        Print_OutputOptions_PostProcessing = 1401,
 
         Print_Notes_Notes = 1500,
 
@@ -326,7 +327,8 @@ struct ConfigItemDef
 
         Printer_SingleExtruderMMSetup_SingleExtruderMultimaterialParameters = 10500,
 
-        Printer_CustomGCode = 10600,
+        Printer_CustomGCode                = 10600,
+        Printer_CustomGCode_PostProcessing = 10601,
 
         Printer_Notes_Notes = 10700,
 
@@ -408,6 +410,7 @@ struct ConfigItemDef
         extruder_selection,
         language_selection,
         unit_or_percentage,
+        post_processors, ///< Ordered list of G-code post-processor entries (PostProcessorEntry).
     };
     GUIType gui_type = GUIType::undefined;
 };

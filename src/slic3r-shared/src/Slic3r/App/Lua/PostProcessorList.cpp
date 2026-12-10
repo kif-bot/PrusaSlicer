@@ -198,9 +198,16 @@ post_processor_dialog_params(const InstalledPostProcessor& post_processor)
         if (!default_value) {
             continue;
         }
+        const bool choice{
+            def.type == "combobox" && std::holds_alternative<std::string>(*default_value)
+        };
+        if (choice && def.allowed_values.empty()) {
+            // Nothing to choose from (e.g. a mistyped allowed_values): the value stays as it is.
+            continue;
+        }
         PluginParamDef shown{def};
         shown.default_value = to_plugin_value(*default_value);
-        if (def.type != "combobox") {
+        if (!choice) {
             // The control the slicing reads the value as, e.g. a float for a "double".
             shown.type = std::visit(
                 []<typename T>(const T&) -> std::string

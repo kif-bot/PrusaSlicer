@@ -13,6 +13,7 @@
 #include "Slic3r/App/Config/ConfigItemSpinBoxes.hpp"
 #include "Slic3r/App/Config/ConfigItemComboBoxes.hpp"
 #include "Slic3r/App/Config/ConfigItemSubstitutions.hpp"
+#include "Slic3r/App/Config/ConfigItemPostProcessors.hpp"
 #include "Slic3r/App/Config/ConfigItemExtruderSelection.hpp"
 #include "Slic3r/App/Config/ConfigItemLanguageSelection.hpp"
 #include "Slic3r/App/Config/ConfigItemRammingParams.hpp"
@@ -253,13 +254,12 @@ ConfigItemControl* ConfigItemControl::config_item_control_factory(
                 ->emplace<ConfigItemSpinBoxes>(child_index, data_index, item, cb_setter, cbi_index);
         break;
     case Slic3r::Domain::ConfigItemDef::GUIType::substitutions:
-        item_control = container->emplace<ConfigItemSubstitutions>(
-            child_index,
-            data_index,
-            item,
-            cb_setter,
-            cbi_index
-        );
+        item_control = container->emplace<
+            ConfigItemSubstitutions>(child_index, data_index, item, cb_setter, cbi_index);
+        break;
+    case Slic3r::Domain::ConfigItemDef::GUIType::post_processors:
+        item_control = container->emplace<
+            ConfigItemPostProcessors>(child_index, data_index, item, cb_setter, cbi_index);
         break;
     case Slic3r::Domain::ConfigItemDef::GUIType::ramming_params:
         item_control = container->emplace<ConfigItemRammingParams>(

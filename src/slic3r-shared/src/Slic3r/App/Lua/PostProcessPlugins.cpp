@@ -49,6 +49,11 @@ PostProcessPlugins::~PostProcessPlugins()
     m_project_interactor.slicing_interactor().set_post_processing(nullptr, nullptr);
 }
 
+std::shared_ptr<const PostProcessPlanResolver> PostProcessPlugins::resolver() const
+{
+    return m_resolver;
+}
+
 void PostProcessPlugins::on_plugins_scanned(const PluginRegistry& registry)
 {
     m_runner->set_limits(limits_from_app_config());

@@ -3,7 +3,9 @@
 
 #include "GCodePostProcessorTestUtils.hpp"
 
+#include "Slic3r/App/Lua/PluginDialog.hpp"
 #include "Slic3r/App/Lua/PostProcessorList.hpp"
+#include "Slic3r/App/Yoga/Validator.hpp"
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Domain/Preset/HwConfig.hpp"
 
@@ -272,5 +274,128 @@ TEST_CASE(
     {
         const std::vector<std::string> other{entry("identity", {}, "1.0.0")};
         CHECK_FALSE(App::Lua::set_post_processor_params(other, 0, shown, edit));
+    }
+}
+
+TEST_CASE(
+    "The parameters dialog shows the parameters as the slicing reads them",
+    "[PostProcessorList]"
+)
+{
+    using App::Lua::PluginParamDef;
+    using App::Lua::PluginParamValue;
+    InstalledPostProcessor post_processor{
+        .id             = "org.test.params.check",
+        .title          = "Check",
+        .bundle_version = "1.0.0",
+        .params         = {
+            PluginParamDef{.name = "ratio", .type = "double", .default_value = 0.5},
+            PluginParamDef{.name = "count", .type = "float", .default_value = 2},
+            // The default decides: the slicing reads a bool.
+            PluginParamDef{.name = "flag", .type = "string", .default_value = true},
+            PluginParamDef{
+                        .name          = "font",
+                        .type          = "font",
+                        .default_value = Domain::FontDescriptor{.name = "Sans"}
+            },
+            PluginParamDef{.name = "tiny", .type = "float", .default_value = 0.0000001},
+        },
+    };
+    const std::vector<PluginParamDef> shown{App::Lua::post_processor_dialog_params(post_processor)};
+    REQUIRE(shown.size() == 4);
+    CHECK(shown[0].name == "ratio");
+    CHECK(shown[0].type == "float");
+    CHECK(shown[0].default_value == PluginParamValue{0.5});
+    CHECK(shown[1].type == "float");
+    CHECK(shown[1].default_value == PluginParamValue{2.});
+    CHECK(shown[2].type == "bool");
+    CHECK(shown[2].default_value == PluginParamValue{true});
+    // A font is not a parameter of a post-processor: not shown.
+    CHECK(shown[3].name == "tiny");
+
+    Domain::PostProcessorEntry configured;
+    configured.plugin  = post_processor.id;
+    configured.version = "1.0.0";
+    configured.params.insert_or_assign("font", std::string{"Serif"});
+    configured.params.insert_or_assign("ratio", 0.25);
+    const std::vector<std::string> values{configured.serialize()};
+
+    // Applied unchanged: the values are kept exactly, the font is not touched.
+    const App::Lua::PluginParamValueMap dialog{
+        App::Lua::post_processor_dialog_values(configured, post_processor)
+    };
+    CHECK(dialog.at("tiny") == PluginParamValue{0.0000001});
+    const auto applied{App::Lua::set_post_processor_params(values, 0, dialog, post_processor)};
+    REQUIRE(applied);
+    const auto entry{Domain::PostProcessorEntry::parse((*applied)[0])};
+    REQUIRE(entry);
+    CHECK(
+        entry->params
+        == Domain::PostProcessorParams{{"font", std::string{"Serif"}}, {"ratio", 0.25}}
+    );
+}
+
+TEST_CASE("The parameters dialog leaves out a choice without choices", "[PostProcessorList]")
+{
+    using App::Lua::PluginParamDef;
+    using App::Lua::PluginParamValue;
+    InstalledPostProcessor post_processor{
+        .id             = "org.test.params.choice",
+        .title          = "Choice",
+        .bundle_version = "1.0.0",
+        .params         = {
+            // No allowed values, e.g. a mistyped key: there is nothing to choose from.
+            PluginParamDef{.name = "empty", .type = "combobox", .default_value = std::string{"a"}},
+            PluginParamDef{
+                        .name           = "mode",
+                        .type           = "combobox",
+                        .default_value  = std::string{"fast"},
+                        .allowed_values = {"fast", "slow"}
+            },
+            // The slicing reads an int: shown as an int.
+            PluginParamDef{
+                        .name           = "level",
+                        .type           = "combobox",
+                        .default_value  = 2,
+                        .allowed_values = {"1", "2"}
+            },
+        },
+    };
+    const std::vector<PluginParamDef> shown{App::Lua::post_processor_dialog_params(post_processor)};
+    REQUIRE(shown.size() == 2);
+    CHECK(shown[0].name == "mode");
+    CHECK(shown[0].type == "combobox");
+    CHECK(shown[0].allowed_values == std::vector<std::string>{"fast", "slow"});
+    CHECK(shown[1].name == "level");
+    CHECK(shown[1].type == "int");
+    CHECK(shown[1].default_value == PluginParamValue{2});
+
+    // The dialog returns only what it shows; the configured value of the other one is kept.
+    Domain::PostProcessorEntry configured;
+    configured.plugin  = post_processor.id;
+    configured.version = "1.0.0";
+    configured.params.insert_or_assign("empty", std::string{"b"});
+    const std::vector<std::string> values{configured.serialize()};
+    const App::Lua::PluginParamValueMap dialog{
+        {"mode", PluginParamValue{std::string{"slow"}}},
+        {"level", PluginParamValue{2}},
+    };
+    const auto applied{App::Lua::set_post_processor_params(values, 0, dialog, post_processor)};
+    REQUIRE(applied);
+    const auto entry{Domain::PostProcessorEntry::parse((*applied)[0])};
+    REQUIRE(entry);
+    CHECK(
+        entry->params
+        == Domain::PostProcessorParams{{"empty", std::string{"b"}}, {"mode", std::string{"slow"}}}
+    );
+}
+
+TEST_CASE("The parameters dialog shows a float without rounding it", "[PostProcessorList]")
+{
+    for (const double value : {0.0000001, 0.1, 1. / 3., 123456.789012345, -2.5e-12, 1e300}) {
+        const std::string text{App::Lua::Details::number_text(value)};
+        App::Yoga::DoubleValidator validator;
+        validator.process(text);
+        CHECK(validator.value() == value);
     }
 }

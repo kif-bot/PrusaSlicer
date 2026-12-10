@@ -22,6 +22,12 @@ public:
 };
 
 using IParamControlPtr = std::unique_ptr<IParamControl>;
+
+/**
+ * @brief The text a number field of the dialog shows for a value: the shortest text which reads
+ * back as the same value, so an untouched value is not rounded.
+ */
+std::string number_text(double value);
 using IParamControlMap = std::map<std::string, IParamControlPtr>;
 
 }
@@ -37,6 +43,10 @@ public:
     PluginDialog(ProcessFunction process_function, FontsProvider fonts_provider);
 
     void show_plugin(const PluginMeta& plugin_meta, const PluginParamValueMap& param_values);
+
+    /// The label of the button which passes the values to the process function, "Run" by default
+    /// (e.g. "Apply" for a dialog which only edits the values).
+    void set_confirm_label(std::string label);
 
 private:
     void emplace_string_param(const PluginParamDef& param, std::optional<PluginParamValue> default_value);
@@ -74,6 +84,7 @@ private:
     FontsProvider m_fonts_provider;
     Domain::FontList m_fonts;
     std::string m_default_font_name;
+    std::string m_confirm_label;
 };
 
 }

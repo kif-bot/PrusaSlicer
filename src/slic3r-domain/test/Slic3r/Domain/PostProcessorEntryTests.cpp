@@ -271,6 +271,12 @@ TEST_CASE("The post-processor options are lists of entries", "[PostProcessorEntr
             list == PostProcessorList::Print ? FDMConfigLocation::Print : FDMConfigLocation::Printer
         };
         CHECK(it->location == location);
+        // Shown in the settings by the list editor, so that a change makes the preset dirty; the
+        // CLI has options of its own for the lists.
+        CHECK(it->category != ConfigItemDef::Category::Hidden);
+        CHECK(it->gui_type == ConfigItemDef::GUIType::post_processors);
+        CHECK(it->cli == ConfigItemDef::nocli);
+        CHECK(it->full_width);
     }
 }
 
