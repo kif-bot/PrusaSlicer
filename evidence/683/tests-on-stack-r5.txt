@@ -1,0 +1,5 @@
+Filters: "Scenario: Perimeters3","Scenario: Bridge over a void crosses its short span"
+Randomness seeded to: 2289748390
+===============================================================================
+All tests passed (7 assertions in 2 test cases)
+

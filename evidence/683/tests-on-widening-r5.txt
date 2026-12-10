@@ -1,0 +1,5 @@
+Filters: "Scenario: Perimeters3"
+Randomness seeded to: 2149022411
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+

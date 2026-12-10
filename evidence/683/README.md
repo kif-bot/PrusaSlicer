@@ -154,3 +154,17 @@ smoothed as before. The wrap fix is rebased onto it unchanged: `326b5b25d4`, `19
   the `i134` layers, and the same model variants and roles, varying between runs of one build. The
   stack against the widening changes the same bridges of `i133` and `i149` as before, to the
   millimetre, besides those variations.
+
+## Widening, review round 4
+Review round 4 found that the opening of the widened bridge, with mitred corners, can reach a little
+past the widening limit. In `2504cd4517` the widened bridge is cut to the limit again after the
+opening. The wrap fix is rebased onto it unchanged: `68be68f6ec`, `7badb36052`.
+
+- `tests-on-widening-r5.txt`, `fff-on-widening-r5.txt`: `Perimeters3` and the 243 FFF test cases
+  without the wrap scenario pass.
+- `tests-on-stack-r5.txt`, `ctest-stack-r5.txt`: the stack passes both scenarios and 22 of 22 suites
+  (run with one test at a time; a parallel run was stopped by the build machine's memory limit).
+- `changed-layers-r5.txt`: the widening against round 4 changes only `i134` z 2.2 and 5.2, the
+  perimeters of `i151-pi3b-hextop-stl` and the support of `i160`, which vary between runs of one
+  build (`run-to-run.txt`). The stack against the widening changes the same bridges of `i133` and
+  `i149` as before, to the millimetre, besides those variations.
