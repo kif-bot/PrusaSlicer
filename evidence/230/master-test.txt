@@ -1,0 +1,23 @@
+Filters: "SupportMaterial: Organic support respects painted blockers with narrow gaps"
+[2026-12-10 01:58:04.303] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-10 01:58:04.303] [error] [MutablePolygon.cpp:253] Invalid parameter!
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Organic support respects painted blockers with narrow gaps
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:638
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:693: FAILED:
+  CHECK( support_length(true) == 0. )
+with expansion:
+  5519.64069946122344845 == 0.0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+

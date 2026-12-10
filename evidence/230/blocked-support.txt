@@ -1,0 +1,18 @@
+# blocked2.py: support extrusion length, and the part of it lying 0..1.2 mm below a down-facing
+# painted blocker triangle (triangles binned by centroid in an XY grid, 3x3 neighbouring cells).
+# --det -1 for #231, whose part is mirrored (reversed triangle winding).
+# master d77966b7fb, fix 43d78affa4 (same code as the run), 2.9.7 release. All projects use organic support.
+
+project   cell     master                       fix                          2.9.7
+                   support  under blockers      support  under blockers      support  under blockers
+i230      0.5 mm   158681   3629 (108 layers)   66092    0                   65919    0
+i230      0.15 mm  158681   2074 (48 layers)    66092    0                   65919    0
+i230nomod 0.5 mm   65976    0                   65976    0                   65919    0
+i231      0.5 mm   30588    26 (10 layers)      27636    0                   31603    16 (8 layers)
+i231nm    0.5 mm   27607    0                   27607    0                   28430    0
+i233n     0.5 mm   137063   1138 (181 layers)   129509   781 (137 layers)    134953   1295 (189 layers)
+i233n     0.25 mm  137063   695 (148 layers)    129509   467 (113 layers)    134953   832 (175 layers)
+i233n     0.15 mm  137063   544 (132 layers)    129509   352 (93 layers)     134953   662 (170 layers)
+
+Three runs of i230 on master or on builds whose changes do not reach organic support: support 158670..158681 mm, under blockers 3626..3629 mm.
+i230nomod is the #230 project without its infill modifier; i231nm the #231 project without mirroring.
