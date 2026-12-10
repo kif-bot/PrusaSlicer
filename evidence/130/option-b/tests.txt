@@ -1,0 +1,13 @@
+== [Shells]
+All tests passed (43636 assertions in 5 test cases)
+== [SpiralVase]
+All tests passed (83 assertions in 2 test cases)
+== [retraction]
+All tests passed (152204 assertions in 9 test cases)
+== [AvoidCrossingPerimeters]
+All tests passed (202 assertions in 3 test cases)
+== [Multi]
+All tests passed (1802 assertions in 14 test cases)
+== [SpiralVase] with master sources
+test cases:  2 |  0 passed |  2 failed
+assertions: 82 | 63 passed | 19 failed

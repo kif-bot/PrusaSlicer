@@ -1,0 +1,32 @@
+bottle-vase-fw.gcode added=0 removed=2492
+      1246 < GN ; unretract
+      1246 < GN ; retract
+bottle-vase-len.gcode added=1112 removed=3605
+      1246 < GN E.N FN
+      1246 < GN E-.N FN
+      1111 < GN FN
+      1110 > GN FN
+         1 > ; estimated printing time (silent mode) = Nh Nm Ns
+         1 > ; estimated printing time (normal mode) = Nh Nm Ns
+         1 < ; estimated printing time (silent mode) = Nh Nm Ns
+         1 < ; estimated printing time (normal mode) = Nh Nm Ns
+bottle-vase-len-travel15.gcode added=3 removed=1
+         1 > GN FN
+         1 > GN E.N FN
+         1 > GN E-.N FN
+         1 < GN FN
+bottle-vase-reporter.gcode added=0 removed=2492
+      1246 < GN ; unretract
+      1246 < GN ; retract
+cube-vase-fw.gcode added=0 removed=192
+        96 < GN ; unretract
+        96 < GN ; retract
+cube-vase-len.gcode added=3 removed=196
+        96 < GN E.N FN
+        96 < GN E-.N FN
+         2 < GN FN
+         1 > GN FN
+         1 > ; estimated printing time (silent mode) = Nm Ns
+         1 > ; estimated printing time (normal mode) = Nm Ns
+         1 < ; estimated printing time (silent mode) = Nm Ns
+         1 < ; estimated printing time (normal mode) = Nm Ns

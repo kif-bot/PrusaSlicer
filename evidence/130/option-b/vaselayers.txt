@@ -1,0 +1,14 @@
+# c698m
+bottle-vase-fw.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=1 retractions_other_vase_layers=1245
+bottle-vase-len-travel15.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=0 retractions_other_vase_layers=0
+bottle-vase-len.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=1 retractions_other_vase_layers=1245
+bottle-vase-reporter.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=1 retractions_other_vase_layers=1245
+cube-vase-fw.gcode layers=101 vase_layers=5-100 (96) retractions_first_vase_layer=1 retractions_other_vase_layers=95
+cube-vase-len.gcode layers=101 vase_layers=5-100 (96) retractions_first_vase_layer=1 retractions_other_vase_layers=95
+# c698h
+bottle-vase-fw.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=1 retractions_other_vase_layers=0
+bottle-vase-len-travel15.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=1 retractions_other_vase_layers=0
+bottle-vase-len.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=1 retractions_other_vase_layers=0
+bottle-vase-reporter.gcode layers=1251 vase_layers=5-1250 (1246) retractions_first_vase_layer=1 retractions_other_vase_layers=0
+cube-vase-fw.gcode layers=101 vase_layers=5-100 (96) retractions_first_vase_layer=1 retractions_other_vase_layers=0
+cube-vase-len.gcode layers=101 vase_layers=5-100 (96) retractions_first_vase_layer=1 retractions_other_vase_layers=0
