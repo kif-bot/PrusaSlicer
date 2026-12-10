@@ -1,0 +1,9 @@
+### run 1
+Filters: "Painted fuzzy skin*"
+All tests passed (13 assertions in 2 test cases)
+### run 2
+Filters: "Painted fuzzy skin*"
+All tests passed (13 assertions in 2 test cases)
+### run 3
+Filters: "Painted fuzzy skin*"
+All tests passed (13 assertions in 2 test cases)

@@ -1,0 +1,27 @@
+### run 1
+Filters: "Painted fuzzy skin*"
+Painted fuzzy skin stays with a negative XY size compensation
+tests/fff_print/test_perimeters.cpp:798: FAILED:
+  CHECK( distance_inside_convex_hull(outer) > 0.1 )
+with expansion:
+  0.0 > 0.10000000000000001
+test cases:  2 |  1 passed | 1 failed
+assertions: 13 | 12 passed | 1 failed
+### run 2
+Filters: "Painted fuzzy skin*"
+Painted fuzzy skin stays with a negative XY size compensation
+tests/fff_print/test_perimeters.cpp:798: FAILED:
+  CHECK( distance_inside_convex_hull(outer) > 0.1 )
+with expansion:
+  0.0 > 0.10000000000000001
+test cases:  2 |  1 passed | 1 failed
+assertions: 13 | 12 passed | 1 failed
+### run 3
+Filters: "Painted fuzzy skin*"
+Painted fuzzy skin stays with a negative XY size compensation
+tests/fff_print/test_perimeters.cpp:798: FAILED:
+  CHECK( distance_inside_convex_hull(outer) > 0.1 )
+with expansion:
+  0.0 > 0.10000000000000001
+test cases:  2 |  1 passed | 1 failed
+assertions: 13 | 12 passed | 1 failed

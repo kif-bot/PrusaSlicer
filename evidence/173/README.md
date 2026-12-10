@@ -1,6 +1,6 @@
 # #173: painted fuzzy skin on perimeters that are not painted
 
-Commit under test: `1cdce99f37` (branch `epic/173-fuzzy-core`, based on master `6503a3ded6`).
+Commit under test: `cec3b3a176` (branch `epic/173-fuzzy-core`, rebased onto master `03a39a4f18`). Round 1 was `1cdce99f37` on master `6503a3ded6`; the round 2 change is described in "Round 2" below.
 The triage (`evidence/18`, section #173) showed the same result on master and 2.9.7.
 
 ## Cause
@@ -70,6 +70,20 @@ these numbers ignored the arcs.
   frames of the #173 triage picture. With the fix only the painted walls are fuzzy.
 - `png/bed1-z21.6.png`: the bed 1 layer with the most jitter far from paint on master.
 
-Print test: not needed (the change only removes fuzzy skin where nothing is painted).
+Print test: not needed (the change removes fuzzy skin only where nothing is painted, and keeps it on painted walls with a negative XY size compensation).
 `scripts/job.sh` builds master and the fix and slices the project; `job2.sh` and `job3.sh` rerun the
 test and ctest.
+
+## Round 2
+Review round 1 found that a negative XY size compensation could remove fuzzy skin from painted walls.
+- **Cause:** the compensation shrinks the slices after the segmentation, so the external perimeter moves inwards by its amount. With the core no longer painted, the external perimeter could leave the painted band, which is one external perimeter width deep.
+- **When it happened:** a box painted all around lost its fuzzy skin from −0.25 mm on a 0.4 mm nozzle and from −0.15 mm on a 0.25 mm nozzle.
+- **Fix:** the painted band of the fuzzy skin segmentation is now deeper by the amount of a negative XY size compensation.
+
+| Build | Runs | Result |
+|---|---|---|
+| `cec3b3a176`, both fuzzy skin tests | 3 | pass 3/3 (13 assertions in 2 test cases) — `test-head-r2.txt` |
+| round 1 source of `MultiMaterialSegmentation.cpp`, same tests | 3 | the new test "Painted fuzzy skin stays with a negative XY size compensation" fails 3/3 (outer loop on its hull) — `test-round1-r2.txt` |
+| `cec3b3a176`, full ctest | 1 | 22/22 — `ctest-head-r2.txt` |
+
+The corpus project has no XY size compensation, so the round 2 change adds nothing to its band, and the corpus numbers above stand. The rebase onto master brings in #742, which changes where sliced loops start. That shows in every G-code, not only in the fuzzy skin.
