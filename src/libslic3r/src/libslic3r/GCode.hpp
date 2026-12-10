@@ -290,7 +290,8 @@ private:
         bool vase_mode,
         const std::optional<Point> first_point,
         const bool first_layer,
-        const Biz::Slicing::ExtrudeConfig& config
+        const Biz::Slicing::ExtrudeConfig& config,
+        const bool continues_spiral = false
     );
     std::string extrude_smooth_path(
         const GCode::SmoothPath &smooth_path,
@@ -374,6 +375,7 @@ private:
 
     /**
      * @param vase_mode The layer is a spiral vase layer, the spiral vase filter keeps the moves with a Z word.
+     * @param continues_spiral The layer is a spiral vase layer above another one, it neither travels nor retracts.
      */
     std::string travel_to_first_position(
         const Vec3crd& point,
@@ -381,7 +383,8 @@ private:
         const ExtrusionRole role,
         const std::function<std::string()>& insert_gcode,
         const Biz::Slicing::ExtrudeConfig& config,
-        const bool vase_mode = false
+        const bool vase_mode        = false,
+        const bool continues_spiral = false
     );
 
     /**
@@ -554,6 +557,8 @@ private:
     // Support for G-Code Processor
     float                               m_last_height{ 0.0f };
     float                               m_last_layer_z{ 0.0f };
+    // Whether the last layer was a spiral vase layer.
+    bool m_last_layer_vase{false};
     float                               m_max_layer_z{ 0.0f };
     float                               m_last_width{ 0.0f };
 

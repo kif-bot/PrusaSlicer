@@ -1160,6 +1160,7 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
     // resets analyzer's tracking data
     m_last_height  = 0.f;
     m_last_layer_z = 0.f;
+    m_last_layer_vase = false;
     m_max_layer_z  = 0.f;
     m_last_width = 0.f;
 
@@ -1555,6 +1556,8 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
             // The layer index of the line context restarts with each object. It is emitted with the
             // first layer change of the object.
             m_line_context.layer = -1;
+            // The spiral of an object does not continue on the next one.
+            m_last_layer_vase = false;
             // Process all layers of a single object instance (sequential mode) with a parallel pipeline:
             // Generate G-code, run the filters (vase mode, cooling buffer), run the G-code analyser
             // and export G-code into file.
@@ -3061,6 +3064,10 @@ LayerResult GCodeGenerator::process_layer(
     // update caches
     const double previous_layer_z{m_last_layer_z};
     m_last_layer_z = static_cast<float>(print_z);
+    // A spiral vase layer above another one continues its spiral: its layer change is no travel and
+    // does not retract. The first spiral vase layer travels from the solid bottom to the spiral start.
+    const bool continues_spiral{result.spiral_vase_enable && m_last_layer_vase};
+    m_last_layer_vase = result.spiral_vase_enable;
     m_max_layer_z  = std::max(m_max_layer_z, m_last_layer_z);
     m_last_height = height;
 
@@ -3112,7 +3119,8 @@ LayerResult GCodeGenerator::process_layer(
         result.spiral_vase_enable,
         layer_change_first_point,
         first_layer,
-        first_object_extrude_config
+        first_object_extrude_config,
+        continues_spiral
     ); // this will increase m_layer_index
     m_layer = &layer;
 
@@ -3297,7 +3305,8 @@ LayerResult GCodeGenerator::process_layer(
                     return this->label_change_instance();
                 },
                 first_object_extrude_config,
-                result.spiral_vase_enable
+                result.spiral_vase_enable,
+                continues_spiral
             );
             this->set_origin({0, 0});
         }
@@ -3526,7 +3535,8 @@ std::string GCodeGenerator::change_layer(
     bool vase_mode,
     const std::optional<Point> first_point,
     const bool first_layer,
-    const Slicing::ExtrudeConfig& config
+    const Slicing::ExtrudeConfig& config,
+    const bool continues_spiral
 )
 {
     std::string gcode;
@@ -3567,12 +3577,13 @@ std::string GCodeGenerator::change_layer(
         m_wipe.reset_path();
     }
 
-    // A vase layer continues the spiral of the layer below, its layer change is not a travel. It
-    // retracts only when the move to its start needs it, as with retract on layer change off.
-    if (this->last_position
-        && first_point
-        && print_z > previous_layer_z
-        && (vase_mode || !config.retract_layer_change.at(m_writer.extruder()->id())))
+    if (continues_spiral) {
+        // The layer change continues the spiral of the layer below, it is not a travel and does
+        // not retract, whatever the minimum travel before a retraction.
+    } else if (this->last_position
+               && first_point
+               && print_z > previous_layer_z
+               && !config.retract_layer_change.at(m_writer.extruder()->id()))
     {
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
         const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
@@ -3887,7 +3898,8 @@ std::string GCodeGenerator::travel_to_first_position(
     const ExtrusionRole role,
     const std::function<std::string()>& insert_gcode,
     const Biz::Slicing::ExtrudeConfig& config,
-    const bool vase_mode
+    const bool vase_mode,
+    const bool continues_spiral
 )
 {
     std::string gcode;
@@ -3897,11 +3909,12 @@ std::string GCodeGenerator::travel_to_first_position(
 
     // The spiral vase filter keeps the moves with a Z word and drops the other travels. After a ramping layer change
     // the XY part of a ramp would interrupt the spiral, a spiral vase layer continues with a plain XY move instead.
-    const bool is_ramping_vase_layer{
-        vase_mode && config.travel_ramping_lift.at(m_writer.extruder()->id())
+    // A layer which continues the spiral does so too, the travel planner would retract and lift.
+    const bool is_plain_vase_layer{
+        vase_mode && (continues_spiral || config.travel_ramping_lift.at(m_writer.extruder()->id()))
     };
 
-    if (this->last_position && *this->last_position != point.head<2>() && !is_ramping_vase_layer) {
+    if (this->last_position && *this->last_position != point.head<2>() && !is_plain_vase_layer) {
         // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
         // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
