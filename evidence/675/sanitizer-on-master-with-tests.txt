@@ -1,0 +1,6 @@
+== slic3r-biz-algorithms-tests [algorithms-bounding-box]
+eigen3/Eigen/src/Geometry/AlignedBox.h:423:19: runtime error: signed integer overflow: 3000000 * 3000000 cannot be represented in type 'int'
+exit 1
+== libslic3r_tests [AABBIndirect]
+eigen3/Eigen/src/Geometry/AlignedBox.h:418:19: runtime error: signed integer overflow: 3000000 * 3000000 cannot be represented in type 'int'
+exit 1

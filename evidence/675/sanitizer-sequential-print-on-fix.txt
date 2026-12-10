@@ -1,0 +1,8 @@
+Filters: [SequentialPrint]
+Randomness seeded to: 3689036824
+[2026-12-10 02:42:57.469] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: <tree>/tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-10 02:43:01.470] [error] [SequentialPrint.cpp:116] The printer gantry geometries were not found: <tree>/tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-10 02:43:02.695] [error] [Print.cpp:1549] The sequential collision check failed: OBJECT TOO LARGE
+===============================================================================
+All tests passed (3221 assertions in 16 test cases)
+

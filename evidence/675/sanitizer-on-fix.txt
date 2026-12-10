@@ -1,0 +1,15 @@
+== slic3r-biz-algorithms-tests [algorithms-bounding-box]
+Filters: [algorithms-bounding-box]
+Randomness seeded to: 2656578775
+===============================================================================
+All tests passed (28 assertions in 16 test cases)
+
+exit 0
+== libslic3r_tests [AABBIndirect]
+Filters: [AABBIndirect]
+Randomness seeded to: 2983557261
+===============================================================================
+All tests passed (32 assertions in 4 test cases)
+
+exit 0
+== fff_print_tests [SequentialPrint], one case at a time
