@@ -17,7 +17,7 @@ Every changed region explained:
 - PETG V0, Magnetite, TPU (multiplier above 1): the flow of the capped moves goes from cap x multiplier to the cap: Magnetite max 15.26 -> 14.00 mm3/s (cap 14), V0 p99 10.40 -> 10.00 (cap 10), TPU p99 2.75 -> 2.50 (cap 2.5). Each move is explained by the paired check below; the per-role maxima above compare different moves and are only a summary.
 - The remaining maximum of 12.83 mm3/s in several files is the purge line of the start G-code (role Custom, F800), which the slicer does not cap; it is the same before and after.
 - The line counts change by a few lines: the `M73` progress lines (remaining time) move and change because the estimated time grows, and standalone feed-rate lines (`G1 F...`) appear or disappear where the capped speed now equals or differs from the speed of the neighbouring move. With the feed rates and the M73 lines removed, the files have the same moves.
-- The tube with Magnetite and V0 is unchanged (3 metadata lines): the cap does not bind on its thin walls.
+- The tube with Magnetite and V0 is unchanged with the profile's cooling (3 metadata lines): the cooling slowdown keeps its short layers below the cap in both versions. Without cooling (`*-nocool-tube`) 12693 of its 12955 moves are capped and change; see the paired check below.
 
 ## Paired check, move by move
 `pairf.py before after` pairs the extruding G1 moves of the `-noarc` files one to one (the files have the same moves, only F differs) and classifies each pair by its real volumetric flow (E x filament area / length x F, so with the multiplier) against the cap (the lower of `filament_max_volumetric_speed` and `max_volumetric_speed`). Output: `corpus-paired.txt`.
@@ -33,7 +33,7 @@ Without the cooling slowdown (`*-nocool`) every extruding move is in one of thes
 
 With the profile's cooling (the original `-noarc` files and `em085-noarc`) the same classes appear, plus "other" moves in V0 and Magnetite: 0.2% to 1% faster, below the cap, all in layers which the cooling slowdown stretches to the minimum layer time (`slowdown_below_layer_time = 9`). The capped moves now take longer, so the cooling slows the other moves of the layer less. They disappear with `--no-cooling`. The 0.85 PLA has no such moves. Its tube, like the V0 and Magnetite tubes, is unchanged with cooling: the slowdown keeps those thin layers below the cap in both versions, and they change only with `--no-cooling`.
 
-TPU tube: 49 external perimeter moves change by exactly 1 / 1.1 and stay 1.2% below the cap (2.72 -> 2.47 mm3/s). So they are capped in both versions, by a limit 1.2% below the nominal cap (not narrowed down: the E per mm of these moves may differ from the cross-section the cap is computed for), and the change is the same factor as for every other capped move.
+TPU tube: 49 external perimeter moves change by exactly 1 / 1.1 and stay 1.2% below the cap (2.72 -> 2.47 mm3/s). They are one move per layer (layers 2 to 50) with E 0.03684 mm per mm, while the other external perimeter moves have 0.03723: they are extruded with 1% less material than the path's cross-section, at the feed rate the cap gives for that cross-section. The offset is the same before (2.72 = 2.5 x 1.1 x 0.989) and after (2.47 = 2.5 x 0.989).
 
 ## Test
 Head 2e55f68724 (round 2): the test runs the extrusion multipliers 1, 1.5 and 0.8 in each section.
