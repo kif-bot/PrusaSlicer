@@ -1,0 +1,13 @@
+$ slic3r --export-gcode Bridges_fail.3mf
+[2026-12-10 07:43:50.323] [error] [ProjectInteractor.cpp:1702] Loading file failed: The configuration has 18 filament(s), the printer model has 1 filament slot(s).
+Bridges_fail.3mf: Loading file failed: The configuration has 18 filament(s), the printer model has 1 filament slot(s).
+exit 1
+
+$ slic3r --export-gcode --load legacy_2_9_7_mk4s_full.ini --load unnamed.ini cube.stl
+Cannot use the PrusaSlicer 2.x configuration for the printer model "MK4S": The configuration has 2 filament(s), the printer model has 1 filament slot(s).
+exit 1
+
+$ slic3r --export-gcode --load legacy_2_9_7_mk4s_full.ini --load named.ini cube.stl
+Cannot use the PrusaSlicer 2.x configuration for the printer model "MK4S": The configuration has 2 filament(s), the printer model has 1 filament slot(s).
+exit 1
+
