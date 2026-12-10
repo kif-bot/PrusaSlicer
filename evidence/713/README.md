@@ -12,12 +12,16 @@ both fixes go beyond parity.
   The differences reach the layer slices, the perimeters, the infill and the G-code. The fix sorts
   the lines of each slice by content before chaining them.
 - **Fix 2**: `Fill: Compute the support base arch costs from the line spacing of each call`
-  (`fc68c2649e`, on top of fix 1).
+  (`d83a715a1e`, on top of fix 1).
   `Fill::connect_base_support` declared its three cost thresholds as `static const double`,
   computed from the line spacing. The first call in the process fixes them for all later calls.
-  Support layers are filled in parallel. The first-layer flange uses a different spacing and density
-  from the other layers, so the thresholds depend on which layer a thread reaches first. In the GUI
-  they also persist across reslices and projects. The fix computes them on each call.
+  Sparse support interfaces are filled by the same code as the base layers, with a line spacing
+  several times smaller (0.56 mm against 2.36 mm with the CLI defaults). Support layers are filled
+  in parallel, so the thresholds depend on whether a thread reaches a base or an interface layer
+  first: a base layer first gives the interfaces thresholds about four times too large, an interface
+  layer first gives the base layers thresholds about four times too small. In the GUI they also
+  persist across reslices and projects. The fix computes them on each call, which affects the sparse
+  interfaces as well as the base.
 
 ## Tests
 
