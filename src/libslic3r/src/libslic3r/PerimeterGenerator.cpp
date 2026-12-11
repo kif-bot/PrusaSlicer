@@ -1365,6 +1365,32 @@ void PerimeterGenerator::process_classic(
         std::vector<PerimeterGeneratorLoops> contours(loop_number+1);    // depth => loops
         std::vector<PerimeterGeneratorLoops> holes(loop_number+1);       // depth => loops
         ThickPolylines thin_walls;
+
+        // The fill density of this region at its infill extruder, resolved as PrintRegion::extruder() resolves it.
+        // The perimeter regions are only the other regions that share these slices, so they are often none.
+        const Domain::Percentage fill_density = [&params]() {
+            unsigned int infill_extruder = unsigned(std::max(params.config.get<int>("infill_extruder"), 1));
+            if (infill_extruder > params.config.hw_config().material_slot_count()) {
+                const Domain::VirtualExtruders &virtual_extruders = params.config.virtual_extruders();
+                const auto it = std::find_if(virtual_extruders.begin(), virtual_extruders.end(), [infill_extruder](const Domain::VirtualExtruder &virtual_extruder) {
+                    return virtual_extruder.id == infill_extruder && !virtual_extruder.components.empty();
+                });
+                infill_extruder = it == virtual_extruders.end() ? 1 : it->components.front().extruder_id;
+            }
+            return params.config.get<std::vector<Domain::Percentage>>("fill_density").at(infill_extruder - 1);
+        }();
+        bool all_regions_no_fill{fill_density == Domain::Percentage{0}};
+        for (const PerimeterRegion& region : params.perimeter_regions) {
+            const auto density{region.region->extruder_config_value<Domain::Percentage>(
+                "fill_density",
+                FlowRole::frInfill
+            )};
+            if (density != Domain::Percentage{0}) {
+                all_regions_no_fill = false;
+                break;
+            }
+        }
+
         // we loop one time more than needed in order to find gaps after the last perimeter was applied
         for (int i = 0;; ++ i) {  // outer loop is 0
             // Calculate next onion shell of perimeters.
@@ -1511,18 +1537,6 @@ void PerimeterGenerator::process_classic(
 
                     if (has_gap_fill)
                         last = union_ex(last, top_gap);
-                }
-            }
-
-            bool all_regions_no_fill{true};
-            for (const PerimeterRegion& region : params.perimeter_regions) {
-                const auto density{region.region->extruder_config_value<Domain::Percentage>(
-                    "fill_density",
-                    FlowRole::frInfill
-                )};
-                if (density != Domain::Percentage{0}) {
-                    all_regions_no_fill = false;
-                    break;
                 }
             }
 
